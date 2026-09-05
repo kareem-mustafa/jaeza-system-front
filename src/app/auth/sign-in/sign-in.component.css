@@ -1,0 +1,915 @@
+/* =====================================================
+   RESET
+===================================================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+
+/* =====================================================
+   HOST
+===================================================== */
+
+:host {
+  display: block;
+
+  width: 100%;
+  min-width: 100%;
+
+  min-height: 100vh;
+
+  margin: 0;
+  padding: 0;
+
+  font-family:
+    "Segoe UI",
+    Tahoma,
+    Arial,
+    sans-serif;
+}
+
+
+/* =====================================================
+   MAIN PAGE
+===================================================== */
+
+.login-page {
+
+  width: 100%;
+  min-width: 100%;
+
+  min-height: 100vh;
+
+  margin: 0;
+  padding: 0;
+
+  display: flex;
+
+  /* الجزء الكحلي على اليمين */
+  flex-direction: row-reverse;
+
+  direction: rtl;
+
+  background: #f7f8fb;
+
+  overflow: hidden;
+}
+
+
+/* =====================================================
+   RIGHT SIDE
+===================================================== */
+
+.side-panel {
+
+  width: 35%;
+
+  min-width: 35%;
+
+  min-height: 100vh;
+
+  position: relative;
+
+  background: #203f68;
+
+  color: #ffffff;
+
+  padding: 28px 32px;
+
+  overflow: hidden;
+}
+
+
+/* =====================================================
+   DECORATIVE CIRCLES
+===================================================== */
+
+.side-panel::before {
+
+  content: "";
+
+  position: absolute;
+
+  width: 430px;
+  height: 430px;
+
+  border: 1px solid rgba(255, 255, 255, 0.07);
+
+  border-radius: 50%;
+
+  right: -170px;
+  bottom: -190px;
+
+  pointer-events: none;
+}
+
+
+.side-panel::after {
+
+  content: "";
+
+  position: absolute;
+
+  width: 330px;
+  height: 330px;
+
+  border: 1px solid rgba(255, 255, 255, 0.06);
+
+  border-radius: 50%;
+
+  right: -90px;
+  bottom: -110px;
+
+  pointer-events: none;
+}
+
+
+/* =====================================================
+   UNIVERSITY HEADER
+===================================================== */
+
+.university-header {
+  width: 100%;
+
+  display: flex;
+
+  flex-direction: row;
+
+  align-items: flex-start;
+
+  justify-content: flex-start;
+
+  gap: 14px;
+
+  position: relative;
+
+  z-index: 5;
+
+  direction: rtl;
+
+  text-align: right;
+}
+
+.university-logo {
+  width: 58px;
+  height: 58px;
+
+  flex-shrink: 0;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(255, 255, 255, 0.10);
+
+  border-radius: 15px;
+
+  color: #ffffff;
+
+  font-size: 27px;
+}
+
+.university-info {
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: flex-end;
+
+  text-align: right;
+
+  padding-top: 2px;
+}
+
+.university-info h4 {
+  font-size: 17px;
+
+  font-weight: 700;
+
+  color: #ffffff;
+
+  margin-bottom: 5px;
+}
+
+.university-info span {
+  font-size: 11px;
+
+  color: rgba(255, 255, 255, 0.65);
+}
+
+/* =====================================================
+   SIDE CONTENT
+===================================================== */
+
+.side-content {
+
+  position: relative;
+
+  z-index: 5;
+
+  margin-top: 70px;
+
+  padding: 0 8px;
+}
+
+
+.side-content h1 {
+
+  font-size: 38px;
+
+  line-height: 1.25;
+
+  font-weight: 700;
+
+  color: #ffffff;
+
+  margin-bottom: 24px;
+}
+
+
+.side-content > p {
+
+  max-width: 390px;
+
+  font-size: 15px;
+
+  line-height: 1.9;
+
+  color: rgba(255, 255, 255, 0.68);
+
+  margin-bottom: 60px;
+}
+
+
+/* =====================================================
+   AWARDS
+===================================================== */
+
+.awards-list {
+
+  width: 100%;
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 15px;
+}
+
+
+.award-item {
+
+  width: 100%;
+
+  min-height: 58px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  padding: 0 18px;
+
+  background: rgba(255, 255, 255, 0.07);
+
+  border: 1px solid rgba(255, 255, 255, 0.08);
+
+  border-radius: 12px;
+
+  transition: 0.25s ease;
+}
+
+
+.award-item:hover {
+
+  background: rgba(255, 255, 255, 0.12);
+
+  transform: translateX(-4px);
+}
+
+
+.award-item span {
+
+  font-size: 14px;
+
+  color: rgba(255, 255, 255, 0.80);
+
+  font-weight: 500;
+}
+
+
+.award-item i {
+
+  font-size: 18px;
+
+  color: rgba(255, 255, 255, 0.55);
+}
+
+
+/* =====================================================
+   LEFT LOGIN PANEL
+===================================================== */
+
+.login-panel {
+
+  width: 65%;
+
+  min-width: 65%;
+
+  min-height: 100vh;
+
+  margin: 0;
+  padding: 50px 30px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: center;
+
+  background: #f7f8fb;
+}
+
+
+/* =====================================================
+   LOGIN CONTAINER
+===================================================== */
+
+.login-container {
+
+  width: 100%;
+
+  max-width: 575px;
+
+  margin: 0 auto;
+
+  text-align: right;
+}
+
+
+/* =====================================================
+   LOGIN LOGO
+===================================================== */
+
+.login-logo {
+
+  width: 65px;
+  height: 65px;
+
+  margin: 0 auto 32px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  background: #edf3f9;
+
+  border-radius: 17px;
+
+  color: #203f68;
+
+  font-size: 30px;
+}
+
+
+/* =====================================================
+   LOGIN TITLE
+===================================================== */
+
+.login-title {
+
+  text-align: center;
+
+  font-size: 34px;
+
+  line-height: 1.3;
+
+  font-weight: 700;
+
+  color: #111827;
+
+  margin-bottom: 8px;
+}
+
+
+.login-subtitle {
+
+  text-align: center;
+
+  font-size: 14px;
+
+  line-height: 1.8;
+
+  color: #6b7280;
+
+  margin-bottom: 38px;
+}
+
+
+/* =====================================================
+   FORM GROUP
+===================================================== */
+
+.form-group {
+
+  width: 100%;
+
+  margin-bottom: 24px;
+}
+
+
+.form-group label {
+
+  display: block;
+
+  font-size: 15px;
+
+  font-weight: 600;
+
+  color: #111827;
+
+  margin-bottom: 9px;
+}
+
+
+.form-group label span {
+
+  color: #dc2626;
+
+  margin-right: 3px;
+}
+
+
+/* =====================================================
+   INPUT WRAPPER
+===================================================== */
+
+.input-wrapper {
+
+  position: relative;
+
+  width: 100%;
+}
+
+
+/* =====================================================
+   INPUT
+===================================================== */
+
+.input-wrapper input {
+
+  width: 100%;
+
+  height: 55px;
+
+  border: 1px solid #d7dee8;
+
+  border-radius: 11px;
+
+  background: #ffffff;
+
+  outline: none;
+
+  padding: 0 50px 0 18px;
+
+  font-size: 15px;
+
+  color: #1f2937;
+
+  direction: rtl;
+
+  text-align: right;
+
+  transition: 0.2s ease;
+}
+
+
+.input-wrapper input::placeholder {
+
+  color: #9aa5b4;
+
+  font-size: 14px;
+}
+
+
+.input-wrapper input:focus {
+
+  border-color: #203f68;
+
+  box-shadow:
+    0 0 0 3px rgba(32, 63, 104, 0.08);
+}
+
+
+/* =====================================================
+   INPUT ICON
+===================================================== */
+
+.input-icon {
+
+  position: absolute;
+
+  right: 17px;
+
+  top: 50%;
+
+  transform: translateY(-50%);
+
+  color: #9aa5b4;
+
+  font-size: 18px;
+
+  pointer-events: none;
+}
+
+
+/* =====================================================
+   PASSWORD ICON
+===================================================== */
+
+.password-icon {
+
+  position: absolute;
+
+  left: 17px;
+
+  top: 50%;
+
+  transform: translateY(-50%);
+
+  color: #9aa5b4;
+
+  font-size: 18px;
+
+  cursor: pointer;
+}
+
+
+/* =====================================================
+   FORGOT PASSWORD
+===================================================== */
+
+.forgot-password {
+
+  width: 100%;
+
+  text-align: right;
+
+  margin-top: -5px;
+
+  margin-bottom: 26px;
+}
+
+
+.forgot-password a {
+
+  color: #173f70;
+
+  text-decoration: none;
+
+  font-size: 14px;
+
+  font-weight: 600;
+
+  transition: 0.2s ease;
+}
+
+
+.forgot-password a:hover {
+
+  color: #102e51;
+
+  text-decoration: underline;
+}
+
+
+/* =====================================================
+   LOGIN BUTTON
+===================================================== */
+
+.login-btn {
+
+  width: 100%;
+
+  height: 64px;
+
+  border: none;
+
+  border-radius: 12px;
+
+  background: #203f68;
+
+  color: #ffffff;
+
+  font-size: 18px;
+
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: 0.25s ease;
+
+  box-shadow:
+    0 5px 12px rgba(32, 63, 104, 0.18);
+}
+
+
+.login-btn:hover {
+
+  background: #183557;
+
+  box-shadow:
+    0 7px 18px rgba(32, 63, 104, 0.25);
+
+  transform: translateY(-1px);
+}
+
+
+.login-btn:active {
+
+  transform: translateY(1px);
+}
+
+
+/* =====================================================
+   DIVIDER
+===================================================== */
+
+.divider {
+
+  width: 100%;
+
+  height: 1px;
+
+  background: #e5e9ef;
+
+  margin: 34px 0 28px;
+}
+
+
+/* =====================================================
+   REGISTER
+===================================================== */
+
+.register {
+
+  display: flex;
+
+  justify-content: center;
+
+  align-items: center;
+
+  gap: 5px;
+
+  font-size: 14px;
+
+  color: #6b7280;
+}
+
+
+.register a {
+
+  color: #173f70;
+
+  font-weight: 600;
+
+  text-decoration: none;
+
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 7px;
+}
+
+
+.register a i {
+
+  font-size: 12px;
+
+  transition: 0.2s ease;
+}
+
+
+.register a:hover i {
+
+  transform: translateX(3px);
+}
+
+
+/* =====================================================
+   TABLET
+===================================================== */
+
+@media (max-width: 1000px) {
+
+  .side-panel {
+
+    width: 38%;
+
+    min-width: 38%;
+
+    padding: 25px 22px;
+  }
+
+
+  .login-panel {
+
+    width: 62%;
+
+    min-width: 62%;
+  }
+
+
+  .side-content {
+
+    margin-top: 55px;
+  }
+
+
+  .side-content h1 {
+
+    font-size: 31px;
+  }
+
+
+  .side-content > p {
+
+    font-size: 13px;
+
+    margin-bottom: 40px;
+  }
+
+
+  .award-item span {
+
+    font-size: 12px;
+  }
+
+}
+
+
+/* =====================================================
+   MOBILE
+===================================================== */
+
+@media (max-width: 768px) {
+
+  .login-page {
+
+    flex-direction: column;
+
+    min-height: 100vh;
+
+    overflow: visible;
+  }
+
+
+  .side-panel {
+
+    width: 100%;
+
+    min-width: 100%;
+
+    min-height: auto;
+
+    padding: 20px;
+
+    order: 1;
+  }
+
+
+  .side-content {
+
+    margin-top: 30px;
+  }
+
+
+  .side-content h1 {
+
+    font-size: 27px;
+
+    margin-bottom: 12px;
+  }
+
+
+  .side-content > p {
+
+    font-size: 13px;
+
+    margin-bottom: 25px;
+  }
+
+
+  .awards-list {
+
+    display: none;
+  }
+
+
+  .login-panel {
+
+    width: 100%;
+
+    min-width: 100%;
+
+    min-height: auto;
+
+    padding: 40px 20px;
+
+    order: 2;
+  }
+
+
+  .login-container {
+
+    max-width: 550px;
+  }
+
+
+  .login-logo {
+
+    width: 58px;
+
+    height: 58px;
+
+    margin-bottom: 22px;
+  }
+
+
+  .login-title {
+
+    font-size: 27px;
+  }
+
+
+  .login-subtitle {
+
+    font-size: 13px;
+
+    margin-bottom: 30px;
+  }
+
+}
+
+
+/* =====================================================
+   SMALL MOBILE
+===================================================== */
+
+@media (max-width: 480px) {
+
+  .side-panel {
+
+    padding: 18px;
+  }
+
+
+  .university-logo {
+
+    width: 48px;
+
+    height: 48px;
+
+    font-size: 22px;
+  }
+
+
+  .university-info h4 {
+
+    font-size: 15px;
+  }
+
+
+  .side-content h1 {
+
+    font-size: 24px;
+  }
+
+
+  .login-panel {
+
+    padding: 35px 16px;
+  }
+
+
+  .login-title {
+
+    font-size: 25px;
+  }
+
+
+  .login-btn {
+
+    height: 58px;
+
+    font-size: 16px;
+  }
+
+}
