@@ -1,915 +1,680 @@
-/* =====================================================
-   RESET
-===================================================== */
+/* auth/sign-in/sign-in.component.css */
+@import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css');
 
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
-}
-
-
-/* =====================================================
-   HOST
-===================================================== */
-
-:host {
-  display: block;
-
-  width: 100%;
-  min-width: 100%;
-
-  min-height: 100vh;
-
   margin: 0;
   padding: 0;
-
-  font-family:
-    "Segoe UI",
-    Tahoma,
-    Arial,
-    sans-serif;
 }
 
-
-/* =====================================================
-   MAIN PAGE
-===================================================== */
-
-.login-page {
-
-  width: 100%;
-  min-width: 100%;
-
-  min-height: 100vh;
-
-  margin: 0;
-  padding: 0;
-
+.page-container {
   display: flex;
-
-  /* الجزء الكحلي على اليمين */
-  flex-direction: row-reverse;
-
-  direction: rtl;
-
-  background: #f7f8fb;
-
-  overflow: hidden;
-}
-
-
-/* =====================================================
-   RIGHT SIDE
-===================================================== */
-
-.side-panel {
-
-  width: 35%;
-
-  min-width: 35%;
-
   min-height: 100vh;
+  background: #f8fafc;
+  font-family: 'Tahoma', 'Arial', sans-serif;
+}
 
+/* ===== RIGHT SIDE ===== */
+.university-section {
+  width: 38%;
+  min-height: 100vh;
+  background: #1f4168;
   position: relative;
-
-  background: #203f68;
-
-  color: #ffffff;
-
-  padding: 28px 32px;
-
   overflow: hidden;
+  color: #ffffff;
+  padding: 40px 35px;
+  display: flex;
+  flex-direction: column;
 }
 
-
-/* =====================================================
-   DECORATIVE CIRCLES
-===================================================== */
-
-.side-panel::before {
-
-  content: "";
-
-  position: absolute;
-
-  width: 430px;
-  height: 430px;
-
-  border: 1px solid rgba(255, 255, 255, 0.07);
-
-  border-radius: 50%;
-
-  right: -170px;
-  bottom: -190px;
-
-  pointer-events: none;
+.university-content {
+  position: relative;
+  z-index: 5;
+  max-width: 450px;
+  margin: 0 auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
-
-
-.side-panel::after {
-
-  content: "";
-
-  position: absolute;
-
-  width: 330px;
-  height: 330px;
-
-  border: 1px solid rgba(255, 255, 255, 0.06);
-
-  border-radius: 50%;
-
-  right: -90px;
-  bottom: -110px;
-
-  pointer-events: none;
-}
-
-
-/* =====================================================
-   UNIVERSITY HEADER
-===================================================== */
 
 .university-header {
-  width: 100%;
-
   display: flex;
-
-  flex-direction: row;
-
-  align-items: flex-start;
-
-  justify-content: flex-start;
-
-  gap: 14px;
-
-  position: relative;
-
-  z-index: 5;
-
-  direction: rtl;
-
-  text-align: right;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 35px;
 }
 
 .university-logo {
-  width: 58px;
-  height: 58px;
-
-  flex-shrink: 0;
-
+  width: 52px;
+  height: 52px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
   display: flex;
-
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
 
-  background: rgba(255, 255, 255, 0.10);
-
-  border-radius: 15px;
-
+.logo-icon {
+  font-size: 25px;
   color: #ffffff;
-
-  font-size: 27px;
 }
 
-.university-info {
-  display: flex;
-
-  flex-direction: column;
-
-  align-items: flex-end;
-
-  text-align: right;
-
-  padding-top: 2px;
-}
-
-.university-info h4 {
+.university-title h1 {
   font-size: 17px;
-
   font-weight: 700;
-
-  color: #ffffff;
-
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
-.university-info span {
+.university-title p {
   font-size: 11px;
-
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.72);
 }
 
-/* =====================================================
-   SIDE CONTENT
-===================================================== */
-
-.side-content {
-
-  position: relative;
-
-  z-index: 5;
-
-  margin-top: 70px;
-
-  padding: 0 8px;
-}
-
-
-.side-content h1 {
-
-  font-size: 38px;
-
-  line-height: 1.25;
-
-  font-weight: 700;
-
-  color: #ffffff;
-
-  margin-bottom: 24px;
-}
-
-
-.side-content > p {
-
-  max-width: 390px;
-
-  font-size: 15px;
-
-  line-height: 1.9;
-
-  color: rgba(255, 255, 255, 0.68);
-
-  margin-bottom: 60px;
-}
-
-
-/* =====================================================
-   AWARDS
-===================================================== */
-
-.awards-list {
-
-  width: 100%;
-
+/* ===== AUTH INDICATOR ===== */
+.auth-indicator {
   display: flex;
-
-  flex-direction: column;
-
-  gap: 15px;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 40px;
+  padding: 15px 0;
 }
 
+.indicator-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.indicator-step .step-number {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  transition: all 0.3s ease;
+}
+
+.indicator-step.active .step-number {
+  background: #ffffff;
+  color: #1f4168;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.indicator-step .step-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+  transition: all 0.3s ease;
+}
+
+.indicator-step.active .step-label {
+  color: #ffffff;
+}
+
+.indicator-line {
+  width: 60px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  margin: 0 10px;
+  margin-bottom: 20px;
+}
+
+/* ===== SYSTEM DESCRIPTION ===== */
+.system-description {
+  margin-bottom: 30px;
+  flex: 0 0 auto;
+}
+
+.system-description h2 {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 15px;
+}
+
+.system-description p {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.68);
+  line-height: 2;
+  max-width: 340px;
+}
+
+/* ===== AWARDS ===== */
+.awards-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
 
 .award-item {
-
-  width: 100%;
-
-  min-height: 58px;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: space-between;
-
-  padding: 0 18px;
-
-  background: rgba(255, 255, 255, 0.07);
-
+  padding: 12px 17px;
   border: 1px solid rgba(255, 255, 255, 0.08);
-
-  border-radius: 12px;
-
-  transition: 0.25s ease;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: all 0.3s ease;
 }
-
 
 .award-item:hover {
-
   background: rgba(255, 255, 255, 0.12);
-
-  transform: translateX(-4px);
+  border-color: rgba(255, 255, 255, 0.18);
+  transform: translateX(-3px);
 }
 
-
-.award-item span {
-
-  font-size: 14px;
-
-  color: rgba(255, 255, 255, 0.80);
-
-  font-weight: 500;
+.award-name {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.82);
 }
 
-
-.award-item i {
-
-  font-size: 18px;
-
-  color: rgba(255, 255, 255, 0.55);
+.award-icon {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.5);
 }
 
-
-/* =====================================================
-   LEFT LOGIN PANEL
-===================================================== */
-
-.login-panel {
-
-  width: 65%;
-
-  min-width: 65%;
-
-  min-height: 100vh;
-
-  margin: 0;
-  padding: 50px 30px;
-
-  display: flex;
-
-  align-items: center;
-
-  justify-content: center;
-
-  background: #f7f8fb;
-}
-
-
-/* =====================================================
-   LOGIN CONTAINER
-===================================================== */
-
-.login-container {
-
-  width: 100%;
-
-  max-width: 575px;
-
-  margin: 0 auto;
-
-  text-align: right;
-}
-
-
-/* =====================================================
-   LOGIN LOGO
-===================================================== */
-
-.login-logo {
-
-  width: 65px;
-  height: 65px;
-
-  margin: 0 auto 32px;
-
-  display: flex;
-
-  align-items: center;
-  justify-content: center;
-
-  background: #edf3f9;
-
-  border-radius: 17px;
-
-  color: #203f68;
-
-  font-size: 30px;
-}
-
-
-/* =====================================================
-   LOGIN TITLE
-===================================================== */
-
-.login-title {
-
+/* ===== UNIVERSITY FOOTER ===== */
+.university-footer {
+  margin-top: 30px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   text-align: center;
+}
 
-  font-size: 34px;
+.university-footer p {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.4);
+}
 
-  line-height: 1.3;
+/* ===== LEFT SIDE ===== */
+.form-section {
+  width: 62%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 50px 30px;
+  overflow-y: auto;
+  max-height: 100vh;
+}
 
+.form-container {
+  width: 100%;
+  max-width: 480px;
+}
+
+.step-content {
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== FORM HEADER ===== */
+.form-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.form-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #1f4168;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin: 0 auto 16px;
+  box-shadow: 0 4px 16px rgba(31, 65, 104, 0.2);
+}
+
+.form-header h2 {
+  font-size: 26px;
   font-weight: 700;
-
   color: #111827;
-
   margin-bottom: 8px;
 }
 
-
-.login-subtitle {
-
-  text-align: center;
-
+.form-header p {
   font-size: 14px;
-
-  line-height: 1.8;
-
   color: #6b7280;
-
-  margin-bottom: 38px;
+  line-height: 1.8;
 }
 
+/* ===== FORM NOTE ===== */
+.form-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 15px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  color: #1e40af;
+  font-size: 13px;
+  margin-bottom: 20px;
+}
 
-/* =====================================================
-   FORM GROUP
-===================================================== */
+.form-note i {
+  margin-top: 2px;
+  font-size: 16px;
+}
 
+/* ===== FORM ELEMENTS ===== */
 .form-group {
-
-  width: 100%;
-
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
-
 
 .form-group label {
-
   display: block;
-
-  font-size: 15px;
-
+  font-size: 14px;
   font-weight: 600;
-
   color: #111827;
-
-  margin-bottom: 9px;
+  margin-bottom: 6px;
 }
-
 
 .form-group label span {
-
   color: #dc2626;
-
-  margin-right: 3px;
 }
 
-
-/* =====================================================
-   INPUT WRAPPER
-===================================================== */
-
-.input-wrapper {
-
+.input-container {
   position: relative;
-
-  width: 100%;
 }
 
-
-/* =====================================================
-   INPUT
-===================================================== */
-
-.input-wrapper input {
-
+.input-container input {
   width: 100%;
-
-  height: 55px;
-
+  height: 48px;
+  padding: 0 45px;
   border: 1px solid #d7dee8;
-
-  border-radius: 11px;
-
+  border-radius: 9px;
   background: #ffffff;
-
-  outline: none;
-
-  padding: 0 50px 0 18px;
-
-  font-size: 15px;
-
-  color: #1f2937;
-
-  direction: rtl;
-
-  text-align: right;
-
-  transition: 0.2s ease;
-}
-
-
-.input-wrapper input::placeholder {
-
-  color: #9aa5b4;
-
   font-size: 14px;
+  outline: none;
+  transition: all 0.3s ease;
+  text-align: right;
 }
 
-
-.input-wrapper input:focus {
-
-  border-color: #203f68;
-
-  box-shadow:
-    0 0 0 3px rgba(32, 63, 104, 0.08);
+/* ===== RIGHT-TO-LEFT INPUT STYLES ===== */
+.input-container input.ltr-input {
+  text-align: left;
+  direction: ltr;
 }
 
+.input-container input:not(.ltr-input) {
+  text-align: right;
+  direction: rtl;
+}
 
-/* =====================================================
-   INPUT ICON
-===================================================== */
+.input-container input:focus {
+  border-color: #1f4168;
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.08);
+}
+
+.input-container input::placeholder {
+  color: #9ca3af;
+  text-align: right;
+}
+
+.input-container input.ltr-input::placeholder {
+  text-align: left;
+}
+
+.input-container input.input-error {
+  border-color: #dc2626;
+}
 
 .input-icon {
-
   position: absolute;
-
-  right: 17px;
-
+  right: 14px;
   top: 50%;
-
   transform: translateY(-50%);
-
   color: #9aa5b4;
-
-  font-size: 18px;
-
+  font-size: 16px;
   pointer-events: none;
 }
 
-
-/* =====================================================
-   PASSWORD ICON
-===================================================== */
-
-.password-icon {
-
+/* ===== PASSWORD TOGGLE (on the left side for RTL) ===== */
+.password-toggle {
   position: absolute;
-
-  left: 17px;
-
+  left: 14px;
   top: 50%;
-
   transform: translateY(-50%);
-
+  background: none;
+  border: none;
   color: #9aa5b4;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 5px;
+}
 
-  font-size: 18px;
+.password-toggle:hover {
+  color: #1f4168;
+}
 
+/* ===== LTR INPUT WITH ICON ON RIGHT ===== */
+.input-container input.ltr-input ~ .input-icon {
+  right: 14px;
+  left: auto;
+}
+
+/* ===== VALIDATION ===== */
+.validation-message {
+  color: #dc2626;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* ===== FORM OPTIONS ===== */
+.form-options {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #4b5563;
   cursor: pointer;
 }
 
-
-/* =====================================================
-   FORGOT PASSWORD
-===================================================== */
-
-.forgot-password {
-
-  width: 100%;
-
-  text-align: right;
-
-  margin-top: -5px;
-
-  margin-bottom: 26px;
+.checkbox-label input[type="checkbox"] {
+  display: none;
 }
 
+.checkmark {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #d7dee8;
+  border-radius: 4px;
+  background: #ffffff;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
 
-.forgot-password a {
+.checkbox-label input:checked + .checkmark {
+  background: #1f4168;
+  border-color: #1f4168;
+}
 
-  color: #173f70;
+.checkbox-label input:checked + .checkmark::after {
+  content: "✓";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 12px;
+}
 
-  text-decoration: none;
-
+.forgot-link {
   font-size: 14px;
-
+  color: #1f4168;
+  cursor: pointer;
   font-weight: 600;
-
-  transition: 0.2s ease;
+  transition: color 0.3s ease;
 }
 
-
-.forgot-password a:hover {
-
-  color: #102e51;
-
+.forgot-link:hover {
+  color: #142f4c;
   text-decoration: underline;
 }
 
-
-/* =====================================================
-   LOGIN BUTTON
-===================================================== */
-
-.login-btn {
-
-  width: 100%;
-
-  height: 64px;
-
-  border: none;
-
-  border-radius: 12px;
-
-  background: #203f68;
-
-  color: #ffffff;
-
-  font-size: 18px;
-
-  font-weight: 600;
-
-  cursor: pointer;
-
-  transition: 0.25s ease;
-
-  box-shadow:
-    0 5px 12px rgba(32, 63, 104, 0.18);
-}
-
-
-.login-btn:hover {
-
-  background: #183557;
-
-  box-shadow:
-    0 7px 18px rgba(32, 63, 104, 0.25);
-
-  transform: translateY(-1px);
-}
-
-
-.login-btn:active {
-
-  transform: translateY(1px);
-}
-
-
-/* =====================================================
-   DIVIDER
-===================================================== */
-
-.divider {
-
-  width: 100%;
-
-  height: 1px;
-
-  background: #e5e9ef;
-
-  margin: 34px 0 28px;
-}
-
-
-/* =====================================================
-   REGISTER
-===================================================== */
-
-.register {
-
+/* ===== ERROR/SUCCESS ===== */
+.form-error,
+.form-success {
   display: flex;
-
-  justify-content: center;
-
   align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
 
-  gap: 5px;
+.form-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
 
+.form-success {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  color: #166534;
+}
+
+/* ===== SUBMIT BUTTON ===== */
+.submit-button {
+  width: 100%;
+  height: 52px;
+  border: none;
+  border-radius: 10px;
+  background: #1f4168;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.submit-button:hover:not(:disabled) {
+  background: #163350;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(31, 65, 104, 0.25);
+}
+
+.submit-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.loading-spinner {
+  width: 22px;
+  height: 22px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== DIVIDER ===== */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e5e7eb;
+}
+
+.divider span {
+  color: #9ca3af;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ===== FOOTER ===== */
+.form-footer {
+  text-align: center;
   font-size: 14px;
-
   color: #6b7280;
 }
 
-
-.register a {
-
-  color: #173f70;
-
-  font-weight: 600;
-
+.form-footer .signup-link {
+  color: #1f4168;
+  font-weight: 700;
+  cursor: pointer;
   text-decoration: none;
-
+  transition: color 0.3s ease;
   display: inline-flex;
-
   align-items: center;
-
-  gap: 7px;
+  gap: 6px;
 }
 
+.form-footer .signup-link:hover {
+  color: #142f4c;
+  text-decoration: underline;
+}
 
-.register a i {
+/* ===== DEMO CREDENTIALS ===== */
+.demo-credentials {
+  margin-top: 20px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  border: 1px dashed #cbd5e1;
+  text-align: right;
+}
 
+.demo-label {
+  display: block;
   font-size: 12px;
-
-  transition: 0.2s ease;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+  text-align: right;
 }
 
-
-.register a:hover i {
-
-  transform: translateX(3px);
+.demo-item {
+  display: flex;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.8;
+  justify-content: flex-start;
 }
 
+.demo-key {
+  color: #64748b;
+  font-weight: 600;
+}
 
-/* =====================================================
-   TABLET
-===================================================== */
+.demo-value {
+  color: #0f172a;
+  font-family: 'Courier New', monospace;
+  background: #e2e8f0;
+  padding: 0 8px;
+  border-radius: 4px;
+  direction: ltr;
+  text-align: left;
+}
 
+/* ===== RESPONSIVE ===== */
 @media (max-width: 1000px) {
-
-  .side-panel {
-
-    width: 38%;
-
-    min-width: 38%;
-
-    padding: 25px 22px;
-  }
-
-
-  .login-panel {
-
-    width: 62%;
-
-    min-width: 62%;
-  }
-
-
-  .side-content {
-
-    margin-top: 55px;
-  }
-
-
-  .side-content h1 {
-
-    font-size: 31px;
-  }
-
-
-  .side-content > p {
-
-    font-size: 13px;
-
-    margin-bottom: 40px;
-  }
-
-
-  .award-item span {
-
-    font-size: 12px;
-  }
-
+  .university-section { width: 40%; }
+  .form-section { width: 60%; }
 }
-
-
-/* =====================================================
-   MOBILE
-===================================================== */
 
 @media (max-width: 768px) {
-
-  .login-page {
-
+  .page-container {
     flex-direction: column;
-
-    min-height: 100vh;
-
-    overflow: visible;
   }
 
-
-  .side-panel {
-
+  .university-section {
     width: 100%;
-
-    min-width: 100%;
-
     min-height: auto;
-
-    padding: 20px;
-
-    order: 1;
+    padding: 25px;
   }
 
-
-  .side-content {
-
-    margin-top: 30px;
+  .university-content {
+    max-width: none;
   }
 
-
-  .side-content h1 {
-
-    font-size: 27px;
-
-    margin-bottom: 12px;
-  }
-
-
-  .side-content > p {
-
-    font-size: 13px;
-
+  .auth-indicator {
     margin-bottom: 25px;
   }
 
-
-  .awards-list {
-
-    display: none;
+  .indicator-line {
+    width: 40px;
   }
 
-
-  .login-panel {
-
-    width: 100%;
-
-    min-width: 100%;
-
-    min-height: auto;
-
-    padding: 40px 20px;
-
-    order: 2;
-  }
-
-
-  .login-container {
-
-    max-width: 550px;
-  }
-
-
-  .login-logo {
-
-    width: 58px;
-
-    height: 58px;
-
-    margin-bottom: 22px;
-  }
-
-
-  .login-title {
-
-    font-size: 27px;
-  }
-
-
-  .login-subtitle {
-
-    font-size: 13px;
-
-    margin-bottom: 30px;
-  }
-
-}
-
-
-/* =====================================================
-   SMALL MOBILE
-===================================================== */
-
-@media (max-width: 480px) {
-
-  .side-panel {
-
-    padding: 18px;
-  }
-
-
-  .university-logo {
-
-    width: 48px;
-
-    height: 48px;
-
+  .system-description h2 {
     font-size: 22px;
   }
 
+  .awards-list {
+    display: none;
+  }
 
-  .university-info h4 {
+  .university-footer {
+    display: none;
+  }
 
+  .form-section {
+    width: 100%;
+    padding: 30px 18px;
+    max-height: none;
+  }
+
+  .form-header h2 {
+    font-size: 22px;
+  }
+
+  .form-container {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 450px) {
+  .form-header h2 {
+    font-size: 20px;
+  }
+
+  .input-container input {
+    height: 44px;
+    font-size: 13px;
+  }
+
+  .submit-button {
+    height: 48px;
+    font-size: 14px;
+  }
+
+  .form-options {
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .indicator-step .step-number {
+    width: 36px;
+    height: 36px;
     font-size: 15px;
   }
 
-
-  .side-content h1 {
-
-    font-size: 24px;
+  .indicator-line {
+    width: 25px;
   }
-
-
-  .login-panel {
-
-    padding: 35px 16px;
-  }
-
-
-  .login-title {
-
-    font-size: 25px;
-  }
-
-
-  .login-btn {
-
-    height: 58px;
-
-    font-size: 16px;
-  }
-
 }

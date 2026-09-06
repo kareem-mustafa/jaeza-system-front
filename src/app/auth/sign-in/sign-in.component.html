@@ -1,177 +1,170 @@
-<div class="login-page">
+<!-- auth/sign-in/sign-in.component.html -->
+<div class="page-container" dir="rtl">
 
-  <!-- ================= RIGHT SIDE ================= -->
-  <section class="side-panel">
-
-    <!-- University Header -->
-    <div class="university-header">
-
-      <div class="university-logo">
-        <i class="fa-regular fa-award"></i>
+  <!-- ===== RIGHT SIDE - UNIVERSITY ===== -->
+  <section class="university-section">
+    <div class="university-content">
+      <!-- Header -->
+      <div class="university-header">
+        <div class="university-logo">
+          <span class="logo-icon"><i class="fa-solid fa-award"></i></span>
+        </div>
+        <div class="university-title">
+          <h1>جامعة قنا</h1>
+          <p>نظام إدارة الجوائز</p>
+        </div>
       </div>
 
-      <div class="university-info">
-        <h4>جامعة الملك عبدالله</h4>
-        <span>نظام إدارة الجوائز</span>
+      <!-- System Description -->
+      <div class="system-description">
+        <h2>نظام إدارة<br>الجوائز الجامعية</h2>
+        <p>منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة</p>
       </div>
-
-    </div>
-
-
-    <!-- Side Content -->
-    <div class="side-content">
-
-      <h1>
-        نظام إدارة<br>
-        الجوائز الجامعية
-      </h1>
-
-      <p>
-        منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين
-        في الجامعة
-      </p>
-
 
       <!-- Awards -->
       <div class="awards-list">
-
         <div class="award-item">
-          <span>جائزة الجامعة التقديرية</span>
-          <i class="fa-regular fa-star"></i>
+          <span class="award-name">جائزة الجامعة التقديرية</span>
+          <span class="award-icon"><i class="fa-regular fa-star"></i></span>
         </div>
-
         <div class="award-item">
-          <span>جائزة النشر العلمي</span>
-          <i class="fa-regular fa-book-open"></i>
+          <span class="award-name">جائزة النشر العلمي</span>
+          <span class="award-icon"><i class="fa-solid fa-book-open"></i></span>
         </div>
-
         <div class="award-item">
-          <span>جائزة التفوق الأكاديمي</span>
-          <i class="fa-regular fa-award"></i>
+          <span class="award-name">جائزة التفوق الأكاديمي</span>
+          <span class="award-icon"><i class="fa-solid fa-award"></i></span>
         </div>
-
         <div class="award-item">
-          <span>جائزة الجامعة التشجيعية</span>
-          <i class="fa-regular fa-shield"></i>
+          <span class="award-name">جائزة الجامعة التشجيعية</span>
+          <span class="award-icon"><i class="fa-solid fa-shield"></i></span>
         </div>
-
       </div>
 
+      <!-- Footer -->
+      <div class="university-footer">
+        <p>© 2026 جامعة قنا - جميع الحقوق محفوظة</p>
+      </div>
     </div>
-
   </section>
 
+  <!-- ===== LEFT SIDE - FORM ===== -->
+  <section class="form-section">
+    <div class="form-container">
 
-  <!-- ================= LEFT SIDE ================= -->
-  <section class="login-panel">
-
-    <div class="login-container">
-
-      <!-- Login Logo -->
-      <div class="login-logo">
-        <i class="fa-regular fa-award"></i>
-      </div>
-
-
-      <!-- Login Title -->
-      <h2 class="login-title">
-        تسجيل الدخول
-      </h2>
-
-      <p class="login-subtitle">
-        سجل الدخول إلى حسابك للوصول إلى نظام الجوائز الجامعية
-      </p>
-
-
-      <!-- ================= LOGIN FORM ================= -->
-      <form>
-
-        <!-- Email -->
-        <div class="form-group">
-
-          <label for="email">
-            البريد الإلكتروني
-            <span>*</span>
-          </label>
-
-          <div class="input-wrapper">
-
-            <input
-              type="email"
-              id="email"
-              placeholder="example@university.edu.sa"
-            />
-
-            <i class="fa-regular fa-envelope input-icon"></i>
-
+      <div class="step-content">
+        <!-- Header -->
+        <div class="form-header">
+          <div class="form-icon">
+            <i class="fa-solid fa-arrow-right-to-bracket"></i>
           </div>
-
+          <h2>تسجيل الدخول</h2>
+          <p>أدخل بياناتك للوصول إلى نظام إدارة الجوائز الجامعية</p>
         </div>
 
-
-        <!-- Password -->
-        <div class="form-group">
-
-          <label for="password">
-            كلمة المرور
-            <span>*</span>
-          </label>
-
-          <div class="input-wrapper">
-
-            <input
-              type="password"
-              id="password"
-              placeholder="أدخل كلمة المرور"
-            />
-
-            <i class="fa-regular fa-eye password-icon"></i>
-
-          </div>
-
+        <!-- Note -->
+        <div class="form-note">
+          <i class="fa-solid fa-info-circle"></i>
+          <span>استخدم بريدك الإلكتروني الجامعي وكلمة المرور التي قمت بتسجيلها مسبقاً.</span>
         </div>
 
+        <!-- Error Message -->
+        <div *ngIf="error" class="form-error">
+          <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+          <span>{{ error }}</span>
+        </div>
 
-        <!-- Forgot Password -->
-        <div class="forgot-password">
+        <!-- Success Message -->
+        <div *ngIf="success" class="form-success">
+          <span class="success-icon"><i class="fa-solid fa-check-circle"></i></span>
+          <span>{{ success }}</span>
+        </div>
 
-          <a href="#">
-            هل نسيت كلمة المرور؟
+        <!-- Login Form -->
+        <form (ngSubmit)="onSubmit()" [formGroup]="loginForm">
+
+          <!-- Email -->
+          <div class="form-group">
+            <label for="email">البريد الإلكتروني <span>*</span></label>
+            <div class="input-container">
+              <input
+                id="email"
+                type="email"
+                formControlName="email"
+                placeholder="example@university.edu.eg"
+                dir="ltr"
+                [class.input-error]="email!.invalid && email!.touched"
+              />
+              <span class="input-icon">
+                <i class="fa-regular fa-envelope"></i>
+              </span>
+            </div>
+            <div *ngIf="email!.invalid && email!.touched" class="validation-message">
+              <span *ngIf="email!.errors?.['required']">البريد الإلكتروني مطلوب</span>
+              <span *ngIf="email!.errors?.['email']">الرجاء إدخال بريد إلكتروني صحيح</span>
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="form-group">
+            <label for="password">كلمة المرور <span>*</span></label>
+            <div class="input-container">
+              <input
+                id="password"
+                [type]="showPassword ? 'text' : 'password'"
+                formControlName="password"
+                placeholder="أدخل كلمة المرور"
+                [class.input-error]="password!.invalid && password!.touched"
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                (click)="togglePasswordVisibility()"
+              >
+                <i class="fa-regular" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+              </button>
+            </div>
+            <div *ngIf="password!.invalid && password!.touched" class="validation-message">
+              <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
+              <span *ngIf="password!.errors?.['minlength']">كلمة المرور يجب أن تكون 8 أحرف على الأقل</span>
+            </div>
+          </div>
+
+          <!-- Remember Me & Forgot Password -->
+          <div class="form-options">
+            <a (click)="goToForgotPassword()" class="forgot-link">نسيت كلمة المرور؟</a>
+          </div>
+
+          <!-- Submit Button -->
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="loginForm.invalid || isLoading"
+          >
+            <span *ngIf="!isLoading">
+              <i class="fa-solid fa-arrow-left"></i>
+              تسجيل الدخول
+            </span>
+            <span *ngIf="isLoading" class="loading-spinner"></span>
+          </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="divider">
+          <span>أو</span>
+        </div>
+
+        <!-- Sign Up Link -->
+        <div class="form-footer">
+          <span>ليس لديك حساب؟</span>
+          <a (click)="goToSignUp()" class="signup-link">
+            <i class="fa-solid fa-arrow-left"></i>
+            إنشاء حساب جديد
           </a>
-
         </div>
-
-
-        <!-- Login Button -->
-        <button
-          type="submit"
-          class="login-btn">
-          تسجيل الدخول
-        </button>
-
-      </form>
-
-
-      <!-- Divider -->
-      <div class="divider"></div>
-
-
-      <!-- Register -->
-      <div class="register">
-
-        <span>
-          ليس لديك حساب؟
-        </span>
-
-        <a href="#">
-          إنشاء حساب جديد
-          <i class="fa-solid fa-arrow-left"></i>
-        </a>
 
       </div>
 
     </div>
-
   </section>
-
 </div>

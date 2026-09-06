@@ -1,1 +1,449 @@
-<p>sign-up works!</p>
+<!-- auth/sign-up/sign-up.component.html -->
+<div class="page-container" dir="rtl">
+
+  <!-- ===== RIGHT SIDE - UNIVERSITY ===== -->
+  <section class="university-section">
+    <div class="university-content">
+      <!-- Header -->
+      <div class="university-header">
+        <div class="university-logo">
+          <span class="logo-icon"><i class="fa-solid fa-award"></i></span>
+        </div>
+        <div class="university-title">
+          <h1>جامعة قنا</h1>
+          <p>نظام إدارة الجوائز</p>
+        </div>
+      </div>
+
+      <!-- Steps Indicator -->
+      <div class="steps-indicator">
+        <div class="step" [class.completed]="currentStep > 1" [class.active]="currentStep === 1">
+          <span class="step-number">
+            <i *ngIf="currentStep > 1" class="fa-solid fa-check"></i>
+            <span *ngIf="currentStep <= 1">1</span>
+          </span>
+          <span class="step-label">البريد الإلكتروني</span>
+        </div>
+        <div class="step-line" [class.completed]="currentStep > 2"></div>
+
+        <div class="step" [class.completed]="currentStep > 2" [class.active]="currentStep === 2">
+          <span class="step-number">
+            <i *ngIf="currentStep > 2" class="fa-solid fa-check"></i>
+            <span *ngIf="currentStep <= 2">2</span>
+          </span>
+          <span class="step-label">التحقق</span>
+        </div>
+        <div class="step-line" [class.completed]="currentStep > 3"></div>
+
+        <div class="step" [class.completed]="currentStep > 3" [class.active]="currentStep === 3">
+          <span class="step-number">
+            <i *ngIf="currentStep > 3" class="fa-solid fa-check"></i>
+            <span *ngIf="currentStep <= 3">3</span>
+          </span>
+          <span class="step-label">البيانات الشخصية</span>
+        </div>
+        <div class="step-line" [class.completed]="currentStep > 4"></div>
+
+        <div class="step" [class.completed]="currentStep >= 4" [class.active]="currentStep === 4">
+          <span class="step-number">
+            <i *ngIf="currentStep >= 4" class="fa-solid fa-check"></i>
+            <span *ngIf="currentStep < 4">4</span>
+          </span>
+          <span class="step-label">تم التسجيل</span>
+        </div>
+      </div>
+
+      <!-- System Description -->
+      <div class="system-description">
+        <h2>نظام إدارة<br>الجوائز الجامعية</h2>
+        <p>منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة</p>
+      </div>
+
+      <!-- Awards -->
+      <div class="awards-list">
+        <div class="award-item">
+          <span class="award-name">جائزة الجامعة التقديرية</span>
+          <span class="award-icon"><i class="fa-regular fa-star"></i></span>
+        </div>
+        <div class="award-item">
+          <span class="award-name">جائزة النشر العلمي</span>
+          <span class="award-icon"><i class="fa-solid fa-book-open"></i></span>
+        </div>
+        <div class="award-item">
+          <span class="award-name">جائزة التفوق الأكاديمي</span>
+          <span class="award-icon"><i class="fa-solid fa-award"></i></span>
+        </div>
+        <div class="award-item">
+          <span class="award-name">جائزة الجامعة التشجيعية</span>
+          <span class="award-icon"><i class="fa-solid fa-shield"></i></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LEFT SIDE - FORM ===== -->
+  <section class="form-section">
+    <div class="form-container">
+
+      <!-- ===== STEP 1: EMAIL ===== -->
+      <div *ngIf="currentStep === 1" class="step-content">
+        <div class="form-header">
+          <h2>إنشاء حساب جديد</h2>
+          <p>أدخل بريدك الإلكتروني الجامعي لبدء التسجيل في نظام الجوائز الجامعية</p>
+        </div>
+
+        <!-- Note -->
+        <div class="form-note">
+          <i class="fa-solid fa-info-circle"></i>
+          <span>يُفضل استخدام بريدك الجامعي الرسمي (university.edu.eg) للتسجيل.</span>
+        </div>
+
+        <div *ngIf="error" class="form-error">
+          <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+          <span>{{ error }}</span>
+        </div>
+
+        <form (ngSubmit)="onSubmitEmail()">
+          <div class="form-group">
+            <label for="email">البريد الإلكتروني <span>*</span></label>
+            <div class="input-container">
+              <input
+                id="email"
+                type="email"
+                [(ngModel)]="email"
+                name="email"
+                placeholder="example@university.edu.eg"
+                dir="ltr"
+                required
+                [class.input-error]="error"
+              />
+              <span class="input-icon">
+                <i class="fa-regular fa-envelope"></i>
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="!email || isLoading"
+          >
+            <span *ngIf="!isLoading">إرسال رمز التحقق</span>
+            <span *ngIf="isLoading" class="loading-spinner"></span>
+          </button>
+        </form>
+
+        <div class="form-footer">
+          <span>لديك حساب بالفعل؟</span>
+          <a (click)="goToSignIn()" class="back-link">
+            تسجيل الدخول
+          </a>
+        </div>
+      </div>
+
+      <!-- ===== STEP 2: OTP VERIFICATION ===== -->
+      <div *ngIf="currentStep === 2" class="step-content">
+        <div class="form-header">
+          <h2>تحقق من بريدك الإلكتروني</h2>
+          <p>أدخل رمز التحقق المكون من 6 أرقام المرسل إلى <strong>{{ email }}</strong></p>
+        </div>
+
+        <div *ngIf="error" class="form-error">
+          <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+          <span>{{ error }}</span>
+        </div>
+
+        <div *ngIf="success" class="form-success">
+          <span class="success-icon"><i class="fa-solid fa-check-circle"></i></span>
+          <span>{{ success }}</span>
+        </div>
+
+        <form (ngSubmit)="onVerifyOTP()">
+          <div class="form-group">
+            <label for="otp">رمز التحقق</label>
+            <div class="input-container otp-container">
+              <input
+                id="otp"
+                type="text"
+                [(ngModel)]="otp"
+                name="otp"
+                maxlength="6"
+                placeholder="123456"
+                dir="ltr"
+                class="otp-input"
+                [class.input-error]="error"
+              />
+              <span class="otp-timer" *ngIf="timer > 0">
+                <i class="fa-regular fa-clock"></i>
+                {{ timer }} ث
+              </span>
+            </div>
+            <div class="otp-help">
+              <span>لم يصلك الرمز؟</span>
+              <button
+                type="button"
+                class="resend-btn"
+                (click)="resendOTP()"
+                [disabled]="timer > 0 || isLoading"
+              >
+                إعادة إرسال
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="!otp || otp.length !== 6 || isLoading"
+          >
+            <span *ngIf="!isLoading">تحقق</span>
+            <span *ngIf="isLoading" class="loading-spinner"></span>
+          </button>
+        </form>
+
+        <div class="form-footer">
+          <a (click)="goBackToStep(1)" class="back-link">
+            <i class="fa-solid fa-arrow-right"></i>
+            تعديل البريد الإلكتروني
+          </a>
+        </div>
+      </div>
+
+      <!-- ===== STEP 3: PERSONAL DATA ===== -->
+      <div *ngIf="currentStep === 3" class="step-content">
+        <div class="form-header">
+          <h2>البيانات الشخصية</h2>
+          <p>أكمل بياناتك لإنشاء حسابك في نظام الجوائز الجامعية</p>
+        </div>
+
+        <div *ngIf="error" class="form-error">
+          <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+          <span>{{ error }}</span>
+        </div>
+
+        <form [formGroup]="personalForm" (ngSubmit)="onSubmitPersonalData()">
+
+          <!-- ===== ROW 1: Username + Full Name ===== -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="username">اسم المستخدم <span>*</span></label>
+              <div class="input-container">
+                <input
+                  id="username"
+                  type="text"
+                  formControlName="username"
+                  placeholder="أدخل اسم المستخدم"
+                  [class.input-error]="username!.invalid && username!.touched"
+                />
+                <span class="input-icon">
+                  <i class="fa-regular fa-user"></i>
+                </span>
+              </div>
+              <div *ngIf="username!.invalid && username!.touched" class="validation-message">
+                <span *ngIf="username!.errors?.['required']">اسم المستخدم مطلوب</span>
+                <span *ngIf="username!.errors?.['minlength']">3 أحرف على الأقل</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="fullName">الاسم الكامل <span>*</span></label>
+              <div class="input-container">
+                <input
+                  id="fullName"
+                  type="text"
+                  formControlName="fullName"
+                  placeholder="أدخل الاسم الكامل"
+                  [class.input-error]="fullName!.invalid && fullName!.touched"
+                />
+                <span class="input-icon">
+                  <i class="fa-regular fa-id-card"></i>
+                </span>
+              </div>
+              <div *ngIf="fullName!.invalid && fullName!.touched" class="validation-message">
+                <span *ngIf="fullName!.errors?.['required']">الاسم الكامل مطلوب</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== ROW 2: Password + Confirm Password ===== -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="password">كلمة المرور <span>*</span></label>
+              <div class="input-container">
+                <input
+                  id="password"
+                  [type]="showPassword ? 'text' : 'password'"
+                  formControlName="password"
+                  placeholder="كلمة المرور (8 أحرف)"
+                  dir="ltr"
+                  [class.input-error]="password!.invalid && password!.touched"
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  (click)="togglePasswordVisibility()"
+                >
+                  <i class="fa-regular" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+                </button>
+              </div>
+              <div *ngIf="password!.invalid && password!.touched" class="validation-message">
+                <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
+                <span *ngIf="password!.errors?.['minlength']">8 أحرف على الأقل</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="confirmPassword">تأكيد كلمة المرور <span>*</span></label>
+              <div class="input-container">
+                <input
+                  id="confirmPassword"
+                  [type]="showConfirmPassword ? 'text' : 'password'"
+                  formControlName="confirmPassword"
+                  placeholder="أعد إدخال كلمة المرور"
+                  dir="ltr"
+                  [class.input-error]="confirmPassword!.invalid && confirmPassword!.touched"
+                />
+                <button
+                  type="button"
+                  class="password-toggle"
+                  (click)="toggleConfirmPasswordVisibility()"
+                >
+                  <i class="fa-regular" [class.fa-eye]="!showConfirmPassword" [class.fa-eye-slash]="showConfirmPassword"></i>
+                </button>
+              </div>
+              <div *ngIf="confirmPassword!.invalid && confirmPassword!.touched" class="validation-message">
+                <span *ngIf="confirmPassword!.errors?.['required']">تأكيد كلمة المرور مطلوب</span>
+              </div>
+              <div *ngIf="personalForm.errors?.['mismatch'] && confirmPassword!.touched" class="validation-message">
+                <span>كلمة المرور غير متطابقة</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== ROW 3: Phone + NID ===== -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="phoneNumber">رقم الهاتف <span>*</span></label>
+              <div class="input-container">
+                <input
+                  id="phoneNumber"
+                  type="tel"
+                  formControlName="phoneNumber"
+                  placeholder="أدخل رقم الهاتف"
+                  dir="ltr"
+                  [class.input-error]="phoneNumber!.invalid && phoneNumber!.touched"
+                />
+                <span class="input-icon">
+                  <i class="fa-solid fa-phone"></i>
+                </span>
+              </div>
+              <div *ngIf="phoneNumber!.invalid && phoneNumber!.touched" class="validation-message">
+                <span *ngIf="phoneNumber!.errors?.['required']">رقم الهاتف مطلوب</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="NID">الرقم القومي <span>*</span></label>
+              <div class="input-container">
+                <input
+                  id="NID"
+                  type="text"
+                  formControlName="NID"
+                  placeholder="14 رقم"
+                  dir="ltr"
+                  maxlength="14"
+                  [class.input-error]="NID!.invalid && NID!.touched"
+                />
+                <span class="input-icon">
+                  <i class="fa-regular fa-id-card"></i>
+                </span>
+              </div>
+              <div *ngIf="NID!.invalid && NID!.touched" class="validation-message">
+                <span *ngIf="NID!.errors?.['required']">الرقم القومي مطلوب</span>
+                <span *ngIf="NID!.errors?.['minlength'] || NID!.errors?.['maxlength']">يجب أن يكون 14 رقم</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== ROW 4: College + Department ===== -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="college">الكلية <span>*</span></label>
+              <div class="input-container">
+                <input
+                  id="college"
+                  type="text"
+                  formControlName="college"
+                  placeholder="أدخل اسم الكلية"
+                  [class.input-error]="college!.invalid && college!.touched"
+                />
+                <span class="input-icon">
+                  <i class="fa-solid fa-university"></i>
+                </span>
+              </div>
+              <div *ngIf="college!.invalid && college!.touched" class="validation-message">
+                <span *ngIf="college!.errors?.['required']">الكلية مطلوبة</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="department">القسم <span>*</span></label>
+              <div class="input-container">
+                <input
+                  id="department"
+                  type="text"
+                  formControlName="department"
+                  placeholder="أدخل اسم القسم"
+                  [class.input-error]="department!.invalid && department!.touched"
+                />
+                <span class="input-icon">
+                  <i class="fa-solid fa-building"></i>
+                </span>
+              </div>
+              <div *ngIf="department!.invalid && department!.touched" class="validation-message">
+                <span *ngIf="department!.errors?.['required']">القسم مطلوب</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            class="submit-button"
+            [disabled]="personalForm.invalid || isLoading"
+          >
+            <span *ngIf="!isLoading">إنشاء الحساب</span>
+            <span *ngIf="isLoading" class="loading-spinner"></span>
+          </button>
+        </form>
+
+        <div class="form-footer">
+          <a (click)="goBackToStep(2)" class="back-link">
+            <i class="fa-solid fa-arrow-right"></i>
+            العودة للتحقق
+          </a>
+        </div>
+      </div>
+
+      <!-- ===== STEP 4: SUCCESS ===== -->
+      <div *ngIf="currentStep === 4" class="step-content success-content">
+        <div class="success-icon-big">
+          <i class="fa-solid fa-check-circle"></i>
+        </div>
+        <div class="form-header">
+          <h2>تم التسجيل بنجاح</h2>
+          <p>تم إنشاء حسابك بنجاح في نظام الجوائز الجامعية. يمكنك الآن تسجيل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.</p>
+        </div>
+
+        <button
+          type="button"
+          class="submit-button success-btn"
+          (click)="goToSignIn()"
+        >
+          <i class="fa-solid fa-arrow-left"></i>
+          تسجيل الدخول
+        </button>
+      </div>
+
+    </div>
+  </section>
+</div>

@@ -1,0 +1,167 @@
+<!-- select-award/select-award.component.html -->
+<div class="page-container" dir="rtl">
+
+  <!-- ===== HEADER ===== -->
+  <div class="page-header">
+    <h1>اختر الجائزة</h1>
+    <p>اختر الجائزة التي ترغب في التقديم عليها وإدارة طلبك من خلالها</p>
+  </div>
+
+  <!-- ===== AWARDS GRID ===== -->
+  <div class="awards-grid">
+
+    <!-- Award Card 1: جائزة الجامعة للتطبيق -->
+    <div class="award-card">
+      <div class="award-card-header">
+        <div class="award-icon">
+          <i class="fa-solid fa-medal"></i>
+        </div>
+        <h3 class="award-title">جائزة الجامعة للتطبيق</h3>
+      </div>
+      <p class="award-description">
+        تُمنح للجمع بين التميز البحثي والمناصب الأكاديمية والقيادة المؤسسية.
+      </p>
+      <div class="award-actions">
+        <a href="#" class="results-link" (click)="viewResults(1); $event.preventDefault()">
+          <i class="fa-regular fa-chart-bar"></i>
+          نتائج التقديم
+          <i class="fa-solid fa-arrow-left"></i>
+        </a>
+        <button class="enter-btn" (click)="enterAward(1)">
+          <i class="fa-solid fa-arrow-left"></i>
+          الدخول إلى الجائزة
+        </button>
+      </div>
+    </div>
+
+    <!-- Award Card 2: جائزة الجامعة التشجيعية -->
+    <div class="award-card">
+      <div class="award-card-header">
+        <div class="award-icon">
+          <i class="fa-solid fa-star"></i>
+        </div>
+        <h3 class="award-title">جائزة الجامعة التشجيعية</h3>
+      </div>
+      <p class="award-description">
+        تُمنح لأعضاء هيئة التدريس في مراحلهم المبكرة لتشجيعهم على مواصلة البحث العلمي.
+      </p>
+      <div class="award-actions">
+        <a href="#" class="results-link" (click)="viewResults(2); $event.preventDefault()">
+          <i class="fa-regular fa-chart-bar"></i>
+          نتائج التقديم
+          <i class="fa-solid fa-arrow-left"></i>
+        </a>
+        <button class="enter-btn" (click)="enterAward(2)">
+          <i class="fa-solid fa-arrow-left"></i>
+          الدخول إلى الجائزة
+        </button>
+      </div>
+    </div>
+
+    <!-- Award Card 3: جائزة الجامعة التقديرية -->
+    <div class="award-card">
+      <div class="award-card-header">
+        <div class="award-icon">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <h3 class="award-title">جائزة الجامعة التقديرية</h3>
+      </div>
+      <p class="award-description">
+        تُمنح تقديراً للإسهامات البحثية المتميزة على مدى مسيرة أكاديمية متكاملة.
+      </p>
+      <div class="award-actions">
+        <a href="#" class="results-link" (click)="viewResults(3); $event.preventDefault()">
+          <i class="fa-regular fa-chart-bar"></i>
+          نتائج التقديم
+          <i class="fa-solid fa-arrow-left"></i>
+        </a>
+        <button class="enter-btn" (click)="enterAward(3)">
+          <i class="fa-solid fa-arrow-left"></i>
+          الدخول إلى الجائزة
+        </button>
+      </div>
+    </div>
+
+    <!-- Award Card 4: جائزة التميز العلمي -->
+    <div class="award-card">
+      <div class="award-card-header">
+        <div class="award-icon">
+          <i class="fa-solid fa-shield"></i>
+        </div>
+        <h3 class="award-title">جائزة التميز العلمي</h3>
+      </div>
+      <p class="award-description">
+        تُمنح للباحثين المتميزين في مجالات العلوم الأساسية والتطبيقية والإنسانية.
+      </p>
+      <div class="award-actions">
+        <a href="#" class="results-link" (click)="viewResults(4); $event.preventDefault()">
+          <i class="fa-regular fa-chart-bar"></i>
+          نتائج التقديم
+          <i class="fa-solid fa-arrow-left"></i>
+        </a>
+        <button class="enter-btn" (click)="enterAward(4)">
+          <i class="fa-solid fa-arrow-left"></i>
+          الدخول إلى الجائزة
+        </button>
+      </div>
+    </div>
+
+    <!-- Award Card 5: جائزة النشر العلمي -->
+    <div class="award-card">
+      <div class="award-card-header">
+        <div class="award-icon">
+          <i class="fa-solid fa-book-open"></i>
+        </div>
+        <h3 class="award-title">جائزة النشر العلمي</h3>
+      </div>
+      <p class="award-description">
+        تُمنح لأفضل الأبحاث المنشورة في المجلات العلمية المحكمة والمصنفة عالمياً.
+      </p>
+      <div class="award-actions">
+        <a href="#" class="results-link" (click)="viewResults(5); $event.preventDefault()">
+          <i class="fa-regular fa-chart-bar"></i>
+          نتائج التقديم
+          <i class="fa-solid fa-arrow-left"></i>
+        </a>
+        <button class="enter-btn" (click)="enterAward(5)">
+          <i class="fa-solid fa-arrow-left"></i>
+          الدخول إلى الجائزة
+        </button>
+      </div>
+    </div>
+
+    <!-- Award Card 6: جائزة العمل الجماعي -->
+    <div class="award-card">
+      <div class="award-card-header">
+        <div class="award-icon">
+          <i class="fa-solid fa-users"></i>
+        </div>
+        <h3 class="award-title">جائزة العمل الجماعي</h3>
+      </div>
+      <p class="award-description">
+        تُمنح للفرق البحثية المتميزة التي قدمت إسهامات علمية ذات أثر ملموس.
+      </p>
+      <div class="award-actions">
+        <a href="#" class="results-link" (click)="viewResults(6); $event.preventDefault()">
+          <i class="fa-regular fa-chart-bar"></i>
+          نتائج التقديم
+          <i class="fa-solid fa-arrow-left"></i>
+        </a>
+        <button class="enter-btn" (click)="enterAward(6)">
+          <i class="fa-solid fa-arrow-left"></i>
+          الدخول إلى الجائزة
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== FOOTER NOTE ===== -->
+  <div class="page-footer">
+    <div class="footer-note">
+      <i class="fa-solid fa-circle-info"></i>
+      <span>يمكنك التقديم على أكثر من جائزة إذا استوفيت شروط كل منها</span>
+    </div>
+  </div>
+
+</div>

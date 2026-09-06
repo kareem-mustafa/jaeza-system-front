@@ -1,0 +1,264 @@
+/* تنسيق عام */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.sector-container {
+  max-width: 1100px;
+  margin: 40px auto;
+  padding: 20px 30px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  text-align: center;
+  background: #faf8f5;
+  border-radius: 24px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.06);
+}
+
+/* الهيدر */
+.header-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.award-icon svg {
+  filter: drop-shadow(0 2px 8px rgba(139, 0, 0, 0.15));
+}
+
+.header-section h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1a1a2e;
+  letter-spacing: 0.5px;
+  margin: 0;
+}
+
+/* العنوان الفرعي */
+.subtitle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 20px 0 6px;
+}
+
+.subtitle h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #2d2d44;
+  margin: 0;
+}
+
+.arrow-icon {
+  font-size: 26px;
+  color: #b8860b;
+  font-weight: 300;
+  opacity: 0.7;
+}
+
+.description {
+  font-size: 16px;
+  color: #555;
+  margin-bottom: 36px;
+  font-weight: 300;
+  letter-spacing: 0.3px;
+}
+
+/* شبكة البطاقات */
+.cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 30px;
+  align-items: stretch;
+}
+
+/* البطاقة */
+.card {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 30px 24px 28px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  transition: all 0.3s ease;
+  border: 1px solid #f0ede8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  transition: height 0.3s ease;
+}
+
+.card-humanities::before {
+  background: linear-gradient(90deg, #b8860b, #daa520);
+}
+
+.card-sciences::before {
+  background: linear-gradient(90deg, #1a5276, #2e86c1);
+}
+
+.card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.08);
+  border-color: #ddd8d0;
+}
+
+.card:hover::before {
+  height: 6px;
+}
+
+/* رأس البطاقة */
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+.icon-wrapper {
+  background: #f5f2ed;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8B0000;
+  transition: background 0.3s;
+}
+
+.card:hover .icon-wrapper {
+  background: #f0ebe4;
+}
+
+.badge {
+  background: #f0ebe4;
+  color: #5a4a3a;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 14px;
+  border-radius: 30px;
+  letter-spacing: 0.5px;
+}
+
+/* محتوى البطاقة */
+.card h3 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1a1a2e;
+  margin: 10px 0 12px;
+  line-height: 1.3;
+  min-height: 52px;
+}
+
+.card p {
+  font-size: 15px;
+  color: #555;
+  line-height: 1.6;
+  margin-bottom: 22px;
+  flex: 1;
+  max-width: 90%;
+}
+
+/* زر الاختيار */
+.btn-select {
+  background: transparent;
+  border: 2px solid #8B0000;
+  color: #8B0000;
+  padding: 12px 32px;
+  border-radius: 40px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  letter-spacing: 0.3px;
+  width: fit-content;
+  margin-top: auto;
+  background: #fff;
+}
+
+.btn-select:hover {
+  background: #8B0000;
+  color: #ffffff;
+  transform: scale(1.02);
+  box-shadow: 0 6px 20px rgba(139, 0, 0, 0.25);
+}
+
+.card-sciences .btn-select {
+  border-color: #1a5276;
+  color: #1a5276;
+}
+
+.card-sciences .btn-select:hover {
+  background: #1a5276;
+  color: #fff;
+  box-shadow: 0 6px 20px rgba(26, 82, 118, 0.25);
+}
+
+/* تحسين التجاوب */
+@media (max-width: 768px) {
+  .cards-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .header-section h1 {
+    font-size: 22px;
+  }
+
+  .subtitle h2 {
+    font-size: 19px;
+  }
+
+  .sector-container {
+    padding: 16px 18px;
+    margin: 20px 12px;
+  }
+
+  .card {
+    padding: 24px 18px;
+  }
+
+  .card h3 {
+    font-size: 16px;
+    min-height: auto;
+  }
+
+  .btn-select {
+    padding: 10px 24px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-section {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .header-section h1 {
+    font-size: 19px;
+  }
+
+  .arrow-icon {
+    font-size: 20px;
+  }
+
+  .description {
+    font-size: 14px;
+  }
+}
