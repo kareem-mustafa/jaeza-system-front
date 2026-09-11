@@ -1,0 +1,211 @@
+<div class="categories-page" dir="rtl">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1>إدارة الفئات</h1>
+      <p class="subtitle">{{ categoriesCount }} فئة مسجّلة</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddModal()">
+      + إضافة فئة
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+  <div class="alert alert-danger" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <div class="filter-group">
+      <label>الجائزة</label>
+      <select
+        class="form-control"
+        [value]="selectedPrizeId"
+        (change)="onPrizeFilterChange($any($event.target).value)">
+        <option value="">جميع الجوائز</option>
+        <option *ngFor="let p of prizes" [value]="p._id">{{ p.title }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group search-group">
+      <label>بحث</label>
+      <input
+        type="text"
+        class="form-control"
+        placeholder="ابحث باسم الفئة..."
+        [value]="searchTerm"
+        (input)="onSearchInput($event)" />
+    </div>
+
+    <button class="btn btn-outline" *ngIf="hasActiveFilters" (click)="clearFilters()">
+      مسح الفلاتر
+    </button>
+
+    <button class="btn btn-outline" (click)="loadCategories()">
+      تحديث
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrapper">
+    <div class="loading-overlay" *ngIf="isLoading">
+      <div class="spinner"></div>
+    </div>
+
+    <table class="categories-table">
+      <thead>
+        <tr>
+          <th style="width: 60px;">#</th>
+          <th>اسم الفئة</th>
+          <th>الجائزة</th>
+          <th style="width: 220px;">الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let cat of filteredCategories; let i = index; trackBy: trackByCategoryId">
+          <td class="cell-index">{{ i + 1 }}</td>
+
+          <td class="cell-title">
+            <div class="category-name">
+              <span class="category-icon">📁</span>
+              <span>{{ cat.title }}</span>
+            </div>
+          </td>
+
+          <td>
+            <span class="badge badge-prize">
+              🏆 {{ getPrizeTitle(cat) }}
+            </span>
+          </td>
+
+          <td class="cell-actions">
+            <button class="btn btn-sm btn-outline" (click)="openEditModal(cat)">
+              تعديل
+            </button>
+            <button class="btn btn-sm btn-danger" (click)="confirmDelete(cat)">
+              حذف
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="!isLoading && filteredCategories.length === 0">
+          <td colspan="4" class="empty-state">
+            <ng-container *ngIf="hasActiveFilters; else noData">
+              لا توجد فئات مطابقة للفلاتر الحالية
+            </ng-container>
+            <ng-template #noData>
+              لا توجد فئات حتى الآن — ابدأ بإضافة فئة جديدة
+            </ng-template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ================= Add/Edit Modal ================= -->
+  <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h2>
+          {{ modalMode === 'add' ? 'إضافة فئة جديدة' : 'تعديل الفئة' }}
+        </h2>
+        <button class="close-btn" (click)="closeModal()">×</button>
+      </div>
+
+      <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+        <div class="modal-body">
+
+          <div class="form-group">
+            <label for="cat-title">اسم الفئة <span class="required">*</span></label>
+            <input
+              id="cat-title"
+              type="text"
+              class="form-control"
+              formControlName="title"
+              placeholder="مثال: فئة علوم الحاسب"
+              autocomplete="off" />
+
+            <div class="field-error"
+                 *ngIf="titleControl?.touched && titleControl?.errors">
+              <span *ngIf="titleControl?.errors?.['required']">
+                اسم الفئة مطلوب
+              </span>
+              <span *ngIf="titleControl?.errors?.['minlength']">
+                الاسم قصير جداً (2 حرف على الأقل)
+              </span>
+              <span *ngIf="titleControl?.errors?.['maxlength']">
+                الاسم طويل جداً (100 حرف كحد أقصى)
+              </span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="cat-type">الجائزة <span class="required">*</span></label>
+            <select
+              id="cat-type"
+              class="form-control"
+              formControlName="type">
+              <option value="">— اختر الجائزة —</option>
+              <option *ngFor="let p of prizes" [value]="p._id">{{ p.title }}</option>
+            </select>
+
+            <div class="field-error"
+                 *ngIf="typeControl?.touched && typeControl?.errors?.['required']">
+              الجائزة مطلوبة
+            </div>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="closeModal()" [disabled]="isSaving">
+            إلغاء
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving || categoryForm.invalid">
+            <span *ngIf="!isSaving">
+              {{ modalMode === 'add' ? 'إضافة' : 'حفظ التعديلات' }}
+            </span>
+            <span *ngIf="isSaving">جارٍ الحفظ...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= Delete Confirm ================= -->
+  <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
+    <div class="modal modal-sm" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h2>تأكيد الحذف</h2>
+        <button class="close-btn" (click)="cancelDelete()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="confirm-text">
+          هل أنت متأكد من حذف الفئة
+          <strong>"{{ categoryToDelete?.title }}"</strong>؟
+        </p>
+        <p class="confirm-warning">لا يمكن التراجع عن هذا الإجراء.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="cancelDelete()" [disabled]="isSaving">
+          إلغاء
+        </button>
+        <button type="button" class="btn btn-danger" (click)="deleteCategory()" [disabled]="isSaving">
+          <span *ngIf="!isSaving">نعم، احذف</span>
+          <span *ngIf="isSaving">جارٍ الحذف...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

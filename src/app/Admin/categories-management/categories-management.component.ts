@@ -1,0 +1,318 @@
+import { Component, OnInit, OnDestroy } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Subject, takeUntil, forkJoin } from 'rxjs';
+import { CategoryService } from '../../core/services/category.service';
+import { PrizeService } from '../../core/services/prize.service';
+import { Category } from '../../core/models/category';
+import { Prize } from '../../core/models/prize';
+
+@Component({
+  selector: 'app-categories-management',
+  templateUrl: './categories-management.component.html',
+  styleUrls: ['./categories-management.component.css']
+})
+export class CategoriesManagementComponent implements OnInit, OnDestroy {
+
+  // Data
+  categories: Category[] = [];
+  filteredCategories: Category[] = [];
+  prizes: Prize[] = [];
+
+  // State
+  isLoading = false;
+  isSaving = false;
+  errorMessage = '';
+  successMessage = '';
+
+  // Modal state
+  showModal = false;
+  modalMode: 'add' | 'edit' = 'add';
+  editingCategory: Category | null = null;
+
+  // Delete confirm
+  showDeleteConfirm = false;
+  categoryToDelete: Category | null = null;
+
+  // Form
+  categoryForm!: FormGroup;
+
+  // Filters
+  searchTerm = '';
+  selectedPrizeId = '';
+
+  private destroy$ = new Subject<void>();
+
+  constructor(
+    private categoryService: CategoryService,
+    private prizeService: PrizeService,
+    private fb: FormBuilder
+  ) {}
+
+  ngOnInit(): void {
+    this.initForm();
+    this.loadInitialData();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  // =========================================================
+  // Form
+  // =========================================================
+
+  private initForm(): void {
+    this.categoryForm = this.fb.group({
+      title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
+      type: ['', [Validators.required]]
+    });
+  }
+
+  get titleControl() { return this.categoryForm.get('title'); }
+  get typeControl()  { return this.categoryForm.get('type'); }
+
+  // =========================================================
+  // Load
+  // =========================================================
+
+  private loadInitialData(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    forkJoin({
+      categories: this.categoryService.getCategories(),
+      prizes: this.prizeService.getPrizes()
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: ({ categories, prizes }) => {
+          this.categories = categories.data || [];
+          this.prizes = prizes.data || [];
+          this.applyFilters();
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.errorMessage = err?.error?.message || err?.message || 'فشل تحميل البيانات';
+          this.isLoading = false;
+        }
+      });
+  }
+
+  loadCategories(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.categoryService.getCategories()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          this.categories = response.data || [];
+          this.applyFilters();
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.errorMessage = err?.error?.message || err?.message || 'فشل تحميل الفئات';
+          this.isLoading = false;
+        }
+      });
+  }
+
+  // =========================================================
+  // Filters (client-side)
+  // =========================================================
+
+  onSearchInput(event: Event): void {
+    this.searchTerm = (event.target as HTMLInputElement).value;
+    this.applyFilters();
+  }
+
+  onPrizeFilterChange(prizeId: string): void {
+    this.selectedPrizeId = prizeId;
+    this.applyFilters();
+  }
+
+  clearFilters(): void {
+    this.searchTerm = '';
+    this.selectedPrizeId = '';
+    this.applyFilters();
+  }
+
+  private applyFilters(): void {
+    const term = this.searchTerm.trim().toLowerCase();
+
+    this.filteredCategories = this.categories.filter((cat) => {
+      // فلترة بالجائزة
+      if (this.selectedPrizeId) {
+        const typeId = this.getTypeId(cat);
+        if (typeId !== this.selectedPrizeId) return false;
+      }
+
+      // البحث بالاسم
+      if (term) {
+        return cat.title?.toLowerCase().includes(term);
+      }
+
+      return true;
+    });
+  }
+
+  // =========================================================
+  // Helpers — استخراج بيانات الجائزة من الحقل type
+  // =========================================================
+
+  getTypeId(category: Category): string {
+    if (!category.type) return '';
+    if (typeof category.type === 'string') return category.type;
+    return category.type._id || '';
+  }
+
+  getPrizeTitle(category: Category): string {
+    if (!category.type) return '-';
+
+    if (typeof category.type === 'string') {
+      // type لسه string → ندوّر على الجائزة في الليست
+      const prize = this.prizes.find((p) => p._id === category.type);
+      return prize?.title || '-';
+    }
+
+    return category.type.title || '-';
+  }
+
+  // =========================================================
+  // Modal — Add
+  // =========================================================
+
+  openAddModal(): void {
+    if (this.prizes.length === 0) {
+      this.errorMessage = 'لازم تضيف جائزة واحدة على الأقل الأول';
+      return;
+    }
+
+    this.modalMode = 'add';
+    this.editingCategory = null;
+    this.categoryForm.reset({ title: '', type: '' });
+    this.showModal = true;
+  }
+
+  // =========================================================
+  // Modal — Edit
+  // =========================================================
+
+  openEditModal(category: Category): void {
+    this.modalMode = 'edit';
+    this.editingCategory = category;
+    this.categoryForm.reset({
+      title: category.title,
+      type: this.getTypeId(category)
+    });
+    this.showModal = true;
+  }
+
+  closeModal(): void {
+    this.showModal = false;
+    this.editingCategory = null;
+    this.categoryForm.reset({ title: '', type: '' });
+  }
+
+  // =========================================================
+  // Save (Add or Update)
+  // =========================================================
+
+  saveCategory(): void {
+    if (this.categoryForm.invalid) {
+      this.categoryForm.markAllAsTouched();
+      return;
+    }
+
+    const title = this.titleControl?.value?.trim();
+    const type  = this.typeControl?.value;
+
+    if (!title || !type) return;
+
+    this.isSaving = true;
+    this.errorMessage = '';
+
+    const request$ =
+      this.modalMode === 'add'
+        ? this.categoryService.addCategory(title, type)
+        : this.categoryService.updateCategory(this.editingCategory!._id, title, type);
+
+    request$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.isSaving = false;
+          this.showSuccess(
+            this.modalMode === 'add'
+              ? 'تم إضافة الفئة بنجاح'
+              : 'تم تعديل الفئة بنجاح'
+          );
+          this.closeModal();
+          this.loadCategories();
+        },
+        error: (err) => {
+          this.isSaving = false;
+          this.errorMessage = err?.error?.message || err?.message || 'فشل حفظ الفئة';
+        }
+      });
+  }
+
+  // =========================================================
+  // Delete
+  // =========================================================
+
+  confirmDelete(category: Category): void {
+    this.categoryToDelete = category;
+    this.showDeleteConfirm = true;
+  }
+
+  cancelDelete(): void {
+    this.categoryToDelete = null;
+    this.showDeleteConfirm = false;
+  }
+
+  deleteCategory(): void {
+    if (!this.categoryToDelete) return;
+
+    const id = this.categoryToDelete._id;
+    this.isSaving = true;
+
+    this.categoryService.deleteCategory(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.isSaving = false;
+          this.showSuccess('تم حذف الفئة بنجاح');
+          this.cancelDelete();
+          this.loadCategories();
+        },
+        error: (err) => {
+          this.isSaving = false;
+          this.errorMessage = err?.error?.message || err?.message || 'فشل حذف الفئة';
+          this.cancelDelete();
+        }
+      });
+  }
+
+  // =========================================================
+  // Helpers
+  // =========================================================
+
+  private showSuccess(message: string): void {
+    this.successMessage = message;
+    setTimeout(() => (this.successMessage = ''), 3000);
+  }
+
+  trackByCategoryId(_: number, category: Category): string {
+    return category._id;
+  }
+
+  get categoriesCount(): number {
+    return this.categories.length;
+  }
+
+  get hasActiveFilters(): boolean {
+    return !!(this.searchTerm || this.selectedPrizeId);
+  }
+}

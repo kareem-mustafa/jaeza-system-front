@@ -8,16 +8,22 @@ import {
   HttpErrorResponse,
 } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
-import { catchError, switchMap } from 'rxjs/operators';
+import { catchError } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
-  constructor(private authService: AuthService, private router: Router) {}
+  constructor(
+    private authService: AuthService,
+    private router: Router
+  ) {}
 
-  intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
-    // Skip adding token for login and register endpoints (except complete registration)
+  intercept(
+    req: HttpRequest<any>,
+    next: HttpHandler
+  ): Observable<HttpEvent<any>> {
+
     const skipAuth = [
       '/register/first',
       '/register/verify',
@@ -26,8 +32,13 @@ export class AuthInterceptor implements HttpInterceptor {
       '/password/reset',
     ];
 
-    const shouldSkipAuth = skipAuth.some((endpoint) => req.url.includes(endpoint));
-    const isRegisterComplete = req.url.includes('/register/complete');
+    const urlPath = req.url.split('?')[0];
+
+    const shouldSkipAuth = skipAuth.some((endpoint) =>
+      urlPath.endsWith(endpoint)
+    );
+
+    const isRegisterComplete = urlPath.endsWith('/register/complete');
 
     let authReq = req;
 
@@ -44,11 +55,35 @@ export class AuthInterceptor implements HttpInterceptor {
 
     return next.handle(authReq).pipe(
       catchError((error: HttpErrorResponse) => {
-        // Handle 401 Unauthorized - token expired or invalid
+
+        // 401 - التوكن منتهي أو غير صالح
         if (error.status === 401) {
           this.authService.clearAuthData();
-          this.router.navigate(['/login']);
+          this.router.navigate(['/login'], {
+            queryParams: { reason: 'session_expired' },
+          });
         }
+
+        // 403 - صلاحيات غير كافية
+        if (error.status === 403) {
+          const message: string = error.error?.message || '';
+          const lowerMsg = message.toLowerCase();
+
+          // الحساب غير مصرّح له
+          if (lowerMsg.includes('not allowed to access this account')) {
+            this.authService.clearAuthData();
+            this.router.navigate(['/login'], {
+              queryParams: {
+                reason: 'account_not_allowed',
+                msg: message
+              },
+            });
+          } else {
+            // صلاحيات غير كافية (دور مختلف)
+            this.router.navigate(['/forbidden']);
+          }
+        }
+
         return throwError(() => error);
       })
     );

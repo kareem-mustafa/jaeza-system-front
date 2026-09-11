@@ -1,25 +1,15 @@
-// core/guards/role.guard.ts
 import { Injectable } from '@angular/core';
 import {
   CanActivate,
-  CanActivateChild,
-  CanLoad,
-  Route,
-  UrlSegment,
   ActivatedRouteSnapshot,
   RouterStateSnapshot,
-  UrlTree,
-  Router,
-  CanMatch
+  Router
 } from '@angular/router';
-import { Observable } from 'rxjs';
-import { map, take } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
+import { UserRole } from '../models/auth';
 
-@Injectable({
-  providedIn: 'root'
-})
-export class RoleGuard implements CanActivate, CanActivateChild, CanLoad, CanMatch {
+@Injectable({ providedIn: 'root' })
+export class RoleGuard implements CanActivate {
 
   constructor(
     private authService: AuthService,
@@ -29,57 +19,44 @@ export class RoleGuard implements CanActivate, CanActivateChild, CanLoad, CanMat
   canActivate(
     route: ActivatedRouteSnapshot,
     state: RouterStateSnapshot
-  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
-    const allowedRoles = route.data['roles'] as string[];
-    return this.checkRole(allowedRoles);
-  }
+  ): boolean {
 
-  canActivateChild(
-    childRoute: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot
-  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
-    const allowedRoles = childRoute.data['roles'] as string[];
-    return this.checkRole(allowedRoles);
-  }
+    const user = this.authService.getCurrentUser();
 
-  canLoad(
-    route: Route,
-    segments: UrlSegment[]
-  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
-    const allowedRoles = route.data?.['roles'] as string[];
-    return this.checkRole(allowedRoles);
-  }
+    // مش مسجل → AuthGuard المفروض يكون تدخّل قبل كده، بس للأمان
+    if (!user) {
+      this.router.navigate(['/sign-in'], {
+        queryParams: { returnUrl: state.url }
+      });
+      return false;
+    }
 
-  canMatch(
-    route: Route,
-    segments: UrlSegment[]
-  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
-    const allowedRoles = route.data?.['roles'] as string[];
-    return this.checkRole(allowedRoles);
-  }
+    // الأدوار المسموح لها من الراوت
+    const allowedRoles: UserRole[] | undefined =
+      route.data?.['roles'];
 
-  private checkRole(allowedRoles: string[]): Observable<boolean | UrlTree> | boolean | UrlTree {
+    // لو مفيش roles محددة → اسمح
     if (!allowedRoles || allowedRoles.length === 0) {
       return true;
     }
 
-    return this.authService.isAuthenticated$.pipe(
-      take(1),
-      map(isAuthenticated => {
-        if (!isAuthenticated) {
-          this.router.navigate(['/signin']);
-          return false;
-        }
+    // المستخدم من الدور المسموح → اسمح
+    if (allowedRoles.includes(user.role)) {
+      return true;
+    }
 
-        const user = this.authService.getCurrentUser();
-        if (user && allowedRoles.includes(user.role)) {
-          return true;
-        }
+    // المستخدم من دور تاني → رجّعه لصفحته
+    this.router.navigate([this.getHomeByRole(user.role)]);
+    return false;
+  }
 
-        // إذا لم يكن لديه الصلاحية المطلوبة
-        this.router.navigate(['/unauthorized']);
-        return false;
-      })
-    );
+  private getHomeByRole(role: UserRole): string {
+    switch (role) {
+      case 'admin':      return '/admin/dashboard';
+      case 'supervisor': return '/supervisor/dashboard';
+      case 'judge':      return '/judge/dashboard';
+      case 'applicant':  return '/applicant/dashboard';
+      default:           return '/sign-in';
+    }
   }
 }

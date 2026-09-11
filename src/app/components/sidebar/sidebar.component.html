@@ -1,0 +1,69 @@
+<!-- Overlay (للموبايل بس) — يظهر لما الـ sidebar مفتوح على الموبايل -->
+<div class="sidebar-overlay"
+     *ngIf="isMobile && isSidebarOpen"
+     (click)="closeSidebarOnMobile()"></div>
+
+<aside class="sidebar"
+       [class.open]="isSidebarOpen"
+       [class.collapsed]="isCollapsed && !isMobile"
+       dir="rtl">
+<!-- Floating menu button (للموبايل بس) -->
+<button class="mobile-menu-btn"
+        *ngIf="isMobile && !isSidebarOpen"
+        (click)="toggleSidebar()"
+        title="فتح القائمة">
+  ☰
+</button>
+  <!-- Toggle button -->
+  <button class="toggle-btn" (click)="toggleSidebar()" title="تصغير / تكبير">
+    <span *ngIf="!isMobile && !isCollapsed">◀</span>
+    <span *ngIf="!isMobile && isCollapsed">▶</span>
+    <span *ngIf="isMobile">✕</span>
+  </button>
+
+  <!-- Logo / Brand -->
+  <div class="sidebar-brand">
+    <div class="brand-icon">🏅</div>
+    <div class="brand-text" *ngIf="!isCollapsed || isMobile">
+      <div class="brand-title">نظام الجوائز</div>
+      <div class="brand-subtitle">SVU</div>
+    </div>
+  </div>
+
+  <!-- User info -->
+  <div class="user-info" *ngIf="currentUser">
+    <div class="user-avatar">{{ getUserInitial() }}</div>
+    <div class="user-details" *ngIf="!isCollapsed || isMobile">
+      <div class="user-name">
+        {{ currentUser.fullName || currentUser.username }}
+      </div>
+      <div class="user-role">{{ getRoleLabel() }}</div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="sidebar-nav">
+    <ul class="nav-list">
+      <li *ngFor="let item of visibleMenuItems; trackBy: trackByRoute">
+        <a
+          class="nav-link"
+          [routerLink]="item.route"
+          routerLinkActive="active"
+          [title]="item.label"
+          (click)="closeSidebarOnMobile()">
+          <span class="nav-icon">{{ item.icon }}</span>
+          <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <!-- Logout at bottom -->
+  <div class="sidebar-footer">
+    <button class="logout-btn" (click)="logout()" [title]="'تسجيل الخروج'">
+      <span class="nav-icon">🚪</span>
+      <span class="nav-label" *ngIf="!isCollapsed || isMobile">تسجيل الخروج</span>
+    </button>
+  </div>
+
+</aside>

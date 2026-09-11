@@ -1,0 +1,175 @@
+<div class="prizes-page" dir="rtl">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1>إدارة الجوائز</h1>
+      <p class="subtitle">{{ prizesCount }} جائزة مسجّلة</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddModal()">
+      + إضافة جائزة
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+  <div class="alert alert-danger" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Search -->
+  <div class="filters-bar">
+    <div class="filter-group search-group">
+      <label>بحث</label>
+      <input
+        type="text"
+        class="form-control"
+        placeholder="ابحث باسم الجائزة..."
+        [value]="searchTerm"
+        (input)="onSearchInput($event)" />
+    </div>
+
+    <button class="btn btn-outline" (click)="clearSearch()" *ngIf="searchTerm">
+      مسح البحث
+    </button>
+
+    <button class="btn btn-outline" (click)="loadPrizes()">
+      تحديث
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrapper">
+    <div class="loading-overlay" *ngIf="isLoading">
+      <div class="spinner"></div>
+    </div>
+
+    <table class="prizes-table">
+      <thead>
+        <tr>
+          <th style="width: 60px;">#</th>
+          <th>اسم الجائزة</th>
+          <th style="width: 220px;">الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let prize of filteredPrizes; let i = index; trackBy: trackByPrizeId">
+          <td class="cell-index">{{ i + 1 }}</td>
+
+          <td class="cell-title">
+            <div class="prize-name">
+              <span class="prize-icon">🏆</span>
+              <span>{{ prize.title }}</span>
+            </div>
+          </td>
+
+          <td class="cell-actions">
+            <button class="btn btn-sm btn-outline" (click)="openEditModal(prize)">
+              تعديل
+            </button>
+            <button class="btn btn-sm btn-danger" (click)="confirmDelete(prize)">
+              حذف
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="!isLoading && filteredPrizes.length === 0">
+          <td colspan="3" class="empty-state">
+            <ng-container *ngIf="searchTerm; else noData">
+              لا توجد جوائز مطابقة للبحث
+            </ng-container>
+            <ng-template #noData>
+              لا توجد جوائز حتى الآن — ابدأ بإضافة جائزة جديدة
+            </ng-template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ================= Add/Edit Modal ================= -->
+  <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h2>
+          {{ modalMode === 'add' ? 'إضافة جائزة جديدة' : 'تعديل الجائزة' }}
+        </h2>
+        <button class="close-btn" (click)="closeModal()">×</button>
+      </div>
+
+      <form [formGroup]="prizeForm" (ngSubmit)="savePrize()">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="title">اسم الجائزة <span class="required">*</span></label>
+            <input
+              id="title"
+              type="text"
+              class="form-control"
+              formControlName="title"
+              placeholder="مثال: جائزة النشر العلمي"
+              autocomplete="off" />
+
+            <div class="field-error"
+                 *ngIf="titleControl?.touched && titleControl?.errors">
+              <span *ngIf="titleControl?.errors?.['required']">
+                اسم الجائزة مطلوب
+              </span>
+              <span *ngIf="titleControl?.errors?.['minlength']">
+                الاسم قصير جداً (2 حرف على الأقل)
+              </span>
+              <span *ngIf="titleControl?.errors?.['maxlength']">
+                الاسم طويل جداً (100 حرف كحد أقصى)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="closeModal()" [disabled]="isSaving">
+            إلغاء
+          </button>
+          <button type="submit" class="btn btn-primary" [disabled]="isSaving || prizeForm.invalid">
+            <span *ngIf="!isSaving">
+              {{ modalMode === 'add' ? 'إضافة' : 'حفظ التعديلات' }}
+            </span>
+            <span *ngIf="isSaving">جارٍ الحفظ...</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= Delete Confirm ================= -->
+  <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
+    <div class="modal modal-sm" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h2>تأكيد الحذف</h2>
+        <button class="close-btn" (click)="cancelDelete()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="confirm-text">
+          هل أنت متأكد من حذف الجائزة
+          <strong>"{{ prizeToDelete?.title }}"</strong>؟
+        </p>
+        <p class="confirm-warning">لا يمكن التراجع عن هذا الإجراء.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="cancelDelete()" [disabled]="isSaving">
+          إلغاء
+        </button>
+        <button type="button" class="btn btn-danger" (click)="deletePrize()" [disabled]="isSaving">
+          <span *ngIf="!isSaving">نعم، احذف</span>
+          <span *ngIf="isSaving">جارٍ الحذف...</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

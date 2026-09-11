@@ -1,0 +1,66 @@
+<div class="select-prize-page" dir="rtl">
+
+  <!-- Badge أعلى الصفحة -->
+  <div class="top-badge">
+    <span>🎯 الجوائز الجامعية ٢٠٢٤</span>
+  </div>
+
+  <!-- العنوان -->
+  <h1 class="main-title">اختر الجائزة</h1>
+  <p class="sub-title">
+    اختر الجائزة التي ترغب في التقديم عليها وإدارة طلبك من خلالها
+  </p>
+
+  <!-- حالة التحميل -->
+  <div *ngIf="loading" class="loading">جارٍ تحميل الجوائز...</div>
+
+  <!-- شبكة الجوائز: اتنين في كل صف -->
+  <div class="prizes-grid" *ngIf="!loading && prizes.length > 0">
+
+    <div class="prize-card" *ngFor="let prize of prizes">
+
+      <!-- شارة متاح للتقديم -->
+      <div class="available-badge">
+        <span class="dot"></span> متاح للتقديم
+      </div>
+
+      <!-- أيقونة الجائزة -->
+      <div class="prize-icon">
+        <i class="fa-solid fa-award"></i>
+      </div>
+
+      <!-- اسم الجائزة -->
+      <h3 class="prize-title">{{ prize.title }}</h3>
+
+      <!-- وصف مختصر (اختياري) -->
+      <p class="prize-desc">
+        تمنح هذه الجائزة تقديراً للتميز والإسهام في المجال الأكاديمي.
+      </p>
+
+      <hr class="divider" />
+
+      <!-- شروط التقديم -->
+      <div class="prize-meta">
+        <i class="fa-regular fa-clock"></i>
+        <span>باقي للتقديم: ١٥ يوم</span>
+      </div>
+
+      <!-- زر الدخول -->
+      <button class="enter-btn" (click)="onSelectPrize(prize)">
+        الدخول إلى الجائزة
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+
+    </div>
+  </div>
+
+  <!-- لا يوجد جوائز -->
+  <div *ngIf="!loading && prizes.length === 0" class="empty">
+    لا توجد جوائز متاحة حالياً
+  </div>
+
+  <!-- ملاحظة أسفل الصفحة -->
+  <p class="footer-note">
+    يمكنك التقديم على أكثر من جائزة إذا استوفيت شروط كل منها
+  </p>
+</div>

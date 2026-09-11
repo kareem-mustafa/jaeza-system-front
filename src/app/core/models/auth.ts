@@ -1,33 +1,52 @@
-// models/user.model.ts
+export type UserRole =
+  | 'applicant'
+  | 'judge'
+  | 'admin'
+  | 'supervisor';
+
 export interface User {
   id: string;
   email: string;
   username: string;
   fullName: string;
   phoneNumber: string;
-  role: 'user' | 'admin' | 'applicant';
-   isRegistrationComplete?: boolean;
+  role: UserRole;
   NID: string;
   college: string;
   department: string;
   isActive: boolean;
   isVerified: boolean;
+  createdAt?: string;
 }
+
+/* ----------------------------- Login ----------------------------- */
 
 export interface LoginRequest {
   email: string;
   password: string;
 }
 
+export interface LoginResponse {
+  success: boolean;
+  message: string;
+  token: string;
+  user: User;
+}
+
+/* ------------------------- Register First ------------------------- */
+
 export interface RegisterFirstRequest {
   email: string;
 }
 
 export interface RegisterFirstResponse {
+  success: boolean;
   message: string;
   userId: string;
   email: string;
 }
+
+/* ------------------------- Verify Email ------------------------- */
 
 export interface VerifyEmailRequest {
   userId: string;
@@ -35,11 +54,14 @@ export interface VerifyEmailRequest {
 }
 
 export interface VerifyEmailResponse {
+  success: boolean;
   message: string;
   token: string;
   userId: string;
   email: string;
 }
+
+/* ----------------------- Register Complete ----------------------- */
 
 export interface RegisterCompleteRequest {
   userId: string;
@@ -53,40 +75,69 @@ export interface RegisterCompleteRequest {
 }
 
 export interface RegisterCompleteResponse {
+  success: boolean;
   message: string;
   token: string;
   user: User;
 }
 
-export interface LoginResponse {
-  message: string;
-  token: string;
-  user: User;
+/* ---------------------------- Resend OTP ---------------------------- */
+
+export interface ResendOTPRequest {
+  userId: string;
 }
 
 export interface ResendOTPResponse {
+  success: boolean;
   message: string;
 }
+
+/* ------------------------------ Logout ------------------------------ */
+
+export interface LogoutResponse {
+  success: boolean;
+  message: string;
+}
+
+/* ------------------------- Forgot Password ------------------------- */
 
 export interface ForgotPasswordRequest {
   email: string;
 }
 
 export interface ForgotPasswordResponse {
-  exists: boolean;
+  success: boolean;
   message: string;
   userId?: string;
 }
 
-export interface ResetPasswordRequest {
+/* ---------------------- Verify Reset Password ---------------------- */
+
+export interface ResetPasswordVerifyRequest {
   userId: string;
   otp: string;
+}
+
+export interface ResetPasswordVerifyResponse {
+  success: boolean;
+  message: string;
+  resetToken: string;
+  userId: string;
+}
+
+/* -------------------------- Reset Password -------------------------- */
+
+export interface ResetPasswordRequest {
+  resetToken: string;
   newpassword: string;
 }
 
 export interface ResetPasswordResponse {
+  success: boolean;
   message: string;
 }
+
+/* --------------------------- Update User --------------------------- */
 
 export interface UpdateUserRequest {
   username?: string;
@@ -96,16 +147,20 @@ export interface UpdateUserRequest {
   NID?: string;
   college?: string;
   department?: string;
+  role?: UserRole;
 }
 
 export interface UpdateUserResponse {
+  success: boolean;
   message: string;
   token: string;
   user: User;
 }
 
+/* ------------------------- Create Applicant ------------------------- */
+
 export interface CreateApplicantRequest {
-  username: string;
+  username?: string;
   email: string;
   password: string;
   fullName?: string;
@@ -116,26 +171,116 @@ export interface CreateApplicantRequest {
 }
 
 export interface CreateApplicantResponse {
+  success: boolean;
   message: string;
   user: User;
 }
 
+/* --------------------------- Create Admin --------------------------- */
+
+export interface CreateAdminRequest {
+  username: string;
+  email: string;
+  password: string;
+  fullName: string;
+  phoneNumber?: string;
+  NID?: string;
+}
+
+export interface CreateAdminResponse {
+  success: boolean;
+  message: string;
+  user: User;
+}
+
+/* ------------------------ Create Supervisor ------------------------ */
+
+export interface CreateSupervisorRequest {
+  username: string;
+  email: string;
+  password: string;
+  fullName: string;
+  phoneNumber?: string;
+  NID?: string;
+}
+
+export interface CreateSupervisorResponse {
+  success: boolean;
+  message: string;
+  user: User;
+}
+
+/* --------------------------- Create Judge --------------------------- */
+
+export interface CreateJudgeRequest {
+  username: string;
+  email: string;
+  password: string;
+  fullName: string;
+  phoneNumber?: string;
+  NID?: string;
+  college?: string;
+  department?: string;
+}
+
+export interface CreateJudgeResponse {
+  success: boolean;
+  message: string;
+  user: User;
+}
+
+/* ---------------------------- Delete User ---------------------------- */
+
 export interface DeleteUserResponse {
+  success: boolean;
   message: string;
 }
+
+/* --------------------------- Get User By ID --------------------------- */
+
+export interface GetUserByIdResponse {
+  success: boolean;
+  message?: string;
+  user: User;
+}
+
+/* ---------------------------- Get Users ---------------------------- */
+
+export interface GetAllUsersResponse {
+  success: boolean;
+  total: number;
+  page: number;
+  pages: number;
+  users: User[];
+}
+
+/* ----------------------------- User Stats ----------------------------- */
+
+export interface UserStats {
+  totalUsers: number;
+
+  usersByRole: {
+    applicants: number;
+    judges: number;
+    admins: number;
+    supervisors: number;
+  };
+
+  usersByStatus: {
+    active: number;
+    inactive: number;
+  };
+}
+
+export interface UserStatsResponse {
+  success: boolean;
+  message?: string;
+  data: UserStats;
+}
+
+/* ----------------------------- API Error ----------------------------- */
 
 export interface AuthError {
   message: string;
   error?: string;
-}
-// models/auth.ts
-export interface ResetPasswordVerifyRequest {
-  userId: string;
-  otp: string;
-}
-
-export interface ResetPasswordVerifyResponse {
-  message: string;
-  resetToken: string;
-  userId: string;
 }

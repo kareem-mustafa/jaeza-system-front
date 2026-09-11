@@ -1,0 +1,145 @@
+<div class="dashboard-layout" dir="rtl">
+
+  <!-- Sidebar -->
+  <app-sidebar></app-sidebar>
+
+  <!-- Main content -->
+  <main class="dashboard-content">
+    <div class="dashboard-page">
+
+      <!-- Welcome Banner -->
+      <div class="welcome-banner">
+        <div class="welcome-content">
+          <h1>{{ greeting }}، {{ currentUser?.fullName || currentUser?.username || 'أدمن' }} 👋</h1>
+          <p>نظرة سريعة على نظام الجوائز والمسابقات</p>
+        </div>
+        <div class="welcome-icon">📊</div>
+      </div>
+
+      <!-- Error -->
+      <div class="alert alert-danger" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+      <!-- Loading -->
+      <div class="loading-container" *ngIf="isLoading">
+        <div class="spinner"></div>
+        <p>جارٍ تحميل الإحصائيات...</p>
+      </div>
+
+      <!-- Content -->
+      <ng-container *ngIf="!isLoading">
+
+        <!-- Stats Cards -->
+        <div class="cards-grid">
+          <div class="stat-card"
+               *ngFor="let card of cards; trackBy: trackByCard"
+               [ngClass]="'card-' + card.color"
+               (click)="goTo(card.route)">
+            <div class="card-icon">{{ card.icon }}</div>
+            <div class="card-body">
+              <div class="card-value">{{ card.value }}</div>
+              <div class="card-title">{{ card.title }}</div>
+              <div class="card-subtitle" *ngIf="card.subtitle">{{ card.subtitle }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two Columns -->
+        <div class="row-grid">
+
+          <!-- Awards by status -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>حالة الجوائز (Awards)</h2>
+              <button class="link-btn" (click)="goTo('/admin/awards')">عرض الكل ←</button>
+            </div>
+            <div class="panel-body">
+              <div class="status-row" *ngFor="let item of awardsByStatus; trackBy: trackByStatus">
+                <div class="status-info">
+                  <span class="status-dot" [ngClass]="'dot-' + item.color"></span>
+                  <span class="status-label">{{ item.label }}</span>
+                </div>
+                <div class="status-bar-wrapper">
+                  <div class="status-bar"
+                       [ngClass]="'bar-' + item.color"
+                       [style.width]="getStatusBarWidth(item.count)">
+                  </div>
+                </div>
+                <span class="status-count">{{ item.count }}</span>
+              </div>
+
+              <div class="empty-panel" *ngIf="totalAwards === 0">
+                لا توجد جوائز بعد
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent awards -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>أحدث الجوائز</h2>
+              <button class="link-btn" (click)="goTo('/admin/awards')">عرض الكل ←</button>
+            </div>
+            <div class="panel-body">
+              <div class="list-item" *ngFor="let award of recentAwards; trackBy: trackByAwardId">
+                <div class="item-icon">🎖️</div>
+                <div class="item-body">
+                  <div class="item-title">{{ award.title }}</div>
+                  <div class="item-meta">
+                    <span class="status-pill" [ngClass]="'pill-' + getStatusColor(award.status)">
+                      {{ getStatusLabel(award.status) }}
+                    </span>
+                    <span class="item-date">{{ formatDate(award.createdAt) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="empty-panel" *ngIf="recentAwards.length === 0">
+                لا توجد جوائز بعد
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Recent Users -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>أحدث المستخدمين</h2>
+            <button class="link-btn" (click)="goTo('/admin/users')">عرض الكل ←</button>
+          </div>
+          <div class="panel-body">
+            <div class="users-list">
+              <div class="user-row" *ngFor="let user of recentUsers; trackBy: trackByUserId">
+                <div class="user-avatar">
+                  {{ (user.fullName || user.username || '?').charAt(0) }}
+                </div>
+                <div class="user-info">
+                  <div class="user-name">{{ user.fullName || user.username || '-' }}</div>
+                  <div class="user-email">{{ user.email }}</div>
+                </div>
+                <div class="user-role">
+                  <span class="role-badge" [ngClass]="'role-' + user.role">
+                    {{ getRoleLabel(user.role) }}
+                  </span>
+                </div>
+                <div class="user-status">
+                  <span class="status-pill"
+                        [ngClass]="user.isActive ? 'pill-green' : 'pill-gray'">
+                    {{ user.isActive ? 'نشط' : 'غير نشط' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="empty-panel" *ngIf="recentUsers.length === 0">
+              لا يوجد مستخدمون بعد
+            </div>
+          </div>
+        </div>
+
+      </ng-container>
+
+    </div>
+  </main>
+
+</div>

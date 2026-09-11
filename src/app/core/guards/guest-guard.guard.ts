@@ -1,55 +1,38 @@
-// core/guards/guest.guard.ts
 import { Injectable } from '@angular/core';
-import {
-  CanActivate,
-  CanActivateChild,
-  ActivatedRouteSnapshot,
-  RouterStateSnapshot,
-  UrlTree,
-  Router
-} from '@angular/router';
-import { Observable } from 'rxjs';
-import { map, take } from 'rxjs/operators';
+import { CanActivate, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
+import { UserRole } from '../models/auth';
 
-@Injectable({
-  providedIn: 'root'
-})
-export class GuestGuard implements CanActivate, CanActivateChild {
+@Injectable({ providedIn: 'root' })
+export class GuestGuard implements CanActivate {
 
   constructor(
     private authService: AuthService,
     private router: Router
   ) {}
 
-  /**
-   * منع الوصول إلى صفحات تسجيل الدخول والتسجيل إذا كان المستخدم مسجل الدخول بالفعل
-   */
-  canActivate(
-    route: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot
-  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
-    return this.checkGuest();
+  canActivate(): boolean {
+    if (!this.authService.isAuthenticated()) {
+      return true;   // مسموح لغير المسجل
+    }
+
+    // مسجل → رجّعه لصفحته
+    const user = this.authService.getCurrentUser();
+    if (user) {
+      this.router.navigate([this.getHomeByRole(user.role)]);
+    } else {
+      this.router.navigate(['/sign-in']);
+    }
+    return false;
   }
 
-  canActivateChild(
-    childRoute: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot
-  ): Observable<boolean | UrlTree> | Promise<boolean | UrlTree> | boolean | UrlTree {
-    return this.canActivate(childRoute, state);
-  }
-
-  private checkGuest(): Observable<boolean | UrlTree> | boolean | UrlTree {
-    return this.authService.isAuthenticated$.pipe(
-      take(1),
-      map(isAuthenticated => {
-        if (isAuthenticated) {
-          // إذا كان مسجل الدخول، إعادة توجيه إلى لوحة التحكم
-          this.router.navigate(['/dashboard']);
-          return false;
-        }
-        return true;
-      })
-    );
+  private getHomeByRole(role: UserRole): string {
+    switch (role) {
+      case 'admin':      return '/admin/dashboard';
+      case 'supervisor': return '/supervisor/dashboard';
+      case 'judge':      return '/judge/dashboard';
+      case 'applicant':  return '/applicant/dashboard';
+      default:           return '/sign-in';
+    }
   }
 }

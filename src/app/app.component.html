@@ -1,1 +1,17 @@
-<router-outlet></router-outlet>
+<!-- app.component.html -->
+
+<!-- Sidebar (بيظهر بس لما تكون مسجل + مش في صفحة public) -->
+<app-sidebar *ngIf="showSidebar"></app-sidebar>
+
+<!-- Main content -->
+<main class="app-content" [class.with-sidebar]="showSidebar">
+
+  <!-- NavBar (بيظهر مع نفس شروط الـ sidebar) -->
+  <app-navbar *ngIf="showSidebar"></app-navbar>
+
+  <!-- Router outlet — الصفحات بتتحمّل هنا -->
+  <div class="page-container">
+    <router-outlet></router-outlet>
+  </div>
+
+</main>

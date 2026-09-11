@@ -1,0 +1,102 @@
+<header class="nav-bar" dir="rtl">
+
+  <!-- ============ Left: Title / Breadcrumb ============ -->
+  <div class="nav-left">
+    <h1 class="page-title">{{ getUserName() ? 'مرحباً، ' + getUserName() : 'لوحة التحكم' }}</h1>
+  </div>
+
+  <!-- ============ Right: Notifications + User ============ -->
+  <div class="nav-right">
+
+    <!-- ============ Notifications ============ -->
+    <div class="notifications-wrapper">
+      <button class="icon-btn" (click)="toggleNotifications($event)" title="الإشعارات">
+        <span class="icon">🔔</span>
+        <span class="badge-dot" *ngIf="unreadCount > 0">
+          {{ unreadCount > 9 ? '9+' : unreadCount }}
+        </span>
+      </button>
+
+      <!-- Dropdown -->
+      <div class="dropdown notifications-dropdown" *ngIf="isNotificationsOpen">
+        <div class="dropdown-header">
+          <h3>الإشعارات</h3>
+          <button class="link-btn"
+                  *ngIf="unreadCount > 0"
+                  (click)="markAllAsRead($event)">
+            تحديد الكل كمقروء
+          </button>
+        </div>
+
+        <div class="notif-list">
+          <div class="notif-item"
+               *ngFor="let notif of notifications; trackBy: trackByNotifId"
+               [class.unread]="!notif.read"
+               (click)="markAsRead(notif, $event)">
+            <div class="notif-icon">{{ notif.icon }}</div>
+            <div class="notif-body">
+              <div class="notif-title">{{ notif.title }}</div>
+              <div class="notif-message">{{ notif.message }}</div>
+              <div class="notif-time">{{ notif.time }}</div>
+            </div>
+            <span class="unread-dot" *ngIf="!notif.read"></span>
+          </div>
+
+          <div class="empty-state" *ngIf="notifications.length === 0">
+            <span class="empty-icon">🔕</span>
+            <p>لا توجد إشعارات</p>
+          </div>
+        </div>
+
+        <div class="dropdown-footer" *ngIf="notifications.length > 0">
+          <button class="link-btn">عرض كل الإشعارات</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ User Menu ============ -->
+    <div class="user-menu-wrapper">
+      <button class="user-btn" (click)="toggleUserMenu($event)">
+        <div class="user-avatar">{{ getUserInitial() }}</div>
+        <div class="user-info">
+          <div class="user-name">{{ getUserName() }}</div>
+          <div class="user-role">{{ getRoleLabel() }}</div>
+        </div>
+        <span class="chevron" [class.rotated]="isUserMenuOpen">▾</span>
+      </button>
+
+      <!-- Dropdown -->
+      <div class="dropdown user-dropdown" *ngIf="isUserMenuOpen">
+        <div class="user-dropdown-header">
+          <div class="user-avatar-large">{{ getUserInitial() }}</div>
+          <div class="user-info-large">
+            <div class="user-name">{{ getUserName() }}</div>
+            <div class="user-email">{{ currentUser?.email }}</div>
+            <div class="user-role-badge">{{ getRoleLabel() }}</div>
+          </div>
+        </div>
+
+        <div class="dropdown-divider"></div>
+
+        <button class="menu-item" (click)="goToProfile()">
+          <span class="menu-icon">👤</span>
+          <span>الملف الشخصي</span>
+        </button>
+
+        <button class="menu-item">
+          <span class="menu-icon">⚙️</span>
+          <span>الإعدادات</span>
+        </button>
+
+        <div class="dropdown-divider"></div>
+
+        <button class="menu-item danger" (click)="logout()">
+          <span class="menu-icon">🚪</span>
+          <span>تسجيل الخروج</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+</header>

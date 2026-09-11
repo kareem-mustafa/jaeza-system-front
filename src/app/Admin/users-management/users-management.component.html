@@ -1,0 +1,138 @@
+<div class="users-page" dir="rtl">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-text">
+      <h1>إدارة المستخدمين</h1>
+      <p class="subtitle">{{ total }} مستخدم مسجّل</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="loadUsers()">
+      تحديث
+    </button>
+  </div>
+
+  <!-- Alerts -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    {{ successMessage }}
+  </div>
+  <div class="alert alert-danger" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-bar">
+    <div class="filter-group">
+      <label>الدور</label>
+      <select
+        class="form-control"
+        [value]="filterForm.value.role"
+        (change)="onRoleChange($any($event.target).value)">
+        <option *ngFor="let r of roles" [value]="r.value">{{ r.label }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>الحالة</label>
+      <select
+        class="form-control"
+        [value]="filterForm.value.status"
+        (change)="onStatusChange($any($event.target).value)">
+        <option *ngFor="let s of statuses" [value]="s.value">{{ s.label }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group search-group">
+      <label>بحث</label>
+      <input
+        type="text"
+        class="form-control"
+        placeholder="الاسم أو البريد الإلكتروني..."
+        [value]="filterForm.value.search"
+        (input)="onSearchInput($event)" />
+    </div>
+
+    <button class="btn btn-outline" (click)="resetFilters()">
+      إعادة تعيين
+    </button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrapper">
+    <div class="loading-overlay" *ngIf="isLoading">
+      <div class="spinner"></div>
+    </div>
+
+    <table class="users-table">
+      <thead>
+        <tr>
+          <th>الاسم</th>
+          <th>البريد الإلكتروني</th>
+          <th>الدور</th>
+          <th>الكلية</th>
+          <th>الحالة</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of filteredUsers; trackBy: trackByUserId">
+          <td class="cell-name">
+            <div class="user-name">
+              <span class="avatar">
+                {{ (user.fullName || user.username || '?').charAt(0) }}
+              </span>
+              <span>{{ user.fullName || user.username || '-' }}</span>
+            </div>
+          </td>
+
+          <td>{{ user.email }}</td>
+
+          <td>
+            <span class="badge" [ngClass]="getRoleClass(user.role)">
+              {{ getRoleLabel(user.role) }}
+            </span>
+          </td>
+
+          <td>{{ user.college || '-' }}</td>
+
+          <td>
+            <span class="status-badge"
+                  [class.active]="user.isActive"
+                  [class.inactive]="!user.isActive">
+              {{ user.isActive ? 'نشط' : 'غير نشط' }}
+            </span>
+          </td>
+
+          <td class="cell-actions">
+            <button class="btn btn-sm btn-outline" (click)="viewUser(user)">عرض</button>
+            <button class="btn btn-sm btn-outline" (click)="editUser(user)">تعديل</button>
+            <button class="btn btn-sm btn-danger"
+                    *ngIf="user.isActive"
+                    (click)="toggleUserStatus(user)">
+              تعطيل
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="!isLoading && filteredUsers.length === 0">
+          <td colspan="6" class="empty-state">
+            لا يوجد مستخدمون مطابقون للبحث
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination" *ngIf="pages > 1">
+    <button class="page-btn" [disabled]="page === 1" (click)="prevPage()">السابق</button>
+    <button *ngFor="let p of pagesArray"
+            class="page-btn"
+            [class.active]="p === page"
+            (click)="goToPage(p)">
+      {{ p }}
+    </button>
+    <button class="page-btn" [disabled]="page === pages" (click)="nextPage()">التالي</button>
+  </div>
+
+</div>

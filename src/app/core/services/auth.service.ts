@@ -1,9 +1,23 @@
-// services/auth.service.ts
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { Observable, throwError, BehaviorSubject } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import {
+  HttpClient,
+  HttpErrorResponse
+} from '@angular/common/http';
+
+import {
+  Observable,
+  BehaviorSubject,
+  throwError
+} from 'rxjs';
+
+import {
+  catchError,
+  tap
+} from 'rxjs/operators';
+
 import { Router } from '@angular/router';
+
+import { environment } from '../../environments/environment';
 
 import {
   User,
@@ -18,61 +32,108 @@ import {
   ResendOTPResponse,
   ForgotPasswordRequest,
   ForgotPasswordResponse,
-  ResetPasswordRequest,
-  ResetPasswordResponse,
   ResetPasswordVerifyRequest,
   ResetPasswordVerifyResponse,
+  ResetPasswordRequest,
+  ResetPasswordResponse,
   UpdateUserRequest,
   UpdateUserResponse,
   CreateApplicantRequest,
   CreateApplicantResponse,
+  CreateAdminRequest,
+  CreateAdminResponse,
+  CreateSupervisorRequest,
+  CreateSupervisorResponse,
+  CreateJudgeRequest,
+  CreateJudgeResponse,
   DeleteUserResponse,
+  GetUserByIdResponse,
+  GetAllUsersResponse,
+  UserStatsResponse,
+  UserRole,
   AuthError,
+  LogoutResponse
 } from '../models/auth';
 
 @Injectable({
-  providedIn: 'root',
+  providedIn: 'root'
 })
 export class AuthService {
-  private apiUrl = 'http://localhost:3000/api';
-  private tokenKey = 'auth_token';
-  private userKey = 'user_data';
 
-  private currentUserSubject = new BehaviorSubject<User | null>(null);
-  public currentUser$ = this.currentUserSubject.asObservable();
+  private readonly apiUrl = `${environment.apiUrl}`;
 
-  private isAuthenticatedSubject = new BehaviorSubject<boolean>(false);
-  public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
+  private readonly tokenKey = 'auth_token';
+  private readonly userKey = 'user_data';
 
-  constructor(private http: HttpClient, private router: Router) {
+  private currentUserSubject =
+    new BehaviorSubject<User | null>(null);
+
+  public currentUser$ =
+    this.currentUserSubject.asObservable();
+
+  private isAuthenticatedSubject =
+    new BehaviorSubject<boolean>(false);
+
+  public isAuthenticated$ =
+    this.isAuthenticatedSubject.asObservable();
+
+  constructor(
+    private http: HttpClient,
+    private router: Router
+  ) {
     this.loadStoredUser();
   }
 
-  // ---------- Storage Management ----------
+  // =========================================================
+  // Storage
+  // =========================================================
+
   private loadStoredUser(): void {
+
     const token = this.getToken();
     const userData = localStorage.getItem(this.userKey);
-    if (token && userData) {
-      try {
-        const user = JSON.parse(userData) as User;
-        this.currentUserSubject.next(user);
-        this.isAuthenticatedSubject.next(true);
-      } catch (error) {
-        this.clearAuthData();
-      }
+
+    if (!token || !userData) {
+      return;
+    }
+
+    try {
+
+      const user = JSON.parse(userData) as User;
+
+      this.currentUserSubject.next(user);
+      this.isAuthenticatedSubject.next(true);
+
+    } catch (error) {
+
+      this.clearAuthData();
     }
   }
 
-  private setAuthData(token: string, user: User): void {
-    localStorage.setItem(this.tokenKey, token);
-    localStorage.setItem(this.userKey, JSON.stringify(user));
+  private setAuthData(
+    token: string,
+    user: User
+  ): void {
+
+    localStorage.setItem(
+      this.tokenKey,
+      token
+    );
+
+    localStorage.setItem(
+      this.userKey,
+      JSON.stringify(user)
+    );
+
     this.currentUserSubject.next(user);
     this.isAuthenticatedSubject.next(true);
   }
 
   clearAuthData(): void {
+
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.userKey);
+
     this.currentUserSubject.next(null);
     this.isAuthenticatedSubject.next(false);
   }
@@ -85,351 +146,572 @@ export class AuthService {
     return this.currentUserSubject.value;
   }
 
-  // ---------- Helper method for headers ----------
-  private getAuthHeaders(token?: string | null): HttpHeaders {
-    const authToken = token || this.getToken();
-    return new HttpHeaders({
-      'Content-Type': 'application/json',
-      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
-    });
-  }
+  // =========================================================
+  // Error Handling
+  // =========================================================
 
-  // ---------- Error Handling ----------
-  private handleError(error: HttpErrorResponse): Observable<never> {
-    let errorMessage = 'An error occurred';
-    let errorDetails: AuthError = { message: errorMessage };
+  private handleError(
+    error: HttpErrorResponse
+  ): Observable<never> {
+
+    let errorMessage = 'حدث خطأ غير متوقع';
+
+    let errorDetails: AuthError = {
+      message: errorMessage
+    };
 
     if (error.error instanceof ErrorEvent) {
+
       errorMessage = error.error.message;
-      errorDetails = { message: errorMessage };
+
+      errorDetails = {
+        message: errorMessage
+      };
+
     } else {
+
       if (error.status === 0) {
-        errorMessage = 'Network error. Please check your connection.';
+
+        errorMessage =
+          'تعذر الاتصال بالخادم، تأكد من اتصال الإنترنت';
+
       } else {
-        errorMessage = error.error?.message || error.message || `Error ${error.status}`;
+
+        errorMessage =
+          error.error?.message ||
+          error.message ||
+          `Error ${error.status}`;
+
         errorDetails = {
           message: errorMessage,
-          error: error.error?.error,
+          error: error.error?.error
         };
       }
     }
 
-    console.error('Auth Error:', errorDetails);
-    return throwError(() => errorDetails);
+    console.error(
+      'Auth Error:',
+      errorDetails
+    );
+
+    return throwError(
+      () => errorDetails
+    );
   }
 
-  // ---------- Authentication Methods ----------
+  // =========================================================
+  // Register
+  // =========================================================
 
-  /**
-   * Step 1: Register with email only
-   * Sends OTP to email for verification
-   * POST /api/register/first
-   */
-  firstRegister(email: string): Observable<RegisterFirstResponse> {
-    const request: RegisterFirstRequest = { email };
+  firstRegister(
+    email: string
+  ): Observable<RegisterFirstResponse> {
+
+    const request: RegisterFirstRequest = {
+      email
+    };
+
     return this.http
-      .post<RegisterFirstResponse>(`${this.apiUrl}/register/first`, request)
-      .pipe(catchError(this.handleError));
+      .post<RegisterFirstResponse>(
+        `${this.apiUrl}/register/first`,
+        request
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
   }
 
-  /**
-   * Step 2: Verify email with OTP
-   * Returns JWT token after successful verification
-   * POST /api/register/verify
-   */
-  verifyEmail(userId: string, otp: string): Observable<VerifyEmailResponse> {
-    const request: VerifyEmailRequest = { userId, otp };
+  verifyEmail(
+    userId: string,
+    otp: string
+  ): Observable<VerifyEmailResponse> {
+
+    const request: VerifyEmailRequest = {
+      userId,
+      otp
+    };
+
     return this.http
-      .post<VerifyEmailResponse>(`${this.apiUrl}/register/verify`, request)
+      .post<VerifyEmailResponse>(
+        `${this.apiUrl}/register/verify`,
+        request
+      )
       .pipe(
         tap((response) => {
+
           if (response.userId) {
-            sessionStorage.setItem('temp_userId', response.userId);
+
+            sessionStorage.setItem(
+              'temp_userId',
+              response.userId
+            );
           }
+
         }),
-        catchError(this.handleError)
+        catchError(
+          (error) => this.handleError(error)
+        )
       );
   }
 
-  /**
-   * Step 3: Complete registration with all user data
-   * Stores token and user data after successful completion
-   * POST /api/register/complete
-   */
-  registerComplete(registerData: RegisterCompleteRequest): Observable<RegisterCompleteResponse> {
+  registerComplete(
+    registerData: RegisterCompleteRequest
+  ): Observable<RegisterCompleteResponse> {
+
     return this.http
-      .post<RegisterCompleteResponse>(`${this.apiUrl}/register/complete`, registerData)
+      .post<RegisterCompleteResponse>(
+        `${this.apiUrl}/register/complete`,
+        registerData
+      )
       .pipe(
         tap((response) => {
-          if (response.token && response.user) {
-            this.setAuthData(response.token, response.user);
-            sessionStorage.removeItem('temp_userId');
+
+          if (
+            response.token &&
+            response.user
+          ) {
+
+            this.setAuthData(
+              response.token,
+              response.user
+            );
+
+            sessionStorage.removeItem(
+              'temp_userId'
+            );
           }
+
         }),
-        catchError(this.handleError)
+        catchError(
+          (error) => this.handleError(error)
+        )
       );
   }
 
-  /**
-   * Resend OTP for email verification
-   * POST /api/register/resend
-   * Note: Backend expects userId in body or params
-   */
-  resendOTP(userId: string): Observable<ResendOTPResponse> {
+  resendOTP(
+    userId: string
+  ): Observable<ResendOTPResponse> {
+
     return this.http
-      .post<ResendOTPResponse>(`${this.apiUrl}/register/resend`, { userId })
-      .pipe(catchError(this.handleError));
+      .post<ResendOTPResponse>(
+        `${this.apiUrl}/register/resend`,
+        { userId }
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
   }
 
-  /**
-   * Login user
-   * Stores token and user data on success
-   * POST /api/login
-   */
-  login(email: string, password: string): Observable<LoginResponse> {
-    const request: LoginRequest = { email, password };
+  // =========================================================
+  // Login
+  // =========================================================
+
+  login(
+    email: string,
+    password: string
+  ): Observable<LoginResponse> {
+
+    const request: LoginRequest = {
+      email,
+      password
+    };
+
     return this.http
-      .post<LoginResponse>(`${this.apiUrl}/login`, request)
+      .post<LoginResponse>(
+        `${this.apiUrl}/login`,
+        request
+      )
       .pipe(
         tap((response) => {
-          if (response.token && response.user) {
-            this.setAuthData(response.token, response.user);
+
+          if (
+            response.token &&
+            response.user
+          ) {
+
+            this.setAuthData(
+              response.token,
+              response.user
+            );
           }
+
         }),
-        catchError(this.handleError)
+        catchError(
+          (error) => this.handleError(error)
+        )
       );
   }
 
-  /**
-   * Logout user
-   * Clears all stored auth data
-   * POST /api/logout (requires auth token)
-   */
-  logout(): Observable<{ message: string }> {
-    const token = this.getToken();
-    if (!token) {
-      this.clearAuthData();
-      this.router.navigate(['/signin']);
-      return new Observable((observer) => {
-        observer.next({ message: 'Logged out' });
-        observer.complete();
-      });
-    }
+  // =========================================================
+  // Logout
+  // =========================================================
 
-    const headers = this.getAuthHeaders(token);
+  logout(): Observable<LogoutResponse> {
+  return this.http
+    .post<LogoutResponse>(`${this.apiUrl}/logout`, {})
+    .pipe(
+      tap(() => {
+        this.clearAuthData();
+        this.router.navigate(['/sign-in']);   // ← عدّلها
+      }),
+      catchError((error) => {
+        this.clearAuthData();
+        this.router.navigate(['/sign-in']);   // ← عدّلها
+        return this.handleError(error);
+      })
+    );
+}
+
+  // =========================================================
+  // Forgot Password
+  // =========================================================
+
+  sendForgotPasswordOTP(
+    email: string
+  ): Observable<ForgotPasswordResponse> {
+
+    const request: ForgotPasswordRequest = {
+      email
+    };
+
     return this.http
-      .post<{ message: string }>(
-        `${this.apiUrl}/logout`,
-        {},
-        { headers }
+      .post<ForgotPasswordResponse>(
+        `${this.apiUrl}/password/forgot`,
+        request
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
+  }
+
+  verifyResetOTP(
+    userId: string,
+    otp: string
+  ): Observable<ResetPasswordVerifyResponse> {
+
+    const request: ResetPasswordVerifyRequest = {
+      userId,
+      otp
+    };
+
+    return this.http
+      .post<ResetPasswordVerifyResponse>(
+        `${this.apiUrl}/password/reset/verify`,
+        request
+      )
+      .pipe(
+        tap((response) => {
+
+          if (response.resetToken) {
+
+            sessionStorage.setItem(
+              'resetToken',
+              response.resetToken
+            );
+          }
+
+          if (response.userId) {
+
+            sessionStorage.setItem(
+              'temp_userId',
+              response.userId
+            );
+          }
+
+        }),
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
+  }
+
+  resetPassword(
+    resetToken: string,
+    newpassword: string
+  ): Observable<ResetPasswordResponse> {
+
+    const request: ResetPasswordRequest = {
+      resetToken,
+      newpassword
+    };
+
+    return this.http
+      .post<ResetPasswordResponse>(
+        `${this.apiUrl}/password/reset`,
+        request
       )
       .pipe(
         tap(() => {
-          this.clearAuthData();
-          this.router.navigate(['/signin']);
+
+          sessionStorage.removeItem(
+            'resetToken'
+          );
+
+          sessionStorage.removeItem(
+            'temp_userId'
+          );
+
         }),
-        catchError((error) => {
-          this.clearAuthData();
-          this.router.navigate(['/signin']);
-          return this.handleError(error);
-        })
+        catchError(
+          (error) => this.handleError(error)
+        )
       );
   }
 
-  /**
-   * Send password reset OTP
-   * POST /api/password/forgot
-   */
-  sendForgotPasswordOTP(email: string): Observable<ForgotPasswordResponse> {
-    const request: ForgotPasswordRequest = { email };
-    return this.http
-      .post<ForgotPasswordResponse>(`${this.apiUrl}/password/forgot`, request)
-      .pipe(catchError(this.handleError));
-  }
+  // =========================================================
+  // Update User
+  // =========================================================
 
-  /**
-   * Verify password reset OTP
-   * Returns a resetToken for resetting password
-   * POST /api/password/reset/verify
-   */
-  verifyResetOTP(userId: string, otp: string): Observable<ResetPasswordVerifyResponse> {
-    const request: ResetPasswordVerifyRequest = { userId, otp };
-    return this.http
-      .post<ResetPasswordVerifyResponse>(`${this.apiUrl}/password/reset/verify`, request)
-      .pipe(
-        tap((response) => {
-          if (response.resetToken) {
-            sessionStorage.setItem('resetToken', response.resetToken);
-          }
-          if (response.userId) {
-            sessionStorage.setItem('temp_userId', response.userId);
-          }
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Reset password using resetToken (from verifyResetOTP)
-   * POST /api/password/reset
-   */
-  resetPassword(resetToken: string, newpassword: string): Observable<ResetPasswordResponse> {
-    return this.http
-      .post<ResetPasswordResponse>(`${this.apiUrl}/password/reset`, { resetToken, newpassword })
-      .pipe(
-        tap(() => {
-          sessionStorage.removeItem('resetToken');
-          sessionStorage.removeItem('temp_userId');
-        }),
-        catchError(this.handleError)
-      );
-  }
-
-  /**
-   * Update user profile
-   * Returns new token and updated user data
-   * PUT /api/users/:id (requires auth token)
-   */
   updateUser(
     userId: string,
-    updateData: UpdateUserRequest,
-    token?: string
+    updateData: UpdateUserRequest
   ): Observable<UpdateUserResponse> {
-    const headers = this.getAuthHeaders(token);
+
     return this.http
-      .put<UpdateUserResponse>(`${this.apiUrl}/users/${userId}`, updateData, { headers })
+      .put<UpdateUserResponse>(
+        `${this.apiUrl}/users/${userId}`,
+        updateData
+      )
       .pipe(
         tap((response) => {
-          if (response.token && response.user) {
-            this.setAuthData(response.token, response.user);
+
+          if (
+            response.token &&
+            response.user
+          ) {
+
+            this.setAuthData(
+              response.token,
+              response.user
+            );
           }
+
         }),
-        catchError(this.handleError)
+        catchError(
+          (error) => this.handleError(error)
+        )
       );
   }
 
-  /**
-   * Admin: Create applicant account
-   * Requires admin role
-   * POST /api/admin/applicants
-   */
+  // =========================================================
+  // Admin - Create Applicant
+  // =========================================================
+
   createApplicant(
-    applicantData: CreateApplicantRequest,
-    token?: string
+    applicantData: CreateApplicantRequest
   ): Observable<CreateApplicantResponse> {
-    const headers = this.getAuthHeaders(token);
+
     return this.http
-      .post<CreateApplicantResponse>(`${this.apiUrl}/admin/applicants`, applicantData, { headers })
-      .pipe(catchError(this.handleError));
+      .post<CreateApplicantResponse>(
+        `${this.apiUrl}/admin/applicants`,
+        applicantData
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
   }
 
-  /**
-   * Admin: Delete user
-   * Requires admin role
-   * DELETE /api/users/:id
-   */
-  deleteUser(userId: string, token?: string): Observable<DeleteUserResponse> {
-    const headers = this.getAuthHeaders(token);
+  // =========================================================
+  // Admin - Create Admin
+  // =========================================================
+
+  createAdmin(
+    data: CreateAdminRequest
+  ): Observable<CreateAdminResponse> {
+
     return this.http
-      .delete<DeleteUserResponse>(`${this.apiUrl}/users/${userId}`, { headers })
-      .pipe(catchError(this.handleError));
+      .post<CreateAdminResponse>(
+        `${this.apiUrl}/admin/admins`,
+        data
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
   }
 
-  /**
-   * Get all users (Admin only)
-   * GET /api/users
-   */
-  getAllUsers(page: number = 1, limit: number = 20, role?: string): Observable<any> {
-    const token = this.getToken();
-    const headers = this.getAuthHeaders(token);
+  // =========================================================
+  // Admin - Create Supervisor
+  // =========================================================
 
-    let url = `${this.apiUrl}/users?page=${page}&limit=${limit}`;
+  createSupervisor(
+    data: CreateSupervisorRequest
+  ): Observable<CreateSupervisorResponse> {
+
+    return this.http
+      .post<CreateSupervisorResponse>(
+        `${this.apiUrl}/admin/supervisors`,
+        data
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
+  }
+
+  // =========================================================
+  // Admin - Create Judge
+  // =========================================================
+
+  createJudge(
+    data: CreateJudgeRequest
+  ): Observable<CreateJudgeResponse> {
+
+    return this.http
+      .post<CreateJudgeResponse>(
+        `${this.apiUrl}/admin/judgments`,
+        data
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
+  }
+
+  // =========================================================
+  // Admin - Delete User
+  // =========================================================
+
+  deleteUser(
+    userId: string
+  ): Observable<DeleteUserResponse> {
+
+    return this.http
+      .delete<DeleteUserResponse>(
+        `${this.apiUrl}/users/${userId}`
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
+  }
+
+  // =========================================================
+  // Get All Users
+  // =========================================================
+
+  getAllUsers(
+    page: number = 1,
+    limit: number = 20,
+    role?: UserRole
+  ): Observable<GetAllUsersResponse> {
+
+    let url =
+      `${this.apiUrl}/users?page=${page}&limit=${limit}`;
+
     if (role) {
-      url += `&role=${role}`;
+      url += `&role=${encodeURIComponent(role)}`;
     }
 
     return this.http
-      .get<any>(url, { headers })
-      .pipe(catchError(this.handleError));
+      .get<GetAllUsersResponse>(url)
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
   }
 
-  /**
-   * Get user by ID (requires auth)
-   * GET /api/users/:id
-   */
-  getUserById(userId: string): Observable<{ user: User }> {
-    const token = this.getToken();
-    const headers = this.getAuthHeaders(token);
+  // =========================================================
+  // Get User By ID
+  // =========================================================
+
+  getUserById(
+    userId: string
+  ): Observable<GetUserByIdResponse> {
+
     return this.http
-      .get<{ user: User }>(`${this.apiUrl}/users/${userId}`, { headers })
-      .pipe(catchError(this.handleError));
+      .get<GetUserByIdResponse>(
+        `${this.apiUrl}/users/${userId}`
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
   }
 
-  /**
-   * Get users by department (requires auth)
-   * GET /api/users/department/:department
-   */
-  getUsersByDepartment(department: string): Observable<{ count: number; users: User[] }> {
-    const token = this.getToken();
-    const headers = this.getAuthHeaders(token);
+  // =========================================================
+  // User Stats
+  // =========================================================
+
+  getUserStats(): Observable<UserStatsResponse> {
+
     return this.http
-      .get<{ count: number; users: User[] }>(`${this.apiUrl}/users/department/${encodeURIComponent(department)}`, { headers })
-      .pipe(catchError(this.handleError));
+      .get<UserStatsResponse>(
+        `${this.apiUrl}/stats`
+      )
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
   }
 
-  /**
-   * Get users by college (requires auth)
-   * GET /api/users/college/:college
-   */
-  getUsersByCollege(college: string): Observable<{ count: number; users: User[] }> {
-    const token = this.getToken();
-    const headers = this.getAuthHeaders(token);
-    return this.http
-      .get<{ count: number; users: User[] }>(`${this.apiUrl}/users/college/${encodeURIComponent(college)}`, { headers })
-      .pipe(catchError(this.handleError));
-  }
+  // =========================================================
+  // Helpers
+  // =========================================================
 
-  // ---------- Helper Methods ----------
+  hasRole(
+    role: UserRole
+  ): boolean {
 
-  /**
-   * Check if user has specific role
-   */
-  hasRole(role: string): boolean {
-    const user = this.getCurrentUser();
+    const user =
+      this.getCurrentUser();
+
     return user?.role === role;
   }
 
-  /**
-   * Check if user is admin
-   */
   isAdmin(): boolean {
     return this.hasRole('admin');
   }
 
-  /**
-   * Check if user is authenticated
-   */
+  isJudge(): boolean {
+    return this.hasRole('judge');
+  }
+
+  isSupervisor(): boolean {
+    return this.hasRole('supervisor');
+  }
+
+  isApplicant(): boolean {
+    return this.hasRole('applicant');
+  }
+
   isAuthenticated(): boolean {
     return this.isAuthenticatedSubject.value;
   }
 
-  /**
-   * Get user ID from current user or from temporary storage
-   */
   getUserId(): string | null {
-    const user = this.getCurrentUser();
-    if (user?.id) return user.id;
 
-    const tempUserId = sessionStorage.getItem('temp_userId');
-    if (tempUserId) return tempUserId;
+    const user =
+      this.getCurrentUser();
 
-    return null;
+    if (user?.id) {
+      return user.id;
+    }
+
+    return sessionStorage.getItem(
+      'temp_userId'
+    );
   }
 
-  /**
-   * Get reset token from session storage
-   */
   getResetToken(): string | null {
-    return sessionStorage.getItem('resetToken');
+
+    return sessionStorage.getItem(
+      'resetToken'
+    );
   }
 }

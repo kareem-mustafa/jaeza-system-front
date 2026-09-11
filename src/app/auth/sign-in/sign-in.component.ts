@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { UserRole } from '../../core/models/auth';
 
 @Component({
   selector: 'app-sign-in',
@@ -28,13 +29,11 @@ export class SignInComponent implements OnInit {
     });
   }
 
-  // Getters for form controls
   get email() { return this.loginForm.get('email'); }
   get password() { return this.loginForm.get('password'); }
   get rememberMe() { return this.loginForm.get('rememberMe'); }
 
   ngOnInit(): void {
-    // Check for saved credentials
     const savedEmail = localStorage.getItem('saved_email');
     const savedRemember = localStorage.getItem('remember_me') === 'true';
 
@@ -49,8 +48,7 @@ export class SignInComponent implements OnInit {
   onSubmit(): void {
     if (this.loginForm.invalid) {
       Object.keys(this.loginForm.controls).forEach(key => {
-        const control = this.loginForm.get(key);
-        control?.markAsTouched();
+        this.loginForm.get(key)?.markAsTouched();
       });
       return;
     }
@@ -61,7 +59,6 @@ export class SignInComponent implements OnInit {
 
     const { email, password, rememberMe } = this.loginForm.value;
 
-    // Save credentials if "Remember Me" is checked
     if (rememberMe) {
       localStorage.setItem('saved_email', email);
       localStorage.setItem('remember_me', 'true');
@@ -70,29 +67,44 @@ export class SignInComponent implements OnInit {
       localStorage.setItem('remember_me', 'false');
     }
 
-    // استخدام الدالة الموجودة في AuthService
     this.authService.login(email, password).subscribe({
       next: (response: any) => {
         this.isLoading = false;
         this.success = 'تم تسجيل الدخول بنجاح! جاري التحويل...';
 
-        // تخزين بيانات المستخدم
-        if (response.token) {
-          localStorage.setItem('auth_token', response.token);
-        }
-        if (response.user) {
-          localStorage.setItem('user_data', JSON.stringify(response.user));
-        }
+        // ملاحظة: الـ AuthService.login() بالفعل بيحفظ التوكن واليوزر
+        // عن طريق setAuthData() — فمش محتاج تكررها هنا
+
+        const role: UserRole = response.user?.role;
+        const targetRoute = this.getRouteByRole(role);
 
         setTimeout(() => {
-          this.router.navigate(['/select-award']);
-        }, );
+          this.router.navigate([targetRoute]);
+        }, 500);
       },
       error: (error: any) => {
         this.isLoading = false;
         this.error = error.message || 'فشل تسجيل الدخول. يرجى التحقق من بياناتك';
       }
     });
+  }
+
+  /**
+   * تحديد الصفحة الرئيسية حسب دور المستخدم
+   */
+  private getRouteByRole(role: UserRole | undefined): string {
+    switch (role) {
+      case 'admin':
+        return '/admin/dashboard';
+      case 'supervisor':
+        return '/supervisor/dashboard';
+      case 'judge':
+        return '/judge/dashboard';
+      case 'applicant':
+        return '/applicant/dashboard';
+      default:
+        return '/sign-in';
+    }
   }
 
   togglePasswordVisibility(): void {

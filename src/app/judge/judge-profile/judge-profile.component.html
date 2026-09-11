@@ -1,0 +1,241 @@
+<div class="profile-page" dir="rtl">
+
+  <!-- Header / Cover -->
+  <div class="profile-header">
+    <div class="cover-gradient"></div>
+
+    <div class="profile-identity">
+      <div class="avatar-large">{{ getUserInitial() }}</div>
+
+      <div class="identity-info">
+        <h1 class="identity-name">
+          {{ currentUser?.fullName || currentUser?.username || 'بدون اسم' }}
+        </h1>
+        <div class="identity-meta">
+          <span class="role-badge">{{ getRoleLabel() }}</span>
+          <span class="email-line">{{ currentUser?.email }}</span>
+        </div>
+      </div>
+
+      <button class="btn btn-outline edit-top-btn"
+              *ngIf="!isEditing"
+              (click)="startEdit()">
+        ✏️ تعديل البيانات
+      </button>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    ✅ {{ successMessage }}
+  </div>
+  <div class="alert alert-danger" *ngIf="errorMessage">
+    ⚠️ {{ errorMessage }}
+  </div>
+
+  <!-- Content -->
+  <div class="profile-body">
+
+    <!-- Form Card -->
+    <div class="card">
+      <div class="card-header">
+        <h2>البيانات الشخصية</h2>
+        <p class="card-subtitle">
+          {{ isEditing ? 'عدّل الحقول اللي عايز تغيرها' : 'اضغط "تعديل البيانات" لتحديث معلوماتك' }}
+        </p>
+      </div>
+
+      <div class="card-body">
+        <form [formGroup]="profileForm" (ngSubmit)="save()">
+
+          <!-- Row: Full Name + Username -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>الاسم الكامل <span class="required">*</span></label>
+              <input type="text"
+                     class="form-control"
+                     formControlName="fullName"
+                     [class.readonly]="!isEditing"
+                     placeholder="مثال: أحمد محمد" />
+              <div class="field-error"
+                   *ngIf="isEditing && fullName?.touched && fullName?.errors">
+                <span *ngIf="fullName?.errors?.['required']">الاسم مطلوب</span>
+                <span *ngIf="fullName?.errors?.['minlength']">الاسم قصير جداً</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>اسم المستخدم <span class="required">*</span></label>
+              <input type="text"
+                     class="form-control"
+                     formControlName="username"
+                     [class.readonly]="!isEditing"
+                     placeholder="username" />
+              <div class="field-error"
+                   *ngIf="isEditing && username?.touched && username?.errors">
+                <span *ngIf="username?.errors?.['required']">اسم المستخدم مطلوب</span>
+                <span *ngIf="username?.errors?.['minlength']">قصير جداً</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row: Email + Phone -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>البريد الإلكتروني</label>
+              <input type="email"
+                     class="form-control readonly"
+                     formControlName="email"
+                     readonly />
+              <span class="field-hint">لا يمكن تغيير البريد الإلكتروني</span>
+            </div>
+
+            <div class="form-group">
+              <label>رقم الهاتف</label>
+              <input type="tel"
+                     class="form-control"
+                     formControlName="phoneNumber"
+                     [class.readonly]="!isEditing"
+                     placeholder="01xxxxxxxxx"
+                     maxlength="11" />
+              <div class="field-error"
+                   *ngIf="isEditing && phoneNumber?.touched && phoneNumber?.errors?.['pattern']">
+                رقم هاتف غير صحيح (يبدأ بـ 010/011/012/015 + 8 أرقام)
+              </div>
+            </div>
+          </div>
+
+          <!-- Row: NID + College -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>الرقم القومي</label>
+              <input type="text"
+                     class="form-control"
+                     formControlName="NID"
+                     [class.readonly]="!isEditing"
+                     placeholder="14 رقم"
+                     maxlength="14" />
+              <div class="field-error"
+                   *ngIf="isEditing && nid?.touched && nid?.errors?.['pattern']">
+                الرقم القومي لازم يكون 14 رقم
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>الكلية</label>
+              <input type="text"
+                     class="form-control"
+                     formControlName="college"
+                     [class.readonly]="!isEditing"
+                     placeholder="مثال: كلية الهندسة" />
+            </div>
+          </div>
+
+          <!-- Row: Department -->
+          <div class="form-row">
+            <div class="form-group">
+              <label>القسم</label>
+              <input type="text"
+                     class="form-control"
+                     formControlName="department"
+                     [class.readonly]="!isEditing"
+                     placeholder="مثال: قسم الحاسبات" />
+            </div>
+          </div>
+
+          <!-- Action buttons -->
+          <div class="form-actions" *ngIf="isEditing">
+            <button type="button"
+                    class="btn btn-outline"
+                    (click)="cancelEdit()"
+                    [disabled]="isSaving">
+              إلغاء
+            </button>
+            <button type="submit"
+                    class="btn btn-primary"
+                    [disabled]="isSaving || profileForm.invalid">
+              <span *ngIf="!isSaving">💾 حفظ التعديلات</span>
+              <span *ngIf="isSaving">جارٍ الحفظ...</span>
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+    <!-- Info Side Card -->
+    <div class="side-cards">
+
+      <!-- Account status -->
+      <div class="card">
+        <div class="card-header">
+          <h2>حالة الحساب</h2>
+        </div>
+        <div class="card-body">
+          <div class="info-row">
+            <span class="info-label">الحالة</span>
+            <span class="status-pill"
+                  [class.active]="currentUser?.isActive"
+                  [class.inactive]="!currentUser?.isActive">
+              {{ currentUser?.isActive ? 'نشط' : 'غير نشط' }}
+            </span>
+          </div>
+
+          <div class="info-row">
+            <span class="info-label">التوثيق</span>
+            <span class="status-pill"
+                  [class.active]="currentUser?.isVerified"
+                  [class.inactive]="!currentUser?.isVerified">
+              {{ currentUser?.isVerified ? 'موثّق ✓' : 'غير موثّق' }}
+            </span>
+          </div>
+
+          <div class="info-row">
+            <span class="info-label">الدور</span>
+            <span class="role-badge">{{ getRoleLabel() }}</span>
+          </div>
+
+          <div class="info-row" *ngIf="currentUser?.createdAt">
+            <span class="info-label">تاريخ الانضمام</span>
+            <span class="info-value">{{ formatDate(currentUser?.createdAt) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick info -->
+      <div class="card">
+        <div class="card-header">
+          <h2>معلومات سريعة</h2>
+        </div>
+        <div class="card-body">
+          <div class="quick-item">
+            <div class="quick-icon">🎓</div>
+            <div class="quick-content">
+              <div class="quick-label">الكلية</div>
+              <div class="quick-value">{{ currentUser?.college || 'غير محدد' }}</div>
+            </div>
+          </div>
+
+          <div class="quick-item">
+            <div class="quick-icon">📚</div>
+            <div class="quick-content">
+              <div class="quick-label">القسم</div>
+              <div class="quick-value">{{ currentUser?.department || 'غير محدد' }}</div>
+            </div>
+          </div>
+
+          <div class="quick-item">
+            <div class="quick-icon">📞</div>
+            <div class="quick-content">
+              <div class="quick-label">رقم الهاتف</div>
+              <div class="quick-value">{{ currentUser?.phoneNumber || 'غير محدد' }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
