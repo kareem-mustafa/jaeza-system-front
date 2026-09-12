@@ -109,7 +109,17 @@ export class AuthService {
       this.clearAuthData();
     }
   }
+private updateStoredUser(
+  user: User
+): void {
 
+  localStorage.setItem(
+    this.userKey,
+    JSON.stringify(user)
+  );
+
+  this.currentUserSubject.next(user);
+}
   private setAuthData(
     token: string,
     user: User
@@ -468,36 +478,42 @@ export class AuthService {
   // Update User
   // =========================================================
 
-  updateUser(
-    userId: string,
-    updateData: UpdateUserRequest
-  ): Observable<UpdateUserResponse> {
+updateUser(
+  userId: string,
+  updateData: UpdateUserRequest
+): Observable<UpdateUserResponse> {
 
-    return this.http
-      .put<UpdateUserResponse>(
-        `${this.apiUrl}/users/${userId}`,
-        updateData
-      )
-      .pipe(
-        tap((response) => {
+  return this.http
+    .put<UpdateUserResponse>(
+      `${this.apiUrl}/users/${userId}`,
+      updateData
+    )
+    .pipe(
+      tap((response) => {
 
-          if (
-            response.token &&
-            response.user
-          ) {
+        const currentUserId = this.getUserId();
 
+        // حدّث التوكن/الداتا المحلية بس لو اليوزر بيعدل بياناته هو نفسه
+        if (userId === currentUserId) {
+
+          if (response.token && response.user) {
             this.setAuthData(
               response.token,
               response.user
             );
+          } else if (response.user) {
+            this.updateStoredUser(
+              response.user
+            );
           }
-
-        }),
-        catchError(
-          (error) => this.handleError(error)
-        )
-      );
-  }
+        }
+        // لو أدمن بيعدل يوزر تاني -> منلمسش التوكن/الـ session بتاعته خالص
+      }),
+      catchError(
+        (error) => this.handleError(error)
+      )
+    );
+}
 
   // =========================================================
   // Admin - Create Applicant
