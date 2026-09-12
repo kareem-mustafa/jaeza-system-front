@@ -141,61 +141,61 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   // =========================================================
 
   private buildCards(): void {
-    const s = this.userStats;
+  const s = this.userStats;
 
-    this.cards = [
-      {
-        title: 'إجمالي المستخدمين',
-        value: s?.totalUsers ?? 0,
-        icon: '👥',
-        color: 'blue',
-        route: '/admin/users',
-        subtitle: s ? `${s.usersByStatus.active} نشط` : ''
-      },
-      {
-        title: 'المتقدمين',
-        value: s?.usersByRole.applicants ?? 0,
-        icon: '👤',
-        color: 'green',
-        route: '/admin/users?role=applicant'
-      },
-      {
-        title: 'المحكّمين',
-        value: s?.usersByRole.judges ?? 0,
-        icon: '⚖️',
-        color: 'orange',
-        route: '/admin/users?role=judge'
-      },
-      {
-        title: 'المشرفين',
-        value: s?.usersByRole.supervisors ?? 0,
-        icon: '🎓',
-        color: 'purple',
-        route: '/admin/users?role=supervisor'
-      },
-      {
-        title: 'الجوائز (Prizes)',
-        value: this.totalPrizes,
-        icon: '🏆',
-        color: 'yellow',
-        route: '/admin/prizes'
-      },
-      {
-        title: 'الفئات (Categories)',
-        value: this.totalCategories,
-        icon: '📁',
-        color: 'cyan',
-        route: '/admin/categories'
-      },
-      {
-        title: 'الجوائز (Awards)',
-        value: this.totalAwards,
-        icon: '🎖️',
-        color: 'pink',
-        route: '/admin/awards'
-      }
-    ];
-  }
+  this.cards = [
+    {
+      title: 'إجمالي المستخدمين',
+      value: s?.totalUsers ?? 0,
+      icon: 'fas fa-users',
+      color: 'blue',
+      route: '/admin/users',
+      subtitle: s ? `${s.usersByStatus.active} نشط` : ''
+    },
+    {
+      title: 'المتقدمين',
+      value: s?.usersByRole.applicants ?? 0,
+      icon: 'fas fa-user-graduate',
+      color: 'green',
+      route: '/admin/users?role=applicant'
+    },
+    {
+      title: 'المحكّمين',
+      value: s?.usersByRole.judges ?? 0,
+      icon: 'fas fa-gavel',
+      color: 'orange',
+      route: '/admin/users?role=judge'
+    },
+    {
+      title: 'المشرفين',
+      value: s?.usersByRole.supervisors ?? 0,
+      icon: 'fas fa-user-tie',
+      color: 'purple',
+      route: '/admin/users?role=supervisor'
+    },
+    {
+      title: 'الجوائز (Prizes)',
+      value: this.totalPrizes,
+      icon: 'fas fa-trophy',
+      color: 'yellow',
+      route: '/admin/prizes'
+    },
+    {
+      title: 'الفئات (Categories)',
+      value: this.totalCategories,
+      icon: 'fas fa-folder-tree',
+      color: 'cyan',
+      route: '/admin/categories'
+    },
+    {
+      title: 'الجوائز (Awards)',
+      value: this.totalAwards,
+      icon: 'fas fa-medal',
+      color: 'pink',
+      route: '/admin/awards'
+    }
+  ];
+}
 
   private computeAwardsByStatus(awards: Award[]): void {
     const counts: Record<AwardStatus, number> = {

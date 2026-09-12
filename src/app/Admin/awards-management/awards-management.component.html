@@ -3,64 +3,105 @@
   <!-- ==================== Header ==================== -->
   <div class="page-header">
     <div class="header-text">
-      <h1>إدارة الجوائز</h1>
-      <p class="subtitle">{{ awardsCount }} جائزة مسجّلة</p>
+      <div class="header-icon">
+        <i class="fa-solid fa-award"></i>
+      </div>
+      <div>
+        <h1>إدارة الجوائز</h1>
+        <p class="subtitle">
+          <i class="fa-solid fa-circle-info"></i>
+          {{ awardsCount }} جائزة مسجّلة في النظام
+        </p>
+      </div>
     </div>
 
-    <button class="btn btn-primary" (click)="openAddModal()">
-      + إضافة جائزة
+    <button class="btn btn-primary btn-add" (click)="openAddModal()">
+      <i class="fa-solid fa-plus"></i>
+      <span>إضافة جائزة</span>
     </button>
   </div>
 
   <!-- ==================== Alerts ==================== -->
-  <div class="alert alert-success" *ngIf="successMessage">{{ successMessage }}</div>
-  <div class="alert alert-danger"  *ngIf="errorMessage">{{ errorMessage }}</div>
+  <div class="alert alert-success" *ngIf="successMessage">
+    <i class="fa-solid fa-circle-check"></i>
+    <span>{{ successMessage }}</span>
+  </div>
+  <div class="alert alert-danger" *ngIf="errorMessage">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ errorMessage }}</span>
+  </div>
 
   <!-- ==================== Filters ==================== -->
   <div class="filters-bar">
+
     <div class="filter-group search-group">
-      <label>بحث</label>
-      <input type="text"
-             class="form-control"
-             placeholder="ابحث بالعنوان أو الوصف..."
-             [value]="searchTerm"
-             (input)="onSearchInput($event)" />
+      <label>
+        <i class="fa-solid fa-magnifying-glass"></i>
+        بحث
+      </label>
+      <div class="input-icon-wrapper">
+        <i class="fa-solid fa-magnifying-glass input-icon"></i>
+        <input type="text"
+               class="form-control"
+               placeholder="ابحث بالعنوان أو الوصف..."
+               [value]="searchTerm"
+               (input)="onSearchInput($event)" />
+      </div>
     </div>
 
     <div class="filter-group">
-      <label>Prize</label>
-      <select class="form-control"
-              [value]="selectedPrizeId"
-              (change)="onPrizeFilterChange($any($event.target).value)">
-        <option value="">جميع الجوائز</option>
-        <option *ngFor="let p of prizes" [value]="p._id">{{ p.title }}</option>
-      </select>
+      <label>
+        <i class="fa-solid fa-trophy"></i>
+        الجائزة
+      </label>
+      <div class="input-icon-wrapper">
+        <i class="fa-solid fa-medal input-icon"></i>
+        <select class="form-control"
+                [value]="selectedPrizeId"
+                (change)="onPrizeFilterChange($any($event.target).value)">
+          <option value="">جميع الجوائز</option>
+          <option *ngFor="let p of prizes" [value]="p._id">{{ p.title }}</option>
+        </select>
+      </div>
     </div>
 
     <div class="filter-group">
-      <label>Category</label>
-      <select class="form-control"
-              [value]="selectedCategoryId"
-              (change)="onCategoryFilterChange($any($event.target).value)">
-        <option value="">جميع الفئات</option>
-        <option *ngFor="let c of availableCategoriesForFilter" [value]="c._id">
-          {{ c.title }}
-        </option>
-      </select>
+      <label>
+        <i class="fa-solid fa-folder-tree"></i>
+        الفئة
+      </label>
+      <div class="input-icon-wrapper">
+        <i class="fa-solid fa-folder input-icon"></i>
+        <select class="form-control"
+                [value]="selectedCategoryId"
+                (change)="onCategoryFilterChange($any($event.target).value)">
+          <option value="">جميع الفئات</option>
+          <option *ngFor="let c of availableCategoriesForFilter" [value]="c._id">
+            {{ c.title }}
+          </option>
+        </select>
+      </div>
     </div>
 
     <div class="filter-group">
-      <label>الحالة</label>
-      <select class="form-control"
-              [value]="selectedStatus"
-              (change)="onStatusFilterChange($any($event.target).value)">
-        <option value="">جميع الحالات</option>
-        <option *ngFor="let s of statusList" [value]="s.value">{{ s.label }}</option>
-      </select>
+      <label>
+        <i class="fa-solid fa-circle-half-stroke"></i>
+        الحالة
+      </label>
+      <div class="input-icon-wrapper">
+        <i class="fa-solid fa-flag input-icon"></i>
+        <select class="form-control"
+                [value]="selectedStatus"
+                (change)="onStatusFilterChange($any($event.target).value)">
+          <option value="">جميع الحالات</option>
+          <option *ngFor="let s of statusList" [value]="s.value">{{ s.label }}</option>
+        </select>
+      </div>
     </div>
 
-    <button class="btn btn-outline" *ngIf="hasActiveFilters" (click)="clearFilters()">
-      مسح الفلاتر
+    <button class="btn btn-clear" *ngIf="hasActiveFilters" (click)="clearFilters()">
+      <i class="fa-solid fa-filter-circle-xmark"></i>
+      <span>مسح الفلاتر</span>
     </button>
   </div>
 
@@ -68,89 +109,153 @@
   <div class="table-wrapper">
     <div class="loading-overlay" *ngIf="isLoading">
       <div class="spinner"></div>
+      <p class="loading-text">جارٍ تحميل البيانات...</p>
     </div>
 
     <table class="awards-table">
       <thead>
         <tr>
-          <th>العنوان</th>
-          <th>Prize</th>
-          <th>Category</th>
-          <th>من - إلى</th>
-          <th>الحالة</th>
-          <th>الإجراءات</th>
+          <th>
+            <i class="fa-solid fa-heading"></i>
+            العنوان
+          </th>
+          <th>
+            <i class="fa-solid fa-trophy"></i>
+            نوع الجائزة
+          </th>
+          <th>
+            <i class="fa-solid fa-folder"></i>
+            الفئة
+          </th>
+          <th>
+            <i class="fa-solid fa-calendar-days"></i>
+            من — إلى
+          </th>
+          <th>
+            <i class="fa-solid fa-circle-half-stroke"></i>
+            الحالة
+          </th>
+          <th>
+            <i class="fa-solid fa-gears"></i>
+            الإجراءات
+          </th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let award of filteredAwards; trackBy: trackByAwardId">
+        <tr *ngFor="let award of paginatedAwards; trackBy: trackByAwardId">
 
           <td class="cell-title">
             <div class="award-title">
-              <span class="award-icon">🎖️</span>
-              <div>
+              <div class="award-avatar">
+                <i class="fa-solid fa-medal"></i>
+              </div>
+              <div class="award-info">
                 <div class="title-text">{{ award.title }}</div>
-                <div class="description-text" *ngIf="award.description">
-                  {{ award.description.length > 60
-                      ? (award.description | slice:0:60) + '...'
-                      : award.description }}
-                </div>
               </div>
             </div>
           </td>
 
           <td>
-            <span class="badge badge-prize">🏆 {{ getTypeTitle(award) }}</span>
+            <span class="badge badge-prize">
+              <i class="fa-solid fa-trophy"></i>
+              {{ getTypeTitle(award) }}
+            </span>
           </td>
 
           <td>
             <span class="badge badge-cat" *ngIf="getCategoryTitle(award) !== '-'">
-              📁 {{ getCategoryTitle(award) }}
+              <i class="fa-solid fa-folder"></i>
+              {{ getCategoryTitle(award) }}
             </span>
-            <span class="muted" *ngIf="getCategoryTitle(award) === '-'">—</span>
+            <span class="muted" *ngIf="getCategoryTitle(award) === '-'">
+              <i class="fa-solid fa-minus"></i>
+            </span>
           </td>
 
           <td class="cell-dates">
-            <div>{{ formatDate(award.startDate) }}</div>
-            <div class="date-sep">→</div>
-            <div>{{ formatDate(award.endDate) }}</div>
+            <div class="date-item">
+              <i class="fa-solid fa-calendar-check"></i>
+              <span>{{ formatDate(award.startDate) }}</span>
+            </div>
+            <div class="date-sep">
+              <i class="fa-solid fa-arrow-down-long"></i>
+            </div>
+            <div class="date-item">
+              <i class="fa-solid fa-calendar-xmark"></i>
+              <span>{{ formatDate(award.endDate) }}</span>
+            </div>
           </td>
 
-          <!-- ==================== Status (Badge + Inline Select) ==================== -->
           <td class="cell-status">
             <span class="status-badge" [ngClass]="getStatusClass(award.status)">
+              <i class="fa-solid" [ngClass]="getStatusIcon(award.status)"></i>
               {{ getStatusLabel(award.status) }}
             </span>
 
-            <select class="status-inline-select"
-                    [value]="award.status"
-                    [disabled]="isStatusUpdating(award._id)"
-                    (change)="onInlineStatusChange(award, $any($event.target).value)">
-              <option *ngFor="let s of statusList"
-                      [value]="s.value"
-                      [disabled]="s.value === award.status">
-                {{ s.label }}
-              </option>
-            </select>
-
-            <span class="status-spinner" *ngIf="isStatusUpdating(award._id)">⏳</span>
+            <span class="status-spinner" *ngIf="isStatusUpdating(award._id)">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+            </span>
           </td>
 
           <td class="cell-actions">
-            <button class="btn btn-sm btn-outline" (click)="openEditModal(award)">تعديل</button>
-            <button class="btn btn-sm btn-danger"  (click)="confirmDelete(award)">حذف</button>
+            <button class="btn btn-sm btn-edit" (click)="openEditModal(award)" title="تعديل">
+              <i class="fa-solid fa-pen-to-square"></i>
+              <span>تعديل</span>
+            </button>
+            <button class="btn btn-sm btn-delete" (click)="confirmDelete(award)" title="حذف">
+              <i class="fa-solid fa-trash-can"></i>
+              <span>حذف</span>
+            </button>
           </td>
         </tr>
 
         <tr *ngIf="!isLoading && filteredAwards.length === 0">
           <td colspan="6" class="empty-state">
+            <i class="fa-solid fa-award empty-icon"></i>
             <ng-container *ngIf="hasActiveFilters; else noData">
-              لا توجد جوائز مطابقة للفلاتر الحالية
+              <p class="empty-title">لا توجد نتائج مطابقة</p>
+              <p class="empty-subtitle">جرّب تعديل الفلاتر أو مسحها</p>
             </ng-container>
-            <ng-template #noData>لا توجد جوائز حتى الآن</ng-template>
+            <ng-template #noData>
+              <p class="empty-title">لا توجد جوائز حتى الآن</p>
+              <p class="empty-subtitle">ابدأ بإضافة جائزة جديدة</p>
+            </ng-template>
           </td>
         </tr>
       </tbody>
     </table>
+  </div>
+
+  <!-- ==================== Pagination ==================== -->
+  <div class="pagination-info" *ngIf="!isLoading && filteredAwards.length > 0">
+    <i class="fa-solid fa-list-ol"></i>
+    عرض
+    <strong>{{ (page - 1) * limit + 1 }}</strong>
+    -
+    <strong>{{ Math.min(page * limit, filteredAwards.length) }}</strong>
+    من
+    <strong>{{ filteredAwards.length }}</strong>
+  </div>
+
+  <div class="pagination" *ngIf="!isLoading && totalPages > 1">
+
+    <button class="page-btn" [disabled]="page === 1" (click)="prevPage()">
+      <i class="fa-solid fa-chevron-right"></i>
+      <span>السابق</span>
+    </button>
+
+    <button *ngFor="let p of pagesArray"
+            class="page-btn"
+            [class.active]="p === page"
+            (click)="goToPage(p)">
+      {{ p }}
+    </button>
+
+    <button class="page-btn" [disabled]="page === totalPages" (click)="nextPage()">
+      <span>التالي</span>
+      <i class="fa-solid fa-chevron-left"></i>
+    </button>
+
   </div>
 
   <!-- ==================== Add / Edit Modal ==================== -->
@@ -158,36 +263,47 @@
     <div class="modal modal-lg" (click)="$event.stopPropagation()">
 
       <div class="modal-header">
-        <h2>{{ modalMode === 'add' ? 'إضافة جائزة جديدة' : 'تعديل الجائزة' }}</h2>
-        <button class="close-btn" (click)="closeModal()">×</button>
+        <div class="modal-title-wrapper">
+          <div class="modal-icon"
+               [class.icon-edit]="modalMode === 'edit'">
+            <i class="fa-solid"
+               [ngClass]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"></i>
+          </div>
+          <h2>
+            {{ modalMode === 'add' ? 'إضافة جائزة جديدة' : 'تعديل الجائزة' }}
+          </h2>
+        </div>
+        <button class="close-btn" (click)="closeModal()" title="إغلاق">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
 
       <form [formGroup]="awardForm" (ngSubmit)="saveAward()" autocomplete="off">
         <div class="modal-body">
 
-          <!-- رسالة خطأ عامة (من السيرفر) -->
           <div class="modal-alert modal-alert-danger" *ngIf="errorMessage">
             <i class="fa-solid fa-circle-exclamation"></i>
             <span>{{ errorMessage }}</span>
           </div>
 
-          <!-- ==================== Prize + Category ==================== -->
           <div class="form-row">
 
-            <!-- Prize -->
             <div class="form-group">
               <label>
+                <i class="fa-solid fa-trophy"></i>
                 الجائزة (Prize) <span class="required">*</span>
               </label>
-
-              <select class="form-control"
-                      formControlName="prize"
-                      [class.is-invalid]="hasFieldError('prize')">
-                <option value="">— اختر الجائزة —</option>
-                <option *ngFor="let p of prizes" [value]="p._id">
-                  {{ p.title }}
-                </option>
-              </select>
+              <div class="input-icon-wrapper">
+                <i class="fa-solid fa-medal input-icon"></i>
+                <select class="form-control"
+                        formControlName="prize"
+                        [class.is-invalid]="hasFieldError('prize')">
+                  <option value="">— اختر الجائزة —</option>
+                  <option *ngFor="let p of prizes" [value]="p._id">
+                    {{ p.title }}
+                  </option>
+                </select>
+              </div>
 
               <div class="field-error" *ngIf="hasFieldError('prize')">
                 <i class="fa-solid fa-circle-exclamation"></i>
@@ -195,32 +311,38 @@
               </div>
             </div>
 
-            <!-- Category -->
             <div class="form-group">
-              <label>الفئة (Category)</label>
-
-              <select class="form-control" formControlName="category">
-                <option value="">— بدون فئة —</option>
-                <option *ngFor="let c of availableCategories" [value]="c._id">
-                  {{ c.title }}
-                </option>
-              </select>
+              <label>
+                <i class="fa-solid fa-folder"></i>
+                الفئة (Category)
+              </label>
+              <div class="input-icon-wrapper">
+                <i class="fa-solid fa-folder-open input-icon"></i>
+                <select class="form-control" formControlName="category">
+                  <option value="">— بدون فئة —</option>
+                  <option *ngFor="let c of availableCategories" [value]="c._id">
+                    {{ c.title }}
+                  </option>
+                </select>
+              </div>
             </div>
 
           </div>
 
-          <!-- ==================== Title ==================== -->
           <div class="form-group">
             <label>
+              <i class="fa-solid fa-heading"></i>
               عنوان الجائزة <span class="required">*</span>
             </label>
-
-            <input type="text"
-                   class="form-control"
-                   formControlName="title"
-                   maxlength="200"
-                   placeholder="مثال: جائزة أفضل بحث علمي 2026"
-                   [class.is-invalid]="hasFieldError('title')" />
+            <div class="input-icon-wrapper">
+              <i class="fa-solid fa-pen input-icon"></i>
+              <input type="text"
+                     class="form-control"
+                     formControlName="title"
+                     maxlength="200"
+                     placeholder="مثال: جائزة أفضل بحث علمي 2026"
+                     [class.is-invalid]="hasFieldError('title')" />
+            </div>
 
             <div class="field-error" *ngIf="hasFieldError('title')">
               <i class="fa-solid fa-circle-exclamation"></i>
@@ -233,12 +355,11 @@
             </div>
           </div>
 
-          <!-- ==================== Description ==================== -->
           <div class="form-group">
             <label>
+              <i class="fa-solid fa-align-right"></i>
               الوصف <span class="required">*</span>
             </label>
-
             <textarea class="form-control"
                       rows="3"
                       formControlName="description"
@@ -258,19 +379,20 @@
             </div>
           </div>
 
-          <!-- ==================== Dates ==================== -->
           <div class="form-row">
 
-            <!-- Start Date -->
             <div class="form-group">
               <label>
+                <i class="fa-solid fa-calendar-check"></i>
                 تاريخ البداية <span class="required">*</span>
               </label>
-
-              <input type="date"
-                     class="form-control"
-                     formControlName="startDate"
-                     [class.is-invalid]="hasFieldError('startDate')" />
+              <div class="input-icon-wrapper">
+                <i class="fa-solid fa-calendar-days input-icon"></i>
+                <input type="date"
+                       class="form-control"
+                       formControlName="startDate"
+                       [class.is-invalid]="hasFieldError('startDate')" />
+              </div>
 
               <div class="field-error" *ngIf="hasFieldError('startDate')">
                 <i class="fa-solid fa-circle-exclamation"></i>
@@ -278,24 +400,24 @@
               </div>
             </div>
 
-            <!-- End Date -->
             <div class="form-group">
               <label>
+                <i class="fa-solid fa-calendar-xmark"></i>
                 تاريخ النهاية <span class="required">*</span>
               </label>
+              <div class="input-icon-wrapper">
+                <i class="fa-solid fa-calendar-days input-icon"></i>
+                <input type="date"
+                       class="form-control"
+                       formControlName="endDate"
+                       [class.is-invalid]="hasFieldError('endDate') || !!dateRangeError" />
+              </div>
 
-              <input type="date"
-                     class="form-control"
-                     formControlName="endDate"
-                     [class.is-invalid]="hasFieldError('endDate') || !!dateRangeError" />
-
-              <!-- خطأ required -->
               <div class="field-error" *ngIf="hasFieldError('endDate')">
                 <i class="fa-solid fa-circle-exclamation"></i>
                 <span>{{ getFieldError('endDate') }}</span>
               </div>
 
-              <!-- خطأ ترتيب التواريخ -->
               <div class="field-error" *ngIf="dateRangeError">
                 <i class="fa-solid fa-circle-exclamation"></i>
                 <span>{{ dateRangeError }}</span>
@@ -304,22 +426,29 @@
 
           </div>
 
-          <!-- ==================== Status ==================== -->
           <div class="form-group">
-            <label>الحالة</label>
-
-            <select class="form-control" formControlName="status">
-              <option *ngFor="let s of statusList" [value]="s.value">
-                {{ s.label }}
-              </option>
-            </select>
+            <label>
+              <i class="fa-solid fa-circle-half-stroke"></i>
+              الحالة
+            </label>
+            <div class="input-icon-wrapper">
+              <i class="fa-solid fa-flag input-icon"></i>
+              <select class="form-control" formControlName="status">
+                <option *ngFor="let s of statusList" [value]="s.value">
+                  {{ s.label }}
+                </option>
+              </select>
+            </div>
 
             <div class="hint" *ngIf="modalMode === 'edit'">
+              <i class="fa-solid fa-circle-info"></i>
               ملاحظة: تغيير الحالة هيتم عبر endpoint منفصل بعد الحفظ.
             </div>
 
             <div class="hint hint-info" *ngIf="modalMode === 'edit' && editingAward">
-              الحالة الحالية: <strong>{{ getStatusLabel(editingAward.status) }}</strong>
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              الحالة الحالية:
+              <strong>{{ getStatusLabel(editingAward.status) }}</strong>
             </div>
           </div>
 
@@ -328,11 +457,14 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-outline"
                   (click)="closeModal()" [disabled]="isSaving">
-            إلغاء
+            <i class="fa-solid fa-xmark"></i>
+            <span>إلغاء</span>
           </button>
 
           <button type="submit" class="btn btn-primary"
                   [disabled]="isSaving || awardForm.invalid">
+            <i class="fa-solid"
+               [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
             <span *ngIf="!isSaving">
               {{ modalMode === 'add' ? 'إضافة' : 'حفظ التعديلات' }}
             </span>
@@ -347,20 +479,38 @@
   <!-- ==================== Delete Confirm ==================== -->
   <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
     <div class="modal modal-sm" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h2>تأكيد الحذف</h2>
-        <button class="close-btn" (click)="cancelDelete()">×</button>
+
+      <div class="modal-header modal-header-danger">
+        <div class="modal-title-wrapper">
+          <div class="modal-icon icon-danger">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <h2>تأكيد الحذف</h2>
+        </div>
+        <button class="close-btn" (click)="cancelDelete()" title="إغلاق">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
+
       <div class="modal-body">
         <p class="confirm-text">
           هل أنت متأكد من حذف الجائزة
           <strong>"{{ awardToDelete?.title }}"</strong>؟
         </p>
-        <p class="confirm-warning">لا يمكن التراجع عن هذا الإجراء.</p>
+        <div class="confirm-warning-box">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span>لا يمكن التراجع عن هذا الإجراء.</span>
+        </div>
       </div>
+
       <div class="modal-footer">
-        <button class="btn btn-outline" (click)="cancelDelete()" [disabled]="isSaving">إلغاء</button>
-        <button class="btn btn-danger"  (click)="deleteAward()"  [disabled]="isSaving">
+        <button class="btn btn-outline" (click)="cancelDelete()" [disabled]="isSaving">
+          <i class="fa-solid fa-ban"></i>
+          <span>إلغاء</span>
+        </button>
+        <button class="btn btn-danger" (click)="deleteAward()" [disabled]="isSaving">
+          <i class="fa-solid"
+             [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-trash-can'"></i>
           <span *ngIf="!isSaving">نعم، احذف</span>
           <span *ngIf="isSaving">جارٍ الحذف...</span>
         </button>

@@ -83,6 +83,13 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   selectedPrizeId = '';
 
   // =========================================================
+  // Pagination (client-side)
+  // =========================================================
+
+  page = 1;
+  limit = 10;
+
+  // =========================================================
   // Status list
   // =========================================================
 
@@ -93,6 +100,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     { value: 'closed',      label: 'مغلق' },
     { value: 'completed',   label: 'مكتمل' }
   ];
+
+  // للاستخدام في الـ template (Math.min)
+  readonly Math = Math;
 
   private destroy$ = new Subject<void>();
 
@@ -341,6 +351,17 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  getStatusIcon(status: AwardStatus): string {
+    switch (status) {
+      case 'draft':       return 'fa-pen';
+      case 'open':        return 'fa-lock-open';
+      case 'in_progress': return 'fa-spinner';
+      case 'closed':      return 'fa-lock';
+      case 'completed':   return 'fa-circle-check';
+      default:            return 'fa-circle';
+    }
+  }
+
   get hasActiveFilters(): boolean {
     return !!(this.searchTerm || this.selectedStatus || this.selectedCategoryId || this.selectedPrizeId);
   }
@@ -367,7 +388,35 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
       return true;
     });
+
+    // ارجع للصفحة الأولى بعد أي فلترة
+    this.page = 1;
   }
+
+  // =========================================================
+  // Pagination
+  // =========================================================
+
+  get paginatedAwards(): Award[] {
+    const start = (this.page - 1) * this.limit;
+    return this.filteredAwards.slice(start, start + this.limit);
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredAwards.length / this.limit));
+  }
+
+  get pagesArray(): number[] {
+    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.page) return;
+    this.page = page;
+  }
+
+  nextPage(): void { this.goToPage(this.page + 1); }
+  prevPage(): void { this.goToPage(this.page - 1); }
 
   // =========================================================
   // Helpers — ID / Title
@@ -442,7 +491,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     const label = this.getStatusLabel(status);
 
     if (!confirm(`تغيير حالة "${award.title}" إلى "${label}"؟`)) {
-      // إرجاع القيمة القديمة في الـ select
       this.reloadAwardsSilently();
       return;
     }
@@ -456,7 +504,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
         next: (res) => {
           this.statusUpdatingIds.delete(award._id);
 
-          // تحديث العنصر محليًا بدون إعادة تحميل كل الجوائز
           const idx = this.awards.findIndex(a => a._id === award._id);
           if (idx !== -1 && res?.data) {
             this.awards[idx] = res.data;
@@ -622,7 +669,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
               .subscribe({
                 next: () => this.afterSave(),
                 error: (err) => {
-                  // التعديل الأساسي نجح، لكن تغيير الحالة فشل
                   this.isSaving = false;
                   this.showSuccess('تم تعديل الجائزة بنجاح');
                   this.errorMessage =
@@ -652,7 +698,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
     const errorBody = err?.error;
 
-    // ---- Array of Zod issues ----
     if (Array.isArray(errorBody?.errors)) {
       errorBody.errors.forEach((issue: any) => {
         const field = Array.isArray(issue.path) ? issue.path[0] : issue.path;
@@ -661,8 +706,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
         }
       });
     }
-
-    // ---- Object { field: message } ----
     else if (errorBody?.errors && typeof errorBody.errors === 'object') {
       Object.keys(errorBody.errors).forEach((key) => {
         const val = errorBody.errors[key];
