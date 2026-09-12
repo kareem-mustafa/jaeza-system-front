@@ -1,4 +1,11 @@
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  HostListener,
+  Output,
+  EventEmitter
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
@@ -18,35 +25,41 @@ interface MenuItem {
 })
 export class SidebarComponent implements OnInit, OnDestroy {
 
+  /** 🔔 يبعت حالة التصغير للـ AppComponent */
+  @Output() collapsedChange = new EventEmitter<boolean>();
+
   currentUser: User | null = null;
 
   isSidebarOpen = window.innerWidth > 1024;
   isMobile = window.innerWidth <= 1024;
   isCollapsed = false;
 
+  /** 🔔 نافذة تأكيد تسجيل الخروج */
+  showLogoutConfirm = false;
+
   menuItems: MenuItem[] = [
     // ==================== Admin ====================
-    { label: 'لوحة التحكم',        icon: '📊', route: '/admin/dashboard',   roles: ['admin'] },
-    { label: 'إدارة المستخدمين',  icon: '👥', route: '/admin/users',       roles: ['admin'] },
-    { label: 'إدارة انواع الجوائز',      icon: '🏆', route: '/admin/prizes',      roles: ['admin'] },
-    { label: 'إدارة الفئات',       icon: '📁', route: '/admin/categories',  roles: ['admin'] },
-    { label: 'إدارة الجوائز',   icon: '🎖️', route: '/admin/awards',      roles: ['admin'] },
-    { label: 'الملف الشخصي',       icon: '👤', route: '/admin/profile',     roles: ['admin'] },
+    { label: 'القائمة الرئيسية',         icon: 'fa-solid fa-chart-pie',       route: '/admin/dashboard',     roles: ['admin'] },
+    { label: 'إدارة المستخدمين',   icon: 'fa-solid fa-users-gear',      route: '/admin/users',         roles: ['admin'] },
+    { label: 'إدارة أنواع الجوائز', icon: 'fa-solid fa-trophy',          route: '/admin/prizes',        roles: ['admin'] },
+    { label: 'إدارة الفئات',        icon: 'fa-solid fa-folder-tree',     route: '/admin/categories',    roles: ['admin'] },
+    { label: 'إدارة الجوائز',       icon: 'fa-solid fa-medal',           route: '/admin/awards',        roles: ['admin'] },
+    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',     route: '/admin/profile',       roles: ['admin'] },
 
     // ==================== Supervisor ====================
-    { label: 'لوحة المشرف',        icon: '📊', route: '/supervisor/dashboard', roles: ['supervisor'] },
-    { label: 'الملف الشخصي',       icon: '👤', route: '/supervisor/profile',   roles: ['supervisor'] },
+    { label: 'لوحة المشرف',         icon: 'fa-solid fa-chart-line',      route: '/supervisor/dashboard', roles: ['supervisor'] },
+    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',     route: '/supervisor/profile',   roles: ['supervisor'] },
 
     // ==================== Judge ====================
-    { label: 'لوحة المحكّم',       icon: '📊', route: '/judge/dashboard',      roles: ['judge'] },
-    { label: 'الملف الشخصي',       icon: '👤', route: '/judge/profile',        roles: ['judge'] },
+    { label: 'لوحة المحكّم',        icon: 'fa-solid fa-gavel',           route: '/judge/dashboard',      roles: ['judge'] },
+    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',     route: '/judge/profile',        roles: ['judge'] },
 
     // ==================== Applicant ====================
-    { label: 'لوحة المتقدم',        icon: '📊', route: '/applicant/dashboard',      roles: ['applicant'] },
-    { label: 'اختيار الجائزة',      icon: '🏆', route: '/applicant/select-prize',   roles: ['applicant'] },
-    { label: 'اختيار الفئة',        icon: '📁', route: '/applicant/select-sector',  roles: ['applicant'] },
-    { label: 'اختيار القطاع',       icon: '🎯', route: '/applicant/select-award',   roles: ['applicant'] },
-    { label: 'الملف الشخصي',       icon: '👤', route: '/applicant/profile',        roles: ['applicant'] }
+    { label: 'لوحة المتقدم',         icon: 'fa-solid fa-chart-simple',    route: '/applicant/dashboard',      roles: ['applicant'] },
+    { label: 'اختيار الجائزة',       icon: 'fa-solid fa-trophy',          route: '/applicant/select-prize',   roles: ['applicant'] },
+    { label: 'اختيار الفئة',         icon: 'fa-solid fa-folder-open',     route: '/applicant/select-sector',  roles: ['applicant'] },
+    { label: 'اختيار القطاع',        icon: 'fa-solid fa-bullseye',        route: '/applicant/select-award',   roles: ['applicant'] },
+    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',     route: '/applicant/profile',        roles: ['applicant'] }
   ];
 
   private destroy$ = new Subject<void>();
@@ -62,6 +75,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .subscribe((user) => {
         this.currentUser = user;
       });
+
+    // ابعتي القيمة الأولية
+    this.collapsedChange.emit(this.isCollapsed);
   }
 
   ngOnDestroy(): void {
@@ -72,7 +88,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // =========================================================
   // Responsive
   // =========================================================
-
   @HostListener('window:resize', ['$event'])
   onResize(event: any): void {
     const wasMobile = this.isMobile;
@@ -81,6 +96,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     if (width > 1024) {
       this.isSidebarOpen = true;
+      if (this.isCollapsed) {
+        this.isCollapsed = false;
+        this.collapsedChange.emit(false);
+      }
     } else if (!wasMobile && this.isMobile) {
       this.isSidebarOpen = false;
     }
@@ -89,12 +108,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // =========================================================
   // Toggle
   // =========================================================
-
   toggleSidebar(): void {
     if (this.isMobile) {
       this.isSidebarOpen = !this.isSidebarOpen;
     } else {
       this.isCollapsed = !this.isCollapsed;
+      this.collapsedChange.emit(this.isCollapsed);
     }
   }
 
@@ -107,7 +126,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // =========================================================
   // Helpers
   // =========================================================
-
   get visibleMenuItems(): MenuItem[] {
     const role = this.currentUser?.role;
     if (!role) return [];
@@ -129,9 +147,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return name.charAt(0).toUpperCase();
   }
 
-  /**
-   * مسار البروفايل حسب دور المستخدم
-   */
   getProfileRoute(): string {
     const role = this.currentUser?.role;
     switch (role) {
@@ -143,13 +158,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  logout(): void {
-    if (!confirm('هل تريد تسجيل الخروج؟')) return;
+  // =========================================================
+  // Logout
+  // =========================================================
+  openLogoutConfirm(): void {
+    this.showLogoutConfirm = true;
+  }
 
-    this.authService.logout().subscribe({
-      next: () => {},
-      error: () => {}
-    });
+  cancelLogout(): void {
+    this.showLogoutConfirm = false;
+  }
+
+  confirmLogout(): void {
+    this.showLogoutConfirm = false;
+    this.authService.logout().subscribe({ next: () => {}, error: () => {} });
   }
 
   isActive(route: string): boolean {

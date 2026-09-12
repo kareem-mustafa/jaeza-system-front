@@ -1,6 +1,5 @@
 <div class="dashboard-layout" dir="rtl">
 
-
   <!-- Main content -->
   <main class="dashboard-content">
     <div class="dashboard-page">
@@ -8,11 +7,7 @@
       <!-- Welcome Banner -->
       <div class="welcome-banner">
         <div class="welcome-content">
-          <div class="welcome-badge">
-            <i class="fas fa-shield-alt"></i>
-            <span>لوحة التحكم</span>
-          </div>
-          <h1>{{ greeting }}، {{ currentUser?.fullName || currentUser?.username || 'أدمن' }} </h1>
+          <h1>{{ greeting }}، {{ getUserDisplayName(currentUser) }}</h1>
           <p><i class="fas fa-chart-line"></i> نظرة سريعة على نظام الجوائز والمسابقات</p>
         </div>
         <div class="welcome-icon">
@@ -137,10 +132,10 @@
             <div class="users-list">
               <div class="user-row" *ngFor="let user of recentUsers; trackBy: trackByUserId">
                 <div class="user-avatar">
-                  {{ (user.fullName || user.username || '?').charAt(0) }}
+                  {{ getUserInitial(user) }}
                 </div>
                 <div class="user-info">
-                  <div class="user-name">{{ user.fullName || user.username || '-' }}</div>
+                  <div class="user-name">{{ getUserDisplayName(user) }}</div>
                   <div class="user-email">
                     <i class="far fa-envelope"></i> {{ user.email }}
                   </div>

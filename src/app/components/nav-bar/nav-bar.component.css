@@ -10,29 +10,55 @@
   align-items: center;
   gap: 16px;
   padding: 12px 24px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid #e5e7eb;
   font-family: 'Cairo', sans-serif;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
-  min-height: 64px;
+  min-height: 72px;
 }
 
 /* =========================================================
-   Left — title
+   Left — Welcome
    ========================================================= */
 .nav-left {
   min-width: 0;
   flex: 1;
 }
 
+.welcome-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .page-title {
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
-  color: #111827;
+  color: #0f172a;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.page-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.page-subtitle i {
+  font-size: 11px;
+  color: #94a3b8;
 }
 
 /* =========================================================
@@ -41,54 +67,8 @@
 .nav-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   flex-shrink: 0;
-}
-
-/* =========================================================
-   Icon button
-   ========================================================= */
-.icon-btn {
-  position: relative;
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: transparent;
-  border: 1px solid transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  transition: all 0.15s;
-
-  &:hover {
-    background: #f3f4f6;
-    border-color: #e5e7eb;
-  }
-
-  .icon {
-    display: block;
-    line-height: 1;
-  }
-
-  .badge-dot {
-    position: absolute;
-    top: 4px;
-    right: 4px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    background: #ef4444;
-    color: #fff;
-    border-radius: 999px;
-    font-size: 10px;
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 2px solid #fff;
-  }
 }
 
 /* =========================================================
@@ -106,243 +86,98 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px 6px 6px;
-  background: transparent;
-  border: 1px solid #e5e7eb;
+  padding: 5px 12px 5px 6px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all 0.2s ease;
   font-family: inherit;
+}
 
-  &:hover {
-    background: #f9fafb;
-    border-color: #d1d5db;
-  }
+.user-btn:hover,
+.user-btn.open {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
 
-  .user-avatar {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 14px;
-    flex-shrink: 0;
-  }
+.user-avatar {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
 
-  .user-info {
-    text-align: right;
-    min-width: 0;
-  }
+.user-info {
+  text-align: right;
+  min-width: 0;
+}
 
-  .user-name {
-    font-size: 13px;
-    font-weight: 600;
-    color: #111827;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 130px;
-  }
+.user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+  line-height: 1.2;
+}
 
-  .user-role {
-    font-size: 11px;
-    color: #6b7280;
-    margin-top: 1px;
-  }
+.user-role {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 1px;
+  line-height: 1.2;
+}
 
-  .chevron {
-    font-size: 12px;
-    color: #6b7280;
-    transition: transform 0.15s;
-    margin-right: 4px;
+.chevron {
+  font-size: 11px;
+  color: #94a3b8;
+  transition: transform 0.25s ease;
+  margin-right: 2px;
+}
 
-    &.rotated {
-      transform: rotate(180deg);
-    }
-  }
+.chevron.rotated {
+  transform: rotate(180deg);
 }
 
 /* =========================================================
-   Dropdowns
+   Dropdowns (User Menu only — Notifications has its own)
    ========================================================= */
 .dropdown {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 10px);
   left: 0;
-  min-width: 260px;
+  min-width: 280px;
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
-  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  box-shadow:
+    0 10px 40px rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(15, 23, 42, 0.05);
   overflow: hidden;
-  animation: dropdownIn 0.15s ease-out;
-  z-index: 100;
+  animation: dropdownIn 0.2s ease-out;
+  z-index: 1200;
 }
 
 @keyframes dropdownIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ---------- Notifications dropdown ---------- */
-.notifications-dropdown {
-  min-width: 340px;
-  max-width: 90vw;
-}
-
-.dropdown-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 16px;
-  border-bottom: 1px solid #f0f0f0;
-
-  h3 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: #111827;
-  }
-}
-
-.link-btn {
-  background: transparent;
-  border: none;
-  color: #2563eb;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-family: inherit;
-  transition: background 0.15s;
-
-  &:hover {
-    background: #eff6ff;
-  }
-}
-
-.notif-list {
-  max-height: 380px;
-  overflow-y: auto;
-
-  &::-webkit-scrollbar { width: 6px; }
-  &::-webkit-scrollbar-thumb {
-    background: #e5e7eb;
-    border-radius: 3px;
-  }
-}
-
-.notif-item {
-  position: relative;
-  display: flex;
-  gap: 12px;
-  padding: 12px 16px;
-  cursor: pointer;
-  transition: background 0.15s;
-  border-bottom: 1px solid #f5f5f5;
-
-  &:last-child { border-bottom: none; }
-
-  &:hover { background: #f9fafb; }
-
-  &.unread {
-    background: #eff6ff;
-
-    &:hover { background: #dbeafe; }
-  }
-
-  .notif-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: #f3f4f6;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 18px;
-    flex-shrink: 0;
-  }
-
-  .notif-body {
-    flex: 1;
-    min-width: 0;
-
-    .notif-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #111827;
-      margin-bottom: 2px;
-    }
-
-    .notif-message {
-      font-size: 12px;
-      color: #6b7280;
-      line-height: 1.4;
-      margin-bottom: 4px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-    }
-
-    .notif-time {
-      font-size: 11px;
-      color: #9ca3af;
-    }
-  }
-
-  .unread-dot {
-    position: absolute;
-    top: 16px;
-    left: 16px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #2563eb;
-    flex-shrink: 0;
-  }
-}
-
-.dropdown-footer {
-  padding: 10px;
-  text-align: center;
-  border-top: 1px solid #f0f0f0;
-  background: #fafbfc;
-
-  .link-btn {
-    width: 100%;
-    padding: 8px;
-    font-size: 13px;
-  }
-}
-
-.empty-state {
-  padding: 40px 20px;
-  text-align: center;
-  color: #9ca3af;
-
-  .empty-icon {
-    font-size: 36px;
-    display: block;
-    margin-bottom: 8px;
-    opacity: 0.6;
-  }
-
-  p {
-    margin: 0;
-    font-size: 13px;
-  }
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* ---------- User dropdown ---------- */
 .user-dropdown {
-  min-width: 260px;
+  min-width: 280px;
 }
 
 .user-dropdown-header {
@@ -350,133 +185,227 @@
   gap: 12px;
   padding: 16px;
   background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-
-  .user-avatar-large {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 18px;
-    flex-shrink: 0;
-  }
-
-  .user-info-large {
-    flex: 1;
-    min-width: 0;
-
-    .user-name {
-      font-size: 14px;
-      font-weight: 700;
-      color: #111827;
-      margin-bottom: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .user-email {
-      font-size: 12px;
-      color: #6b7280;
-      margin-bottom: 6px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .user-role-badge {
-      display: inline-block;
-      padding: 2px 10px;
-      background: #dbeafe;
-      color: #1e40af;
-      font-size: 11px;
-      font-weight: 600;
-      border-radius: 999px;
-    }
-  }
 }
 
+.user-avatar-large {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 19px;
+  flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+}
+
+.status-dot {
+  position: absolute;
+  bottom: 2px;
+  right: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 2.5px solid #fff;
+}
+
+.user-info-large {
+  flex: 1;
+  min-width: 0;
+}
+
+.user-info-large .user-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #0f172a;
+  margin-bottom: 3px;
+  max-width: none;
+}
+
+.user-email {
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.user-email i {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.user-role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 11px;
+  font-weight: 600;
+  border-radius: 999px;
+}
+
+.user-role-badge i {
+  font-size: 9px;
+}
+
+/* ---------- Divider ---------- */
 .dropdown-divider {
   height: 1px;
-  background: #f0f0f0;
+  background: #f1f5f9;
   margin: 4px 0;
 }
 
+/* ---------- Menu items ---------- */
 .menu-item {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 11px 16px;
+  padding: 12px 16px;
   background: transparent;
   border: none;
   cursor: pointer;
   text-align: right;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 500;
   color: #374151;
-  transition: background 0.15s;
+  transition: all 0.15s ease;
+  position: relative;
+}
 
-  &:hover {
-    background: #f9fafb;
-  }
+.menu-item:hover {
+  background: #f8fafc;
+  padding-right: 20px;
+}
 
-  &.danger {
-    color: #dc2626;
-    font-weight: 600;
+.menu-item .menu-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
 
-    &:hover {
-      background: #fef2f2;
-    }
-  }
+.menu-item:hover .menu-icon {
+  background: #dbeafe;
+  color: #2563eb;
+  transform: scale(1.05);
+}
 
-  .menu-icon {
-    font-size: 16px;
-    width: 20px;
-    text-align: center;
-  }
+.menu-item span:not(.menu-icon) {
+  flex: 1;
+}
+
+.menu-arrow {
+  font-size: 10px;
+  color: #cbd5e1;
+  opacity: 0;
+  transition: all 0.2s ease;
+}
+
+.menu-item:hover .menu-arrow {
+  opacity: 1;
+  transform: translateX(-3px);
+}
+
+/* ---------- Danger (Logout) ---------- */
+.menu-item.danger {
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.menu-item.danger .menu-icon {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.menu-item.danger:hover {
+  background: #fef2f2;
+}
+
+.menu-item.danger:hover .menu-icon {
+  background: #dc2626;
+  color: #fff;
 }
 
 /* =========================================================
-   Responsive
+   Responsive — Tablet
    ========================================================= */
 @media (max-width: 768px) {
   .nav-bar {
     padding: 10px 14px;
+    min-height: 64px;
   }
 
   .page-title {
     font-size: 14px;
   }
 
+  .page-subtitle {
+    display: none;   /* نخفي التاريخ على التابلت */
+  }
+
   /* نخفي اسم المستخدم والـ role — الأفاتار بس */
   .user-btn {
     padding: 4px;
     border: none;
-
-    .user-info,
-    .chevron {
-      display: none;
-    }
+    gap: 0;
   }
 
-  .notifications-dropdown,
+  .user-btn .user-info,
+  .user-btn .chevron {
+    display: none;
+  }
+
+  .user-btn:hover {
+    background: #f1f5f9;
+    box-shadow: none;
+  }
+
+  .user-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+
+  /* Dropdowns full width */
   .user-dropdown {
     position: fixed;
     top: 70px;
     left: 12px;
     right: 12px;
     min-width: auto;
-    max-width: none;
+    width: auto;
   }
 }
 
+/* =========================================================
+   Responsive — Small phones
+   ========================================================= */
 @media (max-width: 480px) {
+  .nav-bar {
+    padding: 8px 12px;
+  }
+
   .nav-left {
     display: none;   /* نخفي الترحيب على الشاشات الصغيرة جداً */
   }
@@ -485,4 +414,338 @@
     width: 100%;
     justify-content: flex-end;
   }
+
+  .user-dropdown {
+    top: 62px;
+    left: 8px;
+    right: 8px;
+  }
+}
+/* =========================================================
+   NavBar — layout
+   ========================================================= */
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e5e7eb;
+  font-family: 'Cairo', sans-serif;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+  min-height: 72px;
+}
+
+/* =========================================================
+   Left — Welcome
+   ========================================================= */
+.nav-left {
+  min-width: 0;
+  flex: 1;
+}
+
+.welcome-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.3;
+}
+
+.page-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.page-subtitle i {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* =========================================================
+   Right — actions
+   ========================================================= */
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   User Info Block (بدون dropdown)
+   ========================================================= */
+.user-info-block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px 5px 6px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.user-avatar {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 14px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.user-info {
+  text-align: right;
+  min-width: 0;
+}
+
+.user-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+  line-height: 1.2;
+}
+
+.user-role {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 1px;
+  line-height: 1.2;
+}
+
+/* =========================================================
+   Logout Button
+   ========================================================= */
+.logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  color: #dc2626;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.logout-btn i {
+  font-size: 14px;
+}
+
+.logout-btn:hover {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  border-color: #dc2626;
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
+}
+
+.logout-btn:active {
+  transform: translateY(0);
+}
+
+/* =========================================================
+   Responsive — Tablet
+   ========================================================= */
+@media (max-width: 768px) {
+  .nav-bar {
+    padding: 10px 14px;
+    min-height: 64px;
+  }
+
+  .page-title {
+    font-size: 14px;
+  }
+
+  .page-subtitle {
+    display: none;
+  }
+
+  /* نخفي اسم المستخدم والـ role — الأفاتار بس */
+  .user-info-block {
+    padding: 4px;
+    border: none;
+    background: transparent;
+  }
+
+  .user-info-block .user-info {
+    display: none;
+  }
+
+  .user-avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 15px;
+  }
+
+  /* نص زر الـ logout بس أيقونة */
+  .logout-btn span {
+    display: none;
+  }
+
+  .logout-btn {
+    padding: 10px;
+    width: 42px;
+    height: 42px;
+    justify-content: center;
+  }
+}
+
+/* =========================================================
+   Responsive — Small phones
+   ========================================================= */
+@media (max-width: 480px) {
+  .nav-bar {
+    padding: 8px 12px;
+  }
+
+  .nav-left {
+    display: none;
+  }
+
+  .nav-right {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+/* ============ Modal Overlay ============ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.2s ease-out;
+}
+
+/* ============ Modal Card ============ */
+.modal-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 32px 28px 24px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  text-align: center;
+  animation: slideUp 0.25s ease-out;
+}
+
+/* ============ Icon ============ */
+.modal-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+/* ============ Text ============ */
+.modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0 0 8px;
+}
+
+.modal-text {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0 0 24px;
+  line-height: 1.6;
+}
+
+/* ============ Actions ============ */
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.btn-cancel,
+.btn-confirm {
+  flex: 1;
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.btn-cancel {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.btn-cancel:hover {
+  background: #e2e8f0;
+}
+
+.btn-confirm {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.btn-confirm:hover {
+  background: #b91c1c;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+}
+
+/* ============ Animations ============ */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0)    scale(1); }
 }

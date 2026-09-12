@@ -1,69 +1,117 @@
-<!-- Overlay (للموبايل بس) — يظهر لما الـ sidebar مفتوح على الموبايل -->
+<!-- Overlay (للموبايل بس) -->
 <div class="sidebar-overlay"
      *ngIf="isMobile && isSidebarOpen"
      (click)="closeSidebarOnMobile()"></div>
+
+<!-- Floating menu button (للموبايل بس) -->
+<button class="mobile-menu-btn"
+        *ngIf="isMobile && !isSidebarOpen"
+        (click)="toggleSidebar()"
+        aria-label="فتح القائمة">
+  <i class="fa-solid fa-bars"></i>
+</button>
 
 <aside class="sidebar"
        [class.open]="isSidebarOpen"
        [class.collapsed]="isCollapsed && !isMobile"
        dir="rtl">
-<!-- Floating menu button (للموبايل بس) -->
-<button class="mobile-menu-btn"
-        *ngIf="isMobile && !isSidebarOpen"
+
+  <!-- Toggle button (ديسكتوب) — مستطيل رأسي في منتصف الـ sidebar -->
+<button class="toggle-btn"
+        *ngIf="!isMobile"
         (click)="toggleSidebar()"
-        title="فتح القائمة">
-  ☰
+        [attr.aria-label]="isCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'"
+        [attr.title]="isCollapsed ? 'توسيع' : 'تصغير'">
+  <span class="toggle-btn-line"></span>
+  <span class="toggle-btn-inner">
+    <i class="fa-solid" [ngClass]="isCollapsed ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
+  </span>
+  <span class="toggle-btn-line"></span>
 </button>
-  <!-- Toggle button -->
-  <button class="toggle-btn" (click)="toggleSidebar()" title="تصغير / تكبير">
-    <span *ngIf="!isMobile && !isCollapsed">◀</span>
-    <span *ngIf="!isMobile && isCollapsed">▶</span>
-    <span *ngIf="isMobile">✕</span>
+
+  <!-- Close button (موبايل) -->
+  <button class="close-btn"
+          *ngIf="isMobile"
+          (click)="closeSidebarOnMobile()"
+          aria-label="إغلاق">
+    <i class="fa-solid fa-xmark"></i>
   </button>
 
   <!-- Logo / Brand -->
   <div class="sidebar-brand">
-    <div class="brand-icon">🏅</div>
+    <div class="brand-icon">
+      <i class="fa-solid fa-trophy"></i>
+    </div>
     <div class="brand-text" *ngIf="!isCollapsed || isMobile">
       <div class="brand-title">نظام الجوائز</div>
-      <div class="brand-subtitle">SVU</div>
+      <div class="brand-subtitle">جامعه قنا</div>
     </div>
   </div>
 
   <!-- User info -->
   <div class="user-info" *ngIf="currentUser">
-    <div class="user-avatar">{{ getUserInitial() }}</div>
+    <div class="user-avatar">
+      <span>{{ getUserInitial() }}</span>
+      <span class="status-dot"></span>
+    </div>
     <div class="user-details" *ngIf="!isCollapsed || isMobile">
       <div class="user-name">
         {{ currentUser.fullName || currentUser.username }}
       </div>
-      <div class="user-role">{{ getRoleLabel() }}</div>
+      <div class="user-role">
+        <i class="fa-solid fa-circle-check"></i>
+        {{ getRoleLabel() }}
+      </div>
     </div>
   </div>
 
   <!-- Navigation -->
   <nav class="sidebar-nav">
+    <div class="nav-section-title" *ngIf="!isCollapsed || isMobile"></div>
     <ul class="nav-list">
       <li *ngFor="let item of visibleMenuItems; trackBy: trackByRoute">
-        <a
-          class="nav-link"
-          [routerLink]="item.route"
-          routerLinkActive="active"
-          [title]="item.label"
-          (click)="closeSidebarOnMobile()">
-          <span class="nav-icon">{{ item.icon }}</span>
+        <a class="nav-link"
+           [routerLink]="item.route"
+           routerLinkActive="active"
+           [title]="item.label"
+           (click)="closeSidebarOnMobile()">
+          <span class="nav-icon">
+            <i [ngClass]="item.icon"></i>
+          </span>
           <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
         </a>
       </li>
     </ul>
   </nav>
 
-  <!-- Logout at bottom -->
+    <!-- Logout at bottom -->
   <div class="sidebar-footer">
-    <button class="logout-btn" (click)="logout()" [title]="'تسجيل الخروج'">
-      <span class="nav-icon">🚪</span>
+    <button class="logout-btn" (click)="openLogoutConfirm()" title="تسجيل الخروج">
+      <span class="nav-icon">
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </span>
       <span class="nav-label" *ngIf="!isCollapsed || isMobile">تسجيل الخروج</span>
     </button>
   </div>
 
 </aside>
+
+
+<!-- ============ Logout Confirmation Modal ============ -->
+<div class="modal-overlay" *ngIf="showLogoutConfirm" (click)="cancelLogout()">
+  <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
+
+    <div class="modal-icon">
+      <i class="fa-solid fa-right-from-bracket"></i>
+    </div>
+
+    <h3 class="modal-title">تسجيل الخروج</h3>
+    <p class="modal-text">هل أنت متأكد أنك تريد تسجيل الخروج من الحساب؟</p>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" (click)="cancelLogout()">إلغاء</button>
+      <button class="btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
+    </div>
+
+  </div>
+</div>

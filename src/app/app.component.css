@@ -1,28 +1,33 @@
-/* app.component.css */
-
 .app-content {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: #f7f8fa;
-  transition: margin-right 0.25s ease;
+  transition: margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* على الديسكتوب — نسيب مساحة للـ sidebar */
 @media (min-width: 1025px) {
   .app-content.with-sidebar {
-    margin-right: 260px;
+    margin-right: 270px;
+  }
+
+  /* لما الـ sidebar يتصغّر — نسيب مساحة أصغر */
+  .app-content.with-sidebar.sidebar-collapsed {
+    margin-right: 78px;
   }
 }
 
-/* على الموبايل — المحتوى كامل العرض */
+/* على الموبايل — المحتوى كامل العرض دايماً */
 @media (max-width: 1024px) {
-  .app-content {
+  .app-content,
+  .app-content.with-sidebar,
+  .app-content.with-sidebar.sidebar-collapsed {
     margin-right: 0;
+    width: 100%;
   }
 }
 
-/* منطقة الصفحات */
 .page-container {
   flex: 1;
   min-width: 0;

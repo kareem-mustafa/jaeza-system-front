@@ -148,7 +148,7 @@ export interface UpdateUserRequest {
   college?: string;
   department?: string;
   role?: UserRole;
-  isActive?: boolean; 
+  isActive?: boolean;
 }
 
 export interface UpdateUserResponse {
@@ -210,7 +210,15 @@ export interface CreateSupervisorResponse {
   message: string;
   user: User;
 }
+export interface CreateAdminRequest {
+  email: string;
+  password: string;
+}
 
+export interface CreateSupervisorRequest {
+  email: string;
+  password: string;
+}
 /* --------------------------- Create Judge --------------------------- */
 
 export interface CreateJudgeRequest {

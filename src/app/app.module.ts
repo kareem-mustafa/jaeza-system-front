@@ -1,9 +1,15 @@
 // app.module.ts
-import { NgModule } from '@angular/core';
+import { NgModule, LOCALE_ID } from '@angular/core';                       // ← ضيف LOCALE_ID
 import { BrowserModule } from '@angular/platform-browser';
-import { CommonModule } from '@angular/common';                         // ← ضيف ده
+import { CommonModule, registerLocaleData } from '@angular/common';        // ← ضيف registerLocaleData
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+
+// ✅ استيراد اللغة العربية
+import localeAr from '@angular/common/locales/ar-EG';
+
+// ✅ تسجيل اللغة العربية
+registerLocaleData(localeAr, 'ar-EG');
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
@@ -15,7 +21,7 @@ import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthService } from './core/services/auth.service';
 import { SelectAwardComponent } from './applicant/select-award/select-award.component';
 import { SelectSectorComponent } from './applicant/select-sector/select-sector.component';
-import { SelectPrizeComponent } from '././applicant/select-prize/select-prize.component';
+import { SelectPrizeComponent } from './applicant/select-prize/select-prize.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
 import { UsersManagementComponent } from './Admin/users-management/users-management.component';
 import { PrizesManagementComponent } from './Admin/prizes-management/prizes-management.component';
@@ -30,6 +36,7 @@ import { JudgeProfileComponent } from './judge/judge-profile/judge-profile.compo
 import { SupervisorProfileComponent } from './supervisor/supervisor-profile/supervisor-profile.component';
 import { AdminProfileComponent } from './Admin/admin-profile/admin-profile.component';
 import { ApplicantProfileComponent } from './applicant/applicant-profile/applicant-profile.component';
+import { NotificationComponent } from './components/notification/notification.component';
 
 @NgModule({
   declarations: [
@@ -54,10 +61,11 @@ import { ApplicantProfileComponent } from './applicant/applicant-profile/applica
     SupervisorProfileComponent,
     AdminProfileComponent,
     ApplicantProfileComponent,
+    NotificationComponent,
   ],
   imports: [
     BrowserModule,
-    CommonModule,              // ← ضيف ده هنا
+    CommonModule,
     AppRoutingModule,
     HttpClientModule,
     FormsModule,
@@ -69,6 +77,11 @@ import { ApplicantProfileComponent } from './applicant/applicant-profile/applica
       provide: HTTP_INTERCEPTORS,
       useClass: AuthInterceptor,
       multi: true
+    },
+    // ✅ اللغة العربية للتواريخ
+    {
+      provide: LOCALE_ID,
+      useValue: 'ar-EG'
     }
   ],
   bootstrap: [AppComponent]

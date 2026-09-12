@@ -103,10 +103,10 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           // Stats
-          if (res.users)    this.userStats = res.users.data;
-          if (res.prizes)   this.totalPrizes     = res.prizes.data?.length     || 0;
+          if (res.users)      this.userStats = res.users.data;
+          if (res.prizes)     this.totalPrizes     = res.prizes.data?.length     || 0;
           if (res.categories) this.totalCategories = res.categories.data?.length || 0;
-          if (res.awards)   this.totalAwards     = res.awards.data?.length     || 0;
+          if (res.awards)     this.totalAwards     = res.awards.data?.length     || 0;
 
           // Recent awards
           if (res.awards) {
@@ -141,61 +141,67 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   // =========================================================
 
   private buildCards(): void {
-  const s = this.userStats;
+    const s = this.userStats;
 
-  this.cards = [
-    {
-      title: 'إجمالي المستخدمين',
-      value: s?.totalUsers ?? 0,
-      icon: 'fas fa-users',
-      color: 'blue',
-      route: '/admin/users',
-      subtitle: s ? `${s.usersByStatus.active} نشط` : ''
-    },
-    {
-      title: 'المتقدمين',
-      value: s?.usersByRole.applicants ?? 0,
-      icon: 'fas fa-user-graduate',
-      color: 'green',
-      route: '/admin/users?role=applicant'
-    },
-    {
-      title: 'المحكّمين',
-      value: s?.usersByRole.judges ?? 0,
-      icon: 'fas fa-gavel',
-      color: 'orange',
-      route: '/admin/users?role=judge'
-    },
-    {
-      title: 'المشرفين',
-      value: s?.usersByRole.supervisors ?? 0,
-      icon: 'fas fa-user-tie',
-      color: 'purple',
-      route: '/admin/users?role=supervisor'
-    },
-    {
-      title: 'الجوائز (Prizes)',
-      value: this.totalPrizes,
-      icon: 'fas fa-trophy',
-      color: 'yellow',
-      route: '/admin/prizes'
-    },
-    {
-      title: 'الفئات (Categories)',
-      value: this.totalCategories,
-      icon: 'fas fa-folder-tree',
-      color: 'cyan',
-      route: '/admin/categories'
-    },
-    {
-      title: 'الجوائز (Awards)',
-      value: this.totalAwards,
-      icon: 'fas fa-medal',
-      color: 'pink',
-      route: '/admin/awards'
-    }
-  ];
-}
+    this.cards = [
+      {
+        title: 'إجمالي المستخدمين',
+        value: s?.totalUsers ?? 0,
+        icon: 'fas fa-users',
+        color: 'blue',
+        route: '/admin/users'
+      },
+      {
+        title: 'المتقدمين',
+        value: s?.usersByRole.applicants ?? 0,
+        icon: 'fas fa-user-graduate',
+        color: 'green',
+        route: '/admin/users?role=applicant'
+      },
+      {
+        title: 'المحكّمين',
+        value: s?.usersByRole.judges ?? 0,
+        icon: 'fas fa-gavel',
+        color: 'orange',
+        route: '/admin/users?role=judge'
+      },
+      {
+        title: 'المشرفين',
+        value: s?.usersByRole.supervisors ?? 0,
+        icon: 'fas fa-user-tie',
+        color: 'purple',
+        route: '/admin/users?role=supervisor'
+      },
+      {
+        title: 'المديرين',
+        value: s?.usersByRole.admins ?? 0,
+        icon: 'fas fa-user-shield',
+        color: 'cyan',
+        route: '/admin/users?role=admin'
+      },
+      {
+        title: 'انواع الجوائز',
+        value: this.totalPrizes,
+        icon: 'fas fa-trophy',
+        color: 'yellow',
+        route: '/admin/prizes'
+      },
+      {
+        title: 'الفئات',
+        value: this.totalCategories,
+        icon: 'fas fa-folder-tree',
+        color: 'cyan',
+        route: '/admin/categories'
+      },
+      {
+        title: 'الجوائز',
+        value: this.totalAwards,
+        icon: 'fas fa-medal',
+        color: 'pink',
+        route: '/admin/awards'
+      }
+    ];
+  }
 
   private computeAwardsByStatus(awards: Award[]): void {
     const counts: Record<AwardStatus, number> = {
@@ -225,6 +231,34 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   // Helpers
   // =========================================================
 
+  /**
+   * يرجع الاسم المعروض للمستخدم:
+   * 1. fullName لو موجود
+   * 2. username لو موجود
+   * 3. الجزء الأول من الإيميل (قبل @)
+   */
+  getUserDisplayName(user: User | null): string {
+    if (!user) return 'مستخدم';
+
+    if (user.fullName && user.fullName.trim()) return user.fullName.trim();
+    if (user.username && user.username.trim()) return user.username.trim();
+
+    if (user.email) {
+      const prefix = user.email.split('@')[0];
+      return prefix || user.email;
+    }
+
+    return 'مستخدم';
+  }
+
+  /**
+   * يرجع أول حرف من الاسم للعرض في الـ avatar
+   */
+  getUserInitial(user: User | null): string {
+    const name = this.getUserDisplayName(user);
+    return (name.charAt(0) || '?').toUpperCase();
+  }
+
   getRoleLabel(role: string): string {
     const map: Record<string, string> = {
       applicant: 'متقدم',
@@ -253,7 +287,6 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   get greeting(): string {
     const hour = new Date().getHours();
     if (hour < 12) return 'صباح الخير';
-    if (hour < 18) return 'مساء الخير';
     return 'مساء الخير';
   }
 

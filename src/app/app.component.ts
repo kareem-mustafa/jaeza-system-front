@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from './core/services/auth.service';
@@ -8,11 +8,11 @@ import { AuthService } from './core/services/auth.service';
   templateUrl: './app.component.html',
   styleUrls: ['./app.component.css']
 })
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {
 
   showSidebar = false;
+  isSidebarCollapsed = false;
 
-  // الصفحات اللي ملهاش sidebar ولا navbar
   private readonly publicRoutes = [
     '/sign-in',
     '/sign-up',
@@ -32,6 +32,19 @@ export class AppComponent implements OnInit {
       .subscribe((event: any) => {
         this.updateLayout(event.urlAfterRedirects || event.url);
       });
+  }
+
+  ngOnDestroy(): void {}
+
+  onSidebarCollapsedChange(collapsed: boolean): void {
+    this.isSidebarCollapsed = collapsed;
+  }
+
+  @HostListener('window:resize')
+  onResize(): void {
+    if (window.innerWidth <= 1024) {
+      this.isSidebarCollapsed = false;
+    }
   }
 
   private updateLayout(url: string): void {
