@@ -1,8 +1,17 @@
 import { Prize } from './prize';
 
+export type CategoryTitle =
+  | 'العلوم الإنسانية والتربوية والتجارية'
+  | 'العلوم والبحث العلمى التطبيقى';
+
+export const CATEGORY_TITLES: CategoryTitle[] = [
+  'العلوم الإنسانية والتربوية والتجارية',
+  'العلوم والبحث العلمى التطبيقى'
+];
+
 export interface Category {
   _id: string;
-  title: string;
+  title: CategoryTitle;
   type: string | Prize;
   createdAt?: string;
   updatedAt?: string;

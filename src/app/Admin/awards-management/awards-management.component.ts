@@ -56,6 +56,12 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   awardToDelete: Award | null = null;
 
   // =========================================================
+  // Inline Status Update
+  // =========================================================
+
+  statusUpdatingIds = new Set<string>();
+
+  // =========================================================
   // Form
   // =========================================================
 
@@ -105,6 +111,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    this.statusUpdatingIds.clear();
   }
 
   // =========================================================
@@ -117,20 +124,20 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
         '',
         [
           Validators.required,
-          Validators.minLength(3),      // مطابق: min(3)
-          Validators.maxLength(200)     // مطابق: max(200)
+          Validators.minLength(3),
+          Validators.maxLength(200)
         ]
       ],
       description: [
         '',
         [
           Validators.required,
-          Validators.minLength(10),     // مطابق: min(10)
-          Validators.maxLength(2000)    // مطابق: max(2000)
+          Validators.minLength(10),
+          Validators.maxLength(2000)
         ]
       ],
-      prize: ['', [Validators.required]],   // مطابق: objectId (required)
-      category: [''],                        // optional
+      prize: ['', [Validators.required]],
+      category: [''],
       startDate: ['', [Validators.required]],
       endDate: ['', [Validators.required]],
       status: ['draft', [Validators.required]]
@@ -141,7 +148,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
   // =========================================================
   // Custom Validator — تاريخ النهاية بعد البداية
-  // مطابق لـ withDateOrderCheck في الباك
   // =========================================================
 
   private dateRangeValidator(): ValidatorFn {
@@ -158,7 +164,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
         return null;
       }
 
-      // startDate لازم يكون أصغر تماماً من endDate
       if (startDate >= endDate) {
         return { dateRange: true };
       }
@@ -183,15 +188,12 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   // Getters — Errors
   // =========================================================
 
-  /** رسالة الخطأ الموحّدة لحقل معيّن (Server أولاً ثم Client) */
   getFieldError(field: string): string | null {
 
-    // 1) خطأ من السيرفر (Zod)
     if (this.serverFieldErrors[field]) {
       return this.serverFieldErrors[field];
     }
 
-    // 2) خطأ من الفورم
     const control = this.awardForm.get(field);
     if (!control || !control.errors || !control.touched) return null;
 
@@ -204,12 +206,10 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     return null;
   }
 
-  /** هل الحقل عليه خطأ ظاهر؟ */
   hasFieldError(field: string): boolean {
     return !!this.getFieldError(field);
   }
 
-  /** رسالة خطأ dateRange */
   get dateRangeError(): string | null {
     if (!this.awardForm.errors?.['dateRange']) return null;
     if (!this.endDateControl?.touched && !this.startDateControl?.touched) return null;
@@ -217,7 +217,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // رسائل الخطأ — مطابقة حرفياً للباك
+  // رسائل الخطأ
   // =========================================================
 
   private getRequiredMessage(field: string): string {
@@ -292,6 +292,18 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.errorMessage = err?.error?.message || err?.message || 'فشل تحميل الجوائز';
           this.isLoading = false;
+        }
+      });
+  }
+
+  /** إعادة تحميل صامتة بدون spinner عام */
+  private reloadAwardsSilently(): void {
+    this.awardService.getAwards()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.awards = res.data || [];
+          this.applyFilters();
         }
       });
   }
@@ -412,6 +424,73 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       const typeId = typeof cat.type === 'string' ? cat.type : cat.type?._id;
       return typeId === this.selectedPrizeId;
     });
+  }
+
+  // =========================================================
+  // Inline status change (من الجدول مباشرة)
+  // =========================================================
+
+  isStatusUpdating(id: string): boolean {
+    return this.statusUpdatingIds.has(id);
+  }
+
+  onInlineStatusChange(award: Award, newStatus: string): void {
+    const status = newStatus as AwardStatus;
+
+    if (!status || status === award.status) return;
+
+    const label = this.getStatusLabel(status);
+
+    if (!confirm(`تغيير حالة "${award.title}" إلى "${label}"؟`)) {
+      // إرجاع القيمة القديمة في الـ select
+      this.reloadAwardsSilently();
+      return;
+    }
+
+    this.statusUpdatingIds.add(award._id);
+    this.errorMessage = '';
+
+    this.awardService.updateAwardStatus(award._id, status)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.statusUpdatingIds.delete(award._id);
+
+          // تحديث العنصر محليًا بدون إعادة تحميل كل الجوائز
+          const idx = this.awards.findIndex(a => a._id === award._id);
+          if (idx !== -1 && res?.data) {
+            this.awards[idx] = res.data;
+            this.applyFilters();
+          } else {
+            this.reloadAwardsSilently();
+          }
+
+          this.showSuccess('تم تحديث الحالة بنجاح');
+        },
+        error: (err) => {
+          this.statusUpdatingIds.delete(award._id);
+          this.handleStatusError(err);
+          this.reloadAwardsSilently();
+        }
+      });
+  }
+
+  private handleStatusError(err: any): void {
+    const errorBody = err?.error;
+
+    if (Array.isArray(errorBody?.errors)) {
+      errorBody.errors.forEach((issue: any) => {
+        const field = Array.isArray(issue.path) ? issue.path[0] : issue.path;
+        if (field) {
+          this.serverFieldErrors[field] = issue.message;
+        }
+      });
+    }
+
+    this.errorMessage =
+      errorBody?.message ||
+      err?.message ||
+      'فشل تحديث حالة الجائزة';
   }
 
   // =========================================================
@@ -542,7 +621,15 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
               .pipe(takeUntil(this.destroy$))
               .subscribe({
                 next: () => this.afterSave(),
-                error: () => this.afterSave()
+                error: (err) => {
+                  // التعديل الأساسي نجح، لكن تغيير الحالة فشل
+                  this.isSaving = false;
+                  this.showSuccess('تم تعديل الجائزة بنجاح');
+                  this.errorMessage =
+                    err?.error?.message || 'تم حفظ التعديلات لكن فشل تغيير الحالة';
+                  this.closeModal();
+                  this.loadAwards();
+                }
               });
           } else {
             this.afterSave();
@@ -597,7 +684,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** ربط أخطاء السيرفر بالـ FormControls عشان تظهر تحت الحقول */
   private applyServerErrorsToForm(): void {
     Object.keys(this.serverFieldErrors).forEach((field) => {
       const control = this.awardForm.get(field);
@@ -616,29 +702,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     );
     this.closeModal();
     this.loadAwards();
-  }
-
-  // =========================================================
-  // Quick status change
-  // =========================================================
-
-  changeStatus(award: Award, newStatus: AwardStatus): void {
-    if (award.status === newStatus) return;
-
-    const label = this.getStatusLabel(newStatus);
-    if (!confirm(`تغيير حالة "${award.title}" إلى "${label}"؟`)) return;
-
-    this.awardService.updateAwardStatus(award._id, newStatus)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.showSuccess('تم تحديث الحالة بنجاح');
-          this.loadAwards();
-        },
-        error: (err) => {
-          this.errorMessage = err?.error?.message || err?.message || 'فشل تحديث الحالة';
-        }
-      });
   }
 
   // =========================================================

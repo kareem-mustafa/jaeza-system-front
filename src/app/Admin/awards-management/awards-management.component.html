@@ -115,10 +115,24 @@
             <div>{{ formatDate(award.endDate) }}</div>
           </td>
 
-          <td>
+          <!-- ==================== Status (Badge + Inline Select) ==================== -->
+          <td class="cell-status">
             <span class="status-badge" [ngClass]="getStatusClass(award.status)">
               {{ getStatusLabel(award.status) }}
             </span>
+
+            <select class="status-inline-select"
+                    [value]="award.status"
+                    [disabled]="isStatusUpdating(award._id)"
+                    (change)="onInlineStatusChange(award, $any($event.target).value)">
+              <option *ngFor="let s of statusList"
+                      [value]="s.value"
+                      [disabled]="s.value === award.status">
+                {{ s.label }}
+              </option>
+            </select>
+
+            <span class="status-spinner" *ngIf="isStatusUpdating(award._id)">⏳</span>
           </td>
 
           <td class="cell-actions">
@@ -301,7 +315,11 @@
             </select>
 
             <div class="hint" *ngIf="modalMode === 'edit'">
-              ملاحظة: تغيير الحالة من هنا هيتم عبر endpoint منفصل بعد الحفظ.
+              ملاحظة: تغيير الحالة هيتم عبر endpoint منفصل بعد الحفظ.
+            </div>
+
+            <div class="hint hint-info" *ngIf="modalMode === 'edit' && editingAward">
+              الحالة الحالية: <strong>{{ getStatusLabel(editingAward.status) }}</strong>
             </div>
           </div>
 

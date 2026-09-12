@@ -2,7 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { PrizeService } from '../../core/services/prize.service';
-import { Prize } from '../../core/models/prize';
+import { Prize, PrizeTitle, PRIZE_TITLES } from '../../core/models/prize';
 
 @Component({
   selector: 'app-prizes-management',
@@ -11,30 +11,37 @@ import { Prize } from '../../core/models/prize';
 })
 export class PrizesManagementComponent implements OnInit, OnDestroy {
 
-  // Data
+  // ========== Data ==========
   prizes: Prize[] = [];
-  filteredPrizes: Prize[] = [];  // للبحث client-side
+  filteredPrizes: Prize[] = [];
 
-  // State
+  // ========== State ==========
   isLoading = false;
   isSaving = false;
   errorMessage = '';
   successMessage = '';
 
-  // Modal state
+  // ✨ رسائل خاصة بالمودال
+  modalErrorMessage = '';
+  modalDeleteError = '';
+
+  // ========== Modal state ==========
   showModal = false;
   modalMode: 'add' | 'edit' = 'add';
   editingPrize: Prize | null = null;
 
-  // Delete confirm
+  // ========== Delete confirm ==========
   showDeleteConfirm = false;
   prizeToDelete: Prize | null = null;
 
-  // Form
+  // ========== Form ==========
   prizeForm!: FormGroup;
 
-  // Search
+  // ========== Search ==========
   searchTerm = '';
+
+  // ========== قائمة الجوائز الثابتة (Enum) ==========
+  readonly prizeTitles = PRIZE_TITLES;
 
   private destroy$ = new Subject<void>();
 
@@ -59,12 +66,22 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
 
   private initForm(): void {
     this.prizeForm = this.fb.group({
-      title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]]
+      // القيمة مقيدة بالقائمة المنسدلة، لذا Validators.required كافية
+      title: ['', [Validators.required]]
     });
   }
 
   get titleControl() {
     return this.prizeForm.get('title');
+  }
+
+  // =========================================================
+  // العناوين المتاحة للإضافة (غير مضافة مسبقاً)
+  // =========================================================
+
+  get availableTitlesForAdd(): PrizeTitle[] {
+    const used = new Set(this.prizes.map(p => p.title));
+    return this.prizeTitles.filter(t => !used.has(t));
   }
 
   // =========================================================
@@ -120,6 +137,16 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   openAddModal(): void {
+    this.modalErrorMessage = '';
+    this.errorMessage = '';
+
+    // ✅ منع الإضافة إذا كانت كل الجوائز مضافة مسبقاً
+    if (this.availableTitlesForAdd.length === 0) {
+      this.errorMessage = 'تم إضافة جميع الجوائز المتاحة بالفعل';
+      setTimeout(() => (this.errorMessage = ''), 3000);
+      return;
+    }
+
     this.modalMode = 'add';
     this.editingPrize = null;
     this.prizeForm.reset({ title: '' });
@@ -131,6 +158,7 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   openEditModal(prize: Prize): void {
+    this.modalErrorMessage = '';
     this.modalMode = 'edit';
     this.editingPrize = prize;
     this.prizeForm.reset({ title: prize.title });
@@ -140,6 +168,7 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
   closeModal(): void {
     this.showModal = false;
     this.editingPrize = null;
+    this.modalErrorMessage = '';
     this.prizeForm.reset({ title: '' });
   }
 
@@ -153,11 +182,11 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const title = this.titleControl?.value?.trim();
+    const title = this.titleControl?.value as PrizeTitle;
     if (!title) return;
 
     this.isSaving = true;
-    this.errorMessage = '';
+    this.modalErrorMessage = '';
 
     const request$ =
       this.modalMode === 'add'
@@ -167,7 +196,7 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
     request$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response) => {
+        next: () => {
           this.isSaving = false;
           this.showSuccess(
             this.modalMode === 'add'
@@ -179,7 +208,8 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = err?.error?.message || err?.message || 'فشل حفظ الجائزة';
+          // ✨ الخطأ يظهر داخل المودال
+          this.modalErrorMessage = err?.error?.message || err?.message || 'فشل حفظ الجائزة';
         }
       });
   }
@@ -189,12 +219,14 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   confirmDelete(prize: Prize): void {
+    this.modalDeleteError = '';
     this.prizeToDelete = prize;
     this.showDeleteConfirm = true;
   }
 
   cancelDelete(): void {
     this.prizeToDelete = null;
+    this.modalDeleteError = '';
     this.showDeleteConfirm = false;
   }
 
@@ -203,6 +235,7 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
 
     const id = this.prizeToDelete._id;
     this.isSaving = true;
+    this.modalDeleteError = '';
 
     this.prizeService.deletePrize(id)
       .pipe(takeUntil(this.destroy$))
@@ -215,8 +248,8 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = err?.error?.message || err?.message || 'فشل حذف الجائزة';
-          this.cancelDelete();
+          // ✨ الخطأ يظهر داخل مودال الحذف — لا نغلق المودال
+          this.modalDeleteError = err?.error?.message || err?.message || 'فشل حذف الجائزة';
         }
       });
   }

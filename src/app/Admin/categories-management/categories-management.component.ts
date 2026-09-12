@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil, forkJoin } from 'rxjs';
 import { CategoryService } from '../../core/services/category.service';
 import { PrizeService } from '../../core/services/prize.service';
-import { Category } from '../../core/models/category';
+import { Category, CategoryTitle, CATEGORY_TITLES } from '../../core/models/category';
 import { Prize } from '../../core/models/prize';
 
 @Component({
@@ -18,11 +18,18 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   filteredCategories: Category[] = [];
   prizes: Prize[] = [];
 
+  // قائمة أسماء الفئات المسموح بها (enum من الباك إند)
+  readonly allowedTitles: CategoryTitle[] = CATEGORY_TITLES;
+
   // State
   isLoading = false;
   isSaving = false;
   errorMessage = '';
   successMessage = '';
+
+  // ✨ رسائل خاصة بالمودال
+  modalErrorMessage = '';
+  modalDeleteError = '';
 
   // Modal state
   showModal = false;
@@ -64,8 +71,8 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
 
   private initForm(): void {
     this.categoryForm = this.fb.group({
-      title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
-      type: ['', [Validators.required]]
+      title: ['', [Validators.required]],
+      type:  ['', [Validators.required]]
     });
   }
 
@@ -150,7 +157,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
 
       // البحث بالاسم
       if (term) {
-        return cat.title?.toLowerCase().includes(term);
+        return (cat.title as string)?.toLowerCase().includes(term);
       }
 
       return true;
@@ -171,7 +178,6 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
     if (!category.type) return '-';
 
     if (typeof category.type === 'string') {
-      // type لسه string → ندوّر على الجائزة في الليست
       const prize = this.prizes.find((p) => p._id === category.type);
       return prize?.title || '-';
     }
@@ -184,6 +190,9 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   openAddModal(): void {
+    this.modalErrorMessage = '';
+    this.errorMessage = '';
+
     if (this.prizes.length === 0) {
       this.errorMessage = 'لازم تضيف جائزة واحدة على الأقل الأول';
       return;
@@ -200,6 +209,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   openEditModal(category: Category): void {
+    this.modalErrorMessage = '';
     this.modalMode = 'edit';
     this.editingCategory = category;
     this.categoryForm.reset({
@@ -212,6 +222,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   closeModal(): void {
     this.showModal = false;
     this.editingCategory = null;
+    this.modalErrorMessage = '';
     this.categoryForm.reset({ title: '', type: '' });
   }
 
@@ -225,13 +236,19 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const title = this.titleControl?.value?.trim();
-    const type  = this.typeControl?.value;
+    const title = this.titleControl?.value as CategoryTitle;
+    const type  = this.typeControl?.value as string;
 
     if (!title || !type) return;
 
+    // تحقق احتياطي: القيمة ضمن القيم المسموح بها
+    if (!this.allowedTitles.includes(title)) {
+      this.modalErrorMessage = 'اسم الفئة غير مسموح به';
+      return;
+    }
+
     this.isSaving = true;
-    this.errorMessage = '';
+    this.modalErrorMessage = '';
 
     const request$ =
       this.modalMode === 'add'
@@ -253,7 +270,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = err?.error?.message || err?.message || 'فشل حفظ الفئة';
+          this.modalErrorMessage = err?.error?.message || err?.message || 'فشل حفظ الفئة';
         }
       });
   }
@@ -263,12 +280,14 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   confirmDelete(category: Category): void {
+    this.modalDeleteError = '';
     this.categoryToDelete = category;
     this.showDeleteConfirm = true;
   }
 
   cancelDelete(): void {
     this.categoryToDelete = null;
+    this.modalDeleteError = '';
     this.showDeleteConfirm = false;
   }
 
@@ -277,6 +296,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
 
     const id = this.categoryToDelete._id;
     this.isSaving = true;
+    this.modalDeleteError = '';
 
     this.categoryService.deleteCategory(id)
       .pipe(takeUntil(this.destroy$))
@@ -289,8 +309,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = err?.error?.message || err?.message || 'فشل حذف الفئة';
-          this.cancelDelete();
+          this.modalDeleteError = err?.error?.message || err?.message || 'فشل حذف الفئة';
         }
       });
   }

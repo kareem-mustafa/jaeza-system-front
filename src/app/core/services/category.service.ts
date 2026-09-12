@@ -7,7 +7,8 @@ import {
   Category,
   CategoryResponse,
   CategoriesResponse,
-  ApiResponse
+  ApiResponse,
+  CategoryTitle
 } from '../models/category';
 
 @Injectable({
@@ -21,30 +22,24 @@ export class CategoryService {
 
   // إضافة فئة
   addCategory(
-    title: string,
+    title: CategoryTitle,
     type: string
   ): Observable<CategoryResponse> {
     return this.http.post<CategoryResponse>(
       this.apiUrl,
-      {
-        title,
-        type
-      }
+      { title, type }
     );
   }
 
   // تعديل فئة
   updateCategory(
     id: string,
-    title: string,
+    title: CategoryTitle,
     type: string
   ): Observable<CategoryResponse> {
     return this.http.put<CategoryResponse>(
       `${this.apiUrl}/${id}`,
-      {
-        title,
-        type
-      }
+      { title, type }
     );
   }
 
@@ -69,7 +64,7 @@ export class CategoryService {
     );
   }
 
-  // جلب الفئات بواسطة Prize ID
+  // جلب الفئات بواسطة نوع الجائزة
   getCategoriesByTypeId(
     typeId: string
   ): Observable<CategoriesResponse> {

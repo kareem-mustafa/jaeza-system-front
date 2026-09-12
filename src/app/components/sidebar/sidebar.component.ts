@@ -28,9 +28,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
     // ==================== Admin ====================
     { label: 'لوحة التحكم',        icon: '📊', route: '/admin/dashboard',   roles: ['admin'] },
     { label: 'إدارة المستخدمين',  icon: '👥', route: '/admin/users',       roles: ['admin'] },
-    { label: 'إدارة الجوائز',      icon: '🏆', route: '/admin/prizes',      roles: ['admin'] },
+    { label: 'إدارة انواع الجوائز',      icon: '🏆', route: '/admin/prizes',      roles: ['admin'] },
     { label: 'إدارة الفئات',       icon: '📁', route: '/admin/categories',  roles: ['admin'] },
-    { label: 'إدارة الـ Awards',   icon: '🎖️', route: '/admin/awards',      roles: ['admin'] },
+    { label: 'إدارة الجوائز',   icon: '🎖️', route: '/admin/awards',      roles: ['admin'] },
     { label: 'الملف الشخصي',       icon: '👤', route: '/admin/profile',     roles: ['admin'] },
 
     // ==================== Supervisor ====================

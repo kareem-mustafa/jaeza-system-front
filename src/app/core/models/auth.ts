@@ -148,6 +148,7 @@ export interface UpdateUserRequest {
   college?: string;
   department?: string;
   role?: UserRole;
+  isActive?: boolean; 
 }
 
 export interface UpdateUserResponse {

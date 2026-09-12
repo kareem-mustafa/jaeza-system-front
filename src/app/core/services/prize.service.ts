@@ -4,10 +4,10 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
-  Prize,
   PrizeResponse,
   PrizesResponse,
-  ApiResponse
+  ApiResponse,
+  PrizeTitle
 } from '../models/prize';
 
 @Injectable({
@@ -20,7 +20,7 @@ export class PrizeService {
   constructor(private http: HttpClient) {}
 
   // إضافة جائزة
-  addPrize(title: string): Observable<PrizeResponse> {
+  addPrize(title: PrizeTitle): Observable<PrizeResponse> {
     return this.http.post<PrizeResponse>(
       this.apiUrl,
       { title }
@@ -28,7 +28,7 @@ export class PrizeService {
   }
 
   // تعديل جائزة
-  updatePrize(id: string, title: string): Observable<PrizeResponse> {
+  updatePrize(id: string, title: PrizeTitle): Observable<PrizeResponse> {
     return this.http.put<PrizeResponse>(
       `${this.apiUrl}/${id}`,
       { title }
