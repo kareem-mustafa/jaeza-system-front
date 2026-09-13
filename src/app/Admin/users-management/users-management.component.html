@@ -104,6 +104,56 @@
 
   </div>
 
+  <!-- ================= Tabs Navigation ================= -->
+  <div class="tabs-wrapper">
+
+    <!-- تبويبات الأدوار -->
+    <div class="tabs-group tabs-roles">
+      <span class="tabs-group-label">
+        <i class="fas fa-user-tag"></i> الدور
+      </span>
+      <div class="tabs-list">
+        <button
+          *ngFor="let tab of roleTabs"
+          type="button"
+          class="role-tab"
+          [class.active]="activeTab === tab.value"
+          [ngClass]="'tab-' + tab.value"
+          (click)="switchTab(tab.value)">
+
+          <i class="fas" [ngClass]="tab.icon"></i>
+          <span class="tab-label">{{ tab.label }}</span>
+          <span class="tab-count">{{ tab.count }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- فاصل -->
+    <div class="tabs-divider"></div>
+
+    <!-- تبويبات الحالة -->
+    <div class="tabs-group tabs-status">
+      <span class="tabs-group-label">
+        <i class="fas fa-circle"></i> الحالة
+      </span>
+      <div class="tabs-list">
+        <button
+          *ngFor="let tab of statusTabs"
+          type="button"
+          class="status-tab"
+          [class.active]="activeTab === tab.value"
+          [ngClass]="'tab-' + tab.value"
+          (click)="switchTab(tab.value)">
+
+          <i class="fas" [ngClass]="tab.icon"></i>
+          <span class="tab-label">{{ tab.label }}</span>
+          <span class="tab-count">{{ tab.count }}</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
   <!-- Filters -->
   <div class="filters-bar">
 
@@ -115,28 +165,6 @@
           placeholder="الاسم أو البريد الإلكتروني..."
           [value]="filterForm.value.search"
           (input)="onSearchInput($event)" />
-      </div>
-    </div>
-
-    <div class="filter-group">
-      <div class="input-wrapper">
-        <select
-          class="form-control"
-          [value]="filterForm.value.role"
-          (change)="onRoleChange($any($event.target).value)">
-          <option *ngFor="let r of roles" [value]="r.value">{{ r.label }}</option>
-        </select>
-      </div>
-    </div>
-
-    <div class="filter-group">
-      <div class="input-wrapper">
-        <select
-          class="form-control"
-          [value]="filterForm.value.status"
-          (change)="onStatusChange($any($event.target).value)">
-          <option *ngFor="let s of statuses" [value]="s.value">{{ s.label }}</option>
-        </select>
       </div>
     </div>
 
@@ -353,7 +381,6 @@
         <!-- ============ CREATE / EDIT MODE ============ -->
         <div *ngIf="modalMode !== 'view'" class="user-form">
 
-          <!-- ====== الخطوة 1: اختيار الدور (في وضع الإضافة فقط) ====== -->
           <div *ngIf="modalMode === 'create' && !roleSelected" class="role-selection">
             <p class="role-selection-title">
               <i class="fas fa-hand-pointer"></i>
@@ -361,8 +388,7 @@
             </p>
 
             <div class="role-cards">
-              <div class="role-card role-applicant"
-                   (click)="selectRole('applicant')">
+              <div class="role-card role-applicant" (click)="selectRole('applicant')">
                 <div class="role-card-icon">
                   <i class="fas fa-user-graduate"></i>
                 </div>
@@ -370,8 +396,7 @@
                 <small class="role-card-desc">جميع البيانات مطلوبة</small>
               </div>
 
-              <div class="role-card role-judge"
-                   (click)="selectRole('judge')">
+              <div class="role-card role-judge" (click)="selectRole('judge')">
                 <div class="role-card-icon">
                   <i class="fas fa-gavel"></i>
                 </div>
@@ -379,8 +404,7 @@
                 <small class="role-card-desc">البريد وكلمة المرور فقط</small>
               </div>
 
-              <div class="role-card role-supervisor"
-                   (click)="selectRole('supervisor')">
+              <div class="role-card role-supervisor" (click)="selectRole('supervisor')">
                 <div class="role-card-icon">
                   <i class="fas fa-chalkboard-teacher"></i>
                 </div>
@@ -388,8 +412,7 @@
                 <small class="role-card-desc">البريد وكلمة المرور فقط</small>
               </div>
 
-              <div class="role-card role-admin"
-                   (click)="selectRole('admin')">
+              <div class="role-card role-admin" (click)="selectRole('admin')">
                 <div class="role-card-icon">
                   <i class="fas fa-user-shield"></i>
                 </div>
@@ -399,12 +422,10 @@
             </div>
           </div>
 
-          <!-- ====== الخطوة 2: النموذج (يظهر بعد اختيار الدور) ====== -->
           <form *ngIf="modalMode === 'edit' || roleSelected"
                 [formGroup]="userForm"
                 class="user-form-fields">
 
-            <!-- شريط يوضح الدور المختار + زر التغيير -->
             <div class="selected-role-bar" [ngClass]="'role-' + selectedRole">
               <div class="selected-role-info">
                 <i class="fas" [ngClass]="{
@@ -425,7 +446,6 @@
               </button>
             </div>
 
-            <!-- ====== البريد الإلكتروني + كلمة المرور (مطلوبين دائماً) ====== -->
             <div class="form-row">
               <div class="form-group">
                 <label><i class="fas fa-envelope"></i> البريد الإلكتروني *</label>
@@ -476,7 +496,6 @@
               </div>
             </div>
 
-            <!-- ====== الاسم الكامل + اسم المستخدم ====== -->
             <div class="form-row">
               <div class="form-group">
                 <label>
@@ -503,7 +522,6 @@
               </div>
             </div>
 
-            <!-- ====== رقم الهاتف + الرقم القومي ====== -->
             <div class="form-row">
               <div class="form-group">
                 <label>
@@ -552,7 +570,6 @@
               </div>
             </div>
 
-            <!-- ====== الكلية + القسم ====== -->
             <div class="form-row">
               <div class="form-group">
                 <label>

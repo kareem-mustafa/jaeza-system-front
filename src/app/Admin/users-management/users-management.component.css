@@ -92,26 +92,32 @@
 
 .alert.alert-danger i { color: #dc2626; font-size: 18px; }
 
-/* ================= Stats ================= */
+/* =====================================================
+   Stats — كل الكروت في صف واحد
+   ===================================================== */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 12px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 20px;
 }
 
 .stat-card {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  justify-content: center;
+  gap: 6px;
   background: #fff;
-  padding: 18px 20px;
-  border-radius: 14px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  padding: 10px 6px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
   border: 1px solid #f1f5f9;
   position: relative;
   overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s;
+  min-width: 0;
+  text-align: center;
 }
 
 .stat-card::before {
@@ -119,19 +125,20 @@
   position: absolute;
   top: 0;
   right: 0;
-  width: 4px;
-  height: 100%;
-  border-radius: 4px 0 0 4px;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 10px 10px 0 0;
 }
 
 .stat-card .stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 14px;
   flex-shrink: 0;
   transition: transform 0.2s;
 }
@@ -139,27 +146,30 @@
 .stat-card .stat-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 1px;
   min-width: 0;
-  flex: 1;
+  width: 100%;
+  align-items: center;
 }
 
 .stat-card .stat-info .stat-label {
-  font-size: 12px;
+  font-size: 10px;
   color: #6b7280;
   font-weight: 700;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  letter-spacing: 0;
+  width: 100%;
+  max-width: 100%;
 }
 
 .stat-card .stat-info .stat-value {
-  font-size: 24px;
+  font-size: 17px;
   font-weight: 800;
   color: #111827;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 /* ألوان كل بطاقة */
@@ -187,13 +197,13 @@
 .stat-card.clickable { cursor: pointer; }
 
 .stat-card.clickable:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.12);
+  transform: translateY(-3px);
+  box-shadow: 0 10px 18px rgba(37, 99, 235, 0.12);
   border-color: #dbeafe;
 }
 
 .stat-card.clickable:hover .stat-icon {
-  transform: scale(1.1);
+  transform: scale(1.08);
 }
 
 /* ================= Filters ================= */
@@ -1077,7 +1087,177 @@
 .selected-role-bar.role-supervisor { background: #e6fbf0; color: #198754; border-color: #b6e6c9; }
 .selected-role-bar.role-admin      { background: #fde7ef; color: #d63384; border-color: #f8c1d6; }
 
-/* ================= Responsive ================= */
+/* =====================================================
+   Tabs Wrapper (Roles + Status)
+   ===================================================== */
+.tabs-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.tabs-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.tabs-roles { flex: 1; min-width: 0; }
+.tabs-status { flex-shrink: 0; }
+
+.tabs-group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0 4px;
+}
+
+.tabs-group-label i { font-size: 11px; }
+
+.tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tabs-divider {
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, #cbd5e1, transparent);
+  margin: 4px 4px;
+  border-radius: 1px;
+}
+
+.role-tab,
+.status-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1.5px solid transparent;
+  background: #ffffff;
+  color: #475569;
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  white-space: nowrap;
+  font-family: inherit;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.role-tab:hover,
+.status-tab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  border-color: #cbd5e1;
+}
+
+.role-tab i,
+.status-tab i {
+  font-size: 14px;
+  opacity: 0.85;
+}
+
+.role-tab .tab-count,
+.status-tab .tab-count {
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 20px;
+  min-width: 22px;
+  text-align: center;
+  transition: all 0.25s ease;
+}
+
+/* Active States — Role Tabs */
+.role-tab.tab-all.active {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+  border-color: #2563eb;
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.35);
+}
+.role-tab.tab-all.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+.role-tab.tab-admin.active {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  color: #fff;
+  border-color: #7c3aed;
+  box-shadow: 0 6px 16px rgba(139, 92, 246, 0.35);
+}
+.role-tab.tab-admin.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+.role-tab.tab-applicant.active {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: #fff;
+  border-color: #059669;
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+}
+.role-tab.tab-applicant.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+.role-tab.tab-judge.active {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #fff;
+  border-color: #d97706;
+  box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+}
+.role-tab.tab-judge.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+.role-tab.tab-supervisor.active {
+  background: linear-gradient(135deg, #06b6d4, #0891b2);
+  color: #fff;
+  border-color: #0891b2;
+  box-shadow: 0 6px 16px rgba(6, 182, 212, 0.35);
+}
+.role-tab.tab-supervisor.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+/* Active States — Status Tabs */
+.status-tab.tab-active.active {
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  color: #fff;
+  border-color: #16a34a;
+  box-shadow: 0 6px 16px rgba(34, 197, 94, 0.35);
+}
+.status-tab.tab-active.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+.status-tab.tab-inactive.active {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: #fff;
+  border-color: #dc2626;
+  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);
+}
+.status-tab.tab-inactive.active .tab-count { background: rgba(255, 255, 255, 0.25); color: #fff; }
+
+/* =====================================================
+   Responsive
+   ===================================================== */
+@media (max-width: 992px) {
+  .tabs-wrapper {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tabs-divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(to right, transparent, #cbd5e1, transparent);
+    margin: 2px 0;
+  }
+}
+
 @media (max-width: 768px) {
   .users-page { padding: 16px; }
 
@@ -1123,21 +1303,38 @@
   }
 
   .users-table .cell-actions { justify-content: flex-end; }
+
+  .tabs-group { padding: 8px 10px; }
+
+  .role-tab,
+  .status-tab {
+    padding: 7px 10px;
+    font-size: 12.5px;
+  }
+
+  .role-tab i,
+  .status-tab i { font-size: 12px; }
+
+  .role-tab .tab-label,
+  .status-tab .tab-label { display: none; }
+
+  .role-tab .tab-count,
+  .status-tab .tab-count {
+    font-size: 11px;
+    padding: 2px 6px;
+  }
+
+  .role-tab.active .tab-label,
+  .status-tab.active .tab-label { display: inline; }
+
+  /* على الموبايل: نسمح للكروت بالالتفاف لصفين أو 3 */
+  .stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
 }
 
 @media (max-width: 640px) {
-  .stats-grid { grid-template-columns: repeat(2, 1fr); }
-
-  .stat-card { padding: 14px; }
-
-  .stat-card .stat-icon {
-    width: 40px;
-    height: 40px;
-    font-size: 16px;
-  }
-
-  .stat-card .stat-info .stat-value { font-size: 20px; }
-
   .user-form .form-row { grid-template-columns: 1fr; }
 
   .modal { max-height: 95vh; border-radius: 14px; }
@@ -1149,10 +1346,22 @@
     align-items: flex-start;
     gap: 6px;
   }
+
+  .stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .stat-card .stat-info .stat-label { font-size: 9px; }
+  .stat-card .stat-info .stat-value { font-size: 15px; }
+  .stat-card .stat-icon { width: 28px; height: 28px; font-size: 12px; }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 576px) {
-  .role-cards {
-    grid-template-columns: 1fr;
-  }
+  .role-cards { grid-template-columns: 1fr; }
 }

@@ -28,8 +28,3 @@ export interface CategoriesResponse {
   message?: string;
   data: Category[];
 }
-
-export interface ApiResponse {
-  success: boolean;
-  message: string;
-}

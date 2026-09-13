@@ -1,6 +1,3 @@
-// =========================================================
-// قائمة الجوائز الثابتة (Enum) — مطابقة تماماً لما يتوقعه الـ Backend
-// =========================================================
 export const PRIZE_TITLES = [
   'جائزة الجامعة التقديرية',
   'جائزة الجامعة التشجيعية',
@@ -27,9 +24,4 @@ export interface PrizesResponse {
   success: boolean;
   message?: string;
   data: Prize[];
-}
-
-export interface ApiResponse {
-  success: boolean;
-  message: string;
 }

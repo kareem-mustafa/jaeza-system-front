@@ -1,1 +1,46 @@
-<p>applicant-dashboard works!</p>
+<div class="applicant-dashboard" dir="rtl">
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="loading">
+    جارٍ تحميل البيانات...
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="!isLoading && error" class="error">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button (click)="retry()">إعادة المحاولة</button>
+  </div>
+
+  <!-- Content -->
+  <ng-container *ngIf="!isLoading && !error && award">
+
+    <div class="dashboard-header">
+
+      <button class="back-btn" (click)="goBack()">
+        <i class="fa-solid fa-arrow-right"></i>
+        رجوع
+      </button>
+
+      <h1>{{ award.title }}</h1>
+
+      <p>{{ award.description }}</p>
+
+      <div class="award-meta">
+        <span class="badge">{{ award.status }}</span>
+        <span>
+          من {{ award.startDate | date:'shortDate' }}
+          إلى {{ award.endDate | date:'shortDate' }}
+        </span>
+      </div>
+
+    </div>
+
+    <div class="dashboard-body">
+      <!-- هنا تحط محتوى الـ dashboard -->
+      <p>مرحباً بك في لوحة التحكم الخاصة بالجائزة</p>
+    </div>
+
+  </ng-container>
+
+</div>

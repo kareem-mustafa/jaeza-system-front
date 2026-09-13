@@ -101,7 +101,7 @@ export class SignInComponent implements OnInit {
       case 'judge':
         return '/judge/dashboard';
       case 'applicant':
-        return '/applicant/dashboard';
+        return '/applicant/select-prize';
       default:
         return '/sign-in';
     }

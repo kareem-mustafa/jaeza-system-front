@@ -11,12 +11,19 @@ import { AuthService } from './core/services/auth.service';
 export class AppComponent implements OnInit, OnDestroy {
 
   showSidebar = false;
+  showNavBar  = false;
   isSidebarCollapsed = false;
 
-  private readonly publicRoutes = [
+  /** 🚫 الصفحات اللي مش عايز فيها Sidebar/NavBar */
+  private readonly blankRoutes = [
+    // Auth
     '/sign-in',
     '/sign-up',
-    '/forgot-password'
+    '/forgot-password',
+
+    '/applicant/select-prize',
+  '/applicant/select-sector',
+  '/applicant/select-award',
   ];
 
   constructor(
@@ -25,8 +32,10 @@ export class AppComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    // تحديد الـ Layout أول ما التطبيق يفتح
     this.updateLayout(this.router.url);
 
+    // تحديث الـ Layout مع كل تنقّل
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe((event: any) => {
@@ -48,7 +57,15 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private updateLayout(url: string): void {
-    const isPublic = this.publicRoutes.some((r) => url.startsWith(r));
-    this.showSidebar = !isPublic && this.authService.isAuthenticated();
+    const cleanUrl = url.split('?')[0]; // شيل الـ query params
+    const isBlank = this.blankRoutes.some(r => cleanUrl.startsWith(r));
+    const authed  = this.authService.isAuthenticated();
+
+    this.showSidebar = !isBlank && authed;
+    this.showNavBar  = !isBlank && authed;
+
+    if (isBlank) {
+      this.isSidebarCollapsed = false;
+    }
   }
 }

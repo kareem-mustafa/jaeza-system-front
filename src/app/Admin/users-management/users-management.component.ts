@@ -6,6 +6,9 @@ import { User, UserRole, UserStats } from '../../core/models/auth';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 
+/** التبويب النشط: إما دور أو حالة */
+type TabValue = UserRole | 'all' | 'active' | 'inactive';
+
 interface ConfirmState {
   visible: boolean;
   title: string;
@@ -14,6 +17,14 @@ interface ConfirmState {
   type: 'danger' | 'success';
   loading: boolean;
   onConfirm: (() => void) | null;
+}
+
+interface TabItem {
+  value: TabValue;
+  label: string;
+  icon: string;
+  count: number;
+  category: 'role' | 'status';
 }
 
 @Component({
@@ -44,6 +55,25 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   // Filters
   filterForm!: FormGroup;
 
+  // ============ Tabs Navigation ============
+  /** التبويب النشط حالياً */
+  activeTab: TabValue = 'all';
+
+  /** تبويبات الأدوار */
+  roleTabs: TabItem[] = [
+    { value: 'all',        label: 'الكل',         icon: 'fa-users',              count: 0, category: 'role' },
+    { value: 'admin',      label: 'مديرو النظام', icon: 'fa-user-shield',        count: 0, category: 'role' },
+    { value: 'applicant',  label: 'المتقدمون',    icon: 'fa-user-graduate',      count: 0, category: 'role' },
+    { value: 'judge',      label: 'المحكّمون',    icon: 'fa-gavel',              count: 0, category: 'role' },
+    { value: 'supervisor', label: 'المشرفون',     icon: 'fa-chalkboard-teacher', count: 0, category: 'role' }
+  ];
+
+  /** تبويبات الحالة */
+  statusTabs: TabItem[] = [
+    { value: 'active',   label: 'نشط',      icon: 'fa-user-check', count: 0, category: 'status' },
+    { value: 'inactive', label: 'غير نشط',  icon: 'fa-user-slash', count: 0, category: 'status' }
+  ];
+
   // ============ Modal ============
   modalMode: ModalMode = null;
   modalTitle = '';
@@ -52,13 +82,10 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   modalErrorMessage = '';
 
   // ============ Role Selection ============
-  /** الدور المختار حالياً */
   selectedRole: UserRole = 'applicant';
-  /** هل تم اختيار الدور؟ (في وضع الإضافة فقط) */
   roleSelected = false;
 
   // ============ Password Visibility ============
-  /** هل كلمة المرور ظاهرة؟ */
   showPassword = false;
 
   // ============ Confirm Modal ============
@@ -74,30 +101,10 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
   // الأدوار المتاحة للإضافة
   createRoles: { value: UserRole; label: string; icon: string; desc: string }[] = [
-    {
-      value: 'applicant',
-      label: 'متقدم',
-      icon: 'fa-user-graduate',
-      desc: 'جميع البيانات مطلوبة'
-    },
-    {
-      value: 'judge',
-      label: 'محكّم',
-      icon: 'fa-gavel',
-      desc: 'البريد وكلمة المرور فقط'
-    },
-    {
-      value: 'supervisor',
-      label: 'مشرف',
-      icon: 'fa-chalkboard-teacher',
-      desc: 'البريد وكلمة المرور فقط'
-    },
-    {
-      value: 'admin',
-      label: 'مدير نظام',
-      icon: 'fa-user-shield',
-      desc: 'بيانات كاملة بدون كلية/قسم'
-    }
+    { value: 'applicant',  label: 'متقدم',     icon: 'fa-user-graduate',      desc: 'جميع البيانات مطلوبة' },
+    { value: 'judge',      label: 'محكّم',     icon: 'fa-gavel',              desc: 'البريد وكلمة المرور فقط' },
+    { value: 'supervisor', label: 'مشرف',      icon: 'fa-chalkboard-teacher', desc: 'البريد وكلمة المرور فقط' },
+    { value: 'admin',      label: 'مدير نظام', icon: 'fa-user-shield',        desc: 'بيانات كاملة بدون كلية/قسم' }
   ];
 
   roles: { value: UserRole | ''; label: string }[] = [
@@ -144,6 +151,67 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
+  // Tabs Navigation
+  // =========================================================
+
+  /**
+   * التبديل بين التبويبات (أدوار أو حالات)
+   */
+  switchTab(value: TabValue): void {
+    if (this.activeTab === value) return;
+
+    this.activeTab = value;
+
+    // تحديد ما إذا كان التبويب دوراً أم حالة
+    const isRoleTab   = ['all', 'admin', 'applicant', 'judge', 'supervisor'].includes(value);
+    const isStatusTab = ['active', 'inactive'].includes(value);
+
+    if (isRoleTab) {
+      // تحديث فلتر الدور + إعادة تعيين فلتر الحالة
+      this.filterForm.patchValue(
+        { role: value === 'all' ? '' : value, status: '' },
+        { emitEvent: false }
+      );
+      this.page = 1;
+      this.loadUsers();
+    } else if (isStatusTab) {
+      // تحديث فلتر الحالة فقط (دون إعادة تحميل من السيرفر)
+      this.filterForm.patchValue({ status: value }, { emitEvent: false });
+      this.applyClientFilters();
+    }
+  }
+
+  /**
+   * تحديث عدّادات التبويبات من الإحصائيات
+   */
+  private updateTabCounts(): void {
+    if (!this.stats) return;
+
+    // عدّادات الأدوار
+    this.roleTabs = this.roleTabs.map((tab) => {
+      let count = 0;
+      switch (tab.value) {
+        case 'all':        count = this.stats!.totalUsers;              break;
+        case 'admin':      count = this.stats!.usersByRole.admins;      break;
+        case 'applicant':  count = this.stats!.usersByRole.applicants;  break;
+        case 'judge':      count = this.stats!.usersByRole.judges;      break;
+        case 'supervisor': count = this.stats!.usersByRole.supervisors; break;
+      }
+      return { ...tab, count };
+    });
+
+    // عدّادات الحالة
+    this.statusTabs = this.statusTabs.map((tab) => {
+      let count = 0;
+      switch (tab.value) {
+        case 'active':   count = this.stats!.usersByStatus.active;   break;
+        case 'inactive': count = this.stats!.usersByStatus.inactive; break;
+      }
+      return { ...tab, count };
+    });
+  }
+
+  // =========================================================
   // User Form (modal)
   // =========================================================
 
@@ -160,30 +228,17 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       role:        ['applicant' as UserRole, Validators.required]
     });
 
-    // تطبيق قواعد التحقق الأولية
     this.applyRoleValidators('applicant');
-
-    // تنظيف المدخلات
     this.setupInputSanitizers();
   }
 
-  /**
-   * اختيار الدور من الكروت (في وضع الإضافة)
-   */
   selectRole(role: UserRole): void {
     this.selectedRole = role;
     this.roleSelected = true;
 
-    // إعادة تعيين النموذج مع الدور الجديد
     this.userForm.reset({
-      email: '',
-      username: '',
-      fullName: '',
-      password: '',
-      phoneNumber: '',
-      NID: '',
-      college: '',
-      department: '',
+      email: '', username: '', fullName: '', password: '',
+      phoneNumber: '', NID: '', college: '', department: '',
       role: role
     });
 
@@ -191,48 +246,32 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.applyRoleValidators(role);
   }
 
-  /**
-   * الرجوع لاختيار الدور
-   */
   changeRole(): void {
     this.roleSelected = false;
     this.selectedRole = 'applicant';
     this.showPassword = false;
     this.userForm.reset({
-      email: '',
-      username: '',
-      fullName: '',
-      password: '',
-      phoneNumber: '',
-      NID: '',
-      college: '',
-      department: '',
+      email: '', username: '', fullName: '', password: '',
+      phoneNumber: '', NID: '', college: '', department: '',
       role: 'applicant'
     });
     this.applyRoleValidators('applicant');
   }
 
-  /**
-   * إظهار/إخفاء كلمة المرور
-   */
   togglePasswordVisibility(): void {
     this.showPassword = !this.showPassword;
   }
 
-  /**
-   * تطبيق قواعد التحقق حسب الدور المحدد
-   */
   private applyRoleValidators(role: UserRole): void {
-    const emailCtrl = this.userForm.get('email');
-    const usernameCtrl = this.userForm.get('username');
-    const fullNameCtrl = this.userForm.get('fullName');
-    const passwordCtrl = this.userForm.get('password');
-    const phoneCtrl = this.userForm.get('phoneNumber');
-    const nidCtrl = this.userForm.get('NID');
-    const collegeCtrl = this.userForm.get('college');
+    const emailCtrl      = this.userForm.get('email');
+    const usernameCtrl   = this.userForm.get('username');
+    const fullNameCtrl   = this.userForm.get('fullName');
+    const passwordCtrl   = this.userForm.get('password');
+    const phoneCtrl      = this.userForm.get('phoneNumber');
+    const nidCtrl        = this.userForm.get('NID');
+    const collegeCtrl    = this.userForm.get('college');
     const departmentCtrl = this.userForm.get('department');
 
-    // إعادة تعيين جميع القواعد
     emailCtrl?.clearValidators();
     usernameCtrl?.clearValidators();
     fullNameCtrl?.clearValidators();
@@ -242,7 +281,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     collegeCtrl?.clearValidators();
     departmentCtrl?.clearValidators();
 
-    // قواعد مشتركة لجميع الأدوار
     emailCtrl?.setValidators([
       Validators.required,
       Validators.email,
@@ -255,18 +293,11 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
     switch (role) {
       case 'judge':
-        // للمحكم: email + password مطلوبين، الباقي اختياري
-        phoneCtrl?.setValidators([Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]);
-        break;
-
       case 'supervisor':
-        // للمشرف: email + password مطلوبين، الباقي اختياري
         phoneCtrl?.setValidators([Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]);
         break;
 
       case 'admin':
-        // للادمن: email + username + fullName + password + phoneNumber + NID مطلوبين
-        // college + department غير مطلوبين
         usernameCtrl?.setValidators([Validators.required]);
         fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators([
@@ -281,7 +312,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
       case 'applicant':
       default:
-        // للمتقدم: جميع الحقول مطلوبة
         usernameCtrl?.setValidators([Validators.required]);
         fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators([
@@ -297,31 +327,21 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         break;
     }
 
-    // تحديث الحالة
     Object.keys(this.userForm.controls).forEach((key) => {
       this.userForm.get(key)?.updateValueAndValidity({ emitEvent: false });
     });
   }
 
-  /**
-   * Validator مخصص للتحقق من البريد الإلكتروني الجامعي
-   */
   private universityEmailValidator() {
     return (control: AbstractControl): { [key: string]: any } | null => {
       if (!control.value) return null;
-
       const email = control.value.toLowerCase();
       const isValidDomain = email.endsWith('@svu.edu.eg') || email.endsWith('@svnu.edu.eg');
-
       return isValidDomain ? null : { invalidUniversityEmail: true };
     };
   }
 
-  /**
-   * تحديد أرقام فقط + الحد الأقصى للطول
-   */
   private setupInputSanitizers(): void {
-    // رقم الهاتف
     const phoneCtrl = this.userForm.get('phoneNumber');
     phoneCtrl?.valueChanges
       .pipe(takeUntil(this.destroy$))
@@ -333,7 +353,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         }
       });
 
-    // الرقم القومي
     const nidCtrl = this.userForm.get('NID');
     nidCtrl?.valueChanges
       .pipe(takeUntil(this.destroy$))
@@ -379,7 +398,10 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       .getUserStats()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response) => (this.stats = response.data),
+        next: (response) => {
+          this.stats = response.data;
+          this.updateTabCounts();
+        },
         error: () => {}
       });
   }
@@ -415,12 +437,22 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
   onRoleChange(role: UserRole | ''): void {
     this.filterForm.patchValue({ role });
+    this.activeTab = role === '' ? 'all' : (role as UserRole);
     this.page = 1;
     this.loadUsers();
   }
 
   onStatusChange(status: string): void {
     this.filterForm.patchValue({ status });
+
+    if (status === 'active' || status === 'inactive') {
+      this.activeTab = status as TabValue;
+    } else {
+      // إذا كان الفلتر فارغاً، نعود لتبويب "الكل" إن كان التبويب النشط حالة
+      if (['active', 'inactive'].includes(this.activeTab)) {
+        this.activeTab = 'all';
+      }
+    }
   }
 
   onSearchInput(event: Event): void {
@@ -429,19 +461,22 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   }
 
   resetFilters(): void {
+    this.activeTab = 'all';
     this.filterForm.reset({ search: '', role: '', status: '' });
     this.page = 1;
     this.loadUsers();
   }
 
   filterByRole(role: UserRole): void {
-    this.filterForm.patchValue({ role });
+    this.activeTab = role;
+    this.filterForm.patchValue({ role, status: '' }, { emitEvent: false });
     this.page = 1;
     this.loadUsers();
   }
 
   filterByStatus(status: 'active' | 'inactive'): void {
-    this.filterForm.patchValue({ status });
+    this.activeTab = status;
+    this.filterForm.patchValue({ status }, { emitEvent: false });
     this.applyClientFilters();
   }
 
@@ -471,21 +506,13 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.modalTitle = 'إضافة مستخدم جديد';
     this.selectedUser = null;
     this.modalErrorMessage = '';
-
-    // في وضع الإضافة: نبدأ بدون دور محدد
     this.roleSelected = false;
     this.selectedRole = 'applicant';
     this.showPassword = false;
 
     this.userForm.reset({
-      email: '',
-      username: '',
-      fullName: '',
-      password: '',
-      phoneNumber: '',
-      NID: '',
-      college: '',
-      department: '',
+      email: '', username: '', fullName: '', password: '',
+      phoneNumber: '', NID: '', college: '', department: '',
       role: 'applicant'
     });
 
@@ -497,8 +524,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.modalTitle = 'تعديل بيانات المستخدم';
     this.selectedUser = user;
     this.modalErrorMessage = '';
-
-    // في وضع التعديل: الدور محدد مسبقاً
     this.roleSelected = true;
     this.selectedRole = user.role;
     this.showPassword = false;
@@ -515,7 +540,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       role:        user.role
     });
 
-    // كلمة المرور اختيارية في وضع التعديل
     this.applyRoleValidators(user.role);
     this.userForm.get('password')?.setValidators([Validators.minLength(6)]);
     this.userForm.get('password')?.updateValueAndValidity({ emitEvent: false });
@@ -551,7 +575,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // Modal: save (create / edit)
+  // Modal: save
   // =========================================================
 
   saveUser(): void {
@@ -758,14 +782,12 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     return `role-${role}`;
   }
 
-  /** تحذير "الحقل مطلوب" — يظهر فقط لو الحقل فاضي وتم لمسه */
   isFieldRequired(field: string): boolean {
     const ctrl = this.userForm.get(field);
     if (!ctrl || !ctrl.touched) return false;
     return ctrl.hasError('required');
   }
 
-  /** تحذير "القيمة غير صحيحة" — يظهر فقط لو الحقل فيه قيمة وتم لمسه */
   isFieldFormatInvalid(field: string): boolean {
     const ctrl = this.userForm.get(field);
     if (!ctrl || !ctrl.touched) return false;
@@ -780,14 +802,12 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         || ctrl.hasError('maxlength');
   }
 
-  /** التحقق من خطأ البريد الجامعي */
   isUniversityEmailInvalid(field: string): boolean {
     const ctrl = this.userForm.get(field);
     if (!ctrl || !ctrl.touched) return false;
     return ctrl.hasError('invalidUniversityEmail');
   }
 
-  /** هل الحقل مطلوب حسب الدور الحالي؟ */
   isFieldRequiredByRole(field: string): boolean {
     const ctrl = this.userForm.get(field);
     return ctrl?.hasError('required') ?? false;

@@ -34,7 +34,6 @@ export class SelectPrizeComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        console.error('خطأ في جلب الجوائز', err);
         this.error =
           err?.error?.message ||
           err?.message ||
@@ -44,17 +43,12 @@ export class SelectPrizeComponent implements OnInit {
     });
   }
 
-  /**
-   * عند اختيار جائزة → الانتقال لصفحة اختيار القطاع
-   */
   onSelectPrize(prize: Prize): void {
     if (!prize?._id) return;
 
     this.router.navigate(
-      ['/select-sector'],
-      {
-        queryParams: { awardId: prize._id }
-      }
+      ['/applicant/select-sector'],
+      { queryParams: { prizeId: prize._id } }
     );
   }
 }

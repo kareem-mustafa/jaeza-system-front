@@ -1,34 +1,20 @@
 .app-content {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: #f7f8fa;
-  transition: margin-right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  width: 100%;
+  transition: all 0.3s ease;
 }
 
-/* على الديسكتوب — نسيب مساحة للـ sidebar */
-@media (min-width: 1025px) {
-  .app-content.with-sidebar {
-    margin-right: 270px;
-  }
-
-  /* لما الـ sidebar يتصغّر — نسيب مساحة أصغر */
-  .app-content.with-sidebar.sidebar-collapsed {
-    margin-right: 78px;
-  }
+.app-content.with-sidebar {
+  /* لما الـ sidebar ظاهر */
+  width: calc(100% - 260px); /* حسب عرض الـ sidebar */
+  margin-right: 260px; /* RTL */
 }
 
-/* على الموبايل — المحتوى كامل العرض دايماً */
-@media (max-width: 1024px) {
-  .app-content,
-  .app-content.with-sidebar,
-  .app-content.with-sidebar.sidebar-collapsed {
-    margin-right: 0;
-    width: 100%;
-  }
+.app-content.with-sidebar.sidebar-collapsed {
+  width: calc(100% - 80px);
+  margin-right: 80px;
 }
 
-.page-container {
-  flex: 1;
-  min-width: 0;
+.app-content:not(.with-sidebar) {
+  margin-right: 0;
+  width: 100%;
 }

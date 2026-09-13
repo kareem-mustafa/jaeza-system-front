@@ -2,56 +2,32 @@
 
   <!-- Loading -->
   <div class="loading-container" *ngIf="isLoading">
-
     <div class="spinner-border" role="status">
-      <span class="visually-hidden">
-        جاري التحميل...
-      </span>
+      <span class="visually-hidden">جاري التحميل...</span>
     </div>
-
     <p>جاري تحميل القطاعات...</p>
-
   </div>
 
-
   <!-- Error -->
-  <div
-    class="error-container"
-    *ngIf="!isLoading && error"
-  >
-
+  <div class="error-container" *ngIf="!isLoading && error">
     <div class="error-icon">
       <i class="fa-solid fa-circle-exclamation"></i>
     </div>
-
     <h3>تعذر تحميل القطاعات</h3>
-
-    <p>
-      {{ error }}
-    </p>
-
-    <button
-      type="button"
-      class="retry-btn"
-      (click)="retry()"
-    >
+    <p>{{ error }}</p>
+    <button type="button" class="retry-btn" (click)="retry()">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
-
   </div>
 
-
   <!-- Main Content -->
-  <ng-container
-    *ngIf="!isLoading && !error && award"
-  >
+  <ng-container *ngIf="!isLoading && !error && sectors.length > 0">
 
     <!-- Header -->
     <div class="header-section">
 
       <div class="award-icon">
-
         <svg
           xmlns="http://www.w3.org/2000/svg"
           width="48"
@@ -67,46 +43,25 @@
             d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"
           />
         </svg>
-
       </div>
 
       <div class="header-content">
-
-        <span class="header-label">
-          الجائزة
-        </span>
-
-        <h1>
-          {{ award.title }}
-        </h1>
-
+        <span class="header-label">الخطوة التالية</span>
+        <h1>اختر القطاع</h1>
       </div>
 
     </div>
 
-
     <!-- Subtitle -->
     <div class="subtitle">
-
-      <span class="arrow-icon">
-        ←
-      </span>
-
-      <h2>
-        اختر القطاع
-      </h2>
-
-      <span class="arrow-icon">
-        →
-      </span>
-
+      <span class="arrow-icon">←</span>
+      <h2>القطاعات المتاحة</h2>
+      <span class="arrow-icon">→</span>
     </div>
-
 
     <p class="description">
       اختر القطاع الذي تنتمي إليه للتقديم على الجائزة
     </p>
-
 
     <!-- Sectors -->
     <div class="cards-grid">
@@ -123,10 +78,7 @@
 
             <!-- Humanities -->
             <svg
-              *ngIf="
-                sector.title ===
-                'العلوم الإنسانية والتربوية والتجارية'
-              "
+              *ngIf="sector.title === 'العلوم الإنسانية والتربوية والتجارية'"
               xmlns="http://www.w3.org/2000/svg"
               width="32"
               height="32"
@@ -137,43 +89,16 @@
               stroke-linecap="round"
               stroke-linejoin="round"
             >
-              <path
-                d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"
-              />
-
-              <path
-                d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
-              />
-
-              <line
-                x1="10"
-                y1="8"
-                x2="16"
-                y2="8"
-              />
-
-              <line
-                x1="10"
-                y1="12"
-                x2="16"
-                y2="12"
-              />
-
-              <line
-                x1="10"
-                y1="16"
-                x2="13"
-                y2="16"
-              />
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              <line x1="10" y1="8" x2="16" y2="8" />
+              <line x1="10" y1="12" x2="16" y2="12" />
+              <line x1="10" y1="16" x2="13" y2="16" />
             </svg>
-
 
             <!-- Sciences -->
             <svg
-              *ngIf="
-                sector.title ===
-                'العلوم والبحث العلمى التطبيقى'
-              "
+              *ngIf="sector.title === 'العلوم والبحث العلمى التطبيقى'"
               xmlns="http://www.w3.org/2000/svg"
               width="32"
               height="32"
@@ -184,62 +109,31 @@
               stroke-linecap="round"
               stroke-linejoin="round"
             >
-              <circle
-                cx="12"
-                cy="12"
-                r="10"
-              />
-
-              <line
-                x1="12"
-                y1="2"
-                x2="12"
-                y2="22"
-              />
-
-              <line
-                x1="2"
-                y1="12"
-                x2="22"
-                y2="12"
-              />
-
-              <path
-                d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"
-              />
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="2" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
             </svg>
-
 
             <!-- Default icon -->
             <i
               *ngIf="
-                sector.title !==
-                  'العلوم الإنسانية والتربوية والتجارية'
+                sector.title !== 'العلوم الإنسانية والتربوية والتجارية'
                 &&
-                sector.title !==
-                  'العلوم والبحث العلمى التطبيقى'
+                sector.title !== 'العلوم والبحث العلمى التطبيقى'
               "
               class="fa-solid fa-layer-group"
             ></i>
 
           </div>
 
-          <span class="badge">
-            قطاع
-          </span>
+          <span class="badge">قطاع</span>
 
         </div>
 
+        <h3>{{ getSectorTitle(sector) }}</h3>
 
-        <h3>
-          {{ getSectorTitle(sector) }}
-        </h3>
-
-
-        <p>
-          {{ getSectorDescription(sector) }}
-        </p>
-
+        <p>{{ getSectorDescription(sector) }}</p>
 
         <button
           type="button"
@@ -247,9 +141,7 @@
           (click)="selectSector(sector); $event.stopPropagation()"
         >
           اختر هذا القطاع
-
           <i class="fa-solid fa-arrow-left"></i>
-
         </button>
 
       </div>
