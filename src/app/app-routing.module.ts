@@ -12,10 +12,10 @@ import { SelectPrizeComponent } from './applicant/select-prize/select-prize.comp
 import { SelectSectorComponent } from './applicant/select-sector/select-sector.component';
 import { ApplicantDashboardComponent } from './applicant/applicant-dashboard/applicant-dashboard.component';
 import { ApplicantProfileComponent } from './applicant/applicant-profile/applicant-profile.component';
-
-// ✅ Applicant - جديد
+import { AwardDetailsComponent } from './applicant/award-details/award-details.component';
 import { MyApplicationsComponent } from './applicant/my-applications/my-applications.component';
-import { AvailableAwardsComponent } from './applicant/available-awards/available-awards.component';
+// ✅ Scientific Publishing - جديد
+import { ScientificPublishingComponent } from './applicant/scientific-publishing/scientific-publishing.component';
 
 // Admin
 import { AdminDashboardComponent } from './Admin/admin-dashboard/admin-dashboard.component';
@@ -24,6 +24,10 @@ import { PrizesManagementComponent } from './Admin/prizes-management/prizes-mana
 import { CategoriesManagementComponent } from './Admin/categories-management/categories-management.component';
 import { AwardsManagementComponent } from './Admin/awards-management/awards-management.component';
 import { AdminProfileComponent } from './Admin/admin-profile/admin-profile.component';
+import { ApplicationsManagementComponent } from './Admin/applications-management/applications-management.component';
+
+// ✅ جديد — تفاصيل الطلب
+import { ApplicationDetailsComponent } from './Admin/application-details/application-details.component';
 
 // Supervisor
 import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard/supervisor-dashboard.component';
@@ -60,7 +64,7 @@ const routes: Routes = [
   // ==================== Applicant ====================
   {
     path: 'applicant',
-    canActivate: [AuthGuard, RoleGuard],
+    canActivate: [AuthGuard],
     data: { roles: ['applicant'] },
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
@@ -68,7 +72,17 @@ const routes: Routes = [
 
       // ✅ جديد
       { path: 'my-applications', component: MyApplicationsComponent },
-      { path: 'available-awards', component: AvailableAwardsComponent },
+      { path: 'award-details', component: AwardDetailsComponent },
+
+      // ✅ Scientific Publishing - جديد
+      {
+        path: 'scientific-publishing',
+        children: [
+          { path: '', component: ScientificPublishingComponent },
+          { path: 'new', component: ScientificPublishingComponent },
+          { path: ':id/edit', component: ScientificPublishingComponent },
+        ],
+      },
 
       // التدفق الحالي
       { path: 'select-award', component: SelectAwardComponent },
@@ -92,6 +106,23 @@ const routes: Routes = [
       { path: 'categories', component: CategoriesManagementComponent },
       { path: 'awards', component: AwardsManagementComponent },
       { path: 'profile', component: AdminProfileComponent },
+
+      // ✅ إدارة طلبات النشر العلمي
+      {
+        path: 'applications',
+        children: [
+          // قائمة الطلبات
+          {
+            path: '',
+            component: ApplicationsManagementComponent,
+          },
+          // تفاصيل طلب
+          {
+            path: ':id',
+            component: ApplicationDetailsComponent,
+          },
+        ],
+      },
     ],
   },
 

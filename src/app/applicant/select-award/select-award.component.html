@@ -1,12 +1,14 @@
-<!-- select-award/select-award.component.html -->
-
 <div class="page-container" dir="rtl">
 
   <!-- ===================================================== -->
   <!-- HEADER -->
   <!-- ===================================================== -->
+  <header class="page-header">
 
-  <div class="page-header">
+    <div class="header-badge">
+      <i class="fa-solid fa-trophy"></i>
+      <span>الجوائز المتاحة</span>
+    </div>
 
     <h1>اختر الجائزة</h1>
 
@@ -14,90 +16,54 @@
       اختر الجائزة التي ترغب في التقديم عليها وإدارة طلبك من خلالها
     </p>
 
-  </div>
+  </header>
 
 
   <!-- ===================================================== -->
   <!-- LOADING -->
   <!-- ===================================================== -->
-
-  <div
-    class="loading-container"
-    *ngIf="isLoading"
-  >
-
-    <div
-      class="spinner-border"
-      role="status"
-    >
-      <span class="visually-hidden">
-        جاري التحميل...
-      </span>
+  <div class="loading-container" *ngIf="isLoading">
+    <div class="loading-spinner">
+      <div class="spinner-ring"></div>
+      <i class="fa-solid fa-award"></i>
     </div>
-
-    <p>
-      جاري تحميل الجوائز...
-    </p>
-
+    <p>جارٍ تحميل الجوائز...</p>
   </div>
 
 
   <!-- ===================================================== -->
   <!-- ERROR -->
   <!-- ===================================================== -->
-
-  <div
-    class="error-container"
-    *ngIf="!isLoading && error"
-  >
+  <div class="error-container" *ngIf="!isLoading && error">
 
     <div class="error-icon">
       <i class="fa-solid fa-circle-exclamation"></i>
     </div>
 
-    <h3>
-      تعذر تحميل الجوائز
-    </h3>
+    <h3>تعذر تحميل الجوائز</h3>
 
-    <p>
-      {{ error }}
-    </p>
+    <p>{{ error }}</p>
 
-    <button
-      type="button"
-      class="retry-btn"
-      (click)="retry()"
-    >
-
+    <button type="button" class="retry-btn" (click)="retry()">
       <i class="fa-solid fa-rotate-right"></i>
-
       إعادة المحاولة
-
     </button>
 
   </div>
 
 
   <!-- ===================================================== -->
-  <!-- NO AWARDS -->
+  <!-- EMPTY -->
   <!-- ===================================================== -->
-
-  <div
-    class="empty-container"
-    *ngIf="!isLoading && !error && awards.length === 0"
-  >
+  <div class="empty-container" *ngIf="!isLoading && !error && awards.length === 0">
 
     <div class="empty-icon">
-      <i class="fa-solid fa-award"></i>
+      <i class="fa-solid fa-box-open"></i>
     </div>
 
-    <h3>
-      لا توجد جوائز حالياً
-    </h3>
+    <h3>لا توجد جوائز حالياً</h3>
 
-    <p>
-      لا توجد جوائز متاحة للعرض في الوقت الحالي.
-    </p>
+    <p>لا توجد جوائز متاحة للعرض في الوقت الحالي. تابعنا للحصول على آخر التحديثات.</p>
 
   </div>
 
@@ -105,99 +71,62 @@
   <!-- ===================================================== -->
   <!-- AWARDS GRID -->
   <!-- ===================================================== -->
+  <div class="awards-grid" *ngIf="!isLoading && !error && awards.length > 0">
 
-  <div
-    class="awards-grid"
-    *ngIf="!isLoading && !error && awards.length > 0"
-  >
+    <article class="award-card" *ngFor="let award of awards; let i = index"
+             [style.animation-delay]="(i * 70) + 'ms'">
 
-    <div
-      class="award-card"
-      *ngFor="let award of awards"
-    >
+      <!-- Decorative glow -->
+      <div class="card-glow"></div>
 
       <!-- ================================================ -->
-      <!-- CARD HEADER -->
+      <!-- HEADER -->
       <!-- ================================================ -->
-
-      <div class="award-card-header">
+      <header class="award-card-header">
 
         <div class="award-icon">
-
           <i class="fa-solid fa-award"></i>
-
         </div>
 
         <div class="award-header-content">
 
-          <h3 class="award-title">
-            {{ award.title }}
-          </h3>
+          <h3 class="award-title">{{ award.title }}</h3>
 
-          <!-- STATUS -->
-
-          <span
-            class="award-status"
-            [ngClass]="getStatusClass(award.status)"
-          >
-
+          <span class="award-status" [ngClass]="getStatusClass(award.status)">
+            <span class="status-dot"></span>
             {{ getStatusLabel(award.status) }}
-
           </span>
 
         </div>
 
-      </div>
+      </header>
 
 
       <!-- ================================================ -->
       <!-- DESCRIPTION -->
       <!-- ================================================ -->
-
-      <p class="award-description">
+      <p class="award-description" *ngIf="award.description">
         {{ award.description }}
       </p>
 
 
       <!-- ================================================ -->
-      <!-- TYPE -->
+      <!-- META (Type + Category) -->
       <!-- ================================================ -->
+      <div class="award-meta">
 
-      <div
-        class="award-info"
-        *ngIf="getTypeTitle(award)"
-      >
-
-        <div class="info-item">
-
-          <i class="fa-solid fa-layer-group"></i>
-
-          <span>
-            {{ getTypeTitle(award) }}
-          </span>
-
+        <div class="meta-item" *ngIf="getTypeTitle(award)">
+          <div class="meta-icon">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+          <span>{{ getTypeTitle(award) }}</span>
         </div>
 
-      </div>
-
-
-      <!-- ================================================ -->
-      <!-- CATEGORY -->
-      <!-- ================================================ -->
-
-      <div
-        class="award-info"
-        *ngIf="getCategoryTitle(award)"
-      >
-
-        <div class="info-item">
-
-          <i class="fa-solid fa-folder"></i>
-
-          <span>
-            {{ getCategoryTitle(award) }}
-          </span>
-
+        <div class="meta-item" *ngIf="getCategoryTitle(award)">
+          <div class="meta-icon">
+            <i class="fa-solid fa-folder"></i>
+          </div>
+          <span>{{ getCategoryTitle(award) }}</span>
         </div>
 
       </div>
@@ -206,44 +135,26 @@
       <!-- ================================================ -->
       <!-- DATES -->
       <!-- ================================================ -->
-
       <div class="award-dates">
 
         <div class="date-item">
-
-          <i class="fa-regular fa-calendar-plus"></i>
-
-          <div>
-
-            <small>
-              بداية التقديم
-            </small>
-
-            <span>
-              {{ formatDate(award.startDate) }}
-            </span>
-
+          <div class="date-icon">
+            <i class="fa-regular fa-calendar-plus"></i>
           </div>
-
+          <div class="date-info">
+            <small>بداية التقديم</small>
+            <span>{{ formatDate(award.startDate) }}</span>
+          </div>
         </div>
 
-
         <div class="date-item">
-
-          <i class="fa-regular fa-calendar-xmark"></i>
-
-          <div>
-
-            <small>
-              نهاية التقديم
-            </small>
-
-            <span>
-              {{ formatDate(award.endDate) }}
-            </span>
-
+          <div class="date-icon">
+            <i class="fa-regular fa-calendar-xmark"></i>
           </div>
-
+          <div class="date-info">
+            <small>نهاية التقديم</small>
+            <span>{{ formatDate(award.endDate) }}</span>
+          </div>
         </div>
 
       </div>
@@ -252,44 +163,24 @@
       <!-- ================================================ -->
       <!-- ACTIONS -->
       <!-- ================================================ -->
+      <footer class="award-actions">
 
-      <div class="award-actions">
+        <button type="button"
+                class="enter-btn"
+                [disabled]="!canEnterAward(award)"
+                (click)="enterAward(award._id)">
 
-        <!-- RESULTS -->
+          <span>الدخول إلى الجائزة</span>
 
-        <button
-          type="button"
-          class="results-link"
-          (click)="viewResults(award._id)"
-        >
-
-          <i class="fa-regular fa-chart-bar"></i>
-
-          نتائج التقديم
-
-          <i class="fa-solid fa-arrow-left"></i>
+          <span class="btn-arrow">
+            <i class="fa-solid fa-arrow-left"></i>
+          </span>
 
         </button>
 
+      </footer>
 
-        <!-- ENTER -->
-
-        <button
-          type="button"
-          class="enter-btn"
-          [disabled]="!canEnterAward(award)"
-          (click)="enterAward(award._id)"
-        >
-
-          <i class="fa-solid fa-arrow-left"></i>
-
-          الدخول إلى الجائزة
-
-        </button>
-
-      </div>
-
-    </div>
+    </article>
 
   </div>
 
@@ -297,20 +188,11 @@
   <!-- ===================================================== -->
   <!-- FOOTER -->
   <!-- ===================================================== -->
-
-  <div
-    class="page-footer"
-    *ngIf="!isLoading && !error && awards.length > 0"
-  >
+  <div class="page-footer" *ngIf="!isLoading && !error && awards.length > 0">
 
     <div class="footer-note">
-
       <i class="fa-solid fa-circle-info"></i>
-
-      <span>
-        يمكنك التقديم على أكثر من جائزة إذا استوفيت شروط كل منها
-      </span>
-
+      <span>يمكنك التقديم على أكثر من جائزة إذا استوفيت شروط كل منها</span>
     </div>
 
   </div>

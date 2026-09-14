@@ -7,6 +7,7 @@ import { Award } from '../../core/models/award';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import {
   Application,
+  JournalEntry,
   createBlankApplication,
   APPLICATION_STATUS,
   canEdit,
@@ -28,12 +29,13 @@ interface AwardItem {
 @Component({
   selector: 'app-award-details',
   templateUrl: './award-details.component.html',
-  styleUrls: ['./award-details.component.css']
+  styleUrls: ['./award-details.component.css'],
 })
 export class AwardDetailsComponent implements OnInit, OnDestroy {
   /* -------------------- Route Params -------------------- */
   awardId = '';
   categoryId = '';
+  prizeId = '';
 
   /* -------------------- State -------------------- */
   award: Award | null = null;
@@ -112,6 +114,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       .subscribe((params) => {
         this.awardId = params['awardId'] || '';
         this.categoryId = params['categoryId'] || '';
+        this.prizeId = params['prizeId'] || '';
 
         if (!this.awardId) {
           this.error = 'لم يتم تحديد الجائزة';
@@ -162,15 +165,33 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
      Load Application
   ============================================================ */
   loadApplication(): void {
+    const userId = this.getCurrentUserId();
+
+    if (!userId) {
+      console.warn('لا يوجد userId — سيتم عرض حالة افتراضية');
+      this.application = {
+        ...createBlankApplication(),
+        awardId: this.awardId,
+      };
+      return;
+    }
+
     this.isLoadingApplication = true;
 
     this.spService
-      .getAllApplications()
+      .getApplicationsByUserId(userId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (apps) => {
           this.isLoadingApplication = false;
-          const found = apps.find((a) => a.awardId === this.awardId);
+
+          const found = apps.find((a) => {
+            const appAwardId =
+              typeof a.awardId === 'object'
+                ? (a.awardId as any)?._id
+                : a.awardId;
+            return appAwardId === this.awardId;
+          });
 
           if (found) {
             this.application = found;
@@ -182,14 +203,48 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
             };
           }
         },
-        error: () => {
+        error: (err) => {
           this.isLoadingApplication = false;
+          console.warn(
+            'loadApplication failed:',
+            err?.status,
+            err?.error?.message || err?.message
+          );
           this.application = {
             ...createBlankApplication(),
             awardId: this.awardId,
           };
         },
       });
+  }
+
+  /* ============================================================
+     Helper: get userId
+  ============================================================ */
+  private getCurrentUserId(): string {
+    try {
+      const raw =
+        localStorage.getItem('user') ||
+        localStorage.getItem('currentUser') ||
+        localStorage.getItem('auth');
+
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const user = parsed?.user || parsed;
+        return user?._id || user?.id || user?.userId || '';
+      }
+    } catch (e) {
+      console.warn('فشل قراءة المستخدم من localStorage', e);
+    }
+    return '';
+  }
+
+  /* ============================================================
+     ✅ Helper: الوصول الآمن لمصفوفة الأبحاث
+     لأن internationalResearchEvaluation بقت object
+  ============================================================ */
+  get journals(): JournalEntry[] {
+    return this.application?.internationalResearchEvaluation?.journals || [];
   }
 
   /* ============================================================
@@ -218,8 +273,12 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
      Actions
   ============================================================ */
   startNewApplication(): void {
-    this.router.navigate(['/applicant/apply'], {
-      queryParams: { awardId: this.awardId },
+    this.router.navigate(['/applicant/scientific-publishing/new'], {
+      queryParams: {
+        awardId: this.awardId,
+        prizeId: this.prizeId || this.getPrizeId(),
+        categoryId: this.categoryId || undefined,
+      },
     });
   }
 
@@ -312,7 +371,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Delete
+     Delete Application
   ============================================================ */
   deleteApplication(): void {
     if (!this.application?._id) return;
@@ -342,14 +401,20 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
+  /* ============================================================
+     ✅ Delete Journal Entry — معدّل للتعامل مع object
+  ============================================================ */
   deleteJournalEntry(idx: number): void {
     if (!this.application) return;
 
-    const entry = this.application.internationalResearchEvaluation[idx];
-    if (!entry) return;
+    const journals = this.application.internationalResearchEvaluation?.journals;
+    if (!journals || !journals[idx]) return;
+
+    const entry = journals[idx];
 
     if (!confirm('هل أنت متأكد من حذف هذا البحث؟')) return;
 
+    // لو البحث متسجل في الباك (له _id) → احذفه من السيرفر
     if (entry._id && this.application._id) {
       this.spService
         .deleteJournalEntry({
@@ -365,8 +430,17 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
           },
         });
     } else {
-      this.application.internationalResearchEvaluation.splice(idx, 1);
-      this.application = { ...this.application };
+      // محليًا: عدّل journals array داخل الـ evaluation object
+      const updatedJournals = [...journals];
+      updatedJournals.splice(idx, 1);
+
+      this.application = {
+        ...this.application,
+        internationalResearchEvaluation: {
+          ...this.application.internationalResearchEvaluation,
+          journals: updatedJournals,
+        },
+      };
     }
   }
 
@@ -376,17 +450,17 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
   goBack(): void {
     this.router.navigate(['/applicant/select-award'], {
       queryParams: {
-        prizeId: this.getPrizeId(),
+        prizeId: this.prizeId || this.getPrizeId(),
         categoryId: this.categoryId || undefined,
       },
     });
   }
 
   private getPrizeId(): string {
-    if (!this.award) return '';
+    if (!this.award) return this.prizeId || '';
     if (typeof this.award.type === 'object')
-      return (this.award.type as any)._id;
-    return this.award.type as string;
+      return (this.award.type as any)?._id || this.prizeId || '';
+    return (this.award.type as string) || this.prizeId || '';
   }
 
   retry(): void {

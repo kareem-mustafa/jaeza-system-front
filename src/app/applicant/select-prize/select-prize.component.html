@@ -1,60 +1,131 @@
 <div class="select-prize-page" dir="rtl">
 
-  <div class="top-badge">
-    <span>🎯 الجوائز الجامعية ٢٠٢٤</span>
-  </div>
+  <!-- ==================== Hero Section (مصغّر) ==================== -->
+  <section class="hero-section">
 
-  <h1 class="main-title">اختر الجائزة</h1>
-  <p class="sub-title">
-    اختر الجائزة التي ترغب في التقديم عليها وإدارة طلبك من خلالها
-  </p>
+    <div class="hero-bg">
+      <div class="hero-shape hero-shape-1"></div>
+      <div class="hero-shape hero-shape-2"></div>
+      <div class="hero-grid-pattern"></div>
+    </div>
 
-  <div *ngIf="loading" class="loading">جارٍ تحميل الجوائز...</div>
+    <div class="hero-content">
 
-  <div class="prizes-grid" *ngIf="!loading && prizes.length > 0">
+      <div class="hero-text">
 
-    <div class="prize-card" *ngFor="let prize of prizes">
 
-      <div class="available-badge">
-        <span class="dot"></span> متاح للتقديم
+
+        <h1 class="main-title">
+          اختر <span class="highlight">نوع الجائزة</span> المناسبة لك
+        </h1>
+
+        <p class="sub-title">
+          اختر نوع الجائزة التي ترغب في التقديم عليها وابدأ رحلة التميّز
+        </p>
+
       </div>
-
-      <div class="prize-icon">
-        <i class="fa-solid fa-award"></i>
-      </div>
-
-      <h3 class="prize-title">{{ prize.title }}</h3>
-
-      <p class="prize-desc">
-        تمنح هذه الجائزة تقديراً للتميز والإسهام في المجال الأكاديمي.
-      </p>
-
-      <hr class="divider" />
-
-      <div class="prize-meta">
-        <i class="fa-regular fa-clock"></i>
-        <span>باقي للتقديم: ١٥ يوم</span>
-      </div>
-
-      <!-- ✨ بادج يوضح إذا كانت الجائزة مباشرة أو ليها قطاعات -->
-      <div class="prize-flow-hint" *ngIf="hasSectors(prize) === false">
-        <i class="fa-solid fa-bolt"></i>
-        <span>تقديم مباشر (بدون قطاعات)</span>
-      </div>
-
-      <button class="enter-btn" (click)="onSelectPrize(prize)">
-        الدخول إلى الجائزة
-        <i class="fa-solid fa-arrow-left"></i>
-      </button>
 
     </div>
+
+  </section>
+
+
+  <!-- ==================== Loading ==================== -->
+  <div *ngIf="loading" class="loading-state">
+    <div class="loading-spinner">
+      <div class="spinner-ring"></div>
+      <i class="fa-solid fa-award"></i>
+    </div>
+    <p>جارٍ تحميل الجوائز...</p>
   </div>
 
-  <div *ngIf="!loading && prizes.length === 0" class="empty">
-    لا توجد جوائز متاحة حالياً
+
+  <!-- ==================== Prizes Grid (صف واحد) ==================== -->
+  <section class="prizes-section" *ngIf="!loading && prizes.length > 0">
+
+    <div class="prizes-grid">
+
+      <article class="prize-card" *ngFor="let prize of prizes; let i = index"
+               [style.animation-delay]="(i * 80) + 'ms'">
+
+        <div class="card-glow"></div>
+
+        <!-- Header -->
+        <header class="card-header">
+
+          <div class="available-badge">
+            <span class="dot"></span>
+            متاح
+          </div>
+
+          <div class="prize-icon">
+            <i class="fa-solid fa-award"></i>
+          </div>
+
+        </header>
+
+
+        <!-- Body -->
+        <div class="card-body">
+
+          <h3 class="prize-title">{{ prize.title }}</h3>
+
+          <div class="prize-meta" *ngIf="hasSectors(prize) !== undefined">
+            <div class="meta-item">
+              <i class="fa-solid"
+                 [class.fa-diagram-project]="hasSectors(prize)"
+                 [class.fa-file-lines]="hasSectors(prize) === false"></i>
+              <span>
+                {{ hasSectors(prize) ? 'قطاعات متعددة' : 'تقديم مباشر' }}
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+
+        <!-- Footer -->
+        <footer class="card-footer">
+
+          <button class="enter-btn"
+                  (click)="onSelectPrize(prize)"
+                  [disabled]="isChecking(prize)">
+
+            <ng-container *ngIf="!isChecking(prize)">
+              <span>الدخول</span>
+              <span class="btn-arrow">
+                <i class="fa-solid fa-arrow-left"></i>
+              </span>
+            </ng-container>
+
+            <ng-container *ngIf="isChecking(prize)">
+              <span>جارٍ التحقق...</span>
+              <span class="btn-arrow">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+              </span>
+            </ng-container>
+
+          </button>
+
+        </footer>
+
+      </article>
+
+    </div>
+
+  </section>
+
+
+  <!-- ==================== Empty State ==================== -->
+  <div *ngIf="!loading && prizes.length === 0" class="empty-state">
+
+    <div class="empty-icon">
+      <i class="fa-solid fa-box-open"></i>
+    </div>
+
+    <h3>لا توجد جوائز متاحة حالياً</h3>
+    <p>سيتم الإعلان عن الجوائز الجديدة قريباً، تابعنا للحصول على آخر التحديثات</p>
+
   </div>
 
-  <p class="footer-note">
-    يمكنك التقديم على أكثر من جائزة إذا استوفيت شروط كل منها
-  </p>
 </div>

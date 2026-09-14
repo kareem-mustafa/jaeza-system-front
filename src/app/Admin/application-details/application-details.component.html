@@ -1,0 +1,637 @@
+<!-- application-details.component.html -->
+<div class="app-details" dir="rtl">
+
+  <!-- ============ Loading ============ -->
+  <div class="state-box" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>جارٍ تحميل تفاصيل الطلب...</p>
+  </div>
+
+  <!-- ============ Error ============ -->
+  <div class="alert-error" *ngIf="!loading && error">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ error }}</span>
+    <button class="btn btn-ghost" (click)="refresh()">
+      <i class="fa-solid fa-rotate"></i> إعادة المحاولة
+    </button>
+  </div>
+
+  <!-- ============ Content ============ -->
+  <ng-container *ngIf="!loading && !error && application">
+
+    <!-- ============ Header ============ -->
+    <header class="page-header">
+      <div class="header-left">
+        <button class="btn btn-ghost btn-icon" (click)="goBack()" aria-label="رجوع">
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+
+        <div class="header-info">
+          <div class="header-title">
+            <h1>
+              <i class="fa-solid fa-file-shield"></i>
+              <span>تفاصيل الطلب</span>
+            </h1>
+            <span class="ref-code">{{ application.referenceCode || '—' }}</span>
+            <span class="status-badge" [ngClass]="'status-' + application.status">
+              {{ getStatusLabel(application.status) }}
+            </span>
+          </div>
+          <p class="subtitle">
+            آخر تحديث: {{ formatDateTime(application.updatedAt || application.createdAt) }}
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-outline" (click)="openJudgeModal()">
+          <i class="fa-solid fa-user-tie"></i>
+          <span>المحكّمون ({{ getJudgesCount() }})</span>
+        </button>
+
+        <button class="btn btn-outline" (click)="openStatusModal()">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span>تغيير الحالة</span>
+        </button>
+
+        <button class="btn btn-primary" (click)="editApplication()">
+          <i class="fa-solid fa-pen"></i>
+          <span>تعديل</span>
+        </button>
+
+        <button class="btn btn-danger-ghost" (click)="openDeleteConfirm()" aria-label="حذف">
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ============ Quick Stats ============ -->
+    <section class="quick-stats">
+      <div class="quick-stat">
+        <div class="qs-icon qs-icon-blue">
+          <i class="fa-solid fa-book-open"></i>
+        </div>
+        <div class="qs-body">
+          <strong>{{ getJournalsCount() }}</strong>
+          <span>الأبحاث</span>
+        </div>
+      </div>
+
+      <div class="quick-stat">
+        <div class="qs-icon qs-icon-purple">
+          <i class="fa-solid fa-user-tie"></i>
+        </div>
+        <div class="qs-body">
+          <strong>{{ getJudgesCount() }}</strong>
+          <span>المحكّمون</span>
+        </div>
+      </div>
+
+      <div class="quick-stat">
+        <div class="qs-icon qs-icon-green">
+          <i class="fa-solid fa-flask"></i>
+        </div>
+        <div class="qs-body">
+          <strong>{{ getEnabledActivities().length }}</strong>
+          <span>الأنشطة المُفعّلة</span>
+        </div>
+      </div>
+
+      <div class="quick-stat">
+        <div class="qs-icon qs-icon-yellow">
+          <i class="fa-solid fa-calendar"></i>
+        </div>
+        <div class="qs-body">
+          <strong class="qs-small">{{ formatDate(application.createdAt) }}</strong>
+          <span>تاريخ التقديم</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Tabs ============ -->
+    <nav class="tabs">
+      <button
+        *ngFor="let tab of tabs"
+        class="tab-btn"
+        [class.active]="activeTab === tab.key"
+        (click)="setTab(tab.key)"
+      >
+        <i [ngClass]="tab.icon"></i>
+        <span>{{ tab.label }}</span>
+      </button>
+    </nav>
+
+    <!-- ============ Tab Content ============ -->
+    <div class="tab-content">
+
+      <!-- ============ Overview Tab ============ -->
+      <div *ngIf="activeTab === 'overview'" class="tab-panel">
+        <div class="info-grid">
+          <!-- Applicant Card -->
+          <div class="info-card">
+            <div class="card-header">
+              <i class="fa-solid fa-user"></i>
+              <h3>معلومات المتقدم</h3>
+            </div>
+            <div class="card-body">
+              <div class="applicant-hero">
+                <div class="avatar-lg">{{ getApplicantInitial() }}</div>
+                <div class="applicant-hero-info">
+                  <strong>{{ getApplicantName() }}</strong>
+                  <span>{{ getApplicantEmail() }}</span>
+                </div>
+              </div>
+
+              <div class="info-rows">
+                <div class="info-row">
+                  <span class="info-label">الرقم القومي</span>
+                  <span class="info-value">{{ application.personalData?.nationalId || '—' }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">رقم الهاتف</span>
+                  <span class="info-value">{{ application.personalData?.phoneNumber || '—' }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">الكلية</span>
+                  <span class="info-value">{{ application.personalData?.college || '—' }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">القسم</span>
+                  <span class="info-value">{{ application.personalData?.department || '—' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Award Card -->
+          <div class="info-card">
+            <div class="card-header">
+              <i class="fa-solid fa-trophy"></i>
+              <h3>الجائزة</h3>
+            </div>
+            <div class="card-body">
+              <div class="award-title">{{ getAwardTitle() }}</div>
+              <p class="award-description" *ngIf="getAwardDescription()">
+                {{ getAwardDescription() }}
+              </p>
+
+              <div class="info-rows">
+                <div class="info-row">
+                  <span class="info-label">تاريخ الفتح</span>
+                  <span class="info-value">{{ formatDate(application.award?.startDate) }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">تاريخ الغلق</span>
+                  <span class="info-value">{{ formatDate(application.award?.endDate) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Card -->
+          <div class="info-card">
+            <div class="card-header">
+              <i class="fa-solid fa-circle-info"></i>
+              <h3>حالة الطلب</h3>
+            </div>
+            <div class="card-body">
+              <div class="status-hero" [ngClass]="'status-hero-' + application.status">
+                <i class="fa-solid fa-circle-check status-hero-icon"></i>
+                <strong>{{ getStatusLabel(application.status) }}</strong>
+              </div>
+
+              <div class="reason-box" *ngIf="application.statusReason">
+                <span class="reason-label">السبب:</span>
+                <p class="reason-text">{{ application.statusReason }}</p>
+              </div>
+
+              <div class="info-rows">
+                <div class="info-row">
+                  <span class="info-label">تاريخ الإنشاء</span>
+                  <span class="info-value">{{ formatDateTime(application.createdAt) }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">آخر تحديث</span>
+                  <span class="info-value">{{ formatDateTime(application.updatedAt) }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ Personal Tab ============ -->
+      <div *ngIf="activeTab === 'personal'" class="tab-panel">
+        <div class="section-card">
+          <div class="card-header">
+            <i class="fa-solid fa-id-card"></i>
+            <h3>البيانات الشخصية</h3>
+          </div>
+          <div class="card-body">
+            <div class="data-grid">
+              <div class="data-item">
+                <span class="data-label">الاسم الكامل</span>
+                <span class="data-value">{{ application.personalData?.fullName || '—' }}</span>
+              </div>
+              <div class="data-item">
+                <span class="data-label">البريد الإلكتروني</span>
+                <span class="data-value">{{ application.personalData?.email || '—' }}</span>
+              </div>
+              <div class="data-item">
+                <span class="data-label">الرقم القومي</span>
+                <span class="data-value">{{ application.personalData?.nationalId || '—' }}</span>
+              </div>
+              <div class="data-item">
+                <span class="data-label">رقم الهاتف</span>
+                <span class="data-value">{{ application.personalData?.phoneNumber || '—' }}</span>
+              </div>
+              <div class="data-item">
+                <span class="data-label">الكلية</span>
+                <span class="data-value">{{ application.personalData?.college || '—' }}</span>
+              </div>
+              <div class="data-item">
+                <span class="data-label">القسم</span>
+                <span class="data-value">{{ application.personalData?.department || '—' }}</span>
+              </div>
+              <div class="data-item">
+                <span class="data-label">الدرجة العلمية</span>
+                <span class="data-value">{{ application.personalData?.academicRank || '—' }}</span>
+              </div>
+              <div class="data-item">
+                <span class="data-label">التخصص</span>
+                <span class="data-value">{{ application.personalData?.specialization || '—' }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ Activities Tab ============ -->
+      <div *ngIf="activeTab === 'activities'" class="tab-panel">
+        <div class="section-card">
+          <div class="card-header">
+            <i class="fa-solid fa-flask"></i>
+            <h3>النشاط العلمي</h3>
+          </div>
+          <div class="card-body">
+            <div class="empty-small" *ngIf="!getEnabledActivities().length">
+              <i class="fa-solid fa-inbox"></i>
+              <p>لا يوجد نشاط علمي مُفعّل في هذا الطلب</p>
+            </div>
+
+            <div class="activities-list" *ngIf="getEnabledActivities().length">
+              <div
+                class="activity-item"
+                *ngFor="let activity of getEnabledActivities(); trackBy: trackByIndex"
+              >
+                <div class="activity-icon">
+                  <i class="fa-solid fa-check"></i>
+                </div>
+                <div class="activity-body">
+                  <div class="activity-header">
+                    <strong class="activity-key">{{ activity.key }}</strong>
+                    <span class="activity-count">
+                      <i class="fa-solid fa-hashtag"></i>
+                      {{ activity.count }}
+                    </span>
+                  </div>
+                  <p class="activity-notes" *ngIf="activity.notes">{{ activity.notes }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ Journals Tab ============ -->
+      <div *ngIf="activeTab === 'journals'" class="tab-panel">
+        <div class="section-card" *ngFor="let journal of application.internationalResearchEvaluation?.journals; let i = index; trackBy: trackByJournalId">
+          <div class="card-header journal-header">
+            <div class="journal-header-left">
+              <span class="journal-index">{{ i + 1 }}</span>
+              <h3>{{ journal.researchTitle || 'بدون عنوان' }}</h3>
+            </div>
+            <span class="journal-role" *ngIf="journal.journalRole">{{ journal.journalRole }}</span>
+          </div>
+
+          <div class="card-body">
+            <!-- Research Info -->
+            <div class="subsection">
+              <h4 class="subsection-title">
+                <i class="fa-solid fa-book"></i> معلومات البحث
+              </h4>
+              <div class="data-grid">
+                <div class="data-item">
+                  <span class="data-label">عنوان المجلة</span>
+                  <span class="data-value">{{ journal.journalTitle || '—' }}</span>
+                </div>
+                <div class="data-item">
+                  <span class="data-label">رابط المجلة</span>
+                  <span class="data-value">
+                    <a *ngIf="journal.journalUrl" [href]="journal.journalUrl" target="_blank" rel="noopener">
+                      {{ journal.journalUrl }}
+                    </a>
+                    <span *ngIf="!journal.journalUrl">—</span>
+                  </span>
+                </div>
+                <div class="data-item">
+                  <span class="data-label">رابط البحث</span>
+                  <span class="data-value">
+                    <a *ngIf="journal.researchUrl" [href]="journal.researchUrl" target="_blank" rel="noopener">
+                      {{ journal.researchUrl }}
+                    </a>
+                    <span *ngIf="!journal.researchUrl">—</span>
+                  </span>
+                </div>
+                <div class="data-item">
+                  <span class="data-label">تاريخ النشر</span>
+                  <span class="data-value">{{ formatDate(journal.publishDate) }}</span>
+                </div>
+                <div class="data-item">
+                  <span class="data-label">DOI</span>
+                  <span class="data-value">{{ journal.DOIFactor || '—' }}</span>
+                </div>
+                <div class="data-item">
+                  <span class="data-label">رقم المجلة</span>
+                  <span class="data-value">{{ journal.journalId || '—' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Authors -->
+            <div class="subsection" *ngIf="journal.researchAuthors?.length">
+              <h4 class="subsection-title">
+                <i class="fa-solid fa-users"></i> المؤلفون
+              </h4>
+              <div class="authors-list">
+                <span class="author-chip" *ngFor="let author of journal.researchAuthors">
+                  <i class="fa-solid fa-user"></i> {{ author }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Classification -->
+            <div class="subsection">
+              <h4 class="subsection-title">
+                <i class="fa-solid fa-layer-group"></i> التصنيف
+              </h4>
+              <div class="classifications">
+                <div class="classification-chip" [class.active]="journal.wosClassification?.active">
+                  <i class="fa-solid fa-award"></i>
+                  <span>WOS</span>
+                  <strong *ngIf="journal.wosClassification?.wosQuartile">
+                    {{ journal.wosClassification.wosQuartile | uppercase }}
+                  </strong>
+                </div>
+                <div class="classification-chip" [class.active]="journal.scopusClassification?.active">
+                  <i class="fa-solid fa-award"></i>
+                  <span>Scopus</span>
+                  <strong *ngIf="journal.scopusClassification?.scopusQuartile">
+                    {{ journal.scopusClassification.scopusQuartile | uppercase }}
+                  </strong>
+                </div>
+                <div class="classification-chip" *ngIf="journal.impactFactor">
+                  <i class="fa-solid fa-chart-line"></i>
+                  <span>معامل التأثير</span>
+                  <strong>{{ journal.impactFactor }}</strong>
+                </div>
+                <div class="classification-chip" *ngIf="journal.isDrafted">
+                  <i class="fa-solid fa-circle-check"></i>
+                  <span>مسودة</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pages -->
+            <div class="subsection" *ngIf="journal.pageCountFrom || journal.pageCountTo">
+              <h4 class="subsection-title">
+                <i class="fa-solid fa-file-lines"></i> الصفحات
+              </h4>
+              <div class="pages-range">
+                من صفحة <strong>{{ journal.pageCountFrom || '—' }}</strong>
+                إلى صفحة <strong>{{ journal.pageCountTo || '—' }}</strong>
+              </div>
+            </div>
+
+            <!-- Financial -->
+            <div class="subsection" *ngIf="journal.financialDetails">
+              <h4 class="subsection-title">
+                <i class="fa-solid fa-coins"></i> التفاصيل المالية
+              </h4>
+
+              <div class="financial-status" *ngIf="journal.financialDetails.isPaidByApplicant; else notPaid">
+                <div class="data-grid">
+                  <div class="data-item">
+                    <span class="data-label">القيمة</span>
+                    <span class="data-value">
+                      {{ formatCurrency(journal.financialDetails.payment?.valueNumber, journal.financialDetails.payment?.currency) }}
+                    </span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">القيمة كتابةً</span>
+                    <span class="data-value">{{ journal.financialDetails.payment?.valueWords || '—' }}</span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">اسم الدافع</span>
+                    <span class="data-value">{{ journal.financialDetails.payment?.name || '—' }}</span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">طريقة الدفع</span>
+                    <span class="data-value">{{ journal.financialDetails.payment?.method || '—' }}</span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">رقم الإيصال</span>
+                    <span class="data-value">{{ journal.financialDetails.payment?.receiptNumber || '—' }}</span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">تاريخ الدفع</span>
+                    <span class="data-value">{{ formatDate(journal.financialDetails.payment?.date) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <ng-template #notPaid>
+                <div class="not-paid-badge">
+                  <i class="fa-solid fa-circle-info"></i>
+                  <span>لم يتم الدفع من قِبل المتقدم</span>
+                </div>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ Attachments Tab ============ -->
+      <div *ngIf="activeTab === 'attachments'" class="tab-panel">
+        <div class="section-card">
+          <div class="card-header">
+            <i class="fa-solid fa-paperclip"></i>
+            <h3>المرفقات ({{ application.attachments?.length || 0 }})</h3>
+          </div>
+          <div class="card-body">
+            <div class="empty-small" *ngIf="!application.attachments?.length">
+              <i class="fa-solid fa-inbox"></i>
+              <p>لا توجد مرفقات لهذا الطلب</p>
+            </div>
+
+            <div class="attachments-grid" *ngIf="application.attachments?.length">
+              <a
+                class="attachment-card"
+                *ngFor="let file of application.attachments; trackBy: trackByFileId"
+                [href]="file.url"
+                target="_blank"
+                rel="noopener"
+              >
+                <div class="attachment-icon">
+                  <i [ngClass]="getFileIcon(file.mimeType)"></i>
+                </div>
+                <div class="attachment-info">
+                  <span class="attachment-name">{{ file.originalName }}</span>
+                  <span class="attachment-meta">
+                    {{ file.category }} • {{ formatFileSize(file.size) }}
+                  </span>
+                </div>
+                <i class="fa-solid fa-download attachment-download"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </ng-container>
+
+<!-- ============ Judges Modal ============ -->
+<div class="modal-backdrop" *ngIf="showJudgeModal" (click)="closeJudgeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon modal-icon-purple">
+        <i class="fa-solid fa-user-tie"></i>
+      </div>
+      <h3>تعيين المحكّمين</h3>
+    </div>
+
+    <div class="modal-body">
+      <p class="text-muted">
+        سيتم تحديث قائمة المحكّمين لهذا الطلب. اكتب معرّفات المحكّمين (IDs) مفصولة بفواصل.
+      </p>
+
+      <label class="form-label">معرّفات المحكّمين</label>
+      <input
+        type="text"
+        class="form-input"
+        [value]="selectedJudgeIds.join(', ')"
+        (input)="onJudgesInputChange($event)"
+        placeholder="مثال: 123, 456, 789"
+      />
+
+      <!-- ✅ عرض المحكّمين المضافين كـ chips مع إمكانية الحذف -->
+      <div class="judge-chips" *ngIf="selectedJudgeIds.length">
+        <span
+          class="judge-chip"
+          *ngFor="let id of selectedJudgeIds; trackBy: trackByIndex"
+        >
+          <i class="fa-solid fa-user"></i>
+          {{ id }}
+          <button
+            type="button"
+            class="chip-remove"
+            (click)="removeJudge(id)"
+            aria-label="حذف"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </span>
+      </div>
+
+      <div class="judge-count">
+        <i class="fa-solid fa-users"></i>
+        عدد المحكّمين: <strong>{{ selectedJudgeIds.length }}</strong>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="closeJudgeModal()" [disabled]="savingJudges">
+        إلغاء
+      </button>
+      <button class="btn btn-primary" (click)="saveJudges()" [disabled]="savingJudges">
+        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges"></i>
+        <i class="fa-solid fa-check" *ngIf="!savingJudges"></i>
+        <span>{{ savingJudges ? 'جارٍ الحفظ...' : 'حفظ' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+  <!-- ============ Status Modal ============ -->
+  <div class="modal-backdrop" *ngIf="showStatusModal" (click)="closeStatusModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-blue">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </div>
+        <h3>تغيير حالة الطلب</h3>
+      </div>
+
+      <div class="modal-body">
+        <label class="form-label">الحالة الجديدة</label>
+        <select class="form-input" [(ngModel)]="newStatus">
+          <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+            {{ opt.label }}
+          </option>
+        </select>
+
+        <label class="form-label mt-16">السبب (اختياري)</label>
+        <textarea
+          class="form-input"
+          rows="3"
+          [(ngModel)]="statusReason"
+          placeholder="اكتب سبب تغيير الحالة إن وُجد..."
+        ></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="closeStatusModal()" [disabled]="savingStatus">
+          إلغاء
+        </button>
+        <button class="btn btn-primary" (click)="saveStatus()" [disabled]="savingStatus">
+          <i class="fa-solid fa-spinner fa-spin" *ngIf="savingStatus"></i>
+          <i class="fa-solid fa-check" *ngIf="!savingStatus"></i>
+          <span>{{ savingStatus ? 'جارٍ الحفظ...' : 'حفظ' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Delete Modal ============ -->
+  <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-danger">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3>تأكيد الحذف</h3>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          هل أنت متأكد من حذف الطلب
+          <strong>{{ application?.referenceCode || application?._id }}</strong>؟
+        </p>
+        <p class="text-muted">لا يمكن التراجع عن هذا الإجراء.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deleting">
+          إلغاء
+        </button>
+        <button class="btn btn-danger" (click)="executeDelete()" [disabled]="deleting">
+          <i class="fa-solid fa-trash" *ngIf="!deleting"></i>
+          <i class="fa-solid fa-spinner fa-spin" *ngIf="deleting"></i>
+          <span>{{ deleting ? 'جارٍ الحذف...' : 'حذف' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

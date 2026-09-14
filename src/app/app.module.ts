@@ -38,8 +38,10 @@ import { AdminProfileComponent } from './Admin/admin-profile/admin-profile.compo
 import { ApplicantProfileComponent } from './applicant/applicant-profile/applicant-profile.component';
 import { NotificationComponent } from './components/notification/notification.component';
 import { MyApplicationsComponent } from './applicant/my-applications/my-applications.component';
-import { AvailableAwardsComponent } from './applicant/available-awards/available-awards.component';
 import { AwardDetailsComponent } from './applicant/award-details/award-details.component';
+import { ScientificPublishingComponent } from './applicant/scientific-publishing/scientific-publishing.component';
+import { ApplicationsManagementComponent } from './Admin/applications-management/applications-management.component';
+import { ApplicationDetailsComponent } from './Admin/application-details/application-details.component';
 
 @NgModule({
   declarations: [
@@ -66,8 +68,10 @@ import { AwardDetailsComponent } from './applicant/award-details/award-details.c
     ApplicantProfileComponent,
     NotificationComponent,
     MyApplicationsComponent,
-    AvailableAwardsComponent,
     AwardDetailsComponent,
+    ScientificPublishingComponent,
+    ApplicationsManagementComponent,
+    ApplicationDetailsComponent,
   ],
   imports: [
     BrowserModule,

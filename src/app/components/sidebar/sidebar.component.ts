@@ -44,6 +44,10 @@ menuItems: MenuItem[] = [
   { label: 'إدارة أنواع الجوائز',      icon: 'fa-solid fa-trophy',          route: '/admin/prizes',          roles: ['admin'] },
   { label: 'إدارة الفئات',             icon: 'fa-solid fa-folder-tree',     route: '/admin/categories',      roles: ['admin'] },
   { label: 'إدارة الجوائز',            icon: 'fa-solid fa-medal',           route: '/admin/awards',          roles: ['admin'] },
+
+  // ✅ جديد — إدارة طلبات النشر العلمي
+  { label: 'طلبات النشر العلمي',       icon: 'fa-solid fa-file-shield',     route: '/admin/applications',    roles: ['admin'] },
+
   { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/admin/profile',         roles: ['admin'] },
 
   // ==================== Supervisor ====================
@@ -55,16 +59,16 @@ menuItems: MenuItem[] = [
   { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/judge/profile',         roles: ['judge'] },
 
   // ==================== Applicant ====================
-  { label: 'الصفحه الرئيسية',             icon: 'fa-solid fa-chart-simple',    route: '/applicant/dashboard',         roles: ['applicant'] },
+  { label: 'الصفحه الرئيسية',          icon: 'fa-solid fa-chart-simple',    route: '/applicant/dashboard',         roles: ['applicant'] },
 
   // ✅ جديد
   { label: 'طلباتي',                   icon: 'fa-solid fa-clipboard-list',  route: '/applicant/my-applications',   roles: ['applicant'] },
-  { label: 'الجوائز المتاحة',          icon: 'fa-solid fa-trophy',          route: '/applicant/select-prize',  roles: ['applicant'] },
+  { label: 'الجوائز المتاحة',          icon: 'fa-solid fa-trophy',          route: '/applicant/select-prize',      roles: ['applicant'] },
 
   // التدفق الحالي
-  // { label: 'اختيار الجائزة',           icon: 'fa-solid fa-award',           route: '/applicant/select-prize',      roles: ['applicant'] },
-  // { label: 'اختيار الفئة',             icon: 'fa-solid fa-folder-open',     route: '/applicant/select-sector',     roles: ['applicant'] },
-  // { label: 'اختيار القطاع',            icon: 'fa-solid fa-bullseye',        route: '/applicant/select-award',      roles: ['applicant'] },
+  // { label: 'اختيار الجائزة',        icon: 'fa-solid fa-award',           route: '/applicant/select-prize',      roles: ['applicant'] },
+  // { label: 'اختيار الفئة',          icon: 'fa-solid fa-folder-open',     route: '/applicant/select-sector',     roles: ['applicant'] },
+  // { label: 'اختيار القطاع',         icon: 'fa-solid fa-bullseye',        route: '/applicant/select-award',      roles: ['applicant'] },
 
   { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/applicant/profile',           roles: ['applicant'] },
 ];

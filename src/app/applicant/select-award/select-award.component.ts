@@ -68,19 +68,21 @@ export class SelectAwardComponent implements OnInit {
     });
   }
 
-  enterAward(awardId: string): void {
-    if (!awardId) return;
+  // select-award.component.ts
+enterAward(awardId: string): void {
+  if (!awardId) return;
 
-    this.router.navigate(
-      ['/applicant/dashboard'],
-      {
-        queryParams: {
-          awardId,
-          categoryId: this.categoryId || undefined
-        }
+  this.router.navigate(
+    ['/applicant/award-details'],
+    {
+      queryParams: {
+        awardId,                          // ← الـ award ID الفعلي
+        prizeId: this.prizeId,            // ← نحتفظ به للرجوع
+        categoryId: this.categoryId || undefined
       }
-    );
-  }
+    }
+  );
+}
 
   viewResults(awardId: string): void {
     if (!awardId) return;

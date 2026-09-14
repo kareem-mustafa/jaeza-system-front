@@ -230,9 +230,7 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
         statusLabel: getStatusLabel(app.status),
         statusColor: getStatusColor(app.status),
         createdAt: app.createdAt || '',
-        entriesCount:
-          app.internationalResearchEvaluation?.length || 0,
-      }));
+entriesCount: app.internationalResearchEvaluation?.journals?.length || 0,      }));
   }
 
   /* ============================================================

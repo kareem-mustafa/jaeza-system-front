@@ -107,7 +107,6 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
             return of([] as Application[]);
           }
 
-          // ✅ الـ endpoint الصح للمتقدم
           return this.spService.getApplicationsByUserId(this.userId);
         }),
         catchError((err) => {
@@ -136,19 +135,23 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
     const categoriesMap = new Map<string, string>();
 
     this.applications.forEach((app) => {
+      const award: any = app.award;
+
       // الجوائز
-      if (app.award) {
-        const id = app.awardId || '';
-        const title = app.award.title || app.award.name || 'جائزة';
+      if (award) {
+        const id = app.awardId || award._id || '';
+        const title = award.title || award.name || 'جائزة';
         if (id && !awardsMap.has(id)) awardsMap.set(id, title);
       }
 
-      // القطاعات (لو موجودة في الجائزة)
-      const category = (app.award as any)?.category;
+      // القطاعات (لو موجودة داخل الجائزة)
+      const category = award?.category;
       if (category) {
-        const id = category._id || category;
-        const title = category.name || category.title || 'قطاع';
-        if (id && !categoriesMap.has(id)) categoriesMap.set(id, title);
+        const catId = category._id || category;
+        const catTitle = category.name || category.title || 'قطاع';
+        if (catId && !categoriesMap.has(catId)) {
+          categoriesMap.set(catId, catTitle);
+        }
       }
     });
 
@@ -241,11 +244,7 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
       // Search
       if (term) {
         const code = (app.referenceCode || '').toLowerCase();
-        const awardTitle = (
-          app.award?.title ||
-          app.award?.name ||
-          ''
-        ).toLowerCase();
+        const awardTitle = this.getAwardTitle(app).toLowerCase();
         if (!code.includes(term) && !awardTitle.includes(term)) return false;
       }
 
@@ -276,9 +275,17 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
     this.router.navigate(['/applicant/select-prize']);
   }
 
+  /**
+   * ✅ وحّد المسار مع scientific-publishing.component
+   * عشان يفتح في وضع التعديل
+   */
   openApplication(app: Application): void {
     if (!app._id) return;
-    this.router.navigate(['/applicant/application', app._id]);
+    this.router.navigate([
+      '/applicant/scientific-publishing',
+      app._id,
+      'edit',
+    ]);
   }
 
   retry(): void {
@@ -302,8 +309,13 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * ✅ defensive: award ممكن يكون null أو object
+   */
   getAwardTitle(app: Application): string {
-    return app.award?.title || app.award?.name || 'جائزة بدون اسم';
+    const award: any = app.award;
+    if (!award) return 'جائزة بدون اسم';
+    return award.title || award.name || 'جائزة بدون اسم';
   }
 
   trackById(_: number, app: Application): string {

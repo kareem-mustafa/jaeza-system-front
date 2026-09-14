@@ -1,5 +1,11 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ValidationErrors,
+  Validators
+} from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { User, UserRole } from '../../core/models/auth';
@@ -17,6 +23,10 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
   isEditing = false;
   errorMessage = '';
   successMessage = '';
+
+  // ===== Password visibility toggles =====
+  showPassword = false;
+  showConfirmPassword = false;
 
   profileForm!: FormGroup;
 
@@ -45,12 +55,56 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
     this.profileForm = this.fb.group({
       fullName:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
       username:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(30)]],
-      email:       [{ value: '', disabled: true }],   // ← جديد
+      email:       [{ value: '', disabled: true }],
       phoneNumber: ['', [Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]],
       NID:         ['', [Validators.pattern(/^\d{14}$/)]],
-      college:     [''],                              // ← جديد
-      department:  ['']                               // ← جديد
+      college:     [''],
+      department:  [''],
+
+      // ===== Password fields =====
+      password:        ['', [
+        Validators.minLength(8),
+        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
+      ]],
+      confirmPassword: ['']
+    }, {
+      validators: this.passwordMatchValidator.bind(this)
     });
+  }
+
+  // =========================================================
+  // Custom validator: password === confirmPassword
+  // =========================================================
+
+  private passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
+    const pass = group.get('password')?.value;
+    const confirmCtrl = group.get('confirmPassword');
+    const confirm = confirmCtrl?.value;
+
+    // لو الاتنين فاضيين (المستخدم مش عايز يغيّر الباسورد)
+    if (!pass && !confirm) {
+      // امسح أي error قديم على confirmPassword
+      if (confirmCtrl?.hasError('mismatch')) {
+        const errors = { ...(confirmCtrl.errors || {}) };
+        delete errors['mismatch'];
+        confirmCtrl.setErrors(Object.keys(errors).length ? errors : null);
+      }
+      return null;
+    }
+
+    // لو في باسورد مكتوب لكن التأكيد مش متطابق
+    if (pass !== confirm) {
+      confirmCtrl?.setErrors({ ...(confirmCtrl.errors || {}), mismatch: true });
+      return { mismatch: true };
+    }
+
+    // متطابقين — امسح الـ mismatch
+    if (confirmCtrl?.hasError('mismatch')) {
+      const errors = { ...(confirmCtrl.errors || {}) };
+      delete errors['mismatch'];
+      confirmCtrl.setErrors(Object.keys(errors).length ? errors : null);
+    }
+    return null;
   }
 
   // =========================================================
@@ -66,11 +120,11 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
           this.profileForm.patchValue({
             fullName:    user.fullName    || '',
             username:    user.username    || '',
-            email:       user.email       || '',   // ← جديد
+            email:       user.email       || '',
             phoneNumber: user.phoneNumber || '',
             NID:         user.NID         || '',
-            college:     user.college     || '',   // ← جديد
-            department:  user.department  || ''    // ← جديد
+            college:     user.college     || '',
+            department:  user.department  || ''
           });
         }
       });
@@ -80,13 +134,15 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
   // Getters
   // =========================================================
 
-  get fullName()    { return this.profileForm.get('fullName'); }
-  get username()    { return this.profileForm.get('username'); }
-  get email()       { return this.profileForm.get('email'); }      // ← جديد
-  get phoneNumber() { return this.profileForm.get('phoneNumber'); }
-  get nid()         { return this.profileForm.get('NID'); }
-  get college()     { return this.profileForm.get('college'); }    // ← جديد
-  get department()  { return this.profileForm.get('department'); } // ← جديد
+  get fullName()        { return this.profileForm.get('fullName'); }
+  get username()        { return this.profileForm.get('username'); }
+  get email()           { return this.profileForm.get('email'); }
+  get phoneNumber()     { return this.profileForm.get('phoneNumber'); }
+  get nid()             { return this.profileForm.get('NID'); }
+  get college()         { return this.profileForm.get('college'); }
+  get department()      { return this.profileForm.get('department'); }
+  get password()        { return this.profileForm.get('password'); }
+  get confirmPassword() { return this.profileForm.get('confirmPassword'); }
 
   // =========================================================
   // Edit mode
@@ -96,6 +152,10 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
     this.isEditing = true;
     this.errorMessage = '';
     this.successMessage = '';
+
+    // صفّر حقول الباسورد عند فتح التعديل
+    this.profileForm.get('password')?.reset('');
+    this.profileForm.get('confirmPassword')?.reset('');
   }
 
   cancelEdit(): void {
@@ -108,10 +168,18 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
         username:    this.currentUser.username    || '',
         phoneNumber: this.currentUser.phoneNumber || '',
         NID:         this.currentUser.NID         || '',
-        college:     this.currentUser.college     || '',   // ← جديد
-        department:  this.currentUser.department  || ''    // ← جديد
+        college:     this.currentUser.college     || '',
+        department:  this.currentUser.department  || ''
       });
     }
+
+    // صفّر حقول الباسورد
+    this.profileForm.get('password')?.reset('');
+    this.profileForm.get('confirmPassword')?.reset('');
+
+    // اقفل إظهار الباسورد
+    this.showPassword = false;
+    this.showConfirmPassword = false;
 
     this.profileForm.markAsPristine();
     this.profileForm.markAsUntouched();
@@ -135,14 +203,20 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
 
     const v = this.profileForm.value;
 
-    const updateData = {
+    // ===== بناء الـ payload =====
+    const updateData: any = {
       fullName:    v.fullName?.trim(),
       username:    v.username?.trim(),
       phoneNumber: v.phoneNumber?.trim() || undefined,
       NID:         v.NID?.trim()         || undefined,
-      college:     v.college?.trim()     || undefined,   // ← جديد
-      department:  v.department?.trim()  || undefined    // ← جديد
+      college:     v.college?.trim()     || undefined,
+      department:  v.department?.trim()  || undefined
     };
+
+    // ===== ضيف الباسورد بس لو المستخدم كتبه =====
+    if (v.password && v.password.trim() !== '') {
+      updateData.password = v.password;
+    }
 
     this.authService.updateUser(this.currentUser.id, updateData)
       .pipe(takeUntil(this.destroy$))
@@ -155,6 +229,14 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
           if (response.user) {
             this.currentUser = { ...this.currentUser, ...response.user };
           }
+
+          // صفّر حقول الباسورد بعد النجاح
+          this.profileForm.get('password')?.reset('');
+          this.profileForm.get('confirmPassword')?.reset('');
+
+          // اقفل إظهار الباسورد
+          this.showPassword = false;
+          this.showConfirmPassword = false;
 
           setTimeout(() => (this.successMessage = ''), 3000);
         },

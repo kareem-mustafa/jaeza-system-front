@@ -7,6 +7,7 @@ import {
   Application,
   NewFilesMap,
   RemovedAttachmentsMap,
+  GeneralAttachments,
   buildApplicationFormData,
   normalizeApplication,
 } from "../models/scientificPublishingFiles";
@@ -21,7 +22,8 @@ interface ApiResponse<T> {
   providedIn: "root",
 })
 export class ScientificPublishingService {
-private readonly BASE = `${environment.apiUrl}/scientific-publishing/applications`;
+  private readonly BASE = `${environment.apiUrl}/scientific-publishing/applications`;
+
   constructor(private http: HttpClient) {}
 
   /* ============================================================
@@ -30,10 +32,12 @@ private readonly BASE = `${environment.apiUrl}/scientific-publishing/application
   createApplication(params: {
     application: Application;
     newFiles?: NewFilesMap;
+    generalFiles?: Partial<Record<keyof GeneralAttachments, File | null>>;
   }): Observable<Application> {
     const fd = buildApplicationFormData({
       application: params.application,
       newFiles: params.newFiles,
+      generalFiles: params.generalFiles,
     });
     return this.http
       .post<ApiResponse<any>>(this.BASE, fd)
@@ -44,11 +48,13 @@ private readonly BASE = `${environment.apiUrl}/scientific-publishing/application
     id: string;
     application: Application;
     newFiles?: NewFilesMap;
+    generalFiles?: Partial<Record<keyof GeneralAttachments, File | null>>;
     removedAttachments?: RemovedAttachmentsMap;
   }): Observable<Application> {
     const fd = buildApplicationFormData({
       application: params.application,
       newFiles: params.newFiles,
+      generalFiles: params.generalFiles,
       removedAttachments: params.removedAttachments,
     });
     return this.http
@@ -56,7 +62,9 @@ private readonly BASE = `${environment.apiUrl}/scientific-publishing/application
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
-  deleteApplication(id: string): Observable<{ success: boolean; message?: string }> {
+  deleteApplication(
+    id: string
+  ): Observable<{ success: boolean; message?: string }> {
     return this.http.delete<{ success: boolean; message?: string }>(
       `${this.BASE}/${id}`
     );
