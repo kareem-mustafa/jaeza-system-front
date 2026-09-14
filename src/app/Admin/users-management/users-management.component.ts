@@ -56,10 +56,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   filterForm!: FormGroup;
 
   // ============ Tabs Navigation ============
-  /** التبويب النشط حالياً */
   activeTab: TabValue = 'all';
 
-  /** تبويبات الأدوار */
   roleTabs: TabItem[] = [
     { value: 'all',        label: 'الكل',         icon: 'fa-users',              count: 0, category: 'role' },
     { value: 'admin',      label: 'مديرو النظام', icon: 'fa-user-shield',        count: 0, category: 'role' },
@@ -68,7 +66,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     { value: 'supervisor', label: 'المشرفون',     icon: 'fa-chalkboard-teacher', count: 0, category: 'role' }
   ];
 
-  /** تبويبات الحالة */
   statusTabs: TabItem[] = [
     { value: 'active',   label: 'نشط',      icon: 'fa-user-check', count: 0, category: 'status' },
     { value: 'inactive', label: 'غير نشط',  icon: 'fa-user-slash', count: 0, category: 'status' }
@@ -102,9 +99,9 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   // الأدوار المتاحة للإضافة
   createRoles: { value: UserRole; label: string; icon: string; desc: string }[] = [
     { value: 'applicant',  label: 'متقدم',     icon: 'fa-user-graduate',      desc: 'جميع البيانات مطلوبة' },
-    { value: 'judge',      label: 'محكّم',     icon: 'fa-gavel',              desc: 'البريد وكلمة المرور فقط' },
+    { value: 'judge',      label: 'محكّم',     icon: 'fa-gavel',              desc: 'جميع البيانات مطلوبة' },
     { value: 'supervisor', label: 'مشرف',      icon: 'fa-chalkboard-teacher', desc: 'البريد وكلمة المرور فقط' },
-    { value: 'admin',      label: 'مدير نظام', icon: 'fa-user-shield',        desc: 'بيانات كاملة بدون كلية/قسم' }
+    { value: 'admin',      label: 'مدير نظام', icon: 'fa-user-shield',        desc: 'البريد وكلمة المرور فقط' }
   ];
 
   roles: { value: UserRole | ''; label: string }[] = [
@@ -154,20 +151,15 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   // Tabs Navigation
   // =========================================================
 
-  /**
-   * التبديل بين التبويبات (أدوار أو حالات)
-   */
   switchTab(value: TabValue): void {
     if (this.activeTab === value) return;
 
     this.activeTab = value;
 
-    // تحديد ما إذا كان التبويب دوراً أم حالة
     const isRoleTab   = ['all', 'admin', 'applicant', 'judge', 'supervisor'].includes(value);
     const isStatusTab = ['active', 'inactive'].includes(value);
 
     if (isRoleTab) {
-      // تحديث فلتر الدور + إعادة تعيين فلتر الحالة
       this.filterForm.patchValue(
         { role: value === 'all' ? '' : value, status: '' },
         { emitEvent: false }
@@ -175,19 +167,14 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       this.page = 1;
       this.loadUsers();
     } else if (isStatusTab) {
-      // تحديث فلتر الحالة فقط (دون إعادة تحميل من السيرفر)
       this.filterForm.patchValue({ status: value }, { emitEvent: false });
       this.applyClientFilters();
     }
   }
 
-  /**
-   * تحديث عدّادات التبويبات من الإحصائيات
-   */
   private updateTabCounts(): void {
     if (!this.stats) return;
 
-    // عدّادات الأدوار
     this.roleTabs = this.roleTabs.map((tab) => {
       let count = 0;
       switch (tab.value) {
@@ -200,7 +187,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       return { ...tab, count };
     });
 
-    // عدّادات الحالة
     this.statusTabs = this.statusTabs.map((tab) => {
       let count = 0;
       switch (tab.value) {
@@ -262,6 +248,13 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.showPassword = !this.showPassword;
   }
 
+  /**
+   * تطبيق الـ validators حسب الدور:
+   * - متقدم: جميع البيانات مطلوبة (إيميل، باسورد، اسم مستخدم، اسم كامل، هاتف، رقم قومي، كلية، قسم)
+   * - محكّم: جميع البيانات مطلوبة (إيميل، باسورد، اسم مستخدم، اسم كامل، هاتف، رقم قومي، كلية، قسم)
+   * - مشرف: الإيميل وكلمة المرور إجباري، والباقي اختياري (بدون كلية/قسم)
+   * - مدير نظام: الإيميل وكلمة المرور إجباري، والباقي اختياري (بدون كلية/قسم)
+   */
   private applyRoleValidators(role: UserRole): void {
     const emailCtrl      = this.userForm.get('email');
     const usernameCtrl   = this.userForm.get('username');
@@ -272,6 +265,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     const collegeCtrl    = this.userForm.get('college');
     const departmentCtrl = this.userForm.get('department');
 
+    // مسح كل الـ validators السابقة
     emailCtrl?.clearValidators();
     usernameCtrl?.clearValidators();
     fullNameCtrl?.clearValidators();
@@ -281,6 +275,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     collegeCtrl?.clearValidators();
     departmentCtrl?.clearValidators();
 
+    // الإيميل وكلمة المرور مطلوبة دائماً لجميع الأدوار
     emailCtrl?.setValidators([
       Validators.required,
       Validators.email,
@@ -292,12 +287,22 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     ]);
 
     switch (role) {
-      case 'judge':
+      // ===== مشرف / مدير نظام: الإيميل + كلمة المرور إجباري، الباقي اختياري =====
+      case 'admin':
       case 'supervisor':
-        phoneCtrl?.setValidators([Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]);
+        // اسم المستخدم، الاسم الكامل → اختياري (بدون validators)
+        // رقم الهاتف والرقم القومي → اختياري لكن لو اتكتب يتحقق من صحته
+        phoneCtrl?.setValidators([
+          Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)
+        ]);
+        nidCtrl?.setValidators([
+          Validators.pattern(/^\d{14}$/)
+        ]);
+        // الكلية والقسم غير موجودين لهذين الدورين
         break;
 
-      case 'admin':
+      // ===== محكّم: جميع البيانات إجبارية =====
+      case 'judge':
         usernameCtrl?.setValidators([Validators.required]);
         fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators([
@@ -308,8 +313,11 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
           Validators.required,
           Validators.pattern(/^\d{14}$/)
         ]);
+        collegeCtrl?.setValidators([Validators.required]);
+        departmentCtrl?.setValidators([Validators.required]);
         break;
 
+      // ===== متقدم: جميع البيانات إجبارية =====
       case 'applicant':
       default:
         usernameCtrl?.setValidators([Validators.required]);
@@ -448,7 +456,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     if (status === 'active' || status === 'inactive') {
       this.activeTab = status as TabValue;
     } else {
-      // إذا كان الفلتر فارغاً، نعود لتبويب "الكل" إن كان التبويب النشط حالة
       if (['active', 'inactive'].includes(this.activeTab)) {
         this.activeTab = 'all';
       }
@@ -541,6 +548,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     });
 
     this.applyRoleValidators(user.role);
+
+    // في وضع التعديل كلمة المرور اختيارية (لو تُركت فارغة لا يتم التغيير)
     this.userForm.get('password')?.setValidators([Validators.minLength(6)]);
     this.userForm.get('password')?.updateValueAndValidity({ emitEvent: false });
   }
@@ -598,14 +607,19 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   }
 
   private createUserByRole(v: any): void {
+    // الأساس: الإيميل + الباسورد + username (مولّد من الإيميل إن لم يُدخل)
     const base: any = {
-      username:    v.username || v.email.split('@')[0],
-      email:       v.email,
-      password:    v.password,
-      fullName:    v.fullName || undefined,
-      phoneNumber: v.phoneNumber || undefined,
-      NID:         v.NID || undefined
+      username: v.username?.trim() || v.email.split('@')[0],
+      email:    v.email.trim(),
+      password: v.password
     };
+
+    // الحقول الاختيارية: تُضاف فقط إن كان فيها قيمة
+    if (v.fullName?.trim())    base.fullName    = v.fullName.trim();
+    if (v.phoneNumber?.trim()) base.phoneNumber = v.phoneNumber.trim();
+    if (v.NID?.trim())         base.NID         = v.NID.trim();
+    if (v.college?.trim())     base.college     = v.college.trim();
+    if (v.department?.trim())  base.department  = v.department.trim();
 
     let request$;
 
@@ -617,19 +631,11 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         request$ = this.authService.createSupervisor(base);
         break;
       case 'judge':
-        request$ = this.authService.createJudge({
-          ...base,
-          college:    v.college || undefined,
-          department: v.department || undefined
-        });
+        request$ = this.authService.createJudge(base);
         break;
       case 'applicant':
       default:
-        request$ = this.authService.createApplicant({
-          ...base,
-          college:    v.college || undefined,
-          department: v.department || undefined
-        });
+        request$ = this.authService.createApplicant(base);
         break;
     }
 
@@ -649,15 +655,15 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   }
 
   private updateUser(userId: string, v: any): void {
-    const payload: any = {
-      username:    v.username || undefined,
-      fullName:    v.fullName || undefined,
-      phoneNumber: v.phoneNumber || undefined,
-      NID:         v.NID || undefined,
-      college:     v.college || undefined,
-      department:  v.department || undefined,
-      role:        v.role
-    };
+    const payload: any = { role: v.role };
+
+    // الحقول الاختيارية: تُضاف فقط إن كان فيها قيمة
+    if (v.username?.trim())    payload.username    = v.username.trim();
+    if (v.fullName?.trim())    payload.fullName    = v.fullName.trim();
+    if (v.phoneNumber?.trim()) payload.phoneNumber = v.phoneNumber.trim();
+    if (v.NID?.trim())         payload.NID         = v.NID.trim();
+    if (v.college?.trim())     payload.college     = v.college.trim();
+    if (v.department?.trim())  payload.department  = v.department.trim();
 
     if (v.password && v.password.trim().length >= 6) {
       payload.password = v.password;

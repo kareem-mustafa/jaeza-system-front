@@ -12,6 +12,8 @@ export interface Prize {
   title: PrizeTitle;
   createdAt?: string;
   updatedAt?: string;
+   hasSectors?: boolean;   // ← جديد
+  categoryId?: string;  
 }
 
 export interface PrizeResponse {

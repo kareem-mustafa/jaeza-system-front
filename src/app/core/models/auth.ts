@@ -178,12 +178,14 @@ export interface CreateApplicantResponse {
 }
 
 /* --------------------------- Create Admin --------------------------- */
+/* الإيميل وكلمة المرور فقط */
 
 export interface CreateAdminRequest {
-  username: string;
   email: string;
   password: string;
-  fullName: string;
+  /** يُولَّد تلقائياً من الإيميل إن لم يُرسل */
+  username?: string;
+  fullName?: string;
   phoneNumber?: string;
   NID?: string;
 }
@@ -195,12 +197,14 @@ export interface CreateAdminResponse {
 }
 
 /* ------------------------ Create Supervisor ------------------------ */
+/* الإيميل وكلمة المرور فقط */
 
 export interface CreateSupervisorRequest {
-  username: string;
   email: string;
   password: string;
-  fullName: string;
+  /** يُولَّد تلقائياً من الإيميل إن لم يُرسل */
+  username?: string;
+  fullName?: string;
   phoneNumber?: string;
   NID?: string;
 }
@@ -210,22 +214,16 @@ export interface CreateSupervisorResponse {
   message: string;
   user: User;
 }
-export interface CreateAdminRequest {
-  email: string;
-  password: string;
-}
 
-export interface CreateSupervisorRequest {
-  email: string;
-  password: string;
-}
 /* --------------------------- Create Judge --------------------------- */
+/* الإيميل وكلمة المرور فقط */
 
 export interface CreateJudgeRequest {
-  username: string;
   email: string;
   password: string;
-  fullName: string;
+  /** يُولَّد تلقائياً من الإيميل إن لم يُرسل */
+  username?: string;
+  fullName?: string;
   phoneNumber?: string;
   NID?: string;
   college?: string;

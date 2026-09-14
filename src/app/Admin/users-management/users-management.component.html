@@ -378,226 +378,227 @@
           </div>
         </div>
 
-        <!-- ============ CREATE / EDIT MODE ============ -->
-        <div *ngIf="modalMode !== 'view'" class="user-form">
+       <!-- ============ CREATE / EDIT MODE ============ -->
+<div *ngIf="modalMode !== 'view'" class="user-form">
 
-          <div *ngIf="modalMode === 'create' && !roleSelected" class="role-selection">
-            <p class="role-selection-title">
-              <i class="fas fa-hand-pointer"></i>
-              اختر دور المستخدم أولاً
-            </p>
+  <div *ngIf="modalMode === 'create' && !roleSelected" class="role-selection">
+    <p class="role-selection-title">
+      <i class="fas fa-hand-pointer"></i>
+      اختر دور المستخدم أولاً
+    </p>
 
-            <div class="role-cards">
-              <div class="role-card role-applicant" (click)="selectRole('applicant')">
-                <div class="role-card-icon">
-                  <i class="fas fa-user-graduate"></i>
-                </div>
-                <span class="role-card-label">متقدم</span>
-                <small class="role-card-desc">جميع البيانات مطلوبة</small>
-              </div>
-
-              <div class="role-card role-judge" (click)="selectRole('judge')">
-                <div class="role-card-icon">
-                  <i class="fas fa-gavel"></i>
-                </div>
-                <span class="role-card-label">محكّم</span>
-                <small class="role-card-desc">البريد وكلمة المرور فقط</small>
-              </div>
-
-              <div class="role-card role-supervisor" (click)="selectRole('supervisor')">
-                <div class="role-card-icon">
-                  <i class="fas fa-chalkboard-teacher"></i>
-                </div>
-                <span class="role-card-label">مشرف</span>
-                <small class="role-card-desc">البريد وكلمة المرور فقط</small>
-              </div>
-
-              <div class="role-card role-admin" (click)="selectRole('admin')">
-                <div class="role-card-icon">
-                  <i class="fas fa-user-shield"></i>
-                </div>
-                <span class="role-card-label">مدير نظام</span>
-                <small class="role-card-desc">بيانات كاملة بدون كلية/قسم</small>
-              </div>
-            </div>
-          </div>
-
-          <form *ngIf="modalMode === 'edit' || roleSelected"
-                [formGroup]="userForm"
-                class="user-form-fields">
-
-            <div class="selected-role-bar" [ngClass]="'role-' + selectedRole">
-              <div class="selected-role-info">
-                <i class="fas" [ngClass]="{
-                  'fa-user-graduate': selectedRole === 'applicant',
-                  'fa-gavel': selectedRole === 'judge',
-                  'fa-chalkboard-teacher': selectedRole === 'supervisor',
-                  'fa-user-shield': selectedRole === 'admin'
-                }"></i>
-                <span>الدور: <strong>{{ getRoleLabel(selectedRole) }}</strong></span>
-              </div>
-
-              <button *ngIf="modalMode === 'create'"
-                      type="button"
-                      class="btn-change-role"
-                      (click)="changeRole()">
-                <i class="fas fa-exchange-alt"></i>
-                تغيير الدور
-              </button>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label><i class="fas fa-envelope"></i> البريد الإلكتروني *</label>
-                <input type="email" class="form-control" formControlName="email"
-                       [class.is-invalid]="isFieldRequired('email') || isFieldFormatInvalid('email')" />
-
-                <small class="error-text" *ngIf="isFieldRequired('email')">
-                  <i class="fas fa-exclamation-circle"></i> البريد الإلكتروني مطلوب
-                </small>
-                <small class="error-text" *ngIf="userForm.get('email')?.hasError('email') && userForm.get('email')?.touched">
-                  <i class="fas fa-exclamation-circle"></i> بريد إلكتروني غير صحيح
-                </small>
-                <small class="error-text" *ngIf="isUniversityEmailInvalid('email')">
-                  <i class="fas fa-exclamation-circle"></i> يجب أن ينتهي البريد بـ &#64;svu.edu.eg أو &#64;svnu.edu.eg
-                </small>
-              </div>
-
-              <div class="form-group">
-                <label>
-                  <i class="fas fa-lock"></i> كلمة المرور
-                  <span *ngIf="modalMode === 'create'">*</span>
-                  <span *ngIf="modalMode === 'edit'" class="hint">(اتركها فارغة لعدم التغيير)</span>
-                </label>
-
-                <div class="password-wrapper">
-                  <input
-                    [type]="showPassword ? 'text' : 'password'"
-                    class="form-control"
-                    formControlName="password"
-                    [class.is-invalid]="isFieldRequired('password') || isFieldFormatInvalid('password')" />
-
-                  <button
-                    type="button"
-                    class="toggle-password-btn"
-                    (click)="togglePasswordVisibility()"
-                    [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
-                    [title]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
-                    <i class="fas" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
-                  </button>
-                </div>
-
-                <small class="error-text" *ngIf="isFieldRequired('password')">
-                  <i class="fas fa-exclamation-circle"></i> كلمة المرور مطلوبة
-                </small>
-                <small class="error-text" *ngIf="userForm.get('password')?.hasError('minlength') && userForm.get('password')?.touched">
-                  <i class="fas fa-exclamation-circle"></i> كلمة المرور 6 أحرف على الأقل
-                </small>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label>
-                  <i class="fas fa-user"></i> الاسم الكامل
-                  <span *ngIf="isFieldRequiredByRole('fullName')">*</span>
-                </label>
-                <input type="text" class="form-control" formControlName="fullName"
-                       [class.is-invalid]="isFieldRequired('fullName')" />
-                <small class="error-text" *ngIf="isFieldRequired('fullName')">
-                  <i class="fas fa-exclamation-circle"></i> الاسم الكامل مطلوب
-                </small>
-              </div>
-
-              <div class="form-group">
-                <label>
-                  <i class="fas fa-at"></i> اسم المستخدم
-                  <span *ngIf="isFieldRequiredByRole('username')">*</span>
-                </label>
-                <input type="text" class="form-control" formControlName="username"
-                       [class.is-invalid]="isFieldRequired('username')" />
-                <small class="error-text" *ngIf="isFieldRequired('username')">
-                  <i class="fas fa-exclamation-circle"></i> اسم المستخدم مطلوب
-                </small>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label>
-                  <i class="fas fa-phone"></i> رقم الهاتف
-                  <span *ngIf="isFieldRequiredByRole('phoneNumber')">*</span>
-                </label>
-                <input
-                  type="tel"
-                  class="form-control"
-                  formControlName="phoneNumber"
-                  maxlength="11"
-                  inputmode="numeric"
-                  placeholder="01xxxxxxxxx"
-                  [class.is-invalid]="isFieldRequired('phoneNumber') || isFieldFormatInvalid('phoneNumber')" />
-
-                <small class="error-text" *ngIf="isFieldRequired('phoneNumber')">
-                  <i class="fas fa-exclamation-circle"></i> رقم الهاتف مطلوب
-                </small>
-                <small class="error-text" *ngIf="userForm.get('phoneNumber')?.hasError('pattern') && userForm.get('phoneNumber')?.touched">
-                  <i class="fas fa-exclamation-circle"></i>
-                  رقم الهاتف يجب أن يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015
-                </small>
-              </div>
-
-              <div class="form-group">
-                <label>
-                  <i class="fas fa-id-card"></i> الرقم القومي
-                  <span *ngIf="isFieldRequiredByRole('NID')">*</span>
-                </label>
-                <input
-                  type="text"
-                  class="form-control"
-                  formControlName="NID"
-                  maxlength="14"
-                  inputmode="numeric"
-                  placeholder="14 رقم"
-                  [class.is-invalid]="isFieldRequired('NID') || isFieldFormatInvalid('NID')" />
-
-                <small class="error-text" *ngIf="isFieldRequired('NID')">
-                  <i class="fas fa-exclamation-circle"></i> الرقم القومي مطلوب
-                </small>
-                <small class="error-text" *ngIf="userForm.get('NID')?.hasError('pattern') && userForm.get('NID')?.touched">
-                  <i class="fas fa-exclamation-circle"></i>
-                  الرقم القومي يجب أن يكون 14 رقم بالضبط
-                </small>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label>
-                  <i class="fas fa-building"></i> الكلية
-                  <span *ngIf="isFieldRequiredByRole('college')">*</span>
-                </label>
-                <input type="text" class="form-control" formControlName="college"
-                       [class.is-invalid]="isFieldRequired('college')" />
-                <small class="error-text" *ngIf="isFieldRequired('college')">
-                  <i class="fas fa-exclamation-circle"></i> الكلية مطلوبة
-                </small>
-              </div>
-
-              <div class="form-group">
-                <label>
-                  <i class="fas fa-sitemap"></i> القسم
-                  <span *ngIf="isFieldRequiredByRole('department')">*</span>
-                </label>
-                <input type="text" class="form-control" formControlName="department"
-                       [class.is-invalid]="isFieldRequired('department')" />
-                <small class="error-text" *ngIf="isFieldRequired('department')">
-                  <i class="fas fa-exclamation-circle"></i> القسم مطلوب
-                </small>
-              </div>
-            </div>
-
-          </form>
+    <div class="role-cards">
+      <div class="role-card role-applicant" (click)="selectRole('applicant')">
+        <div class="role-card-icon">
+          <i class="fas fa-user-graduate"></i>
         </div>
+        <span class="role-card-label">متقدم</span>
+        <small class="role-card-desc">جميع البيانات مطلوبة</small>
+      </div>
+
+      <div class="role-card role-judge" (click)="selectRole('judge')">
+        <div class="role-card-icon">
+          <i class="fas fa-gavel"></i>
+        </div>
+        <span class="role-card-label">محكّم</span>
+        <small class="role-card-desc">جميع البيانات مطلوبة</small>
+      </div>
+
+      <div class="role-card role-supervisor" (click)="selectRole('supervisor')">
+        <div class="role-card-icon">
+          <i class="fas fa-chalkboard-teacher"></i>
+        </div>
+        <span class="role-card-label">مشرف</span>
+        <small class="role-card-desc">البريد وكلمة المرور فقط</small>
+      </div>
+
+      <div class="role-card role-admin" (click)="selectRole('admin')">
+        <div class="role-card-icon">
+          <i class="fas fa-user-shield"></i>
+        </div>
+        <span class="role-card-label">مدير نظام</span>
+        <small class="role-card-desc">البريد وكلمة المرور فقط</small>
+      </div>
+    </div>
+  </div>
+
+  <form *ngIf="modalMode === 'edit' || roleSelected"
+        [formGroup]="userForm"
+        class="user-form-fields">
+
+    <div class="selected-role-bar" [ngClass]="'role-' + selectedRole">
+      <div class="selected-role-info">
+        <i class="fas" [ngClass]="{
+          'fa-user-graduate': selectedRole === 'applicant',
+          'fa-gavel': selectedRole === 'judge',
+          'fa-chalkboard-teacher': selectedRole === 'supervisor',
+          'fa-user-shield': selectedRole === 'admin'
+        }"></i>
+        <span>الدور: <strong>{{ getRoleLabel(selectedRole) }}</strong></span>
+      </div>
+
+      <button *ngIf="modalMode === 'create'"
+              type="button"
+              class="btn-change-role"
+              (click)="changeRole()">
+        <i class="fas fa-exchange-alt"></i>
+        تغيير الدور
+      </button>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label><i class="fas fa-envelope"></i> البريد الإلكتروني *</label>
+        <input type="email" class="form-control" formControlName="email"
+               [class.is-invalid]="isFieldRequired('email') || isFieldFormatInvalid('email')" />
+
+        <small class="error-text" *ngIf="isFieldRequired('email')">
+          <i class="fas fa-exclamation-circle"></i> البريد الإلكتروني مطلوب
+        </small>
+        <small class="error-text" *ngIf="userForm.get('email')?.hasError('email') && userForm.get('email')?.touched">
+          <i class="fas fa-exclamation-circle"></i> بريد إلكتروني غير صحيح
+        </small>
+        <small class="error-text" *ngIf="isUniversityEmailInvalid('email')">
+          <i class="fas fa-exclamation-circle"></i> يجب أن ينتهي البريد بـ &#64;svu.edu.eg أو &#64;svnu.edu.eg
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <i class="fas fa-lock"></i> كلمة المرور
+          <span *ngIf="modalMode === 'create'">*</span>
+          <span *ngIf="modalMode === 'edit'" class="hint">(اتركها فارغة لعدم التغيير)</span>
+        </label>
+
+        <div class="password-wrapper">
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            class="form-control"
+            formControlName="password"
+            [class.is-invalid]="isFieldRequired('password') || isFieldFormatInvalid('password')" />
+
+          <button
+            type="button"
+            class="toggle-password-btn"
+            (click)="togglePasswordVisibility()"
+            [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+            [title]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
+            <i class="fas" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+          </button>
+        </div>
+
+        <small class="error-text" *ngIf="isFieldRequired('password')">
+          <i class="fas fa-exclamation-circle"></i> كلمة المرور مطلوبة
+        </small>
+        <small class="error-text" *ngIf="userForm.get('password')?.hasError('minlength') && userForm.get('password')?.touched">
+          <i class="fas fa-exclamation-circle"></i> كلمة المرور 6 أحرف على الأقل
+        </small>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>
+          <i class="fas fa-user"></i> الاسم الكامل
+          <span *ngIf="isFieldRequiredByRole('fullName')">*</span>
+        </label>
+        <input type="text" class="form-control" formControlName="fullName"
+               [class.is-invalid]="isFieldRequired('fullName')" />
+        <small class="error-text" *ngIf="isFieldRequired('fullName')">
+          <i class="fas fa-exclamation-circle"></i> الاسم الكامل مطلوب
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <i class="fas fa-at"></i> اسم المستخدم
+          <span *ngIf="isFieldRequiredByRole('username')">*</span>
+        </label>
+        <input type="text" class="form-control" formControlName="username"
+               [class.is-invalid]="isFieldRequired('username')" />
+        <small class="error-text" *ngIf="isFieldRequired('username')">
+          <i class="fas fa-exclamation-circle"></i> اسم المستخدم مطلوب
+        </small>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>
+          <i class="fas fa-phone"></i> رقم الهاتف
+          <span *ngIf="isFieldRequiredByRole('phoneNumber')">*</span>
+        </label>
+        <input
+          type="tel"
+          class="form-control"
+          formControlName="phoneNumber"
+          maxlength="11"
+          inputmode="numeric"
+          placeholder="01xxxxxxxxx"
+          [class.is-invalid]="isFieldRequired('phoneNumber') || isFieldFormatInvalid('phoneNumber')" />
+
+        <small class="error-text" *ngIf="isFieldRequired('phoneNumber')">
+          <i class="fas fa-exclamation-circle"></i> رقم الهاتف مطلوب
+        </small>
+        <small class="error-text" *ngIf="userForm.get('phoneNumber')?.hasError('pattern') && userForm.get('phoneNumber')?.touched">
+          <i class="fas fa-exclamation-circle"></i>
+          رقم الهاتف يجب أن يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <i class="fas fa-id-card"></i> الرقم القومي
+          <span *ngIf="isFieldRequiredByRole('NID')">*</span>
+        </label>
+        <input
+          type="text"
+          class="form-control"
+          formControlName="NID"
+          maxlength="14"
+          inputmode="numeric"
+          placeholder="14 رقم"
+          [class.is-invalid]="isFieldRequired('NID') || isFieldFormatInvalid('NID')" />
+
+        <small class="error-text" *ngIf="isFieldRequired('NID')">
+          <i class="fas fa-exclamation-circle"></i> الرقم القومي مطلوب
+        </small>
+        <small class="error-text" *ngIf="userForm.get('NID')?.hasError('pattern') && userForm.get('NID')?.touched">
+          <i class="fas fa-exclamation-circle"></i>
+          الرقم القومي يجب أن يكون 14 رقم بالضبط
+        </small>
+      </div>
+    </div>
+
+    <!-- ✅ الكلية والقسم: يظهران فقط لـ applicant و judge -->
+    <div class="form-row" *ngIf="selectedRole === 'applicant' || selectedRole === 'judge'">
+      <div class="form-group">
+        <label>
+          <i class="fas fa-building"></i> الكلية
+          <span>*</span>
+        </label>
+        <input type="text" class="form-control" formControlName="college"
+               [class.is-invalid]="isFieldRequired('college')" />
+        <small class="error-text" *ngIf="isFieldRequired('college')">
+          <i class="fas fa-exclamation-circle"></i> الكلية مطلوبة
+        </small>
+      </div>
+
+      <div class="form-group">
+        <label>
+          <i class="fas fa-sitemap"></i> القسم
+          <span>*</span>
+        </label>
+        <input type="text" class="form-control" formControlName="department"
+               [class.is-invalid]="isFieldRequired('department')" />
+        <small class="error-text" *ngIf="isFieldRequired('department')">
+          <i class="fas fa-exclamation-circle"></i> القسم مطلوب
+        </small>
+      </div>
+    </div>
+
+  </form>
+</div>
 
       </div>
 

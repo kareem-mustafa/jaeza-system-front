@@ -101,6 +101,18 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     { value: 'completed',   label: 'مكتمل' }
   ];
 
+  // =========================================================
+  // ✅ الجوائز اللي الفئة اختيارية فيها
+  //    (لو الاسم في الداتابيز مختلف، عدّل هنا)
+  // =========================================================
+
+  private readonly optionalCategoryPrizeTitles: string[] = [
+    'جائزة مساهمة تكليف النشر العلمى',
+    'جائزة مساهمة تكليف النشر العلمي',
+    'مساهمة تكليف النشر العلمى',
+    'مساهمة تكليف النشر العلمي'
+  ];
+
   // للاستخدام في الـ template (Math.min)
   readonly Math = Math;
 
@@ -116,6 +128,22 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.initForm();
     this.loadInitialData();
+
+    // ✅ تفعيل/تعطيل الفئة حسب اختيار الجائزة + مسحها + تحديث الـ validators
+    this.prizeControl?.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((prizeId) => {
+        if (prizeId) {
+          this.categoryControl?.enable();
+        } else {
+          this.categoryControl?.disable();
+        }
+
+        this.categoryControl?.setValue('');
+
+        // ✅ نحدّث الـ validators بتاعت الفئة حسب الجائزة
+        this.updateCategoryValidators();
+      });
   }
 
   ngOnDestroy(): void {
@@ -125,7 +153,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // Form Init — Validators مطابقة تماماً للـ Zod Schema في الباك
+  // Form Init
   // =========================================================
 
   private initForm(): void {
@@ -147,7 +175,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
         ]
       ],
       prize: ['', [Validators.required]],
-      category: [''],
+      category: [{ value: '', disabled: true }],   // ✅ disabled بالبداية
       startDate: ['', [Validators.required]],
       endDate: ['', [Validators.required]],
       status: ['draft', [Validators.required]]
@@ -180,6 +208,43 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
       return null;
     };
+  }
+
+  // =========================================================
+  // ✅ Dynamic Category Validators
+  // =========================================================
+
+  /**
+   * هل الفئة إجبارية على الجائزة المختارة حالياً؟
+   */
+  get isCategoryRequired(): boolean {
+    const prizeId = this.prizeControl?.value;
+    if (!prizeId) return false;
+
+    const prize = this.prizes.find(p => p._id === prizeId);
+    if (!prize) return false;
+
+    const title = (prize.title || '').trim();
+    return !this.optionalCategoryPrizeTitles.includes(title);
+  }
+
+  /**
+   * تحديث الـ validators بتاعت الفئة (Required / null)
+   */
+  private updateCategoryValidators(): void {
+    const categoryCtrl = this.categoryControl;
+    if (!categoryCtrl) return;
+
+    // نفضّي الـ validators القديمة
+    categoryCtrl.setValidators(null);
+
+    // لو الجائزة الحالية بتطلب فئة → نضيف Required
+    if (this.isCategoryRequired) {
+      categoryCtrl.setValidators([Validators.required]);
+    }
+
+    // نحدّث الحالة
+    categoryCtrl.updateValueAndValidity({ emitEvent: false });
   }
 
   // =========================================================
@@ -234,7 +299,8 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     const map: { [key: string]: string } = {
       title:       'عنوان الجائزة مطلوب',
       description: 'وصف الجائزة مطلوب',
-      prize:       'يجب اختيار الجائزة (Prize)',
+      prize:       'يجب اختيار الجائزة',
+      category:    'يجب اختيار الفئة لهذه الجائزة',
       startDate:   'تاريخ البداية مطلوب',
       endDate:     'تاريخ النهاية مطلوب',
       status:      'حالة الجائزة مطلوبة'
@@ -382,14 +448,12 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       }
 
       if (term) {
-        const haystack = `${award.title || ''} ${award.description || ''}`.toLowerCase();
-        if (!haystack.includes(term)) return false;
-      }
-
+  const haystack = (award.title || '').toLowerCase();
+  if (!haystack.includes(term)) return false;
+}
       return true;
     });
 
-    // ارجع للصفحة الأولى بعد أي فلترة
     this.page = 1;
   }
 
@@ -473,6 +537,34 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       const typeId = typeof cat.type === 'string' ? cat.type : cat.type?._id;
       return typeId === this.selectedPrizeId;
     });
+  }
+
+  // =========================================================
+  // Stats — Status Counts
+  // =========================================================
+
+  get statusCounts(): Record<AwardStatus, number> {
+    const counts: Record<AwardStatus, number> = {
+      draft: 0,
+      open: 0,
+      in_progress: 0,
+      closed: 0,
+      completed: 0
+    };
+
+    this.awards.forEach(award => {
+      if (award.status && counts[award.status] !== undefined) {
+        counts[award.status]++;
+      }
+    });
+
+    return counts;
+  }
+
+  getStatusPercentage(status: AwardStatus): number {
+    const total = this.awards.length;
+    if (total === 0) return 0;
+    return Math.round((this.statusCounts[status] / total) * 100);
   }
 
   // =========================================================
@@ -565,6 +657,12 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       status: 'draft'
     });
 
+    // ✅ الفئة disabled لحد ما يتم اختيار جائزة
+    this.categoryControl?.disable();
+
+    // ✅ نصفر الـ validators (مفيش جائزة مختارة)
+    this.updateCategoryValidators();
+
     this.showModal = true;
   }
 
@@ -587,6 +685,16 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       endDate:     this.toDateInputValue(award.endDate),
       status:      award.status
     });
+
+    // ✅ في وضع التعديل: فعّل الفئة لأن فيه جائزة مختارة أصلاً
+    if (this.prizeControl?.value) {
+      this.categoryControl?.enable();
+    } else {
+      this.categoryControl?.disable();
+    }
+
+    // ✅ نحدّث الـ validators حسب الجائزة الحالية
+    this.updateCategoryValidators();
 
     this.showModal = true;
   }
@@ -619,7 +727,8 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const v = this.awardForm.value;
+    // ✅ getRawValue عشان ناخد قيمة الـ category حتى لو disabled
+    const v = this.awardForm.getRawValue();
     const title       = v.title?.trim();
     const description = v.description?.trim();
     const prizeId     = v.prize;

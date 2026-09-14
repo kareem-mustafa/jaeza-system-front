@@ -13,6 +13,10 @@ import { SelectSectorComponent } from './applicant/select-sector/select-sector.c
 import { ApplicantDashboardComponent } from './applicant/applicant-dashboard/applicant-dashboard.component';
 import { ApplicantProfileComponent } from './applicant/applicant-profile/applicant-profile.component';
 
+// ✅ Applicant - جديد
+import { MyApplicationsComponent } from './applicant/my-applications/my-applications.component';
+import { AvailableAwardsComponent } from './applicant/available-awards/available-awards.component';
+
 // Admin
 import { AdminDashboardComponent } from './Admin/admin-dashboard/admin-dashboard.component';
 import { UsersManagementComponent } from './Admin/users-management/users-management.component';
@@ -24,9 +28,11 @@ import { AdminProfileComponent } from './Admin/admin-profile/admin-profile.compo
 // Supervisor
 import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard/supervisor-dashboard.component';
 import { SupervisorProfileComponent } from './supervisor/supervisor-profile/supervisor-profile.component';
+
 // Judge
 import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
 import { JudgeProfileComponent } from './judge/judge-profile/judge-profile.component';
+
 // Guards
 import { AuthGuard } from './core/guards/auth.guard';
 import { RoleGuard } from './core/guards/role.guard';
@@ -38,17 +44,17 @@ const routes: Routes = [
   {
     path: 'sign-in',
     component: SignInComponent,
-    canActivate: [GuestGuard]
+    canActivate: [GuestGuard],
   },
   {
     path: 'sign-up',
     component: SignUpComponent,
-    canActivate: [GuestGuard]
+    canActivate: [GuestGuard],
   },
   {
     path: 'forgot-password',
     component: ForgotPasswordComponent,
-    canActivate: [GuestGuard]
+    canActivate: [GuestGuard],
   },
 
   // ==================== Applicant ====================
@@ -59,11 +65,18 @@ const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: ApplicantDashboardComponent },
+
+      // ✅ جديد
+      { path: 'my-applications', component: MyApplicationsComponent },
+      { path: 'available-awards', component: AvailableAwardsComponent },
+
+      // التدفق الحالي
       { path: 'select-award', component: SelectAwardComponent },
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-sector', component: SelectSectorComponent },
-      { path: 'profile', component: ApplicantProfileComponent }
-    ]
+
+      { path: 'profile', component: ApplicantProfileComponent },
+    ],
   },
 
   // ==================== Admin ====================
@@ -78,8 +91,8 @@ const routes: Routes = [
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
       { path: 'awards', component: AwardsManagementComponent },
-      { path: 'profile', component: AdminProfileComponent }
-    ]
+      { path: 'profile', component: AdminProfileComponent },
+    ],
   },
 
   // ==================== Supervisor ====================
@@ -91,7 +104,7 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: SupervisorDashboardComponent },
       { path: 'profile', component: SupervisorProfileComponent },
-    ]
+    ],
   },
 
   // ==================== Judge ====================
@@ -102,25 +115,27 @@ const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: JudgeDashboardComponent },
-      { path: 'profile', component: JudgeProfileComponent }
-    ]
+      { path: 'profile', component: JudgeProfileComponent },
+    ],
   },
 
   // ==================== Root ====================
   {
     path: '',
     redirectTo: '/sign-in',
-    pathMatch: 'full'
+    pathMatch: 'full',
   },
 
   // ==================== Fallback ====================
-  { path: '**', redirectTo: '/sign-in' }
+  { path: '**', redirectTo: '/sign-in' },
 ];
 
 @NgModule({
-  imports: [RouterModule.forRoot(routes, {
-    scrollPositionRestoration: 'top'
-  })],
-  exports: [RouterModule]
+  imports: [
+    RouterModule.forRoot(routes, {
+      scrollPositionRestoration: 'top',
+    }),
+  ],
+  exports: [RouterModule],
 })
-export class AppRoutingModule { }
+export class AppRoutingModule {}

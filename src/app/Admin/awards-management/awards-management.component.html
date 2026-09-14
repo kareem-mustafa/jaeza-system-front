@@ -21,6 +21,127 @@
     </button>
   </div>
 
+  <!-- ==================== Stats Cards ==================== -->
+  <div class="stats-grid">
+
+    <!-- Total -->
+    <div class="stat-card stat-total">
+      <div class="stat-bg-icon">
+        <i class="fa-solid fa-award"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-icon">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">إجمالي الجوائز</span>
+          <h3 class="stat-value">{{ awardsCount }}</h3>
+          <span class="stat-hint">
+            <i class="fa-solid fa-database"></i>
+            مسجّلة في النظام
+          </span>
+        </div>
+      </div>
+      <div class="stat-progress">
+        <div class="progress-bar" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <!-- Open -->
+    <div class="stat-card stat-open">
+      <div class="stat-bg-icon">
+        <i class="fa-solid fa-lock-open"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-icon">
+          <i class="fa-solid fa-lock-open"></i>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">مفتوحة</span>
+          <h3 class="stat-value">{{ statusCounts.open }}</h3>
+          <span class="stat-hint">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+            {{ getStatusPercentage('open') }}% من الإجمالي
+          </span>
+        </div>
+      </div>
+      <div class="stat-progress">
+        <div class="progress-bar" [style.width.%]="getStatusPercentage('open')"></div>
+      </div>
+    </div>
+
+    <!-- In Progress -->
+    <div class="stat-card stat-progress-card">
+      <div class="stat-bg-icon">
+        <i class="fa-solid fa-spinner"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-icon">
+          <i class="fa-solid fa-gears"></i>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">قيد التنفيذ</span>
+          <h3 class="stat-value">{{ statusCounts.in_progress }}</h3>
+          <span class="stat-hint">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+            {{ getStatusPercentage('in_progress') }}% من الإجمالي
+          </span>
+        </div>
+      </div>
+      <div class="stat-progress">
+        <div class="progress-bar" [style.width.%]="getStatusPercentage('in_progress')"></div>
+      </div>
+    </div>
+
+    <!-- Completed -->
+    <div class="stat-card stat-completed">
+      <div class="stat-bg-icon">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-icon">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">مكتملة</span>
+          <h3 class="stat-value">{{ statusCounts.completed }}</h3>
+          <span class="stat-hint">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+            {{ getStatusPercentage('completed') }}% من الإجمالي
+          </span>
+        </div>
+      </div>
+      <div class="stat-progress">
+        <div class="progress-bar" [style.width.%]="getStatusPercentage('completed')"></div>
+      </div>
+    </div>
+
+    <!-- Draft + Closed -->
+    <div class="stat-card stat-draft">
+      <div class="stat-bg-icon">
+        <i class="fa-solid fa-pen-ruler"></i>
+      </div>
+      <div class="stat-content">
+        <div class="stat-icon">
+          <i class="fa-solid fa-pen"></i>
+        </div>
+        <div class="stat-info">
+          <span class="stat-label">مسودة / مغلقة</span>
+          <h3 class="stat-value">{{ statusCounts.draft + statusCounts.closed }}</h3>
+          <span class="stat-hint">
+            <i class="fa-solid fa-circle-info"></i>
+            {{ getStatusPercentage('draft') + getStatusPercentage('closed') }}% من الإجمالي
+          </span>
+        </div>
+      </div>
+      <div class="stat-progress">
+        <div class="progress-bar"
+             [style.width.%]="getStatusPercentage('draft') + getStatusPercentage('closed')"></div>
+      </div>
+    </div>
+
+  </div>
+
   <!-- ==================== Alerts ==================== -->
   <div class="alert alert-success" *ngIf="successMessage">
     <i class="fa-solid fa-circle-check"></i>
@@ -43,7 +164,7 @@
         <i class="fa-solid fa-magnifying-glass input-icon"></i>
         <input type="text"
                class="form-control"
-               placeholder="ابحث بالعنوان أو الوصف..."
+               placeholder="ابحث بعنوان الجائزة..."
                [value]="searchTerm"
                (input)="onSearchInput($event)" />
       </div>
@@ -115,6 +236,10 @@
     <table class="awards-table">
       <thead>
         <tr>
+          <th class="col-index">
+            <i class="fa-solid fa-hashtag"></i>
+            #
+          </th>
           <th>
             <i class="fa-solid fa-heading"></i>
             العنوان
@@ -142,13 +267,14 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let award of paginatedAwards; trackBy: trackByAwardId">
+        <tr *ngFor="let award of paginatedAwards; let i = index; trackBy: trackByAwardId">
+
+          <td class="col-index">
+            <span class="index-badge">{{ i + 1 }}</span>
+          </td>
 
           <td class="cell-title">
             <div class="award-title">
-              <div class="award-avatar">
-                <i class="fa-solid fa-medal"></i>
-              </div>
               <div class="award-info">
                 <div class="title-text">{{ award.title }}</div>
               </div>
@@ -157,14 +283,12 @@
 
           <td>
             <span class="badge badge-prize">
-              <i class="fa-solid fa-trophy"></i>
               {{ getTypeTitle(award) }}
             </span>
           </td>
 
           <td>
             <span class="badge badge-cat" *ngIf="getCategoryTitle(award) !== '-'">
-              <i class="fa-solid fa-folder"></i>
               {{ getCategoryTitle(award) }}
             </span>
             <span class="muted" *ngIf="getCategoryTitle(award) === '-'">
@@ -210,7 +334,7 @@
         </tr>
 
         <tr *ngIf="!isLoading && filteredAwards.length === 0">
-          <td colspan="6" class="empty-state">
+          <td colspan="7" class="empty-state">
             <i class="fa-solid fa-award empty-icon"></i>
             <ng-container *ngIf="hasActiveFilters; else noData">
               <p class="empty-title">لا توجد نتائج مطابقة</p>
@@ -315,15 +439,35 @@
               <label>
                 <i class="fa-solid fa-folder"></i>
                 الفئة (Category)
+                <span class="required" *ngIf="isCategoryRequired">*</span>
               </label>
               <div class="input-icon-wrapper">
                 <i class="fa-solid fa-folder-open input-icon"></i>
-                <select class="form-control" formControlName="category">
-                  <option value="">— بدون فئة —</option>
+                <select class="form-control"
+                        formControlName="category"
+                        [class.is-invalid]="hasFieldError('category')">
+                  <option value="">
+                    {{ prizeControl?.value ? '— بدون فئة —' : '— اختر الجائزة أولاً —' }}
+                  </option>
                   <option *ngFor="let c of availableCategories" [value]="c._id">
                     {{ c.title }}
                   </option>
                 </select>
+              </div>
+
+              <div class="field-error" *ngIf="hasFieldError('category')">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ getFieldError('category') }}</span>
+              </div>
+
+              <div class="hint" *ngIf="!prizeControl?.value">
+                <i class="fa-solid fa-circle-info"></i>
+                اختر الجائزة أولاً لعرض الفئات المتاحة
+              </div>
+
+              <div class="hint hint-optional" *ngIf="prizeControl?.value && !isCategoryRequired">
+                <i class="fa-solid fa-circle-check"></i>
+                الفئة اختيارية في هذه الجائزة
               </div>
             </div>
 
@@ -361,7 +505,7 @@
               الوصف <span class="required">*</span>
             </label>
             <textarea class="form-control"
-                      rows="3"
+                      rows="2"
                       formControlName="description"
                       maxlength="2000"
                       placeholder="وصف مختصر للجائزة وشروطها..."
@@ -438,17 +582,6 @@
                   {{ s.label }}
                 </option>
               </select>
-            </div>
-
-            <div class="hint" *ngIf="modalMode === 'edit'">
-              <i class="fa-solid fa-circle-info"></i>
-              ملاحظة: تغيير الحالة هيتم عبر endpoint منفصل بعد الحفظ.
-            </div>
-
-            <div class="hint hint-info" *ngIf="modalMode === 'edit' && editingAward">
-              <i class="fa-solid fa-clock-rotate-left"></i>
-              الحالة الحالية:
-              <strong>{{ getStatusLabel(editingAward.status) }}</strong>
             </div>
           </div>
 

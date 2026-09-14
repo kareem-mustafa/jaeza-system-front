@@ -37,30 +37,37 @@ export class SidebarComponent implements OnInit, OnDestroy {
   /** 🔔 نافذة تأكيد تسجيل الخروج */
   showLogoutConfirm = false;
 
-  menuItems: MenuItem[] = [
-    // ==================== Admin ====================
-    { label: 'القائمة الرئيسية',         icon: 'fa-solid fa-chart-pie',       route: '/admin/dashboard',     roles: ['admin'] },
-    { label: 'إدارة المستخدمين',   icon: 'fa-solid fa-users-gear',      route: '/admin/users',         roles: ['admin'] },
-    { label: 'إدارة أنواع الجوائز', icon: 'fa-solid fa-trophy',          route: '/admin/prizes',        roles: ['admin'] },
-    { label: 'إدارة الفئات',        icon: 'fa-solid fa-folder-tree',     route: '/admin/categories',    roles: ['admin'] },
-    { label: 'إدارة الجوائز',       icon: 'fa-solid fa-medal',           route: '/admin/awards',        roles: ['admin'] },
-    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',     route: '/admin/profile',       roles: ['admin'] },
+menuItems: MenuItem[] = [
+  // ==================== Admin ====================
+  { label: 'الصفحه الرئيسية',         icon: 'fa-solid fa-chart-pie',       route: '/admin/dashboard',       roles: ['admin'] },
+  { label: 'إدارة المستخدمين',         icon: 'fa-solid fa-users-gear',      route: '/admin/users',           roles: ['admin'] },
+  { label: 'إدارة أنواع الجوائز',      icon: 'fa-solid fa-trophy',          route: '/admin/prizes',          roles: ['admin'] },
+  { label: 'إدارة الفئات',             icon: 'fa-solid fa-folder-tree',     route: '/admin/categories',      roles: ['admin'] },
+  { label: 'إدارة الجوائز',            icon: 'fa-solid fa-medal',           route: '/admin/awards',          roles: ['admin'] },
+  { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/admin/profile',         roles: ['admin'] },
 
-    // ==================== Supervisor ====================
-    { label: 'لوحة المشرف',         icon: 'fa-solid fa-chart-line',      route: '/supervisor/dashboard', roles: ['supervisor'] },
-    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',     route: '/supervisor/profile',   roles: ['supervisor'] },
+  // ==================== Supervisor ====================
+  { label: 'لوحة المشرف',              icon: 'fa-solid fa-chart-line',      route: '/supervisor/dashboard',  roles: ['supervisor'] },
+  { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/supervisor/profile',    roles: ['supervisor'] },
 
-    // ==================== Judge ====================
-    { label: 'لوحة المحكّم',        icon: 'fa-solid fa-gavel',           route: '/judge/dashboard',      roles: ['judge'] },
-    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',     route: '/judge/profile',        roles: ['judge'] },
+  // ==================== Judge ====================
+  { label: 'لوحة المحكّم',             icon: 'fa-solid fa-gavel',           route: '/judge/dashboard',       roles: ['judge'] },
+  { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/judge/profile',         roles: ['judge'] },
 
-    // ==================== Applicant ====================
-    { label: 'لوحة المتقدم',         icon: 'fa-solid fa-chart-simple',    route: '/applicant/dashboard',      roles: ['applicant'] },
-    { label: 'اختيار الجائزة',       icon: 'fa-solid fa-trophy',          route: '/applicant/select-prize',   roles: ['applicant'] },
-    { label: 'اختيار الفئة',         icon: 'fa-solid fa-folder-open',     route: '/applicant/select-sector',  roles: ['applicant'] },
-    { label: 'اختيار القطاع',        icon: 'fa-solid fa-bullseye',        route: '/applicant/select-award',   roles: ['applicant'] },
-    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',     route: '/applicant/profile',        roles: ['applicant'] }
-  ];
+  // ==================== Applicant ====================
+  { label: 'الصفحه الرئيسية',             icon: 'fa-solid fa-chart-simple',    route: '/applicant/dashboard',         roles: ['applicant'] },
+
+  // ✅ جديد
+  { label: 'طلباتي',                   icon: 'fa-solid fa-clipboard-list',  route: '/applicant/my-applications',   roles: ['applicant'] },
+  { label: 'الجوائز المتاحة',          icon: 'fa-solid fa-trophy',          route: '/applicant/select-prize',  roles: ['applicant'] },
+
+  // التدفق الحالي
+  // { label: 'اختيار الجائزة',           icon: 'fa-solid fa-award',           route: '/applicant/select-prize',      roles: ['applicant'] },
+  // { label: 'اختيار الفئة',             icon: 'fa-solid fa-folder-open',     route: '/applicant/select-sector',     roles: ['applicant'] },
+  // { label: 'اختيار القطاع',            icon: 'fa-solid fa-bullseye',        route: '/applicant/select-award',      roles: ['applicant'] },
+
+  { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/applicant/profile',           roles: ['applicant'] },
+];
 
   private destroy$ = new Subject<void>();
 

@@ -1,0 +1,143 @@
+import { Injectable } from "@angular/core";
+import { HttpClient } from "@angular/common/http";
+import { Observable, map } from "rxjs";
+import { environment } from "../../environments/environment";
+
+import {
+  Application,
+  NewFilesMap,
+  RemovedAttachmentsMap,
+  buildApplicationFormData,
+  normalizeApplication,
+} from "../models/scientificPublishingFiles";
+
+interface ApiResponse<T> {
+  success: boolean;
+  data: T;
+  message?: string;
+}
+
+@Injectable({
+  providedIn: "root",
+})
+export class ScientificPublishingService {
+private readonly BASE = `${environment.apiUrl}/scientific-publishing/applications`;
+  constructor(private http: HttpClient) {}
+
+  /* ============================================================
+     CRUD
+  ============================================================ */
+  createApplication(params: {
+    application: Application;
+    newFiles?: NewFilesMap;
+  }): Observable<Application> {
+    const fd = buildApplicationFormData({
+      application: params.application,
+      newFiles: params.newFiles,
+    });
+    return this.http
+      .post<ApiResponse<any>>(this.BASE, fd)
+      .pipe(map((res) => normalizeApplication(res.data)));
+  }
+
+  updateApplication(params: {
+    id: string;
+    application: Application;
+    newFiles?: NewFilesMap;
+    removedAttachments?: RemovedAttachmentsMap;
+  }): Observable<Application> {
+    const fd = buildApplicationFormData({
+      application: params.application,
+      newFiles: params.newFiles,
+      removedAttachments: params.removedAttachments,
+    });
+    return this.http
+      .put<ApiResponse<any>>(`${this.BASE}/${params.id}`, fd)
+      .pipe(map((res) => normalizeApplication(res.data)));
+  }
+
+  deleteApplication(id: string): Observable<{ success: boolean; message?: string }> {
+    return this.http.delete<{ success: boolean; message?: string }>(
+      `${this.BASE}/${id}`
+    );
+  }
+
+  deleteJournalEntry(params: {
+    applicationId: string;
+    journalId: string;
+  }): Observable<Application> {
+    return this.http
+      .delete<ApiResponse<any>>(
+        `${this.BASE}/${params.applicationId}/journals/${params.journalId}`
+      )
+      .pipe(map((res) => normalizeApplication(res.data)));
+  }
+
+  /* ============================================================
+     Queries
+  ============================================================ */
+  getApplication(id: string): Observable<Application> {
+    return this.http
+      .get<ApiResponse<any>>(`${this.BASE}/${id}`)
+      .pipe(map((res) => normalizeApplication(res.data)));
+  }
+
+  getAllApplications(): Observable<Application[]> {
+    return this.http.get<ApiResponse<any[]>>(`${this.BASE}/all`).pipe(
+      map((res) => (res.data || []).map(normalizeApplication))
+    );
+  }
+
+  getJudgeApplications(): Observable<Application[]> {
+    return this.http.get<ApiResponse<any[]>>(`${this.BASE}/judge`).pipe(
+      map((res) => (res.data || []).map(normalizeApplication))
+    );
+  }
+
+  getApplicationsByUserId(userId: string): Observable<Application[]> {
+    return this.http
+      .get<ApiResponse<any[]>>(`${this.BASE}/user/${userId}`)
+      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
+  }
+
+  /* ============================================================
+     Status Actions
+  ============================================================ */
+  assignJudgers(params: {
+    applicationId: string;
+    judgeIds: string[];
+  }): Observable<Application> {
+    return this.http
+      .patch<ApiResponse<any>>(`${this.BASE}/${params.applicationId}/judges`, {
+        judgeIds: params.judgeIds,
+      })
+      .pipe(map((res) => normalizeApplication(res.data)));
+  }
+
+  updateJournalEntryStatus(params: {
+    applicationId: string;
+    journalId: string;
+    status: string;
+    reason?: string;
+  }): Observable<Application> {
+    return this.http
+      .patch<ApiResponse<any>>(
+        `${this.BASE}/${params.applicationId}/journals/${params.journalId}/status`,
+        { status: params.status, reason: params.reason }
+      )
+      .pipe(map((res) => normalizeApplication(res.data)));
+  }
+
+  updateApplicationStatus(params: {
+    applicationId: string;
+    status: string;
+    reason?: string;
+  }): Observable<Application> {
+    return this.http
+      .patch<ApiResponse<any>>(
+        `${this.BASE}/${params.applicationId}/status`,
+        { status: params.status, reason: params.reason }
+      )
+      .pipe(map((res) => normalizeApplication(res.data)));
+  }
+}

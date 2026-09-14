@@ -21,9 +21,9 @@ export class AppComponent implements OnInit, OnDestroy {
     '/sign-up',
     '/forgot-password',
 
-    '/applicant/select-prize',
-  '/applicant/select-sector',
-  '/applicant/select-award',
+  //   '/applicant/select-prize',
+  // '/applicant/select-sector',
+  // '/applicant/select-award',
   ];
 
   constructor(

@@ -37,6 +37,9 @@ import { SupervisorProfileComponent } from './supervisor/supervisor-profile/supe
 import { AdminProfileComponent } from './Admin/admin-profile/admin-profile.component';
 import { ApplicantProfileComponent } from './applicant/applicant-profile/applicant-profile.component';
 import { NotificationComponent } from './components/notification/notification.component';
+import { MyApplicationsComponent } from './applicant/my-applications/my-applications.component';
+import { AvailableAwardsComponent } from './applicant/available-awards/available-awards.component';
+import { AwardDetailsComponent } from './applicant/award-details/award-details.component';
 
 @NgModule({
   declarations: [
@@ -62,6 +65,9 @@ import { NotificationComponent } from './components/notification/notification.co
     AdminProfileComponent,
     ApplicantProfileComponent,
     NotificationComponent,
+    MyApplicationsComponent,
+    AvailableAwardsComponent,
+    AwardDetailsComponent,
   ],
   imports: [
     BrowserModule,
