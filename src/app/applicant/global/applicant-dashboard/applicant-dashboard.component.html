@@ -1,0 +1,231 @@
+<div class="applicant-dashboard" dir="rtl">
+
+  <!-- ============================================================
+       Welcome Header
+  ============================================================ -->
+  <header class="welcome-header">
+    <div class="welcome-content">
+      <div class="welcome-avatar">
+        <span>{{ userInitial }}</span>
+        <span class="online-dot"></span>
+      </div>
+
+      <div class="welcome-text">
+        <h1>
+          مرحباً بك،
+          <span class="user-name">{{ userName }}</span>
+        </h1>
+        <p>تابع طلباتك وتعرّف على الجوائز المتاحة وأكمل طلبات التقديم</p>
+      </div>
+    </div>
+
+    <div class="welcome-actions">
+      <button class="btn btn-primary" (click)="navigateTo('/applicant/select-prize')">
+        <i class="fa-solid fa-plus"></i>
+        بدء طلب جديد
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       Selected Prize Banner
+  ============================================================ -->
+  <div class="selected-prize-banner" *ngIf="selectedPrizeId && prizeTitle">
+    <div class="banner-icon">
+      <i class="fa-solid fa-trophy"></i>
+    </div>
+    <div class="banner-text">
+      <span class="banner-label">الجائزة المختارة</span>
+      <h2>{{ prizeTitle }}</h2>
+    </div>
+    <button
+      class="banner-change-btn"
+      (click)="navigateTo('/applicant/select-prize')"
+    >
+      <i class="fa-solid fa-arrows-rotate"></i>
+      تغيير الجائزة
+    </button>
+  </div>
+
+  <!-- ============================================================
+       Loading
+  ============================================================ -->
+  <div *ngIf="isLoading" class="loading-container">
+    <div class="spinner"></div>
+    <p>جارٍ تحميل البيانات...</p>
+  </div>
+
+  <!-- ============================================================
+       Error
+  ============================================================ -->
+  <div *ngIf="!isLoading && error" class="error-container">
+    <div class="error-icon">
+      <i class="fa-solid fa-circle-exclamation"></i>
+    </div>
+    <h3>تعذر تحميل البيانات</h3>
+    <p>{{ error }}</p>
+    <button class="btn btn-primary" (click)="retry()">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
+  </div>
+
+  <!-- ============================================================
+       Content
+  ============================================================ -->
+  <ng-container *ngIf="!isLoading && !error">
+
+    <!-- ============================================================
+         Stats Cards
+    ============================================================ -->
+    <section class="stats-grid">
+      <div
+        *ngFor="let stat of stats; trackBy: trackByKey"
+        class="stat-card"
+        [ngClass]="'stat-' + stat.color"
+      >
+        <div class="stat-info">
+          <span class="stat-value">{{ stat.value }}</span>
+          <span class="stat-label">{{ stat.label }}</span>
+        </div>
+        <div class="stat-icon" [ngClass]="'icon-' + stat.color">
+          <i [ngClass]="stat.icon"></i>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Quick Actions
+    ============================================================ -->
+    <section class="quick-actions-section">
+      <h2 class="section-title">
+        <i class="fa-solid fa-bolt"></i>
+        إجراءات سريعة
+      </h2>
+
+      <div class="actions-grid">
+        <button
+          *ngFor="let action of quickActions; trackBy: trackByAction"
+          class="action-card"
+          [ngClass]="'action-' + action.color"
+          (click)="navigateTo(action.route)"
+        >
+          <div class="action-icon">
+            <i [ngClass]="action.icon"></i>
+          </div>
+          <div class="action-text">
+            <strong>{{ action.label }}</strong>
+            <small>{{ action.description }}</small>
+          </div>
+          <i class="fa-solid fa-chevron-left action-arrow"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Recent Applications
+    ============================================================ -->
+    <section class="recent-section">
+      <header class="section-header">
+        <h2 class="section-title">
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          آخر الطلبات
+          <span class="title-hint" *ngIf="prizeTitle">
+            — على {{ prizeTitle }}
+          </span>
+        </h2>
+
+        <button
+          class="link-btn"
+          (click)="navigateTo('/applicant/my-applications')"
+        >
+          عرض الكل
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+      </header>
+
+      <!-- ============================================================
+           Empty State — مفيش طلبات على الجائزة المختارة
+      ============================================================ -->
+      <div *ngIf="!hasApplications" class="empty-state">
+        <div class="empty-icon">
+          <i class="fa-regular fa-folder-open"></i>
+        </div>
+
+        <ng-container *ngIf="prizeTitle; else noPrizeEmpty">
+          <h3>لا توجد طلبات على هذه الجائزة</h3>
+          <p>
+            لم تقدّم أي طلب على
+            <strong>{{ prizeTitle }}</strong>
+            حتى الآن
+          </p>
+          <button
+            class="btn btn-primary"
+            (click)="navigateTo('/applicant/select-prize')"
+          >
+            <i class="fa-solid fa-plus"></i>
+            ابدأ طلب جديد على {{ prizeTitle }}
+          </button>
+        </ng-container>
+
+        <ng-template #noPrizeEmpty>
+          <h3>لا توجد طلبات حتى الآن</h3>
+          <p>ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة</p>
+          <button
+            class="btn btn-primary"
+            (click)="navigateTo('/applicant/select-prize')"
+          >
+            <i class="fa-solid fa-trophy"></i>
+            استعرض الجوائز المتاحة
+          </button>
+        </ng-template>
+      </div>
+
+      <!-- ============================================================
+           Recent List
+      ============================================================ -->
+      <div *ngIf="hasApplications" class="recent-list">
+        <div
+          *ngFor="let app of recentApplications; trackBy: trackById"
+          class="recent-item"
+          (click)="openApplication(app)"
+        >
+          <div class="recent-icon">
+            <i class="fa-solid fa-file-lines"></i>
+          </div>
+
+          <div class="recent-content">
+            <div class="recent-row">
+              <h4>{{ app.awardTitle }}</h4>
+              <span
+                class="status-badge"
+                [ngClass]="'status-' + app.statusColor"
+              >
+                {{ app.statusLabel }}
+              </span>
+            </div>
+
+            <div class="recent-meta">
+              <span>
+                <i class="fa-solid fa-hashtag"></i>
+                {{ app.referenceCode || 'بدون كود' }}
+              </span>
+              <span>
+                <i class="fa-regular fa-calendar"></i>
+                {{ formatDate(app.createdAt) }}
+              </span>
+              <span>
+                <i class="fa-regular fa-file-lines"></i>
+                {{ app.entriesCount }} أبحاث
+              </span>
+            </div>
+          </div>
+
+          <i class="fa-solid fa-chevron-left recent-arrow"></i>
+        </div>
+      </div>
+    </section>
+
+  </ng-container>
+
+</div>

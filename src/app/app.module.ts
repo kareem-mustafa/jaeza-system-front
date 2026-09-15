@@ -19,29 +19,41 @@ import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.
 
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthService } from './core/services/auth.service';
-import { SelectAwardComponent } from './applicant/select-award/select-award.component';
-import { SelectSectorComponent } from './applicant/select-sector/select-sector.component';
-import { SelectPrizeComponent } from './applicant/select-prize/select-prize.component';
+import { SelectAwardComponent } from './applicant/global/select-award/select-award.component';
+import { SelectSectorComponent } from './applicant/global/select-sector/select-sector.component';
+import { SelectPrizeComponent } from './components/select-prize/select-prize.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';
-import { UsersManagementComponent } from './Admin/users-management/users-management.component';
-import { PrizesManagementComponent } from './Admin/prizes-management/prizes-management.component';
-import { CategoriesManagementComponent } from './Admin/categories-management/categories-management.component';
-import { AwardsManagementComponent } from './Admin/awards-management/awards-management.component';
-import { AdminDashboardComponent } from './Admin/admin-dashboard/admin-dashboard.component';
+import { UsersManagementComponent } from './Admin/global/users-management/users-management.component';
+import { PrizesManagementComponent } from './Admin/global/prizes-management/prizes-management.component';
+import { CategoriesManagementComponent } from './Admin/global/categories-management/categories-management.component';
+import { AwardsManagementComponent } from './Admin/Scientific-Publication/awards-management-1/awards-management.component';
+import { AdminDashboardComponent } from './Admin/global/admin-dashboard/admin-dashboard.component';
 import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard/supervisor-dashboard.component';
 import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
-import { ApplicantDashboardComponent } from './applicant/applicant-dashboard/applicant-dashboard.component';
+import { ApplicantDashboardComponent } from './applicant/global/applicant-dashboard/applicant-dashboard.component';
 import { NavBarComponent } from './components/nav-bar/nav-bar.component';
 import { JudgeProfileComponent } from './judge/judge-profile/judge-profile.component';
 import { SupervisorProfileComponent } from './supervisor/supervisor-profile/supervisor-profile.component';
-import { AdminProfileComponent } from './Admin/admin-profile/admin-profile.component';
-import { ApplicantProfileComponent } from './applicant/applicant-profile/applicant-profile.component';
+import { AdminProfileComponent } from './Admin/global/admin-profile/admin-profile.component';
+import { ApplicantProfileComponent } from './applicant/global/applicant-profile/applicant-profile.component';
 import { NotificationComponent } from './components/notification/notification.component';
-import { MyApplicationsComponent } from './applicant/my-applications/my-applications.component';
-import { AwardDetailsComponent } from './applicant/award-details/award-details.component';
-import { ScientificPublishingComponent } from './applicant/scientific-publishing/scientific-publishing.component';
-import { ApplicationsManagementComponent } from './Admin/applications-management/applications-management.component';
-import { ApplicationDetailsComponent } from './Admin/application-details/application-details.component';
+import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-applications-1/my-applications.component';
+import { AwardDetailsComponent } from './applicant/Scientific-Publication/award-details-1/award-details.component';
+import { ScientificPublishingComponent } from './applicant/Scientific-Publication/scientific-publishing-1/scientific-publishing.component';
+import { ApplicationsManagementComponent } from './Admin/Scientific-Publication/applications-management-1/applications-management.component';
+import { ApplicationDetailsComponent } from './Admin/Scientific-Publication/application-details-1/application-details.component';
+import { SettingsComponent } from './Admin/global/settings/settings.component';
+import { ApplicationDetails2Component } from './Admin/appreciation/application-details-2/application-details-2.component';
+import { ApplicationDetails3Component } from './Admin/encouraging/application-details-3/application-details-3.component';
+import { ApplicationDetails4Component } from './Admin/superiority/application-details-4/application-details-4.component';
+import { ApplicationsManagement4Component } from './Admin/superiority/applications-management-4/applications-management-4.component';
+import { ApplicationsManagement3Component } from './Admin/encouraging/applications-management-3/applications-management-3.component';
+import { ApplicationsManagement2Component } from './Admin/appreciation/applications-management-2/applications-management-2.component';
+import { AwardsManagement2Component } from './Admin/appreciation/awards-management-2/awards-management-2.component';
+import { AwardsManagement3Component } from './Admin/encouraging/awards-management-3/awards-management-3.component';
+import { AwardsManagement4Component } from './Admin/superiority/awards-management-4/awards-management-4.component';
+import { AwardDetails2Component } from './applicant/appreciation/award-details-2/award-details-2.component';
+import { MyApplications2Component } from './applicant/appreciation/my-applications-2/my-applications-2.component';
 
 @NgModule({
   declarations: [
@@ -72,6 +84,18 @@ import { ApplicationDetailsComponent } from './Admin/application-details/applica
     ScientificPublishingComponent,
     ApplicationsManagementComponent,
     ApplicationDetailsComponent,
+    SettingsComponent,
+    ApplicationDetails2Component,
+    ApplicationDetails3Component,
+    ApplicationDetails4Component,
+    ApplicationsManagement4Component,
+    ApplicationsManagement3Component,
+    ApplicationsManagement2Component,
+    AwardsManagement2Component,
+    AwardsManagement3Component,
+    AwardsManagement4Component,
+    AwardDetails2Component,
+    MyApplications2Component,
   ],
   imports: [
     BrowserModule,

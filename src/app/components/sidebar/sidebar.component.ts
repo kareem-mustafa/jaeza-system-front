@@ -4,12 +4,14 @@ import {
   OnDestroy,
   HostListener,
   Output,
-  EventEmitter
+  EventEmitter,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, combineLatest } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { User, UserRole } from '../../core/models/auth';
+import { Prize } from '../../core/models/prize';
 
 interface MenuItem {
   label: string;
@@ -18,82 +20,214 @@ interface MenuItem {
   roles: UserRole[];
 }
 
+interface MenuGroup {
+  label: string;
+  icon: string;
+  roles: UserRole[];
+  children: MenuItem[];
+}
+
 @Component({
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
-  styleUrls: ['./sidebar.component.css']
+  styleUrls: ['./sidebar.component.css'],
 })
 export class SidebarComponent implements OnInit, OnDestroy {
 
-  /** 🔔 يبعت حالة التصغير للـ AppComponent */
   @Output() collapsedChange = new EventEmitter<boolean>();
 
   currentUser: User | null = null;
+  selectedPrize: Prize | null = null;
 
   isSidebarOpen = window.innerWidth > 1024;
   isMobile = window.innerWidth <= 1024;
   isCollapsed = false;
 
-  /** 🔔 نافذة تأكيد تسجيل الخروج */
   showLogoutConfirm = false;
 
-menuItems: MenuItem[] = [
-  // ==================== Admin ====================
-  { label: 'الصفحه الرئيسية',         icon: 'fa-solid fa-chart-pie',       route: '/admin/dashboard',       roles: ['admin'] },
-  { label: 'إدارة المستخدمين',         icon: 'fa-solid fa-users-gear',      route: '/admin/users',           roles: ['admin'] },
-  { label: 'إدارة أنواع الجوائز',      icon: 'fa-solid fa-trophy',          route: '/admin/prizes',          roles: ['admin'] },
-  { label: 'إدارة الفئات',             icon: 'fa-solid fa-folder-tree',     route: '/admin/categories',      roles: ['admin'] },
-  { label: 'إدارة الجوائز',            icon: 'fa-solid fa-medal',           route: '/admin/awards',          roles: ['admin'] },
+  /** حالة الدروب داون */
+  isSettingsOpen = false;
 
-  // ✅ جديد — إدارة طلبات النشر العلمي
-  { label: 'طلبات النشر العلمي',       icon: 'fa-solid fa-file-shield',     route: '/admin/applications',    roles: ['admin'] },
+  // =========================================================
+  // ✅ العناصر الثابتة (فوق الخط)
+  // =========================================================
+  private readonly topFixedMenuItems: MenuItem[] = [
+    { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-pie',      route: '/admin/dashboard',       roles: ['admin'] },
+    { label: 'إدارة المستخدمين',    icon: 'fa-solid fa-users-gear',     route: '/admin/users',           roles: ['admin'] },
+    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/admin/profile',         roles: ['admin'] },
 
-  { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/admin/profile',         roles: ['admin'] },
+    { label: 'لوحة المشرف',         icon: 'fa-solid fa-chart-line',     route: '/supervisor/dashboard',  roles: ['supervisor'] },
+    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/supervisor/profile',    roles: ['supervisor'] },
 
-  // ==================== Supervisor ====================
-  { label: 'لوحة المشرف',              icon: 'fa-solid fa-chart-line',      route: '/supervisor/dashboard',  roles: ['supervisor'] },
-  { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/supervisor/profile',    roles: ['supervisor'] },
+    { label: 'لوحة المحكّم',         icon: 'fa-solid fa-gavel',          route: '/judge/dashboard',       roles: ['judge'] },
+    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/judge/profile',         roles: ['judge'] },
 
-  // ==================== Judge ====================
-  { label: 'لوحة المحكّم',             icon: 'fa-solid fa-gavel',           route: '/judge/dashboard',       roles: ['judge'] },
-  { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/judge/profile',         roles: ['judge'] },
+    { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-simple',   route: '/applicant/dashboard',   roles: ['applicant'] },
+    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/applicant/profile',     roles: ['applicant'] },
+  ];
 
-  // ==================== Applicant ====================
-  { label: 'الصفحه الرئيسية',          icon: 'fa-solid fa-chart-simple',    route: '/applicant/dashboard',         roles: ['applicant'] },
+  // =========================================================
+  // ✅ الإعدادات — Droapdown (فوق الخط)
+  // =========================================================
+  private readonly settingsGroup: MenuGroup = {
+    label: 'الإعدادات',
+    icon: 'fa-solid fa-sliders',
+    roles: ['admin'],
+    children: [
+      {
+        label: 'إدارة أنواع الجوائز',
+        icon: 'fa-solid fa-trophy',
+        route: '/admin/prizes',
+        roles: ['admin'],
+      },
+      {
+        label: 'إدارة الفئات',
+        icon: 'fa-solid fa-folder-tree',
+        route: '/admin/categories',
+        roles: ['admin'],
+      },
+    ],
+  };
 
-  // ✅ جديد
-  { label: 'طلباتي',                   icon: 'fa-solid fa-clipboard-list',  route: '/applicant/my-applications',   roles: ['applicant'] },
-  { label: 'الجوائز المتاحة',          icon: 'fa-solid fa-trophy',          route: '/applicant/select-prize',      roles: ['applicant'] },
+  // =========================================================
+  // ✅ العناصر تحت الخط (متغيرة حسب الجائزة)
+  // =========================================================
+  private readonly bottomMenuItems: MenuItem[] = [];
 
-  // التدفق الحالي
-  // { label: 'اختيار الجائزة',        icon: 'fa-solid fa-award',           route: '/applicant/select-prize',      roles: ['applicant'] },
-  // { label: 'اختيار الفئة',          icon: 'fa-solid fa-folder-open',     route: '/applicant/select-sector',     roles: ['applicant'] },
-  // { label: 'اختيار القطاع',         icon: 'fa-solid fa-bullseye',        route: '/applicant/select-award',      roles: ['applicant'] },
-
-  { label: 'الملف الشخصي',             icon: 'fa-solid fa-user-circle',     route: '/applicant/profile',           roles: ['applicant'] },
-];
+  // =========================================================
+  // ✅ القوائم الخاصة بكل جائزة (تحت الخط)
+  // =========================================================
+  private readonly prizeSpecificMenus: Record<string, MenuItem[]> = {
+    'جائزة مساهمة تكليف النشر العلمى': [
+      {
+        label: 'إدارة الطلبات',
+        icon: 'fa-solid fa-file-shield',
+        route: '/admin/applications',
+        roles: ['admin'],
+      },
+      {
+        label: 'طلباتي في النشر العلمي',
+        icon: 'fa-solid fa-clipboard-list',
+        route: '/applicant/my-applications',
+        roles: ['applicant'],
+      },
+    ],
+  };
 
   private destroy$ = new Subject<void>();
 
   constructor(
     private authService: AuthService,
+    private selectedPrizeService: SelectedPrizeService,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.authService.currentUser$
+    combineLatest([
+      this.authService.currentUser$,
+      this.selectedPrizeService.selectedPrize$,
+    ])
       .pipe(takeUntil(this.destroy$))
-      .subscribe((user) => {
+      .subscribe(([user, prize]) => {
         this.currentUser = user;
+        this.selectedPrize = prize;
       });
 
-    // ابعتي القيمة الأولية
     this.collapsedChange.emit(this.isCollapsed);
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  // =========================================================
+  // ✅ getters
+  // =========================================================
+
+  /** العناصر الثابتة (فوق الخط) */
+  get visibleTopMenuItems(): MenuItem[] {
+    const role = this.currentUser?.role;
+    if (!role) return [];
+    return this.topFixedMenuItems.filter((item) => item.roles.includes(role));
+  }
+
+  /** العناصر تحت الخط */
+  get visibleMenuItems(): MenuItem[] {
+    const role = this.currentUser?.role;
+    if (!role) return [];
+
+    const bottomFiltered = this.bottomMenuItems.filter((item) =>
+      item.roles.includes(role)
+    );
+
+    let prizeFiltered: MenuItem[] = [];
+    if (this.selectedPrize) {
+      const prizeItems = this.prizeSpecificMenus[this.selectedPrize.title] || [];
+      prizeFiltered = prizeItems.filter((item) => item.roles.includes(role));
+    }
+
+    return [...bottomFiltered, ...prizeFiltered];
+  }
+
+  /** الإعدادات — للأدمن بس */
+  get visibleSettingsGroup(): MenuGroup | null {
+    const role = this.currentUser?.role;
+    if (!role) return null;
+    if (!this.settingsGroup.roles.includes(role)) return null;
+
+    const children = this.settingsGroup.children.filter((item) =>
+      item.roles.includes(role)
+    );
+
+    if (!children.length) return null;
+    return { ...this.settingsGroup, children };
+  }
+
+  get visibleSettingsChildren(): MenuItem[] {
+    return this.visibleSettingsGroup?.children || [];
+  }
+
+  /** هل فيه عنصر فرعي نشط؟ */
+  get isSettingsActive(): boolean {
+    return this.visibleSettingsChildren.some((c) => this.isActive(c.route));
+  }
+
+  /** تبديل حالة الدروب داون */
+  toggleSettings(event?: Event): void {
+    if (event) event.preventDefault();
+    this.isSettingsOpen = !this.isSettingsOpen;
+  }
+
+  // =========================================================
+  // ✅ 🔒 Route إدارة الجوائز حسب نوع الجائزة المختارة
+  // =========================================================
+
+  /**
+   * بيرجّع مسار إدارة الجوائز المناسب حسب نوع الجائزة المختارة
+   */
+  getAwardsRoute(): string {
+    if (!this.selectedPrize) {
+      return '/admin/awards/scientific-publishing';
+    }
+
+    const title = (this.selectedPrize.title || '').trim();
+
+    // ✅ شيلنا "ال" عشان تمسك كل الصيغ
+    if (title.includes('تقديرية')) {
+      return '/admin/awards/appreciation';
+    }
+    if (title.includes('تشجيعية')) {
+      return '/admin/awards/encouraging';
+    }
+    if (title.includes('تفوق')) {
+      return '/admin/awards/superiority';
+    }
+    if (title.includes('النشر العلم') || title.includes('النشر العلمى')) {
+      return '/admin/awards/scientific-publishing';
+    }
+
+    return '/admin/awards/scientific-publishing';
   }
 
   // =========================================================
@@ -137,18 +271,12 @@ menuItems: MenuItem[] = [
   // =========================================================
   // Helpers
   // =========================================================
-  get visibleMenuItems(): MenuItem[] {
-    const role = this.currentUser?.role;
-    if (!role) return [];
-    return this.menuItems.filter((item) => item.roles.includes(role));
-  }
-
   getRoleLabel(): string {
     const map: Record<UserRole, string> = {
       applicant: 'متقدم',
       judge: 'محكّم',
       supervisor: 'مشرف',
-      admin: 'مدير نظام'
+      admin: 'مدير نظام',
     };
     return this.currentUser?.role ? map[this.currentUser.role] : '';
   }
@@ -182,7 +310,12 @@ menuItems: MenuItem[] = [
 
   confirmLogout(): void {
     this.showLogoutConfirm = false;
+    this.selectedPrizeService.clear();
     this.authService.logout().subscribe({ next: () => {}, error: () => {} });
+  }
+
+  changePrize(): void {
+    this.router.navigate(['/select-prize']);
   }
 
   isActive(route: string): boolean {

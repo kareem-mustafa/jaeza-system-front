@@ -142,7 +142,10 @@ export interface ResetPasswordResponse {
 export interface UpdateUserRequest {
   username?: string;
   fullName?: string;
+  /** كلمة المرور الجديدة (تُستخدم من الأدمن أو من صاحب الحساب) */
   password?: string;
+  /** كلمة المرور الحالية - مطلوبة فقط لما المستخدم بيغيّر باسورده بنفسه */
+  currentPassword?: string;
   phoneNumber?: string;
   NID?: string;
   college?: string;

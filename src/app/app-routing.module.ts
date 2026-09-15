@@ -7,27 +7,32 @@ import { SignUpComponent } from './auth/sign-up/sign-up.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 
 // Applicant
-import { SelectAwardComponent } from './applicant/select-award/select-award.component';
-import { SelectPrizeComponent } from './applicant/select-prize/select-prize.component';
-import { SelectSectorComponent } from './applicant/select-sector/select-sector.component';
-import { ApplicantDashboardComponent } from './applicant/applicant-dashboard/applicant-dashboard.component';
-import { ApplicantProfileComponent } from './applicant/applicant-profile/applicant-profile.component';
-import { AwardDetailsComponent } from './applicant/award-details/award-details.component';
-import { MyApplicationsComponent } from './applicant/my-applications/my-applications.component';
-// ✅ Scientific Publishing - جديد
-import { ScientificPublishingComponent } from './applicant/scientific-publishing/scientific-publishing.component';
+import { SelectAwardComponent } from './applicant/global/select-award/select-award.component';
+import { SelectPrizeComponent } from './components/select-prize/select-prize.component';
+import { SelectSectorComponent } from './applicant/global/select-sector/select-sector.component';
+import { ApplicantDashboardComponent } from './applicant/global/applicant-dashboard/applicant-dashboard.component';
+import { ApplicantProfileComponent } from './applicant/global/applicant-profile/applicant-profile.component';
+import { AwardDetailsComponent } from './applicant/Scientific-Publication/award-details-1/award-details.component';
+import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-applications-1/my-applications.component';
+import { ScientificPublishingComponent } from './applicant/Scientific-Publication/scientific-publishing-1/scientific-publishing.component';
 
-// Admin
-import { AdminDashboardComponent } from './Admin/admin-dashboard/admin-dashboard.component';
-import { UsersManagementComponent } from './Admin/users-management/users-management.component';
-import { PrizesManagementComponent } from './Admin/prizes-management/prizes-management.component';
-import { CategoriesManagementComponent } from './Admin/categories-management/categories-management.component';
-import { AwardsManagementComponent } from './Admin/awards-management/awards-management.component';
-import { AdminProfileComponent } from './Admin/admin-profile/admin-profile.component';
-import { ApplicationsManagementComponent } from './Admin/applications-management/applications-management.component';
+// Admin - Global
+import { SettingsComponent } from './Admin/global/settings/settings.component';
+import { AdminDashboardComponent } from './Admin/global/admin-dashboard/admin-dashboard.component';
+import { UsersManagementComponent } from './Admin/global/users-management/users-management.component';
+import { PrizesManagementComponent } from './Admin/global/prizes-management/prizes-management.component';
+import { CategoriesManagementComponent } from './Admin/global/categories-management/categories-management.component';
+import { AdminProfileComponent } from './Admin/global/admin-profile/admin-profile.component';
 
-// ✅ جديد — تفاصيل الطلب
-import { ApplicationDetailsComponent } from './Admin/application-details/application-details.component';
+// Admin - Awards (4 types)
+import { AwardsManagementComponent }  from './Admin/Scientific-Publication/awards-management-1/awards-management.component';
+import { AwardsManagement2Component } from './Admin/appreciation/awards-management-2/awards-management-2.component';
+import { AwardsManagement3Component } from './Admin/encouraging/awards-management-3/awards-management-3.component';
+import { AwardsManagement4Component } from './Admin/superiority/awards-management-4/awards-management-4.component';
+
+// Admin - Applications
+import { ApplicationsManagementComponent } from './Admin/Scientific-Publication/applications-management-1/applications-management.component';
+import { ApplicationDetailsComponent } from './Admin/Scientific-Publication/application-details-1/application-details.component';
 
 // Supervisor
 import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard/supervisor-dashboard.component';
@@ -60,6 +65,10 @@ const routes: Routes = [
     component: ForgotPasswordComponent,
     canActivate: [GuestGuard],
   },
+  {
+    path: 'select-prize',
+    component: SelectPrizeComponent,
+  },
 
   // ==================== Applicant ====================
   {
@@ -70,11 +79,9 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: ApplicantDashboardComponent },
 
-      // ✅ جديد
       { path: 'my-applications', component: MyApplicationsComponent },
       { path: 'award-details', component: AwardDetailsComponent },
 
-      // ✅ Scientific Publishing - جديد
       {
         path: 'scientific-publishing',
         children: [
@@ -84,7 +91,6 @@ const routes: Routes = [
         ],
       },
 
-      // التدفق الحالي
       { path: 'select-award', component: SelectAwardComponent },
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-sector', component: SelectSectorComponent },
@@ -104,23 +110,70 @@ const routes: Routes = [
       { path: 'users', component: UsersManagementComponent },
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
-      { path: 'awards', component: AwardsManagementComponent },
       { path: 'profile', component: AdminProfileComponent },
+      { path: 'settings', component: SettingsComponent },
 
-      // ✅ إدارة طلبات النشر العلمي
+      // =========================================================
+      // ✅ إدارة الجوائز حسب النوع (متداخلة - nested)
+      // =========================================================
+      {
+        path: 'awards',
+        children: [
+          // الافتراضي: النشر العلمي
+          {
+            path: '',
+            redirectTo: 'scientific-publishing',
+            pathMatch: 'full',
+          },
+
+          // 1) جائزة مساهمة تكليف النشر العلمى
+          {
+            path: 'scientific-publishing',
+            component: AwardsManagementComponent,
+            data: {
+              prizeType: 'scientific-publishing',
+              prizeTitle: 'جائزة مساهمة تكليف النشر العلمى',
+            },
+          },
+
+          // 2) جائزة الجامعة التقديرية
+          {
+            path: 'appreciation',
+            component: AwardsManagement2Component,
+            data: {
+              prizeType: 'appreciation',
+              prizeTitle: 'جائزة الجامعة التقديرية',
+            },
+          },
+
+          // 3) جائزة الجامعة التشجيعية
+          {
+            path: 'encouraging',
+            component: AwardsManagement3Component,
+            data: {
+              prizeType: 'encouraging',
+              prizeTitle: 'جائزة الجامعة التشجيعية',
+            },
+          },
+
+          // 4) جائزة الجامعة للتفوق
+          {
+            path: 'superiority',
+            component: AwardsManagement4Component,
+            data: {
+              prizeType: 'superiority',
+              prizeTitle: 'جائزة الجامعة للتفوق',
+            },
+          },
+        ],
+      },
+
+      // ========== إدارة طلبات النشر العلمي ==========
       {
         path: 'applications',
         children: [
-          // قائمة الطلبات
-          {
-            path: '',
-            component: ApplicationsManagementComponent,
-          },
-          // تفاصيل طلب
-          {
-            path: ':id',
-            component: ApplicationDetailsComponent,
-          },
+          { path: '', component: ApplicationsManagementComponent },
+          { path: ':id', component: ApplicationDetailsComponent },
         ],
       },
     ],

@@ -1,0 +1,55 @@
+<div class="settings-page" dir="rtl">
+
+  <!-- ============ Header ============ -->
+  <header class="page-header">
+    <div class="header-info">
+      <div class="header-icon">
+        <i class="fa-solid fa-sliders"></i>
+      </div>
+      <div>
+        <h1>الإعدادات</h1>
+        <p class="subtitle">
+          <i class="fa-solid fa-circle-info"></i>
+          إدارة أنواع الجوائز وفئاتها من مكان واحد
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============ Cards Grid ============ -->
+  <section class="settings-grid">
+
+    <article
+      *ngFor="let card of cards; let i = index"
+      class="settings-card"
+      [class]="'card-' + card.color"
+      [style.animation-delay]="(i * 80) + 'ms'"
+      (click)="navigateTo(card.route)"
+      role="button"
+      tabindex="0"
+      (keydown.enter)="navigateTo(card.route)"
+    >
+
+      <div class="card-glow"></div>
+
+      <div class="card-icon">
+        <i [ngClass]="card.icon"></i>
+      </div>
+
+      <div class="card-body">
+        <h3 class="card-title">{{ card.title }}</h3>
+        <p class="card-description">{{ card.description }}</p>
+      </div>
+
+      <div class="card-footer">
+        <span class="go-link">
+          <span>الدخول</span>
+          <i class="fa-solid fa-arrow-left"></i>
+        </span>
+      </div>
+
+    </article>
+
+  </section>
+
+</div>

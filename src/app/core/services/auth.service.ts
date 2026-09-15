@@ -477,7 +477,6 @@ private updateStoredUser(
   // =========================================================
   // Update User
   // =========================================================
-
 updateUser(
   userId: string,
   updateData: UpdateUserRequest
@@ -490,28 +489,19 @@ updateUser(
     )
     .pipe(
       tap((response) => {
-
         const currentUserId = this.getUserId();
 
-        // حدّث التوكن/الداتا المحلية بس لو اليوزر بيعدل بياناته هو نفسه
         if (userId === currentUserId) {
-
           if (response.token && response.user) {
-            this.setAuthData(
-              response.token,
-              response.user
-            );
+            // لو رجع token جديد (مثلاً بعد تغيير الباسورد)
+            this.setAuthData(response.token, response.user);
           } else if (response.user) {
-            this.updateStoredUser(
-              response.user
-            );
+            // ✅ تحديث المستخدم فقط بدون لمس التوكن
+            this.updateStoredUser(response.user);
           }
         }
-        // لو أدمن بيعدل يوزر تاني -> منلمسش التوكن/الـ session بتاعته خالص
       }),
-      catchError(
-        (error) => this.handleError(error)
-      )
+      catchError((error) => this.handleError(error))
     );
 }
 
@@ -599,20 +589,24 @@ updateUser(
   // Admin - Delete User
   // =========================================================
 
-  deleteUser(
-    userId: string
-  ): Observable<DeleteUserResponse> {
+// =========================================================
+// Admin - Delete User
+// =========================================================
 
-    return this.http
-      .delete<DeleteUserResponse>(
-        `${this.apiUrl}/users/${userId}`
+deleteUser(
+  userId: string
+): Observable<DeleteUserResponse> {
+
+  return this.http
+    .delete<DeleteUserResponse>(
+      `${this.apiUrl}/users/${userId}`
+    )
+    .pipe(
+      catchError(
+        (error) => this.handleError(error)
       )
-      .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
-      );
-  }
+    );
+}
 
   // =========================================================
   // Get All Users

@@ -1,0 +1,164 @@
+<div class="select-prize-page" dir="rtl">
+
+  <!-- ==================== HERO ==================== -->
+  <section class="hero-section">
+    <div class="hero-bg">
+      <div class="hero-shape hero-shape-1"></div>
+      <div class="hero-shape hero-shape-2"></div>
+      <div class="hero-grid-pattern"></div>
+    </div>
+
+    <div class="hero-content">
+
+  <!-- Row 1: Brand + Badge (كما هو) -->
+  <div class="hero-top">
+    <div class="hero-brand">
+      <div class="brand-icon">
+        <i class="fa-solid fa-trophy"></i>
+      </div>
+      <span class="brand-text">جامعة قنا</span>
+    </div>
+    <div class="hero-badge">
+      <i class="fa-solid fa-star"></i>
+      نظام الجوائز الجامعية
+    </div>
+  </div>
+
+  <!-- ✅ Row 2: Title + Subtitle + Stats (في نفس الصف) -->
+  <div class="hero-main-row">
+
+    <!-- النص (عنوان + وصف) -->
+    <div class="hero-text-block">
+      <h1 class="main-title">
+        مرحباً بك في <span class="highlight">نظام إدارة الجوائز الجامعية</span>
+      </h1>
+
+      <p class="sub-title">
+        منظومة متكاملة لإدارة الجوائز والمسابقات العلمية، تتضمن
+        <strong>{{ prizes.length }} أنظمة متخصصة</strong> لتغطية مختلف أنواع الجوائز.
+      </p>
+    </div>
+
+    <!-- Stats (على اليسار) -->
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <i class="fa-solid fa-layer-group"></i>
+        <div>
+          <strong>{{ prizes.length }}</strong>
+          <span>نظام متاح</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+  </section>
+
+
+  <!-- ==================== PRIZES SECTION ==================== -->
+  <section class="prizes-section">
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="loading-state">
+      <div class="loading-spinner">
+        <div class="spinner-ring"></div>
+        <i class="fa-solid fa-award"></i>
+      </div>
+      <p>جارٍ تحميل الأنظمة المتاحة...</p>
+    </div>
+
+
+
+    <!-- Prizes Grid -->
+    <div class="prizes-grid" *ngIf="!loading && prizes.length > 0">
+
+      <article class="prize-card"
+               *ngFor="let prize of prizes; let i = index; trackBy: trackByPrizeId"
+               [style.animation-delay]="(i * 80) + 'ms'"
+               [class]="'prize-card ' + getPrizeStyle(prize.title, i)">
+
+        <div class="card-glow"></div>
+
+        <!-- Card Header -->
+        <header class="card-header">
+
+          <div class="available-badge">
+            <span class="dot"></span>
+            متاح الآن
+          </div>
+        </header>
+
+        <!-- Card Body -->
+        <div class="card-body">
+
+          <div class="prize-icon">
+            <i [ngClass]="getPrizeIcon(prize.title)"></i>
+          </div>
+
+          <h3 class="prize-title">{{ prize.title }}</h3>
+
+          <p class="prize-desc" *ngIf="getPrizeDescription(prize.title)">
+            {{ getPrizeDescription(prize.title) }}
+          </p>
+
+          <div class="prize-tags">
+            <span class="prize-tag" *ngFor="let tag of getPrizeTags(prize.title)">
+              <i class="fa-solid fa-check"></i>
+              {{ tag }}
+            </span>
+          </div>
+
+        </div>
+
+        <!-- Card Footer -->
+        <footer class="card-footer">
+          <button class="enter-btn"
+                  (click)="onSelectPrize(prize)"
+                  [disabled]="isChecking(prize)">
+
+            <ng-container *ngIf="!isChecking(prize)">
+              <span>الدخول للنظام</span>
+              <span class="btn-arrow">
+                <i class="fa-solid fa-arrow-left"></i>
+              </span>
+            </ng-container>
+
+            <ng-container *ngIf="isChecking(prize)">
+              <span>جارٍ التحقق...</span>
+              <span class="btn-arrow">
+                <i class="fa-solid fa-spinner fa-spin"></i>
+              </span>
+            </ng-container>
+
+          </button>
+        </footer>
+
+      </article>
+
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!loading && prizes.length === 0" class="empty-state">
+      <div class="empty-icon">
+        <i class="fa-solid fa-box-open"></i>
+      </div>
+      <h3>لا توجد جوائز متاحة حالياً</h3>
+      <p>سيتم الإعلان عن الجوائز الجديدة قريباً، تابعنا للحصول على آخر التحديثات</p>
+    </div>
+
+  </section>
+
+
+  <!-- ==================== FOOTER ==================== -->
+  <div class="page-footer" *ngIf="!loading">
+    <div class="footer-line"></div>
+    <div class="footer-content">
+      <i class="fa-solid fa-building-columns"></i>
+      <span>نظام إدارة الجوائز الجامعية — جامعة قنا</span>
+      <span class="footer-dot">•</span>
+      <span>جميع الحقوق محفوظة &copy; {{ currentYear }}</span>
+    </div>
+  </div>
+
+</div>

@@ -27,9 +27,11 @@ export class AuthInterceptor implements HttpInterceptor {
     const skipAuth = [
       '/register/first',
       '/register/verify',
+      '/register/resend',
       '/login',
       '/password/forgot',
       '/password/reset',
+      '/password/reset/verify',
     ];
 
     const urlPath = req.url.split('?')[0];
@@ -59,7 +61,7 @@ export class AuthInterceptor implements HttpInterceptor {
         // 401 - التوكن منتهي أو غير صالح
         if (error.status === 401) {
           this.authService.clearAuthData();
-          this.router.navigate(['/login'], {
+          this.router.navigate(['/sign-in'], {
             queryParams: { reason: 'session_expired' },
           });
         }
@@ -72,15 +74,17 @@ export class AuthInterceptor implements HttpInterceptor {
           // الحساب غير مصرّح له
           if (lowerMsg.includes('not allowed to access this account')) {
             this.authService.clearAuthData();
-            this.router.navigate(['/login'], {
+            this.router.navigate(['/sign-in'], {
               queryParams: {
                 reason: 'account_not_allowed',
                 msg: message
               },
             });
           } else {
-            // صلاحيات غير كافية (دور مختلف)
-            this.router.navigate(['/forbidden']);
+            // صلاحيات غير كافية (دور مختلف) — إعادة التوجيه لصفحة الدخول
+            this.router.navigate(['/sign-in'], {
+              queryParams: { reason: 'forbidden' },
+            });
           }
         }
 

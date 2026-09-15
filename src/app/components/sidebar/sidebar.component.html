@@ -16,18 +16,18 @@
        [class.collapsed]="isCollapsed && !isMobile"
        dir="rtl">
 
-  <!-- Toggle button (ديسكتوب) — مستطيل رأسي في منتصف الـ sidebar -->
-<button class="toggle-btn"
-        *ngIf="!isMobile"
-        (click)="toggleSidebar()"
-        [attr.aria-label]="isCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'"
-        [attr.title]="isCollapsed ? 'توسيع' : 'تصغير'">
-  <span class="toggle-btn-line"></span>
-  <span class="toggle-btn-inner">
-    <i class="fa-solid" [ngClass]="isCollapsed ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
-  </span>
-  <span class="toggle-btn-line"></span>
-</button>
+  <!-- Toggle button (ديسكتوب) -->
+  <button class="toggle-btn"
+          *ngIf="!isMobile"
+          (click)="toggleSidebar()"
+          [attr.aria-label]="isCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'"
+          [attr.title]="isCollapsed ? 'توسيع' : 'تصغير'">
+    <span class="toggle-btn-line"></span>
+    <span class="toggle-btn-inner">
+      <i class="fa-solid" [ngClass]="isCollapsed ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
+    </span>
+    <span class="toggle-btn-line"></span>
+  </button>
 
   <!-- Close button (موبايل) -->
   <button class="close-btn"
@@ -48,27 +48,117 @@
     </div>
   </div>
 
-  <!-- User info -->
-  <div class="user-info" *ngIf="currentUser">
-    <div class="user-avatar">
-      <span>{{ getUserInitial() }}</span>
-      <span class="status-dot"></span>
+  <!-- Selected Prize Banner -->
+  <div class="selected-prize" *ngIf="selectedPrize && (!isCollapsed || isMobile)">
+    <div class="prize-label">
+      <i class="fa-solid fa-trophy"></i>
+      <span>نظام الجائزة الحالية</span>
     </div>
-    <div class="user-details" *ngIf="!isCollapsed || isMobile">
-      <div class="user-name">
-        {{ currentUser.fullName || currentUser.username }}
-      </div>
-      <div class="user-role">
-        <i class="fa-solid fa-circle-check"></i>
-        {{ getRoleLabel() }}
-      </div>
-    </div>
+    <div class="prize-name">{{ selectedPrize.title }}</div>
+    <button class="change-prize-btn" (click)="changePrize()">
+      <i class="fa-solid fa-rotate"></i>
+      <span>تغيير نظام الجائزة</span>
+    </button>
+  </div>
+
+  <!-- Selected Prize Compact Icon (when collapsed) -->
+  <div class="selected-prize-compact"
+       *ngIf="selectedPrize && isCollapsed && !isMobile"
+       [title]="selectedPrize.title">
+    <i class="fa-solid fa-trophy"></i>
   </div>
 
   <!-- Navigation -->
   <nav class="sidebar-nav">
-    <div class="nav-section-title" *ngIf="!isCollapsed || isMobile"></div>
     <ul class="nav-list">
+
+      <!-- =========================================================
+           ✅ SECTION 1: النظام العام
+      ========================================================= -->
+      <li class="nav-section-label" *ngIf="!isCollapsed || isMobile">
+        <i class="fa-solid fa-building-columns"></i>
+        <span>النظام العام</span>
+      </li>
+
+      <!-- العناصر الثابتة (الرئيسية + المستخدمين + الملف الشخصي) -->
+      <li *ngFor="let item of visibleTopMenuItems; trackBy: trackByRoute">
+        <a class="nav-link"
+           [routerLink]="item.route"
+           routerLinkActive="active"
+           [title]="item.label"
+           (click)="closeSidebarOnMobile()">
+          <span class="nav-icon">
+            <i [ngClass]="item.icon"></i>
+          </span>
+          <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
+        </a>
+      </li>
+
+      <!-- الإعدادات — Droapdown -->
+      <li class="nav-group" *ngIf="visibleSettingsGroup">
+        <button
+          class="nav-link nav-group-trigger"
+          [class.active]="isSettingsActive"
+          [class.open]="isSettingsOpen"
+          (click)="toggleSettings($event)"
+          [title]="visibleSettingsGroup.label">
+
+          <span class="nav-icon">
+            <i [ngClass]="visibleSettingsGroup.icon"></i>
+          </span>
+          <span class="nav-label" *ngIf="!isCollapsed || isMobile">
+            {{ visibleSettingsGroup.label }}
+          </span>
+          <span class="nav-arrow" *ngIf="!isCollapsed || isMobile">
+            <i class="fa-solid fa-chevron-down"></i>
+          </span>
+        </button>
+
+        <ul class="nav-sub-list"
+            *ngIf="isSettingsOpen && (!isCollapsed || isMobile)">
+          <li *ngFor="let child of visibleSettingsChildren; trackBy: trackByRoute">
+            <a class="nav-link nav-sub-link"
+               [routerLink]="child.route"
+               routerLinkActive="active"
+               (click)="closeSidebarOnMobile()">
+              <span class="nav-icon">
+                <i [ngClass]="child.icon"></i>
+              </span>
+              <span class="nav-label">{{ child.label }}</span>
+            </a>
+          </li>
+        </ul>
+      </li>
+
+      <!-- =========================================================
+           ✅ الخط الفاصل الكبير
+      ========================================================= -->
+      <li class="nav-divider-large"></li>
+
+      <!-- =========================================================
+           ✅ SECTION 2: نظام الجائزة المختارة
+      ========================================================= -->
+      <li class="nav-section-label prize-section-label"
+          *ngIf="(!isCollapsed || isMobile)">
+        <i class="fa-solid fa-medal"></i>
+        <span>{{ selectedPrize?.title || 'نظام الجائزة' }}</span>
+      </li>
+
+      <!-- ✅ الجديد — Route ديناميكي حسب نوع الجائزة -->
+<li *ngIf="currentUser?.role === 'admin'">
+  <a class="nav-link"
+     [routerLink]="getAwardsRoute()"
+     routerLinkActive="active"
+     title="إدارة الجوائز"
+     (click)="closeSidebarOnMobile()">
+    <span class="nav-icon">
+      <i class="fa-solid fa-medal"></i>
+    </span>
+    <span class="nav-label" *ngIf="!isCollapsed || isMobile">إدارة الجوائز</span>
+  </a>
+</li>
+
+      <!-- باقي العناصر الخاصة بالجائزة -->
       <li *ngFor="let item of visibleMenuItems; trackBy: trackByRoute">
         <a class="nav-link"
            [routerLink]="item.route"
@@ -81,10 +171,11 @@
           <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
         </a>
       </li>
+
     </ul>
   </nav>
 
-    <!-- Logout at bottom -->
+  <!-- Logout at bottom -->
   <div class="sidebar-footer">
     <button class="logout-btn" (click)="openLogoutConfirm()" title="تسجيل الخروج">
       <span class="nav-icon">

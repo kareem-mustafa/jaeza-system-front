@@ -1,2 +1,184 @@
-<p>judge-dashboard works!</p>
-<app-sidebar></app-sidebar>
+<div class="judge-dashboard container-fluid py-4" dir="rtl">
+
+  <!-- Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h1 class="h4 mb-1">لوحة المحكّم</h1>
+      <p class="text-muted mb-0">الطلبات الموكلة إليك للتقييم</p>
+    </div>
+    <button class="btn btn-outline-primary btn-sm" (click)="retry()" [disabled]="loading">
+      <i class="fa-solid fa-rotate" [class.fa-spin]="loading"></i>
+      تحديث
+    </button>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error" class="alert alert-danger d-flex justify-content-between align-items-center">
+    <span><i class="fa-solid fa-circle-exclamation ms-1"></i>{{ error }}</span>
+    <button class="btn btn-sm btn-outline-danger" (click)="error = null">إغلاق</button>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="text-center py-5">
+    <div class="spinner-border text-primary" role="status"></div>
+    <p class="text-muted mt-2 mb-0">جاري التحميل...</p>
+  </div>
+
+  <!-- Empty -->
+  <div *ngIf="!loading && !error && applications.length === 0" class="text-center py-5">
+    <i class="fa-solid fa-folder-open fa-3x text-muted"></i>
+    <p class="text-muted mt-3 mb-0">لا توجد طلبات موكولة إليك حالياً</p>
+  </div>
+
+  <ng-container *ngIf="!loading && applications.length > 0">
+
+    <!-- Stats -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-md-4 col-lg-2" *ngFor="let s of [
+        { key: 'total', label: 'إجمالي الطلبات', value: stats.total, color: 'gray' },
+        { key: 'pending', label: 'معلّق', value: stats.pending, color: 'gray' },
+        { key: 'underReview', label: 'قيد المراجعة', value: stats.underReview, color: 'blue' },
+        { key: 'evaluated', label: 'تم التقييم', value: stats.evaluated, color: 'green' },
+        { key: 'accepted', label: 'مقبول', value: stats.accepted, color: 'green' },
+        { key: 'rejected', label: 'مرفوض', value: stats.rejected, color: 'red' }
+      ]">
+        <div class="card shadow-sm h-100">
+          <div class="card-body text-center">
+            <h3 class="mb-0" [class.text-danger]="s.color === 'red'" [class.text-success]="s.color === 'green'">{{ s.value }}</h3>
+            <small class="text-muted">{{ s.label }}</small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Applications -->
+    <div class="card shadow-sm">
+      <div class="card-header bg-white">
+        <h2 class="h6 mb-0"><i class="fa-solid fa-file-lines ms-1"></i>الطلبات الموكلة</h2>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th scope="col">رمز الطلب</th>
+              <th scope="col">المتقدّم</th>
+              <th scope="col">الجائزة</th>
+              <th scope="col">عدد الأبحاث</th>
+              <th scope="col">الحالة</th>
+              <th scope="col">آخر تحديث</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let app of applications; trackBy: trackByAppId">
+              <td>
+                <button class="btn btn-link btn-sm p-0 fw-semibold" (click)="toggleDetails(app)">
+                  {{ app.referenceCode || '—' }}
+                </button>
+              </td>
+              <td>
+                <div>{{ getApplicantName(app) }}</div>
+                <small class="text-muted">{{ getApplicantEmail(app) }}</small>
+              </td>
+              <td>{{ getAwardTitle(app) }}</td>
+              <td>
+                <span class="badge text-bg-secondary">{{ getJournals(app).length }}</span>
+              </td>
+              <td><span class="badge status-badge" [ngClass]="'status-' + getStatusColor(app.status)">{{ getStatusLabel(app.status) }}</span></td>
+              <td class="text-muted small">{{ formatDate(app.updatedAt) }}</td>
+              <td>
+                <button class="btn btn-sm btn-outline-secondary" (click)="toggleDetails(app)">
+                  <i class="fa-solid" [ngClass]="isExpanded(app) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Expanded details -->
+    <div *ngFor="let app of applications; trackBy: trackByAppId">
+      <div *ngIf="isExpanded(app)" class="card shadow-sm mt-3">
+        <div class="card-body">
+
+          <!-- Application status control -->
+          <div class="card mb-3 bg-light border-0">
+            <div class="card-body">
+              <h3 class="h6 mb-2"><i class="fa-solid fa-tags ms-1"></i>حالة الطلب الكلية</h3>
+              <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                  <label class="form-label small text-muted">الحالة</label>
+                  <select class="form-select form-select-sm" [ngModel]="getAppDraft(app).status"
+                    (ngModelChange)="getAppDraft(app).status = $event">
+                    <option *ngFor="let o of statusOptions" [value]="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small text-muted">السبب / ملاحظات (اختياري)</label>
+                  <input type="text" class="form-control form-control-sm" [ngModel]="getAppDraft(app).reason"
+                    (ngModelChange)="getAppDraft(app).reason = $event"
+                    placeholder="اكتب سبب التغيير إن وجد">
+                </div>
+                <div class="col-md-2 d-grid">
+                  <button class="btn btn-primary btn-sm" (click)="saveAppStatus(app)"
+                    [disabled]="getAppDraft(app).saving">
+                    <span *ngIf="getAppDraft(app).saving" class="spinner-border spinner-border-sm me-1"></span>
+                    <i *ngIf="!getAppDraft(app).saving" class="fa-solid fa-check me-1"></i>
+                    حفظ
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Journals -->
+          <h3 class="h6 mb-2"><i class="fa-solid fa-book-open ms-1"></i>الأبحاث والمجلات</h3>
+          <div *ngIf="getJournals(app).length === 0" class="text-muted small">لا توجد أبحاث مضافة.</div>
+
+          <div *ngFor="let j of getJournals(app); trackBy: trackByJournalId" class="border rounded p-3 mb-2">
+            <div class="row g-2">
+              <div class="col-md-7">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <strong>{{ j.researchTitle || 'بحث بدون عنوان' }}</strong>
+                    <div class="text-muted small">{{ j.journalTitle }}</div>
+                  </div>
+                  <span class="badge status-badge ms-2" [ngClass]="'status-' + getStatusColor(getJournalStatus(j))">
+                    {{ getStatusLabel(getJournalStatus(j)) }}
+                  </span>
+                </div>
+              </div>
+              <div class="col-md-5">
+                <div class="row g-2">
+                  <div class="col-5">
+                    <label class="form-label small text-muted">تقييم البحث</label>
+                    <select class="form-select form-select-sm" [ngModel]="getJournalDraft(app, j).status"
+                      (ngModelChange)="getJournalDraft(app, j).status = $event">
+                      <option *ngFor="let o of statusOptions" [value]="o.value">{{ o.label }}</option>
+                    </select>
+                  </div>
+                  <div class="col-7">
+                    <label class="form-label small text-muted">ملاحظات التقييم</label>
+                    <div class="input-group input-group-sm">
+                      <input type="text" class="form-control" [ngModel]="getJournalDraft(app, j).reason"
+                        (ngModelChange)="getJournalDraft(app, j).reason = $event"
+                        placeholder="ملاحظات">
+                      <button class="btn btn-primary" [disabled]="getJournalDraft(app, j).saving"
+                        (click)="saveJournalStatus(app, j)">
+                        <span *ngIf="getJournalDraft(app, j).saving" class="spinner-border spinner-border-sm me-1"></span>
+                        <i *ngIf="!getJournalDraft(app, j).saving" class="fa-solid fa-check"></i>
+                        حفظ
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </ng-container>
+</div>

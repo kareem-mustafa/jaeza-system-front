@@ -3,7 +3,6 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { UserRole } from '../../core/models/auth';
 
 @Component({
   selector: 'app-sign-in',
@@ -68,18 +67,13 @@ export class SignInComponent implements OnInit {
     }
 
     this.authService.login(email, password).subscribe({
-      next: (response: any) => {
+      next: () => {
         this.isLoading = false;
         this.success = 'تم تسجيل الدخول بنجاح! جاري التحويل...';
 
-        // ملاحظة: الـ AuthService.login() بالفعل بيحفظ التوكن واليوزر
-        // عن طريق setAuthData() — فمش محتاج تكررها هنا
-
-        const role: UserRole = response.user?.role;
-        const targetRoute = this.getRouteByRole(role);
-
+        // ✅ كل المستخدمين يوجهوا لاختيار الجائزة
         setTimeout(() => {
-          this.router.navigate([targetRoute]);
+          this.router.navigate(['/select-prize']);
         }, 500);
       },
       error: (error: any) => {
@@ -87,24 +81,6 @@ export class SignInComponent implements OnInit {
         this.error = error.message || 'فشل تسجيل الدخول. يرجى التحقق من بياناتك';
       }
     });
-  }
-
-  /**
-   * تحديد الصفحة الرئيسية حسب دور المستخدم
-   */
-  private getRouteByRole(role: UserRole | undefined): string {
-    switch (role) {
-      case 'admin':
-        return '/admin/dashboard';
-      case 'supervisor':
-        return '/supervisor/dashboard';
-      case 'judge':
-        return '/judge/dashboard';
-      case 'applicant':
-        return '/applicant/dashboard';
-      default:
-        return '/sign-in';
-    }
   }
 
   togglePasswordVisibility(): void {

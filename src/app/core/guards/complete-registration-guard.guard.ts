@@ -39,7 +39,7 @@ export class CompleteRegistrationGuard implements CanActivate, CanActivateChild 
     const user = this.authService.getCurrentUser();
 
     // إذا كان المستخدم مسجل الدخول ومكمل التسجيل
-    if (user && user.isRegistrationComplete) {
+    if (user) {
       return true;
     }
 

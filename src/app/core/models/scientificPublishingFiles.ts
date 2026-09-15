@@ -85,6 +85,8 @@ export interface JournalEntry {
   researchAuthors: string[];
   publishDate: string | null;
   journalId: string;
+  status?: string;
+  reviewReason?: string;
   pageCountFrom: string;
   pageCountTo: string;
   DOIFactor: string;
@@ -426,6 +428,8 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => ({
       : [""],
   publishDate: raw.publishDate || null,
   journalId: raw.journalId || "",
+  status: raw.status || "pending",
+  reviewReason: raw.reviewReason || "",
   pageCountFrom: raw.pageCountFrom ?? "",
   pageCountTo: raw.pageCountTo ?? "",
   DOIFactor: raw.DOIFactor || "",
@@ -519,32 +523,6 @@ export const buildApplicationFormData = (params: {
   if (application.awardId) fd.append("awardId", application.awardId);
   if (application.status) fd.append("status", application.status);
 
-  // ============ البيانات الشخصية ============
-  if (application.personalData) {
-    const pd = application.personalData;
-    fd.append("personalData[fullName]", pd.fullName || "");
-    fd.append("personalData[email]", pd.email || "");
-    fd.append("personalData[nationalId]", pd.nationalId || "");
-    fd.append("personalData[phoneNumber]", pd.phoneNumber || "");
-    if (pd.college) fd.append("personalData[college]", pd.college);
-    if (pd.department) fd.append("personalData[department]", pd.department);
-    if (pd.academicRank)
-      fd.append("personalData[academicRank]", pd.academicRank);
-    if (pd.specialization)
-      fd.append("personalData[specialization]", pd.specialization);
-  }
-
-  // ============ النشاط العلمي ============
-  if (application.scientificActivities?.length) {
-    application.scientificActivities.forEach((a, idx) => {
-      fd.append(`scientificActivities[${idx}][key]`, a.key);
-      fd.append(`scientificActivities[${idx}][enabled]`, String(!!a.enabled));
-      fd.append(`scientificActivities[${idx}][count]`, String(a.count ?? 0));
-      if (a.notes)
-        fd.append(`scientificActivities[${idx}][notes]`, a.notes);
-    });
-  }
-
   // ============ الأبحاث ============
   const { journals } = application.internationalResearchEvaluation;
 
@@ -616,9 +594,14 @@ export const buildApplicationFormData = (params: {
     });
   });
 
-  // ============ المرفقات العامة ============
-  Object.entries(generalFiles).forEach(([key, file]) => {
-    if (file instanceof File) fd.append(key, file);
+  // ============ حذف مرفقات قديمة (في وضع التعديل فقط) ============
+  Object.entries(removedAttachments).forEach(([entryIdx, categories]) => {
+    (categories || []).forEach((category: string) => {
+      fd.append(
+        `internationalResearchEvaluation[${entryIdx}][attachments][${category}]`,
+        "remove"
+      );
+    });
   });
 
   return fd;
