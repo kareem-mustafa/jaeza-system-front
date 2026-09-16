@@ -7,7 +7,7 @@ import { SignUpComponent } from './auth/sign-up/sign-up.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 
 // Applicant
-import { SelectAwardComponent } from './applicant/global/select-award/select-award.component';
+import { SelectAwardComponent } from './applicant/Scientific-Publication/select-award-1/select-award.component';
 import { SelectPrizeComponent } from './components/select-prize/select-prize.component';
 import { SelectSectorComponent } from './applicant/global/select-sector/select-sector.component';
 import { ApplicantDashboardComponent } from './applicant/global/applicant-dashboard/applicant-dashboard.component';

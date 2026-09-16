@@ -16,7 +16,8 @@ import { Prize } from '../../core/models/prize';
 interface MenuItem {
   label: string;
   icon: string;
-  route: string;
+  route?: string;       // ← بقى اختياري
+  action?: () => void;  // ← جديد: للعناصر اللي بتعمل navigation مخصص
   roles: UserRole[];
 }
 
@@ -104,6 +105,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
         icon: 'fa-solid fa-file-shield',
         route: '/admin/applications',
         roles: ['admin'],
+      },
+      {
+        label: 'إنشاء طلب جديد',
+        icon: 'fa-solid fa-file-circle-plus',
+        roles: ['applicant'],
+        action: () => this.goToSelectAward(), // ✅ بيفتح صفحة اختيار الجوائز الفرعية
       },
       {
         label: 'طلباتي في النشر العلمي',
@@ -200,12 +207,31 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // ✅ 🔒 Route إدارة الجوائز حسب نوع الجائزة المختارة
+  // ✅ 🎯 إنشاء طلب جديد → select-award
   // =========================================================
 
   /**
-   * بيرجّع مسار إدارة الجوائز المناسب حسب نوع الجائزة المختارة
+   * يفتح صفحة اختيار الجوائز الفرعية (select-award)
+   * مع تمرير prizeId الجائزة المختارة حاليًا
    */
+  goToSelectAward(): void {
+    if (!this.selectedPrize?._id) {
+      // لو مفيش جائزة مختارة (حالة نادرة) → رجّعه يختار
+      this.router.navigate(['/select-prize']);
+      return;
+    }
+
+    this.router.navigate(['/applicant/select-award'], {
+      queryParams: { prizeId: this.selectedPrize._id },
+    });
+
+    this.closeSidebarOnMobile();
+  }
+
+  // =========================================================
+  // ✅ 🔒 Route إدارة الجوائز حسب نوع الجائزة المختارة
+  // =========================================================
+
   getAwardsRoute(): string {
     if (!this.selectedPrize) {
       return '/admin/awards/scientific-publishing';
@@ -213,7 +239,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     const title = (this.selectedPrize.title || '').trim();
 
-    // ✅ شيلنا "ال" عشان تمسك كل الصيغ
     if (title.includes('تقديرية')) {
       return '/admin/awards/appreciation';
     }
@@ -318,11 +343,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/select-prize']);
   }
 
-  isActive(route: string): boolean {
+  isActive(route?: string): boolean {
+    if (!route) return false;
     return this.router.url === route || this.router.url.startsWith(route + '/');
   }
 
-  trackByRoute(_: number, item: MenuItem): string {
-    return item.route;
+  /** ✅ trackBy يشتغل مع route أو action */
+  trackByRoute(index: number, item: MenuItem): string {
+    return item.route || item.label || index.toString();
+  }
+
+  /** ✅ helper للـ template: هل العنصر ده action؟ */
+  isActionItem(item: MenuItem): boolean {
+    return !!item.action;
   }
 }

@@ -91,78 +91,14 @@
           <label>القسم</label>
           <input type="text" formControlName="department" class="form-control" />
         </div>
-        <div class="form-group">
-          <label>الدرجة العلمية</label>
-          <input type="text" formControlName="academicRank" class="form-control" />
-        </div>
-        <div class="form-group">
-          <label>التخصص الدقيق</label>
-          <input type="text" formControlName="specialization" class="form-control" />
-        </div>
       </div>
     </section>
 
+
     <!-- ============================================================
-         STEP 2: النشاط العلمي والمهني
+         STEP 2: الأقسام التخصصية + مرفقات كل بحث
     ============================================================ -->
     <section class="card" *ngIf="currentStep === 2">
-      <div class="card-header">
-        <h2 class="card-title">
-          <i class="fa-solid fa-flask"></i>
-          النشاط العلمي والمهني
-        </h2>
-        <span class="badge">
-          {{ enabledActivitiesCount }} قسم مُفعّل
-        </span>
-      </div>
-      <p class="hint">فعّل الأقسام المنطبقة على إنجازاتك ثم أدخل التفاصيل</p>
-
-      <div class="activities-table" formArrayName="scientificActivities">
-        <div class="activity-head">
-          <span>النشاط</span>
-          <span class="col-num">العدد</span>
-          <span class="col-notes">ملاحظات</span>
-          <span class="col-toggle">تفعيل</span>
-        </div>
-
-        <div
-          *ngFor="let a of activitiesArray.controls; let i = index; trackBy: trackByIndex"
-          [formGroupName]="i"
-          class="activity-row"
-          [class.enabled]="a.get('enabled')?.value"
-        >
-          <div class="activity-name">
-            <i [ngClass]="getActivityIcon(a.get('key')?.value)"></i>
-            <span>{{ getActivityLabel(a.get('key')?.value) }}</span>
-          </div>
-
-          <div class="col-num">
-            <input type="number" min="0" formControlName="count"
-              class="form-control form-control-sm"
-              [disabled]="!a.get('enabled')?.value" />
-          </div>
-
-          <div class="col-notes">
-            <input type="text" formControlName="notes"
-              class="form-control form-control-sm"
-              placeholder="ملاحظات..."
-              [disabled]="!a.get('enabled')?.value" />
-          </div>
-
-          <div class="col-toggle">
-            <label class="switch">
-              <input type="checkbox" formControlName="enabled" />
-              <span class="slider"></span>
-            </label>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ============================================================
-         STEP 3: الأقسام التخصصية
-    ============================================================ -->
-    <section class="card" *ngIf="currentStep === 3">
       <div class="card-header">
         <h2 class="card-title">
           <i class="fa-solid fa-book-open"></i>
@@ -171,16 +107,22 @@
         <span class="badge">{{ journalsCount }} بحث</span>
       </div>
 
-      <!-- Award selection -->
-      <div class="form-group">
-        <label>الجائزة <span class="required">*</span></label>
-        <select formControlName="awardId" class="form-control">
-          <option [ngValue]="null" disabled>— اختر الجائزة —</option>
-          <option *ngFor="let award of awards" [value]="award._id">
-            {{ award.name }}
-          </option>
-        </select>
+      <!-- بطاقة الجائزة -->
+      <div class="award-locked-card" *ngIf="currentAward">
+        <div class="award-locked-icon">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <div class="award-locked-info">
+          <span class="award-locked-label">الجائزة</span>
+          <h3 class="award-locked-title">{{ currentAward.title }}</h3>
+        </div>
+        <div class="award-locked-badge">
+          <i class="fa-solid fa-circle-check"></i>
+          <span>ثابتة</span>
+        </div>
       </div>
+
+      <input type="hidden" formControlName="awardId" />
 
       <!-- Journals -->
       <div formArrayName="entries" class="journals-section">
@@ -373,18 +315,64 @@
               </div>
             </div>
           </div>
+
+          <!-- ✅ مرفقات هذا البحث — منقولة من الخطوة 3 -->
+          <div class="subsection journal-attachments-inline">
+            <h5 class="subsection-title">
+              <i class="fa-solid fa-paperclip"></i>
+              مرفقات البحث
+            </h5>
+            <p class="hint small">
+              <i class="fa-solid fa-circle-info"></i>
+              صيغ مدعومة: PDF, JPG, PNG — حد أقصى 1MB لكل ملف
+            </p>
+
+            <div class="attachments-grid small">
+              <div *ngFor="let cat of ALLOWED_CATEGORIES" class="attachment-card">
+                <div class="att-header">
+                  <label class="att-label">
+                    <i class="fa-solid fa-file"></i>
+                    {{ CATEGORY_LABELS[cat] }}
+                  </label>
+                  <span class="att-status"
+                        [class.uploaded]="hasFile(i, cat)">
+                    {{ hasFile(i, cat) ? 'تم الرفع' : 'اختياري' }}
+                  </span>
+                </div>
+
+                <div *ngIf="hasFile(i, cat)" class="file-preview-large">
+                  <i class="fa-solid fa-file-circle-check"></i>
+                  <span class="file-name" [title]="getFilePreview(i, cat)?.name">
+                    {{ getFilePreview(i, cat)?.name }}
+                  </span>
+                  <button type="button" class="btn-icon-danger"
+                    (click)="removeFile(i, cat)" title="حذف">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+
+                <label class="file-drop" *ngIf="!hasFile(i, cat)">
+                  <input type="file" accept=".pdf,.jpg,.jpeg,.png"
+                    (change)="onFileSelected($event, i, cat)" hidden />
+                  <i class="fa-solid fa-cloud-arrow-up"></i>
+                  <p>اختر ملف</p>
+                </label>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
     </section>
 
     <!-- ============================================================
-         STEP 4: المرفقات والمستندات
+         STEP 3: المرفقات العامة فقط (بدون مرفقات الأبحاث)
     ============================================================ -->
-    <section class="card" *ngIf="currentStep === 4">
+    <section class="card" *ngIf="currentStep === 3">
       <div class="card-header">
         <h2 class="card-title">
           <i class="fa-solid fa-file-arrow-up"></i>
-          المرفقات والمستندات
+          المستندات العامة
         </h2>
         <span class="badge">
           {{ enabledGeneralCount }} / {{ GENERAL_ATTACHMENTS_META.length }}
@@ -437,39 +425,13 @@
         </div>
       </div>
 
-      <!-- مرفقات الأبحاث الدولية -->
-      <div class="subsection">
-        <h3 class="subsection-title">مرفقات الأبحاث الدولية</h3>
-        <div
-          *ngFor="let entry of entries.controls; let i = index; trackBy: trackByIndex"
-          class="journal-attachment-block"
-        >
-          <h4>بحث #{{ i + 1 }}</h4>
-          <div class="attachments-grid small">
-            <div *ngFor="let cat of ALLOWED_CATEGORIES" class="attachment-card">
-              <label class="att-label">{{ CATEGORY_LABELS[cat] }}</label>
-              <div *ngIf="hasFile(i, cat)" class="file-preview-large">
-                <i class="fa-solid fa-file-circle-check"></i>
-                <span class="file-name">{{ getFilePreview(i, cat)?.name }}</span>
-                <button type="button" class="btn-icon-danger"
-                  (click)="removeFile(i, cat)">×</button>
-              </div>
-              <label class="file-drop" *ngIf="!hasFile(i, cat)">
-                <input type="file" accept=".pdf,.jpg,.jpeg,.png"
-                  (change)="onFileSelected($event, i, cat)" hidden />
-                <i class="fa-solid fa-cloud-arrow-up"></i>
-                <p>اختر ملف</p>
-              </label>
-            </div>
-          </div>
-        </div>
-      </div>
+      <!-- ✅ تم حذف قسم "مرفقات الأبحاث الدولية" من هنا -->
     </section>
 
     <!-- ============================================================
-         STEP 5: المراجعة والإرسال
+         STEP 4: المراجعة والإرسال
     ============================================================ -->
-    <section class="card" *ngIf="currentStep === 5">
+    <section class="card" *ngIf="currentStep === 4">
       <h2 class="card-title">
         <i class="fa-solid fa-clipboard-check"></i>
         مراجعة الطلب
@@ -489,17 +451,12 @@
       </div>
 
       <div class="review-section">
-        <h3>النشاط العلمي</h3>
-        <p>{{ enabledActivitiesCount }} قسم مُفعّل من {{ SCIENTIFIC_ACTIVITIES_META.length }}</p>
-      </div>
-
-      <div class="review-section">
         <h3>الأبحاث الدولية</h3>
         <p>{{ journalsCount }} بحث</p>
       </div>
 
       <div class="review-section">
-        <h3>المرفقات</h3>
+        <h3>المستندات العامة</h3>
         <ul class="review-list">
           <li *ngFor="let att of GENERAL_ATTACHMENTS_META">
             <i

@@ -321,19 +321,21 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
   /* ============================================================
      ✅ Actions - تعديل عشان يروح مباشرة لجائزة النشر العلمي
   ============================================================ */
-  createNewApplication(): void {
-    // ✅ بدل ما يروح select-prize، يروح مباشرة على صفحة الجائزة
-    if (this.targetPrizeId) {
-      // حفظ الجائزة في الـ service
-      this.router.navigate(['/applicant/scientific-publishing/new'], {
-        queryParams: { prizeId: this.targetPrizeId },
-      });
-    } else {
-      // fallback: يروح select-prize
-      this.router.navigate(['/applicant/select-prize']);
-    }
+  /* ============================================================
+   ✅ Actions
+============================================================ */
+createNewApplication(): void {
+  if (!this.targetPrizeId) {
+    // fallback: مفيش جائزة محددة → يختار الجائزة الأساسية الأول
+    this.router.navigate(['/applicant/select-prize']);
+    return;
   }
 
+  // ✅ يفتح صفحة اختيار الجائزة الفرعية مع تمرير prizeId
+  this.router.navigate(['/applicant/select-award'], {
+    queryParams: { prizeId: this.targetPrizeId },
+  });
+}
   openApplication(app: Application): void {
     if (!app._id) return;
     this.router.navigate([

@@ -48,4 +48,6 @@ export class SelectedPrizeService {
     localStorage.removeItem(STORAGE_KEY);
     this.selectedPrizeSubject.next(null);
   }
+
+
 }

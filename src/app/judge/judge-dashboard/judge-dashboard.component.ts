@@ -1,5 +1,6 @@
 // judge-dashboard.component.ts
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize } from 'rxjs';
 
 import {
@@ -12,6 +13,8 @@ import {
   getStatusColor,
 } from '../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
+import { SelectedPrizeService } from '../../core/services/selected-prize.service';
+import { Prize } from '../../core/models/prize';
 
 interface JournalDraft {
   status: ApplicationStatus;
@@ -34,6 +37,7 @@ interface ApplicationDraft {
 export class JudgeDashboardComponent implements OnInit, OnDestroy {
   /* ============ Data ============ */
   applications: Application[] = [];
+  selectedPrize: Prize | null = null;
 
   /* ============ UI State ============ */
   loading = false;
@@ -56,11 +60,27 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
 
   constructor(
     private service: ScientificPublishingService,
+    private selectedPrizeService: SelectedPrizeService,
+    private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    this.loadApplications();
+    // ✅ تحميل الجائزة المختارة أولاً
+    this.selectedPrizeService.selectedPrize$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((prize) => {
+        this.selectedPrize = prize;
+
+        // لو مفيش جائزة مختارة، نرجع المستخدم لصفحة اختيار الجائزة
+        if (!prize) {
+          this.router.navigate(['/judge/select-prize']);
+          return;
+        }
+
+        // ✅ تحميل الطلبات الخاصة بالجائزة المختارة
+        this.loadApplications();
+      });
   }
 
   ngOnDestroy(): void {
@@ -69,11 +89,17 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   }
 
   loadApplications(): void {
+    if (!this.selectedPrize?._id) {
+      this.applications = [];
+      return;
+    }
+
     this.loading = true;
     this.error = null;
 
+    // ✅ تمرير prizeId للخدمة لتحميل الطلبات الخاصة بالجائزة فقط
     this.service
-      .getJudgeApplications()
+      .getJudgeApplications(this.selectedPrize._id)
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -87,10 +113,12 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
             new Date(b.updatedAt || b.createdAt || '').getTime() -
             new Date(a.updatedAt || a.createdAt || '').getTime()
           );
+          this.cdr.markForCheck();
         },
         error: (err) => {
           this.error = err?.error?.message || 'فشل تحميل الطلبات الموكلة إليك';
           this.applications = [];
+          this.cdr.markForCheck();
         },
       });
   }

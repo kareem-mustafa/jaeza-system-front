@@ -27,13 +27,11 @@ import {
   WOS_QUARTILES,
   SCOPUS_QUARTILES,
   MAX_JOURNAL_ENTRIES,
-  SCIENTIFIC_ACTIVITIES_META,
   GENERAL_ATTACHMENTS_META,
   createBlankApplication,
   createBlankJournalEntry,
   createBlankFinancialDetails,
   createBlankPayment,
-  createBlankActivities,
   validateApplication,
   validateFile,
 } from '../../../core/models/scientificPublishingFiles';
@@ -63,13 +61,14 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   successMessage = '';
 
   currentStep = 1;
-  readonly TOTAL_STEPS = 5;
+
+  // ✅ تم تقليل عدد الخطوات من 5 إلى 4
+  readonly TOTAL_STEPS = 4;
   readonly STEPS = [
-    { num: 1, label: 'بيانات المتقدم', icon: 'fa-solid fa-user' },
-    { num: 2, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
-    { num: 3, label: 'الأقسام التخصصية', icon: 'fa-solid fa-book-open' },
-    { num: 4, label: 'المستندات', icon: 'fa-solid fa-file-arrow-up' },
-    { num: 5, label: 'المراجعة والإرسال', icon: 'fa-solid fa-paper-plane' },
+    { num: 1, label: 'بيانات المتقدم',      icon: 'fa-solid fa-user' },
+    { num: 2, label: 'الأقسام التخصصية',    icon: 'fa-solid fa-book-open' },
+    { num: 3, label: 'المستندات',           icon: 'fa-solid fa-file-arrow-up' },
+    { num: 4, label: 'المراجعة والإرسال',   icon: 'fa-solid fa-paper-plane' },
   ];
 
   // ====== Constants ======
@@ -81,11 +80,11 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   readonly JOURNAL_ROLES = JOURNAL_ROLES;
   readonly WOS_QUARTILES = WOS_QUARTILES;
   readonly SCOPUS_QUARTILES = SCOPUS_QUARTILES;
-  readonly SCIENTIFIC_ACTIVITIES_META = SCIENTIFIC_ACTIVITIES_META;
   readonly GENERAL_ATTACHMENTS_META = GENERAL_ATTACHMENTS_META;
 
-  // ====== Awards ======
-  awards: Array<{ _id: string; name: string }> = [];
+  // ====== Award (ثابتة - النشر العلمي) ======
+  private readonly SCIENTIFIC_PUBLISHING_TYPE_ID = '6aa204e7e33a70ce12fe093e';
+  currentAward: { _id: string; title: string } | null = null;
   private pendingAwardId: string | null = null;
   private awardsLoaded = false;
 
@@ -109,7 +108,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   ngOnInit(): void {
     this.buildForm();
-    this.loadAwards();
+    this.loadAward();
     this.prefillUserData();
 
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -178,24 +177,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         academicRank: [''],
         specialization: [''],
       }),
-      scientificActivities: this.fb.array(
-        createBlankActivities().map((a) => this.createActivityGroup(a))
-      ),
+      // ✅ تم حذف scientificActivities
       entries: this.fb.array([this.createEntryGroup()]),
-    });
-  }
-
-  private createActivityGroup(a: {
-    key: string;
-    enabled: boolean;
-    count: number;
-    notes?: string;
-  }): FormGroup {
-    return this.fb.group({
-      key: [a.key],
-      enabled: [!!a.enabled],
-      count: [a.count ?? 0],
-      notes: [a.notes || ''],
     });
   }
 
@@ -249,10 +232,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   // ====== Getters ======
   get personalDataGroup(): FormGroup {
     return this.form.get('personalData') as FormGroup;
-  }
-
-  get activitiesArray(): FormArray {
-    return this.form.get('scientificActivities') as FormArray;
   }
 
   get entries(): FormArray {
@@ -311,14 +290,15 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         !!pd.get('phoneNumber')?.value
       );
     }
-    if (step === 2) return true;
-    if (step === 3) {
+    // ✅ الخطوة 2: الأقسام التخصصية (بعد إزالة النشاط العلمي)
+    if (step === 2) {
       const journals = this.entries.value || [];
       return journals.every(
         (j: any) => !!j.journalTitle && !!j.researchTitle
       );
     }
-    if (step === 4) {
+    // ✅ الخطوة 3: المستندات
+    if (step === 3) {
       return (
         (!!this.generalFiles.cv || !!this.generalFilePreviews.cv) &&
         (!!this.generalFiles.nationalIdPhoto ||
@@ -329,9 +309,9 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Load
+  // Load Award
   // ============================================================
-  private loadAwards(): void {
+  private loadAward(): void {
     this.awardService.getAwards().pipe(takeUntil(this.destroy$)).subscribe({
       next: (res: any) => {
         const list =
@@ -339,27 +319,74 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
           res?.data ||
           res?.awards ||
           (Array.isArray(res) ? res : []);
-        this.awards = list.map((a: any) => ({
-          _id: a._id,
-          name: a.title || a.name || 'بدون اسم',
-        }));
-        this.awardsLoaded = true;
-        if (this.pendingAwardId) {
-          this.form.patchValue({ awardId: this.pendingAwardId });
-          this.pendingAwardId = null;
+
+        const sameType = list.filter((a: any) => {
+          const typeId = typeof a.type === 'object' ? a.type?._id : a.type;
+          return String(typeId) === this.SCIENTIFIC_PUBLISHING_TYPE_ID;
+        });
+
+        const activeOnes = sameType.filter((a: any) => {
+          const status = (a.status || '').toLowerCase();
+          return (
+            a.isActive !== false &&
+            status !== 'closed' &&
+            status !== 'completed'
+          );
+        });
+
+        const pool = activeOnes.length > 0 ? activeOnes : sameType;
+
+        const sorted = [...pool].sort((a: any, b: any) => {
+          const da = new Date(a.createdAt || 0).getTime();
+          const db = new Date(b.createdAt || 0).getTime();
+          return db - da;
+        });
+
+        const matched = sorted[0];
+
+        if (matched) {
+          this.currentAward = {
+            _id: matched._id,
+            title:
+              matched.title ||
+              matched.name ||
+              'جائزة مساهمة تكليف النشر العلمى',
+          };
+
+          if (!this.isEditMode) {
+            this.form.patchValue(
+              { awardId: matched._id },
+              { emitEvent: false }
+            );
+          }
+
+          if (this.pendingAwardId) {
+            this.form.patchValue(
+              { awardId: this.pendingAwardId },
+              { emitEvent: false }
+            );
+            this.pendingAwardId = null;
+          }
+        } else {
+          this.errorMessage =
+            'لم يتم العثور على جائزة مساهمة تكليف النشر العلمى. تواصل مع الإدارة.';
         }
+
+        this.awardsLoaded = true;
       },
       error: () => {
-        this.awards = [];
         this.awardsLoaded = true;
-        this.errorMessage = 'فشل تحميل قائمة الجوائز.';
+        this.errorMessage = 'فشل تحميل بيانات الجائزة.';
       },
     });
   }
 
   private applyAwardId(awardId: string): void {
-    if (this.awardsLoaded) this.form.patchValue({ awardId });
-    else this.pendingAwardId = awardId;
+    if (this.awardsLoaded) {
+      this.form.patchValue({ awardId }, { emitEvent: false });
+    } else {
+      this.pendingAwardId = awardId;
+    }
   }
 
   private loadApplication(id: string): void {
@@ -385,13 +412,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       this.personalDataGroup.patchValue(app.personalData);
     }
 
-    if (app.scientificActivities?.length) {
-      const ctrl = this.activitiesArray;
-      ctrl.clear();
-      app.scientificActivities.forEach((a) =>
-        ctrl.push(this.createActivityGroup(a))
-      );
-    }
+    // ✅ تم حذف patch scientificActivities
 
     const journals = app.internationalResearchEvaluation?.journals || [];
     this.entries.clear();
@@ -417,7 +438,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         };
         return;
       }
-      // مرفقات أبحاث
       const idx = att.entryIndex ?? 0;
       this.filePreviews[idx] = this.filePreviews[idx] || {};
       this.filePreviews[idx][att.category] = {
@@ -667,7 +687,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       ...base,
       awardId: raw.awardId,
       personalData: raw.personalData,
-      scientificActivities: raw.scientificActivities,
+      // ✅ تم حذف scientificActivities
       internationalResearchEvaluation: { journals },
     };
   }
@@ -791,9 +811,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     ).length;
   }
 
-  get enabledActivitiesCount(): number {
-    return this.activitiesArray.value.filter((a: any) => a.enabled).length;
-  }
+  // ✅ تم حذف enabledActivitiesCount
 
   get journalsCount(): number {
     return this.entries.value.length;
@@ -802,15 +820,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   // Helpers — Methods
   // ============================================================
-  getActivityLabel(key: string): string {
-    return (
-      SCIENTIFIC_ACTIVITIES_META.find((m) => m.key === key)?.label || key
-    );
-  }
-
-  getActivityIcon(key: string): string {
-    return SCIENTIFIC_ACTIVITIES_META.find((m) => m.key === key)?.icon || '';
-  }
+  // ✅ تم حذف getActivityLabel و getActivityIcon
 
   private revokeAllPreviews(): void {
     Object.values(this.filePreviews).forEach((previews) => {

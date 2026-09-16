@@ -19,7 +19,7 @@ import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.
 
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { AuthService } from './core/services/auth.service';
-import { SelectAwardComponent } from './applicant/global/select-award/select-award.component';
+import { SelectAwardComponent } from './applicant/Scientific-Publication/select-award-1/select-award.component';
 import { SelectSectorComponent } from './applicant/global/select-sector/select-sector.component';
 import { SelectPrizeComponent } from './components/select-prize/select-prize.component';
 import { SidebarComponent } from './components/sidebar/sidebar.component';

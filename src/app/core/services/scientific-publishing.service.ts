@@ -1,5 +1,5 @@
 import { Injectable } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpParams } from "@angular/common/http";
 import { Observable, map } from "rxjs";
 import { environment } from "../../environments/environment";
 
@@ -96,10 +96,19 @@ export class ScientificPublishingService {
     );
   }
 
-  getJudgeApplications(): Observable<Application[]> {
-    return this.http.get<ApiResponse<any[]>>(`${this.BASE}/judge`).pipe(
-      map((res) => (res.data || []).map(normalizeApplication))
-    );
+  /**
+   * ✅ تحميل الطلبات الموكلة للمحكم
+   * @param prizeId - (اختياري) لفلترة الطلبات حسب جائزة معينة
+   */
+  getJudgeApplications(prizeId?: string): Observable<Application[]> {
+    let params = new HttpParams();
+    if (prizeId) {
+      params = params.set("prizeId", prizeId);
+    }
+
+    return this.http
+      .get<ApiResponse<any[]>>(`${this.BASE}/judge`, { params })
+      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
   }
 
   getApplicationsByUserId(userId: string): Observable<Application[]> {

@@ -1,8 +1,14 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ValidationErrors,
+  Validators
+} from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
-import { User } from '../../core/models/auth';
+import { User, UserRole } from '../../core/models/auth';
 
 @Component({
   selector: 'app-judge-profile',
@@ -13,14 +19,15 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
 
   currentUser: User | null = null;
 
-  // State
-  isLoading = false;
   isSaving = false;
   isEditing = false;
   errorMessage = '';
   successMessage = '';
 
-  // Form
+  // ===== Password visibility toggles =====
+  showPassword = false;
+  showConfirmPassword = false;
+
   profileForm!: FormGroup;
 
   private destroy$ = new Subject<void>();
@@ -41,20 +48,67 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // Init
+  // Init Form
   // =========================================================
 
   private initForm(): void {
     this.profileForm = this.fb.group({
       fullName:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
       username:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(30)]],
-      email:       [{ value: '', disabled: true }],   // الإيميل مينفعش يتغير
+      email:       [{ value: '', disabled: true }],
       phoneNumber: ['', [Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]],
       NID:         ['', [Validators.pattern(/^\d{14}$/)]],
       college:     [''],
-      department:  ['']
+      department:  [''],
+
+      // ===== Password fields =====
+      password:        ['', [
+        Validators.minLength(8),
+        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
+      ]],
+      confirmPassword: ['']
+    }, {
+      validators: this.passwordMatchValidator.bind(this)
     });
   }
+
+  // =========================================================
+  // Custom validator: password === confirmPassword
+  // =========================================================
+
+  private passwordMatchValidator(group: AbstractControl): ValidationErrors | null {
+    const pass = group.get('password')?.value;
+    const confirmCtrl = group.get('confirmPassword');
+    const confirm = confirmCtrl?.value;
+
+    // لو الاتنين فاضيين (المستخدم مش عايز يغيّر الباسورد)
+    if (!pass && !confirm) {
+      if (confirmCtrl?.hasError('mismatch')) {
+        const errors = { ...(confirmCtrl.errors || {}) };
+        delete errors['mismatch'];
+        confirmCtrl.setErrors(Object.keys(errors).length ? errors : null);
+      }
+      return null;
+    }
+
+    // لو في باسورد مكتوب لكن التأكيد مش متطابق
+    if (pass !== confirm) {
+      confirmCtrl?.setErrors({ ...(confirmCtrl.errors || {}), mismatch: true });
+      return { mismatch: true };
+    }
+
+    // متطابقين — امسح الـ mismatch
+    if (confirmCtrl?.hasError('mismatch')) {
+      const errors = { ...(confirmCtrl.errors || {}) };
+      delete errors['mismatch'];
+      confirmCtrl.setErrors(Object.keys(errors).length ? errors : null);
+    }
+    return null;
+  }
+
+  // =========================================================
+  // Load User
+  // =========================================================
 
   private loadUser(): void {
     this.authService.currentUser$
@@ -79,28 +133,34 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
   // Getters
   // =========================================================
 
-  get fullName()    { return this.profileForm.get('fullName'); }
-  get username()    { return this.profileForm.get('username'); }
-  get phoneNumber() { return this.profileForm.get('phoneNumber'); }
-  get nid()         { return this.profileForm.get('NID'); }
-  get college()     { return this.profileForm.get('college'); }
-  get department()  { return this.profileForm.get('department'); }
+  get fullName()        { return this.profileForm.get('fullName'); }
+  get username()        { return this.profileForm.get('username'); }
+  get email()           { return this.profileForm.get('email'); }
+  get phoneNumber()     { return this.profileForm.get('phoneNumber'); }
+  get nid()             { return this.profileForm.get('NID'); }
+  get college()         { return this.profileForm.get('college'); }
+  get department()      { return this.profileForm.get('department'); }
+  get password()        { return this.profileForm.get('password'); }
+  get confirmPassword() { return this.profileForm.get('confirmPassword'); }
 
   // =========================================================
-  // Mode toggle
+  // Edit mode
   // =========================================================
 
   startEdit(): void {
     this.isEditing = true;
     this.errorMessage = '';
     this.successMessage = '';
+
+    // صفّر حقول الباسورد عند فتح التعديل
+    this.profileForm.get('password')?.reset('');
+    this.profileForm.get('confirmPassword')?.reset('');
   }
 
   cancelEdit(): void {
     this.isEditing = false;
     this.errorMessage = '';
 
-    // رجّع القيم الأصلية
     if (this.currentUser) {
       this.profileForm.patchValue({
         fullName:    this.currentUser.fullName    || '',
@@ -111,6 +171,14 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
         department:  this.currentUser.department  || ''
       });
     }
+
+    // صفّر حقول الباسورد
+    this.profileForm.get('password')?.reset('');
+    this.profileForm.get('confirmPassword')?.reset('');
+
+    // اقفل إظهار الباسورد
+    this.showPassword = false;
+    this.showConfirmPassword = false;
 
     this.profileForm.markAsPristine();
     this.profileForm.markAsUntouched();
@@ -132,9 +200,10 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.successMessage = '';
 
-    const v = this.profileForm.getRawValue();
+    const v = this.profileForm.value;
 
-    const updateData = {
+    // ===== بناء الـ payload =====
+    const updateData: any = {
       fullName:    v.fullName?.trim(),
       username:    v.username?.trim(),
       phoneNumber: v.phoneNumber?.trim() || undefined,
@@ -143,6 +212,11 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
       department:  v.department?.trim()  || undefined
     };
 
+    // ===== ضيف الباسورد بس لو المستخدم كتبه =====
+    if (v.password && v.password.trim() !== '') {
+      updateData.password = v.password;
+    }
+
     this.authService.updateUser(this.currentUser.id, updateData)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -150,7 +224,18 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
           this.isSaving = false;
           this.isEditing = false;
           this.successMessage = response.message || 'تم تحديث البيانات بنجاح';
-          this.currentUser = response.user;
+
+          if (response.user) {
+            this.currentUser = { ...this.currentUser, ...response.user };
+          }
+
+          // صفّر حقول الباسورد بعد النجاح
+          this.profileForm.get('password')?.reset('');
+          this.profileForm.get('confirmPassword')?.reset('');
+
+          // اقفل إظهار الباسورد
+          this.showPassword = false;
+          this.showConfirmPassword = false;
 
           setTimeout(() => (this.successMessage = ''), 3000);
         },
@@ -166,7 +251,7 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
   // =========================================================
 
   getRoleLabel(): string {
-    const map: Record<string, string> = {
+    const map: Record<UserRole, string> = {
       applicant: 'متقدم',
       judge: 'محكّم',
       supervisor: 'مشرف',
@@ -178,15 +263,5 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
   getUserInitial(): string {
     const name = this.currentUser?.fullName || this.currentUser?.username || '?';
     return name.charAt(0).toUpperCase();
-  }
-
-  formatDate(date?: string): string {
-    if (!date) return '-';
-    const d = new Date(date);
-    if (isNaN(d.getTime())) return '-';
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}/${mm}/${dd}`;
   }
 }

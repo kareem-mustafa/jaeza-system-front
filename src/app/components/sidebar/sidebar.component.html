@@ -144,23 +144,28 @@
         <span>{{ selectedPrize?.title || 'نظام الجائزة' }}</span>
       </li>
 
-      <!-- ✅ الجديد — Route ديناميكي حسب نوع الجائزة -->
-<li *ngIf="currentUser?.role === 'admin'">
-  <a class="nav-link"
-     [routerLink]="getAwardsRoute()"
-     routerLinkActive="active"
-     title="إدارة الجوائز"
-     (click)="closeSidebarOnMobile()">
-    <span class="nav-icon">
-      <i class="fa-solid fa-medal"></i>
-    </span>
-    <span class="nav-label" *ngIf="!isCollapsed || isMobile">إدارة الجوائز</span>
-  </a>
-</li>
-
-      <!-- باقي العناصر الخاصة بالجائزة -->
-      <li *ngFor="let item of visibleMenuItems; trackBy: trackByRoute">
+      <!-- ✅ Route ديناميكي حسب نوع الجائزة (للأدمن بس) -->
+      <li *ngIf="currentUser?.role === 'admin'">
         <a class="nav-link"
+           [routerLink]="getAwardsRoute()"
+           routerLinkActive="active"
+           title="إدارة الجوائز"
+           (click)="closeSidebarOnMobile()">
+          <span class="nav-icon">
+            <i class="fa-solid fa-medal"></i>
+          </span>
+          <span class="nav-label" *ngIf="!isCollapsed || isMobile">إدارة الجوائز</span>
+        </a>
+      </li>
+
+      <!-- =========================================================
+           ✅ عناصر الجائزة (route أو action)
+      ========================================================= -->
+      <li *ngFor="let item of visibleMenuItems; trackBy: trackByRoute">
+
+        <!-- عنصر له route عادي -->
+        <a *ngIf="!isActionItem(item)"
+           class="nav-link"
            [routerLink]="item.route"
            routerLinkActive="active"
            [title]="item.label"
@@ -170,6 +175,19 @@
           </span>
           <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
         </a>
+
+        <!-- عنصر له action مخصص (زي "إنشاء طلب جديد") -->
+        <button *ngIf="isActionItem(item)"
+                type="button"
+                class="nav-link nav-action-btn"
+                [title]="item.label"
+                (click)="item.action && item.action()">
+          <span class="nav-icon">
+            <i [ngClass]="item.icon"></i>
+          </span>
+          <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
+        </button>
+
       </li>
 
     </ul>
