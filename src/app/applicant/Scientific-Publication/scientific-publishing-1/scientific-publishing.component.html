@@ -94,7 +94,6 @@
       </div>
     </section>
 
-
     <!-- ============================================================
          STEP 2: الأقسام التخصصية + مرفقات كل بحث
     ============================================================ -->
@@ -316,11 +315,13 @@
             </div>
           </div>
 
-          <!-- ✅ مرفقات هذا البحث — منقولة من الخطوة 3 -->
-          <div class="subsection journal-attachments-inline">
+          <!-- ============================================================
+               ✅ مرفقات الدفع المالية لكل بحث
+          ============================================================ -->
+          <div class="subsection financial-attachments-inline">
             <h5 class="subsection-title">
-              <i class="fa-solid fa-paperclip"></i>
-              مرفقات البحث
+              <i class="fa-solid fa-money-check-dollar"></i>
+              مرفقات الدفع لهذا البحث
             </h5>
             <p class="hint small">
               <i class="fa-solid fa-circle-info"></i>
@@ -328,36 +329,79 @@
             </p>
 
             <div class="attachments-grid small">
-              <div *ngFor="let cat of ALLOWED_CATEGORIES" class="attachment-card">
-                <div class="att-header">
-                  <label class="att-label">
-                    <i class="fa-solid fa-file"></i>
-                    {{ CATEGORY_LABELS[cat] }}
+              <ng-container *ngFor="let cat of FINANCIAL_CATEGORIES">
+
+                <!-- ✅ الإقرار يظهر فقط لو المتقدم مش دافع -->
+                <div
+                  class="attachment-card"
+                  *ngIf="cat !== 'declarationFile' || isDeclarationRequired(i)"
+                >
+                  <div class="att-header">
+                    <label class="att-label">
+                      <i [ngClass]="FINANCIAL_CATEGORY_ICONS[cat]"></i>
+                      {{ FINANCIAL_CATEGORY_LABELS[cat] }}
+                      <span class="required"
+                        *ngIf="isFinancialCategoryRequired(i, cat)">*</span>
+                    </label>
+                    <span
+                      class="att-status"
+                      [class.uploaded]="hasFinancialFile(i, cat)"
+                      [class.required-badge]="isFinancialCategoryRequired(i, cat) && !hasFinancialFile(i, cat)"
+                    >
+                      {{
+                        hasFinancialFile(i, cat)
+                          ? 'تم الرفع'
+                          : (isFinancialCategoryRequired(i, cat) ? 'مطلوب' : 'اختياري')
+                      }}
+                    </span>
+                  </div>
+
+                  <!-- ✅ رابط تحميل نموذج الإقرار -->
+                  <div
+                    class="declaration-download-hint"
+                    *ngIf="cat === 'declarationFile' && !hasFinancialFile(i, cat)"
+                  >
+                    <i class="fa-solid fa-circle-down"></i>
+                    <span>حمّل النموذج، املأه بخط يدك، ثم ارفعه:</span>
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-sm"
+                      (click)="downloadDeclarationTemplate()"
+                    >
+                      <i class="fa-solid fa-download"></i>
+                      تحميل النموذج
+                    </button>
+                  </div>
+
+                  <div *ngIf="hasFinancialFile(i, cat)" class="file-preview-large">
+                    <i class="fa-solid fa-file-circle-check"></i>
+                    <span class="file-name"
+                      [title]="getFinancialFilePreview(i, cat)?.name">
+                      {{ getFinancialFilePreview(i, cat)?.name }}
+                    </span>
+                    <button
+                      type="button"
+                      class="btn-icon-danger"
+                      (click)="removeFinancialFile(i, cat)"
+                      title="حذف"
+                    >
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </div>
+
+                  <label class="file-drop" *ngIf="!hasFinancialFile(i, cat)">
+                    <input
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png"
+                      (change)="onFinancialFileSelected($event, i, cat)"
+                      hidden
+                    />
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <p>اختر ملف</p>
                   </label>
-                  <span class="att-status"
-                        [class.uploaded]="hasFile(i, cat)">
-                    {{ hasFile(i, cat) ? 'تم الرفع' : 'اختياري' }}
-                  </span>
                 </div>
 
-                <div *ngIf="hasFile(i, cat)" class="file-preview-large">
-                  <i class="fa-solid fa-file-circle-check"></i>
-                  <span class="file-name" [title]="getFilePreview(i, cat)?.name">
-                    {{ getFilePreview(i, cat)?.name }}
-                  </span>
-                  <button type="button" class="btn-icon-danger"
-                    (click)="removeFile(i, cat)" title="حذف">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                </div>
-
-                <label class="file-drop" *ngIf="!hasFile(i, cat)">
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png"
-                    (change)="onFileSelected($event, i, cat)" hidden />
-                  <i class="fa-solid fa-cloud-arrow-up"></i>
-                  <p>اختر ملف</p>
-                </label>
-              </div>
+              </ng-container>
             </div>
           </div>
 
@@ -366,7 +410,7 @@
     </section>
 
     <!-- ============================================================
-         STEP 3: المرفقات العامة فقط (بدون مرفقات الأبحاث)
+         STEP 3: المرفقات العامة
     ============================================================ -->
     <section class="card" *ngIf="currentStep === 3">
       <div class="card-header">
@@ -424,8 +468,6 @@
           </label>
         </div>
       </div>
-
-      <!-- ✅ تم حذف قسم "مرفقات الأبحاث الدولية" من هنا -->
     </section>
 
     <!-- ============================================================

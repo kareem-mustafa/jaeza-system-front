@@ -28,6 +28,13 @@ import {
   SCOPUS_QUARTILES,
   MAX_JOURNAL_ENTRIES,
   GENERAL_ATTACHMENTS_META,
+  // ✅ المرفقات المالية
+  FINANCIAL_CATEGORIES,
+  FINANCIAL_CATEGORY_LABELS,
+  FINANCIAL_CATEGORY_ICONS,
+  FinancialCategory,
+  DECLARATION_TEMPLATE_URL,
+  // الدوال
   createBlankApplication,
   createBlankJournalEntry,
   createBlankFinancialDetails,
@@ -62,7 +69,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
   currentStep = 1;
 
-  // ✅ تم تقليل عدد الخطوات من 5 إلى 4
   readonly TOTAL_STEPS = 4;
   readonly STEPS = [
     { num: 1, label: 'بيانات المتقدم',      icon: 'fa-solid fa-user' },
@@ -82,7 +88,13 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   readonly SCOPUS_QUARTILES = SCOPUS_QUARTILES;
   readonly GENERAL_ATTACHMENTS_META = GENERAL_ATTACHMENTS_META;
 
-  // ====== Award (ثابتة - النشر العلمي) ======
+  // ✅ المرفقات المالية
+  readonly FINANCIAL_CATEGORIES = FINANCIAL_CATEGORIES;
+  readonly FINANCIAL_CATEGORY_LABELS = FINANCIAL_CATEGORY_LABELS;
+  readonly FINANCIAL_CATEGORY_ICONS = FINANCIAL_CATEGORY_ICONS;
+  readonly DECLARATION_TEMPLATE_URL = DECLARATION_TEMPLATE_URL;
+
+  // ====== Award ======
   private readonly SCIENTIFIC_PUBLISHING_TYPE_ID = '6aa204e7e33a70ce12fe093e';
   currentAward: { _id: string; title: string } | null = null;
   private pendingAwardId: string | null = null;
@@ -139,7 +151,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Prefill from Auth
+  // Prefill
   // ============================================================
   private prefillUserData(): void {
     this.authService.currentUser$
@@ -177,7 +189,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         academicRank: [''],
         specialization: [''],
       }),
-      // ✅ تم حذف scientificActivities
       entries: this.fb.array([this.createEntryGroup()]),
     });
   }
@@ -252,6 +263,57 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
+  // ✅ Financial attachments helpers
+  // ============================================================
+
+  /** هل الإقرار مطلوب لهذا البحث؟ (لو المتقدم لم يدفع) */
+  isDeclarationRequired(entryIdx: number): boolean {
+    return !this.isPaidByApplicant(entryIdx);
+  }
+
+  /** هل هذا المرفق المالي مطلوب؟ */
+  isFinancialCategoryRequired(
+    entryIdx: number,
+    cat: FinancialCategory
+  ): boolean {
+    if (cat === 'declarationFile') return this.isDeclarationRequired(entryIdx);
+    return true;
+  }
+
+  /** هل المرفق المالي موجود؟ */
+  hasFinancialFile(entryIdx: number, cat: FinancialCategory): boolean {
+    return !!this.filePreviews[entryIdx]?.[cat];
+  }
+
+  getFinancialFilePreview(entryIdx: number, cat: FinancialCategory) {
+    return this.filePreviews[entryIdx]?.[cat] || null;
+  }
+
+  /** رفع ملف مالي */
+  onFinancialFileSelected(
+    event: Event,
+    entryIdx: number,
+    cat: FinancialCategory
+  ): void {
+    this.onFileSelected(event, entryIdx, cat);
+  }
+
+  /** حذف ملف مالي */
+  removeFinancialFile(entryIdx: number, cat: FinancialCategory): void {
+    this.removeFile(entryIdx, cat);
+  }
+
+  /** تحميل نموذج الإقرار الفارغ */
+  downloadDeclarationTemplate(): void {
+    const link = document.createElement('a');
+    link.href = this.DECLARATION_TEMPLATE_URL;
+    link.download = '/src/assets/قرار_عدم_السداد.pdf';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  // ============================================================
   // Stepper
   // ============================================================
   goToStep(step: number): void {
@@ -290,14 +352,33 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         !!pd.get('phoneNumber')?.value
       );
     }
-    // ✅ الخطوة 2: الأقسام التخصصية (بعد إزالة النشاط العلمي)
+
+    // ✅ الخطوة 2: بيانات الأبحاث + المرفقات المالية
     if (step === 2) {
       const journals = this.entries.value || [];
-      return journals.every(
+
+      const dataValid = journals.every(
         (j: any) => !!j.journalTitle && !!j.researchTitle
       );
+      if (!dataValid) return false;
+
+      for (let i = 0; i < journals.length; i++) {
+        // الفاتورة إجبارية دائمًا
+        if (!this.hasFinancialFile(i, 'invoiceFile')) return false;
+        // التأكيد إجباري دائمًا
+        if (!this.hasFinancialFile(i, 'confirmationFile')) return false;
+        // الإقرار إجباري فقط لو المتقدم مش دافع
+        if (
+          this.isDeclarationRequired(i) &&
+          !this.hasFinancialFile(i, 'declarationFile')
+        ) {
+          return false;
+        }
+      }
+      return true;
     }
-    // ✅ الخطوة 3: المستندات
+
+    // الخطوة 3: المستندات العامة
     if (step === 3) {
       return (
         (!!this.generalFiles.cv || !!this.generalFilePreviews.cv) &&
@@ -412,8 +493,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       this.personalDataGroup.patchValue(app.personalData);
     }
 
-    // ✅ تم حذف patch scientificActivities
-
     const journals = app.internationalResearchEvaluation?.journals || [];
     this.entries.clear();
     journals.forEach((j) => this.entries.push(this.createEntryGroup(j)));
@@ -516,7 +595,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Files — Journal attachments
+  // Files — Journal attachments (generic)
   // ============================================================
   onFileSelected(event: Event, entryIdx: number, category: string): void {
     const input = event.target as HTMLInputElement;
@@ -687,7 +766,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       ...base,
       awardId: raw.awardId,
       personalData: raw.personalData,
-      // ✅ تم حذف scientificActivities
       internationalResearchEvaluation: { journals },
     };
   }
@@ -799,7 +877,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Helpers — Properties
+  // Helpers
   // ============================================================
   get personalData(): any {
     return this.form.get('personalData')?.value || {};
@@ -811,16 +889,9 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     ).length;
   }
 
-  // ✅ تم حذف enabledActivitiesCount
-
   get journalsCount(): number {
     return this.entries.value.length;
   }
-
-  // ============================================================
-  // Helpers — Methods
-  // ============================================================
-  // ✅ تم حذف getActivityLabel و getActivityIcon
 
   private revokeAllPreviews(): void {
     Object.values(this.filePreviews).forEach((previews) => {

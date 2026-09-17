@@ -98,7 +98,7 @@ export interface InternationalResearchEvaluation {
 }
 
 /* ============================================================
-   بيانات المتقدم (الخطوة 1) — تتحمل تلقائي من AuthService
+   بيانات المتقدم (الخطوة 1)
 ============================================================ */
 export interface ApplicantPersonalData {
   fullName: string;
@@ -122,7 +122,7 @@ export interface ScientificActivity {
 }
 
 /* ============================================================
-   المرفقات العامة (الخطوة 4) — مستقلة عن journals
+   المرفقات العامة (الخطوة 3)
 ============================================================ */
 export interface GeneralAttachments {
   cv: File | null;
@@ -314,6 +314,38 @@ export const ALLOWED_MIME_TYPES = [
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
+
+/* ============================================================
+   ✅ Financial Attachment Categories (Invoice / Confirmation / Declaration)
+   — تعريف واحد فقط، بدون تكرار
+============================================================ */
+export const FINANCIAL_CATEGORIES = [
+  "invoiceFile",
+  "confirmationFile",
+  "declarationFile",
+] as const;
+
+export type FinancialCategory = typeof FINANCIAL_CATEGORIES[number];
+
+export const FINANCIAL_CATEGORY_LABELS: Record<FinancialCategory, string> = {
+  invoiceFile: "الفاتورة",
+  confirmationFile: "تأكيد الفاتورة",
+  declarationFile: "الإقرار",
+};
+
+export const FINANCIAL_CATEGORY_ICONS: Record<FinancialCategory, string> = {
+  invoiceFile: "fa-solid fa-file-invoice-dollar",
+  confirmationFile: "fa-solid fa-file-circle-check",
+  declarationFile: "fa-solid fa-file-signature",
+};
+
+/** ✅ رابط تحميل نموذج الإقرار الفارغ */
+export const DECLARATION_TEMPLATE_URL =
+  "assets/قرار_عدم_السداد.pdf";
+
+/** ✅ Helper: هل هذا التصنيف مالي؟ */
+export const isFinancialCategory = (cat: string): boolean =>
+  FINANCIAL_CATEGORIES.includes(cat as FinancialCategory);
 
 /* ============================================================
    Factories
