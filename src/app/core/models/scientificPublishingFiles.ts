@@ -483,7 +483,7 @@ export const normalizePersonalData = (
 ): ApplicantPersonalData => ({
   fullName: raw.fullName || "",
   email: raw.email || "",
-  nationalId: raw.nationalId || "",
+  nationalId: raw.nationalId || raw.NID || "",
   phoneNumber: raw.phoneNumber || "",
   college: raw.college || "",
   department: raw.department || "",
