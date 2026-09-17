@@ -161,7 +161,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
           {
             fullName: user.fullName || user.userName || '',
             email: user.email || '',
-            nationalId: user.nationalId || '',
+            NID: user.NID || '',
             phoneNumber: user.phoneNumber || '',
             college: user.college || '',
             department: user.department || '',
@@ -182,7 +182,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       personalData: this.fb.group({
         fullName: ['', Validators.required],
         email: ['', [Validators.required, Validators.email]],
-        nationalId: ['', Validators.required],
+        NID: ['', Validators.required],
         phoneNumber: ['', Validators.required],
         college: [''],
         department: [''],
@@ -348,7 +348,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       return (
         !!pd.get('fullName')?.value &&
         !!pd.get('email')?.value &&
-        !!pd.get('nationalId')?.value &&
+        !!pd.get('NID')?.value &&
         !!pd.get('phoneNumber')?.value
       );
     }
