@@ -69,12 +69,12 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
   currentStep = 1;
 
-  readonly TOTAL_STEPS = 4;
+  // ✅ بقت 3 خطوات بس بعد ما اتشالت خطوة "المستندات"
+  readonly TOTAL_STEPS = 3;
   readonly STEPS = [
     { num: 1, label: 'بيانات المتقدم',      icon: 'fa-solid fa-user' },
     { num: 2, label: 'الأقسام التخصصية',    icon: 'fa-solid fa-book-open' },
-    { num: 3, label: 'المستندات',           icon: 'fa-solid fa-file-arrow-up' },
-    { num: 4, label: 'المراجعة والإرسال',   icon: 'fa-solid fa-paper-plane' },
+    { num: 3, label: 'المراجعة والإرسال',   icon: 'fa-solid fa-paper-plane' },
   ];
 
   // ====== Constants ======
@@ -378,14 +378,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       return true;
     }
 
-    // الخطوة 3: المستندات العامة
-    if (step === 3) {
-      return (
-        (!!this.generalFiles.cv || !!this.generalFilePreviews.cv) &&
-        (!!this.generalFiles.nationalIdPhoto ||
-          !!this.generalFilePreviews.nationalIdPhoto)
-      );
-    }
+    // ✅ الخطوة 3: المراجعة والإرسال — مفيش validation إضافي هنا
     return true;
   }
 
