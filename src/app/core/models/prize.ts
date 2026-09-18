@@ -13,7 +13,7 @@ export interface Prize {
   createdAt?: string;
   updatedAt?: string;
    hasSectors?: boolean;   // ← جديد
-  categoryId?: string;  
+  categoryId?: string;
 }
 
 export interface PrizeResponse {

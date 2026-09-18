@@ -1,0 +1,263 @@
+<div class="dashboard-layout" dir="rtl">
+
+  <!-- Main content -->
+  <main class="dashboard-content">
+    <div class="dashboard-page">
+
+      <!-- Welcome Banner -->
+      <div class="welcome-banner">
+        <div class="welcome-content">
+          <h1>{{ greeting }}، {{ getUserDisplayName(currentUser) }}</h1>
+          <p><i class="fas fa-chart-line"></i> متابعة وإدارة جميع طلبات التقديم</p>
+        </div>
+        <div class="welcome-icon">
+          <i class="fas fa-clipboard-list"></i>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div class="alert alert-danger" *ngIf="error">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span class="alert-content">{{ error }}</span>
+        <button type="button" class="alert-close" (click)="error = null">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading-container" *ngIf="loading">
+        <div class="spinner"></div>
+        <p><i class="fas fa-spinner fa-spin"></i> جارٍ تحميل الطلبات...</p>
+      </div>
+
+      <!-- Content -->
+      <ng-container *ngIf="!loading">
+
+        <!-- Stats Cards -->
+        <div class="cards-grid">
+          <div class="stat-card"
+               *ngFor="let s of statsCards; trackBy: trackByStatKey"
+               [ngClass]="'card-' + s.color"
+               (click)="onStatClick(s)">
+            <div class="card-icon">
+              <i [class]="s.icon"></i>
+            </div>
+            <div class="card-body">
+              <div class="card-value">{{ s.value }}</div>
+              <div class="card-title">{{ s.label }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Search + Filter -->
+        <div class="panel filter-panel">
+          <div class="panel-body filter-body">
+            <div class="search-wrapper">
+              <i class="fas fa-magnifying-glass search-icon"></i>
+              <input type="search"
+                     class="search-input"
+                     placeholder="بحث بالرمز، اسم المتقدم، الجائزة..."
+                     [formControl]="searchControl" />
+            </div>
+
+            <select class="filter-select" [(ngModel)]="statusFilter">
+              <option value="all">كل الحالات</option>
+              <option *ngFor="let o of statusOptions" [value]="o.value">{{ o.label }}</option>
+            </select>
+
+            <span class="results-count">
+              <i class="fas fa-list"></i>
+              النتائج: {{ filteredApplications.length }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Applications Table -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>
+              <i class="fas fa-file-lines"></i>
+              جميع الطلبات
+            </h2>
+            <button class="link-btn" (click)="retry()" [disabled]="loading">
+              <i class="fas fa-rotate" [class.fa-spin]="loading"></i>
+              تحديث
+            </button>
+          </div>
+          <div class="panel-body">
+            <div class="table-responsive">
+              <table class="dashboard-table">
+                <thead>
+                  <tr>
+                    <th>رمز الطلب</th>
+                    <th>المتقدّم</th>
+                    <th>الجائزة</th>
+                    <th>الأبحاث</th>
+                    <th>الحالة</th>
+                    <th>آخر تحديث</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let app of filteredApplications; trackBy: trackByAppId">
+                    <td class="fw-semibold">{{ app.referenceCode || '—' }}</td>
+                    <td>
+                      <div class="table-name">{{ getApplicantName(app) }}</div>
+                      <small class="table-email">{{ getApplicantEmail(app) }}</small>
+                    </td>
+                    <td>{{ getAwardTitle(app) }}</td>
+                    <td>
+                      <span class="badge-count">{{ getJournalsCount(app) }}</span>
+                    </td>
+                    <td>
+                      <span class="status-pill" [ngClass]="'pill-' + getStatusColor(app.status)">
+                        {{ getStatusLabel(app.status) }}
+                      </span>
+                    </td>
+                    <td class="table-date">{{ formatDate(app.updatedAt) }}</td>
+                    <td>
+                      <div class="row-actions">
+                        <!-- تعيين محكمين -->
+                        <button type="button"
+                                class="action-btn action-assign"
+                                title="تعيين محكمين"
+                                (click)="openAssignJudgers(app)">
+                          <i class="fas fa-user-gavel"></i>
+                        </button>
+
+                        <!-- تقرير PDF -->
+                        <button type="button"
+                                class="action-btn action-report"
+                                title="تحميل التقرير"
+                                (click)="downloadReport(app)">
+                          <i class="fas fa-file-pdf"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr *ngIf="filteredApplications.length === 0">
+                    <td colspan="7">
+                      <div class="empty-panel">
+                        <i class="fas fa-inbox"></i>
+                        <p>لا توجد نتائج مطابقة لبحثك</p>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Update Application Status -->
+        <div class="panel">
+          <div class="panel-header">
+            <h2>
+              <i class="fas fa-tags"></i>
+              تحديث حالة طلب
+            </h2>
+          </div>
+          <div class="panel-body">
+            <div class="update-grid">
+
+              <div class="form-group">
+                <label class="form-label">رمز الطلب</label>
+                <select class="form-control" [(ngModel)]="selectedApp">
+                  <option [ngValue]="null" value="">— اختر طلباً —</option>
+                  <option *ngFor="let app of filteredApplications; trackBy: trackByAppId" [ngValue]="app">
+                    {{ app.referenceCode || app._id }}
+                  </option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">الحالة الجديدة</label>
+                <select class="form-control" [(ngModel)]="selectedStatus">
+                  <option *ngFor="let o of statusOptions" [value]="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">السبب / ملاحظات (اختياري)</label>
+                <input type="text"
+                       class="form-control"
+                       placeholder="سبب تغيير الحالة"
+                       [(ngModel)]="selectedReason" />
+              </div>
+
+              <div class="form-group form-group-btn">
+                <button type="button"
+                        class="btn btn-primary"
+                        [disabled]="!selectedApp || savingStatus"
+                        (click)="saveStatus()">
+                  <span *ngIf="savingStatus" class="spinner-sm"></span>
+                  <i *ngIf="!savingStatus" class="fas fa-check"></i>
+                  <span>{{ savingStatus ? 'جارٍ الحفظ...' : 'حفظ' }}</span>
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </ng-container>
+
+    </div>
+  </main>
+
+  <!-- ==================== Assign Judgers Modal ==================== -->
+  <div class="modal-backdrop" *ngIf="assignModalOpen" (click)="closeAssignModal()">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <h3>
+          <i class="fas fa-user-gavel"></i>
+          تعيين محكمين للطلب
+        </h3>
+        <button type="button" class="modal-close" (click)="closeAssignModal()">
+          <i class="fas fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <div class="modal-info" *ngIf="assignTarget">
+          <span class="modal-info-label">رمز الطلب:</span>
+          <span class="modal-info-value">{{ assignTarget.referenceCode || assignTarget._id }}</span>
+        </div>
+
+        <div class="judgers-list">
+          <label class="judger-item" *ngFor="let j of availableJudgers">
+            <input type="checkbox"
+                   [checked]="selectedJudgerIds.includes(j.id)"
+                   (change)="toggleJudger(j.id)" />
+            <span class="judger-name">{{ j.fullName || j.username || j.email }}</span>
+            <span class="judger-email">{{ j.email }}</span>
+          </label>
+
+          <div class="empty-panel" *ngIf="availableJudgers.length === 0">
+            <i class="fas fa-users"></i>
+            <p>لا يوجد محكمون متاحون</p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-cancel" (click)="closeAssignModal()">
+          إلغاء
+        </button>
+        <button type="button"
+                class="btn btn-primary"
+                [disabled]="savingJudgers || selectedJudgerIds.length === 0"
+                (click)="saveAssignJudgers()">
+          <span *ngIf="savingJudgers" class="spinner-sm"></span>
+          <i *ngIf="!savingJudgers" class="fas fa-check"></i>
+          {{ savingJudgers ? 'جارٍ الحفظ...' : 'حفظ التعيين' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

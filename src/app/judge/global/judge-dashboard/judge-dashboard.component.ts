@@ -1,5 +1,11 @@
 // judge-dashboard.component.ts
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize } from 'rxjs';
 
@@ -11,10 +17,12 @@ import {
   APPLICATION_STATUS_LABELS,
   getStatusLabel,
   getStatusColor,
-} from '../../core/models/scientificPublishingFiles';
-import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
-import { SelectedPrizeService } from '../../core/services/selected-prize.service';
-import { Prize } from '../../core/models/prize';
+  canEdit,
+  canDeleteApplication,
+} from '../../../core/models/scientificPublishingFiles';
+import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
+import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
+import { Prize } from '../../../core/models/prize';
 
 interface JournalDraft {
   status: ApplicationStatus;
@@ -35,6 +43,7 @@ interface ApplicationDraft {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JudgeDashboardComponent implements OnInit, OnDestroy {
+
   /* ============ Data ============ */
   applications: Application[] = [];
   selectedPrize: Prize | null = null;
@@ -48,12 +57,24 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   journalDrafts: Record<string, JournalDraft> = {};
   appDrafts: Record<string, ApplicationDraft> = {};
 
+  /* ============ Report Loading ============ */
+  reportLoading: Record<string, boolean> = {};
+
+  /* ============ Delete ============ */
+  deleteTarget: Application | null = null;
+  deleting = false;
+  deletingJournal: Record<string, boolean> = {};
+
+  /* ============ Details Modal ============ */
+  detailsModalOpen = false;
+  detailsApp: Application | null = null;
+
   readonly statusOptions: Array<{ value: ApplicationStatus; label: string }> = [
-    { value: 'pending', label: APPLICATION_STATUS_LABELS.pending },
+    { value: 'pending',      label: APPLICATION_STATUS_LABELS.pending },
     { value: 'under_review', label: APPLICATION_STATUS_LABELS.under_review },
-    { value: 'evaluated', label: APPLICATION_STATUS_LABELS.evaluated },
-    { value: 'rejected', label: APPLICATION_STATUS_LABELS.rejected },
-    { value: 'accepted', label: APPLICATION_STATUS_LABELS.accepted },
+    { value: 'evaluated',    label: APPLICATION_STATUS_LABELS.evaluated },
+    { value: 'rejected',     label: APPLICATION_STATUS_LABELS.rejected },
+    { value: 'accepted',     label: APPLICATION_STATUS_LABELS.accepted },
   ];
 
   private destroy$ = new Subject<void>();
@@ -66,19 +87,16 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // ✅ تحميل الجائزة المختارة أولاً
     this.selectedPrizeService.selectedPrize$
       .pipe(takeUntil(this.destroy$))
       .subscribe((prize) => {
         this.selectedPrize = prize;
 
-        // لو مفيش جائزة مختارة، نرجع المستخدم لصفحة اختيار الجائزة
         if (!prize) {
           this.router.navigate(['/judge/select-prize']);
           return;
         }
 
-        // ✅ تحميل الطلبات الخاصة بالجائزة المختارة
         this.loadApplications();
       });
   }
@@ -88,6 +106,9 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /* ============================================================
+     Load Applications
+  ============================================================ */
   loadApplications(): void {
     if (!this.selectedPrize?._id) {
       this.applications = [];
@@ -97,7 +118,6 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.error = null;
 
-    // ✅ تمرير prizeId للخدمة لتحميل الطلبات الخاصة بالجائزة فقط
     this.service
       .getJudgeApplications(this.selectedPrize._id)
       .pipe(
@@ -128,6 +148,38 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
+     Actions — Create / Edit / Details
+  ============================================================ */
+  createNewApplication(): void {
+    this.router.navigate(['/judge/scientific-publishing/new']);
+  }
+
+  editApplication(app: Application): void {
+    if (!app._id) return;
+    this.router.navigate(['/judge/scientific-publishing', app._id, 'edit']);
+  }
+
+  openDetails(app: Application): void {
+    this.detailsApp = app;
+    this.detailsModalOpen = true;
+    this.cdr.markForCheck();
+  }
+
+  closeDetails(): void {
+    this.detailsModalOpen = false;
+    this.detailsApp = null;
+    this.cdr.markForCheck();
+  }
+
+  canEdit(app: Application): boolean {
+    return canEdit(app);
+  }
+
+  canDelete(app: Application): boolean {
+    return canDeleteApplication(app);
+  }
+
+  /* ============================================================
      Expand / Collapse
   ============================================================ */
   toggleDetails(app: Application): void {
@@ -142,7 +194,6 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   /* ============================================================
      Journal Draft
   ============================================================ */
-
   getJournalDraft(app: Application, j: JournalEntry): JournalDraft {
     const appKey = app._id || app.referenceCode || 'unknown';
     const key = `${appKey}__${j._id || j.journalId || 'entry'}`;
@@ -186,6 +237,42 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.error = err?.error?.message || 'فشل تحديث حالة البحث';
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
+     Delete Journal
+  ============================================================ */
+  deleteJournal(app: Application, j: JournalEntry): void {
+    if (!app._id || !j._id) return;
+
+    if (!confirm(`هل أنت متأكد من حذف البحث "${j.researchTitle || 'بدون عنوان'}"؟`)) {
+      return;
+    }
+
+    const key = `${app._id}__${j._id}`;
+    this.deletingJournal[key] = true;
+    this.cdr.markForCheck();
+
+    this.service
+      .deleteJournalEntry({ applicationId: app._id, journalId: j._id })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deletingJournal[key] = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (updated) => {
+          const idx = this.applications.findIndex((a) => a._id === updated._id);
+          if (idx !== -1) this.applications[idx] = updated;
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.error = err?.error?.message || 'فشل حذف البحث';
           this.cdr.markForCheck();
         },
       });
@@ -241,6 +328,85 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
+     Report PDF
+  ============================================================ */
+  downloadReport(app: Application): void {
+    if (!app._id) return;
+
+    this.reportLoading[app._id] = true;
+    this.cdr.markForCheck();
+
+    this.service
+      .generateApplicationReportPDF(app._id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.reportLoading[app._id!] = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (blob: Blob) => {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `application-${app.referenceCode || app._id}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => {
+          this.error = 'فشل توليد التقرير';
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
+     Delete Application
+  ============================================================ */
+  openDeleteConfirm(app: Application): void {
+    this.deleteTarget = app;
+    this.cdr.markForCheck();
+  }
+
+  cancelDelete(): void {
+    this.deleteTarget = null;
+    this.deleting = false;
+    this.cdr.markForCheck();
+  }
+
+  executeDelete(): void {
+    if (!this.deleteTarget?._id) return;
+
+    this.deleting = true;
+
+    this.service
+      .deleteApplication(this.deleteTarget._id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deleting = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.applications = this.applications.filter(
+            (a) => a._id !== this.deleteTarget?._id
+          );
+          this.deleteTarget = null;
+          this.expandedId = null;
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.error = err?.error?.message || 'فشل حذف الطلب';
+          this.deleteTarget = null;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
      Stats
   ============================================================ */
   get stats() {
@@ -254,10 +420,6 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
       rejected: count(APPLICATION_STATUS.REJECTED),
       pending: count(APPLICATION_STATUS.PENDING),
     };
-  }
-
-  get maxStat(): number {
-    return Math.max(1, this.stats.total);
   }
 
   /* ============================================================
@@ -277,6 +439,10 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
 
   getApplicantEmail(app: Application): string {
     return app.personalData?.email || app.applicant?.email || '—';
+  }
+
+  getApplicantInitial(app: Application): string {
+    return this.getApplicantName(app).charAt(0).toUpperCase();
   }
 
   getAwardTitle(app: Application): string {

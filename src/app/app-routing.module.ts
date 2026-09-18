@@ -35,12 +35,17 @@ import { ApplicationsManagementComponent } from './Admin/Scientific-Publication/
 import { ApplicationDetailsComponent } from './Admin/Scientific-Publication/application-details-1/application-details.component';
 
 // Supervisor
-import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard/supervisor-dashboard.component';
-import { SupervisorProfileComponent } from './supervisor/supervisor-profile/supervisor-profile.component';
+import { SupervisorDashboardComponent } from './supervisor/global/supervisor-dashboard/supervisor-dashboard.component';
+import { SupervisorProfileComponent } from './supervisor/global/supervisor-profile/supervisor-profile.component';
+import { ApplicationsManagement1SVComponent } from './supervisor/Scientific-Publication/applications-management1-sv/applications-management1-sv.component';
+import { ApplicationDetails1SVComponent } from './supervisor/Scientific-Publication/application-details1-sv/application-details1-sv.component';
 
 // Judge
-import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
-import { JudgeProfileComponent } from './judge/judge-profile/judge-profile.component';
+import { JudgeDashboardComponent } from './judge/global/judge-dashboard/judge-dashboard.component';
+import { JudgeProfileComponent } from './judge/global/judge-profile/judge-profile.component';
+import { AwardDetails1JudgeComponent } from './judge/Scientific-Publication/award-details1-judge/award-details1-judge.component';
+import { MyApplications1JudgeComponent } from './judge/Scientific-Publication/my-applications1-judge/my-applications1-judge.component';
+import { ScientificPublishing1JudgeComponent } from './judge/Scientific-Publication/scientific-publishing1-judge/scientific-publishing1-judge.component';
 
 // Guards
 import { AuthGuard } from './core/guards/auth.guard';
@@ -113,20 +118,10 @@ const routes: Routes = [
       { path: 'profile', component: AdminProfileComponent },
       { path: 'settings', component: SettingsComponent },
 
-      // =========================================================
-      // ✅ إدارة الجوائز حسب النوع (متداخلة - nested)
-      // =========================================================
       {
         path: 'awards',
         children: [
-          // الافتراضي: النشر العلمي
-          {
-            path: '',
-            redirectTo: 'scientific-publishing',
-            pathMatch: 'full',
-          },
-
-          // 1) جائزة مساهمة تكليف النشر العلمى
+          { path: '', redirectTo: 'scientific-publishing', pathMatch: 'full' },
           {
             path: 'scientific-publishing',
             component: AwardsManagementComponent,
@@ -135,8 +130,6 @@ const routes: Routes = [
               prizeTitle: 'جائزة مساهمة تكليف النشر العلمى',
             },
           },
-
-          // 2) جائزة الجامعة التقديرية
           {
             path: 'appreciation',
             component: AwardsManagement2Component,
@@ -145,8 +138,6 @@ const routes: Routes = [
               prizeTitle: 'جائزة الجامعة التقديرية',
             },
           },
-
-          // 3) جائزة الجامعة التشجيعية
           {
             path: 'encouraging',
             component: AwardsManagement3Component,
@@ -155,8 +146,6 @@ const routes: Routes = [
               prizeTitle: 'جائزة الجامعة التشجيعية',
             },
           },
-
-          // 4) جائزة الجامعة للتفوق
           {
             path: 'superiority',
             component: AwardsManagement4Component,
@@ -168,7 +157,6 @@ const routes: Routes = [
         ],
       },
 
-      // ========== إدارة طلبات النشر العلمي ==========
       {
         path: 'applications',
         children: [
@@ -188,20 +176,89 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: SupervisorDashboardComponent },
       { path: 'profile', component: SupervisorProfileComponent },
+
+      { path: 'prizes', component: PrizesManagementComponent },
+      { path: 'categories', component: CategoriesManagementComponent },
+
+      {
+        path: 'awards',
+        children: [
+          { path: '', redirectTo: 'scientific-publishing', pathMatch: 'full' },
+          {
+            path: 'scientific-publishing',
+            component: AwardsManagementComponent,
+            data: {
+              prizeType: 'scientific-publishing',
+              prizeTitle: 'جائزة مساهمة تكليف النشر العلمى',
+            },
+          },
+          {
+            path: 'appreciation',
+            component: AwardsManagement2Component,
+            data: {
+              prizeType: 'appreciation',
+              prizeTitle: 'جائزة الجامعة التقديرية',
+            },
+          },
+          {
+            path: 'encouraging',
+            component: AwardsManagement3Component,
+            data: {
+              prizeType: 'encouraging',
+              prizeTitle: 'جائزة الجامعة التشجيعية',
+            },
+          },
+          {
+            path: 'superiority',
+            component: AwardsManagement4Component,
+            data: {
+              prizeType: 'superiority',
+              prizeTitle: 'جائزة الجامعة للتفوق',
+            },
+          },
+        ],
+      },
+
+      {
+        path: 'applications',
+        children: [
+          { path: '', component: ApplicationsManagement1SVComponent },
+          { path: ':id', component: ApplicationDetails1SVComponent },
+        ],
+      },
     ],
   },
 
   // ==================== Judge ====================
   {
-    path: 'judge',
-    canActivate: [AuthGuard, RoleGuard],
-    data: { roles: ['judge'] },
-    children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-      { path: 'dashboard', component: JudgeDashboardComponent },
-      { path: 'profile', component: JudgeProfileComponent },
-    ],
-  },
+  path: 'judge',
+  canActivate: [AuthGuard, RoleGuard],
+  data: { roles: ['judge'] },
+  children: [
+    { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+    { path: 'dashboard', component: JudgeDashboardComponent },
+    { path: 'profile', component: JudgeProfileComponent },
+
+    // ✅ الطلبات المسندة للمحكّم
+    { path: 'assigned-applications', component: ScientificPublishing1JudgeComponent },
+
+    // ✅ اختيار الجائزة
+    { path: 'select-prize', component: SelectPrizeComponent },
+{ path: 'select-award', component: SelectAwardComponent },
+    // ✅ طلباتي
+    { path: 'my-applications', component: MyApplications1JudgeComponent },
+
+    // ✅ نموذج التقديم
+    {
+      path: 'scientific-publishing',
+      children: [
+        { path: '', component: ScientificPublishing1JudgeComponent },
+        { path: 'new', component: ScientificPublishing1JudgeComponent },
+        { path: ':id/edit', component: ScientificPublishing1JudgeComponent },
+      ],
+    },
+  ],
+},
 
   // ==================== Root ====================
   {

@@ -1,0 +1,417 @@
+<!-- judge-assigned-applications.component.html -->
+<div class="assigned-apps" dir="rtl">
+
+  <!-- ============ Header ============ -->
+  <header class="page-header">
+    <div class="header-info">
+      <h1>
+        <i class="fa-solid fa-gavel"></i>
+        <span>الطلبات المسندة إليّ</span>
+      </h1>
+      <p class="subtitle">جميع الطلبات التي تم تعيينك كمحكّم عليها</p>
+    </div>
+
+    <button class="btn btn-outline" (click)="refresh()" [disabled]="loading">
+      <i class="fa-solid fa-rotate" [class.fa-spin]="loading"></i>
+      <span>تحديث</span>
+    </button>
+  </header>
+
+  <!-- ============ Stats ============ -->
+  <section class="stats">
+    <div class="stat-card stat-total">
+      <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.total }}</strong>
+        <span>إجمالي</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-pending">
+      <div class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.pending }}</strong>
+        <span>معلّق</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-review">
+      <div class="stat-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.underReview }}</strong>
+        <span>تحت المراجعة</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-evaluated">
+      <div class="stat-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.evaluated }}</strong>
+        <span>تم التقييم</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-accepted">
+      <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.accepted }}</strong>
+        <span>مقبول</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-rejected">
+      <div class="stat-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.rejected }}</strong>
+        <span>مرفوض</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Filters ============ -->
+  <section class="filters">
+    <div class="search-input">
+      <i class="fa-solid fa-search"></i>
+      <input
+        type="text"
+        placeholder="ابحث بالكود، اسم المتقدم، الجائزة، أو عنوان البحث..."
+        [formControl]="searchControl"
+      />
+    </div>
+
+    <select
+      class="filter-select"
+      [(ngModel)]="selectedStatus"
+      (ngModelChange)="applyFilters()"
+    >
+      <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+        {{ opt.label }}
+      </option>
+    </select>
+
+    <button
+      class="btn btn-ghost"
+      *ngIf="hasActiveFilters"
+      (click)="clearFilters()"
+    >
+      <i class="fa-solid fa-xmark"></i>
+      <span>مسح الفلاتر</span>
+    </button>
+
+    <span class="results-count">
+      <i class="fa-solid fa-list"></i>
+      {{ filteredApplications.length }} طلب
+    </span>
+  </section>
+
+  <!-- ============ Error ============ -->
+  <div class="alert alert-error" *ngIf="error">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ error }}</span>
+    <button class="alert-close" (click)="error = null" aria-label="إغلاق">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- ============ Loading ============ -->
+  <div class="state-box" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>جارٍ تحميل الطلبات المسندة إليك...</p>
+  </div>
+
+  <!-- ============ Empty ============ -->
+  <div
+    class="state-box empty"
+    *ngIf="!loading && !error && filteredApplications.length === 0"
+  >
+    <i class="fa-solid fa-inbox"></i>
+    <h3>لا توجد طلبات مسندة إليك</h3>
+    <p *ngIf="hasActiveFilters">لا نتائج مطابقة للفلاتر الحالية</p>
+    <p *ngIf="!hasActiveFilters">لم يتم تعيينك على أي طلب حتى الآن</p>
+    <button
+      class="btn btn-outline"
+      *ngIf="hasActiveFilters"
+      (click)="clearFilters()"
+    >
+      مسح الفلاتر
+    </button>
+  </div>
+
+  <!-- ============ Table ============ -->
+  <div class="table-card" *ngIf="!loading && filteredApplications.length > 0">
+    <table class="apps-table">
+      <thead>
+        <tr>
+          <th>الكود</th>
+          <th>المتقدم</th>
+          <th>الجائزة</th>
+          <th class="center">الأبحاث</th>
+          <th>الحالة</th>
+          <th>آخر تحديث</th>
+          <th class="center">إجراءات</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr
+          *ngFor="let app of filteredApplications; trackBy: trackByAppId"
+          class="app-row"
+        >
+          <td>
+            <span class="ref-code">{{ app.referenceCode || '—' }}</span>
+          </td>
+
+          <td>
+            <div class="applicant">
+              <div class="avatar">{{ getApplicantInitial(app) }}</div>
+              <div class="applicant-meta">
+                <span class="name">{{ getApplicantName(app) }}</span>
+                <span class="email">{{ getApplicantEmail(app) }}</span>
+              </div>
+            </div>
+          </td>
+
+          <td>
+            <span class="award-name">{{ getAwardTitle(app) }}</span>
+          </td>
+
+          <td class="center">
+            <span class="chip">
+              <i class="fa-solid fa-file-lines"></i>
+              {{ getJournalsCount(app) }}
+            </span>
+          </td>
+
+          <td>
+            <span class="status" [ngClass]="'status-' + getStatusColor(app.status)">
+              {{ getStatusLabel(app.status) }}
+            </span>
+          </td>
+
+          <td>
+            <span class="date">{{ formatDate(app.updatedAt) }}</span>
+          </td>
+
+          <td class="center">
+            <div class="row-actions">
+              <!-- عرض التفاصيل -->
+              <button
+                class="action-btn action-view"
+                title="عرض التفاصيل"
+                (click)="openDetails(app)"
+              >
+                <i class="fa-solid fa-eye"></i>
+              </button>
+
+              <!-- تحميل تقرير PDF -->
+              <button
+                class="action-btn action-report"
+                title="تحميل التقرير PDF"
+                (click)="downloadReport(app)"
+                [disabled]="reportLoading[app._id || '']"
+              >
+                <i class="fa-solid fa-file-pdf" *ngIf="!reportLoading[app._id || '']"></i>
+                <i class="fa-solid fa-spinner fa-spin" *ngIf="reportLoading[app._id || '']"></i>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ============ Details Modal ============ -->
+  <div class="modal-backdrop" *ngIf="detailsModalOpen && detailsApp" (click)="closeDetails()">
+    <div class="modal modal-lg" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-blue">
+          <i class="fa-solid fa-file-shield"></i>
+        </div>
+        <h3>تفاصيل الطلب — {{ detailsApp.referenceCode || detailsApp._id }}</h3>
+        <button class="icon-btn" (click)="closeDetails()" aria-label="إغلاق">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- ============ Applicant Section ============ -->
+        <div class="modal-section">
+          <h4 class="modal-section-title">
+            <i class="fa-solid fa-user"></i> معلومات المتقدم
+          </h4>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">الاسم</span>
+              <span class="info-value">{{ getApplicantName(detailsApp) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">البريد</span>
+              <span class="info-value">{{ getApplicantEmail(detailsApp) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">الرقم القومي</span>
+              <span class="info-value">{{ getApplicantNationalId(detailsApp) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">رقم الهاتف</span>
+              <span class="info-value">{{ getApplicantPhone(detailsApp) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">الكلية</span>
+              <span class="info-value">{{ getApplicantCollege(detailsApp) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">القسم</span>
+              <span class="info-value">{{ getApplicantDepartment(detailsApp) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Award Section ============ -->
+        <div class="modal-section">
+          <h4 class="modal-section-title">
+            <i class="fa-solid fa-trophy"></i> الجائزة
+          </h4>
+          <div class="info-grid">
+            <div class="info-item info-item-wide">
+              <span class="info-label">اسم الجائزة</span>
+              <span class="info-value">{{ getAwardTitle(detailsApp) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">الحالة</span>
+              <span class="status" [ngClass]="'status-' + getStatusColor(detailsApp.status)">
+                {{ getStatusLabel(detailsApp.status) }}
+              </span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">آخر تحديث</span>
+              <span class="info-value">{{ formatDateTime(detailsApp.updatedAt) }}</span>
+            </div>
+          </div>
+
+          <div class="reason-box" *ngIf="detailsApp.statusReason">
+            <span class="reason-label">السبب:</span>
+            <p class="reason-text">{{ detailsApp.statusReason }}</p>
+          </div>
+        </div>
+
+        <!-- ============ Journals Section ============ -->
+        <div class="modal-section">
+          <h4 class="modal-section-title">
+            <i class="fa-solid fa-book-open"></i>
+            الأبحاث ({{ getJournalsCount(detailsApp) }})
+          </h4>
+
+          <div class="empty-inline" *ngIf="getJournals(detailsApp).length === 0">
+            <i class="fa-solid fa-inbox"></i>
+            <span>لا توجد أبحاث.</span>
+          </div>
+
+          <div
+            *ngFor="let j of getJournals(detailsApp); let i = index; trackBy: trackByJournalId"
+            class="journal-detail-card"
+          >
+            <div class="journal-detail-header">
+              <span class="journal-index">{{ i + 1 }}</span>
+              <strong>{{ j.researchTitle || 'بحث بدون عنوان' }}</strong>
+              <span class="status" [ngClass]="'status-' + getStatusColor(getJournalStatus(j))">
+                {{ getStatusLabel(getJournalStatus(j)) }}
+              </span>
+            </div>
+
+            <div class="info-grid">
+              <div class="info-item">
+                <span class="info-label">عنوان المجلة</span>
+                <span class="info-value">{{ j.journalTitle || '—' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">تاريخ النشر</span>
+                <span class="info-value">{{ formatDate(j.publishDate) }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">DOI</span>
+                <span class="info-value">{{ j.DOIFactor || '—' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">معامل التأثير</span>
+                <span class="info-value">{{ j.impactFactor || '—' }}</span>
+              </div>
+              <div class="info-item" *ngIf="j.researchUrl">
+                <span class="info-label">رابط البحث</span>
+                <a class="info-link" [href]="j.researchUrl" target="_blank" rel="noopener">{{ j.researchUrl }}</a>
+              </div>
+              <div class="info-item" *ngIf="j.journalUrl">
+                <span class="info-label">رابط المجلة</span>
+                <a class="info-link" [href]="j.journalUrl" target="_blank" rel="noopener">{{ j.journalUrl }}</a>
+              </div>
+            </div>
+
+            <!-- Authors -->
+            <div class="authors-list" *ngIf="j.researchAuthors?.length">
+              <span class="author-chip" *ngFor="let a of j.researchAuthors">
+                <i class="fa-solid fa-user"></i> {{ a }}
+              </span>
+            </div>
+
+            <!-- Journal Evaluation -->
+            <div class="journal-eval">
+              <div class="eval-grid">
+                <div class="form-group">
+                  <label class="form-label">تقييم البحث</label>
+                  <select
+                    class="form-control"
+                    [ngModel]="getJournalDraft(detailsApp, j).status"
+                    (ngModelChange)="getJournalDraft(detailsApp, j).status = $event"
+                  >
+                    <option *ngFor="let o of statusOptions.slice(1)" [value]="o.value">{{ o.label }}</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">ملاحظات التقييم</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    [ngModel]="getJournalDraft(detailsApp, j).reason"
+                    (ngModelChange)="getJournalDraft(detailsApp, j).reason = $event"
+                    placeholder="ملاحظات..."
+                  />
+                </div>
+
+                <div class="form-group form-group-btn">
+                  <button
+                    class="btn btn-primary"
+                    [disabled]="getJournalDraft(detailsApp, j).saving"
+                    (click)="saveJournalStatus(detailsApp, j)"
+                  >
+                    <span *ngIf="getJournalDraft(detailsApp, j).saving" class="spinner-sm"></span>
+                    <i *ngIf="!getJournalDraft(detailsApp, j).saving" class="fa-solid fa-check"></i>
+                    <span>حفظ</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="closeDetails()">إغلاق</button>
+        <button
+          class="btn btn-outline"
+          (click)="downloadReport(detailsApp)"
+          [disabled]="reportLoading[detailsApp._id || '']"
+        >
+          <i class="fa-solid fa-file-pdf"></i>
+          <span>تحميل PDF</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

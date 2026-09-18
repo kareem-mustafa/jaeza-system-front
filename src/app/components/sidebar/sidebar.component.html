@@ -80,7 +80,7 @@
         <span>النظام العام</span>
       </li>
 
-      <!-- العناصر الثابتة (الرئيسية + المستخدمين + الملف الشخصي) -->
+      <!-- العناصر الثابتة -->
       <li *ngFor="let item of visibleTopMenuItems; trackBy: trackByRoute">
         <a class="nav-link"
            [routerLink]="item.route"
@@ -94,7 +94,7 @@
         </a>
       </li>
 
-      <!-- الإعدادات — Droapdown -->
+      <!-- الإعدادات — Dropdown (للأدمن والمشرف بس) -->
       <li class="nav-group" *ngIf="visibleSettingsGroup">
         <button
           class="nav-link nav-group-trigger"
@@ -144,8 +144,8 @@
         <span>{{ selectedPrize?.title || 'نظام الجائزة' }}</span>
       </li>
 
-      <!-- ✅ Route ديناميكي حسب نوع الجائزة (للأدمن بس) -->
-      <li *ngIf="currentUser?.role === 'admin'">
+      <!-- ✅ إدارة الجوائز — للأدمن والمشرف بس (المحكّم ممنوع) -->
+      <li *ngIf="currentUser?.role === 'admin' || currentUser?.role === 'supervisor'">
         <a class="nav-link"
            [routerLink]="getAwardsRoute()"
            routerLinkActive="active"
@@ -176,7 +176,7 @@
           <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
         </a>
 
-        <!-- عنصر له action مخصص (زي "إنشاء طلب جديد") -->
+        <!-- عنصر له action مخصص -->
         <button *ngIf="isActionItem(item)"
                 type="button"
                 class="nav-link nav-action-btn"

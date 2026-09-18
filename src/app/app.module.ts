@@ -28,12 +28,12 @@ import { PrizesManagementComponent } from './Admin/global/prizes-management/priz
 import { CategoriesManagementComponent } from './Admin/global/categories-management/categories-management.component';
 import { AwardsManagementComponent } from './Admin/Scientific-Publication/awards-management-1/awards-management.component';
 import { AdminDashboardComponent } from './Admin/global/admin-dashboard/admin-dashboard.component';
-import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard/supervisor-dashboard.component';
-import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
+import { SupervisorDashboardComponent } from './supervisor/global/supervisor-dashboard/supervisor-dashboard.component';
+import { JudgeDashboardComponent } from './judge/global/judge-dashboard/judge-dashboard.component';
 import { ApplicantDashboardComponent } from './applicant/global/applicant-dashboard/applicant-dashboard.component';
 import { NavBarComponent } from './components/nav-bar/nav-bar.component';
-import { JudgeProfileComponent } from './judge/judge-profile/judge-profile.component';
-import { SupervisorProfileComponent } from './supervisor/supervisor-profile/supervisor-profile.component';
+import { JudgeProfileComponent } from './judge/global/judge-profile/judge-profile.component';
+import { SupervisorProfileComponent } from './supervisor/global/supervisor-profile/supervisor-profile.component';
 import { AdminProfileComponent } from './Admin/global/admin-profile/admin-profile.component';
 import { ApplicantProfileComponent } from './applicant/global/applicant-profile/applicant-profile.component';
 import { NotificationComponent } from './components/notification/notification.component';
@@ -54,6 +54,12 @@ import { AwardsManagement3Component } from './Admin/encouraging/awards-managemen
 import { AwardsManagement4Component } from './Admin/superiority/awards-management-4/awards-management-4.component';
 import { AwardDetails2Component } from './applicant/appreciation/award-details-2/award-details-2.component';
 import { MyApplications2Component } from './applicant/appreciation/my-applications-2/my-applications-2.component';
+import { ApplicationsManagement1SVComponent } from './supervisor/Scientific-Publication/applications-management1-sv/applications-management1-sv.component';
+import { ApplicationDetails1SVComponent } from './supervisor/Scientific-Publication/application-details1-sv/application-details1-sv.component';
+import { ScientificPublishing1JudgeComponent } from './judge/Scientific-Publication/scientific-publishing1-judge/scientific-publishing1-judge.component';
+import { AwardDetails1JudgeComponent } from './judge/Scientific-Publication/award-details1-judge/award-details1-judge.component';
+import { MyApplications1JudgeComponent } from './judge/Scientific-Publication/my-applications1-judge/my-applications1-judge.component';
+import { JudgeAssignedApplicationsComponentComponent } from './judge/Scientific-Publication/judge-assigned-applications-component/judge-assigned-applications-component.component';
 
 @NgModule({
   declarations: [
@@ -96,6 +102,12 @@ import { MyApplications2Component } from './applicant/appreciation/my-applicatio
     AwardsManagement4Component,
     AwardDetails2Component,
     MyApplications2Component,
+    ApplicationsManagement1SVComponent,
+    ApplicationDetails1SVComponent,
+    ScientificPublishing1JudgeComponent,
+    AwardDetails1JudgeComponent,
+    MyApplications1JudgeComponent,
+    JudgeAssignedApplicationsComponentComponent,
   ],
   imports: [
     BrowserModule,

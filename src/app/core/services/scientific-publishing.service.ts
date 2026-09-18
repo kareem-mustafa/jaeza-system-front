@@ -11,7 +11,7 @@ import {
   buildApplicationFormData,
   normalizeApplication,
 } from "../models/scientificPublishingFiles";
-
+export type JournalEntryStatus = "pending" | "approved" | "rejected";
 interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -157,4 +157,15 @@ export class ScientificPublishingService {
       )
       .pipe(map((res) => normalizeApplication(res.data)));
   }
+
+/**
+ * توليد تقرير PDF لطلب معين
+ * GET /api/scientificPublishing/applications/:id/report
+ */
+generateApplicationReportPDF(applicationId: string): Observable<Blob> {
+  return this.http.get(
+    `${this.BASE}/applications/${applicationId}/report`,
+    { responseType: 'blob' }
+  );
+}
 }

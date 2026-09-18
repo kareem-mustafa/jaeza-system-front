@@ -1,33 +1,35 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import {
-  AbstractControl,
   FormBuilder,
   FormGroup,
-  ValidationErrors,
-  Validators
+  Validators,
+  AbstractControl,
+  ValidationErrors
 } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { AuthService } from '../../core/services/auth.service';
-import { User, UserRole } from '../../core/models/auth';
+import { AuthService } from '../../../core/services/auth.service';
+import { User, UserRole, UpdateUserRequest } from '../../../core/models/auth';
 
 @Component({
-  selector: 'app-judge-profile',
-  templateUrl: './judge-profile.component.html',
-  styleUrls: ['./judge-profile.component.css']
+  selector: 'app-profile',
+  templateUrl: './supervisor-profile.component.html',
+  styleUrls: ['./supervisor-profile.component.css']
 })
-export class JudgeProfileComponent implements OnInit, OnDestroy {
+export class SupervisorProfileComponent implements OnInit, OnDestroy {
 
   currentUser: User | null = null;
 
+  // State
   isSaving = false;
   isEditing = false;
   errorMessage = '';
   successMessage = '';
 
-  // ===== Password visibility toggles =====
+  // Password visibility toggles
   showPassword = false;
   showConfirmPassword = false;
 
+  // Form
   profileForm!: FormGroup;
 
   private destroy$ = new Subject<void>();
@@ -55,11 +57,8 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
     this.profileForm = this.fb.group({
       fullName:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
       username:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(30)]],
-      email:       [{ value: '', disabled: true }],
       phoneNumber: ['', [Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]],
       NID:         ['', [Validators.pattern(/^\d{14}$/)]],
-      college:     [''],
-      department:  [''],
 
       // ===== Password fields =====
       password:        ['', [
@@ -119,11 +118,8 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
           this.profileForm.patchValue({
             fullName:    user.fullName    || '',
             username:    user.username    || '',
-            email:       user.email       || '',
             phoneNumber: user.phoneNumber || '',
-            NID:         user.NID         || '',
-            college:     user.college     || '',
-            department:  user.department  || ''
+            NID:         user.NID         || ''
           });
         }
       });
@@ -135,11 +131,8 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
 
   get fullName()        { return this.profileForm.get('fullName'); }
   get username()        { return this.profileForm.get('username'); }
-  get email()           { return this.profileForm.get('email'); }
   get phoneNumber()     { return this.profileForm.get('phoneNumber'); }
   get nid()             { return this.profileForm.get('NID'); }
-  get college()         { return this.profileForm.get('college'); }
-  get department()      { return this.profileForm.get('department'); }
   get password()        { return this.profileForm.get('password'); }
   get confirmPassword() { return this.profileForm.get('confirmPassword'); }
 
@@ -166,9 +159,7 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
         fullName:    this.currentUser.fullName    || '',
         username:    this.currentUser.username    || '',
         phoneNumber: this.currentUser.phoneNumber || '',
-        NID:         this.currentUser.NID         || '',
-        college:     this.currentUser.college     || '',
-        department:  this.currentUser.department  || ''
+        NID:         this.currentUser.NID         || ''
       });
     }
 
@@ -203,13 +194,11 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
     const v = this.profileForm.value;
 
     // ===== بناء الـ payload =====
-    const updateData: any = {
+    const updateData: UpdateUserRequest = {
       fullName:    v.fullName?.trim(),
       username:    v.username?.trim(),
       phoneNumber: v.phoneNumber?.trim() || undefined,
-      NID:         v.NID?.trim()         || undefined,
-      college:     v.college?.trim()     || undefined,
-      department:  v.department?.trim()  || undefined
+      NID:         v.NID?.trim()         || undefined
     };
 
     // ===== ضيف الباسورد بس لو المستخدم كتبه =====
@@ -263,5 +252,9 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
   getUserInitial(): string {
     const name = this.currentUser?.fullName || this.currentUser?.username || '?';
     return name.charAt(0).toUpperCase();
+  }
+
+  get roleClass(): string {
+    return `role-${this.currentUser?.role || 'default'}`;
   }
 }

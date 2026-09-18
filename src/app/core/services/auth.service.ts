@@ -199,11 +199,6 @@ private updateStoredUser(
       }
     }
 
-    console.error(
-      'Auth Error:',
-      errorDetails
-    );
-
     return throwError(
       () => errorDetails
     );

@@ -31,7 +31,10 @@ export type AttachmentCategory =
 export type Currency = "USD" | "EUR" | "CHF" | "GBP" | "JPY" | "EGP" | "SAR";
 export type PaymentMethod = "نقدي" | "تحويل من حساب" | "فيزا";
 
-/** النشاط العلمي/المهني (toggle switches في الخطوة 2) */
+/* ✅ جديد: حالة البحث */
+export type JournalEntryStatus = "pending" | "approved" | "rejected";
+
+/** النشاط العلمي/المهني */
 export type ScientificActivityKey =
   | "awardsAndPatents"
   | "scientificMembership"
@@ -85,21 +88,23 @@ export interface JournalEntry {
   researchAuthors: string[];
   publishDate: string | null;
   journalId: string;
-  status?: string;
+  status?: JournalEntryStatus | string;
   reviewReason?: string;
+  rejectionReason?: string | null;
   pageCountFrom: string;
   pageCountTo: string;
   DOIFactor: string;
   financialDetails: FinancialDetails;
+
+  // ✅ جديد: المرفقات الخام + قائمة موحّدة للعرض
+  attachments?: Record<string, string>;
+  attachmentsList?: ServerAttachment[];
 }
 
 export interface InternationalResearchEvaluation {
   journals: JournalEntry[];
 }
 
-/* ============================================================
-   بيانات المتقدم (الخطوة 1)
-============================================================ */
 export interface ApplicantPersonalData {
   fullName: string;
   email: string;
@@ -111,9 +116,6 @@ export interface ApplicantPersonalData {
   specialization: string;
 }
 
-/* ============================================================
-   النشاط العلمي (الخطوة 2)
-============================================================ */
 export interface ScientificActivity {
   key: ScientificActivityKey;
   enabled: boolean;
@@ -121,9 +123,6 @@ export interface ScientificActivity {
   notes?: string;
 }
 
-/* ============================================================
-   المرفقات العامة (الخطوة 3)
-============================================================ */
 export interface GeneralAttachments {
   cv: File | null;
   nationalIdPhoto: File | null;
@@ -141,13 +140,14 @@ export interface ServerGeneralAttachments {
 export interface ServerAttachment {
   _id: string;
   originalName: string;
-  storedName: string;
-  path: string;
+  storedName?: string;
+  path?: string;
   url: string;
   mimeType: string;
-  size: number;
+  size?: number;
   category: string;
-  application: string;
+  application?: string;
+  entryIndex?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -214,6 +214,13 @@ export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
   evaluated: "purple",
   rejected: "red",
   accepted: "green",
+};
+
+/* ✅ جديد: labels لحالة البحث */
+export const JOURNAL_ENTRY_STATUS_LABELS: Record<JournalEntryStatus, string> = {
+  pending: "معلّق",
+  approved: "مقبول",
+  rejected: "مرفوض",
 };
 
 /* ============================================================
@@ -285,11 +292,15 @@ export const ALLOWED_CATEGORIES: AttachmentCategory[] = [
   "other",
 ];
 
-export const CATEGORY_LABELS: Record<AttachmentCategory, string> = {
+export const CATEGORY_LABELS: Record<string, string> = {
   invoiceFile: "فاتورة",
   confirmationFile: "إيصال تأكيد",
   declarationFile: "إقرار",
   other: "أخرى",
+  cv: "السيرة الذاتية",
+  nationalIdPhoto: "صورة الهوية",
+  publicationsList: "قائمة المنشورات",
+  departmentLetter: "خطاب التزكية",
 };
 
 export const CURRENCIES: Currency[] = ["USD", "EUR", "CHF", "GBP", "JPY", "EGP", "SAR"];
@@ -316,8 +327,7 @@ export const ALLOWED_MIME_TYPES = [
 ];
 
 /* ============================================================
-   ✅ Financial Attachment Categories (Invoice / Confirmation / Declaration)
-   — تعريف واحد فقط، بدون تكرار
+   Financial Categories
 ============================================================ */
 export const FINANCIAL_CATEGORIES = [
   "invoiceFile",
@@ -339,11 +349,8 @@ export const FINANCIAL_CATEGORY_ICONS: Record<FinancialCategory, string> = {
   declarationFile: "fa-solid fa-file-signature",
 };
 
-/** ✅ رابط تحميل نموذج الإقرار الفارغ */
-export const DECLARATION_TEMPLATE_URL =
-  "assets/قرار_عدم_السداد.pdf";
+export const DECLARATION_TEMPLATE_URL = "assets/قرار_عدم_السداد.pdf";
 
-/** ✅ Helper: هل هذا التصنيف مالي؟ */
 export const isFinancialCategory = (cat: string): boolean =>
   FINANCIAL_CATEGORIES.includes(cat as FinancialCategory);
 
@@ -437,36 +444,57 @@ export const normalizeFinancialDetails = (raw: any = {}): FinancialDetails => ({
   },
 });
 
-export const normalizeJournalEntry = (raw: any = {}): JournalEntry => ({
-  _id: raw._id,
-  journalTitle: raw.journalTitle || "",
-  journalUrl: raw.journalUrl || "",
-  isDrafted: !!raw.isDrafted,
-  wosClassification: {
-    active: !!raw.wosClassification?.active,
-    wosQuartile: raw.wosClassification?.wosQuartile || null,
-  },
-  scopusClassification: {
-    active: !!raw.scopusClassification?.active,
-    scopusQuartile: raw.scopusClassification?.scopusQuartile || null,
-  },
-  journalRole: raw.journalRole || "",
-  impactFactor: raw.impactFactor ?? null,
-  researchTitle: raw.researchTitle || "",
-  researchUrl: raw.researchUrl || "",
-  researchAuthors:
-    Array.isArray(raw.researchAuthors) && raw.researchAuthors.length
-      ? raw.researchAuthors
-      : [""],
-  publishDate: raw.publishDate || null,
-  journalId: raw.journalId || "",
-  status: raw.status || "pending",
-  reviewReason: raw.reviewReason || "",
-  pageCountFrom: raw.pageCountFrom ?? "",
-  pageCountTo: raw.pageCountTo ?? "",
-  DOIFactor: raw.DOIFactor || "",
-  financialDetails: normalizeFinancialDetails(raw.financialDetails),
-});
+export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
+  // ✅ researchAuthors دايمًا array
+  let authors: string[] = [];
+  if (Array.isArray(raw.researchAuthors)) {
+    authors = raw.researchAuthors.filter(Boolean);
+  } else if (typeof raw.researchAuthors === "string" && raw.researchAuthors.trim()) {
+    authors = [raw.researchAuthors];
+  }
+
+  // ✅ attachments دايمًا object
+  let attObj: Record<string, string> = {};
+  if (raw.attachments instanceof Map) {
+    attObj = Object.fromEntries(raw.attachments);
+  } else if (
+    raw.attachments &&
+    typeof raw.attachments === "object" &&
+    !Array.isArray(raw.attachments)
+  ) {
+    attObj = { ...raw.attachments };
+  }
+
+  return {
+    _id: raw._id,
+    journalTitle: raw.journalTitle || "",
+    journalUrl: raw.journalUrl || "",
+    isDrafted: !!raw.isDrafted,
+    wosClassification: {
+      active: !!raw.wosClassification?.active,
+      wosQuartile: raw.wosClassification?.wosQuartile || null,
+    },
+    scopusClassification: {
+      active: !!raw.scopusClassification?.active,
+      scopusQuartile: raw.scopusClassification?.scopusQuartile || null,
+    },
+    journalRole: raw.journalRole || "",
+    impactFactor: raw.impactFactor ?? null,
+    researchTitle: raw.researchTitle || "",
+    researchUrl: raw.researchUrl || "",
+    researchAuthors: authors.length ? authors : [""],
+    publishDate: raw.publishDate || null,
+    journalId: raw.journalId || "",
+    status: raw.status || "pending",
+    reviewReason: raw.rejectionReason || raw.reviewReason || "",
+    rejectionReason: raw.rejectionReason || null,
+    pageCountFrom: raw.pageCountFrom ?? "",
+    pageCountTo: raw.pageCountTo ?? "",
+    DOIFactor: raw.DOIFactor || "",
+    financialDetails: normalizeFinancialDetails(raw.financialDetails),
+    attachments: attObj,
+  };
+};
 
 export const normalizeEvaluation = (
   raw: any = {}
@@ -555,7 +583,6 @@ export const buildApplicationFormData = (params: {
   if (application.awardId) fd.append("awardId", application.awardId);
   if (application.status) fd.append("status", application.status);
 
-  // ============ الأبحاث ============
   const { journals } = application.internationalResearchEvaluation;
 
   journals.forEach((j, idx) => {
@@ -599,7 +626,6 @@ export const buildApplicationFormData = (params: {
       fd.append(`${p}[pageCountTo]`, String(j.pageCountTo));
     if (j.DOIFactor) fd.append(`${p}[DOIFactor]`, j.DOIFactor);
 
-    // financialDetails جوه كل journal
     const f = j.financialDetails || createBlankFinancialDetails();
     fd.append(
       `${p}[financialDetails][isPaidByApplicant]`,
@@ -619,14 +645,12 @@ export const buildApplicationFormData = (params: {
     }
   });
 
-  // ============ مرفقات الأبحاث ============
   Object.entries(newFiles).forEach(([entryIdx, filesByCat]) => {
     Object.entries(filesByCat).forEach(([category, file]) => {
       if (file instanceof File) fd.append(`add${entryIdx}_${category}`, file);
     });
   });
 
-  // ============ حذف مرفقات قديمة (في وضع التعديل فقط) ============
   Object.entries(removedAttachments).forEach(([entryIdx, categories]) => {
     (categories || []).forEach((category: string) => {
       fd.append(
@@ -698,7 +722,13 @@ export const getStatusColor = (s: ApplicationStatus): string =>
   APPLICATION_STATUS_COLORS[s] || "gray";
 
 export const getCategoryLabel = (cat: string): string =>
-  CATEGORY_LABELS[cat as AttachmentCategory] || cat;
+  CATEGORY_LABELS[cat] || cat;
+
+export const getJournalStatusLabel = (s?: string): string => {
+  if (s === "approved") return "مقبول";
+  if (s === "rejected") return "مرفوض";
+  return "معلّق";
+};
 
 export const canEdit = (app?: Application | null): boolean =>
   !!app &&
