@@ -44,6 +44,21 @@
       </div>
 
       <div class="header-actions">
+
+        <!-- ✅ زر إنشاء تقرير PDF -->
+        <button
+          class="btn btn-outline btn-report-pdf"
+          (click)="downloadReport()"
+          [disabled]="reportLoading"
+          title="إنشاء تقرير PDF للطلب"
+        >
+          <i
+            class="fa-solid"
+            [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"
+          ></i>
+          <span>{{ reportLoading ? 'جارٍ الإنشاء...' : 'تقرير PDF' }}</span>
+        </button>
+
         <button class="btn btn-outline" (click)="openJudgeModal()">
           <i class="fa-solid fa-user-tie"></i>
           <span>المحكّمون ({{ getJudgesCount() }})</span>
@@ -536,13 +551,12 @@
               </div>
             </div>
 
-            <!-- ============ ✅ Financial Details (Always shown if exists) ============ -->
+            <!-- ============ Financial Details ============ -->
             <div class="subsection" *ngIf="journal.financialDetails">
               <h4 class="subsection-title">
                 <i class="fa-solid fa-coins"></i> التفاصيل المالية
               </h4>
 
-              <!-- ✅ Badge حالة الدفع -->
               <div
                 class="payment-status-badge"
                 [class.paid]="journal.financialDetails.isPaidByApplicant"
@@ -565,7 +579,6 @@
                 </span>
               </div>
 
-              <!-- ✅ تفاصيل الدفع (تظهر دايمًا لو فيه بيانات) -->
               <div class="data-grid" *ngIf="hasFinancialDetails(journal)">
                 <div class="data-item">
                   <span class="data-label">القيمة (رقم)</span>
@@ -624,7 +637,6 @@
                 </div>
               </div>
 
-              <!-- ✅ رسالة "لا توجد بيانات" لو الـ payment object فاضي -->
               <div class="empty-financial" *ngIf="!hasFinancialDetails(journal)">
                 <i class="fa-solid fa-info-circle"></i>
                 <span>لا توجد تفاصيل دفع مسجّلة لهذا البحث.</span>

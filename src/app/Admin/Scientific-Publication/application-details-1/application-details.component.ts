@@ -102,6 +102,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   attachmentLoading: Record<string, boolean> = {};
   attachmentError: string | null = null;
 
+  // ============ PDF Report ============
+  reportLoading = false;
+
   // ============ Options ============
   readonly statusOptions: Array<{ value: ApplicationStatus; label: string }> = [
     { value: 'draft', label: APPLICATION_STATUS_LABELS.draft },
@@ -749,6 +752,56 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   /* =========================================================
+     ✅ PDF Report — إنشاء تقرير
+  ========================================================= */
+  downloadReport(): void {
+    if (!this.applicationId || this.reportLoading) return;
+
+    this.reportLoading = true;
+    this.attachmentError = null;
+    this.cdr.markForCheck();
+
+    this.service
+      .generateApplicationReportPDF(this.applicationId)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.reportLoading = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (blob: Blob) => {
+          const fileName = this.buildReportFileName();
+
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+
+          this.cdr.markForCheck();
+        },
+        error: async (err) => {
+          this.attachmentError = await this.fileService.parseBlobError(err);
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private buildReportFileName(): string {
+    const code =
+      this.application?.referenceCode ||
+      this.applicationId ||
+      'application';
+    return `application-${code}.pdf`;
+  }
+
+  /* =========================================================
      Attachment Viewer / Downloader
   ========================================================= */
   viewAttachment(att: any): void {
@@ -756,7 +809,6 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
     const key = att._id || att.url;
 
-    // ✅ افتح النافذة فورًا لتفادي popup blocker
     const newWindow = window.open('', '_blank');
 
     this.attachmentLoading[key] = true;
@@ -962,23 +1014,14 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   /* =========================================================
-     ✅ Helpers — Financial Details
+     Helpers — Financial Details
   ========================================================= */
-
-  /**
-   * ✅ هل فيه تفاصيل مالية فعلية تُعرض؟
-   * - لو `isPaidByApplicant === true` → فيه دفع (نعرض دايمًا)
-   * - لو `isPaidByApplicant === false` → نعرض فقط لو فيه بيانات في `payment`
-   * - لو `payment` مش موجود → بنعتبر "لا توجد تفاصيل"
-   */
   hasFinancialDetails(journal: JournalEntry): boolean {
     const fd: any = (journal as any)?.financialDetails;
     if (!fd) return false;
 
-    // لو دفع، أكيد فيه تفاصيل
     if (fd.isPaidByApplicant === true) return true;
 
-    // لو مش دفع، نتأكد إن الـ payment object فيه قيم فعلية
     const p = fd.payment;
     if (!p || typeof p !== 'object') return false;
 
@@ -993,9 +1036,6 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     );
   }
 
-  /**
-   * ✅ تسمية طريقة الدفع بشكل أوضح
-   */
   getPaymentMethodLabel(method?: string | null): string {
     if (!method) return '—';
     return method;
