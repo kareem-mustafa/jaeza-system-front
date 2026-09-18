@@ -429,7 +429,7 @@
                 </div>
                 <div class="classification-chip" *ngIf="journal.isDrafted">
                   <i class="fa-solid fa-circle-check"></i>
-                  <span>مسودة</span>
+                  <span>مصنفة</span>
                 </div>
               </div>
             </div>
@@ -556,28 +556,6 @@
               <h4 class="subsection-title">
                 <i class="fa-solid fa-coins"></i> التفاصيل المالية
               </h4>
-
-              <div
-                class="payment-status-badge"
-                [class.paid]="journal.financialDetails.isPaidByApplicant"
-                [class.not-paid]="!journal.financialDetails.isPaidByApplicant"
-              >
-                <i
-                  class="fa-solid"
-                  [ngClass]="
-                    journal.financialDetails.isPaidByApplicant
-                      ? 'fa-circle-check'
-                      : 'fa-circle-info'
-                  "
-                ></i>
-                <span>
-                  {{
-                    journal.financialDetails.isPaidByApplicant
-                      ? 'تم الدفع من قِبل المتقدم'
-                      : 'لم يتم الدفع من قِبل المتقدم'
-                  }}
-                </span>
-              </div>
 
               <div class="data-grid" *ngIf="hasFinancialDetails(journal)">
                 <div class="data-item">
