@@ -1,5 +1,5 @@
 // app.module.ts
-import { NgModule, LOCALE_ID } from '@angular/core';                       // ← ضيف LOCALE_ID
+import { NgModule, LOCALE_ID} from '@angular/core';                       // ← ضيف LOCALE_ID
 import { BrowserModule } from '@angular/platform-browser';
 import { CommonModule, registerLocaleData } from '@angular/common';        // ← ضيف registerLocaleData
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
@@ -54,6 +54,8 @@ import { AwardsManagement3Component } from './Admin/encouraging/awards-managemen
 import { AwardsManagement4Component } from './Admin/superiority/awards-management-4/awards-management-4.component';
 import { AwardDetails2Component } from './applicant/appreciation/award-details-2/award-details-2.component';
 import { MyApplications2Component } from './applicant/appreciation/my-applications-2/my-applications-2.component';
+import { ServiceWorkerModule } from '@angular/service-worker';
+import { environment } from './environments/environment';
 
 @NgModule({
   declarations: [
@@ -103,7 +105,11 @@ import { MyApplications2Component } from './applicant/appreciation/my-applicatio
     AppRoutingModule,
     HttpClientModule,
     FormsModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    ServiceWorkerModule.register('custom-sw.js', {
+    enabled: true,
+    registrationStrategy: 'registerImmediately'
+  })
   ],
   providers: [
     AuthService,
