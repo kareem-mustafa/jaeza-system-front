@@ -368,4 +368,17 @@ export class MyApplications1JudgeComponent implements OnInit, OnDestroy {
   trackById(_: number, app: Application): string {
     return app._id || String(_);
   }
+    /**
+   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
+   * (مش { journals: [...] })
+   */
+  getJournalsCount(app: Application): number {
+    const evalData: any = app.internationalResearchEvaluation;
+
+    // ✅ شكل الباك الحالي: array مباشر
+    if (Array.isArray(evalData)) return evalData.length;
+
+    // fallback للأشكال القديمة (لو موجودة)
+    return evalData?.journals?.length || 0;
+  }
 }

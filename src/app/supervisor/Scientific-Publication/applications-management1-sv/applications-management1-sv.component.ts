@@ -139,13 +139,24 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
     this.loadApplications();
   }
 
+  /**
+   * ✅ matchesTargetAward — يدعم الحالتين:
+   * 1. award.type كـ ObjectId (string)
+   * 2. award.type كـ populated object (نادرًا)
+   * 3. fallback على العنوان
+   */
   private matchesTargetAward(app: Application): boolean {
-    const award = app.award;
+    const award: any = app.award;
     if (!award) return false;
 
-    const typeId = typeof award.type === 'object' ? award.type?._id : award.type;
-    if (typeId === TARGET_AWARD_TYPE_ID) return true;
+    // ✅ التعامل مع نوع type (string أو populated)
+    const typeId = typeof award.type === 'object'
+      ? award.type?._id
+      : award.type;
 
+    if (typeId && String(typeId) === TARGET_AWARD_TYPE_ID) return true;
+
+    // ✅ fallback على العنوان
     const title = (award.title || '').trim();
     return title === TARGET_AWARD_TITLE;
   }
@@ -162,15 +173,22 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
       }
 
       if (term) {
+        // ✅ الباك بيستخدم applicant (populated) بدل personalData
+        const applicant: any = app.applicant;
+
+        // ✅ internationalResearchEvaluation كـ array مباشر
+        const entries = app.internationalResearchEvaluation || [];
+
         const haystack = [
           app.referenceCode,
-          app.personalData?.fullName,
-          app.personalData?.email,
-          app.personalData?.nationalId,
-          app.personalData?.college,
-          ...(app.internationalResearchEvaluation?.journals || []).map(
-            (j) => j.researchTitle
-          ),
+          applicant?.fullName,
+          applicant?.email,
+          applicant?.phoneNumber,
+          applicant?.NID,
+          applicant?.college,
+          applicant?.department,
+          ...entries.map((j) => j.researchTitle),
+          ...entries.map((j) => j.journalTitle),
         ]
           .filter(Boolean)
           .join(' ')
@@ -274,31 +292,42 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   ============================================================ */
   readonly getStatusLabel = getStatusLabel;
 
+  /**
+   * ✅ الباك بيرجع applicant (populated) مع fullName, email, ...
+   * (مفيش personalData)
+   */
   getApplicantName(app: Application): string {
+    const applicant: any = app.applicant;
     return (
-      app.personalData?.fullName ||
-      app.applicant?.fullName ||
-      app.applicant?.email ||
+      applicant?.fullName ||
+      applicant?.username ||
+      applicant?.email ||
       'غير معروف'
     );
   }
 
   getApplicantEmail(app: Application): string {
-    return app.personalData?.email || app.applicant?.email || '—';
+    const applicant: any = app.applicant;
+    return applicant?.email || '—';
   }
 
   getApplicantInitial(app: Application): string {
-    return this.getApplicantName(app).charAt(0).toUpperCase();
+    const name = this.getApplicantName(app);
+    return name ? name.charAt(0).toUpperCase() : '?';
   }
 
   getAwardTitle(app: Application): string {
-    return app.award?.title || '—';
+    return (app as any).award?.title || '—';
   }
 
+  /**
+   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
+   * (مفيش journals wrapper)
+   */
   getJournalsCount(app: Application): number {
     const evalData: any = app.internationalResearchEvaluation;
-
     if (Array.isArray(evalData)) return evalData.length;
+    // fallback لتوافق قديم
     return evalData?.journals?.length || 0;
   }
 
@@ -326,14 +355,11 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   /* ============================================================
      Actions — عرض التفاصيل (Supervisor Route)
   ============================================================ */
-  /* ============================================================
-   Actions — عرض التفاصيل (Supervisor Route)
-============================================================ */
-viewDetails(app: Application): void {
-  if (app._id) {
-    this.router.navigate(['/supervisor/applications', app._id], {
-      queryParams: { mode: 'view' },
-    });
+  viewDetails(app: Application): void {
+    if (app._id) {
+      this.router.navigate(['/supervisor/applications', app._id], {
+        queryParams: { mode: 'view' },
+      });
+    }
   }
-}
 }

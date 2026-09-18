@@ -923,3 +923,179 @@
 
   .assigned-apps .modal-footer { flex-direction: column-reverse; }
 }
+/* ============================================================
+   Expanded Card & Inner Cards (added)
+   ============================================================ */
+
+.assigned-apps .expanded-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  border: 1px solid #f3f4f6;
+  padding: 20px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: slideUp 0.2s ease;
+}
+
+.assigned-apps .inner-card {
+  background: #f9fafb;
+  border: 1px solid #f3f4f6;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.assigned-apps .inner-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.assigned-apps .inner-header i {
+  color: #2563eb;
+  font-size: 0.95rem;
+}
+
+.assigned-apps .inner-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #111827;
+}
+
+.assigned-apps .inner-body { padding: 16px; }
+
+.assigned-apps .status-grid {
+  display: grid;
+  grid-template-columns: 200px 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.assigned-apps .journal-item {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+}
+
+.assigned-apps .journal-item:last-child { margin-bottom: 0; }
+
+.assigned-apps .journal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.assigned-apps .journal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.assigned-apps .journal-info strong {
+  color: #111827;
+  font-size: 0.92rem;
+}
+
+.assigned-apps .journal-sub {
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+
+.assigned-apps .journal-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 10px;
+  align-items: end;
+}
+
+/* Danger card */
+.assigned-apps .danger-card {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.assigned-apps .danger-header {
+  background: #fee2e2;
+  border-bottom-color: #fecaca;
+}
+
+.assigned-apps .danger-header i { color: #dc2626; }
+.assigned-apps .danger-header h3 { color: #991b1b; }
+
+.assigned-apps .danger-body {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.assigned-apps .danger-text {
+  margin: 0;
+  color: #991b1b;
+  font-size: 0.88rem;
+}
+
+/* Danger button */
+.assigned-apps .btn-danger {
+  background: #dc2626;
+  color: #fff;
+  border-color: #dc2626;
+}
+
+.assigned-apps .btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.assigned-apps .btn-danger-ghost {
+  background: transparent;
+  color: #dc2626;
+  border-color: #fecaca;
+}
+
+.assigned-apps .btn-danger-ghost:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+/* Action edit button */
+.assigned-apps .action-edit:hover {
+  background: #fffbeb;
+  color: #b45309;
+  border-color: #fde68a;
+}
+
+.assigned-apps .action-expand:hover {
+  background: #f3f4f6;
+  color: #111827;
+  border-color: #d1d5db;
+}
+
+/* Row expanded */
+.assigned-apps .apps-table tbody tr.app-row.row-expanded {
+  background: #eff6ff;
+}
+
+/* Modal icon danger */
+.assigned-apps .modal-icon-danger {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+/* Responsive additions */
+@media (max-width: 900px) {
+  .assigned-apps .status-grid { grid-template-columns: 1fr; }
+  .assigned-apps .journal-body { grid-template-columns: 1fr; }
+}

@@ -19,6 +19,7 @@ import {
 import {
   Application,
   ApplicationStatus,
+  JournalEntry,
   APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
   getStatusLabel,
@@ -27,12 +28,11 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 
 /**
  * ✅ ID النوع الخاص بجائزة "مساهمة تكليف النشر العلمى"
- * كل جوائز النوع ده ليها نفس الـ type في الـ DB
  */
 const TARGET_AWARD_TYPE_ID = '6aa204e7e33a70ce12fe093e';
 
 /**
- * ✅ عنوان الجائزة (للعرض في الهيدر بس، مش للفلترة)
+ * ✅ عنوان الجائزة (للعرض في الهيدر بس)
  */
 const TARGET_AWARD_TITLE = 'جائزة مساهمة تكليف النشر العلمى';
 
@@ -49,9 +49,7 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
   readonly targetAwardTitle = TARGET_AWARD_TITLE;
 
   // ============ Data ============
-  /** الطلبات الخاصة بالجائزة دي بس */
   applications: Application[] = [];
-
   filteredApplications: Application[] = [];
   paginatedApplications: Application[] = [];
 
@@ -63,7 +61,7 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
   searchControl = new FormControl('');
   selectedStatus: ApplicationStatus | 'all' = 'all';
 
-  // ============ Pagination (ثابت 10) ============
+  // ============ Pagination ============
   currentPage = 1;
   readonly pageSize = 10;
   totalPages = 0;
@@ -125,8 +123,23 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (apps) => {
-          // ✅ فلترة على award.type (الأدق)
-          this.applications = apps.filter((app) => this.matchesTargetAward(app));
+          // 🔍 DEBUG — شيلهم بعد ما تتأكد إن كل حاجة شغالة
+          console.log('=== DEBUG ===');
+          console.log('Total apps from server:', apps?.length);
+          if (apps?.[0]) {
+            console.log('First app:', JSON.stringify(apps[0], null, 2));
+            console.log('First applicantId:', apps[0]?.['applicantId']);
+            console.log('First award:', apps[0]?.['award']);
+            console.log('First awardId:', apps[0]?.['awardId']);
+          }
+          console.log('===============');
+
+          this.applications = (apps || []).filter((app) =>
+            this.matchesTargetAward(app)
+          );
+
+          console.log('After filter:', this.applications.length);
+
           this.applyFilters();
         },
         error: (err) => {
@@ -145,18 +158,31 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ هل الطلب بتاع الجائزة المطلوبة؟
-   * - أولوية للفلترة بـ type (أدق)
-   * - fallback على title (للأمان)
+   * - أولوية للفلترة بـ type (ObjectId أو populated)
+   * - fallback على title
    */
   private matchesTargetAward(app: Application): boolean {
-    const award = app.award;
-    if (!award) return false;
+    // ✅ الباك بيرجع awardId populated — ندور عليه في المكانين
+    const award: any = (app as any).award || (app as any).awardId;
 
-    // الفلترة الأساسية بـ type
-    const typeId = typeof award.type === 'object' ? award.type?._id : award.type;
-    if (typeId === TARGET_AWARD_TYPE_ID) return true;
+    // لو مفيش award object → نستبعد
+    if (!award || typeof award === 'string') {
+      // ممكن نحاول نقارن بالـ ID مباشرة لو awardId string
+      if (typeof award === 'string' && award === TARGET_AWARD_TYPE_ID) {
+        return true;
+      }
+      return false;
+    }
 
-    // fallback: لو مفيش type، فلتر بالعنوان (مع trim)
+    // ✅ الفلترة الأساسية بـ type
+    const typeId =
+      typeof award.type === 'object' ? award.type?._id : award.type;
+
+    if (String(typeId) === TARGET_AWARD_TYPE_ID) {
+      return true;
+    }
+
+    // ✅ fallback: بالعنوان
     const title = (award.title || '').trim();
     return title === TARGET_AWARD_TITLE;
   }
@@ -173,15 +199,26 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
       }
 
       if (term) {
+        const applicant: any = this.getApplicantObj(app);
+
+        // ✅ internationalResearchEvaluation array مباشر
+        const entries: JournalEntry[] = Array.isArray(
+          app.internationalResearchEvaluation
+        )
+          ? (app.internationalResearchEvaluation as JournalEntry[])
+          : ((app.internationalResearchEvaluation as any)?.journals || []);
+
         const haystack = [
           app.referenceCode,
-          app.personalData?.fullName,
-          app.personalData?.email,
-          app.personalData?.nationalId,
-          app.personalData?.college,
-          ...(app.internationalResearchEvaluation?.journals || []).map(
-            (j) => j.researchTitle
-          ),
+          applicant?.fullName,
+          applicant?.username,
+          applicant?.email,
+          applicant?.NID,
+          applicant?.phoneNumber,
+          applicant?.college,
+          applicant?.department,
+          ...entries.map((j) => j.researchTitle),
+          ...entries.map((j) => j.journalTitle),
         ]
           .filter(Boolean)
           .join(' ')
@@ -214,7 +251,7 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Pagination — ثابت 10
+     Pagination
   ============================================================ */
   updatePagination(): void {
     this.totalPages = Math.ceil(this.filteredApplications.length / this.pageSize);
@@ -285,37 +322,83 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
   ============================================================ */
   readonly getStatusLabel = getStatusLabel;
 
+  /**
+   * ✅ استخراج بيانات المتقدم من أي شكل:
+   * - applicantId كـ populated object (شكل الباك الحالي)
+   * - applicantId كـ string
+   * - applicant كـ object
+   */
+  private getApplicantObj(app: any): any {
+    if (!app) return null;
+
+    const applicantId = app.applicantId;
+    const applicant = app.applicant;
+
+    // ✅ الأولوية: applicantId لو object فيه _id
+    if (
+      applicantId &&
+      typeof applicantId === 'object' &&
+      applicantId._id
+    ) {
+      return applicantId;
+    }
+
+    // ✅ بعدها: applicant لو object
+    if (applicant && typeof applicant === 'object') {
+      return applicant;
+    }
+
+    // ✅ لو applicantId string، نرجعه كـ object
+    if (typeof applicantId === 'string' && applicantId) {
+      return { _id: applicantId };
+    }
+
+    return null;
+  }
+
   getApplicantName(app: Application): string {
-    return (
-      app.personalData?.fullName ||
-      app.applicant?.fullName ||
-      app.applicant?.email ||
-      'غير معروف'
-    );
+    const applicant = this.getApplicantObj(app);
+    const name =
+      applicant?.fullName ||
+      applicant?.username ||
+      applicant?.email;
+
+    return name || 'غير معروف';
   }
 
   getApplicantEmail(app: Application): string {
-    return app.personalData?.email || app.applicant?.email || '—';
+    const applicant = this.getApplicantObj(app);
+    return applicant?.email || '—';
   }
 
   getApplicantInitial(app: Application): string {
-    return this.getApplicantName(app).charAt(0).toUpperCase();
+    const name = this.getApplicantName(app);
+    if (!name || name === 'غير معروف') return '?';
+    return name.charAt(0).toUpperCase();
   }
 
+  /**
+   * ✅ الباك بيرجع awardId (populated) أو award
+   */
   getAwardTitle(app: Application): string {
-    return app.award?.title || '—';
+    const award: any = (app as any).award || (app as any).awardId;
+    if (!award || typeof award === 'string') return '—';
+    return award.title || award.name || '—';
   }
 
+  /**
+   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
+   */
   getJournalsCount(app: Application): number {
     const evalData: any = app.internationalResearchEvaluation;
-
-    // ✅ يدعم الحالتين: array أو { journals: [...] }
     if (Array.isArray(evalData)) return evalData.length;
     return evalData?.journals?.length || 0;
   }
 
   getJudgesCount(app: Application): number {
-    return app.judgmentIds?.length || 0;
+    const judgmentIds: any = app.judgmentIds;
+    if (!Array.isArray(judgmentIds)) return 0;
+    return judgmentIds.length;
   }
 
   formatDate(date?: string | null): string {
@@ -336,7 +419,7 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Actions — عرض التفاصيل فقط
+     Actions
   ============================================================ */
   viewDetails(app: Application): void {
     if (app._id) {

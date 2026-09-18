@@ -18,17 +18,13 @@ import {
   JournalEntry,
   NewFilesMap,
   RemovedAttachmentsMap,
-  GeneralAttachments,
   APPLICATION_STATUS,
   CURRENCIES,
   PAYMENT_METHODS,
-  ALLOWED_CATEGORIES,
-  CATEGORY_LABELS,
   JOURNAL_ROLES,
   WOS_QUARTILES,
   SCOPUS_QUARTILES,
   MAX_JOURNAL_ENTRIES,
-  GENERAL_ATTACHMENTS_META,
   // ✅ المرفقات المالية
   FINANCIAL_CATEGORIES,
   FINANCIAL_CATEGORY_LABELS,
@@ -72,21 +68,18 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
   readonly TOTAL_STEPS = 3;
   readonly STEPS = [
-    { num: 1, label: 'بيانات المتقدم',      icon: 'fa-solid fa-user' },
-    { num: 2, label: 'الأقسام التخصصية',    icon: 'fa-solid fa-book-open' },
-    { num: 3, label: 'المراجعة والإرسال',   icon: 'fa-solid fa-paper-plane' },
+    { num: 1, label: 'بيانات المتقدم',    icon: 'fa-solid fa-user' },
+    { num: 2, label: 'الأقسام التخصصية',  icon: 'fa-solid fa-book-open' },
+    { num: 3, label: 'المراجعة والإرسال', icon: 'fa-solid fa-paper-plane' },
   ];
 
   // ====== Constants ======
   readonly MAX_JOURNAL_ENTRIES = MAX_JOURNAL_ENTRIES;
   readonly CURRENCIES = CURRENCIES;
   readonly PAYMENT_METHODS = PAYMENT_METHODS;
-  readonly ALLOWED_CATEGORIES = ALLOWED_CATEGORIES;
-  readonly CATEGORY_LABELS = CATEGORY_LABELS;
   readonly JOURNAL_ROLES = JOURNAL_ROLES;
   readonly WOS_QUARTILES = WOS_QUARTILES;
   readonly SCOPUS_QUARTILES = SCOPUS_QUARTILES;
-  readonly GENERAL_ATTACHMENTS_META = GENERAL_ATTACHMENTS_META;
 
   // ✅ المرفقات المالية
   readonly FINANCIAL_CATEGORIES = FINANCIAL_CATEGORIES;
@@ -106,11 +99,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   filePreviews: Record<
     number,
     Record<string, { url: string; name: string }>
-  > = {};
-
-  generalFiles: Partial<Record<keyof GeneralAttachments, File | null>> = {};
-  generalFilePreviews: Partial<
-    Record<keyof GeneralAttachments, { url: string; name: string }>
   > = {};
 
   validationErrors: Record<string, string> = {};
@@ -165,8 +153,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
             phoneNumber: user.phoneNumber || '',
             college: user.college || '',
             department: user.department || '',
-            academicRank: user.academicRank || '',
-            specialization: user.specialization || '',
           },
           { emitEvent: false }
         );
@@ -186,8 +172,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         phoneNumber: ['', Validators.required],
         college: [''],
         department: [''],
-        academicRank: [''],
-        specialization: [''],
       }),
       entries: this.fb.array([this.createEntryGroup()]),
     });
@@ -300,7 +284,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   downloadDeclarationTemplate(): void {
     const link = document.createElement('a');
     link.href = this.DECLARATION_TEMPLATE_URL;
-    link.download = '/src/assets/قرار_عدم_السداد.pdf';
+    link.download = 'قرار_عدم_السداد.pdf';
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -466,38 +450,39 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   private patchApplication(app: Application): void {
     this.revokeAllPreviews();
     this.filePreviews = {};
-    this.generalFilePreviews = {};
 
     this.form.patchValue({ awardId: app.awardId });
 
-    if (app.personalData) {
-      this.personalDataGroup.patchValue(app.personalData);
+    // ✅ الباك بيرجع applicant (populated) — نستخدمه لملء الـ personalData
+    const applicant: any = (app as any).applicantId || (app as any).applicant;
+    if (applicant && typeof applicant === 'object') {
+      this.personalDataGroup.patchValue({
+        fullName: applicant.fullName || '',
+        email: applicant.email || '',
+        NID: applicant.NID || '',
+        phoneNumber: applicant.phoneNumber || '',
+        college: applicant.college || '',
+        department: applicant.department || '',
+      });
     }
 
-    const journals = app.internationalResearchEvaluation?.journals || [];
+    // ✅ internationalResearchEvaluation array مباشر
+    const evalData: any = app.internationalResearchEvaluation;
+    const journals: JournalEntry[] = Array.isArray(evalData)
+      ? evalData
+      : (evalData?.journals || []);
+
     this.entries.clear();
-    journals.forEach((j) => this.entries.push(this.createEntryGroup(j)));
+    journals.forEach((j: JournalEntry) =>
+      this.entries.push(this.createEntryGroup(j))
+    );
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
 
     this.buildPreviewsFromAttachments(app.attachments || []);
   }
 
   private buildPreviewsFromAttachments(attachments: any[]): void {
-    const generalKeys: string[] = [
-      'cv',
-      'nationalIdPhoto',
-      'publicationsList',
-      'departmentLetter',
-    ];
-
     attachments.forEach((att) => {
-      if (generalKeys.includes(att.category)) {
-        this.generalFilePreviews[att.category as keyof GeneralAttachments] = {
-          url: att.url,
-          name: att.originalName || att.category,
-        };
-        return;
-      }
       const idx = att.entryIndex ?? 0;
       this.filePreviews[idx] = this.filePreviews[idx] || {};
       this.filePreviews[idx][att.category] = {
@@ -646,49 +631,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Files — General attachments
-  // ============================================================
-  onGeneralFileSelected(event: Event, key: keyof GeneralAttachments): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    const result = validateFile(file);
-    if (!result.valid) {
-      this.errorMessage = result.error || 'ملف غير صالح';
-      input.value = '';
-      return;
-    }
-
-    const existing = this.generalFilePreviews[key];
-    if (existing?.url.startsWith('blob:')) URL.revokeObjectURL(existing.url);
-
-    this.generalFiles[key] = file;
-    this.generalFilePreviews[key] = {
-      url: URL.createObjectURL(file),
-      name: file.name,
-    };
-
-    input.value = '';
-    this.errorMessage = '';
-  }
-
-  removeGeneralFile(key: keyof GeneralAttachments): void {
-    const existing = this.generalFilePreviews[key];
-    if (existing?.url.startsWith('blob:')) URL.revokeObjectURL(existing.url);
-    delete this.generalFiles[key];
-    delete this.generalFilePreviews[key];
-  }
-
-  hasGeneralFile(key: keyof GeneralAttachments): boolean {
-    return !!this.generalFilePreviews[key];
-  }
-
-  getGeneralFilePreview(key: keyof GeneralAttachments) {
-    return this.generalFilePreviews[key] || null;
-  }
-
-  // ============================================================
   // Build Application
   // ============================================================
   private buildApplicationFromForm(): Application {
@@ -743,11 +685,11 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       };
     });
 
+    // ✅ الباك بيتوقع internationalResearchEvaluation كـ array مباشر
     return {
       ...base,
       awardId: raw.awardId,
-      personalData: raw.personalData,
-      internationalResearchEvaluation: { journals },
+      internationalResearchEvaluation: journals,
     };
   }
 
@@ -792,19 +734,18 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     const application = this.buildApplicationFromForm();
     application.status = status;
 
+    // ✅ Service signature: بدون generalFiles
     const request$ =
       this.isEditMode && this.applicationId
         ? this.service.updateApplication({
             id: this.applicationId,
             application,
             newFiles: this.newFiles,
-            generalFiles: this.generalFiles,
             removedAttachments: this.removedAttachments,
           })
         : this.service.createApplication({
             application,
             newFiles: this.newFiles,
-            generalFiles: this.generalFiles,
           });
 
     request$
@@ -826,7 +767,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
           if (wasCreate && saved._id) {
             this.applicationId = saved._id;
             this.isEditMode = true;
-            // ✅ Judge Route
             this.router.navigate(
               ['/judge/scientific-publishing', saved._id, 'edit'],
               { replaceUrl: true }
@@ -836,7 +776,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
           this.patchApplication(saved);
           this.newFiles = {};
           this.removedAttachments = {};
-          this.generalFiles = {};
 
           setTimeout(
             () =>
@@ -854,7 +793,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
   cancel(): void {
     if (confirm('هل تريد إلغاء التعديلات والعودة؟')) {
-      // ✅ Judge Route
       this.router.navigate(['/judge/scientific-publishing']);
     }
   }
@@ -862,16 +800,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // ============================================================
   // Helpers
   // ============================================================
-  get personalData(): any {
-    return this.form.get('personalData')?.value || {};
-  }
-
-  get enabledGeneralCount(): number {
-    return GENERAL_ATTACHMENTS_META.filter(
-      (a) => !!this.generalFilePreviews[a.key]
-    ).length;
-  }
-
   get journalsCount(): number {
     return this.entries.value.length;
   }
@@ -881,9 +809,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       Object.values(previews).forEach((p) => {
         if (p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
       });
-    });
-    Object.values(this.generalFilePreviews).forEach((p) => {
-      if (p?.url?.startsWith('blob:')) URL.revokeObjectURL(p.url);
     });
   }
 

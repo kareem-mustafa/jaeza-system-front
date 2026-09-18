@@ -1,3 +1,4 @@
+// my-applications.component.ts
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, of } from 'rxjs';
@@ -5,7 +6,7 @@ import { switchMap, catchError, filter, take } from 'rxjs/operators';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
-import { PrizeService } from '../../../core/services/prize.service'; // ✅ أضفناها
+import { PrizeService } from '../../../core/services/prize.service';
 import {
   Application,
   APPLICATION_STATUS,
@@ -49,7 +50,6 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
     'النشر العلمى',
   ];
 
-  // ✅ حفظ ID الجائزة المستهدفة
   private targetPrizeId: string | null = null;
 
   /* -------------------- Filters -------------------- */
@@ -84,7 +84,7 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
     private router: Router,
     private authService: AuthService,
     private spService: ScientificPublishingService,
-    private prizeService: PrizeService // ✅ أضفناها
+    private prizeService: PrizeService
   ) {}
 
   ngOnInit(): void {
@@ -103,7 +103,6 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.error = '';
 
-    // 1. جلب كل الجوائز
     this.prizeService.getPrizes()
       .pipe(
         catchError(() => of({ data: [] as any[] })),
@@ -112,7 +111,6 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
       .subscribe((res: any) => {
         const prizes = res?.data || [];
 
-        // 2. البحث عن جائزة "مساهمة تكليف النشر العلمي"
         const targetPrize = prizes.find((p: any) => {
           const title = (p.title || '').trim();
           return this.TARGET_PRIZE_KEYWORDS.some((kw) => title.includes(kw));
@@ -122,7 +120,6 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
           this.targetPrizeId = targetPrize._id;
         }
 
-        // 3. جلب الطلبات بعد معرفة ID الجائزة
         this.loadApplications();
       });
   }
@@ -139,7 +136,10 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
         filter((user) => !!user),
         take(1),
         switchMap((user) => {
-          this.userId = String((user as any)._id || (user as any).id || '');
+          // ✅ الباك بيرجع user.id (بعد sanitizeUser) — ندعم الاتنين
+          this.userId = String(
+            (user as any).id || (user as any)._id || ''
+          );
 
           if (!this.userId) {
             this.error = 'لم يتم التعرف على المستخدم';
@@ -160,27 +160,40 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
       .subscribe((apps: Application[]) => {
         this.isLoading = false;
 
-        // ✅ فلترة الطلبات على الجائزة المستهدفة
         const allApps = apps || [];
 
+        // ✅ فلترة على الجائزة المستهدفة
         this.applications = this.targetPrizeId
-          ? allApps.filter((app) => {
-              // فلترة حسب awardId
-              if (app.awardId === this.targetPrizeId) return true;
-
-              // fallback: فلترة حسب اسم الجائزة
-              const award: any = app.award;
-              const title = (award?.title || award?.name || '').trim();
-              return this.TARGET_PRIZE_KEYWORDS.some((kw) =>
-                title.includes(kw)
-              );
-            })
+          ? allApps.filter((app) => this.matchPrize(app, this.targetPrizeId!))
           : allApps;
 
         this.buildFilterOptions();
         this.computeStats();
         this.applyFilters();
       });
+  }
+
+  /**
+   * ✅ فلترة الطلبات حسب الجائزة المستهدفة
+   */
+  private matchPrize(app: Application, prizeId: string): boolean {
+    // awardId كـ string
+    if (String((app as any).awardId) === String(prizeId)) return true;
+
+    // awardId كـ populated object
+    const awardObj: any = (app as any).awardId;
+    if (awardObj && typeof awardObj === 'object') {
+      if (String(awardObj._id) === String(prizeId)) return true;
+      // award.type ممكن يكون Prize ID
+      const typeId =
+        typeof awardObj.type === 'object' ? awardObj.type?._id : awardObj.type;
+      if (String(typeId) === String(prizeId)) return true;
+    }
+
+    // fallback: بالعنوان
+    const award: any = (app as any).award || awardObj;
+    const title = (award?.title || award?.name || '').trim();
+    return this.TARGET_PRIZE_KEYWORDS.some((kw) => title.includes(kw));
   }
 
   /* ============================================================
@@ -191,20 +204,28 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
     const categoriesMap = new Map<string, string>();
 
     this.applications.forEach((app) => {
-      const award: any = app.award;
+      // ✅ awardId أو award (populated)
+      const award: any = (app as any).award || (app as any).awardId;
 
-      if (award) {
-        const id = app.awardId || award._id || '';
+      if (award && typeof award === 'object') {
+        const id = (app as any).awardId?._id || (app as any).awardId || award._id || '';
         const title = award.title || award.name || 'جائزة';
-        if (id && !awardsMap.has(id)) awardsMap.set(id, title);
-      }
+        if (id && !awardsMap.has(String(id))) {
+          awardsMap.set(String(id), title);
+        }
 
-      const category = award?.category;
-      if (category) {
-        const catId = category._id || category;
-        const catTitle = category.name || category.title || 'قطاع';
-        if (catId && !categoriesMap.has(catId)) {
-          categoriesMap.set(catId, catTitle);
+        // ✅ category (ممكن ObjectId أو populated)
+        const category = award.category;
+        if (category) {
+          const catId =
+            typeof category === 'object' ? category._id : category;
+          const catTitle =
+            typeof category === 'object'
+              ? (category.name || category.title || 'قطاع')
+              : 'قطاع';
+          if (catId && !categoriesMap.has(String(catId))) {
+            categoriesMap.set(String(catId), catTitle);
+          }
         }
       }
     });
@@ -280,16 +301,18 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
         return false;
       }
 
-      if (
-        this.selectedAward !== 'all' &&
-        app.awardId !== this.selectedAward
-      ) {
-        return false;
+      if (this.selectedAward !== 'all') {
+        const appAwardId =
+          (app as any).awardId?._id || (app as any).awardId;
+        if (String(appAwardId) !== this.selectedAward) return false;
       }
 
       if (this.selectedCategory !== 'all') {
-        const catId = (app.award as any)?.category?._id;
-        if (catId !== this.selectedCategory) return false;
+        const award: any = (app as any).award || (app as any).awardId;
+        const category = award?.category;
+        const catId =
+          typeof category === 'object' ? category?._id : category;
+        if (String(catId) !== this.selectedCategory) return false;
       }
 
       if (term) {
@@ -319,23 +342,19 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     ✅ Actions - تعديل عشان يروح مباشرة لجائزة النشر العلمي
+     Actions
   ============================================================ */
-  /* ============================================================
-   ✅ Actions
-============================================================ */
-createNewApplication(): void {
-  if (!this.targetPrizeId) {
-    // fallback: مفيش جائزة محددة → يختار الجائزة الأساسية الأول
-    this.router.navigate(['/applicant/select-prize']);
-    return;
+  createNewApplication(): void {
+    if (!this.targetPrizeId) {
+      this.router.navigate(['/applicant/select-prize']);
+      return;
+    }
+
+    this.router.navigate(['/applicant/select-award'], {
+      queryParams: { prizeId: this.targetPrizeId },
+    });
   }
 
-  // ✅ يفتح صفحة اختيار الجائزة الفرعية مع تمرير prizeId
-  this.router.navigate(['/applicant/select-award'], {
-    queryParams: { prizeId: this.targetPrizeId },
-  });
-}
   openApplication(app: Application): void {
     if (!app._id) return;
     this.router.navigate([
@@ -352,6 +371,19 @@ createNewApplication(): void {
   /* ============================================================
      Helpers
   ============================================================ */
+
+  /**
+   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
+   */
+  getJournalsCount(app: Application): number {
+    const evalData: any = app.internationalResearchEvaluation;
+
+    if (Array.isArray(evalData)) return evalData.length;
+
+    // fallback قديم
+    return evalData?.journals?.length || 0;
+  }
+
   formatDate(
     value: string | Date | null | undefined,
     fallback = '—'
@@ -366,9 +398,12 @@ createNewApplication(): void {
     });
   }
 
+  /**
+   * ✅ الباك بيرجع awardId populated أو award
+   */
   getAwardTitle(app: Application): string {
-    const award: any = app.award;
-    if (!award) return 'جائزة بدون اسم';
+    const award: any = (app as any).award || (app as any).awardId;
+    if (!award || typeof award === 'string') return 'جائزة بدون اسم';
     return award.title || award.name || 'جائزة بدون اسم';
   }
 

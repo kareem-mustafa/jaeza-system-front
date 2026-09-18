@@ -1,11 +1,12 @@
 // award-details1-judge.component.ts
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, filter, take } from 'rxjs';
 
 import { AwardService } from '../../../core/services/award.service';
 import { Award } from '../../../core/models/award';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
+import { AuthService } from '../../../core/services/auth.service';
 import {
   Application,
   JournalEntry,
@@ -61,6 +62,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   showAllAwards = false;
 
   private destroy$ = new Subject<void>();
+  private currentUserId = '';
 
   /* -------------------- Constants (للـ template) -------------------- */
   readonly APPLICATION_STATUS = APPLICATION_STATUS;
@@ -74,13 +76,25 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private awardService: AwardService,
-    private spService: ScientificPublishingService
+    private spService: ScientificPublishingService,
+    private authService: AuthService
   ) {}
 
   /* ============================================================
      Lifecycle
   ============================================================ */
   ngOnInit(): void {
+    // ✅ الحصول على المستخدم من AuthService
+    this.authService.currentUser$
+      .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
+      .subscribe((user) => {
+        this.currentUserId = String((user as any).id || (user as any)._id || '');
+        this.userName = (user as any).fullName || 'مرحباً بك';
+
+        // بعد ما نعرف الـ user، نحمّل الطلبات
+        this.loadApplication();
+      });
+
     this.route.queryParams
       .pipe(takeUntil(this.destroy$))
       .subscribe((params) => {
@@ -94,7 +108,6 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         }
 
         this.loadAward();
-        this.loadApplication();
         this.loadAwards();
       });
   }
@@ -118,6 +131,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         next: (response) => {
           this.isLoading = false;
 
+          // ✅ الباك بيرجع data: { award }
           if (response.success && response.data?.award) {
             this.award = response.data.award;
           } else {
@@ -138,9 +152,10 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
      Load Application
   ============================================================ */
   loadApplication(): void {
-    const userId = this.getCurrentUserId();
+    if (!this.awardId) return;
 
-    if (!userId) {
+    if (!this.currentUserId) {
+      // ما ينفعش نحمّل بدون user — نعمل blank
       this.application = {
         ...createBlankApplication(),
         awardId: this.awardId,
@@ -151,18 +166,19 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
     this.isLoadingApplication = true;
 
     this.spService
-      .getApplicationsByUserId(userId)
+      .getApplicationsByUserId(this.currentUserId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (apps) => {
           this.isLoadingApplication = false;
 
-          const found = apps.find((a) => {
+          // ✅ مطابقة awardId (ممكن يكون object أو string)
+          const found = (apps || []).find((a) => {
             const appAwardId =
-              typeof a.awardId === 'object'
-                ? (a.awardId as any)?._id
-                : a.awardId;
-            return appAwardId === this.awardId;
+              typeof (a as any).awardId === 'object'
+                ? (a as any).awardId?._id
+                : (a as any).awardId;
+            return String(appAwardId) === String(this.awardId);
           });
 
           if (found) {
@@ -213,13 +229,13 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   }
 
   private getAwardIcon(award: Award): string {
-    if (typeof award.type === 'object') {
-      const t = (award.type as any)?.title || '';
-      if (/نشر|بحث/.test(t)) return 'fa-solid fa-book';
-      if (/تقدير/.test(t)) return 'fa-solid fa-trophy';
-      if (/تشجيع/.test(t)) return 'fa-solid fa-award';
-      if (/تفوق/.test(t)) return 'fa-solid fa-medal';
-    }
+    // ✅ الباك بيرجع award.type كـ string (ObjectId) مش populated
+    // فبنستخدم title الـ award نفسه للتعرف على النوع
+    const title = award.title || '';
+    if (/نشر|بحث/.test(title)) return 'fa-solid fa-book';
+    if (/تقدير/.test(title)) return 'fa-solid fa-trophy';
+    if (/تشجيع/.test(title)) return 'fa-solid fa-award';
+    if (/تفوق/.test(title)) return 'fa-solid fa-medal';
     return 'fa-solid fa-trophy';
   }
 
@@ -228,31 +244,13 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Helper: get userId
-  ============================================================ */
-  private getCurrentUserId(): string {
-    try {
-      const raw =
-        localStorage.getItem('user') ||
-        localStorage.getItem('currentUser') ||
-        localStorage.getItem('auth');
-
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const user = parsed?.user || parsed;
-        return user?._id || user?.id || user?.userId || '';
-      }
-    } catch (e) {
-      return '';
-    }
-    return '';
-  }
-
-  /* ============================================================
-     Getter: journals
+     Getter: journals — ✅ array مباشر
   ============================================================ */
   get journals(): JournalEntry[] {
-    return this.application?.internationalResearchEvaluation?.journals || [];
+    const evalData: any = this.application?.internationalResearchEvaluation;
+    if (Array.isArray(evalData)) return evalData;
+    // fallback قديم
+    return evalData?.journals || [];
   }
 
   /* ============================================================
@@ -291,9 +289,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   }
 
   navigateTo(route: string): void {
-    // ✅ تحويل المسارات العامة لمسارات المحكّم
-    const judgeRoute = route
-      .replace('/applicant/', '/judge/');
+    const judgeRoute = route.replace('/applicant/', '/judge/');
     this.router.navigate([judgeRoute]);
   }
 
@@ -430,13 +426,18 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Delete Journal Entry
+     Delete Journal Entry — ✅ array مباشر
   ============================================================ */
   deleteJournalEntry(idx: number): void {
     if (!this.application) return;
 
-    const journals = this.application.internationalResearchEvaluation?.journals;
-    if (!journals || !journals[idx]) return;
+    // ✅ array مباشر
+    const evalData: any = this.application.internationalResearchEvaluation;
+    const journals: JournalEntry[] = Array.isArray(evalData)
+      ? evalData
+      : (evalData?.journals || []);
+
+    if (!journals[idx]) return;
 
     const entry = journals[idx];
 
@@ -457,15 +458,13 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
           },
         });
     } else {
+      // إزالة من الـ array مباشرة
       const updatedJournals = [...journals];
       updatedJournals.splice(idx, 1);
 
       this.application = {
         ...this.application,
-        internationalResearchEvaluation: {
-          ...this.application.internationalResearchEvaluation,
-          journals: updatedJournals,
-        },
+        internationalResearchEvaluation: updatedJournals,
       };
     }
   }
@@ -484,9 +483,12 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
 
   private getPrizeId(): string {
     if (!this.award) return this.prizeId || '';
-    if (typeof this.award.type === 'object')
+    // ✅ award.type كـ string (ObjectId)
+    if (typeof this.award.type === 'string') return this.award.type;
+    if (typeof this.award.type === 'object') {
       return (this.award.type as any)?._id || this.prizeId || '';
-    return (this.award.type as string) || this.prizeId || '';
+    }
+    return this.prizeId || '';
   }
 
   retry(): void {

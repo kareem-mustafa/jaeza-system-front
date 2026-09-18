@@ -21,6 +21,8 @@ export class AwardService {
 
   constructor(private http: HttpClient) {}
 
+  /* ------------------------------ Create ------------------------------ */
+
   addAward(
     category: string | undefined,
     type: string,
@@ -30,10 +32,23 @@ export class AwardService {
     endDate: string,
     status: AwardStatus = 'draft'
   ): Observable<AwardResponse> {
-    const body: any = { type, title, description, startDate, endDate, status };
+
+    const body: any = {
+      type,
+      title,
+      description,
+      startDate,
+      endDate,
+      status,
+    };
+
+    // ✅ ابعت category بس لو موجودة (الباك بيتجاهلها لو الجائزة Scientific)
     if (category) body.category = category;
+
     return this.http.post<AwardResponse>(this.apiUrl, body);
   }
+
+  /* ------------------------------ Update ------------------------------ */
 
   updateAward(
     id: string,
@@ -44,19 +59,48 @@ export class AwardService {
     startDate: string,
     endDate: string
   ): Observable<AwardResponse> {
-    const body: any = { type, title, description, startDate, endDate };
+
+    // ✅ نبني الـ body بنفس منطق الباك
+    // الباك بيتجاهل category لو الجائزة Scientific Publishing
+    // فالفرونت كمان بيتجاهلها
+    const body: any = {
+      type,
+      title,
+      description,
+      startDate,
+      endDate,
+    };
+
     if (category) body.category = category;
-    return this.http.put<AwardResponse>(`${this.apiUrl}/${id}`, body);
+
+    return this.http.put<AwardResponse>(
+      `${this.apiUrl}/${id}`,
+      body
+    );
   }
 
-  updateAwardStatus(id: string, status: AwardStatus): Observable<AwardResponse> {
+  /* --------------------------- Update Status --------------------------- */
+
+  updateAwardStatus(
+    id: string,
+    status: AwardStatus
+  ): Observable<AwardResponse> {
+
     const body: UpdateAwardStatusRequest = { status };
-    return this.http.patch<AwardResponse>(`${this.apiUrl}/${id}/status`, body);
+
+    return this.http.patch<AwardResponse>(
+      `${this.apiUrl}/${id}/status`,
+      body
+    );
   }
+
+  /* ------------------------------ Delete ------------------------------ */
 
   deleteAward(id: string): Observable<ApiResponse> {
     return this.http.delete<ApiResponse>(`${this.apiUrl}/${id}`);
   }
+
+  /* ------------------------------- Read ------------------------------- */
 
   getAwards(): Observable<AwardsResponse> {
     return this.http.get<AwardsResponse>(this.apiUrl);
@@ -67,14 +111,35 @@ export class AwardService {
   }
 
   getAwardsByCategoryId(categoryId: string): Observable<AwardsResponse> {
-    return this.http.get<AwardsResponse>(`${this.apiUrl}/category/${categoryId}`);
+    return this.http.get<AwardsResponse>(
+      `${this.apiUrl}/category/${categoryId}`
+    );
   }
 
   getAwardsByTypeId(typeId: string): Observable<AwardsResponse> {
-    return this.http.get<AwardsResponse>(`${this.apiUrl}/type/${typeId}`);
+    return this.http.get<AwardsResponse>(
+      `${this.apiUrl}/type/${typeId}`
+    );
   }
+
+  /* ------------------------------- Stats ------------------------------ */
 
   getStats(): Observable<AwardStatsResponse> {
     return this.http.get<AwardStatsResponse>(`${this.apiUrl}/stats`);
+  }
+
+  /* ------------------------------ Helpers ----------------------------- */
+
+  /**
+   * ✅ extractAward — يفك الـ response بشكل موحّد
+   * يستخدمه الكومبوننت عشان يشتغل مع كل الـ endpoints
+   */
+  static extractAward(res: AwardResponse | AwardByIdResponse): Award {
+    // لو data فيه award → getAwardById
+    if ('award' in res.data) {
+      return res.data.award;
+    }
+    // لو data هو الـ Award مباشرة
+    return res.data;
   }
 }

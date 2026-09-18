@@ -4,9 +4,9 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import {
-  Category,
   CategoryResponse,
   CategoriesResponse,
+  DeleteCategoryResponse,
   CategoryTitle
 } from '../models/category';
 
@@ -17,33 +17,85 @@ export class CategoryService {
 
   constructor(private http: HttpClient) {}
 
-  addCategory(title: CategoryTitle, type: string): Observable<CategoryResponse> {
-    return this.http.post<CategoryResponse>(this.apiUrl, { title, type });
+  /* ------------------------------ Create ------------------------------ */
+
+  /**
+   * POST /categories
+   * Body: { title, type }
+   * Response: { success, message, data: Category }
+   */
+  addCategory(
+    title: CategoryTitle,
+    type: string
+  ): Observable<CategoryResponse> {
+    return this.http.post<CategoryResponse>(
+      this.apiUrl,
+      { title, type }
+    );
   }
 
+  /* ------------------------------ Update ------------------------------ */
+
+  /**
+   * PUT /categories/:id
+   * Body: { title, type }
+   * Response: { success, message, data: Category }
+   */
   updateCategory(
     id: string,
     title: CategoryTitle,
     type: string
   ): Observable<CategoryResponse> {
-    return this.http.put<CategoryResponse>(`${this.apiUrl}/${id}`, { title, type });
+    return this.http.put<CategoryResponse>(
+      `${this.apiUrl}/${id}`,
+      { title, type }
+    );
   }
 
-  deleteCategory(id: string): Observable<{ success: boolean; message: string }> {
-    return this.http.delete<{ success: boolean; message: string }>(
+  /* ------------------------------ Delete ------------------------------ */
+
+  /**
+   * DELETE /categories/:id
+   * Response: { success, message }
+   */
+  deleteCategory(id: string): Observable<DeleteCategoryResponse> {
+    return this.http.delete<DeleteCategoryResponse>(
       `${this.apiUrl}/${id}`
     );
   }
 
+  /* ------------------------------- Read ------------------------------- */
+
+  /**
+   * GET /categories
+   * Response: { success, data: Category[] }
+   */
   getCategories(): Observable<CategoriesResponse> {
     return this.http.get<CategoriesResponse>(this.apiUrl);
   }
 
+  /**
+   * GET /categories/:id
+   * Response: { success, data: Category }   ← ✅ مباشرة (مش nested)
+   */
   getCategoryById(id: string): Observable<CategoryResponse> {
-    return this.http.get<CategoryResponse>(`${this.apiUrl}/${id}`);
+    return this.http.get<CategoryResponse>(
+      `${this.apiUrl}/${id}`
+    );
   }
 
-  getCategoriesByTypeId(typeId: string): Observable<CategoriesResponse> {
-    return this.http.get<CategoriesResponse>(`${this.apiUrl}/type/${typeId}`);
+  /**
+   * GET /categories/type/:typeId
+   * Response: { success, data: Category[] }
+   *
+   * ⚠️ ملاحظة: الباك مش بيرجع 404 لو مفيش فئات
+   * بيرجع دايماً 200 مع data: []
+   */
+  getCategoriesByTypeId(
+    typeId: string
+  ): Observable<CategoriesResponse> {
+    return this.http.get<CategoriesResponse>(
+      `${this.apiUrl}/type/${typeId}`
+    );
   }
 }

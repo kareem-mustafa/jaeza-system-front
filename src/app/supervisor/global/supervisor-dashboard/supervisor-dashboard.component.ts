@@ -7,8 +7,7 @@ import {
   ChangeDetectorRef
 } from '@angular/core';
 import { FormControl, Validators } from '@angular/forms';
-import { Subject, takeUntil, finalize, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Subject, takeUntil, finalize, catchError, of } from 'rxjs';
 
 import {
   Application,
@@ -20,7 +19,7 @@ import {
 } from '../../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
-import { User } from '../../../core/models/auth';
+import { User, UserRole } from '../../../core/models/auth';
 
 interface ApplicationDraft {
   status: ApplicationStatus;
@@ -66,7 +65,7 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     { value: 'accepted',     label: APPLICATION_STATUS_LABELS.accepted },
   ];
 
-  /* ============ Update Status (standalone) ============ */
+  /* ============ Update Status (standalone modal) ============ */
   selectedApp: Application | null = null;
   selectedStatus: ApplicationStatus = 'pending';
   selectedReason = '';
@@ -182,15 +181,19 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
 
     this.assignTarget = app;
     this.assignModalOpen = true;
+
+    // ✅ الباك بيخزنهم في `judgmentIds`
     this.selectedJudgerIds = this.getAssignedJudgerIds(app);
+
     this.availableJudgers = [];
     this.cdr.markForCheck();
 
+    // ✅ signature الصح: getAllUsers(page, limit, role as UserRole)
     this.authService
-      .getAllUsers(1, 100, { role: 'judge' } as any)
+      .getAllUsers(1, 100, 'judge' as UserRole)
       .pipe(
         takeUntil(this.destroy$),
-        catchError(() => of({ users: [] } as any))
+        catchError(() => of({ users: [], total: 0, page: 1, pages: 1, success: true } as any))
       )
       .subscribe((res: any) => {
         this.availableJudgers = res?.users || [];
@@ -214,6 +217,10 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  isJudgerSelected(id: string): boolean {
+    return this.selectedJudgerIds.includes(id);
+  }
+
   saveAssignJudgers(): void {
     const app = this.assignTarget;
     if (!app || !app._id || this.savingJudgers) return;
@@ -227,11 +234,12 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     this.savingJudgers = true;
     this.cdr.markForCheck();
 
+    // ✅ Service signature: { applicationId, judgeIds }
     this.service
       .assignJudgers({
         applicationId: app._id,
-        judgeIds: this.selectedJudgerIds,
-      } as any)
+        judgeIds: [...this.selectedJudgerIds],
+      })
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -267,11 +275,24 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
           const a = document.createElement('a');
           a.href = url;
           a.download = `application-${app.referenceCode || app._id}.pdf`;
+          document.body.appendChild(a);
           a.click();
+          document.body.removeChild(a);
           URL.revokeObjectURL(url);
         },
-        error: (err) => {
-          this.error = err?.error?.message || 'فشل توليد التقرير';
+        error: async (err) => {
+          // ✅ Blob error ممكن يكون JSON — لازم نقرأه
+          if (err?.error instanceof Blob) {
+            try {
+              const text = await err.error.text();
+              const json = JSON.parse(text);
+              this.error = json.message || 'فشل توليد التقرير';
+            } catch {
+              this.error = 'فشل توليد التقرير';
+            }
+          } else {
+            this.error = err?.error?.message || 'فشل توليد التقرير';
+          }
           this.cdr.markForCheck();
         },
       });
@@ -370,9 +391,12 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     return 'مشرف';
   }
 
+  /**
+   * ✅ الباك بيرجع populated applicantId { fullName, email, ... }
+   * (مفيش personalData)
+   */
   getApplicantName(app: Application): string {
     return (
-      app.personalData?.fullName ||
       app.applicant?.fullName ||
       app.applicant?.email ||
       'غير معروف'
@@ -380,23 +404,37 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
   }
 
   getApplicantEmail(app: Application): string {
-    return app.personalData?.email || app.applicant?.email || '—';
+    return app.applicant?.email || '—';
   }
 
   getAwardTitle(app: Application): string {
     return app.award?.title || '—';
   }
 
+  /**
+   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشرة
+   */
   getJournalsCount(app: Application): number {
-    return app.internationalResearchEvaluation?.journals?.length || 0;
+    return app.internationalResearchEvaluation?.length || 0;
   }
 
+  /**
+   * ✅ الباك بيخزن المحكمين في `judgmentIds`
+   */
   getAssignedJudgerIds(app: Application): string[] {
-    const judges = (app as any).judges || (app as any).assignedJudges || [];
-    return judges
+    return (app.judgmentIds || [])
       .map((j: any) => (typeof j === 'string' ? j : j?._id))
       .filter((id: any): id is string => !!id);
   }
+
+  /**
+   * ✅ Helper لعرض اسم المحكم (لو populated) أو ID
+   */
+  getJudgerDisplayName(judger: User): string {
+  if (judger.fullName) return judger.fullName;
+  if (judger.username) return judger.username;
+  return judger.email?.split('@')[0] || judger.id || 'محكم';
+}
 
   formatDate(date?: string | null): string {
     if (!date) return '—';
@@ -423,5 +461,9 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
 
   trackByStatKey(_: number, card: StatCard): string {
     return card.key;
+  }
+
+  trackByJudgerId(_: number, judger: User): string {
+    return judger.id || (judger as any)._id || '';
   }
 }

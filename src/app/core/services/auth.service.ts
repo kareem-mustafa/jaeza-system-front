@@ -7,7 +7,8 @@ import {
 import {
   Observable,
   BehaviorSubject,
-  throwError
+  throwError,
+  of
 } from 'rxjs';
 
 import {
@@ -65,6 +66,9 @@ export class AuthService {
   private readonly tokenKey = 'auth_token';
   private readonly userKey = 'user_data';
 
+  private readonly tempUserIdKey = 'temp_userId';
+  private readonly resetTokenKey = 'resetToken';
+
   private currentUserSubject =
     new BehaviorSubject<User | null>(null);
 
@@ -94,6 +98,13 @@ export class AuthService {
     const userData = localStorage.getItem(this.userKey);
 
     if (!token || !userData) {
+      this.clearAuthData();
+      return;
+    }
+
+    // ✅ التحقق من صلاحية التوكن قبل اعتبار المستخدم مسجّلاً
+    if (this.isTokenExpired(token)) {
+      this.clearAuthData();
       return;
     }
 
@@ -109,17 +120,58 @@ export class AuthService {
       this.clearAuthData();
     }
   }
-private updateStoredUser(
-  user: User
-): void {
 
-  localStorage.setItem(
-    this.userKey,
-    JSON.stringify(user)
-  );
+  /**
+   * ✅ فحص صلاحية JWT بدون الحاجة لمكتبة خارجية
+   * يفك الـ payload و يقارن exp مع الوقت الحالي
+   */
+  private isTokenExpired(token: string): boolean {
 
-  this.currentUserSubject.next(user);
-}
+    try {
+
+      const payloadPart = token.split('.')[1];
+
+      if (!payloadPart) {
+        return true;
+      }
+
+      // base64url → base64
+      const base64 = payloadPart
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+
+      const payload = JSON.parse(atob(base64));
+
+      if (!payload.exp) {
+        return false;
+      }
+
+      // exp بالثواني، نحولها مللي ثانية
+      return payload.exp * 1000 <= Date.now();
+
+    } catch {
+
+      return true;
+    }
+  }
+
+  private updateStoredUser(
+    user: User
+  ): void {
+
+    localStorage.setItem(
+      this.userKey,
+      JSON.stringify(user)
+    );
+
+    this.currentUserSubject.next(user);
+
+    // ✅ لو المستخدم اتعطّل، لازم يخرج فورًا
+    if (user.isActive === false) {
+      this.clearAuthData();
+    }
+  }
+
   private setAuthData(
     token: string,
     user: User
@@ -185,6 +237,12 @@ private updateStoredUser(
         errorMessage =
           'تعذر الاتصال بالخادم، تأكد من اتصال الإنترنت';
 
+      } else if (error.status === 401) {
+
+        // ✅ توكن منتهي أو غير صالح
+        errorMessage =
+          error.error?.message || 'انتهت الجلسة، برجاء تسجيل الدخول';
+
       } else {
 
         errorMessage =
@@ -249,7 +307,7 @@ private updateStoredUser(
           if (response.userId) {
 
             sessionStorage.setItem(
-              'temp_userId',
+              this.tempUserIdKey,
               response.userId
             );
           }
@@ -284,7 +342,7 @@ private updateStoredUser(
             );
 
             sessionStorage.removeItem(
-              'temp_userId'
+              this.tempUserIdKey
             );
           }
 
@@ -356,20 +414,29 @@ private updateStoredUser(
   // =========================================================
 
   logout(): Observable<LogoutResponse> {
-  return this.http
-    .post<LogoutResponse>(`${this.apiUrl}/logout`, {})
-    .pipe(
-      tap(() => {
-        this.clearAuthData();
-        this.router.navigate(['/sign-in']);   // ← عدّلها
-      }),
-      catchError((error) => {
-        this.clearAuthData();
-        this.router.navigate(['/sign-in']);   // ← عدّلها
-        return this.handleError(error);
-      })
-    );
-}
+
+    return this.http
+      .post<LogoutResponse>(
+        `${this.apiUrl}/logout`,
+        {}
+      )
+      .pipe(
+        catchError(() => {
+
+          // ✅ حتى لو الطلب فشل، نعمل logout محلي بدون رمي error
+          return of<LogoutResponse>({
+            success: true,
+            message: 'تم تسجيل الخروج محلياً'
+          });
+        }),
+        tap(() => {
+
+          this.clearAuthData();
+          this.router.navigate(['/sign-in']);
+
+        })
+      );
+  }
 
   // =========================================================
   // Forgot Password
@@ -416,7 +483,7 @@ private updateStoredUser(
           if (response.resetToken) {
 
             sessionStorage.setItem(
-              'resetToken',
+              this.resetTokenKey,
               response.resetToken
             );
           }
@@ -424,7 +491,7 @@ private updateStoredUser(
           if (response.userId) {
 
             sessionStorage.setItem(
-              'temp_userId',
+              this.tempUserIdKey,
               response.userId
             );
           }
@@ -455,11 +522,11 @@ private updateStoredUser(
         tap(() => {
 
           sessionStorage.removeItem(
-            'resetToken'
+            this.resetTokenKey
           );
 
           sessionStorage.removeItem(
-            'temp_userId'
+            this.tempUserIdKey
           );
 
         }),
@@ -472,33 +539,43 @@ private updateStoredUser(
   // =========================================================
   // Update User
   // =========================================================
-updateUser(
-  userId: string,
-  updateData: UpdateUserRequest
-): Observable<UpdateUserResponse> {
 
-  return this.http
-    .put<UpdateUserResponse>(
-      `${this.apiUrl}/users/${userId}`,
-      updateData
-    )
-    .pipe(
-      tap((response) => {
-        const currentUserId = this.getUserId();
+  updateUser(
+    userId: string,
+    updateData: UpdateUserRequest
+  ): Observable<UpdateUserResponse> {
 
-        if (userId === currentUserId) {
-          if (response.token && response.user) {
-            // لو رجع token جديد (مثلاً بعد تغيير الباسورد)
-            this.setAuthData(response.token, response.user);
-          } else if (response.user) {
-            // ✅ تحديث المستخدم فقط بدون لمس التوكن
-            this.updateStoredUser(response.user);
+    return this.http
+      .put<UpdateUserResponse>(
+        `${this.apiUrl}/users/${userId}`,
+        updateData
+      )
+      .pipe(
+        tap((response) => {
+
+          const currentUserId = this.getUserId();
+
+          if (userId === currentUserId) {
+
+            if (response.token && response.user) {
+
+              this.setAuthData(
+                response.token,
+                response.user
+              );
+
+            } else if (response.user) {
+
+              this.updateStoredUser(response.user);
+            }
           }
-        }
-      }),
-      catchError((error) => this.handleError(error))
-    );
-}
+
+        }),
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
+  }
 
   // =========================================================
   // Admin - Create Applicant
@@ -584,24 +661,20 @@ updateUser(
   // Admin - Delete User
   // =========================================================
 
-// =========================================================
-// Admin - Delete User
-// =========================================================
+  deleteUser(
+    userId: string
+  ): Observable<DeleteUserResponse> {
 
-deleteUser(
-  userId: string
-): Observable<DeleteUserResponse> {
-
-  return this.http
-    .delete<DeleteUserResponse>(
-      `${this.apiUrl}/users/${userId}`
-    )
-    .pipe(
-      catchError(
-        (error) => this.handleError(error)
+    return this.http
+      .delete<DeleteUserResponse>(
+        `${this.apiUrl}/users/${userId}`
       )
-    );
-}
+      .pipe(
+        catchError(
+          (error) => this.handleError(error)
+        )
+      );
+  }
 
   // =========================================================
   // Get All Users
@@ -666,15 +739,14 @@ deleteUser(
   }
 
   // =========================================================
-  // Helpers
+  // Role Helpers
   // =========================================================
 
   hasRole(
     role: UserRole
   ): boolean {
 
-    const user =
-      this.getCurrentUser();
+    const user = this.getCurrentUser();
 
     return user?.role === role;
   }
@@ -695,28 +767,32 @@ deleteUser(
     return this.hasRole('applicant');
   }
 
-  isAuthenticated(): boolean {
+  /**
+   * ✅ method للاستخدام المتزامن (مثلاً في route guards)
+   * ملاحظة: استخدم `isAuthenticated$` للـ reactive contexts
+   */
+  isLoggedIn(): boolean {
     return this.isAuthenticatedSubject.value;
   }
 
+  // =========================================================
+  // Helpers
+  // =========================================================
+
   getUserId(): string | null {
 
-    const user =
-      this.getCurrentUser();
+    const user = this.getCurrentUser();
 
     if (user?.id) {
       return user.id;
     }
 
-    return sessionStorage.getItem(
-      'temp_userId'
-    );
+    // fallback للـ flow بتاع التسجيل بس
+    return sessionStorage.getItem(this.tempUserIdKey);
   }
 
   getResetToken(): string | null {
 
-    return sessionStorage.getItem(
-      'resetToken'
-    );
+    return sessionStorage.getItem(this.resetTokenKey);
   }
 }

@@ -12,17 +12,21 @@ export class GuestGuard implements CanActivate {
   ) {}
 
   canActivate(): boolean {
-    if (!this.authService.isAuthenticated()) {
-      return true;   // مسموح لغير المسجل
+
+    // ✅ اتغيرت من isAuthenticated() إلى isLoggedIn()
+    if (!this.authService.isLoggedIn()) {
+      return true; // مسموح لغير المسجل
     }
 
     // مسجل → رجّعه لصفحته
     const user = this.authService.getCurrentUser();
+
     if (user) {
       this.router.navigate([this.getHomeByRole(user.role)]);
     } else {
       this.router.navigate(['/sign-in']);
     }
+
     return false;
   }
 

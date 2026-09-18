@@ -1,4 +1,4 @@
-<!-- judge-assigned-applications.component.html -->
+<!-- judge-assigned-applications-component.component.html -->
 <div class="assigned-apps" dir="rtl">
 
   <!-- ============ Header ============ -->
@@ -11,10 +11,17 @@
       <p class="subtitle">جميع الطلبات التي تم تعيينك كمحكّم عليها</p>
     </div>
 
-    <button class="btn btn-outline" (click)="refresh()" [disabled]="loading">
-      <i class="fa-solid fa-rotate" [class.fa-spin]="loading"></i>
-      <span>تحديث</span>
-    </button>
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="createNewApplication()">
+        <i class="fa-solid fa-file-circle-plus"></i>
+        <span>إنشاء طلب جديد</span>
+      </button>
+
+      <button class="btn btn-ghost" (click)="refresh()" [disabled]="loading">
+        <i class="fa-solid fa-rotate" [class.fa-spin]="loading"></i>
+        <span>تحديث</span>
+      </button>
+    </div>
   </header>
 
   <!-- ============ Stats ============ -->
@@ -156,6 +163,7 @@
         <tr
           *ngFor="let app of filteredApplications; trackBy: trackByAppId"
           class="app-row"
+          [class.row-expanded]="isExpanded(app)"
         >
           <td>
             <span class="ref-code">{{ app.referenceCode || '—' }}</span>
@@ -203,6 +211,16 @@
                 <i class="fa-solid fa-eye"></i>
               </button>
 
+              <!-- تعديل الطلب -->
+              <button
+                class="action-btn action-edit"
+                title="تعديل الطلب"
+                *ngIf="canEdit(app)"
+                (click)="editApplication(app)"
+              >
+                <i class="fa-solid fa-pen"></i>
+              </button>
+
               <!-- تحميل تقرير PDF -->
               <button
                 class="action-btn action-report"
@@ -213,11 +231,140 @@
                 <i class="fa-solid fa-file-pdf" *ngIf="!reportLoading[app._id || '']"></i>
                 <i class="fa-solid fa-spinner fa-spin" *ngIf="reportLoading[app._id || '']"></i>
               </button>
+
+              <!-- توسيع/طي -->
+              <button
+                class="action-btn action-expand"
+                [title]="isExpanded(app) ? 'طي' : 'عرض سريع'"
+                (click)="toggleDetails(app)"
+              >
+                <i class="fa-solid" [ngClass]="isExpanded(app) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+              </button>
             </div>
           </td>
         </tr>
       </tbody>
     </table>
+  </div>
+
+  <!-- ============ Expanded Rows ============ -->
+  <div *ngFor="let app of filteredApplications; trackBy: trackByAppId">
+    <div *ngIf="isExpanded(app)" class="expanded-card">
+
+      <!-- ============ Application Status Control ============ -->
+      <div class="inner-card">
+        <div class="inner-header">
+          <i class="fa-solid fa-tags"></i>
+          <h3>حالة الطلب الكلية</h3>
+        </div>
+
+        <div class="inner-body">
+          <div class="status-grid">
+            <div class="form-group">
+              <label class="form-label">الحالة</label>
+              <select class="form-control" [ngModel]="getAppDraft(app).status"
+                (ngModelChange)="getAppDraft(app).status = $event">
+                <option *ngFor="let o of editStatusOptions" [value]="o.value">{{ o.label }}</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">السبب / ملاحظات (اختياري)</label>
+              <input type="text" class="form-control" [ngModel]="getAppDraft(app).reason"
+                (ngModelChange)="getAppDraft(app).reason = $event"
+                placeholder="اكتب سبب التغيير إن وجد">
+            </div>
+
+            <div class="form-group form-group-btn">
+              <button class="btn btn-primary" (click)="saveAppStatus(app)"
+                [disabled]="getAppDraft(app).saving">
+                <span *ngIf="getAppDraft(app).saving" class="spinner-sm"></span>
+                <i *ngIf="!getAppDraft(app).saving" class="fa-solid fa-check"></i>
+                <span>حفظ</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ Journals ============ -->
+      <div class="inner-card">
+        <div class="inner-header">
+          <i class="fa-solid fa-book-open"></i>
+          <h3>الأبحاث والمجلات</h3>
+        </div>
+
+        <div class="inner-body">
+          <div class="empty-inline" *ngIf="getJournals(app).length === 0">
+            <i class="fa-solid fa-inbox"></i>
+            <span>لا توجد أبحاث مضافة.</span>
+          </div>
+
+          <div *ngFor="let j of getJournals(app); trackBy: trackByJournalId" class="journal-item">
+            <div class="journal-head">
+              <div class="journal-info">
+                <strong>{{ j.researchTitle || 'بحث بدون عنوان' }}</strong>
+                <span class="journal-sub">{{ j.journalTitle || '—' }}</span>
+              </div>
+
+              <span class="status" [ngClass]="'status-' + getStatusColor(getJournalStatus(j))">
+                {{ getStatusLabel(getJournalStatus(j)) }}
+              </span>
+            </div>
+
+            <div class="journal-body">
+              <div class="form-group">
+                <label class="form-label">تقييم البحث</label>
+                <select class="form-control" [ngModel]="getJournalDraft(app, j).status"
+                  (ngModelChange)="getJournalDraft(app, j).status = $event">
+                  <option *ngFor="let o of editStatusOptions" [value]="o.value">{{ o.label }}</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">ملاحظات التقييم</label>
+                <input type="text" class="form-control" [ngModel]="getJournalDraft(app, j).reason"
+                  (ngModelChange)="getJournalDraft(app, j).reason = $event"
+                  placeholder="ملاحظات">
+              </div>
+
+              <div class="form-group form-group-btn">
+                <button class="btn btn-primary" [disabled]="getJournalDraft(app, j).saving"
+                  (click)="saveJournalStatus(app, j)">
+                  <span *ngIf="getJournalDraft(app, j).saving" class="spinner-sm"></span>
+                  <i *ngIf="!getJournalDraft(app, j).saving" class="fa-solid fa-check"></i>
+                  <span>حفظ</span>
+                </button>
+              </div>
+
+              <div class="form-group form-group-btn">
+                <button class="btn btn-danger-ghost" (click)="deleteJournal(app, j)"
+                  [disabled]="deletingJournal[app._id + '__' + j._id]">
+                  <i class="fa-solid fa-trash"></i>
+                  <span>حذف البحث</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ Danger Zone ============ -->
+      <div class="inner-card danger-card" *ngIf="canDelete(app)">
+        <div class="inner-header danger-header">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <h3>منطقة الخطر</h3>
+        </div>
+        <div class="inner-body danger-body">
+          <p class="danger-text">حذف الطلب سيؤدي إلى حذف كل الأبحاث والمرفقات المرتبطة به.</p>
+          <button class="btn btn-danger" (click)="openDeleteConfirm(app)">
+            <i class="fa-solid fa-trash"></i>
+            <span>حذف الطلب</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
   </div>
 
   <!-- ============ Details Modal ============ -->
@@ -236,7 +383,7 @@
 
       <div class="modal-body">
 
-        <!-- ============ Applicant Section ============ -->
+        <!-- Applicant -->
         <div class="modal-section">
           <h4 class="modal-section-title">
             <i class="fa-solid fa-user"></i> معلومات المتقدم
@@ -269,7 +416,7 @@
           </div>
         </div>
 
-        <!-- ============ Award Section ============ -->
+        <!-- Award -->
         <div class="modal-section">
           <h4 class="modal-section-title">
             <i class="fa-solid fa-trophy"></i> الجائزة
@@ -297,11 +444,10 @@
           </div>
         </div>
 
-        <!-- ============ Journals Section ============ -->
+        <!-- Journals -->
         <div class="modal-section">
           <h4 class="modal-section-title">
-            <i class="fa-solid fa-book-open"></i>
-            الأبحاث ({{ getJournalsCount(detailsApp) }})
+            <i class="fa-solid fa-book-open"></i> الأبحاث ({{ getJournalsCount(detailsApp) }})
           </h4>
 
           <div class="empty-inline" *ngIf="getJournals(detailsApp).length === 0">
@@ -348,7 +494,6 @@
               </div>
             </div>
 
-            <!-- Authors -->
             <div class="authors-list" *ngIf="j.researchAuthors?.length">
               <span class="author-chip" *ngFor="let a of j.researchAuthors">
                 <i class="fa-solid fa-user"></i> {{ a }}
@@ -365,7 +510,7 @@
                     [ngModel]="getJournalDraft(detailsApp, j).status"
                     (ngModelChange)="getJournalDraft(detailsApp, j).status = $event"
                   >
-                    <option *ngFor="let o of statusOptions.slice(1)" [value]="o.value">{{ o.label }}</option>
+                    <option *ngFor="let o of editStatusOptions" [value]="o.value">{{ o.label }}</option>
                   </select>
                 </div>
 
@@ -411,6 +556,37 @@
         </button>
       </div>
 
+    </div>
+  </div>
+
+  <!-- ============ Delete Confirm Modal ============ -->
+  <div class="modal-backdrop" *ngIf="deleteTarget" (click)="cancelDelete()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-danger">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3>تأكيد الحذف</h3>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          هل أنت متأكد من حذف الطلب
+          <strong>{{ deleteTarget.referenceCode || deleteTarget._id }}</strong>؟
+        </p>
+        <p class="text-muted">لا يمكن التراجع عن هذا الإجراء.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deleting">
+          إلغاء
+        </button>
+        <button class="btn btn-danger" (click)="executeDelete()" [disabled]="deleting">
+          <i class="fa-solid fa-trash" *ngIf="!deleting"></i>
+          <i class="fa-solid fa-spinner fa-spin" *ngIf="deleting"></i>
+          <span>{{ deleting ? 'جارٍ الحذف...' : 'حذف' }}</span>
+        </button>
+      </div>
     </div>
   </div>
 

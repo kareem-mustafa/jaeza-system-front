@@ -22,8 +22,8 @@ export class AppComponent implements OnInit, OnDestroy {
     '/forgot-password',
 
     '/select-prize',
-  // '/applicant/select-sector',
-  // '/applicant/select-award',
+    // '/applicant/select-sector',
+    // '/applicant/select-award',
   ];
 
   constructor(
@@ -32,6 +32,7 @@ export class AppComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+
     // تحديد الـ Layout أول ما التطبيق يفتح
     this.updateLayout(this.router.url);
 
@@ -40,6 +41,12 @@ export class AppComponent implements OnInit, OnDestroy {
       .pipe(filter((e) => e instanceof NavigationEnd))
       .subscribe((event: any) => {
         this.updateLayout(event.urlAfterRedirects || event.url);
+      });
+
+    // ✅ إعادة حساب الـ Layout لما حالة الدخول تتغير (login/logout)
+    this.authService.isAuthenticated$
+      .subscribe(() => {
+        this.updateLayout(this.router.url);
       });
   }
 
@@ -57,9 +64,15 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private updateLayout(url: string): void {
+
     const cleanUrl = url.split('?')[0]; // شيل الـ query params
-    const isBlank = this.blankRoutes.some(r => cleanUrl.startsWith(r));
-    const authed  = this.authService.isAuthenticated();
+
+    const isBlank = this.blankRoutes.some(
+      (r) => cleanUrl.startsWith(r)
+    );
+
+    // ✅ اتغيرت من isAuthenticated() إلى isLoggedIn()
+    const authed = this.authService.isLoggedIn();
 
     this.showSidebar = !isBlank && authed;
     this.showNavBar  = !isBlank && authed;

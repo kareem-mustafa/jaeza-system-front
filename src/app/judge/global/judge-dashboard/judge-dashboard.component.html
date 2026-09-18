@@ -339,7 +339,7 @@
 
       <div class="modal-body">
 
-        <!-- Applicant -->
+        <!-- ✅ Applicant — بعد التعديل (مش بيستخدم personalData) -->
         <div class="modal-section">
           <h4 class="modal-section-title">
             <i class="fa-solid fa-user"></i> معلومات المتقدم
@@ -355,19 +355,19 @@
             </div>
             <div class="info-item">
               <span class="info-label">الرقم القومي</span>
-              <span class="info-value">{{ detailsApp.personalData?.nationalId || '—' }}</span>
+              <span class="info-value">{{ getApplicantNationalId(detailsApp) }}</span>
             </div>
             <div class="info-item">
               <span class="info-label">رقم الهاتف</span>
-              <span class="info-value">{{ detailsApp.personalData?.phoneNumber || '—' }}</span>
+              <span class="info-value">{{ getApplicantPhone(detailsApp) }}</span>
             </div>
             <div class="info-item">
               <span class="info-label">الكلية</span>
-              <span class="info-value">{{ detailsApp.personalData?.college || '—' }}</span>
+              <span class="info-value">{{ getApplicantCollege(detailsApp) }}</span>
             </div>
             <div class="info-item">
               <span class="info-label">القسم</span>
-              <span class="info-value">{{ detailsApp.personalData?.department || '—' }}</span>
+              <span class="info-value">{{ getApplicantDepartment(detailsApp) }}</span>
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-// judge-assigned-applications.component.ts
+// judge-assigned-applications-component.component.ts
 import {
   Component,
   OnInit,
@@ -24,11 +24,20 @@ import {
   APPLICATION_STATUS_LABELS,
   getStatusLabel,
   getStatusColor,
+  canEdit,
+  canDeleteApplication,
 } from '../../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
-import { AuthService } from '../../../core/services/auth.service';
+import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
+import { Prize } from '../../../core/models/prize';
 
 interface JournalDraft {
+  status: ApplicationStatus;
+  reason: string;
+  saving: boolean;
+}
+
+interface ApplicationDraft {
   status: ApplicationStatus;
   reason: string;
   saving: boolean;
@@ -37,7 +46,8 @@ interface JournalDraft {
 @Component({
   selector: 'app-judge-assigned-applications-component',
   templateUrl: './judge-assigned-applications-component.component.html',
-  styleUrls: ['./judge-assigned-applications-component.component.css']
+  styleUrls: ['./judge-assigned-applications-component.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -45,10 +55,12 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
   // ============ Data ============
   applications: Application[] = [];
   filteredApplications: Application[] = [];
+  selectedPrize: Prize | null = null;
 
   // ============ UI State ============
   loading = false;
   error: string | null = null;
+  expandedId: string | null = null;
 
   // ============ Filters ============
   searchControl = new FormControl('');
@@ -56,7 +68,6 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
 
   readonly statusOptions: Array<{ value: ApplicationStatus | 'all'; label: string }> = [
     { value: 'all', label: 'جميع الحالات' },
-    { value: APPLICATION_STATUS.DRAFT, label: APPLICATION_STATUS_LABELS.draft },
     { value: APPLICATION_STATUS.PENDING, label: APPLICATION_STATUS_LABELS.pending },
     { value: APPLICATION_STATUS.UNDER_REVIEW, label: APPLICATION_STATUS_LABELS.under_review },
     { value: APPLICATION_STATUS.EVALUATED, label: APPLICATION_STATUS_LABELS.evaluated },
@@ -64,26 +75,52 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
     { value: APPLICATION_STATUS.ACCEPTED, label: APPLICATION_STATUS_LABELS.accepted },
   ];
 
-  // ============ Details Modal ============
-  detailsModalOpen = false;
-  detailsApp: Application | null = null;
+  readonly editStatusOptions: Array<{ value: ApplicationStatus; label: string }> = [
+    { value: APPLICATION_STATUS.PENDING, label: APPLICATION_STATUS_LABELS.pending },
+    { value: APPLICATION_STATUS.UNDER_REVIEW, label: APPLICATION_STATUS_LABELS.under_review },
+    { value: APPLICATION_STATUS.EVALUATED, label: APPLICATION_STATUS_LABELS.evaluated },
+    { value: APPLICATION_STATUS.REJECTED, label: APPLICATION_STATUS_LABELS.rejected },
+    { value: APPLICATION_STATUS.ACCEPTED, label: APPLICATION_STATUS_LABELS.accepted },
+  ];
 
-  // ============ Journal Drafts ============
+  // ============ Drafts ============
   journalDrafts: Record<string, JournalDraft> = {};
+  appDrafts: Record<string, ApplicationDraft> = {};
 
   // ============ Report Loading ============
   reportLoading: Record<string, boolean> = {};
 
+  // ============ Delete ============
+  deleteTarget: Application | null = null;
+  deleting = false;
+  deletingJournal: Record<string, boolean> = {};
+
+  // ============ Details Modal ============
+  detailsModalOpen = false;
+  detailsApp: Application | null = null;
+
   constructor(
     private service: ScientificPublishingService,
-    private authService: AuthService,
+    private selectedPrizeService: SelectedPrizeService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
     this.setupSearchListener();
-    this.loadAssignedApplications();
+
+    this.selectedPrizeService.selectedPrize$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((prize) => {
+        this.selectedPrize = prize;
+
+        if (!prize) {
+          this.router.navigate(['/judge/select-prize']);
+          return;
+        }
+
+        this.loadAssignedApplications();
+      });
   }
 
   ngOnDestroy(): void {
@@ -104,9 +141,17 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
      Load
   ============================================================ */
   loadAssignedApplications(): void {
+    if (!this.selectedPrize?._id) {
+      this.applications = [];
+      this.filteredApplications = [];
+      this.cdr.markForCheck();
+      return;
+    }
+
     this.loading = true;
     this.error = null;
 
+    // ✅ الباك مش بيدعم prizeId كفلتر — نجيب الكل ونفلتر في الفرونت
     this.service
       .getJudgeApplications()
       .pipe(
@@ -118,7 +163,12 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
       )
       .subscribe({
         next: (apps) => {
-          this.applications = (apps || []).sort((a, b) =>
+          // ✅ فلترة حسب الجائزة المختارة
+          const filtered = (apps || []).filter(
+            (a) => this.matchPrize(a, this.selectedPrize!._id)
+          );
+
+          this.applications = filtered.sort((a, b) =>
             new Date(b.updatedAt || b.createdAt || '').getTime() -
             new Date(a.updatedAt || a.createdAt || '').getTime()
           );
@@ -131,6 +181,24 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
           this.cdr.markForCheck();
         },
       });
+  }
+
+  /**
+   * ✅ فلترة الطلبات حسب الجائزة المختارة
+   */
+  private matchPrize(app: Application, prizeId: string): boolean {
+    const awardId: any =
+      (app as any).awardId?._id ||
+      (app as any).awardId ||
+      (app as any).award?._id ||
+      (app as any).award?.id;
+
+    const awardType: any =
+      (app as any).award?.type?._id ||
+      (app as any).award?.type;
+
+    return String(awardId) === String(prizeId) ||
+           String(awardType) === String(prizeId);
   }
 
   refresh(): void {
@@ -154,9 +222,7 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
           this.getApplicantName(app),
           this.getApplicantEmail(app),
           this.getAwardTitle(app),
-          ...(app.internationalResearchEvaluation?.journals || []).map(
-            (j) => j.researchTitle
-          ),
+          ...this.getJournals(app).map((j) => j.researchTitle),
         ]
           .filter(Boolean)
           .join(' ')
@@ -182,8 +248,17 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
   }
 
   /* ============================================================
-     Details Modal
+     Actions — Create / Edit / Details
   ============================================================ */
+  createNewApplication(): void {
+    this.router.navigate(['/judge/scientific-publishing/new']);
+  }
+
+  editApplication(app: Application): void {
+    if (!app._id) return;
+    this.router.navigate(['/judge/scientific-publishing', app._id, 'edit']);
+  }
+
   openDetails(app: Application): void {
     this.detailsApp = app;
     this.detailsModalOpen = true;
@@ -196,6 +271,26 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
     this.cdr.markForCheck();
   }
 
+  canEdit(app: Application): boolean {
+    return canEdit(app);
+  }
+
+  canDelete(app: Application): boolean {
+    return canDeleteApplication(app);
+  }
+
+  /* ============================================================
+     Expand / Collapse
+  ============================================================ */
+  toggleDetails(app: Application): void {
+    this.expandedId = this.expandedId === app._id ? null : app._id ?? null;
+    this.cdr.markForCheck();
+  }
+
+  isExpanded(app: Application): boolean {
+    return this.expandedId === app._id;
+  }
+
   /* ============================================================
      Journal Draft & Save
   ============================================================ */
@@ -205,7 +300,7 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
     if (!this.journalDrafts[key]) {
       this.journalDrafts[key] = {
         status: (j.status as ApplicationStatus) || 'pending',
-        reason: j.reviewReason || '',
+        reason: j.reviewReason || j.rejectionReason || '',
         saving: false,
       };
     }
@@ -237,18 +332,98 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
       )
       .subscribe({
         next: (updated) => {
-          const idx = this.applications.findIndex((a) => a._id === updated._id);
-          if (idx !== -1) {
-            this.applications[idx] = updated;
-            if (this.detailsApp?._id === updated._id) {
-              this.detailsApp = updated;
-            }
-          }
+          this.replaceApp(updated);
           this.applyFilters();
           this.cdr.markForCheck();
         },
         error: (err) => {
           this.error = err?.error?.message || 'فشل تحديث حالة البحث';
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
+     Delete Journal
+  ============================================================ */
+  deleteJournal(app: Application, j: JournalEntry): void {
+    if (!app._id || !j._id) return;
+
+    if (!confirm(`هل أنت متأكد من حذف البحث "${j.researchTitle || 'بدون عنوان'}"؟`)) {
+      return;
+    }
+
+    const key = `${app._id}__${j._id}`;
+    this.deletingJournal[key] = true;
+    this.cdr.markForCheck();
+
+    this.service
+      .deleteJournalEntry({ applicationId: app._id, journalId: j._id })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deletingJournal[key] = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (updated) => {
+          this.replaceApp(updated);
+          this.applyFilters();
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.error = err?.error?.message || 'فشل حذف البحث';
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
+     Application Draft & Save
+  ============================================================ */
+  getAppDraft(app: Application): ApplicationDraft {
+    const key = app._id || app.referenceCode || 'unknown';
+    if (!this.appDrafts[key]) {
+      this.appDrafts[key] = {
+        status: app.status || 'pending',
+        reason: app.statusReason || '',
+        saving: false,
+      };
+    }
+    return this.appDrafts[key];
+  }
+
+  saveAppStatus(app: Application): void {
+    if (!app._id) return;
+
+    const draft = this.getAppDraft(app);
+    if (draft.saving) return;
+
+    draft.saving = true;
+    this.cdr.markForCheck();
+
+    this.service
+      .updateApplicationStatus({
+        applicationId: app._id,
+        status: draft.status,
+        reason: draft.reason?.trim() ? draft.reason.trim() : undefined,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          draft.saving = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (updated) => {
+          this.replaceApp(updated);
+          this.applyFilters();
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.error = err?.error?.message || 'فشل تحديث حالة الطلب';
           this.cdr.markForCheck();
         },
       });
@@ -278,19 +453,85 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
           const a = document.createElement('a');
           a.href = url;
           a.download = `application-${app.referenceCode || app._id}.pdf`;
+          document.body.appendChild(a);
           a.click();
+          document.body.removeChild(a);
           URL.revokeObjectURL(url);
         },
-        error: () => {
-          this.error = 'فشل توليد التقرير';
+        error: async (err) => {
+          // ✅ Blob error handling
+          if (err?.error instanceof Blob) {
+            try {
+              const text = await err.error.text();
+              const json = JSON.parse(text);
+              this.error = json.message || 'فشل توليد التقرير';
+            } catch {
+              this.error = 'فشل توليد التقرير';
+            }
+          } else {
+            this.error = err?.error?.message || 'فشل توليد التقرير';
+          }
           this.cdr.markForCheck();
         },
       });
   }
 
   /* ============================================================
-     Stats
+     Delete Application
   ============================================================ */
+  openDeleteConfirm(app: Application): void {
+    this.deleteTarget = app;
+    this.cdr.markForCheck();
+  }
+
+  cancelDelete(): void {
+    this.deleteTarget = null;
+    this.deleting = false;
+    this.cdr.markForCheck();
+  }
+
+  executeDelete(): void {
+    if (!this.deleteTarget?._id) return;
+
+    this.deleting = true;
+    this.cdr.markForCheck();
+
+    this.service
+      .deleteApplication(this.deleteTarget._id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deleting = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.applications = this.applications.filter(
+            (a) => a._id !== this.deleteTarget?._id
+          );
+          this.deleteTarget = null;
+          this.expandedId = null;
+          this.applyFilters();
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.error = err?.error?.message || 'فشل حذف الطلب';
+          this.deleteTarget = null;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
+     Helpers
+  ============================================================ */
+  private replaceApp(updated: Application): void {
+    const idx = this.applications.findIndex((a) => a._id === updated._id);
+    if (idx !== -1) this.applications[idx] = updated;
+    if (this.detailsApp?._id === updated._id) this.detailsApp = updated;
+  }
+
   get stats() {
     const count = (s: ApplicationStatus) =>
       this.applications.filter((a) => a.status === s).length;
@@ -305,55 +546,75 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
     };
   }
 
-  /* ============================================================
-     Helpers
-  ============================================================ */
   readonly getStatusLabel = getStatusLabel;
   readonly getStatusColor = getStatusColor;
 
+  /* ---------------------- Applicant Info Helpers ---------------------- */
+
+  /**
+   * ✅ الباك بيرجع applicantId (populated) — مفيش personalData
+   */
+  private getApplicantObj(app: Application): any {
+    return (app as any).applicantId || (app as any).applicant || null;
+  }
+
   getApplicantName(app: Application): string {
+    const applicant = this.getApplicantObj(app);
     return (
-      app.personalData?.fullName ||
-      app.applicant?.fullName ||
-      app.applicant?.email ||
+      applicant?.fullName ||
+      applicant?.username ||
+      applicant?.email ||
       'غير معروف'
     );
   }
 
   getApplicantEmail(app: Application): string {
-    return app.personalData?.email || app.applicant?.email || '—';
+    const applicant = this.getApplicantObj(app);
+    return applicant?.email || '—';
   }
 
   getApplicantInitial(app: Application): string {
-    return this.getApplicantName(app).charAt(0).toUpperCase();
+    const name = this.getApplicantName(app);
+    return name ? name.charAt(0).toUpperCase() : '?';
   }
 
   getApplicantNationalId(app: Application): string {
-    return (app.personalData as any)?.nationalId || (app.personalData as any)?.NID || '—';
+    const applicant = this.getApplicantObj(app);
+    return applicant?.NID || applicant?.nationalId || '—';
   }
 
   getApplicantPhone(app: Application): string {
-    return app.personalData?.phoneNumber || '—';
+    const applicant = this.getApplicantObj(app);
+    return applicant?.phoneNumber || '—';
   }
 
   getApplicantCollege(app: Application): string {
-    return app.personalData?.college || '—';
+    const applicant = this.getApplicantObj(app);
+    return applicant?.college || '—';
   }
 
   getApplicantDepartment(app: Application): string {
-    return app.personalData?.department || '—';
+    const applicant = this.getApplicantObj(app);
+    return applicant?.department || '—';
   }
+
+  /* ---------------------- Award ---------------------- */
 
   getAwardTitle(app: Application): string {
-    return app.award?.title || '—';
+    const award: any = (app as any).award || (app as any).awardId;
+    return award?.title || '—';
   }
 
-  getAwardDescription(app: Application): string {
-    return app.award?.description || '';
-  }
+  /* ---------------------- Journals ---------------------- */
 
+  /**
+   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
+   */
   getJournals(app: Application): JournalEntry[] {
-    return app.internationalResearchEvaluation?.journals || [];
+    const evalData: any = app.internationalResearchEvaluation;
+    if (Array.isArray(evalData)) return evalData;
+    // fallback قديم
+    return evalData?.journals || [];
   }
 
   getJournalsCount(app: Application): number {
@@ -363,6 +624,8 @@ export class JudgeAssignedApplicationsComponentComponent implements OnInit, OnDe
   getJournalStatus(j: JournalEntry): ApplicationStatus {
     return (j.status as ApplicationStatus) || 'pending';
   }
+
+  /* ---------------------- Display ---------------------- */
 
   formatDate(date?: string | null): string {
     if (!date) return '—';

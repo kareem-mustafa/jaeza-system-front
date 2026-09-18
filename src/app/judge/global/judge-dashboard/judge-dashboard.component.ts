@@ -118,8 +118,9 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.error = null;
 
+    // ✅ الباك مش بيدعم prizeId كفلتر — بنجيب كل الطلبات وبنفلتر في الفرونت
     this.service
-      .getJudgeApplications(this.selectedPrize._id)
+      .getJudgeApplications()
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -129,7 +130,12 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (apps) => {
-          this.applications = (apps || []).sort((a, b) =>
+          // ✅ فلترة حسب الجائزة المختارة في الفرونت
+          const filtered = (apps || []).filter(
+            (a) => this.matchPrize(a, this.selectedPrize!._id)
+          );
+
+          this.applications = filtered.sort((a, b) =>
             new Date(b.updatedAt || b.createdAt || '').getTime() -
             new Date(a.updatedAt || a.createdAt || '').getTime()
           );
@@ -141,6 +147,26 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
       });
+  }
+
+  /**
+   * ✅ فلترة الطلبات حسب الجائزة المختارة
+   * الباك بيرجع awardId كـ populated object فيه _id
+   */
+  private matchPrize(app: Application, prizeId: string): boolean {
+    const awardId: any =
+      (app as any).awardId?._id ||
+      (app as any).awardId ||
+      (app as any).award?._id ||
+      (app as any).award?.id;
+
+    // ✅ الـ Award عنده حقل `type` = الـ Prize ID
+    const awardType: any =
+      (app as any).award?.type?._id ||
+      (app as any).award?.type;
+
+    return String(awardId) === String(prizeId) ||
+           String(awardType) === String(prizeId);
   }
 
   retry(): void {
@@ -200,7 +226,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     if (!this.journalDrafts[key]) {
       this.journalDrafts[key] = {
         status: (j.status as ApplicationStatus) || 'pending',
-        reason: j.reviewReason || '',
+        reason: j.reviewReason || j.rejectionReason || '',
         saving: false,
       };
     }
@@ -351,11 +377,24 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
           const a = document.createElement('a');
           a.href = url;
           a.download = `application-${app.referenceCode || app._id}.pdf`;
+          document.body.appendChild(a);
           a.click();
+          document.body.removeChild(a);
           URL.revokeObjectURL(url);
         },
-        error: () => {
-          this.error = 'فشل توليد التقرير';
+        error: async (err) => {
+          // ✅ Blob error — لازم نقرأه كـ JSON
+          if (err?.error instanceof Blob) {
+            try {
+              const text = await err.error.text();
+              const json = JSON.parse(text);
+              this.error = json.message || 'فشل توليد التقرير';
+            } catch {
+              this.error = 'فشل توليد التقرير';
+            }
+          } else {
+            this.error = err?.error?.message || 'فشل توليد التقرير';
+          }
           this.cdr.markForCheck();
         },
       });
@@ -428,29 +467,42 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   readonly getStatusLabel = getStatusLabel;
   readonly getStatusColor = getStatusColor;
 
+  /**
+   * ✅ الباك بيرجع applicant (populated) — مفيش personalData
+   */
   getApplicantName(app: Application): string {
+    const applicant: any = (app as any).applicantId || (app as any).applicant;
     return (
-      app.personalData?.fullName ||
-      app.applicant?.fullName ||
-      app.applicant?.email ||
+      applicant?.fullName ||
+      applicant?.username ||
+      applicant?.email ||
       'غير معروف'
     );
   }
 
   getApplicantEmail(app: Application): string {
-    return app.personalData?.email || app.applicant?.email || '—';
+    const applicant: any = (app as any).applicantId || (app as any).applicant;
+    return applicant?.email || '—';
   }
 
   getApplicantInitial(app: Application): string {
-    return this.getApplicantName(app).charAt(0).toUpperCase();
+    const name = this.getApplicantName(app);
+    return name ? name.charAt(0).toUpperCase() : '?';
   }
 
   getAwardTitle(app: Application): string {
-    return app.award?.title || '—';
+    const award: any = (app as any).award || (app as any).awardId;
+    return award?.title || '—';
   }
 
+  /**
+   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
+   */
   getJournals(app: Application): JournalEntry[] {
-    return app.internationalResearchEvaluation?.journals || [];
+    const evalData: any = app.internationalResearchEvaluation;
+    if (Array.isArray(evalData)) return evalData;
+    // fallback قديم
+    return evalData?.journals || [];
   }
 
   getJournalStatus(j: JournalEntry): ApplicationStatus {
@@ -476,5 +528,37 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
 
   trackByJournalId(_: number, j: JournalEntry): string {
     return j._id || j.journalId || String(_);
+  }
+
+    /* ============================================================
+     Applicant Info Helpers (from populated applicantId)
+  ============================================================ */
+
+  /**
+   * ✅ استخراج بيانات المتقدم من applicantId populated
+   * (الباك بيرجعها مع fullName, email, NID, phoneNumber, college, department)
+   */
+  private getApplicantObj(app: Application): any {
+    return (app as any).applicantId || (app as any).applicant || null;
+  }
+
+  getApplicantNationalId(app: Application): string {
+    const applicant = this.getApplicantObj(app);
+    return applicant?.NID || applicant?.nationalId || '—';
+  }
+
+  getApplicantPhone(app: Application): string {
+    const applicant = this.getApplicantObj(app);
+    return applicant?.phoneNumber || '—';
+  }
+
+  getApplicantCollege(app: Application): string {
+    const applicant = this.getApplicantObj(app);
+    return applicant?.college || '—';
+  }
+
+  getApplicantDepartment(app: Application): string {
+    const applicant = this.getApplicantObj(app);
+    return applicant?.department || '—';
   }
 }

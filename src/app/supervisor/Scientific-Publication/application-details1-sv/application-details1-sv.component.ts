@@ -65,7 +65,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   // ============ UI State ============
   loading = false;
   error: string | null = null;
-  activeTab: 'overview' | 'personal' | 'activities' | 'journals' | 'attachments' = 'overview';
+  activeTab: 'overview' | 'personal' | 'journals' = 'overview';
 
   // ============ Judges Modal ============
   showJudgeModal = false;
@@ -110,37 +110,34 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef
   ) {}
 
- ngOnInit(): void {
-  combineLatest([
-    this.route.paramMap,
-    this.route.queryParamMap,
-  ])
-    .pipe(takeUntil(this.destroy$))
-    .subscribe(([params, query]) => {
-      const id = params.get('id');   // ← ده اللي بيقرأ الـ :id
+  ngOnInit(): void {
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(([params, query]) => {
+        const id = params.get('id');
 
-      if (id && id !== this.applicationId) {
-        this.applicationId = id;
-        this.loadApplication();
-      } else if (!id) {
-        this.error = 'معرّف الطلب غير موجود';
-      }
+        if (id && id !== this.applicationId) {
+          this.applicationId = id;
+          this.loadApplication();
+        } else if (!id) {
+          this.error = 'معرّف الطلب غير موجود';
+        }
 
-      const mode = (query.get('mode') as PageMode) || 'view';
-      this.applyMode(mode);
-    });
+        const mode = (query.get('mode') as PageMode) || 'view';
+        this.applyMode(mode);
+      });
 
-  this.loadJudgesList();
-}
+    this.loadJudgesList();
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  // =========================================================
-  // Mode handling
-  // =========================================================
+  /* =========================================================
+     Mode handling
+  ========================================================= */
   private applyMode(mode: PageMode): void {
     this.showJudgeModal = false;
     this.showStatusModal = false;
@@ -171,9 +168,9 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     });
   }
 
-  // =========================================================
-  // Load Application
-  // =========================================================
+  /* =========================================================
+     Load Application
+  ========================================================= */
   loadApplication(): void {
     if (!this.applicationId) return;
 
@@ -193,6 +190,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         next: (app: any) => {
           this.application = this.normalizeApplication(app);
 
+          // ✅ الباك بيرجع applicantId كـ populated (object)
+          // مع fullName, email, NID, phoneNumber, college, department
           const applicantAny = app?.applicantId;
           if (applicantAny && typeof applicantAny === 'object') {
             this.enrichedApplicant = {
@@ -230,141 +229,112 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       });
   }
 
-  // =========================================================
-  // Normalize Application
-  // =========================================================
+  /* =========================================================
+     Normalize Application — مطابق للباك
+  ========================================================= */
   private normalizeApplication(app: any): Application {
     if (!app) return app;
 
     const normalized: any = { ...app };
 
-    // 1) applicant
+    // 1) applicant — من applicantId (populated)
     if (!normalized.applicant && app.applicantId) {
-      normalized.applicant = typeof app.applicantId === 'object'
-        ? {
-            _id: app.applicantId._id,
-            email: app.applicantId.email,
-            fullName: app.applicantId.fullName || app.applicantId.username,
-          }
-        : { _id: app.applicantId };
+      normalized.applicant =
+        typeof app.applicantId === 'object'
+          ? {
+              _id: app.applicantId._id,
+              email: app.applicantId.email,
+              fullName: app.applicantId.fullName || app.applicantId.username,
+              phoneNumber: app.applicantId.phoneNumber,
+              NID: app.applicantId.NID,
+              college: app.applicantId.college,
+              department: app.applicantId.department,
+            }
+          : { _id: app.applicantId };
     }
 
-    // 2) internationalResearchEvaluation
+    // ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
+    // (مش object فيه journals)
     const rawEval = app.internationalResearchEvaluation;
+    normalized.internationalResearchEvaluation = Array.isArray(rawEval)
+      ? rawEval
+      : [];
 
-    if (Array.isArray(rawEval)) {
-      normalized.internationalResearchEvaluation = { journals: rawEval };
-    } else if (rawEval && !rawEval.journals) {
-      normalized.internationalResearchEvaluation = { ...rawEval, journals: [] };
-    } else if (!rawEval) {
-      normalized.internationalResearchEvaluation = { journals: [] };
-    }
-
-    // 3) تجميع المرفقات
+    // 3) تجميع المرفقات من كل المصادر
     const collectedAttachments: any[] = [];
 
+    // من الـ application.attachments (الباك بيرجعها flat array)
     if (Array.isArray(app.attachments)) {
       collectedAttachments.push(...app.attachments);
     }
 
-    const journals = normalized.internationalResearchEvaluation?.journals || [];
-    journals.forEach((journal: any) => {
-      const journalAttachments = journal?.attachments;
-      if (!journalAttachments) return;
-
-      if (typeof journalAttachments === 'object' && !Array.isArray(journalAttachments)) {
-        Object.entries(journalAttachments).forEach(([category, files]: [string, any]) => {
-          if (Array.isArray(files)) {
-            files.forEach((file: any) => {
-              collectedAttachments.push({
-                _id: file._id || `${journal._id}-${file.originalName || file.name}`,
-                originalName: file.originalName || file.name || 'ملف',
-                url: file.url || file.path || file.secure_url,
-                mimeType: file.mimeType || file.mimetype || '',
-                size: file.size || 0,
-                category: file.category || category,
-              });
-            });
-          }
-        });
-      } else if (Array.isArray(journalAttachments)) {
-        journalAttachments.forEach((file: any) => {
-          collectedAttachments.push({
-            _id: file._id || `${journal._id}-${file.originalName || file.name}`,
-            originalName: file.originalName || file.name || 'ملف',
-            url: file.url || file.path || file.secure_url,
-            mimeType: file.mimeType || file.mimetype || '',
-            size: file.size || 0,
-            category: file.category || 'عام',
-          });
-        });
-      }
-    });
+    // ✅ ملاحظة: الباك بيخزن entry.attachments كـ object { category: url }
+    // مش ككائنات! المرفقات التفصيلية موجودة بس في application.attachments
 
     normalized.attachments = collectedAttachments;
 
     // 4) judgmentIds
     if (!Array.isArray(normalized.judgmentIds)) {
-      normalized.judgmentIds = normalized.judgmentIds ? [normalized.judgmentIds] : [];
+      normalized.judgmentIds = normalized.judgmentIds
+        ? [normalized.judgmentIds]
+        : [];
     }
 
-    // 5) scientificActivities
-    if (!Array.isArray(normalized.scientificActivities)) {
-      normalized.scientificActivities = [];
-    }
+    // ✅ الباك مش بيرجع scientificActivities — شيلناها
+    // (لو محتاجها، لازم تعديل في الباك)
 
     return normalized as Application;
   }
 
-  // =========================================================
-  // Enrich Applicant
-  // =========================================================
+  /* =========================================================
+     Enrich Applicant
+  ========================================================= */
   private enrichApplicant(): void {
     const applicantId = this.getRawApplicantId();
-    const applicant = this.application?.applicant;
+    const applicant: any = this.application?.applicant;
 
+    // ✅ لو مفيش applicantId أصلاً
     if (!applicantId) {
-      const pd2 = this.application?.personalData as any;
       this.enrichedApplicant = {
         _id: applicant?._id,
-        email: applicant?.email || pd2?.email,
-        fullName: applicant?.fullName || pd2?.fullName,
-        username: pd2?.username,
-        phoneNumber: pd2?.phoneNumber,
-        nationalId: pd2?.nationalId || pd2?.NID,
-        college: pd2?.college,
-        department: pd2?.department,
-        academicRank: pd2?.academicRank,
-        specialization: pd2?.specialization,
+        email: applicant?.email,
+        fullName: applicant?.fullName || applicant?.username,
+        phoneNumber: applicant?.phoneNumber,
+        nationalId: applicant?.NID || applicant?.nationalId,
+        college: applicant?.college,
+        department: applicant?.department,
+        academicRank: applicant?.academicRank,
+        specialization: applicant?.specialization,
       };
       this.cdr.markForCheck();
       return;
     }
 
-    const pd = this.application?.personalData as any;
-    const hasFullPersonalData =
-      pd?.fullName &&
-      (pd?.nationalId || pd?.NID) &&
-      pd?.college &&
-      pd?.department;
+    // ✅ لو الـ applicant object فيه بيانات كافية، استخدمها
+    const hasFullData =
+      applicant?.fullName &&
+      (applicant?.NID || applicant?.nationalId) &&
+      applicant?.college &&
+      applicant?.department;
 
-    if (hasFullPersonalData) {
+    if (hasFullData) {
       this.enrichedApplicant = {
         _id: applicantId,
-        email: pd.email || applicant?.email,
-        fullName: pd.fullName,
-        username: pd.username,
-        phoneNumber: pd.phoneNumber,
-        nationalId: pd.nationalId || pd.NID,
-        college: pd.college,
-        department: pd.department,
-        academicRank: pd.academicRank,
-        specialization: pd.specialization,
+        email: applicant.email,
+        fullName: applicant.fullName,
+        username: applicant.username,
+        phoneNumber: applicant.phoneNumber,
+        nationalId: applicant.NID || applicant.nationalId,
+        college: applicant.college,
+        department: applicant.department,
+        academicRank: applicant.academicRank,
+        specialization: applicant.specialization,
       };
       this.cdr.markForCheck();
       return;
     }
 
+    // ✅ fallback: نجيب بيانات المستخدم من API
     this.applicantLoading = true;
 
     this.auth
@@ -388,20 +358,19 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
               user?.fullName ||
               user?.username ||
               applicant?.fullName ||
-              pd?.fullName,
-            username: user?.username || pd?.username,
-            phoneNumber: user?.phoneNumber || pd?.phoneNumber,
+              applicant?.username,
+            username: user?.username || applicant?.username,
+            phoneNumber: user?.phoneNumber || applicant?.phoneNumber,
             nationalId:
               user?.NID ||
               user?.nationalId ||
               user?.nationalID ||
               user?.nid ||
-              pd?.nationalId ||
-              pd?.NID,
-            college: user?.college || pd?.college,
-            department: user?.department || pd?.department,
-            academicRank: user?.academicRank || pd?.academicRank,
-            specialization: user?.specialization || pd?.specialization,
+              applicant?.NID,
+            college: user?.college || applicant?.college,
+            department: user?.department || applicant?.department,
+            academicRank: user?.academicRank || applicant?.academicRank,
+            specialization: user?.specialization || applicant?.specialization,
           };
 
           this.cdr.markForCheck();
@@ -425,15 +394,16 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     this.loadApplication();
   }
 
-  // =========================================================
-  // Judges
-  // =========================================================
+  /* =========================================================
+     Judges
+  ========================================================= */
   loadJudgesList(): void {
     this.judgesLoading = true;
     this.judgesError = null;
 
+    // ✅ signature الصح: getAllUsers(page, limit, role as UserRole)
     this.auth
-      .getAllUsers(1, 100, 'judge' as any)
+      .getAllUsers(1, 100, 'judge')
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -484,20 +454,23 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   private extractJudgeIds(judgmentIds: any[] | undefined): string[] {
     if (!judgmentIds) return [];
-    return judgmentIds.map((j) => (typeof j === 'string' ? j : j._id));
+    return judgmentIds.map((j) => {
+      if (typeof j === 'string') return j;
+      return j?._id || j?.id;
+    }).filter(Boolean);
   }
 
-  // =========================================================
-  // Tabs
-  // =========================================================
+  /* =========================================================
+     Tabs
+  ========================================================= */
   setTab(tab: typeof this.activeTab): void {
     this.activeTab = tab;
     this.cdr.markForCheck();
   }
 
-  // =========================================================
-  // Judges Modal
-  // =========================================================
+  /* =========================================================
+     Judges Modal
+  ========================================================= */
   openJudgeModal(): void {
     this.openJudgeModalInternal();
     this.router.navigate([], {
@@ -508,7 +481,9 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   private openJudgeModalInternal(): void {
-    this.selectedJudgeIds = this.extractJudgeIds(this.application?.judgmentIds);
+    this.selectedJudgeIds = this.extractJudgeIds(
+      this.application?.judgmentIds
+    );
     this.judgeSearchTerm = '';
     this.judgeDropdownOpen = false;
     this.showJudgeModal = true;
@@ -547,7 +522,9 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
     const idx = this.selectedJudgeIds.indexOf(judge._id);
     if (idx >= 0) {
-      this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judge._id);
+      this.selectedJudgeIds = this.selectedJudgeIds.filter(
+        (id) => id !== judge._id
+      );
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judge._id];
     }
@@ -560,7 +537,9 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   removeJudge(judgeId: string, event?: Event): void {
     if (event) event.stopPropagation();
-    this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
+    this.selectedJudgeIds = this.selectedJudgeIds.filter(
+      (id) => id !== judgeId
+    );
     this.cdr.markForCheck();
   }
 
@@ -572,7 +551,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
     const filteredKnown = term
       ? known.filter((j) => {
-          const hay = `${j.fullName} ${j.email} ${j.college || ''} ${j.department || ''}`.toLowerCase();
+          const hay =
+            `${j.fullName} ${j.email} ${j.college || ''} ${j.department || ''}`.toLowerCase();
           return hay.includes(term);
         })
       : known;
@@ -631,9 +611,9 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       });
   }
 
-  // =========================================================
-  // Status Modal
-  // =========================================================
+  /* =========================================================
+     Status Modal
+  ========================================================= */
   openStatusModal(): void {
     this.openStatusModalInternal();
     this.router.navigate([], {
@@ -685,17 +665,20 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       });
   }
 
-  // =========================================================
-  // Helpers
-  // =========================================================
+  /* =========================================================
+     Helpers
+  ========================================================= */
   readonly getStatusLabel = getStatusLabel;
 
+  /**
+   * ✅ الباك بيرجع applicant (populated)
+   * مفيش personalData
+   */
   getApplicantName(): string {
     return (
       this.enrichedApplicant?.fullName ||
-      this.application?.personalData?.fullName ||
-      this.application?.applicant?.fullName ||
-      this.application?.applicant?.email ||
+      (this.application?.applicant as any)?.fullName ||
+      (this.application?.applicant as any)?.email ||
       'غير معروف'
     );
   }
@@ -703,8 +686,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   getApplicantEmail(): string {
     return (
       this.enrichedApplicant?.email ||
-      this.application?.personalData?.email ||
-      this.application?.applicant?.email ||
+      (this.application?.applicant as any)?.email ||
       '—'
     );
   }
@@ -738,39 +720,46 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   getApplicantInitial(): string {
-    return this.getApplicantName().charAt(0).toUpperCase();
+    const name = this.getApplicantName();
+    return name ? name.charAt(0).toUpperCase() : '?';
   }
 
   getAwardTitle(): string {
-    const award = this.application?.award || (this.application as any)?.awardId;
+    const award =
+      this.application?.award || (this.application as any)?.awardId;
     return award?.title || '—';
   }
 
   getAwardDescription(): string {
-    const award = this.application?.award || (this.application as any)?.awardId;
+    const award =
+      this.application?.award || (this.application as any)?.awardId;
     return award?.description || '';
   }
 
   getAwardStartDate(): string {
-    const award = this.application?.award || (this.application as any)?.awardId;
+    const award =
+      this.application?.award || (this.application as any)?.awardId;
     return this.formatDate(award?.startDate);
   }
 
   getAwardEndDate(): string {
-    const award = this.application?.award || (this.application as any)?.awardId;
+    const award =
+      this.application?.award || (this.application as any)?.awardId;
     return this.formatDate(award?.endDate);
   }
 
+  /**
+   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
+   */
   getJournalsCount(): number {
-    const evalData = this.application?.internationalResearchEvaluation as any;
-
+    const evalData: any = this.application?.internationalResearchEvaluation;
     if (Array.isArray(evalData)) return evalData.length;
+    // fallback قديم
     return evalData?.journals?.length || 0;
   }
 
   getJournals(): JournalEntry[] {
-    const evalData = this.application?.internationalResearchEvaluation as any;
-
+    const evalData: any = this.application?.internationalResearchEvaluation;
     if (Array.isArray(evalData)) return evalData;
     return evalData?.journals || [];
   }
@@ -779,17 +768,25 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     return this.application?.judgmentIds?.length || 0;
   }
 
-  getEnabledActivities() {
-    if (!this.application?.scientificActivities) return [];
-    return this.application.scientificActivities.filter((a) => a.enabled);
-  }
-
   getAttachments(): any[] {
     return (this.application as any)?.attachments || [];
   }
 
   getAttachmentsCount(): number {
     return this.getAttachments().length;
+  }
+
+  /**
+   * ✅ تجميع مرفقات الـ entry (الباك بيخزنهم كـ {cat: url})
+   * بيرجع [{ category, url }]
+   */
+  getEntryAttachments(entry: JournalEntry): Array<{ category: string; url: string }> {
+    const att = (entry as any)?.attachments;
+    if (!att || typeof att !== 'object') return [];
+
+    return Object.entries(att)
+      .filter(([_, url]) => typeof url === 'string' && url)
+      .map(([category, url]) => ({ category, url: url as string }));
   }
 
   formatDate(date?: string | null): string {
@@ -820,7 +817,10 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     }
   }
 
-  formatCurrency(value: number | null | undefined, currency?: string | null): string {
+  formatCurrency(
+    value: number | null | undefined,
+    currency?: string | null
+  ): string {
     if (value == null) return '—';
     return `${value.toLocaleString('ar-EG')} ${currency || ''}`;
   }
@@ -840,22 +840,26 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
   }
 
-  // =========================================================
-  // Actions — Supervisor Routes
-  // =========================================================
+  /* =========================================================
+     Actions — Supervisor Routes
+  ========================================================= */
   goBack(): void {
     this.router.navigate(['/supervisor/applications']);
   }
 
   editApplication(): void {
     if (this.applicationId) {
-      this.router.navigate(['/supervisor/applications', this.applicationId, 'edit']);
+      this.router.navigate([
+        '/supervisor/applications',
+        this.applicationId,
+        'edit',
+      ]);
     }
   }
 
-  // =========================================================
-  // Delete
-  // =========================================================
+  /* =========================================================
+     Delete
+  ========================================================= */
   openDeleteConfirm(): void {
     this.showDeleteConfirm = true;
     this.cdr.markForCheck();
@@ -891,9 +895,9 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       });
   }
 
-  // =========================================================
-  // Track By
-  // =========================================================
+  /* =========================================================
+     Track By
+  ========================================================= */
   trackByIndex(index: number): number {
     return index;
   }
@@ -903,7 +907,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   trackByFileId(_: number, f: any): string {
-    return f._id || String(_);
+    return f._id || f.url || String(_);
   }
 
   trackByJudgeId(_: number, j: JudgeOption): string {

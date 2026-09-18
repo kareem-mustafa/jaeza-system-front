@@ -1,3 +1,4 @@
+// scientific-publishing.component.ts
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import {
   FormBuilder,
@@ -17,17 +18,13 @@ import {
   JournalEntry,
   NewFilesMap,
   RemovedAttachmentsMap,
-  GeneralAttachments,
   APPLICATION_STATUS,
   CURRENCIES,
   PAYMENT_METHODS,
-  ALLOWED_CATEGORIES,
-  CATEGORY_LABELS,
   JOURNAL_ROLES,
   WOS_QUARTILES,
   SCOPUS_QUARTILES,
   MAX_JOURNAL_ENTRIES,
-  GENERAL_ATTACHMENTS_META,
   // ✅ المرفقات المالية
   FINANCIAL_CATEGORIES,
   FINANCIAL_CATEGORY_LABELS,
@@ -69,7 +66,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
   currentStep = 1;
 
-  // ✅ بقت 3 خطوات بس بعد ما اتشالت خطوة "المستندات"
   readonly TOTAL_STEPS = 3;
   readonly STEPS = [
     { num: 1, label: 'بيانات المتقدم',      icon: 'fa-solid fa-user' },
@@ -81,12 +77,9 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   readonly MAX_JOURNAL_ENTRIES = MAX_JOURNAL_ENTRIES;
   readonly CURRENCIES = CURRENCIES;
   readonly PAYMENT_METHODS = PAYMENT_METHODS;
-  readonly ALLOWED_CATEGORIES = ALLOWED_CATEGORIES;
-  readonly CATEGORY_LABELS = CATEGORY_LABELS;
   readonly JOURNAL_ROLES = JOURNAL_ROLES;
   readonly WOS_QUARTILES = WOS_QUARTILES;
   readonly SCOPUS_QUARTILES = SCOPUS_QUARTILES;
-  readonly GENERAL_ATTACHMENTS_META = GENERAL_ATTACHMENTS_META;
 
   // ✅ المرفقات المالية
   readonly FINANCIAL_CATEGORIES = FINANCIAL_CATEGORIES;
@@ -106,11 +99,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   filePreviews: Record<
     number,
     Record<string, { url: string; name: string }>
-  > = {};
-
-  generalFiles: Partial<Record<keyof GeneralAttachments, File | null>> = {};
-  generalFilePreviews: Partial<
-    Record<keyof GeneralAttachments, { url: string; name: string }>
   > = {};
 
   validationErrors: Record<string, string> = {};
@@ -165,8 +153,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
             phoneNumber: user.phoneNumber || '',
             college: user.college || '',
             department: user.department || '',
-            academicRank: user.academicRank || '',
-            specialization: user.specialization || '',
           },
           { emitEvent: false }
         );
@@ -186,8 +172,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         phoneNumber: ['', Validators.required],
         college: [''],
         department: [''],
-        academicRank: [''],
-        specialization: [''],
       }),
       entries: this.fb.array([this.createEntryGroup()]),
     });
@@ -263,15 +247,12 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // ✅ Financial attachments helpers
+  // Financial attachments helpers
   // ============================================================
-
-  /** هل الإقرار مطلوب لهذا البحث؟ (لو المتقدم لم يدفع) */
   isDeclarationRequired(entryIdx: number): boolean {
     return !this.isPaidByApplicant(entryIdx);
   }
 
-  /** هل هذا المرفق المالي مطلوب؟ */
   isFinancialCategoryRequired(
     entryIdx: number,
     cat: FinancialCategory
@@ -280,7 +261,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     return true;
   }
 
-  /** هل المرفق المالي موجود؟ */
   hasFinancialFile(entryIdx: number, cat: FinancialCategory): boolean {
     return !!this.filePreviews[entryIdx]?.[cat];
   }
@@ -289,7 +269,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     return this.filePreviews[entryIdx]?.[cat] || null;
   }
 
-  /** رفع ملف مالي */
   onFinancialFileSelected(
     event: Event,
     entryIdx: number,
@@ -298,16 +277,14 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     this.onFileSelected(event, entryIdx, cat);
   }
 
-  /** حذف ملف مالي */
   removeFinancialFile(entryIdx: number, cat: FinancialCategory): void {
     this.removeFile(entryIdx, cat);
   }
 
-  /** تحميل نموذج الإقرار الفارغ */
   downloadDeclarationTemplate(): void {
     const link = document.createElement('a');
     link.href = this.DECLARATION_TEMPLATE_URL;
-    link.download = '/src/assets/قرار_عدم_السداد.pdf';
+    link.download = 'قرار_عدم_السداد.pdf';
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -353,7 +330,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       );
     }
 
-    // ✅ الخطوة 2: بيانات الأبحاث + المرفقات المالية
     if (step === 2) {
       const journals = this.entries.value || [];
 
@@ -363,11 +339,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       if (!dataValid) return false;
 
       for (let i = 0; i < journals.length; i++) {
-        // الفاتورة إجبارية دائمًا
         if (!this.hasFinancialFile(i, 'invoiceFile')) return false;
-        // التأكيد إجباري دائمًا
         if (!this.hasFinancialFile(i, 'confirmationFile')) return false;
-        // الإقرار إجباري فقط لو المتقدم مش دافع
         if (
           this.isDeclarationRequired(i) &&
           !this.hasFinancialFile(i, 'declarationFile')
@@ -378,7 +351,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       return true;
     }
 
-    // ✅ الخطوة 3: المراجعة والإرسال — مفيش validation إضافي هنا
     return true;
   }
 
@@ -478,38 +450,39 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   private patchApplication(app: Application): void {
     this.revokeAllPreviews();
     this.filePreviews = {};
-    this.generalFilePreviews = {};
 
     this.form.patchValue({ awardId: app.awardId });
 
-    if (app.personalData) {
-      this.personalDataGroup.patchValue(app.personalData);
+    // ✅ الباك بيرجع applicantId (populated) بدل personalData
+    const applicant: any = (app as any).applicantId || (app as any).applicant;
+    if (applicant && typeof applicant === 'object') {
+      this.personalDataGroup.patchValue({
+        fullName: applicant.fullName || '',
+        email: applicant.email || '',
+        NID: applicant.NID || '',
+        phoneNumber: applicant.phoneNumber || '',
+        college: applicant.college || '',
+        department: applicant.department || '',
+      });
     }
 
-    const journals = app.internationalResearchEvaluation?.journals || [];
+    // ✅ internationalResearchEvaluation array مباشر
+    const evalData: any = app.internationalResearchEvaluation;
+    const journals: JournalEntry[] = Array.isArray(evalData)
+      ? evalData
+      : (evalData?.journals || []);
+
     this.entries.clear();
-    journals.forEach((j) => this.entries.push(this.createEntryGroup(j)));
+    journals.forEach((j: JournalEntry) =>
+      this.entries.push(this.createEntryGroup(j))
+    );
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
 
     this.buildPreviewsFromAttachments(app.attachments || []);
   }
 
   private buildPreviewsFromAttachments(attachments: any[]): void {
-    const generalKeys: string[] = [
-      'cv',
-      'nationalIdPhoto',
-      'publicationsList',
-      'departmentLetter',
-    ];
-
     attachments.forEach((att) => {
-      if (generalKeys.includes(att.category)) {
-        this.generalFilePreviews[att.category as keyof GeneralAttachments] = {
-          url: att.url,
-          name: att.originalName || att.category,
-        };
-        return;
-      }
       const idx = att.entryIndex ?? 0;
       this.filePreviews[idx] = this.filePreviews[idx] || {};
       this.filePreviews[idx][att.category] = {
@@ -588,7 +561,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Files — Journal attachments (generic)
+  // Files — Journal attachments
   // ============================================================
   onFileSelected(event: Event, entryIdx: number, category: string): void {
     const input = event.target as HTMLInputElement;
@@ -658,50 +631,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Files — General attachments
-  // ============================================================
-  onGeneralFileSelected(event: Event, key: keyof GeneralAttachments): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    const result = validateFile(file);
-    if (!result.valid) {
-      this.errorMessage = result.error || 'ملف غير صالح';
-      input.value = '';
-      return;
-    }
-
-    const existing = this.generalFilePreviews[key];
-    if (existing?.url.startsWith('blob:')) URL.revokeObjectURL(existing.url);
-
-    this.generalFiles[key] = file;
-    this.generalFilePreviews[key] = {
-      url: URL.createObjectURL(file),
-      name: file.name,
-    };
-
-    input.value = '';
-    this.errorMessage = '';
-  }
-
-  removeGeneralFile(key: keyof GeneralAttachments): void {
-    const existing = this.generalFilePreviews[key];
-    if (existing?.url.startsWith('blob:')) URL.revokeObjectURL(existing.url);
-    delete this.generalFiles[key];
-    delete this.generalFilePreviews[key];
-  }
-
-  hasGeneralFile(key: keyof GeneralAttachments): boolean {
-    return !!this.generalFilePreviews[key];
-  }
-
-  getGeneralFilePreview(key: keyof GeneralAttachments) {
-    return this.generalFilePreviews[key] || null;
-  }
-
-  // ============================================================
-  // Build Application
+  // Build Application — ✅ نبني payment دايمًا (مش مشروط بـ isPaid)
   // ============================================================
   private buildApplicationFromForm(): Application {
     const base = createBlankApplication();
@@ -711,6 +641,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       const fdRaw = e.financialDetails || {};
       const pRaw = fdRaw.payment || {};
 
+      // ✅ نبني payment object دايمًا حتى لو isPaidByApplicant = false
       return {
         _id: e._id || undefined,
         journalTitle: e.journalTitle || '',
@@ -742,6 +673,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         DOIFactor: e.DOIFactor || '',
         financialDetails: {
           isPaidByApplicant: !!fdRaw.isPaidByApplicant,
+          // ✅ دائمًا نبني payment object بالبيانات الفعلية
           payment: {
             valueNumber: pRaw.valueNumber ?? null,
             valueWords: pRaw.valueWords || '',
@@ -755,11 +687,11 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       };
     });
 
+    // ✅ الباك بيتوقع internationalResearchEvaluation كـ array مباشر
     return {
       ...base,
       awardId: raw.awardId,
-      personalData: raw.personalData,
-      internationalResearchEvaluation: { journals },
+      internationalResearchEvaluation: journals,
     };
   }
 
@@ -804,19 +736,18 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     const application = this.buildApplicationFromForm();
     application.status = status;
 
+    // ✅ Service signature: بدون generalFiles
     const request$ =
       this.isEditMode && this.applicationId
         ? this.service.updateApplication({
             id: this.applicationId,
             application,
             newFiles: this.newFiles,
-            generalFiles: this.generalFiles,
             removedAttachments: this.removedAttachments,
           })
         : this.service.createApplication({
             application,
             newFiles: this.newFiles,
-            generalFiles: this.generalFiles,
           });
 
     request$
@@ -847,7 +778,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
           this.patchApplication(saved);
           this.newFiles = {};
           this.removedAttachments = {};
-          this.generalFiles = {};
 
           setTimeout(
             () =>
@@ -872,16 +802,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   // Helpers
   // ============================================================
-  get personalData(): any {
-    return this.form.get('personalData')?.value || {};
-  }
-
-  get enabledGeneralCount(): number {
-    return GENERAL_ATTACHMENTS_META.filter(
-      (a) => !!this.generalFilePreviews[a.key]
-    ).length;
-  }
-
   get journalsCount(): number {
     return this.entries.value.length;
   }
@@ -891,9 +811,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       Object.values(previews).forEach((p) => {
         if (p.url.startsWith('blob:')) URL.revokeObjectURL(p.url);
       });
-    });
-    Object.values(this.generalFilePreviews).forEach((p) => {
-      if (p?.url?.startsWith('blob:')) URL.revokeObjectURL(p.url);
     });
   }
 
