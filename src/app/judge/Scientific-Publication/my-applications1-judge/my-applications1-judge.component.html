@@ -1,0 +1,206 @@
+<!-- my-applications1-judge.component.html -->
+<div class="my-applications" dir="rtl">
+
+  <!-- ============================================================
+       Page Header
+  ============================================================ -->
+  <header class="page-header">
+    <div class="header-left">
+      <h1>
+        <i class="fa-solid fa-clipboard-list"></i>
+        طلباتي
+      </h1>
+      <p>تابع جميع طلبات التقديم الخاصة بك</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="createNewApplication()">
+      <i class="fa-solid fa-plus"></i>
+      بدء طلب جديد
+    </button>
+  </header>
+
+  <!-- ============================================================
+       Stats Cards
+  ============================================================ -->
+  <section class="stats-grid">
+    <div
+      *ngFor="let stat of stats"
+      class="stat-card"
+      [ngClass]="'stat-' + stat.color"
+    >
+      <div class="stat-info">
+        <span class="stat-value">{{ stat.value }}</span>
+        <span class="stat-label">{{ stat.label }}</span>
+      </div>
+      <div class="stat-icon" [ngClass]="'icon-' + stat.color">
+        <i [ngClass]="stat.icon"></i>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       Filters Bar
+  ============================================================ -->
+  <section class="filters-bar">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input
+        type="text"
+        placeholder="ابحث برقم الطلب أو اسم الجائزة..."
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearchChange()"
+      />
+    </div>
+
+    <div class="filters-group">
+      <!-- ✅ فلتر التصنيف — يظهر فقط لو فيه أكثر من تصنيف -->
+      <select
+        *ngIf="categoryOptions.length > 1"
+        class="filter-select"
+        [(ngModel)]="selectedCategory"
+        (ngModelChange)="onFilterChange()"
+      >
+        <option *ngFor="let opt of categoryOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <!-- ✅ فلتر الجائزة -->
+      <select
+        class="filter-select"
+        [(ngModel)]="selectedAward"
+        (ngModelChange)="onFilterChange()"
+      >
+        <option *ngFor="let opt of awardOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <!-- ✅ فلتر الحالة -->
+      <select
+        class="filter-select"
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onFilterChange()"
+      >
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       Loading
+  ============================================================ -->
+  <div *ngIf="isLoading" class="loading">
+    <div class="spinner"></div>
+    <p>جارٍ تحميل الطلبات...</p>
+  </div>
+
+  <!-- ============================================================
+       Error
+  ============================================================ -->
+  <div *ngIf="!isLoading && error" class="error-state">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button class="btn btn-primary" (click)="retry()">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
+  </div>
+
+  <!-- ============================================================
+       Content
+  ============================================================ -->
+  <ng-container *ngIf="!isLoading && !error">
+
+    <!-- ============ Empty State ============ -->
+    <section
+      *ngIf="filteredApplications.length === 0"
+      class="empty-state"
+    >
+      <div class="empty-icon">
+        <i class="fa-regular fa-file-lines"></i>
+      </div>
+
+      <h3>لا توجد طلبات حتى الآن</h3>
+      <p>ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة</p>
+
+      <button class="btn btn-primary" (click)="createNewApplication()">
+        <i class="fa-solid fa-plus"></i>
+        بدء طلب جديد
+      </button>
+    </section>
+
+    <!-- ============ Applications List ============ -->
+    <section
+      *ngIf="filteredApplications.length > 0"
+      class="applications-list"
+    >
+      <div
+        *ngFor="let app of filteredApplications; trackBy: trackById"
+        class="application-card"
+        (click)="openApplication(app)"
+      >
+        <div class="app-card-header">
+          <div class="app-code">
+            <i class="fa-solid fa-hashtag"></i>
+            <span>{{ app.referenceCode || 'بدون رقم' }}</span>
+          </div>
+
+          <span
+            class="status-badge"
+            [ngClass]="'status-' + getStatusColor(app.status)"
+          >
+            {{ getStatusLabel(app.status) }}
+          </span>
+        </div>
+
+        <h3 class="app-title">{{ getAwardTitle(app) }}</h3>
+
+        <div class="app-card-body">
+          <div class="app-info">
+            <i class="fa-regular fa-calendar"></i>
+            <span>{{ formatDate(app.createdAt) }}</span>
+          </div>
+
+          <!-- ✅ استخدام getJournalsCount بدل الوصول المباشر -->
+          <div class="app-info">
+            <i class="fa-regular fa-file-lines"></i>
+            <span>{{ getJournalsCount(app) }} أبحاث</span>
+          </div>
+        </div>
+
+        <div class="app-card-footer">
+          <span class="view-details">
+            عرض التفاصيل
+            <i class="fa-solid fa-chevron-left"></i>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Results Count ============ -->
+    <div
+      *ngIf="filteredApplications.length > 0"
+      class="results-count"
+    >
+      عرض {{ filteredApplications.length }} من أصل
+      {{ applications.length }} طلب
+      <button
+        *ngIf="
+          searchTerm ||
+          selectedStatus !== 'all' ||
+          selectedAward !== 'all' ||
+          selectedCategory !== 'all'
+        "
+        class="link-btn"
+        (click)="clearFilters()"
+      >
+        مسح الفلاتر
+      </button>
+    </div>
+
+  </ng-container>
+
+</div>

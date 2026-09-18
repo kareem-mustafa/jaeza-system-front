@@ -858,3 +858,22 @@
   .nav-link { padding: 9px 12px; }
   .nav-section-title { display: none; }
 }
+/* ✅ زرار الـ action (زي "إنشاء طلب جديد") */
+.nav-action-btn {
+  width: 100%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: right;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: inherit;
+  color: inherit;
+}
+
+.nav-action-btn:hover {
+  /* نفس hover الـ nav-link */
+}

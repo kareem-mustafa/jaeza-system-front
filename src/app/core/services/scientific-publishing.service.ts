@@ -7,10 +7,11 @@ import {
   Application,
   NewFilesMap,
   RemovedAttachmentsMap,
-  GeneralAttachments,
   buildApplicationFormData,
   normalizeApplication,
 } from "../models/scientificPublishingFiles";
+
+/* ---------------------- ApiResponse Wrapper ---------------------- */
 
 interface ApiResponse<T> {
   success: boolean;
@@ -18,58 +19,84 @@ interface ApiResponse<T> {
   message?: string;
 }
 
+interface SimpleResponse {
+  success: boolean;
+  message: string;
+}
+
 @Injectable({
   providedIn: "root",
 })
 export class ScientificPublishingService {
-  private readonly BASE = `${environment.apiUrl}/scientific-publishing/applications`;
+
+  /**
+   * ⚠️ تأكد إن المسار ده مطابق للـ Backend
+   * (راجع app.js عشان تعرف الـ base path)
+   * المفروض يكون: /api/scientific-publishing/applications
+   * أو: /api/scientificPublishing/applications
+   */
+  private readonly BASE =
+    `${environment.apiUrl}/scientific-publishing/applications`;
 
   constructor(private http: HttpClient) {}
 
   /* ============================================================
      CRUD
   ============================================================ */
+
+  /**
+   * POST /
+   * Body: multipart/form-data
+   * Response: { success, data: Application }
+   */
   createApplication(params: {
     application: Application;
     newFiles?: NewFilesMap;
-    generalFiles?: Partial<Record<keyof GeneralAttachments, File | null>>;
   }): Observable<Application> {
     const fd = buildApplicationFormData({
       application: params.application,
       newFiles: params.newFiles,
-      generalFiles: params.generalFiles,
     });
+
     return this.http
       .post<ApiResponse<any>>(this.BASE, fd)
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
+  /**
+   * PUT /:id
+   * Body: multipart/form-data
+   * Response: { success, data: Application }
+   */
   updateApplication(params: {
     id: string;
     application: Application;
     newFiles?: NewFilesMap;
-    generalFiles?: Partial<Record<keyof GeneralAttachments, File | null>>;
     removedAttachments?: RemovedAttachmentsMap;
   }): Observable<Application> {
     const fd = buildApplicationFormData({
       application: params.application,
       newFiles: params.newFiles,
-      generalFiles: params.generalFiles,
       removedAttachments: params.removedAttachments,
     });
+
     return this.http
       .put<ApiResponse<any>>(`${this.BASE}/${params.id}`, fd)
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
-  deleteApplication(
-    id: string
-  ): Observable<{ success: boolean; message?: string }> {
-    return this.http.delete<{ success: boolean; message?: string }>(
-      `${this.BASE}/${id}`
-    );
+  /**
+   * DELETE /:id
+   * Response: { success, message }
+   */
+  deleteApplication(id: string): Observable<SimpleResponse> {
+    return this.http.delete<SimpleResponse>(`${this.BASE}/${id}`);
   }
 
+  /**
+   * DELETE /:id/journals/:journalId
+   * Response: { success, message, data: Application }
+   */
   deleteJournalEntry(params: {
     applicationId: string;
     journalId: string;
@@ -84,24 +111,46 @@ export class ScientificPublishingService {
   /* ============================================================
      Queries
   ============================================================ */
+
+  /**
+   * GET /:id
+   * Response: { success, data: Application }
+   */
   getApplication(id: string): Observable<Application> {
     return this.http
       .get<ApiResponse<any>>(`${this.BASE}/${id}`)
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
+  /**
+   * GET /all
+   * Response: { success, data: Application[] }
+   * ⚠️ متاح فقط لـ admin/supervisor
+   */
   getAllApplications(): Observable<Application[]> {
-    return this.http.get<ApiResponse<any[]>>(`${this.BASE}/all`).pipe(
-      map((res) => (res.data || []).map(normalizeApplication))
-    );
+    return this.http
+      .get<ApiResponse<any[]>>(`${this.BASE}/all`)
+      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
   }
 
+  /**
+   * GET /judge
+   * Response: { success, data: Application[] }
+   * ⚠️ متاح فقط لـ judge
+   *
+   * ملاحظة: الباك ما بيدعمش prizeId كـ filter
+   * (لو محتاجه، لازم تعديل في الباك)
+   */
   getJudgeApplications(): Observable<Application[]> {
-    return this.http.get<ApiResponse<any[]>>(`${this.BASE}/judge`).pipe(
-      map((res) => (res.data || []).map(normalizeApplication))
-    );
+    return this.http
+      .get<ApiResponse<any[]>>(`${this.BASE}/judge`)
+      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
   }
 
+  /**
+   * GET /user/:userId
+   * Response: { success, data: Application[] }
+   */
   getApplicationsByUserId(userId: string): Observable<Application[]> {
     return this.http
       .get<ApiResponse<any[]>>(`${this.BASE}/user/${userId}`)
@@ -111,17 +160,31 @@ export class ScientificPublishingService {
   /* ============================================================
      Status Actions
   ============================================================ */
+
+  /**
+   * PATCH /:id/judges
+   * Body: { judgeIds: string[] }
+   * Response: { success, data: Application }
+   * ⚠️ متاح فقط لـ admin/supervisor
+   */
   assignJudgers(params: {
     applicationId: string;
     judgeIds: string[];
   }): Observable<Application> {
     return this.http
-      .patch<ApiResponse<any>>(`${this.BASE}/${params.applicationId}/judges`, {
-        judgeIds: params.judgeIds,
-      })
+      .patch<ApiResponse<any>>(
+        `${this.BASE}/${params.applicationId}/judges`,
+        { judgeIds: params.judgeIds }
+      )
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
+  /**
+   * PATCH /:id/journals/:journalId/status
+   * Body: { status, reason? }
+   * Response: { success, data: Application }
+   * ⚠️ متاح لـ judge/admin/supervisor
+   */
   updateJournalEntryStatus(params: {
     applicationId: string;
     journalId: string;
@@ -136,6 +199,12 @@ export class ScientificPublishingService {
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
+  /**
+   * PATCH /:id/status
+   * Body: { status, reason? }
+   * Response: { success, data: Application }
+   * ⚠️ متاح لـ admin/judge/supervisor
+   */
   updateApplicationStatus(params: {
     applicationId: string;
     status: string;
@@ -147,5 +216,25 @@ export class ScientificPublishingService {
         { status: params.status, reason: params.reason }
       )
       .pipe(map((res) => normalizeApplication(res.data)));
+  }
+
+  /* ============================================================
+     PDF Report
+  ============================================================ */
+
+  /**
+   * GET /:applicationId/report
+   * Response: PDF binary (Blob)
+   * ⚠️ متاح لـ admin/supervisor/judge
+   *
+   * ✅ تم إصلاح الـ URL (كان فيه /applications مكررة)
+   */
+  generateApplicationReportPDF(
+    applicationId: string
+  ): Observable<Blob> {
+    return this.http.get(
+      `${this.BASE}/${applicationId}/report`,
+      { responseType: "blob" }
+    );
   }
 }

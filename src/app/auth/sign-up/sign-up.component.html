@@ -66,11 +66,11 @@
           <span class="award-icon"><i class="fa-regular fa-star"></i></span>
         </div>
         <div class="award-item">
-          <span class="award-name">جائزة النشر العلمي</span>
+          <span class="award-name">جائزة مساهمة تكليف النشر العلمى</span>
           <span class="award-icon"><i class="fa-solid fa-book-open"></i></span>
         </div>
         <div class="award-item">
-          <span class="award-name">جائزة التفوق الأكاديمي</span>
+          <span class="award-name">جائزة الجامعة للتفوق</span>
           <span class="award-icon"><i class="fa-solid fa-award"></i></span>
         </div>
         <div class="award-item">
@@ -274,7 +274,7 @@
                   id="password"
                   [type]="showPassword ? 'text' : 'password'"
                   formControlName="password"
-                  placeholder="كلمة المرور (8 أحرف)"
+                  placeholder="كلمة المرور (6 أحرف)"
                   dir="ltr"
                   [class.input-error]="password!.invalid && password!.touched"
                 />
@@ -288,7 +288,7 @@
               </div>
               <div *ngIf="password!.invalid && password!.touched" class="validation-message">
                 <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
-                <span *ngIf="password!.errors?.['minlength']">8 أحرف على الأقل</span>
+                <span *ngIf="password!.errors?.['minlength']">6 أحرف على الأقل</span>
               </div>
             </div>
 

@@ -334,45 +334,64 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
    * لو فيه جائزة مختارة → نبدأ مباشرة على scientific-publishing/new مع تمرير prizeId
    * لو مفيش → نروح لصفحة اختيار الجائزة أولاً
    */
-  private buildStartNewRoute(): { route: string; withPrizeId: boolean } {
-    if (this.selectedPrizeId) {
-      return {
-        route: '/applicant/scientific-publishing/new',
-        withPrizeId: true,
-      };
-    }
+  /**
+ * ✅ لو فيه جائزة مختارة → نبدأ على صفحة اختيار الجائزة الفرعية (select-award)
+ * ✅ لو مفيش → نروح لصفحة اختيار الجائزة الأساسية أولاً
+ */
+private buildStartNewRoute(): { route: string; withPrizeId: boolean } {
+  if (this.selectedPrizeId) {
     return {
-      route: '/applicant/select-prize',
-      withPrizeId: false,
+      route: '/applicant/select-award',   // ✅ بدل scientific-publishing/new
+      withPrizeId: true,
     };
   }
-
-  /* ============================================================
-     Actions
-  ============================================================ */
-  navigateTo(route: string): void {
-    // ✅ زر "الجوائز المتاحة" → يحدد الوجهة حسب وجود قطاعات
-    if (route === '/applicant/select-prize') {
-      this.openAvailablePrizes();
-      return;
-    }
-
-    const needsPrizeId =
-      this.selectedPrizeId &&
-      (route.includes('select-') ||
-        route.includes('scientific-publishing'));
-
-    const isSelectPrizePage = route === '/applicant/select-prize';
-
-    if (needsPrizeId && !isSelectPrizePage) {
-      this.router.navigate([route], {
-        queryParams: { prizeId: this.selectedPrizeId },
-      });
-      return;
-    }
-
-    this.router.navigate([route]);
+  return {
+    route: '/applicant/select-prize',
+    withPrizeId: false,
+  };
+}
+/**
+ * ✅ التنقل بين الإجراءات السريعة
+ * - "الجوائز المتاحة" → openAvailablePrizes() (بتقرر قطاع ولا جائزة فرعية)
+ * - "بدء طلب جديد" → select-award مع تمرير prizeId
+ * - باقي الصفحات → تمرير prizeId لو محتاجة
+ */
+navigateTo(route: string): void {
+  // ✅ زر "الجوائز المتاحة" → يحدد الوجهة حسب وجود قطاعات
+  if (route === '/applicant/select-prize') {
+    this.openAvailablePrizes();
+    return;
   }
+
+  // ✅ زر "بدء طلب جديد" → يفتح select-award مع prizeId
+  if (route === '/applicant/select-award') {
+    if (!this.selectedPrizeId) {
+      this.router.navigate(['/applicant/select-prize']);
+      return;
+    }
+
+    this.router.navigate(['/applicant/select-award'], {
+      queryParams: { prizeId: this.selectedPrizeId },
+    });
+    return;
+  }
+
+  // ✅ باقي الصفحات (زي my-applications / profile)
+  //    نمرّر prizeId لو المسار يحتاجه
+  const needsPrizeId =
+    this.selectedPrizeId &&
+    (route.includes('select-') ||
+      route.includes('scientific-publishing'));
+
+  if (needsPrizeId) {
+    this.router.navigate([route], {
+      queryParams: { prizeId: this.selectedPrizeId },
+    });
+    return;
+  }
+
+  this.router.navigate([route]);
+}
 
   /**
    * زر "الجوائز المتاحة":

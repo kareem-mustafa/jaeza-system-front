@@ -16,7 +16,8 @@ import { Prize } from '../../core/models/prize';
 interface MenuItem {
   label: string;
   icon: string;
-  route: string;
+  route?: string;
+  action?: () => void;
   roles: UserRole[];
 }
 
@@ -56,10 +57,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
     { label: 'إدارة المستخدمين',    icon: 'fa-solid fa-users-gear',     route: '/admin/users',           roles: ['admin'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/admin/profile',         roles: ['admin'] },
 
-    { label: 'لوحة المشرف',         icon: 'fa-solid fa-chart-line',     route: '/supervisor/dashboard',  roles: ['supervisor'] },
+    { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-line',     route: '/supervisor/dashboard',  roles: ['supervisor'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/supervisor/profile',    roles: ['supervisor'] },
 
-    { label: 'لوحة المحكّم',         icon: 'fa-solid fa-gavel',          route: '/judge/dashboard',       roles: ['judge'] },
+    { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-gavel',          route: '/judge/dashboard',       roles: ['judge'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/judge/profile',         roles: ['judge'] },
 
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-simple',   route: '/applicant/dashboard',   roles: ['applicant'] },
@@ -67,24 +68,24 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ];
 
   // =========================================================
-  // ✅ الإعدادات — Droapdown (فوق الخط)
+  // ✅ الإعدادات — Dropdown (فوق الخط)
   // =========================================================
   private readonly settingsGroup: MenuGroup = {
     label: 'الإعدادات',
     icon: 'fa-solid fa-sliders',
-    roles: ['admin'],
+    roles: ['admin', 'supervisor'],
     children: [
       {
         label: 'إدارة أنواع الجوائز',
         icon: 'fa-solid fa-trophy',
         route: '/admin/prizes',
-        roles: ['admin'],
+        roles: ['admin', 'supervisor'],
       },
       {
         label: 'إدارة الفئات',
         icon: 'fa-solid fa-folder-tree',
         route: '/admin/categories',
-        roles: ['admin'],
+        roles: ['admin', 'supervisor'],
       },
     ],
   };
@@ -99,11 +100,48 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // =========================================================
   private readonly prizeSpecificMenus: Record<string, MenuItem[]> = {
     'جائزة مساهمة تكليف النشر العلمى': [
+      // ============ Admin ============
       {
         label: 'إدارة الطلبات',
         icon: 'fa-solid fa-file-shield',
         route: '/admin/applications',
         roles: ['admin'],
+      },
+
+      // ============ Supervisor ============
+      {
+        label: 'إدارة الطلبات',
+        icon: 'fa-solid fa-file-shield',
+        route: '/supervisor/applications',
+        roles: ['supervisor'],
+      },
+
+      // ============ Judge ============
+      {
+        label: 'الطلبات المسندة إليّ',
+        icon: 'fa-solid fa-gavel',
+        route: '/judge/assigned-applications',
+        roles: ['judge'],
+      },
+      {
+        label: 'إنشاء طلب جديد',
+        icon: 'fa-solid fa-file-circle-plus',
+        roles: ['judge'],
+        action: () => this.goToSelectAwardForJudge(),
+      },
+      {
+        label: 'طلباتي في النشر العلمي',
+        icon: 'fa-solid fa-clipboard-list',
+        route: '/judge/my-applications',
+        roles: ['judge'],
+      },
+
+      // ============ Applicant ============
+      {
+        label: 'إنشاء طلب جديد',
+        icon: 'fa-solid fa-file-circle-plus',
+        roles: ['applicant'],
+        action: () => this.goToSelectAward(),
       },
       {
         label: 'طلباتي في النشر العلمي',
@@ -145,14 +183,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // ✅ getters
   // =========================================================
 
-  /** العناصر الثابتة (فوق الخط) */
   get visibleTopMenuItems(): MenuItem[] {
     const role = this.currentUser?.role;
     if (!role) return [];
     return this.topFixedMenuItems.filter((item) => item.roles.includes(role));
   }
 
-  /** العناصر تحت الخط */
   get visibleMenuItems(): MenuItem[] {
     const role = this.currentUser?.role;
     if (!role) return [];
@@ -170,15 +206,17 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return [...bottomFiltered, ...prizeFiltered];
   }
 
-  /** الإعدادات — للأدمن بس */
   get visibleSettingsGroup(): MenuGroup | null {
     const role = this.currentUser?.role;
     if (!role) return null;
     if (!this.settingsGroup.roles.includes(role)) return null;
 
-    const children = this.settingsGroup.children.filter((item) =>
-      item.roles.includes(role)
-    );
+    const children = this.settingsGroup.children
+      .filter((item) => item.roles.includes(role))
+      .map((item) => ({
+        ...item,
+        route: this.resolveSettingsRoute(item.route, role),
+      }));
 
     if (!children.length) return null;
     return { ...this.settingsGroup, children };
@@ -188,46 +226,77 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return this.visibleSettingsGroup?.children || [];
   }
 
-  /** هل فيه عنصر فرعي نشط؟ */
+  private resolveSettingsRoute(route: string | undefined, role: UserRole): string | undefined {
+    if (!route) return route;
+
+    if (role === 'supervisor') {
+      if (route === '/admin/prizes')     return '/supervisor/prizes';
+      if (route === '/admin/categories') return '/supervisor/categories';
+    }
+    return route;
+  }
+
   get isSettingsActive(): boolean {
     return this.visibleSettingsChildren.some((c) => this.isActive(c.route));
   }
 
-  /** تبديل حالة الدروب داون */
   toggleSettings(event?: Event): void {
     if (event) event.preventDefault();
     this.isSettingsOpen = !this.isSettingsOpen;
   }
 
   // =========================================================
-  // ✅ 🔒 Route إدارة الجوائز حسب نوع الجائزة المختارة
+  // ✅ 🎯 إنشاء طلب جديد → select-award (Applicant)
   // =========================================================
+  goToSelectAward(): void {
+    if (!this.selectedPrize?._id) {
+      this.router.navigate(['/select-prize']);
+      return;
+    }
 
-  /**
-   * بيرجّع مسار إدارة الجوائز المناسب حسب نوع الجائزة المختارة
-   */
+    this.router.navigate(['/applicant/select-award'], {
+      queryParams: { prizeId: this.selectedPrize._id },
+    });
+
+    this.closeSidebarOnMobile();
+  }
+
+  // =========================================================
+  // ✅ 🎯 إنشاء طلب جديد → select-award (Judge)
+  // =========================================================
+  goToSelectAwardForJudge(): void {
+    if (!this.selectedPrize?._id) {
+      this.router.navigate(['/judge/select-prize']);
+      return;
+    }
+
+    this.router.navigate(['/judge/select-award'], {
+      queryParams: { prizeId: this.selectedPrize._id },
+    });
+
+    this.closeSidebarOnMobile();
+  }
+
+  // =========================================================
+  // ✅ 🔒 Route إدارة الجوائز (admin فقط دلوقتي، بيتحسب ديناميكي)
+  // =========================================================
   getAwardsRoute(): string {
+    const role = this.currentUser?.role || 'admin';
+    const prefix = role === 'supervisor' ? '/supervisor' : '/admin';
+
     if (!this.selectedPrize) {
-      return '/admin/awards/scientific-publishing';
+      return `${prefix}/awards/scientific-publishing`;
     }
 
     const title = (this.selectedPrize.title || '').trim();
 
-    // ✅ شيلنا "ال" عشان تمسك كل الصيغ
-    if (title.includes('تقديرية')) {
-      return '/admin/awards/appreciation';
-    }
-    if (title.includes('تشجيعية')) {
-      return '/admin/awards/encouraging';
-    }
-    if (title.includes('تفوق')) {
-      return '/admin/awards/superiority';
-    }
-    if (title.includes('النشر العلم') || title.includes('النشر العلمى')) {
-      return '/admin/awards/scientific-publishing';
-    }
+    if (title.includes('تقديرية')) return `${prefix}/awards/appreciation`;
+    if (title.includes('تشجيعية')) return `${prefix}/awards/encouraging`;
+    if (title.includes('تفوق'))    return `${prefix}/awards/superiority`;
+    if (title.includes('النشر العلم') || title.includes('النشر العلمى'))
+      return `${prefix}/awards/scientific-publishing`;
 
-    return '/admin/awards/scientific-publishing';
+    return `${prefix}/awards/scientific-publishing`;
   }
 
   // =========================================================
@@ -250,9 +319,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  // =========================================================
-  // Toggle
-  // =========================================================
   toggleSidebar(): void {
     if (this.isMobile) {
       this.isSidebarOpen = !this.isSidebarOpen;
@@ -297,9 +363,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  // =========================================================
-  // Logout
-  // =========================================================
   openLogoutConfirm(): void {
     this.showLogoutConfirm = true;
   }
@@ -318,11 +381,16 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/select-prize']);
   }
 
-  isActive(route: string): boolean {
+  isActive(route?: string): boolean {
+    if (!route) return false;
     return this.router.url === route || this.router.url.startsWith(route + '/');
   }
 
-  trackByRoute(_: number, item: MenuItem): string {
-    return item.route;
+  trackByRoute(index: number, item: MenuItem): string {
+    return item.route || item.label || index.toString();
+  }
+
+  isActionItem(item: MenuItem): boolean {
+    return !!item.action;
   }
 }

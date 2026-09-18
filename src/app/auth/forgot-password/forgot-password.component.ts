@@ -26,6 +26,10 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   newPassword = '';
   confirmPassword = '';
 
+  // ===== Password Visibility Toggles =====
+  showNewPassword = false;
+  showConfirmPassword = false;
+
   isLoading = false;
 
   error = '';
@@ -513,6 +517,18 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
           }
         }
       });
+  }
+
+  // =========================================================
+  // PASSWORD VISIBILITY TOGGLES
+  // =========================================================
+
+  toggleNewPasswordVisibility(): void {
+    this.showNewPassword = !this.showNewPassword;
+  }
+
+  toggleConfirmPasswordVisibility(): void {
+    this.showConfirmPassword = !this.showConfirmPassword;
   }
 
   // =========================================================

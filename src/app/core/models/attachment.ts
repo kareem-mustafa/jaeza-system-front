@@ -1,60 +1,50 @@
-// ============ Enums & Constants ============
-export const ATTACHMENT_CATEGORIES = [
-  'invoiceFile',
-  'confirmationFile',
-  'declarationFile',
-  'journalFile',
-  'certificateFile',
-  'other',
-] as const;
+/* ============================================================
+ * File Models — مطابق لـ Backend /files routes
+ * ============================================================
+ *
+ * الباك عنده 4 endpoints:
+ *   GET /files/view
+ *   GET /files/download
+ *   GET /files/report/view
+ *   GET /files/report/download
+ *
+ * كلها بترجع Binary stream (PDF/Image)
+ * وترجع JSON للأخطاء (403, 404, 400)
+ * ============================================================ */
 
-export type AttachmentCategory = (typeof ATTACHMENT_CATEGORIES)[number];
+/* ---------------------- Query Params ---------------------- */
 
-export const ATTACHMENT_CATEGORY_LABELS: Record<AttachmentCategory, string> = {
-  invoiceFile: 'ملف الفاتورة',
-  confirmationFile: 'ملف التأكيد',
-  declarationFile: 'ملف الإقرار',
-  journalFile: 'ملف المجلة',
-  certificateFile: 'ملف الشهادة',
-  other: 'أخرى',
-};
-
-// ============ Interfaces ============
-export interface Attachment {
-  _id: string;
-  url: string;
-  fileName: string;
-  mimeType: string;
-  category: AttachmentCategory;
-  uploadedBy?: string;
-  applicationId?: string;
-  journalEntryId?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface CreateAttachmentDto {
-  file: File;
-  category?: AttachmentCategory;
-  applicationId?: string;
-  journalEntryId?: string;
-}
-
+/**
+ * ✅ Params للـ Attachment (view/download)
+ * الباك بيقبل: id أو attachmentId، أو url
+ */
 export interface AttachmentRequestParams {
-  url: string;
+  /** ID الـ Attachment (أولوية على url) */
+  id?: string;
+  /** مسار الـ Attachment النسبي */
+  url?: string;
 }
 
-// ============ Helpers ============
-export const isImage = (mimeType: string): boolean =>
-  mimeType.startsWith('image/');
+/**
+ * ✅ Params للـ Report (report/view + report/download)
+ * الباك بيقبل: id أو reportId، أو url، أو filename/name
+ */
+export interface ReportRequestParams {
+  /** ID التقرير (أولوية على url/filename) */
+  id?: string;
+  /** مسار التقرير */
+  url?: string;
+  /** اسم ملف التقرير */
+  filename?: string;
+}
 
-export const isPdf = (mimeType: string): boolean =>
-  mimeType === 'application/pdf';
+/* ---------------------- Error Response ---------------------- */
 
-export const isPreviewable = (mimeType: string): boolean =>
-  isImage(mimeType) || isPdf(mimeType);
-
-export const getFileExtension = (fileName: string): string => {
-  const idx = fileName.lastIndexOf('.');
-  return idx >= 0 ? fileName.slice(idx + 1).toLowerCase() : '';
-};
+/**
+ * ⚠️ الباك بيرجع ده في حالة الخطأ فقط
+ * في حالة النجاح بيرجع binary stream
+ */
+export interface FileErrorResponse {
+  success: false;
+  message: string;
+}

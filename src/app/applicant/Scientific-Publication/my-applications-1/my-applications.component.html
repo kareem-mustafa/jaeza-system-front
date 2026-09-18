@@ -52,7 +52,9 @@
     </div>
 
     <div class="filters-group">
+      <!-- ✅ فلتر التصنيف — يظهر فقط لو فيه أكثر من عنصر -->
       <select
+        *ngIf="categoryOptions.length > 1"
         class="filter-select"
         [(ngModel)]="selectedCategory"
         (ngModelChange)="onFilterChange()"
@@ -62,7 +64,9 @@
         </option>
       </select>
 
+      <!-- ✅ فلتر الجائزة — يظهر فقط لو فيه أكثر من عنصر -->
       <select
+        *ngIf="awardOptions.length > 1"
         class="filter-select"
         [(ngModel)]="selectedAward"
         (ngModelChange)="onFilterChange()"
@@ -159,12 +163,11 @@
             <span>{{ formatDate(app.createdAt) }}</span>
           </div>
 
+          <!-- ✅ استخدام getJournalsCount بدل الوصول المباشر -->
           <div class="app-info">
-  <i class="fa-regular fa-file-lines"></i>
-  <span>
-    {{ app.internationalResearchEvaluation?.journals?.length || 0 }} أبحاث
-  </span>
-</div>
+            <i class="fa-regular fa-file-lines"></i>
+            <span>{{ getJournalsCount(app) }} أبحاث</span>
+          </div>
         </div>
 
         <div class="app-card-footer">

@@ -35,7 +35,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
     this.personalForm = this.fb.group({
       username: ['', [Validators.required, Validators.minLength(3)]],
       fullName: ['', [Validators.required]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      // ✅ الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
+      password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', [Validators.required]],
       phoneNumber: ['', [Validators.required]],
       NID: ['', [Validators.required, Validators.minLength(14), Validators.maxLength(14)]],

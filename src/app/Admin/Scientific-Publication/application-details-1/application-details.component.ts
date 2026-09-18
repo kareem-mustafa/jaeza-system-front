@@ -1,3 +1,4 @@
+// application-details.component.ts
 import {
   Component,
   OnInit,
@@ -18,6 +19,8 @@ import {
 } from '../../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { FileService } from '../../../core/services/attachment.service';
+import { UserRole } from '../../../core/models/auth';
 
 type PageMode = 'view' | 'edit' | 'judges' | 'status';
 
@@ -30,7 +33,6 @@ export interface JudgeOption {
   isUnknown?: boolean;
 }
 
-/** بيانات المتقدم المُثراة (بعد ما نجيبها من الـ API) */
 export interface EnrichedApplicant {
   _id?: string;
   fullName?: string;
@@ -40,9 +42,9 @@ export interface EnrichedApplicant {
   nationalId?: string;
   college?: string;
   department?: string;
-  academicRank?: string;
-  specialization?: string;
 }
+
+export type JournalEntryStatus = 'pending' | 'approved' | 'rejected';
 
 @Component({
   selector: 'app-application-details',
@@ -57,14 +59,13 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   application: Application | null = null;
   applicationId: string | null = null;
 
-  /** بيانات المتقدم المُثراة */
   enrichedApplicant: EnrichedApplicant | null = null;
   applicantLoading = false;
 
   // ============ UI State ============
   loading = false;
   error: string | null = null;
-  activeTab: 'overview' | 'personal' | 'activities' | 'journals' | 'attachments' = 'overview';
+  activeTab: 'overview' | 'personal' | 'journals' = 'overview';
 
   // ============ Judges Modal ============
   showJudgeModal = false;
@@ -82,8 +83,27 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   statusReason = '';
   savingStatus = false;
 
+  // ============ Journal Status Modal ============
+  showJournalStatusModal = false;
+  journalStatusTarget: JournalEntry | null = null;
+  journalNewStatus: JournalEntryStatus = 'pending';
+  journalStatusReason = '';
+  savingJournalStatus = false;
+
+  // ============ Delete Journal ============
+  showDeleteJournalConfirm = false;
+  journalDeleteTarget: JournalEntry | null = null;
+  deletingJournal = false;
+
   showDeleteConfirm = false;
   deleting = false;
+
+  // ============ Attachment Viewer ============
+  attachmentLoading: Record<string, boolean> = {};
+  attachmentError: string | null = null;
+
+  // ============ PDF Report ============
+  reportLoading = false;
 
   // ============ Options ============
   readonly statusOptions: Array<{ value: ApplicationStatus; label: string }> = [
@@ -93,6 +113,15 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     { value: 'evaluated', label: APPLICATION_STATUS_LABELS.evaluated },
     { value: 'rejected', label: APPLICATION_STATUS_LABELS.rejected },
     { value: 'accepted', label: APPLICATION_STATUS_LABELS.accepted },
+  ];
+
+  readonly journalStatusOptions: Array<{
+    value: JournalEntryStatus;
+    label: string;
+  }> = [
+    { value: 'pending', label: 'معلّق' },
+    { value: 'approved', label: 'مقبول' },
+    { value: 'rejected', label: 'مرفوض' },
   ];
 
   readonly tabs = [
@@ -106,14 +135,12 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     private router: Router,
     private service: ScientificPublishingService,
     private auth: AuthService,
+    private fileService: FileService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
-    combineLatest([
-      this.route.paramMap,
-      this.route.queryParamMap,
-    ])
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
       .pipe(takeUntil(this.destroy$))
       .subscribe(([params, query]) => {
         const id = params.get('id');
@@ -137,9 +164,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // =========================================================
-  // Mode handling
-  // =========================================================
+  /* =========================================================
+     Mode handling
+  ========================================================= */
   private applyMode(mode: PageMode): void {
     this.showJudgeModal = false;
     this.showStatusModal = false;
@@ -170,9 +197,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     });
   }
 
-  // =========================================================
-  // Load Application
-  // =========================================================
+  /* =========================================================
+     Load Application
+  ========================================================= */
   loadApplication(): void {
     if (!this.applicationId) return;
 
@@ -190,32 +217,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (app: any) => {
-          // ✅ normalize للتأكد من إن الحقول موجودة مهما اختلف الـ shape
           this.application = this.normalizeApplication(app);
-
-          // ✅ املأ البيانات الأساسية فوراً من applicantId (لو فيه بيانات populated)
-          const applicantAny = app?.applicantId;
-          if (applicantAny && typeof applicantAny === 'object') {
-            this.enrichedApplicant = {
-              _id: applicantAny._id,
-              email: applicantAny.email,
-              fullName: applicantAny.fullName || applicantAny.username,
-              username: applicantAny.username,
-              phoneNumber: applicantAny.phoneNumber,
-
-              // ✅ NID (بأي شكل)
-              nationalId:
-                applicantAny.NID ||
-                applicantAny.nationalId ||
-                applicantAny.nationalID ||
-                applicantAny.nid,
-
-              college: applicantAny.college,
-              department: applicantAny.department,
-              academicRank: applicantAny.academicRank,
-              specialization: applicantAny.specialization,
-            };
-          }
+          this.extractEnrichedApplicant(app);
 
           if (this.showJudgeModal) {
             this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
@@ -226,8 +229,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
             this.statusReason = app.statusReason || '';
           }
 
-          // ✅ تحميل بيانات المتقدم المُثراة من الـ API
-          this.enrichApplicant();
+          this.cdr.markForCheck();
         },
         error: (err) => {
           this.error = err?.error?.message || 'فشل تحميل تفاصيل الطلب';
@@ -235,163 +237,88 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
-  // =========================================================
-  // Normalize Application
-  // =========================================================
+  /* =========================================================
+     Normalize Application
+  ========================================================= */
   private normalizeApplication(app: any): Application {
     if (!app) return app;
 
     const normalized: any = { ...app };
 
-    // 1) applicant
     if (!normalized.applicant && app.applicantId) {
-      normalized.applicant = typeof app.applicantId === 'object'
-        ? {
-            _id: app.applicantId._id,
-            email: app.applicantId.email,
-            fullName: app.applicantId.fullName || app.applicantId.username,
-          }
-        : { _id: app.applicantId };
+      normalized.applicant =
+        typeof app.applicantId === 'object'
+          ? {
+              _id: app.applicantId._id,
+              email: app.applicantId.email,
+              fullName: app.applicantId.fullName || app.applicantId.username,
+              phoneNumber: app.applicantId.phoneNumber,
+              NID: app.applicantId.NID,
+              college: app.applicantId.college,
+              department: app.applicantId.department,
+            }
+          : { _id: app.applicantId };
     }
 
-    // 2) internationalResearchEvaluation → كائن فيه journals
     const rawEval = app.internationalResearchEvaluation;
+    normalized.internationalResearchEvaluation = Array.isArray(rawEval)
+      ? rawEval
+      : [];
 
-    if (Array.isArray(rawEval)) {
-      normalized.internationalResearchEvaluation = {
-        journals: rawEval,
-      };
-    } else if (rawEval && !rawEval.journals) {
-      normalized.internationalResearchEvaluation = {
-        ...rawEval,
-        journals: [],
-      };
-    } else if (!rawEval) {
-      normalized.internationalResearchEvaluation = { journals: [] };
-    }
+    normalized.attachments = Array.isArray(app.attachments)
+      ? app.attachments
+      : [];
 
-    // 3) تجميع كل المرفقات
-    const collectedAttachments: any[] = [];
-
-    if (Array.isArray(app.attachments)) {
-      collectedAttachments.push(...app.attachments);
-    }
-
-    const journals = normalized.internationalResearchEvaluation?.journals || [];
-    journals.forEach((journal: any) => {
-      const journalAttachments = journal?.attachments;
-
-      if (!journalAttachments) return;
-
-      if (typeof journalAttachments === 'object' && !Array.isArray(journalAttachments)) {
-        Object.entries(journalAttachments).forEach(([category, files]: [string, any]) => {
-          if (Array.isArray(files)) {
-            files.forEach((file: any) => {
-              collectedAttachments.push({
-                _id: file._id || `${journal._id}-${file.originalName || file.name}`,
-                originalName: file.originalName || file.name || 'ملف',
-                url: file.url || file.path || file.secure_url,
-                mimeType: file.mimeType || file.mimetype || '',
-                size: file.size || 0,
-                category: file.category || category,
-              });
-            });
-          }
-        });
-      }
-      else if (Array.isArray(journalAttachments)) {
-        journalAttachments.forEach((file: any) => {
-          collectedAttachments.push({
-            _id: file._id || `${journal._id}-${file.originalName || file.name}`,
-            originalName: file.originalName || file.name || 'ملف',
-            url: file.url || file.path || file.secure_url,
-            mimeType: file.mimeType || file.mimetype || '',
-            size: file.size || 0,
-            category: file.category || 'عام',
-          });
-        });
-      }
-    });
-
-    normalized.attachments = collectedAttachments;
-
-    // 4) judgmentIds
     if (!Array.isArray(normalized.judgmentIds)) {
-      normalized.judgmentIds = normalized.judgmentIds ? [normalized.judgmentIds] : [];
-    }
-
-    // 5) scientificActivities
-    if (!Array.isArray(normalized.scientificActivities)) {
-      normalized.scientificActivities = [];
+      normalized.judgmentIds = normalized.judgmentIds
+        ? [normalized.judgmentIds]
+        : [];
     }
 
     return normalized as Application;
   }
 
-  // =========================================================
-  // ✅ Enrich Applicant — النسخة الكاملة (بعد إصلاح NID)
-  // =========================================================
-  private enrichApplicant(): void {
-    const applicantId = this.getRawApplicantId();
-    const applicant = this.application?.applicant;
+  /* =========================================================
+     Extract Enriched Applicant
+  ========================================================= */
+  private extractEnrichedApplicant(app: any): void {
+    const applicantAny = app?.applicantId;
 
-    // ---------------------------------------------------------
-    // 1) مفيش ID → نكمل بالبيانات المتاحة من personalData
-    // ---------------------------------------------------------
-    if (!applicantId) {
-      const pd2 = this.application?.personalData as any;
+    if (applicantAny && typeof applicantAny === 'object') {
       this.enrichedApplicant = {
-        _id: applicant?._id,
-        email: applicant?.email || pd2?.email,
-        fullName: applicant?.fullName || pd2?.fullName,
-        username: pd2?.username,
-        phoneNumber: pd2?.phoneNumber,
-
-        // ✅ NID
-        nationalId: pd2?.nationalId || pd2?.NID,
-
-        college: pd2?.college,
-        department: pd2?.department,
-        academicRank: pd2?.academicRank,
-        specialization: pd2?.specialization,
+        _id: applicantAny._id,
+        email: applicantAny.email,
+        fullName: applicantAny.fullName || applicantAny.username,
+        username: applicantAny.username,
+        phoneNumber: applicantAny.phoneNumber,
+        nationalId:
+          applicantAny.NID ||
+          applicantAny.nationalId ||
+          applicantAny.nationalID ||
+          applicantAny.nid,
+        college: applicantAny.college,
+        department: applicantAny.department,
       };
-      this.cdr.markForCheck();
-      return;
+
+      if (!this.hasFullApplicantData()) {
+        this.fetchFullApplicant(this.enrichedApplicant._id!);
+      }
+    } else if (typeof applicantAny === 'string') {
+      this.fetchFullApplicant(applicantAny);
     }
+  }
 
-    // ---------------------------------------------------------
-    // 2) personalData كامل → نستخدمه بدون API
-    // ---------------------------------------------------------
-    const pd = this.application?.personalData as any;
-    const hasFullPersonalData =
-      pd?.fullName &&
-      (pd?.nationalId || pd?.NID) &&
-      pd?.college &&
-      pd?.department;
+  private hasFullApplicantData(): boolean {
+    const a = this.enrichedApplicant;
+    return !!(
+      a?.fullName &&
+      (a?.nationalId || a?.phoneNumber) &&
+      a?.college &&
+      a?.department
+    );
+  }
 
-    if (hasFullPersonalData) {
-      this.enrichedApplicant = {
-        _id: applicantId,
-        email: pd.email || applicant?.email,
-        fullName: pd.fullName,
-        username: pd.username,
-        phoneNumber: pd.phoneNumber,
-
-        // ✅ NID
-        nationalId: pd.nationalId || pd.NID,
-
-        college: pd.college,
-        department: pd.department,
-        academicRank: pd.academicRank,
-        specialization: pd.specialization,
-      };
-      this.cdr.markForCheck();
-      return;
-    }
-
-    // ---------------------------------------------------------
-    // 3) نجيب البيانات من الـ API
-    // ---------------------------------------------------------
+  private fetchFullApplicant(applicantId: string): void {
     this.applicantLoading = true;
 
     this.auth
@@ -406,33 +333,27 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res: any) => {
-          // ✅ الـ backend بيرجّع { success, user }
           const user = res?.user || res?.data || res;
+          if (!user) return;
 
           this.enrichedApplicant = {
-            _id: user?._id || user?.id || applicantId,
-            email: user?.email || applicant?.email,
+            _id: user._id || user.id || applicantId,
+            email: user.email || this.enrichedApplicant?.email,
             fullName:
-              user?.fullName ||
-              user?.username ||
-              applicant?.fullName ||
-              pd?.fullName,
-            username: user?.username || pd?.username,
-            phoneNumber: user?.phoneNumber || pd?.phoneNumber,
-
-            // ✅ NID (بأي شكل)
+              user.fullName ||
+              user.username ||
+              this.enrichedApplicant?.fullName,
+            username: user.username,
+            phoneNumber:
+              user.phoneNumber || this.enrichedApplicant?.phoneNumber,
             nationalId:
-              user?.NID ||
-              user?.nationalId ||
-              user?.nationalID ||
-              user?.nid ||
-              pd?.nationalId ||
-              pd?.NID,
-
-            college: user?.college || pd?.college,
-            department: user?.department || pd?.department,
-            academicRank: user?.academicRank || pd?.academicRank,
-            specialization: user?.specialization || pd?.specialization,
+              user.NID ||
+              user.nationalId ||
+              user.nationalID ||
+              user.nid ||
+              this.enrichedApplicant?.nationalId,
+            college: user.college || this.enrichedApplicant?.college,
+            department: user.department || this.enrichedApplicant?.department,
           };
 
           this.cdr.markForCheck();
@@ -440,32 +361,19 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** استخراج الـ applicantId في أي شكل */
-  private getRawApplicantId(): string | null {
-    const anyApp: any = this.application;
-    if (!anyApp) return null;
-
-    if (typeof anyApp.applicantId === 'string') return anyApp.applicantId;
-    if (anyApp.applicantId?._id) return anyApp.applicantId._id;
-    if (typeof anyApp.applicant === 'string') return anyApp.applicant;
-    if (anyApp.applicant?._id) return anyApp.applicant._id;
-
-    return null;
-  }
-
   refresh(): void {
     this.loadApplication();
   }
 
-  // =========================================================
-  // Judges
-  // =========================================================
+  /* =========================================================
+     Judges
+  ========================================================= */
   loadJudgesList(): void {
     this.judgesLoading = true;
     this.judgesError = null;
 
     this.auth
-      .getAllUsers(1, 100, 'judge' as any)
+      .getAllUsers(1, 100, 'judge' as UserRole)
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -516,20 +424,25 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   private extractJudgeIds(judgmentIds: any[] | undefined): string[] {
     if (!judgmentIds) return [];
-    return judgmentIds.map((j) => (typeof j === 'string' ? j : j._id));
+    return judgmentIds
+      .map((j) => {
+        if (typeof j === 'string') return j;
+        return j?._id || j?.id;
+      })
+      .filter((id): id is string => !!id);
   }
 
-  // =========================================================
-  // Tabs
-  // =========================================================
+  /* =========================================================
+     Tabs
+  ========================================================= */
   setTab(tab: typeof this.activeTab): void {
     this.activeTab = tab;
     this.cdr.markForCheck();
   }
 
-  // =========================================================
-  // Judges Modal
-  // =========================================================
+  /* =========================================================
+     Judges Modal
+  ========================================================= */
   openJudgeModal(): void {
     this.openJudgeModalInternal();
     this.router.navigate([], {
@@ -540,7 +453,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   private openJudgeModalInternal(): void {
-    this.selectedJudgeIds = this.extractJudgeIds(this.application?.judgmentIds);
+    this.selectedJudgeIds = this.extractJudgeIds(
+      this.application?.judgmentIds
+    );
     this.judgeSearchTerm = '';
     this.judgeDropdownOpen = false;
     this.showJudgeModal = true;
@@ -579,7 +494,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
     const idx = this.selectedJudgeIds.indexOf(judge._id);
     if (idx >= 0) {
-      this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judge._id);
+      this.selectedJudgeIds = this.selectedJudgeIds.filter(
+        (id) => id !== judge._id
+      );
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judge._id];
     }
@@ -592,7 +509,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   removeJudge(judgeId: string, event?: Event): void {
     if (event) event.stopPropagation();
-    this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
+    this.selectedJudgeIds = this.selectedJudgeIds.filter(
+      (id) => id !== judgeId
+    );
     this.cdr.markForCheck();
   }
 
@@ -604,7 +523,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
     const filteredKnown = term
       ? known.filter((j) => {
-          const hay = `${j.fullName} ${j.email} ${j.college || ''} ${j.department || ''}`.toLowerCase();
+          const hay =
+            `${j.fullName} ${j.email} ${j.college || ''} ${j.department || ''}`.toLowerCase();
           return hay.includes(term);
         })
       : known;
@@ -663,9 +583,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
-  // =========================================================
-  // Status Modal
-  // =========================================================
+  /* =========================================================
+     Status Modal
+  ========================================================= */
   openStatusModal(): void {
     this.openStatusModalInternal();
     this.router.navigate([], {
@@ -717,17 +637,257 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
-  // =========================================================
-  // Helpers
-  // =========================================================
+  /* =========================================================
+     Journal Status Modal
+  ========================================================= */
+  openJournalStatusModal(entry: JournalEntry): void {
+    if (!entry._id) return;
+
+    this.journalStatusTarget = entry;
+    this.journalNewStatus =
+      (entry.status as JournalEntryStatus) || 'pending';
+    this.journalStatusReason =
+      entry.rejectionReason || entry.reviewReason || '';
+    this.showJournalStatusModal = true;
+    this.cdr.markForCheck();
+  }
+
+  closeJournalStatusModal(): void {
+    this.showJournalStatusModal = false;
+    this.journalStatusTarget = null;
+    this.journalNewStatus = 'pending';
+    this.journalStatusReason = '';
+    this.savingJournalStatus = false;
+    this.cdr.markForCheck();
+  }
+
+  saveJournalStatus(): void {
+    const target = this.journalStatusTarget;
+    if (!this.applicationId || !target?._id) return;
+
+    if (
+      this.journalNewStatus === 'rejected' &&
+      !this.journalStatusReason.trim()
+    ) {
+      this.error = 'يجب إدخال سبب الرفض';
+      return;
+    }
+
+    this.savingJournalStatus = true;
+
+    this.service
+      .updateJournalEntryStatus({
+        applicationId: this.applicationId,
+        journalId: target._id,
+        status: this.journalNewStatus,
+        reason: this.journalStatusReason.trim() || undefined,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingJournalStatus = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (app) => {
+          this.application = this.normalizeApplication(app);
+          this.closeJournalStatusModal();
+        },
+        error: (err) => {
+          this.error = err?.error?.message || 'فشل تحديث حالة البحث';
+          this.savingJournalStatus = false;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* =========================================================
+     Delete Journal Modal
+  ========================================================= */
+  openDeleteJournalConfirm(entry: JournalEntry): void {
+    if (!entry._id) return;
+
+    this.journalDeleteTarget = entry;
+    this.showDeleteJournalConfirm = true;
+    this.cdr.markForCheck();
+  }
+
+  cancelDeleteJournal(): void {
+    this.showDeleteJournalConfirm = false;
+    this.journalDeleteTarget = null;
+    this.deletingJournal = false;
+    this.cdr.markForCheck();
+  }
+
+  executeDeleteJournal(): void {
+    const target = this.journalDeleteTarget;
+    if (!this.applicationId || !target?._id) return;
+
+    this.deletingJournal = true;
+
+    this.service
+      .deleteJournalEntry({
+        applicationId: this.applicationId,
+        journalId: target._id,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deletingJournal = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (app) => {
+          this.application = this.normalizeApplication(app);
+          this.cancelDeleteJournal();
+        },
+        error: (err) => {
+          this.error = err?.error?.message || 'فشل حذف البحث';
+          this.deletingJournal = false;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* =========================================================
+     ✅ PDF Report — إنشاء تقرير
+  ========================================================= */
+  downloadReport(): void {
+    if (!this.applicationId || this.reportLoading) return;
+
+    this.reportLoading = true;
+    this.attachmentError = null;
+    this.cdr.markForCheck();
+
+    this.service
+      .generateApplicationReportPDF(this.applicationId)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.reportLoading = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (blob: Blob) => {
+          const fileName = this.buildReportFileName();
+
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = objectUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+
+          this.cdr.markForCheck();
+        },
+        error: async (err) => {
+          this.attachmentError = await this.fileService.parseBlobError(err);
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private buildReportFileName(): string {
+    const code =
+      this.application?.referenceCode ||
+      this.applicationId ||
+      'application';
+    return `application-${code}.pdf`;
+  }
+
+  /* =========================================================
+     Attachment Viewer / Downloader
+  ========================================================= */
+  viewAttachment(att: any): void {
+    if (!att?._id && !att?.url) return;
+
+    const key = att._id || att.url;
+
+    const newWindow = window.open('', '_blank');
+
+    this.attachmentLoading[key] = true;
+    this.attachmentError = null;
+    this.cdr.markForCheck();
+
+    const params = att._id ? { id: att._id } : { url: att.url };
+
+    this.fileService.fetchAttachmentViewBlob(params).subscribe({
+      next: (blob) => {
+        const objectUrl = URL.createObjectURL(blob);
+
+        if (newWindow) {
+          newWindow.location.href = objectUrl;
+        } else {
+          window.open(objectUrl, '_blank');
+        }
+
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        this.attachmentLoading[key] = false;
+        this.cdr.markForCheck();
+      },
+      error: async (err) => {
+        if (newWindow) newWindow.close();
+        this.attachmentLoading[key] = false;
+        this.attachmentError = await this.fileService.parseBlobError(err);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  downloadAttachment(att: any): void {
+    if (!att?._id && !att?.url) return;
+
+    const key = att._id || att.url;
+    this.attachmentLoading[key] = true;
+    this.attachmentError = null;
+    this.cdr.markForCheck();
+
+    const params = att._id ? { id: att._id } : { url: att.url };
+    const fallbackName =
+      att.originalName || this.getCategoryLabel(att.category) || 'attachment';
+
+    this.fileService.downloadAttachment(params, fallbackName).subscribe({
+      next: () => {
+        this.attachmentLoading[key] = false;
+        this.cdr.markForCheck();
+      },
+      error: async (err) => {
+        this.attachmentLoading[key] = false;
+        this.attachmentError = await this.fileService.parseBlobError(err);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  isAttachmentLoading(att: any): boolean {
+    const key = att?._id || att?.url;
+    return !!(key && this.attachmentLoading[key]);
+  }
+
+  isImage(mimeType?: string): boolean {
+    return !!mimeType?.startsWith('image/');
+  }
+
+  isPdf(mimeType?: string): boolean {
+    return mimeType === 'application/pdf';
+  }
+
+  /* =========================================================
+     Helpers — Applicant
+  ========================================================= */
   readonly getStatusLabel = getStatusLabel;
 
   getApplicantName(): string {
     return (
       this.enrichedApplicant?.fullName ||
-      this.application?.personalData?.fullName ||
-      this.application?.applicant?.fullName ||
-      this.application?.applicant?.email ||
+      (this.application?.applicant as any)?.fullName ||
+      (this.application?.applicant as any)?.email ||
       'غير معروف'
     );
   }
@@ -735,8 +895,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   getApplicantEmail(): string {
     return (
       this.enrichedApplicant?.email ||
-      this.application?.personalData?.email ||
-      this.application?.applicant?.email ||
+      (this.application?.applicant as any)?.email ||
       '—'
     );
   }
@@ -757,52 +916,57 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.enrichedApplicant?.department || '—';
   }
 
-  getApplicantAcademicRank(): string {
-    return this.enrichedApplicant?.academicRank || '—';
-  }
-
-  getApplicantSpecialization(): string {
-    return this.enrichedApplicant?.specialization || '—';
-  }
-
   getApplicantUsername(): string {
     return this.enrichedApplicant?.username || '—';
   }
 
   getApplicantInitial(): string {
-    return this.getApplicantName().charAt(0).toUpperCase();
+    const name = this.getApplicantName();
+    return name ? name.charAt(0).toUpperCase() : '?';
   }
 
+  /* =========================================================
+     Helpers — Award
+  ========================================================= */
   getAwardTitle(): string {
-    const award = this.application?.award || (this.application as any)?.awardId;
-    return award?.title || '—';
+    const award: any =
+      this.application?.award || (this.application as any)?.awardId;
+    if (!award || typeof award === 'string') return '—';
+    return award.title || '—';
   }
 
   getAwardDescription(): string {
-    const award = this.application?.award || (this.application as any)?.awardId;
-    return award?.description || '';
+    const award: any =
+      this.application?.award || (this.application as any)?.awardId;
+    if (!award || typeof award === 'string') return '';
+    return award.description || '';
   }
 
   getAwardStartDate(): string {
-    const award = this.application?.award || (this.application as any)?.awardId;
-    return this.formatDate(award?.startDate);
+    const award: any =
+      this.application?.award || (this.application as any)?.awardId;
+    if (!award || typeof award === 'string') return '—';
+    return this.formatDate(award.startDate);
   }
 
   getAwardEndDate(): string {
-    const award = this.application?.award || (this.application as any)?.awardId;
-    return this.formatDate(award?.endDate);
+    const award: any =
+      this.application?.award || (this.application as any)?.awardId;
+    if (!award || typeof award === 'string') return '—';
+    return this.formatDate(award.endDate);
   }
 
+  /* =========================================================
+     Helpers — Journals
+  ========================================================= */
   getJournalsCount(): number {
-    const evalData = this.application?.internationalResearchEvaluation as any;
-
+    const evalData: any = this.application?.internationalResearchEvaluation;
     if (Array.isArray(evalData)) return evalData.length;
     return evalData?.journals?.length || 0;
   }
 
   getJournals(): JournalEntry[] {
-    const evalData = this.application?.internationalResearchEvaluation as any;
-
+    const evalData: any = this.application?.internationalResearchEvaluation;
     if (Array.isArray(evalData)) return evalData;
     return evalData?.journals || [];
   }
@@ -811,11 +975,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.application?.judgmentIds?.length || 0;
   }
 
-  getEnabledActivities() {
-    if (!this.application?.scientificActivities) return [];
-    return this.application.scientificActivities.filter((a) => a.enabled);
-  }
-
+  /* =========================================================
+     Helpers — Attachments
+  ========================================================= */
   getAttachments(): any[] {
     return (this.application as any)?.attachments || [];
   }
@@ -824,6 +986,89 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.getAttachments().length;
   }
 
+  getAttachmentsForEntry(entryIndex: number): any[] {
+    return this.getAttachments().filter(
+      (a: any) => a.entryIndex === entryIndex
+    );
+  }
+
+  getEntryAttachments(
+    entry: JournalEntry
+  ): Array<{ category: string; url: string }> {
+    const att = (entry as any)?.attachments;
+    if (!att || typeof att !== 'object') return [];
+
+    return Object.entries(att)
+      .filter(([_, url]) => typeof url === 'string' && url)
+      .map(([category, url]) => ({ category, url: url as string }));
+  }
+
+  getCategoryLabel(category: string): string {
+    const labels: Record<string, string> = {
+      invoiceFile: 'الفاتورة',
+      confirmationFile: 'تأكيد الفاتورة',
+      declarationFile: 'الإقرار',
+      other: 'أخرى',
+    };
+    return labels[category] || category;
+  }
+
+  /* =========================================================
+     Helpers — Financial Details
+  ========================================================= */
+  hasFinancialDetails(journal: JournalEntry): boolean {
+    const fd: any = (journal as any)?.financialDetails;
+    if (!fd) return false;
+
+    if (fd.isPaidByApplicant === true) return true;
+
+    const p = fd.payment;
+    if (!p || typeof p !== 'object') return false;
+
+    return !!(
+      p.valueNumber != null ||
+      (typeof p.valueWords === 'string' && p.valueWords.trim()) ||
+      (typeof p.name === 'string' && p.name.trim()) ||
+      (typeof p.method === 'string' && p.method.trim()) ||
+      (typeof p.receiptNumber === 'string' && p.receiptNumber.trim()) ||
+      p.date ||
+      (typeof p.currency === 'string' && p.currency.trim())
+    );
+  }
+
+  getPaymentMethodLabel(method?: string | null): string {
+    if (!method) return '—';
+    return method;
+  }
+
+  /* =========================================================
+     Helpers — Journal Status
+  ========================================================= */
+  getJournalStatusLabel(status?: string): string {
+    switch (status) {
+      case 'approved':
+        return 'مقبول';
+      case 'rejected':
+        return 'مرفوض';
+      default:
+        return 'معلّق';
+    }
+  }
+
+  getJournalStatusColor(status?: string): string {
+    switch (status) {
+      case 'approved':
+        return 'approved';
+      case 'rejected':
+        return 'rejected';
+      default:
+        return 'pending';
+    }
+  }
+
+  /* =========================================================
+     Format Helpers
+  ========================================================= */
   formatDate(date?: string | null): string {
     if (!date) return '—';
     try {
@@ -852,9 +1097,12 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     }
   }
 
-  formatCurrency(value: number | null | undefined, currency?: string | null): string {
+  formatCurrency(
+    value: number | null | undefined,
+    currency?: string | null
+  ): string {
     if (value == null) return '—';
-    return `${value.toLocaleString('ar-EG')} ${currency || ''}`;
+    return `${value.toLocaleString('ar-EG')} ${currency || ''}`.trim();
   }
 
   getFileIcon(mimeType: string): string {
@@ -872,22 +1120,26 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
   }
 
-  // =========================================================
-  // Actions
-  // =========================================================
+  /* =========================================================
+     Actions
+  ========================================================= */
   goBack(): void {
     this.router.navigate(['/admin/applications']);
   }
 
   editApplication(): void {
-    if (this.applicationId) {
-      this.router.navigate(['/admin/applications', this.applicationId, 'edit']);
-    }
+    if (!this.applicationId) return;
+
+    this.router.navigate([
+      '/admin/scientific-publishing',
+      this.applicationId,
+      'edit',
+    ]);
   }
 
-  // =========================================================
-  // Delete
-  // =========================================================
+  /* =========================================================
+     Delete Application
+  ========================================================= */
   openDeleteConfirm(): void {
     this.showDeleteConfirm = true;
     this.cdr.markForCheck();
@@ -923,9 +1175,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
-  // =========================================================
-  // Track By
-  // =========================================================
+  /* =========================================================
+     Track By
+  ========================================================= */
   trackByIndex(index: number): number {
     return index;
   }
@@ -935,7 +1187,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   trackByFileId(_: number, f: any): string {
-    return f._id || String(_);
+    return f._id || f.url || String(_);
   }
 
   trackByJudgeId(_: number, j: JudgeOption): string {

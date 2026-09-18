@@ -1,165 +1,207 @@
 import { Injectable, inject } from '@angular/core';
-import {
-  HttpClient,
-  HttpParams,
-  HttpEvent,
-  HttpEventType,
-  HttpResponse,
-} from '@angular/common/http';
-import { Observable, map, filter } from 'rxjs';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+
 import { environment } from '../../environments/environment';
 import {
-  Attachment,
   AttachmentRequestParams,
-  CreateAttachmentDto,
+  ReportRequestParams,
 } from '../models/attachment';
 
 @Injectable({ providedIn: 'root' })
-export class AttachmentService {
-  private http = inject(HttpClient);
-  private baseUrl = `${environment.apiUrl}/attachments`;
+export class FileService {
 
-  // ============ العرض / التحميل ============
+  private http = inject(HttpClient);
+
+  /** ✅ الباك بيستخدم /files مش /attachments */
+  private readonly baseUrl = `${environment.apiUrl}/files`;
+
+  /* ============================================================
+   * Attachments
+   * ============================================================ */
 
   /**
-   * جلب الملف كـ Blob لعرضه inline في المتصفح
-   * GET /api/attachments/view?url=...
+   * GET /files/view?id=xxx أو ?url=xxx
+   * بيرجع Blob (المستخدم بيعمله ObjectURL)
+   *
+   * ⚠️ في حالة الخطأ، Angular هيرمي error
+   * والـ error.error هيكون Blob (لأن responseType: 'blob')
    */
-  fetchViewBlob(params: AttachmentRequestParams): Observable<Blob> {
-    const httpParams = new HttpParams().set('url', params.url);
+  fetchAttachmentViewBlob(
+    params: AttachmentRequestParams
+  ): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/view`, {
-      params: httpParams,
+      params: this.buildAttachmentParams(params),
       responseType: 'blob',
     });
   }
 
   /**
-   * جلب الملف كـ Blob للتحميل مع اسم الملف من Content-Disposition
-   * GET /api/attachments/download?url=...
+   * GET /files/download?id=xxx أو ?url=xxx
    */
-  fetchDownloadBlob(
+  fetchAttachmentDownloadBlob(
     params: AttachmentRequestParams
-  ): Observable<{ blob: Blob; fileName: string }> {
-    const httpParams = new HttpParams().set('url', params.url);
-    return this.http
-      .get(`${this.baseUrl}/download`, {
-        params: httpParams,
-        responseType: 'blob',
-        observe: 'response',
-      })
-      .pipe(
-        map((res) => {
-          const disposition = res.headers.get('Content-Disposition') ?? '';
-          const fileName = this.extractFileName(disposition, 'download');
-          return { blob: res.body as Blob, fileName };
-        })
-      );
+  ): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/download`, {
+      params: this.buildAttachmentParams(params),
+      responseType: 'blob',
+    });
+  }
+
+  /* ============================================================
+   * Reports
+   * ============================================================ */
+
+  /**
+   * GET /files/report/view?id=xxx أو ?url=xxx أو ?filename=xxx
+   * بيرجع Blob (PDF)
+   */
+  fetchReportViewBlob(
+    params: ReportRequestParams
+  ): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/report/view`, {
+      params: this.buildReportParams(params),
+      responseType: 'blob',
+    });
   }
 
   /**
-   * إنشاء Object URL للعرض داخل iframe/img
-   * ملاحظة: المستدعي مسؤول عن استدعاء URL.revokeObjectURL
+   * GET /files/report/download?id=xxx أو ?url=xxx أو ?filename=xxx
    */
-  createViewObjectUrl(params: AttachmentRequestParams): Observable<string> {
-    return this.fetchViewBlob(params).pipe(
+  fetchReportDownloadBlob(
+    params: ReportRequestParams
+  ): Observable<Blob> {
+    return this.http.get(`${this.baseUrl}/report/download`, {
+      params: this.buildReportParams(params),
+      responseType: 'blob',
+    });
+  }
+
+  /* ============================================================
+   * Object URL Helpers (للعرض داخل iframe/img)
+   * ============================================================ */
+
+  /**
+   * إنشاء Object URL للـ Attachment (view)
+   * ⚠️ المستدعي مسؤول عن URL.revokeObjectURL
+   */
+  createAttachmentViewUrl(
+    params: AttachmentRequestParams
+  ): Observable<string> {
+    return this.fetchAttachmentViewBlob(params).pipe(
       map((blob) => URL.createObjectURL(blob))
     );
   }
 
-  // ============ التحميل المباشر ============
+  /**
+   * إنشاء Object URL للـ Report (view)
+   * ⚠️ المستدعي مسؤول عن URL.revokeObjectURL
+   */
+  createReportViewUrl(
+    params: ReportRequestParams
+  ): Observable<string> {
+    return this.fetchReportViewBlob(params).pipe(
+      map((blob) => URL.createObjectURL(blob))
+    );
+  }
+
+  /* ============================================================
+   * Direct Download (يُجبر المتصفح على التنزيل)
+   * ============================================================ */
 
   /**
-   * تحميل الملف مباشرة (يُجبر المتصفح على تنزيله)
+   * تحميل Attachment مباشرة
    */
-  download(
+  downloadAttachment(
     params: AttachmentRequestParams,
-    fallbackFileName = 'download'
+    fallbackFileName = 'attachment'
   ): Observable<void> {
-    return this.fetchDownloadBlob(params).pipe(
-      map(({ blob, fileName }) => {
-        const objectUrl = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = objectUrl;
-        link.download = fileName || fallbackFileName;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        URL.revokeObjectURL(objectUrl);
-      })
+    return this.fetchAttachmentDownloadBlob(params).pipe(
+      map((blob) => this.triggerDownload(blob, fallbackFileName))
     );
   }
 
-  // ============ الرفع ============
-
   /**
-   * رفع مرفق مع تتبع نسبة التقدم
+   * تحميل Report مباشرة
    */
-  upload(
-    dto: CreateAttachmentDto
-  ): Observable<{ progress: number; attachment?: Attachment }> {
-    const formData = new FormData();
-    formData.append('file', dto.file);
-    if (dto.category) formData.append('category', dto.category);
-    if (dto.applicationId) formData.append('applicationId', dto.applicationId);
-    if (dto.journalEntryId) formData.append('journalEntryId', dto.journalEntryId);
-
-    return this.http
-      .post<Attachment>(this.baseUrl, formData, {
-        reportProgress: true,
-        observe: 'events',
-      })
-      .pipe(
-        map((event: HttpEvent<Attachment>) => this.toUploadEvent(event)),
-        filter(
-          (
-            e
-          ): e is { progress: number; attachment?: Attachment } => e !== null
-        )
-      );
-  }
-
-  // ============ الحذف ============
-
-  remove(attachmentId: string): Observable<void> {
-    return this.http.delete<void>(`${this.baseUrl}/${attachmentId}`);
-  }
-
-  // ============ Helpers ============
-
-  /**
-   * تحويل HttpEvent إلى شكل موحّد للـ upload progress
-   * بيرجع null للأحداث اللي مش محتاجينها
-   */
-  private toUploadEvent(
-    event: HttpEvent<Attachment>
-  ): { progress: number; attachment?: Attachment } | null {
-    if (event.type === HttpEventType.UploadProgress) {
-      const progress = event.total
-        ? Math.round((event.loaded * 100) / event.total)
-        : 0;
-      return { progress };
-    }
-
-    if (event instanceof HttpResponse) {
-      return { progress: 100, attachment: event.body ?? undefined };
-    }
-
-    return null;
-  }
-
-  private extractFileName(
-    contentDisposition: string,
-    fallback: string
-  ): string {
-    if (!contentDisposition) return fallback;
-    const match = /filename\*?=(?:UTF-8'')?["']?([^;"']+)/i.exec(
-      contentDisposition
+  downloadReport(
+    params: ReportRequestParams,
+    fallbackFileName = 'report.pdf'
+  ): Observable<void> {
+    return this.fetchReportDownloadBlob(params).pipe(
+      map((blob) => this.triggerDownload(blob, fallbackFileName))
     );
-    if (!match) return fallback;
-    try {
-      return decodeURIComponent(match[1]);
-    } catch {
-      return match[1];
+  }
+
+  /* ============================================================
+   * Error Handling Helper
+   * ============================================================ */
+
+  /**
+   * ✅ helper لتحويل Blob error إلى JSON
+   * لأن الباك بيرجع { success, message } كـ JSON
+   * لكن Angular بيعامله كـ Blob لما responseType: 'blob'
+   */
+  async parseBlobError(error: any): Promise<string> {
+    if (error?.error instanceof Blob) {
+      try {
+        const text = await error.error.text();
+        const json = JSON.parse(text);
+        return json.message || 'حدث خطأ أثناء تحميل الملف';
+      } catch {
+        return 'حدث خطأ أثناء تحميل الملف';
+      }
     }
+    return error?.message || 'حدث خطأ غير متوقع';
+  }
+
+  /* ============================================================
+   * Private Helpers
+   * ============================================================ */
+
+  private buildAttachmentParams(
+    params: AttachmentRequestParams
+  ): HttpParams {
+    let httpParams = new HttpParams();
+
+    if (params.id) {
+      httpParams = httpParams.set('id', params.id);
+    } else if (params.url) {
+      httpParams = httpParams.set('url', params.url);
+    }
+
+    return httpParams;
+  }
+
+  private buildReportParams(
+    params: ReportRequestParams
+  ): HttpParams {
+    let httpParams = new HttpParams();
+
+    if (params.id) {
+      httpParams = httpParams.set('id', params.id);
+    } else if (params.url) {
+      httpParams = httpParams.set('url', params.url);
+    } else if (params.filename) {
+      httpParams = httpParams.set('filename', params.filename);
+    }
+
+    return httpParams;
+  }
+
+  /**
+   * إنشاء رابط تحميل مؤقت + ضغط عليه + تنظيف
+   */
+  private triggerDownload(blob: Blob, fileName: string): void {
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    // ✅ نظّف بعد الاستخدام لتجنب memory leak
+    URL.revokeObjectURL(objectUrl);
   }
 }

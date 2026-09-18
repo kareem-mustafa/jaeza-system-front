@@ -23,7 +23,8 @@ export class SignInComponent implements OnInit {
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(8)]],
+      // ✅ الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
+      password: ['', [Validators.required, Validators.minLength(6)]],
       rememberMe: [false]
     });
   }
