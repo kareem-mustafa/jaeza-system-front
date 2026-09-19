@@ -60,6 +60,11 @@ import { ScientificPublishing1JudgeComponent } from './judge/Scientific-Publicat
 import { AwardDetails1JudgeComponent } from './judge/Scientific-Publication/award-details1-judge/award-details1-judge.component';
 import { MyApplications1JudgeComponent } from './judge/Scientific-Publication/my-applications1-judge/my-applications1-judge.component';
 import { JudgeAssignedApplicationsComponentComponent } from './judge/Scientific-Publication/judge-assigned-applications-component/judge-assigned-applications-component.component';
+import { AdminReportsComponent } from './Admin/global/admin-reports/admin-reports.component';
+import { SVUserManagementComponent } from './supervisor/global/sv-user-management/sv-user-management.component';
+import { SVReportsComponent } from './supervisor/global/sv-reports/sv-reports.component';
+import { APReportsComponent } from './applicant/global/ap-reports/ap-reports.component';
+import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.component';
 
 @NgModule({
   declarations: [
@@ -108,6 +113,11 @@ import { JudgeAssignedApplicationsComponentComponent } from './judge/Scientific-
     AwardDetails1JudgeComponent,
     MyApplications1JudgeComponent,
     JudgeAssignedApplicationsComponentComponent,
+    AdminReportsComponent,
+    SVUserManagementComponent,
+    SVReportsComponent,
+    APReportsComponent,
+    JuReportsComponent,
   ],
   imports: [
     BrowserModule,

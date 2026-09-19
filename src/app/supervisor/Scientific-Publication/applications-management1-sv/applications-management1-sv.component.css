@@ -1,17 +1,84 @@
 /* ============================================================
    Applications Management — Supervisor
-   Pure CSS (No SCSS)
-============================================================ */
+   نفس نظام ألوان Admin/Supervisor Dashboard
+   ============================================================ */
 
-/* ============ Root ============ */
+:host {
+  /* ===== Primary Navy Palette ===== */
+  --primary:        #1f4168;
+  --primary-dark:   #163350;
+  --primary-darker: #142f4c;
+  --primary-light:  #2a527f;
+  --primary-soft:   rgba(31, 65, 104, 0.08);
+  --primary-soft-2: rgba(31, 65, 104, 0.15);
+
+  /* ===== Accent ===== */
+  --gold:      #d4a72c;
+  --gold-soft: rgba(212, 167, 44, 0.12);
+
+  --cyan:      #0891b2;
+  --cyan-soft: #e0f2fe;
+
+  --teal:      #0d9488;
+  --teal-soft: #ccfbf1;
+
+  /* ===== Neutrals ===== */
+  --navy-900: #0f172a;
+  --navy-800: #1e293b;
+  --navy-700: #334155;
+
+  --gray-50:  #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+
+  /* ===== Status ===== */
+  --success:      #10b981;
+  --success-dark: #059669;
+  --success-bg:   #d1fae5;
+
+  --warning:      #d97706;
+  --warning-bg:   #fef3c7;
+
+  --danger:      #dc2626;
+  --danger-bg:   #fee2e2;
+
+  /* ===== Shadows ===== */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(31, 65, 104, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 32px rgba(31, 65, 104, 0.12), 0 4px 8px rgba(15, 23, 42, 0.04);
+
+  /* ===== Radius ===== */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* ===== Transitions ===== */
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================
+   Root
+   ============================================================ */
 .admin-apps {
-  padding: 24px;
-  max-width: 1400px;
+  padding: 24px 28px 40px;
+  max-width: 1600px;
   margin: 0 auto;
-  font-family: 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif;
-  color: #111827;
+  font-family: 'Cairo', 'Tahoma', sans-serif;
+  color: var(--navy-900);
   direction: rtl;
   text-align: right;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(31, 65, 104, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 0% 100%, rgba(31, 65, 104, 0.03) 0%, transparent 45%),
+    var(--gray-50);
   box-sizing: border-box;
 }
 
@@ -21,7 +88,9 @@
   box-sizing: border-box;
 }
 
-/* ============ Page Header ============ */
+/* ============================================================
+   Page Header
+   ============================================================ */
 .admin-apps .page-header {
   display: flex;
   justify-content: space-between;
@@ -29,30 +98,48 @@
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 24px;
+  background: #fff;
+  padding: 20px 24px;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
 }
 
 .admin-apps .header-info h1 {
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: 1.4rem;
+  font-weight: 800;
   display: flex;
   align-items: center;
-  gap: 10px;
-  color: #111827;
+  gap: 12px;
+  color: var(--navy-900);
+  letter-spacing: -0.3px;
 }
 
 .admin-apps .header-info h1 i {
-  color: #2563eb;
-  font-size: 1.5rem;
+  color: var(--primary);
+  font-size: 1.3rem;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
 }
 
 .admin-apps .subtitle {
-  margin: 6px 0 0;
-  color: #6b7280;
-  font-size: 0.9rem;
+  margin: 8px 0 0;
+  color: var(--gray-500);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding-inline-start: 56px;
 }
 
-/* ============ Buttons ============ */
+/* ============================================================
+   Buttons
+   ============================================================ */
 .admin-apps .btn {
   display: inline-flex;
   align-items: center;
@@ -60,11 +147,11 @@
   gap: 8px;
   padding: 10px 18px;
   border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
   font-family: inherit;
   white-space: nowrap;
   background: transparent;
@@ -75,65 +162,89 @@
   cursor: not-allowed;
 }
 
-.admin-apps .btn i {
-  font-size: 0.85rem;
-}
+.admin-apps .btn i { font-size: 0.8rem; }
 
 .admin-apps .btn-outline {
-  background: #ffffff;
-  border-color: #e5e7eb;
-  color: #374151;
+  background: #fff;
+  border-color: var(--gray-200);
+  color: var(--gray-600);
 }
 
 .admin-apps .btn-outline:hover:not(:disabled) {
-  background: #f9fafb;
-  border-color: #9ca3af;
+  background: var(--gray-50);
+  border-color: var(--primary-soft-2);
+  color: var(--primary);
 }
 
 .admin-apps .btn-ghost {
   background: transparent;
-  color: #6b7280;
+  color: var(--gray-500);
 }
 
 .admin-apps .btn-ghost:hover:not(:disabled) {
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--gray-100);
+  color: var(--primary);
 }
 
-/* ============ Stats ============ */
+/* ============================================================
+   Stats
+   ============================================================ */
 .admin-apps .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 14px;
-  margin-bottom: 24px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
 }
 
 .admin-apps .stat-card {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 16px;
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f3f4f6;
-  transition: all 0.2s ease;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
+  transition: all var(--transition-base);
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.admin-apps .stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--primary);
+  transition: width var(--transition-base);
+  border-radius: 0 4px 4px 0;
 }
 
 .admin-apps .stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--primary-soft-2);
+}
+
+.admin-apps .stat-card:hover::before { width: 5px; }
+
+.admin-apps .stat-card:hover .stat-icon {
+  transform: scale(1.08) rotate(-4deg);
 }
 
 .admin-apps .stat-card .stat-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.15rem;
+  font-size: 1.05rem;
   flex-shrink: 0;
+  transition: transform var(--transition-base);
 }
 
 .admin-apps .stat-card .stat-body {
@@ -143,39 +254,59 @@
 }
 
 .admin-apps .stat-card .stat-body strong {
-  font-size: 1.5rem;
+  font-size: 1.35rem;
   font-weight: 800;
-  line-height: 1;
-  color: #111827;
+  line-height: 1.1;
+  color: var(--navy-900);
+  font-variant-numeric: tabular-nums;
 }
 
 .admin-apps .stat-card .stat-body span {
-  font-size: 0.8rem;
-  color: #6b7280;
+  font-size: 0.75rem;
+  color: var(--gray-500);
   margin-top: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Stat colors */
-.admin-apps .stat-total .stat-icon     { background: #dbeafe; color: #1d4ed8; }
-.admin-apps .stat-draft .stat-icon     { background: #f3f4f6; color: #374151; }
-.admin-apps .stat-pending .stat-icon   { background: #fef3c7; color: #b45309; }
-.admin-apps .stat-review .stat-icon    { background: #dbeafe; color: #2563eb; }
-.admin-apps .stat-evaluated .stat-icon { background: #ede9fe; color: #7c3aed; }
-.admin-apps .stat-accepted .stat-icon  { background: #dcfce7; color: #15803d; }
-.admin-apps .stat-rejected .stat-icon  { background: #fee2e2; color: #dc2626; }
+/* ===== Stat Colors ===== */
+.admin-apps .stat-total::before      { background: var(--primary); }
+.admin-apps .stat-total .stat-icon   { background: var(--primary-soft); color: var(--primary); }
 
-/* ============ Filters ============ */
+.admin-apps .stat-draft::before      { background: var(--gray-400); }
+.admin-apps .stat-draft .stat-icon   { background: var(--gray-100); color: var(--gray-600); }
+
+.admin-apps .stat-pending::before    { background: var(--warning); }
+.admin-apps .stat-pending .stat-icon { background: var(--warning-bg); color: #92400e; }
+
+.admin-apps .stat-review::before     { background: var(--cyan); }
+.admin-apps .stat-review .stat-icon  { background: var(--cyan-soft); color: #0369a1; }
+
+.admin-apps .stat-evaluated::before    { background: var(--primary-dark); }
+.admin-apps .stat-evaluated .stat-icon { background: var(--primary-soft-2); color: var(--primary-darker); }
+
+.admin-apps .stat-accepted::before     { background: var(--success); }
+.admin-apps .stat-accepted .stat-icon  { background: var(--success-bg); color: var(--success-dark); }
+
+.admin-apps .stat-rejected::before     { background: var(--danger); }
+.admin-apps .stat-rejected .stat-icon  { background: var(--danger-bg); color: #991b1b; }
+
+/* ============================================================
+   Filters
+   ============================================================ */
 .admin-apps .filters {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
   align-items: center;
   margin-bottom: 20px;
-  padding: 14px;
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f3f4f6;
+  padding: 16px 20px;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
 }
 
 .admin-apps .search-input {
@@ -189,67 +320,72 @@
   right: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #9ca3af;
+  color: var(--gray-400);
   pointer-events: none;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
 .admin-apps .search-input input {
   width: 100%;
-  padding: 10px 42px 10px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  font-size: 0.9rem;
+  padding: 11px 42px 11px 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
   font-family: inherit;
-  transition: all 0.2s ease;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   outline: none;
-  background: #ffffff;
-  color: #111827;
+  background: #fff;
+  color: var(--navy-800);
 }
 
 .admin-apps .search-input input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
 .admin-apps .search-input input::placeholder {
-  color: #9ca3af;
+  color: var(--gray-400);
 }
 
 .admin-apps .filter-select {
-  padding: 10px 14px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  font-size: 0.9rem;
+  padding: 11px 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
   font-family: inherit;
-  background: #ffffff;
+  font-weight: 600;
+  background: #fff;
   cursor: pointer;
   outline: none;
-  transition: all 0.2s ease;
-  min-width: 150px;
-  color: #374151;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  min-width: 170px;
+  color: var(--navy-800);
 }
 
 .admin-apps .filter-select:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
-/* ============ Alert ============ */
+/* ============================================================
+   Alert
+   ============================================================ */
 .admin-apps .alert {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px;
-  border-radius: 8px;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
   margin-bottom: 20px;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .admin-apps .alert-error {
-  background: #fee2e2;
+  background: #fef2f2;
   color: #991b1b;
-  border: 1px solid #fca5a5;
+  border: 1px solid #fecaca;
+  border-right: 4px solid var(--danger);
 }
 
 .admin-apps .alert-close {
@@ -259,44 +395,48 @@
   cursor: pointer;
   color: inherit;
   padding: 4px;
-  font-size: 0.85rem;
-  border-radius: 4px;
-  transition: background 0.2s ease;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  transition: background var(--transition-fast);
 }
 
 .admin-apps .alert-close:hover {
   background: rgba(0, 0, 0, 0.05);
 }
 
-/* ============ State Box (Loading / Empty) ============ */
+/* ============================================================
+   State Box (Loading / Empty)
+   ============================================================ */
 .admin-apps .state-box {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 60px 20px;
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f3f4f6;
+  padding: 70px 20px;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
   text-align: center;
 }
 
 .admin-apps .state-box p {
-  color: #6b7280;
+  color: var(--gray-500);
   margin: 8px 0 0;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 .admin-apps .state-box h3 {
   margin: 16px 0 8px;
-  color: #374151;
-  font-size: 1.1rem;
+  color: var(--navy-800);
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
 .admin-apps .state-box i {
   font-size: 3rem;
-  color: #d1d5db;
+  color: var(--gray-300);
   margin-bottom: 8px;
 }
 
@@ -304,12 +444,14 @@
   margin-top: 16px;
 }
 
-/* ============ Spinner ============ */
+/* ============================================================
+   Spinner
+   ============================================================ */
 .admin-apps .spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #e5e7eb;
-  border-top-color: #2563eb;
+  width: 44px;
+  height: 44px;
+  border: 4px solid var(--primary-soft);
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: adminSpin 0.8s linear infinite;
   margin-bottom: 16px;
@@ -319,32 +461,34 @@
   to { transform: rotate(360deg); }
 }
 
-/* ============ Table ============ */
+/* ============================================================
+   Table Card
+   ============================================================ */
 .admin-apps .table-card {
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f3f4f6;
-  overflow: visible;
+  background: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
+  overflow: hidden;
 }
 
 .admin-apps .apps-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 .admin-apps .apps-table thead {
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
+  background: linear-gradient(180deg, #fff 0%, var(--gray-50) 100%);
+  border-bottom: 1px solid var(--gray-200);
 }
 
 .admin-apps .apps-table thead th {
   padding: 14px 16px;
   text-align: right;
-  font-weight: 600;
-  color: #374151;
-  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--gray-600);
+  font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   white-space: nowrap;
@@ -353,31 +497,40 @@
 .admin-apps .apps-table thead th.center { text-align: center; }
 
 .admin-apps .apps-table tbody tr.app-row {
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--gray-100);
   cursor: pointer;
-  transition: background 0.2s ease;
+  transition: background var(--transition-fast);
 }
 
 .admin-apps .apps-table tbody tr.app-row:last-child { border-bottom: none; }
-.admin-apps .apps-table tbody tr.app-row:hover { background: #f9fafb; }
+.admin-apps .apps-table tbody tr.app-row:hover { background: var(--primary-soft); }
 
 .admin-apps .apps-table tbody td {
   padding: 14px 16px;
   vertical-align: middle;
+  color: var(--navy-700);
 }
 
 .admin-apps .apps-table tbody td.center { text-align: center; }
 
+/* ============================================================
+   Ref Code + Award + Date
+   ============================================================ */
 .admin-apps .ref-code {
   font-family: 'Courier New', monospace;
   font-weight: 700;
-  color: #2563eb;
-  font-size: 0.85rem;
+  color: var(--primary);
+  font-size: 0.82rem;
+  background: var(--primary-soft);
+  padding: 4px 10px;
+  border-radius: 6px;
+  display: inline-block;
 }
 
 .admin-apps .award-name {
-  color: #374151;
-  font-size: 0.85rem;
+  color: var(--navy-700);
+  font-size: 0.82rem;
+  font-weight: 600;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -387,12 +540,15 @@
 }
 
 .admin-apps .date {
-  color: #6b7280;
-  font-size: 0.82rem;
+  color: var(--gray-500);
+  font-size: 0.78rem;
   white-space: nowrap;
+  font-weight: 500;
 }
 
-/* ============ Applicant Cell ============ */
+/* ============================================================
+   Applicant Cell
+   ============================================================ */
 .admin-apps .applicant {
   display: flex;
   align-items: center;
@@ -403,14 +559,15 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb, #7c3aed);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 0.95rem;
+  font-weight: 800;
+  font-size: 0.9rem;
   flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(31, 65, 104, 0.25);
 }
 
 .admin-apps .applicant .applicant-meta {
@@ -420,69 +577,111 @@
 }
 
 .admin-apps .applicant .applicant-meta .name {
-  font-weight: 600;
-  color: #111827;
+  font-weight: 700;
+  color: var(--navy-800);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 180px;
+  font-size: 0.85rem;
 }
 
 .admin-apps .applicant .applicant-meta .email {
-  font-size: 0.78rem;
-  color: #6b7280;
+  font-size: 0.75rem;
+  color: var(--gray-500);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 180px;
+  direction: ltr;
+  text-align: right;
 }
 
-/* ============ Chip ============ */
+/* ============================================================
+   Chip
+   ============================================================ */
 .admin-apps .chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  background: #f3f4f6;
-  color: #374151;
+  padding: 5px 11px;
+  background: var(--primary-soft);
+  color: var(--primary);
   border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid var(--primary-soft-2);
 }
 
-.admin-apps .chip i { font-size: 0.72rem; }
+.admin-apps .chip i { font-size: 0.7rem; }
 
 .admin-apps .chip.chip-warn {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--warning-bg);
+  color: #92400e;
+  border-color: #fde68a;
 }
 
-/* ============ Status Badge ============ */
+/* ============================================================
+   Status Badge
+   ============================================================ */
 .admin-apps .status {
   display: inline-block;
   padding: 5px 12px;
   border-radius: 20px;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
+  border: 1px solid transparent;
 }
 
-.admin-apps .status.status-draft        { background: #f3f4f6; color: #374151; }
-.admin-apps .status.status-pending      { background: #fef3c7; color: #b45309; }
-.admin-apps .status.status-under_review { background: #dbeafe; color: #1d4ed8; }
-.admin-apps .status.status-evaluated    { background: #ede9fe; color: #7c3aed; }
-.admin-apps .status.status-rejected     { background: #fee2e2; color: #dc2626; }
-.admin-apps .status.status-accepted     { background: #dcfce7; color: #15803d; }
+.admin-apps .status.status-draft {
+  background: var(--gray-100);
+  color: var(--gray-600);
+  border-color: var(--gray-200);
+}
 
-/* ============ Pagination ============ */
+.admin-apps .status.status-pending {
+  background: var(--warning-bg);
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.admin-apps .status.status-under_review {
+  background: var(--cyan-soft);
+  color: #0e7490;
+  border-color: #bae6fd;
+}
+
+.admin-apps .status.status-evaluated {
+  background: var(--primary-soft-2);
+  color: var(--primary-darker);
+  border-color: var(--primary-soft-2);
+}
+
+.admin-apps .status.status-rejected {
+  background: var(--danger-bg);
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.admin-apps .status.status-accepted {
+  background: var(--success-bg);
+  color: #065f46;
+  border-color: #bbf7d0;
+}
+
+/* ============================================================
+   Pagination
+   ============================================================ */
 .admin-apps .pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 18px;
-  border-top: 1px solid #f3f4f6;
+  padding: 16px 20px;
+  border-top: 1px solid var(--gray-100);
   flex-wrap: wrap;
+  background: linear-gradient(180deg, #fff 0%, var(--gray-50) 100%);
 }
 
 .admin-apps .page-controls {
@@ -492,32 +691,35 @@
 }
 
 .admin-apps .page-btn {
-  min-width: 36px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #374151;
-  font-size: 0.85rem;
-  font-weight: 600;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+  background: #fff;
+  color: var(--gray-600);
+  font-size: 0.82rem;
+  font-weight: 700;
   font-family: inherit;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all var(--transition-fast);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .admin-apps .page-btn:hover:not(:disabled):not(.active) {
-  background: #f9fafb;
-  border-color: #9ca3af;
+  background: var(--primary-soft);
+  border-color: var(--primary-soft-2);
+  color: var(--primary);
+  transform: translateY(-1px);
 }
 
 .admin-apps .page-btn.active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
 }
 
 .admin-apps .page-btn:disabled {
@@ -526,61 +728,91 @@
 }
 
 .admin-apps .page-info {
-  color: #6b7280;
-  font-size: 0.85rem;
+  color: var(--gray-500);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
-/* ============ View Details Button ============ */
-.btn-view-details {
+/* ============================================================
+   View Details Button
+   ============================================================ */
+.admin-apps .btn-view-details {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  background: #eef2ff;
-  color: #4f46e5;
-  border: 1px solid #c7d2fe;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid var(--primary-soft-2);
+  border-radius: var(--radius-sm);
+  font-size: 0.78rem;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all var(--transition-fast);
   white-space: nowrap;
+  font-family: inherit;
 }
 
-.btn-view-details:hover {
-  background: #6366f1;
+.admin-apps .btn-view-details:hover {
+  background: var(--primary);
   color: #fff;
-  border-color: #6366f1;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
   transform: translateY(-1px);
 }
 
-.btn-view-details i { font-size: 12px; }
+.admin-apps .btn-view-details i { font-size: 0.75rem; }
 
-/* ============ Responsive ============ */
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 1200px) {
+  .admin-apps .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 900px) {
-  .admin-apps { padding: 16px; }
+  .admin-apps {
+    padding: 16px 14px 24px;
+  }
 
   .admin-apps .page-header {
     flex-direction: column;
     align-items: stretch;
+    padding: 16px 18px;
   }
 
-  .admin-apps .page-header .btn { width: 100%; }
+  .admin-apps .header-info h1 {
+    font-size: 1.1rem;
+  }
+
+  .admin-apps .header-info h1 i {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+  }
+
+  .admin-apps .subtitle {
+    padding-inline-start: 50px;
+    font-size: 0.8rem;
+  }
 
   .admin-apps .stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .admin-apps .filters {
     flex-direction: column;
     align-items: stretch;
+    padding: 14px;
   }
 
   .admin-apps .search-input { min-width: 100%; }
   .admin-apps .filter-select { width: 100%; }
 
-  .admin-apps .apps-table { font-size: 0.82rem; }
+  .admin-apps .apps-table { font-size: 0.78rem; }
 
   .admin-apps .apps-table thead th,
   .admin-apps .apps-table tbody td {
@@ -589,21 +821,65 @@
 
   .admin-apps .applicant .applicant-meta .name,
   .admin-apps .applicant .applicant-meta .email {
-    max-width: 100px;
+    max-width: 110px;
   }
 
-  .admin-apps .award-name { max-width: 120px; }
+  .admin-apps .award-name { max-width: 130px; }
 
   .admin-apps .pagination {
     flex-direction: column;
     gap: 12px;
+    align-items: stretch;
   }
+
+  .admin-apps .page-controls { justify-content: center; }
 }
 
 @media (max-width: 600px) {
-  .admin-apps .stats { grid-template-columns: 1fr; }
+  .admin-apps {
+    padding: 14px 12px 20px;
+  }
 
-  .admin-apps .table-card { overflow-x: auto; }
+  .admin-apps .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
 
-  .admin-apps .apps-table { min-width: 720px; }
+  .admin-apps .stat-card {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .admin-apps .stat-card .stat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 0.95rem;
+  }
+
+  .admin-apps .stat-card .stat-body strong {
+    font-size: 1.15rem;
+  }
+
+  .admin-apps .stat-card .stat-body span {
+    font-size: 0.7rem;
+  }
+
+  .admin-apps .table-card {
+    overflow-x: auto;
+  }
+
+  .admin-apps .apps-table {
+    min-width: 720px;
+  }
+}
+
+/* ============================================================
+   Reduced Motion
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

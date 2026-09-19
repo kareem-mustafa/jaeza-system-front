@@ -77,7 +77,7 @@
       ========================================================= -->
       <li class="nav-section-label" *ngIf="!isCollapsed || isMobile">
         <i class="fa-solid fa-building-columns"></i>
-        <span>النظام العام</span>
+        <span>إدارة النظام العام</span>
       </li>
 
       <!-- العناصر الثابتة -->
@@ -94,40 +94,20 @@
         </a>
       </li>
 
-      <!-- الإعدادات — Dropdown (للأدمن والمشرف بس) -->
-      <li class="nav-group" *ngIf="visibleSettingsGroup">
-        <button
-          class="nav-link nav-group-trigger"
-          [class.active]="isSettingsActive"
-          [class.open]="isSettingsOpen"
-          (click)="toggleSettings($event)"
-          [title]="visibleSettingsGroup.label">
-
+      <!-- =========================================================
+           ✅ إدارة التقارير + الجوائز + الفئات (فوق الخط)
+      ========================================================= -->
+<li *ngFor="let item of visibleSystemSettingsItems; trackBy: trackByRoute">
+        <a class="nav-link"
+           [routerLink]="item.route"
+           routerLinkActive="active"
+           [title]="item.label"
+           (click)="closeSidebarOnMobile()">
           <span class="nav-icon">
-            <i [ngClass]="visibleSettingsGroup.icon"></i>
+            <i [ngClass]="item.icon"></i>
           </span>
-          <span class="nav-label" *ngIf="!isCollapsed || isMobile">
-            {{ visibleSettingsGroup.label }}
-          </span>
-          <span class="nav-arrow" *ngIf="!isCollapsed || isMobile">
-            <i class="fa-solid fa-chevron-down"></i>
-          </span>
-        </button>
-
-        <ul class="nav-sub-list"
-            *ngIf="isSettingsOpen && (!isCollapsed || isMobile)">
-          <li *ngFor="let child of visibleSettingsChildren; trackBy: trackByRoute">
-            <a class="nav-link nav-sub-link"
-               [routerLink]="child.route"
-               routerLinkActive="active"
-               (click)="closeSidebarOnMobile()">
-              <span class="nav-icon">
-                <i [ngClass]="child.icon"></i>
-              </span>
-              <span class="nav-label">{{ child.label }}</span>
-            </a>
-          </li>
-        </ul>
+          <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
+        </a>
       </li>
 
       <!-- =========================================================
@@ -144,7 +124,7 @@
         <span>{{ selectedPrize?.title || 'نظام الجائزة' }}</span>
       </li>
 
-      <!-- ✅ إدارة الجوائز — للأدمن والمشرف بس (المحكّم ممنوع) -->
+      <!-- ✅ إدارة الجوائز — للأدمن والمشرف بس -->
       <li *ngIf="currentUser?.role === 'admin' || currentUser?.role === 'supervisor'">
         <a class="nav-link"
            [routerLink]="getAwardsRoute()"

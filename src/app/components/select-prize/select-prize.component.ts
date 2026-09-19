@@ -87,21 +87,34 @@ export class SelectPrizeComponent implements OnInit, OnDestroy {
       });
   }
 
- onSelectPrize(prize: Prize): void {
-  if (!prize?._id) return;
-  if (this.checkingPrizeId) return;
+  /* ============================================================
+     ✅ عند اختيار الجائزة
+  ============================================================ */
+  onSelectPrize(prize: Prize): void {
+    if (!prize?._id) return;
+    if (this.checkingPrizeId) return;
 
-  this.selectedPrizeService.selectPrize(prize);
+    // ✅ 1) احفظ الجائزة المختارة في الـ service (localStorage + BehaviorSubject)
+    this.selectedPrizeService.selectPrize(prize);
 
-  const role = this.authService.getCurrentUser()?.role;
+    const role = this.authService.getCurrentUser()?.role;
 
-  if (role === 'applicant') {
-    this.router.navigate(['/applicant/dashboard']);
-    return;
+    // ✅ 2) الأدمن → روح على صفحة التقارير مباشرة
+    if (role === 'admin') {
+      this.router.navigate(['/admin/dashboard']);
+      return;
+    }
+
+    // ✅ 3) المتقدم → دشبورد المتقدم
+    if (role === 'applicant') {
+      this.router.navigate(['/applicant/dashboard']);
+      return;
+    }
+
+    // ✅ 4) باقي الأدوار
+    this.navigateByRole(role);
   }
 
-  this.navigateByRole(role);
-}
   private resolvePrizeRoute(prize: Prize): void {
     this.checkingPrizeId = prize._id;
 

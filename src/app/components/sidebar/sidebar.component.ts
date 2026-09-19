@@ -21,13 +21,6 @@ interface MenuItem {
   roles: UserRole[];
 }
 
-interface MenuGroup {
-  label: string;
-  icon: string;
-  roles: UserRole[];
-  children: MenuItem[];
-}
-
 @Component({
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
@@ -46,49 +39,55 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   showLogoutConfirm = false;
 
-  /** حالة الدروب داون */
-  isSettingsOpen = false;
-
   // =========================================================
-  // ✅ العناصر الثابتة (فوق الخط)
+  // ✅ العناصر الثابتة (فوق الخط) — النظام العام
   // =========================================================
   private readonly topFixedMenuItems: MenuItem[] = [
+    // ============ Admin ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-pie',      route: '/admin/dashboard',       roles: ['admin'] },
     { label: 'إدارة المستخدمين',    icon: 'fa-solid fa-users-gear',     route: '/admin/users',           roles: ['admin'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/admin/profile',         roles: ['admin'] },
 
+    // ============ Supervisor ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-line',     route: '/supervisor/dashboard',  roles: ['supervisor'] },
+    { label: 'إدارة المستخدمين',    icon: 'fa-solid fa-users-gear',     route: '/supervisor/users',      roles: ['supervisor'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/supervisor/profile',    roles: ['supervisor'] },
 
+    // ============ Judge ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-gavel',          route: '/judge/dashboard',       roles: ['judge'] },
+    // ✅ جديد: تقارير المحكّم
+    { label: 'تقاريري',             icon: 'fa-solid fa-file-pdf',       route: '/judge/reports',         roles: ['judge'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/judge/profile',         roles: ['judge'] },
 
+    // ============ Applicant ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-simple',   route: '/applicant/dashboard',   roles: ['applicant'] },
+    { label: 'تقاريري',             icon: 'fa-solid fa-file-pdf',       route: '/applicant/reports',     roles: ['applicant'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/applicant/profile',     roles: ['applicant'] },
   ];
 
   // =========================================================
-  // ✅ الإعدادات — Dropdown (فوق الخط)
+  // ✅ عناصر النظام (فوق الخط) — التقارير + الجوائز + الفئات
   // =========================================================
-  private readonly settingsGroup: MenuGroup = {
-    label: 'الإعدادات',
-    icon: 'fa-solid fa-sliders',
-    roles: ['admin', 'supervisor'],
-    children: [
-      {
-        label: 'إدارة أنواع الجوائز',
-        icon: 'fa-solid fa-trophy',
-        route: '/admin/prizes',
-        roles: ['admin', 'supervisor'],
-      },
-      {
-        label: 'إدارة الفئات',
-        icon: 'fa-solid fa-folder-tree',
-        route: '/admin/categories',
-        roles: ['admin', 'supervisor'],
-      },
-    ],
-  };
+  private readonly systemSettingsItems: MenuItem[] = [
+    {
+      label: 'إدارة التقارير',
+      icon: 'fa-solid fa-file-pdf',
+      route: '/admin/reports',
+      roles: ['admin', 'supervisor'],
+    },
+    {
+      label: 'إدارة أنواع الجوائز',
+      icon: 'fa-solid fa-trophy',
+      route: '/admin/prizes',
+      roles: ['admin', 'supervisor'],
+    },
+    {
+      label: 'إدارة الفئات',
+      icon: 'fa-solid fa-folder-tree',
+      route: '/admin/categories',
+      roles: ['admin', 'supervisor'],
+    },
+  ];
 
   // =========================================================
   // ✅ العناصر تحت الخط (متغيرة حسب الجائزة)
@@ -135,6 +134,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
         route: '/judge/my-applications',
         roles: ['judge'],
       },
+      // ✅ جديد: تقارير المحكّم (تحت الخط)
+      {
+        label: 'تقاريري',
+        icon: 'fa-solid fa-file-pdf',
+        route: '/judge/reports',
+        roles: ['judge'],
+      },
 
       // ============ Applicant ============
       {
@@ -147,6 +153,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
         label: 'طلباتي في النشر العلمي',
         icon: 'fa-solid fa-clipboard-list',
         route: '/applicant/my-applications',
+        roles: ['applicant'],
+      },
+      {
+        label: 'تقاريري',
+        icon: 'fa-solid fa-file-pdf',
+        route: '/applicant/reports',
         roles: ['applicant'],
       },
     ],
@@ -189,6 +201,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return this.topFixedMenuItems.filter((item) => item.roles.includes(role));
   }
 
+  get visibleSystemSettingsItems(): MenuItem[] {
+    const role = this.currentUser?.role;
+    if (!role) return [];
+
+    return this.systemSettingsItems
+      .filter((item) => item.roles.includes(role))
+      .map((item) => ({
+        ...item,
+        route: this.resolveSystemRoute(item.route, role),
+      }));
+  }
+
   get visibleMenuItems(): MenuItem[] {
     const role = this.currentUser?.role;
     if (!role) return [];
@@ -206,43 +230,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return [...bottomFiltered, ...prizeFiltered];
   }
 
-  get visibleSettingsGroup(): MenuGroup | null {
-    const role = this.currentUser?.role;
-    if (!role) return null;
-    if (!this.settingsGroup.roles.includes(role)) return null;
-
-    const children = this.settingsGroup.children
-      .filter((item) => item.roles.includes(role))
-      .map((item) => ({
-        ...item,
-        route: this.resolveSettingsRoute(item.route, role),
-      }));
-
-    if (!children.length) return null;
-    return { ...this.settingsGroup, children };
-  }
-
-  get visibleSettingsChildren(): MenuItem[] {
-    return this.visibleSettingsGroup?.children || [];
-  }
-
-  private resolveSettingsRoute(route: string | undefined, role: UserRole): string | undefined {
+  private resolveSystemRoute(
+    route: string | undefined,
+    role: UserRole
+  ): string | undefined {
     if (!route) return route;
 
     if (role === 'supervisor') {
+      if (route === '/admin/reports')    return '/supervisor/reports';
       if (route === '/admin/prizes')     return '/supervisor/prizes';
       if (route === '/admin/categories') return '/supervisor/categories';
     }
     return route;
-  }
-
-  get isSettingsActive(): boolean {
-    return this.visibleSettingsChildren.some((c) => this.isActive(c.route));
-  }
-
-  toggleSettings(event?: Event): void {
-    if (event) event.preventDefault();
-    this.isSettingsOpen = !this.isSettingsOpen;
   }
 
   // =========================================================
@@ -278,7 +277,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // ✅ 🔒 Route إدارة الجوائز (admin فقط دلوقتي، بيتحسب ديناميكي)
+  // ✅ 🔒 Route إدارة الجوائز
   // =========================================================
   getAwardsRoute(): string {
     const role = this.currentUser?.role || 'admin';

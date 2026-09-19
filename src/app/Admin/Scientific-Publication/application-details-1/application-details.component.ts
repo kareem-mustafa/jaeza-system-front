@@ -6,6 +6,12 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
+import {
+  FormBuilder,
+  FormGroup,
+  FormArray,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, finalize, combineLatest, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -22,7 +28,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
 import { UserRole } from '../../../core/models/auth';
 
-type PageMode = 'view' | 'edit' | 'judges' | 'status';
+type PageMode = 'view' | 'judges' | 'status';
 
 export interface JudgeOption {
   _id: string;
@@ -105,6 +111,13 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   // ============ PDF Report ============
   reportLoading = false;
 
+  // ============ ✅ Edit Modal (شامل) ============
+  showEditModal = false;
+  editForm!: FormGroup;
+  savingEdit = false;
+  editErrorMessage: string | null = null;
+  expandedJournalIndex: number | null = 0;
+
   // ============ Options ============
   readonly statusOptions: Array<{ value: ApplicationStatus; label: string }> = [
     { value: 'draft', label: APPLICATION_STATUS_LABELS.draft },
@@ -136,8 +149,11 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     private service: ScientificPublishingService,
     private auth: AuthService,
     private fileService: FileService,
-    private cdr: ChangeDetectorRef
-  ) {}
+    private cdr: ChangeDetectorRef,
+    private fb: FormBuilder
+  ) {
+    this.initEditForm();
+  }
 
   ngOnInit(): void {
     combineLatest([this.route.paramMap, this.route.queryParamMap])
@@ -177,9 +193,6 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
         break;
       case 'status':
         this.openStatusModalInternal();
-        break;
-      case 'edit':
-        this.editApplication();
         break;
       default:
         break;
@@ -752,7 +765,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   /* =========================================================
-     ✅ PDF Report — إنشاء تقرير
+     PDF Report
   ========================================================= */
   downloadReport(): void {
     if (!this.applicationId || this.reportLoading) return;
@@ -1127,14 +1140,288 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     this.router.navigate(['/admin/applications']);
   }
 
+  /**
+   * ✅ فتح مودال التعديل الشامل (بدون تحويل)
+   */
   editApplication(): void {
-    if (!this.applicationId) return;
+    if (!this.application) return;
+    this.openEditModal();
+  }
 
-    this.router.navigate([
-      '/admin/scientific-publishing',
-      this.applicationId,
-      'edit',
-    ]);
+  /* =========================================================
+     ✅ Edit Modal (شامل — تعديل الطلب + كل الأبحاث)
+  ========================================================= */
+  private initEditForm(): void {
+    this.editForm = this.fb.group({
+      referenceCode: [''],
+      status: ['pending', Validators.required],
+      statusReason: [''],
+      journals: this.fb.array([]),
+    });
+  }
+
+  get journalsFormArray(): FormArray {
+    return this.editForm.get('journals') as FormArray;
+  }
+
+  /** ✅ cast helper للقالب */
+  asFormGroup(ctrl: any): FormGroup {
+    return ctrl as FormGroup;
+  }
+
+  private toDateInputValue(date?: string | null): string {
+    if (!date) return '';
+    try {
+      const d = new Date(date);
+      if (isNaN(d.getTime())) return '';
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    } catch {
+      return '';
+    }
+  }
+
+  private createJournalGroup(j: JournalEntry): FormGroup {
+    const fd: any = (j as any)?.financialDetails || {};
+    const p: any = fd?.payment || {};
+    const wos: any = (j as any)?.wosClassification || {};
+    const scopus: any = (j as any)?.scopusClassification || {};
+
+    return this.fb.group({
+      _id: [j._id || ''],
+      researchTitle: [j.researchTitle || '', Validators.required],
+      journalRole: [(j as any).journalRole || ''],
+      journalTitle: [(j as any).journalTitle || ''],
+      journalUrl: [(j as any).journalUrl || ''],
+      researchUrl: [(j as any).researchUrl || ''],
+      journalId: [(j as any).journalId || ''],
+      DOIFactor: [(j as any).DOIFactor || ''],
+      impactFactor: [(j as any).impactFactor ?? null],
+      isDrafted: [!!(j as any).isDrafted],
+      publishDate: [this.toDateInputValue((j as any).publishDate)],
+      pageCountFrom: [(j as any).pageCountFrom ?? null],
+      pageCountTo: [(j as any).pageCountTo ?? null],
+
+      researchAuthorsText: [
+        Array.isArray((j as any).researchAuthors)
+          ? (j as any).researchAuthors.join(', ')
+          : '',
+      ],
+
+      wosActive: [!!wos.active],
+      wosQuartile: [wos.wosQuartile || ''],
+
+      scopusActive: [!!scopus.active],
+      scopusQuartile: [scopus.scopusQuartile || ''],
+
+      paymentValueNumber: [p.valueNumber ?? null],
+      paymentValueWords: [p.valueWords || ''],
+      paymentCurrency: [p.currency || 'EGP'],
+      paymentName: [p.name || ''],
+      paymentMethod: [p.method || ''],
+      paymentReceiptNumber: [p.receiptNumber || ''],
+      paymentDate: [this.toDateInputValue(p.date)],
+      isPaidByApplicant: [!!fd.isPaidByApplicant],
+
+      journalStatus: [(j as any).status || 'pending'],
+      journalRejectionReason: [
+        (j as any).rejectionReason || (j as any).reviewReason || '',
+      ],
+    });
+  }
+
+  openEditModal(): void {
+    if (!this.application) return;
+
+    // امسح أي أبحاث قديمة
+    while (this.journalsFormArray.length !== 0) {
+      this.journalsFormArray.removeAt(0);
+    }
+
+    // أضف كل بحث كـ FormGroup
+    const journals = this.getJournals();
+    journals.forEach((j) => {
+      this.journalsFormArray.push(this.createJournalGroup(j));
+    });
+
+    this.editForm.patchValue({
+      referenceCode: this.application.referenceCode || '',
+      status: this.application.status || 'pending',
+      statusReason: this.application.statusReason || '',
+    });
+
+    this.editErrorMessage = null;
+    this.expandedJournalIndex = journals.length > 0 ? 0 : null;
+    this.showEditModal = true;
+    this.cdr.markForCheck();
+  }
+
+  closeEditModal(): void {
+    this.showEditModal = false;
+    this.savingEdit = false;
+    this.editErrorMessage = null;
+    this.expandedJournalIndex = null;
+
+    while (this.journalsFormArray.length !== 0) {
+      this.journalsFormArray.removeAt(0);
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  toggleJournalAccordion(index: number): void {
+    this.expandedJournalIndex =
+      this.expandedJournalIndex === index ? null : index;
+    this.cdr.markForCheck();
+  }
+
+  /**
+   * ✅ حفظ التعديلات: نبني الطلب المحدّث ونستخدم updateApplication
+   */
+  saveEdit(): void {
+    if (!this.applicationId || !this.editForm || !this.application) return;
+
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      return;
+    }
+
+    const v = this.editForm.value;
+
+    // ✅ التحقق من سبب رفض الطلب
+    if (
+      v.status === 'rejected' &&
+      !String(v.statusReason || '').trim()
+    ) {
+      this.editErrorMessage = 'يجب إدخال سبب رفض الطلب';
+      return;
+    }
+
+    // ✅ التحقق من سبب رفض كل بحث
+    for (let i = 0; i < this.journalsFormArray.length; i++) {
+      const jg = this.journalsFormArray.at(i) as FormGroup;
+      if (
+        jg.get('journalStatus')?.value === 'rejected' &&
+        !String(jg.get('journalRejectionReason')?.value || '').trim()
+      ) {
+        this.editErrorMessage = `يجب إدخال سبب رفض البحث رقم ${i + 1}`;
+        this.expandedJournalIndex = i;
+        return;
+      }
+    }
+
+    this.savingEdit = true;
+    this.editErrorMessage = null;
+
+    // ✅ نبني الطلب كامل معدّل
+    const updatedApplication: any = {
+      ...this.application,
+      referenceCode: (v.referenceCode || '').trim() || this.application.referenceCode,
+      status: v.status,
+      statusReason: v.statusReason || undefined,
+      internationalResearchEvaluation: this.buildUpdatedJournals(),
+    };
+
+    this.service
+      .updateApplication({
+        id: this.applicationId,
+        application: updatedApplication,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingEdit = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (app) => {
+          this.application = this.normalizeApplication(app);
+          this.closeEditModal();
+        },
+        error: (err) => {
+          this.editErrorMessage =
+            err?.error?.message || 'فشل حفظ التعديلات';
+        },
+      });
+  }
+
+  /**
+   * ✅ نبني الأبحاث المحدّثة من الـ FormArray
+   */
+  private buildUpdatedJournals(): any[] {
+    const originalJournals = this.getJournals();
+
+    return this.journalsFormArray.controls.map((ctrl, idx) => {
+      const val = (ctrl as FormGroup).value;
+      const original: any = originalJournals[idx] || {};
+
+      const authors = String(val.researchAuthorsText || '')
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+
+      return {
+        ...original,
+        _id: original._id || val._id,
+        researchTitle: val.researchTitle?.trim() || '',
+        journalRole: val.journalRole?.trim() || '',
+        journalTitle: val.journalTitle?.trim() || '',
+        journalUrl: val.journalUrl?.trim() || '',
+        researchUrl: val.researchUrl?.trim() || '',
+        journalId: val.journalId?.trim() || '',
+        DOIFactor: val.DOIFactor?.trim() || '',
+        impactFactor:
+          val.impactFactor === '' || val.impactFactor == null
+            ? null
+            : Number(val.impactFactor),
+        isDrafted: !!val.isDrafted,
+        publishDate: val.publishDate || null,
+        pageCountFrom:
+          val.pageCountFrom === '' || val.pageCountFrom == null
+            ? null
+            : Number(val.pageCountFrom),
+        pageCountTo:
+          val.pageCountTo === '' || val.pageCountTo == null
+            ? null
+            : Number(val.pageCountTo),
+        researchAuthors: authors,
+
+        wosClassification: {
+          active: !!val.wosActive,
+          wosQuartile: val.wosQuartile || '',
+        },
+        scopusClassification: {
+          active: !!val.scopusActive,
+          scopusQuartile: val.scopusQuartile || '',
+        },
+
+        status: val.journalStatus || 'pending',
+        rejectionReason:
+          val.journalStatus === 'rejected'
+            ? val.journalRejectionReason?.trim() || ''
+            : undefined,
+
+        financialDetails: {
+          isPaidByApplicant: !!val.isPaidByApplicant,
+          payment: {
+            valueNumber:
+              val.paymentValueNumber === '' ||
+              val.paymentValueNumber == null
+                ? null
+                : Number(val.paymentValueNumber),
+            valueWords: val.paymentValueWords || '',
+            currency: val.paymentCurrency || '',
+            name: val.paymentName || '',
+            method: val.paymentMethod || '',
+            receiptNumber: val.paymentReceiptNumber || '',
+            date: val.paymentDate || null,
+          },
+        },
+      };
+    });
   }
 
   /* =========================================================

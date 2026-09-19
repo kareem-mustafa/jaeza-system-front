@@ -1,15 +1,64 @@
 /* ============================================================
-   Applications Management - Admin
-   Pure CSS (No SCSS)
-============================================================ */
+   Applications Management Page - Unified Design System
+   جامعة قنا - نظام إدارة الجوائز
+   ============================================================ */
 
-/* ============ Root ============ */
+:host {
+  --primary:         #1f4168;
+  --primary-dark:    #163350;
+  --primary-darker:  #142f4c;
+  --primary-light:   #2a527f;
+  --primary-soft:    rgba(31, 65, 104, 0.08);
+  --primary-soft-2:  rgba(31, 65, 104, 0.15);
+
+  --gray-50:  #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-900: #0f172a;
+
+  --success:       #10b981;
+  --success-dark:  #059669;
+  --success-light: #dcfce7;
+  --success-text:  #15803d;
+
+  --warning:       #d97706;
+  --warning-light: #fef3c7;
+  --warning-text:  #b45309;
+
+  --danger:       #dc2626;
+  --danger-dark:  #b91c1c;
+  --danger-light: #fee2e2;
+  --danger-text:  #991b1b;
+
+  --info:       #0891b2;
+  --info-light: #e0f2fe;
+  --info-text:  #0369a1;
+
+  --purple:       #7c3aed;
+  --purple-light: #ede9fe;
+
+  --radius:     14px;
+  --radius-sm:  10px;
+  --shadow-sm:  0 1px 3px rgba(31, 65, 104, 0.06);
+  --shadow:     0 4px 16px rgba(31, 65, 104, 0.08);
+  --shadow-md:  0 8px 24px rgba(31, 65, 104, 0.10);
+  --shadow-lg:  0 20px 50px rgba(15, 23, 42, 0.2);
+}
+
+/* ============================================================
+   Root Wrapper
+   ============================================================ */
 .admin-apps {
   padding: 24px;
   max-width: 1400px;
   margin: 0 auto;
-  font-family: 'Tajawal', 'Cairo', system-ui, -apple-system, sans-serif;
-  color: #111827;
+  font-family: 'Cairo', 'Tahoma', sans-serif;
+  color: var(--gray-900);
   direction: rtl;
   text-align: right;
   box-sizing: border-box;
@@ -21,7 +70,9 @@
   box-sizing: border-box;
 }
 
-/* ============ Page Header ============ */
+/* ============================================================
+   Page Header
+   ============================================================ */
 .admin-apps .page-header {
   display: flex;
   justify-content: space-between;
@@ -38,21 +89,23 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #111827;
+  color: var(--gray-900);
 }
 
 .admin-apps .header-info h1 i {
-  color: #2563eb;
+  color: var(--primary);
   font-size: 1.5rem;
 }
 
 .admin-apps .subtitle {
   margin: 6px 0 0;
-  color: #6b7280;
+  color: var(--gray-500);
   font-size: 0.9rem;
 }
 
-/* ============ Buttons ============ */
+/* ============================================================
+   Buttons
+   ============================================================ */
 .admin-apps .btn {
   display: inline-flex;
   align-items: center;
@@ -81,35 +134,38 @@
 
 .admin-apps .btn-outline {
   background: #ffffff;
-  border-color: #e5e7eb;
-  color: #374151;
+  border-color: var(--gray-200);
+  color: var(--gray-700);
 }
 
 .admin-apps .btn-outline:hover:not(:disabled) {
-  background: #f9fafb;
-  border-color: #9ca3af;
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .admin-apps .btn-ghost {
   background: transparent;
-  color: #6b7280;
+  color: var(--gray-500);
 }
 
 .admin-apps .btn-ghost:hover:not(:disabled) {
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--gray-100);
+  color: var(--primary);
 }
 
 .admin-apps .btn-danger {
-  background: #dc2626;
+  background: var(--danger);
   color: #ffffff;
 }
 
 .admin-apps .btn-danger:hover:not(:disabled) {
-  background: #b91c1c;
+  background: var(--danger-dark);
 }
 
-/* ============ Stats ============ */
+/* ============================================================
+   Stats Grid
+   ============================================================ */
 .admin-apps .stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -124,14 +180,15 @@
   padding: 16px;
   background: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f3f4f6;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-100);
   transition: all 0.2s ease;
 }
 
 .admin-apps .stat-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow);
+  border-color: var(--primary-soft-2);
 }
 
 .admin-apps .stat-card .stat-icon {
@@ -155,52 +212,55 @@
   font-size: 1.5rem;
   font-weight: 800;
   line-height: 1;
-  color: #111827;
+  color: var(--gray-900);
 }
 
 .admin-apps .stat-card .stat-body span {
   font-size: 0.8rem;
-  color: #6b7280;
+  color: var(--gray-500);
   margin-top: 4px;
 }
 
-/* Stat colors */
+/* Stat Colors — Total in Navy */
 .admin-apps .stat-total .stat-icon {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .admin-apps .stat-draft .stat-icon {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--gray-100);
+  color: var(--gray-600);
 }
 
 .admin-apps .stat-pending .stat-icon {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--warning-light);
+  color: var(--warning-text);
 }
 
+/* under review — Navy (was blue) */
 .admin-apps .stat-review .stat-icon {
-  background: #dbeafe;
-  color: #2563eb;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .admin-apps .stat-evaluated .stat-icon {
-  background: #ede9fe;
-  color: #7c3aed;
+  background: var(--purple-light);
+  color: var(--purple);
 }
 
 .admin-apps .stat-accepted .stat-icon {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--success-light);
+  color: var(--success-text);
 }
 
 .admin-apps .stat-rejected .stat-icon {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--danger-light);
+  color: var(--danger);
 }
 
-/* ============ Filters ============ */
+/* ============================================================
+   Filters Bar
+   ============================================================ */
 .admin-apps .filters {
   display: flex;
   gap: 12px;
@@ -210,8 +270,8 @@
   padding: 14px;
   background: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f3f4f6;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-100);
 }
 
 .admin-apps .search-input {
@@ -225,7 +285,7 @@
   right: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #9ca3af;
+  color: var(--gray-400);
   pointer-events: none;
   font-size: 0.9rem;
 }
@@ -233,28 +293,28 @@
 .admin-apps .search-input input {
   width: 100%;
   padding: 10px 42px 10px 14px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--gray-200);
   border-radius: 8px;
   font-size: 0.9rem;
   font-family: inherit;
   transition: all 0.2s ease;
   outline: none;
   background: #ffffff;
-  color: #111827;
+  color: var(--gray-900);
 }
 
 .admin-apps .search-input input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.12);
 }
 
 .admin-apps .search-input input::placeholder {
-  color: #9ca3af;
+  color: var(--gray-400);
 }
 
 .admin-apps .filter-select {
   padding: 10px 14px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--gray-200);
   border-radius: 8px;
   font-size: 0.9rem;
   font-family: inherit;
@@ -263,15 +323,17 @@
   outline: none;
   transition: all 0.2s ease;
   min-width: 150px;
-  color: #374151;
+  color: var(--gray-700);
 }
 
 .admin-apps .filter-select:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.12);
 }
 
-/* ============ Alert ============ */
+/* ============================================================
+   Alerts
+   ============================================================ */
 .admin-apps .alert {
   display: flex;
   align-items: center;
@@ -283,8 +345,8 @@
 }
 
 .admin-apps .alert-error {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--danger-light);
+  color: var(--danger-text);
   border: 1px solid #fca5a5;
 }
 
@@ -304,7 +366,9 @@
   background: rgba(0, 0, 0, 0.05);
 }
 
-/* ============ State Box (Loading / Empty) ============ */
+/* ============================================================
+   State Box (Loading/Empty)
+   ============================================================ */
 .admin-apps .state-box {
   display: flex;
   flex-direction: column;
@@ -313,26 +377,26 @@
   padding: 60px 20px;
   background: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f3f4f6;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-100);
   text-align: center;
 }
 
 .admin-apps .state-box p {
-  color: #6b7280;
+  color: var(--gray-500);
   margin: 8px 0 0;
   font-size: 0.9rem;
 }
 
 .admin-apps .state-box h3 {
   margin: 16px 0 8px;
-  color: #374151;
+  color: var(--gray-700);
   font-size: 1.1rem;
 }
 
 .admin-apps .state-box i {
   font-size: 3rem;
-  color: #d1d5db;
+  color: var(--gray-300);
   margin-bottom: 8px;
 }
 
@@ -340,12 +404,14 @@
   margin-top: 16px;
 }
 
-/* ============ Spinner ============ */
+/* ============================================================
+   Spinner
+   ============================================================ */
 .admin-apps .spinner {
   width: 40px;
   height: 40px;
-  border: 4px solid #e5e7eb;
-  border-top-color: #2563eb;
+  border: 4px solid var(--gray-200);
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: adminSpin 0.8s linear infinite;
   margin-bottom: 16px;
@@ -355,12 +421,14 @@
   to { transform: rotate(360deg); }
 }
 
-/* ============ Table ============ */
+/* ============================================================
+   Table
+   ============================================================ */
 .admin-apps .table-card {
   background: #ffffff;
   border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #f3f4f6;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-100);
   overflow: visible;
 }
 
@@ -371,15 +439,15 @@
 }
 
 .admin-apps .apps-table thead {
-  background: #f9fafb;
-  border-bottom: 1px solid #e5e7eb;
+  background: linear-gradient(135deg, var(--gray-50) 0%, var(--primary-soft) 100%);
+  border-bottom: 1px solid var(--primary-soft-2);
 }
 
 .admin-apps .apps-table thead th {
   padding: 14px 16px;
   text-align: right;
-  font-weight: 600;
-  color: #374151;
+  font-weight: 700;
+  color: var(--primary);
   font-size: 0.82rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -391,7 +459,7 @@
 }
 
 .admin-apps .apps-table tbody tr.app-row {
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--gray-100);
   cursor: pointer;
   transition: background 0.2s ease;
 }
@@ -401,7 +469,7 @@
 }
 
 .admin-apps .apps-table tbody tr.app-row:hover {
-  background: #f9fafb;
+  background: var(--gray-50);
 }
 
 .admin-apps .apps-table tbody td {
@@ -413,15 +481,17 @@
   text-align: center;
 }
 
+/* Reference Code */
 .admin-apps .ref-code {
   font-family: 'Courier New', monospace;
   font-weight: 700;
-  color: #2563eb;
+  color: var(--primary);
   font-size: 0.85rem;
 }
 
+/* Award name */
 .admin-apps .award-name {
-  color: #374151;
+  color: var(--gray-700);
   font-size: 0.85rem;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -431,13 +501,16 @@
   max-width: 220px;
 }
 
+/* Date */
 .admin-apps .date {
-  color: #6b7280;
+  color: var(--gray-500);
   font-size: 0.82rem;
   white-space: nowrap;
 }
 
-/* ============ Applicant Cell ============ */
+/* ============================================================
+   Applicant Cell
+   ============================================================ */
 .admin-apps .applicant {
   display: flex;
   align-items: center;
@@ -448,7 +521,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -456,6 +529,7 @@
   font-weight: 700;
   font-size: 0.95rem;
   flex-shrink: 0;
+  text-transform: uppercase;
 }
 
 .admin-apps .applicant .applicant-meta {
@@ -466,7 +540,7 @@
 
 .admin-apps .applicant .applicant-meta .name {
   font-weight: 600;
-  color: #111827;
+  color: var(--gray-900);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -475,21 +549,23 @@
 
 .admin-apps .applicant .applicant-meta .email {
   font-size: 0.78rem;
-  color: #6b7280;
+  color: var(--gray-500);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 180px;
 }
 
-/* ============ Chip ============ */
+/* ============================================================
+   Chips
+   ============================================================ */
 .admin-apps .chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--primary-soft);
+  color: var(--primary);
   border-radius: 20px;
   font-size: 0.8rem;
   font-weight: 600;
@@ -500,11 +576,13 @@
 }
 
 .admin-apps .chip.chip-warn {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--warning-light);
+  color: var(--warning-text);
 }
 
-/* ============ Status Badge ============ */
+/* ============================================================
+   Status Badges
+   ============================================================ */
 .admin-apps .status {
   display: inline-block;
   padding: 5px 12px;
@@ -515,36 +593,70 @@
 }
 
 .admin-apps .status.status-draft {
-  background: #f3f4f6;
-  color: #374151;
+  background: var(--gray-100);
+  color: var(--gray-600);
 }
 
 .admin-apps .status.status-pending {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--warning-light);
+  color: var(--warning-text);
 }
 
+/* under_review — Navy */
 .admin-apps .status.status-under_review {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .admin-apps .status.status-evaluated {
-  background: #ede9fe;
-  color: #7c3aed;
+  background: var(--purple-light);
+  color: var(--purple);
 }
 
 .admin-apps .status.status-rejected {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--danger-light);
+  color: var(--danger);
 }
 
 .admin-apps .status.status-accepted {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--success-light);
+  color: var(--success-text);
 }
 
-/* ============ Menu (Actions) ============ */
+/* ============================================================
+   Action Button — View Details
+   ============================================================ */
+.admin-apps .btn-view-details {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid var(--primary-soft-2);
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.admin-apps .btn-view-details:hover {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+  box-shadow: 0 2px 8px rgba(31, 65, 104, 0.25);
+  transform: translateY(-1px);
+}
+
+.admin-apps .btn-view-details i {
+  font-size: 12px;
+}
+
+/* ============================================================
+   Menu (Dropdown Actions)
+   ============================================================ */
 .admin-apps .menu-wrap {
   position: relative;
   display: inline-block;
@@ -556,7 +668,7 @@
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
-  color: #6b7280;
+  color: var(--gray-500);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -565,9 +677,9 @@
 }
 
 .admin-apps .menu-btn:hover {
-  background: #f3f4f6;
-  color: #111827;
-  border-color: #e5e7eb;
+  background: var(--gray-100);
+  color: var(--primary);
+  border-color: var(--gray-200);
 }
 
 .admin-apps .menu-panel {
@@ -578,21 +690,15 @@
   background: #ffffff;
   border-radius: 8px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--gray-200);
   padding: 6px;
   z-index: 50;
   animation: adminMenuFade 0.15s ease;
 }
 
 @keyframes adminMenuFade {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .admin-apps .menu-item {
@@ -606,7 +712,7 @@
   border-radius: 6px;
   font-size: 0.85rem;
   font-family: inherit;
-  color: #374151;
+  color: var(--gray-700);
   cursor: pointer;
   text-align: right;
   transition: all 0.2s ease;
@@ -615,49 +721,42 @@
 .admin-apps .menu-item i {
   width: 16px;
   font-size: 0.8rem;
-  color: #6b7280;
+  color: var(--gray-500);
 }
 
 .admin-apps .menu-item:hover {
-  background: #f3f4f6;
-  color: #111827;
+  background: var(--gray-100);
+  color: var(--primary);
 }
 
 .admin-apps .menu-item:hover i {
-  color: #2563eb;
+  color: var(--primary);
 }
 
-.admin-apps .menu-item.danger {
-  color: #dc2626;
-}
-
-.admin-apps .menu-item.danger i {
-  color: #dc2626;
-}
-
+.admin-apps .menu-item.danger { color: var(--danger); }
+.admin-apps .menu-item.danger i { color: var(--danger); }
 .admin-apps .menu-item.danger:hover {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--danger-light);
+  color: var(--danger-text);
 }
-
-.admin-apps .menu-item.danger:hover i {
-  color: #991b1b;
-}
+.admin-apps .menu-item.danger:hover i { color: var(--danger-text); }
 
 .admin-apps .menu-divider {
   height: 1px;
-  background: #e5e7eb;
+  background: var(--gray-200);
   margin: 6px 4px;
 }
 
-/* ============ Pagination ============ */
+/* ============================================================
+   Pagination
+   ============================================================ */
 .admin-apps .pagination {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   padding: 14px 18px;
-  border-top: 1px solid #f3f4f6;
+  border-top: 1px solid var(--gray-100);
   flex-wrap: wrap;
 }
 
@@ -666,23 +765,23 @@
   align-items: center;
   gap: 8px;
   font-size: 0.85rem;
-  color: #6b7280;
+  color: var(--gray-500);
 }
 
 .admin-apps .page-size select {
   padding: 6px 10px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--gray-200);
   border-radius: 6px;
   font-family: inherit;
   font-size: 0.85rem;
   background: #ffffff;
   cursor: pointer;
-  color: #374151;
+  color: var(--gray-700);
 }
 
 .admin-apps .page-size select:focus {
   outline: none;
-  border-color: #2563eb;
+  border-color: var(--primary);
 }
 
 .admin-apps .page-controls {
@@ -696,9 +795,9 @@
   height: 36px;
   padding: 0 10px;
   border-radius: 8px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--gray-200);
   background: #ffffff;
-  color: #374151;
+  color: var(--gray-700);
   font-size: 0.85rem;
   font-weight: 600;
   font-family: inherit;
@@ -710,14 +809,16 @@
 }
 
 .admin-apps .page-btn:hover:not(:disabled):not(.active) {
-  background: #f9fafb;
-  border-color: #9ca3af;
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .admin-apps .page-btn.active {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-color: var(--primary);
   color: #ffffff;
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
 }
 
 .admin-apps .page-btn:disabled {
@@ -726,20 +827,19 @@
 }
 
 .admin-apps .page-info {
-  color: #6b7280;
+  color: var(--gray-500);
   font-size: 0.85rem;
 }
 
-/* ============ Modal ============ */
+/* ============================================================
+   Modal (Confirm Delete)
+   ============================================================ */
 .admin-apps .modal-backdrop {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  background: rgba(17, 24, 39, 0.5);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -750,7 +850,7 @@
 
 @keyframes adminFadeIn {
   from { opacity: 0; }
-  to { opacity: 1; }
+  to   { opacity: 1; }
 }
 
 .admin-apps .modal {
@@ -758,20 +858,14 @@
   border-radius: 16px;
   max-width: 440px;
   width: 100%;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+  box-shadow: var(--shadow-lg);
   animation: adminSlideUp 0.2s ease;
   overflow: hidden;
 }
 
 @keyframes adminSlideUp {
-  from {
-    transform: translateY(20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
+  from { transform: translateY(20px); opacity: 0; }
+  to   { transform: translateY(0); opacity: 1; }
 }
 
 .admin-apps .modal-header {
@@ -791,14 +885,14 @@
 }
 
 .admin-apps .modal-header .modal-icon.danger {
-  background: #fee2e2;
-  color: #dc2626;
+  background: var(--danger-light);
+  color: var(--danger);
 }
 
 .admin-apps .modal-header h3 {
   margin: 0;
   font-size: 1.15rem;
-  color: #111827;
+  color: var(--gray-900);
 }
 
 .admin-apps .modal-body {
@@ -808,18 +902,18 @@
 
 .admin-apps .modal-body p {
   margin: 0 0 8px;
-  color: #374151;
+  color: var(--gray-700);
   font-size: 0.9rem;
   line-height: 1.6;
 }
 
 .admin-apps .modal-body p strong {
-  color: #2563eb;
+  color: var(--primary);
   font-family: 'Courier New', monospace;
 }
 
 .admin-apps .modal-body .text-muted {
-  color: #6b7280;
+  color: var(--gray-500);
   font-size: 0.82rem;
 }
 
@@ -827,28 +921,26 @@
   display: flex;
   gap: 10px;
   padding: 16px 22px;
-  background: #f9fafb;
-  border-top: 1px solid #f3f4f6;
+  background: var(--gray-50);
+  border-top: 1px solid var(--gray-100);
 }
 
 .admin-apps .modal-footer .btn {
   flex: 1;
 }
 
-/* ============ Responsive ============ */
+/* ============================================================
+   Responsive
+   ============================================================ */
 @media (max-width: 900px) {
-  .admin-apps {
-    padding: 16px;
-  }
+  .admin-apps { padding: 16px; }
 
   .admin-apps .page-header {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .admin-apps .page-header .btn {
-    width: 100%;
-  }
+  .admin-apps .page-header .btn { width: 100%; }
 
   .admin-apps .stats {
     grid-template-columns: repeat(2, 1fr);
@@ -859,17 +951,10 @@
     align-items: stretch;
   }
 
-  .admin-apps .search-input {
-    min-width: 100%;
-  }
+  .admin-apps .search-input { min-width: 100%; }
+  .admin-apps .filter-select { width: 100%; }
 
-  .admin-apps .filter-select {
-    width: 100%;
-  }
-
-  .admin-apps .apps-table {
-    font-size: 0.82rem;
-  }
+  .admin-apps .apps-table { font-size: 0.82rem; }
 
   .admin-apps .apps-table thead th,
   .admin-apps .apps-table tbody td {
@@ -881,9 +966,7 @@
     max-width: 100px;
   }
 
-  .admin-apps .award-name {
-    max-width: 120px;
-  }
+  .admin-apps .award-name { max-width: 120px; }
 
   .admin-apps .pagination {
     flex-direction: column;
@@ -907,32 +990,4 @@
   .admin-apps .modal-footer {
     flex-direction: column-reverse;
   }
-}
-/* زر عرض التفاصيل */
-.btn-view-details {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  background: #eef2ff;
-  color: #4f46e5;
-  border: 1px solid #c7d2fe;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-  white-space: nowrap;
-}
-
-.btn-view-details:hover {
-  background: #6366f1;
-  color: #fff;
-  border-color: #6366f1;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.25);
-  transform: translateY(-1px);
-}
-
-.btn-view-details i {
-  font-size: 12px;
 }

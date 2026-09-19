@@ -963,5 +963,339 @@
       </div>
     </div>
   </div>
+  <!-- ============ ✅ Edit Modal (شامل - في نفس الصفحة) ============ -->
+  <div class="modal-backdrop" *ngIf="showEditModal" (click)="closeEditModal()">
+    <div class="modal modal-lg" (click)="$event.stopPropagation()">
 
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-blue">
+          <i class="fa-solid fa-pen"></i>
+        </div>
+        <h3>تعديل الطلب والأبحاث</h3>
+        <button class="icon-btn" (click)="closeEditModal()" aria-label="إغلاق">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body edit-modal-body" [formGroup]="editForm">
+
+        <div class="alert-error small" *ngIf="editErrorMessage">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ editErrorMessage }}</span>
+        </div>
+
+        <!-- ============ Section 1: بيانات الطلب ============ -->
+        <div class="edit-section">
+          <h4 class="edit-section-title">
+            <i class="fa-solid fa-file-shield"></i>
+            بيانات الطلب
+          </h4>
+
+          <div class="form-row-2">
+            <div class="form-col">
+              <label class="form-label">كود الطلب</label>
+              <input
+                type="text"
+                class="form-input"
+                formControlName="referenceCode"
+                readonly
+              />
+            </div>
+
+            <div class="form-col">
+              <label class="form-label">حالة الطلب</label>
+              <select class="form-input" formControlName="status">
+                <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+                  {{ opt.label }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-col mt-12">
+            <label class="form-label">
+              سبب تغيير حالة الطلب
+              <span *ngIf="editForm.get('status')?.value === 'rejected'" class="required-star">*</span>
+              <span *ngIf="editForm.get('status')?.value !== 'rejected'" class="text-muted">(اختياري)</span>
+            </label>
+            <textarea
+              class="form-input"
+              rows="2"
+              formControlName="statusReason"
+              placeholder="اكتب سبب التغيير إن وُجد..."
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- ============ Section 2: الأبحاث ============ -->
+        <div class="edit-section">
+          <h4 class="edit-section-title">
+            <i class="fa-solid fa-book-open"></i>
+            الأبحاث ({{ journalsFormArray.length }})
+          </h4>
+
+          <div class="empty-journals-hint" *ngIf="journalsFormArray.length === 0">
+            <i class="fa-solid fa-inbox"></i>
+            <span>لا توجد أبحاث في هذا الطلب.</span>
+          </div>
+
+          <!-- Accordion لكل بحث -->
+          <div
+            class="journal-edit-item"
+            *ngFor="let jg of journalsFormArray.controls; let i = index"
+            [formGroup]="asFormGroup(jg)"
+          >
+            <!-- رأس الأكورديون -->
+            <div
+              class="journal-edit-header"
+              (click)="toggleJournalAccordion(i)"
+              [class.open]="expandedJournalIndex === i"
+            >
+              <span class="journal-edit-index">{{ i + 1 }}</span>
+              <span class="journal-edit-title">
+                {{ asFormGroup(jg).get('researchTitle')?.value || 'بدون عنوان' }}
+              </span>
+              <i
+                class="fa-solid journal-edit-arrow"
+                [ngClass]="expandedJournalIndex === i ? 'fa-chevron-up' : 'fa-chevron-down'"
+              ></i>
+            </div>
+
+            <!-- جسم الأكورديون -->
+            <div class="journal-edit-body" *ngIf="expandedJournalIndex === i">
+
+              <!-- عنوان البحث -->
+              <div class="form-col">
+                <label class="form-label">عنوان البحث <span class="required-star">*</span></label>
+                <input type="text" class="form-input" formControlName="researchTitle" />
+              </div>
+
+              <!-- journalRole -->
+              <div class="form-col mt-12">
+                <label class="form-label">دور الباحث في المجلة</label>
+                <input type="text" class="form-input" formControlName="journalRole" placeholder="مثال: المؤلف الرئيسي" />
+              </div>
+
+              <!-- عنوان المجلة + رقم المجلة -->
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">عنوان المجلة</label>
+                  <input type="text" class="form-input" formControlName="journalTitle" />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">رقم المجلة</label>
+                  <input type="text" class="form-input" formControlName="journalId" />
+                </div>
+              </div>
+
+              <!-- رابط المجلة + رابط البحث -->
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">رابط المجلة</label>
+                  <input type="url" class="form-input" formControlName="journalUrl" placeholder="https://..." />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">رابط البحث</label>
+                  <input type="url" class="form-input" formControlName="researchUrl" placeholder="https://..." />
+                </div>
+              </div>
+
+              <!-- تاريخ النشر + DOI -->
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">تاريخ النشر</label>
+                  <input type="date" class="form-input" formControlName="publishDate" />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">DOI</label>
+                  <input type="text" class="form-input" formControlName="DOIFactor" />
+                </div>
+              </div>
+
+              <!-- معامل التأثير + مصنفة -->
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">معامل التأثير</label>
+                  <input type="number" class="form-input" formControlName="impactFactor" step="0.001" />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">مصنفة</label>
+                  <div class="checkbox-wrapper">
+                    <input type="checkbox" formControlName="isDrafted" id="drafted-{{i}}" />
+                    <label for="drafted-{{i}}">نعم، البحث مصنّف</label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- المؤلفون -->
+              <div class="form-col mt-12">
+                <label class="form-label">
+                  المؤلفون
+                  <span class="text-muted">(افصل بينهم بفاصلة ,)</span>
+                </label>
+                <input
+                  type="text"
+                  class="form-input"
+                  formControlName="researchAuthorsText"
+                  placeholder="أحمد محمد, محمد علي, سارة أحمد"
+                />
+              </div>
+
+              <!-- الصفحات -->
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">من صفحة</label>
+                  <input type="number" class="form-input" formControlName="pageCountFrom" />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">إلى صفحة</label>
+                  <input type="number" class="form-input" formControlName="pageCountTo" />
+                </div>
+              </div>
+
+              <!-- WOS / Scopus -->
+              <div class="classif-block mt-12">
+                <div class="classif-row">
+                  <div class="checkbox-wrapper">
+                    <input type="checkbox" formControlName="wosActive" id="wos-{{i}}" />
+                    <label for="wos-{{i}}">WOS</label>
+                  </div>
+                  <input
+                    type="text"
+                    class="form-input form-input-inline"
+                    formControlName="wosQuartile"
+                    placeholder="Q1 / Q2 / Q3 / Q4"
+                    [disabled]="!asFormGroup(jg).get('wosActive')?.value"
+                  />
+                </div>
+
+                <div class="classif-row mt-8">
+                  <div class="checkbox-wrapper">
+                    <input type="checkbox" formControlName="scopusActive" id="scopus-{{i}}" />
+                    <label for="scopus-{{i}}">Scopus</label>
+                  </div>
+                  <input
+                    type="text"
+                    class="form-input form-input-inline"
+                    formControlName="scopusQuartile"
+                    placeholder="Q1 / Q2 / Q3 / Q4"
+                    [disabled]="!asFormGroup(jg).get('scopusActive')?.value"
+                  />
+                </div>
+              </div>
+
+              <!-- ============ حالة البحث ============ -->
+              <div class="edit-section-inner mt-16">
+                <h5 class="edit-subsection-title">
+                  <i class="fa-solid fa-circle-info"></i>
+                  حالة البحث
+                </h5>
+
+                <div class="form-row-2 mt-8">
+                  <div class="form-col">
+                    <label class="form-label">الحالة</label>
+                    <select class="form-input" formControlName="journalStatus">
+                      <option *ngFor="let opt of journalStatusOptions" [ngValue]="opt.value">
+                        {{ opt.label }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div
+                  class="form-col mt-12"
+                  *ngIf="asFormGroup(jg).get('journalStatus')?.value === 'rejected'"
+                >
+                  <label class="form-label">
+                    سبب الرفض <span class="required-star">*</span>
+                  </label>
+                  <textarea
+                    class="form-input"
+                    rows="2"
+                    formControlName="journalRejectionReason"
+                  ></textarea>
+                </div>
+              </div>
+
+              <!-- ============ التفاصيل المالية ============ -->
+              <div class="edit-section-inner mt-16">
+                <h5 class="edit-subsection-title">
+                  <i class="fa-solid fa-coins"></i>
+                  التفاصيل المالية
+                </h5>
+
+                <div class="form-col mt-8">
+                  <div class="checkbox-wrapper">
+                    <input type="checkbox" formControlName="isPaidByApplicant" id="paid-{{i}}" />
+                    <label for="paid-{{i}}">مدفوع من المتقدم</label>
+                  </div>
+                </div>
+
+                <div class="form-row-2 mt-12">
+                  <div class="form-col">
+                    <label class="form-label">القيمة (رقم)</label>
+                    <input type="number" class="form-input" formControlName="paymentValueNumber" step="0.01" />
+                  </div>
+                  <div class="form-col">
+                    <label class="form-label">العملة</label>
+                    <select class="form-input" formControlName="paymentCurrency">
+                      <option value="EGP">جنيه مصري</option>
+                      <option value="USD">دولار أمريكي</option>
+                      <option value="EUR">يورو</option>
+                      <option value="SAR">ريال سعودي</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-col mt-12">
+                  <label class="form-label">القيمة (كتابةً)</label>
+                  <input type="text" class="form-input" formControlName="paymentValueWords" />
+                </div>
+
+                <div class="form-row-2 mt-12">
+                  <div class="form-col">
+                    <label class="form-label">اسم الدافع</label>
+                    <input type="text" class="form-input" formControlName="paymentName" />
+                  </div>
+                  <div class="form-col">
+                    <label class="form-label">طريقة الدفع</label>
+                    <input type="text" class="form-input" formControlName="paymentMethod" placeholder="تحويل بنكي، نقدًا..." />
+                  </div>
+                </div>
+
+                <div class="form-row-2 mt-12">
+                  <div class="form-col">
+                    <label class="form-label">رقم الإيصال</label>
+                    <input type="text" class="form-input" formControlName="paymentReceiptNumber" />
+                  </div>
+                  <div class="form-col">
+                    <label class="form-label">تاريخ الدفع</label>
+                    <input type="date" class="form-input" formControlName="paymentDate" />
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="closeEditModal()" [disabled]="savingEdit">
+          إلغاء
+        </button>
+        <button
+          class="btn btn-primary"
+          (click)="saveEdit()"
+          [disabled]="savingEdit || editForm.invalid"
+        >
+          <i class="fa-solid fa-spinner fa-spin" *ngIf="savingEdit"></i>
+          <i class="fa-solid fa-check" *ngIf="!savingEdit"></i>
+          <span>{{ savingEdit ? 'جارٍ الحفظ...' : 'حفظ كل التعديلات' }}</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
 </div>

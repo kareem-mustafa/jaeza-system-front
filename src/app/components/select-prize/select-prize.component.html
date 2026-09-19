@@ -10,54 +10,60 @@
 
     <div class="hero-content">
 
-  <!-- Row 1: Brand + Badge (كما هو) -->
-  <div class="hero-top">
-    <div class="hero-brand">
-      <div class="brand-icon">
-        <i class="fa-solid fa-trophy"></i>
-      </div>
-      <span class="brand-text">جامعة قنا</span>
-    </div>
-    <div class="hero-badge">
-      <i class="fa-solid fa-star"></i>
-      نظام الجوائز الجامعية
-    </div>
-  </div>
-
-  <!-- ✅ Row 2: Title + Subtitle + Stats (في نفس الصف) -->
-  <div class="hero-main-row">
-
-    <!-- النص (عنوان + وصف) -->
-    <div class="hero-text-block">
-      <h1 class="main-title">
-        مرحباً بك في <span class="highlight">نظام إدارة الجوائز الجامعية</span>
-      </h1>
-
-      <p class="sub-title">
-        منظومة متكاملة لإدارة الجوائز والمسابقات العلمية، تتضمن
-        <strong>{{ prizes.length }} أنظمة متخصصة</strong> لتغطية مختلف أنواع الجوائز.
-      </p>
-    </div>
-
-    <!-- Stats (على اليسار) -->
-    <div class="hero-stats">
-      <div class="hero-stat">
-        <i class="fa-solid fa-layer-group"></i>
-        <div>
-          <strong>{{ prizes.length }}</strong>
-          <span>نظام متاح</span>
+      <!-- Row 1: Brand + Badge -->
+      <div class="hero-top">
+        <div class="hero-brand">
+          <div class="brand-icon">
+            <i class="fa-solid fa-trophy"></i>
+          </div>
+          <span class="brand-text">جامعة قنا</span>
+        </div>
+        <div class="hero-badge">
+          <i class="fa-solid fa-star"></i>
+          نظام الجوائز الجامعية
         </div>
       </div>
+
+      <!-- Row 2: Title + Subtitle + Stats -->
+      <div class="hero-main-row">
+
+        <!-- النص (عنوان + وصف) -->
+        <div class="hero-text-block">
+          <h1 class="main-title">
+            مرحباً بك في <span class="highlight">نظام إدارة الجوائز الجامعية</span>
+          </h1>
+
+          <p class="sub-title">
+            منظومة متكاملة لإدارة الجوائز والمسابقات العلمية، تتضمن
+            <strong>{{ prizes.length }} أنظمة متخصصة</strong> لتغطية مختلف أنواع الجوائز.
+          </p>
+        </div>
+
+        <!-- Stats -->
+        <div class="hero-stats">
+          <div class="hero-stat">
+            <i class="fa-solid fa-layer-group"></i>
+            <div>
+              <strong>{{ prizes.length }}</strong>
+              <span>انظمة متاحه</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
     </div>
-
-  </div>
-
-</div>
   </section>
 
 
   <!-- ==================== PRIZES SECTION ==================== -->
   <section class="prizes-section">
+
+    <!-- Error -->
+    <div *ngIf="!loading && error" class="error-state">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <p>{{ error }}</p>
+    </div>
 
     <!-- Loading -->
     <div *ngIf="loading" class="loading-state">
@@ -67,8 +73,6 @@
       </div>
       <p>جارٍ تحميل الأنظمة المتاحة...</p>
     </div>
-
-
 
     <!-- Prizes Grid -->
     <div class="prizes-grid" *ngIf="!loading && prizes.length > 0">
@@ -82,7 +86,6 @@
 
         <!-- Card Header -->
         <header class="card-header">
-
           <div class="available-badge">
             <span class="dot"></span>
             متاح الآن
@@ -139,7 +142,7 @@
     </div>
 
     <!-- Empty State -->
-    <div *ngIf="!loading && prizes.length === 0" class="empty-state">
+    <div *ngIf="!loading && !error && prizes.length === 0" class="empty-state">
       <div class="empty-icon">
         <i class="fa-solid fa-box-open"></i>
       </div>

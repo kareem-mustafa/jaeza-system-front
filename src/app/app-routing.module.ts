@@ -15,6 +15,7 @@ import { ApplicantProfileComponent } from './applicant/global/applicant-profile/
 import { AwardDetailsComponent } from './applicant/Scientific-Publication/award-details-1/award-details.component';
 import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-applications-1/my-applications.component';
 import { ScientificPublishingComponent } from './applicant/Scientific-Publication/scientific-publishing-1/scientific-publishing.component';
+import { APReportsComponent } from './applicant/global/ap-reports/ap-reports.component';
 
 // Admin - Global
 import { SettingsComponent } from './Admin/global/settings/settings.component';
@@ -23,6 +24,7 @@ import { UsersManagementComponent } from './Admin/global/users-management/users-
 import { PrizesManagementComponent } from './Admin/global/prizes-management/prizes-management.component';
 import { CategoriesManagementComponent } from './Admin/global/categories-management/categories-management.component';
 import { AdminProfileComponent } from './Admin/global/admin-profile/admin-profile.component';
+import { AdminReportsComponent } from './Admin/global/admin-reports/admin-reports.component';
 
 // Admin - Awards (4 types)
 import { AwardsManagementComponent }  from './Admin/Scientific-Publication/awards-management-1/awards-management.component';
@@ -39,6 +41,8 @@ import { SupervisorDashboardComponent } from './supervisor/global/supervisor-das
 import { SupervisorProfileComponent } from './supervisor/global/supervisor-profile/supervisor-profile.component';
 import { ApplicationsManagement1SVComponent } from './supervisor/Scientific-Publication/applications-management1-sv/applications-management1-sv.component';
 import { ApplicationDetails1SVComponent } from './supervisor/Scientific-Publication/application-details1-sv/application-details1-sv.component';
+import { SVUserManagementComponent } from './supervisor/global/sv-user-management/sv-user-management.component';
+import { SVReportsComponent } from './supervisor/global/sv-reports/sv-reports.component';
 
 // Judge
 import { JudgeDashboardComponent } from './judge/global/judge-dashboard/judge-dashboard.component';
@@ -46,6 +50,10 @@ import { JudgeProfileComponent } from './judge/global/judge-profile/judge-profil
 import { AwardDetails1JudgeComponent } from './judge/Scientific-Publication/award-details1-judge/award-details1-judge.component';
 import { MyApplications1JudgeComponent } from './judge/Scientific-Publication/my-applications1-judge/my-applications1-judge.component';
 import { ScientificPublishing1JudgeComponent } from './judge/Scientific-Publication/scientific-publishing1-judge/scientific-publishing1-judge.component';
+import { JudgeAssignedApplicationsComponentComponent } from './judge/Scientific-Publication/judge-assigned-applications-component/judge-assigned-applications-component.component';
+
+// ✅ جديد: تقارير المحكّم
+import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.component';
 
 // Guards
 import { AuthGuard } from './core/guards/auth.guard';
@@ -87,6 +95,8 @@ const routes: Routes = [
       { path: 'my-applications', component: MyApplicationsComponent },
       { path: 'award-details', component: AwardDetailsComponent },
 
+      { path: 'reports', component: APReportsComponent },
+
       {
         path: 'scientific-publishing',
         children: [
@@ -117,6 +127,7 @@ const routes: Routes = [
       { path: 'categories', component: CategoriesManagementComponent },
       { path: 'profile', component: AdminProfileComponent },
       { path: 'settings', component: SettingsComponent },
+      { path: 'reports', component: AdminReportsComponent },
 
       {
         path: 'awards',
@@ -176,6 +187,9 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: SupervisorDashboardComponent },
       { path: 'profile', component: SupervisorProfileComponent },
+      { path: 'users', component: SVUserManagementComponent },
+
+      { path: 'reports', component: SVReportsComponent },
 
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
@@ -231,34 +245,34 @@ const routes: Routes = [
 
   // ==================== Judge ====================
   {
-  path: 'judge',
-  canActivate: [AuthGuard, RoleGuard],
-  data: { roles: ['judge'] },
-  children: [
-    { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
-    { path: 'dashboard', component: JudgeDashboardComponent },
-    { path: 'profile', component: JudgeProfileComponent },
+    path: 'judge',
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ['judge'] },
+    children: [
+      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: 'dashboard', component: JudgeDashboardComponent },
+      { path: 'profile', component: JudgeProfileComponent },
 
-    // ✅ الطلبات المسندة للمحكّم
-    { path: 'assigned-applications', component: ScientificPublishing1JudgeComponent },
+      // ✅ جديد: تقارير المحكّم
+      { path: 'reports', component: JuReportsComponent },
 
-    // ✅ اختيار الجائزة
-    { path: 'select-prize', component: SelectPrizeComponent },
-{ path: 'select-award', component: SelectAwardComponent },
-    // ✅ طلباتي
-    { path: 'my-applications', component: MyApplications1JudgeComponent },
+      { path: 'assigned-applications', component: JudgeAssignedApplicationsComponentComponent },
 
-    // ✅ نموذج التقديم
-    {
-      path: 'scientific-publishing',
-      children: [
-        { path: '', component: ScientificPublishing1JudgeComponent },
-        { path: 'new', component: ScientificPublishing1JudgeComponent },
-        { path: ':id/edit', component: ScientificPublishing1JudgeComponent },
-      ],
-    },
-  ],
-},
+      { path: 'select-prize', component: SelectPrizeComponent },
+      { path: 'select-award', component: SelectAwardComponent },
+
+      { path: 'my-applications', component: MyApplications1JudgeComponent },
+
+      {
+        path: 'scientific-publishing',
+        children: [
+          { path: '', component: ScientificPublishing1JudgeComponent },
+          { path: 'new', component: ScientificPublishing1JudgeComponent },
+          { path: ':id/edit', component: ScientificPublishing1JudgeComponent },
+        ],
+      },
+    ],
+  },
 
   // ==================== Root ====================
   {

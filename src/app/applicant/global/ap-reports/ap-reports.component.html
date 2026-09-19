@@ -1,0 +1,227 @@
+<!-- ap-reports.component.html -->
+<div class="admin-reports" dir="rtl">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-info">
+      <h1>
+        <i class="fa-solid fa-file-pdf"></i>
+        <span>تقاريري</span>
+        <span class="prize-badge" *ngIf="selectedPrize">
+          <i class="fa-solid fa-trophy"></i>
+          {{ selectedPrize.title }}
+        </span>
+      </h1>
+      <p class="subtitle">جميع التقارير المرتبطة بطلباتك</p>
+    </div>
+  </header>
+
+  <!-- ============ Dropdown Filters ============ -->
+  <section class="filters-bar filters-dropdowns">
+
+    <div class="filter-group">
+      <label class="filter-label">
+        <i class="fa-solid fa-sliders"></i>
+        تصفية حسب النوع:
+      </label>
+
+      <div class="filter-dropdowns-grid">
+
+        <!-- الجائزة -->
+        <div class="filter-dropdown">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-award"></i>
+            الجائزة
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedAwardId"
+            (change)="onAwardChange()"
+            [disabled]="awardsLoading"
+          >
+            <option value="">— كل الجوائز —</option>
+            <option *ngFor="let a of awardOptions" [value]="a.id">
+              {{ a.label }}
+            </option>
+          </select>
+        </div>
+
+        <!-- الفئة -->
+        <div class="filter-dropdown">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-folder-tree"></i>
+            الفئة
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedCategoryId"
+            (change)="onCategoryChange()"
+            [disabled]="categoriesLoading"
+          >
+            <option value="">— كل الفئات —</option>
+            <option *ngFor="let c of categoryOptions" [value]="c.id">
+              {{ c.label }}
+            </option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Active filter + Clear -->
+      <div class="active-filter" *ngIf="selectedAwardId || selectedCategoryId">
+        <span class="filter-badge">
+          <i class="fa-solid fa-check"></i>
+          {{ filterLabel }}
+        </span>
+        <button class="btn btn-ghost btn-sm" (click)="clearAllFilters()">
+          <i class="fa-solid fa-xmark"></i>
+          مسح الفلاتر
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Success -->
+  <div class="alert-success" *ngIf="successMessage">
+    <i class="fa-solid fa-check-circle"></i>
+    <span>{{ successMessage }}</span>
+  </div>
+
+  <!-- Error -->
+  <div class="alert-error" *ngIf="error">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ error }}</span>
+    <button class="btn btn-ghost btn-sm" (click)="error = null">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="state-box" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>جارٍ تحميل التقارير...</p>
+  </div>
+
+  <!-- Empty -->
+  <div
+    class="state-box empty"
+    *ngIf="!loading && !error && reports.length === 0"
+  >
+    <i class="fa-solid fa-inbox"></i>
+    <h3>لا توجد تقارير</h3>
+    <p>لم يتم إنشاء أي تقارير لطلباتك حتى الآن</p>
+  </div>
+
+  <!-- Reports Table -->
+  <div class="table-card" *ngIf="!loading && reports.length > 0">
+    <table class="reports-table">
+      <thead>
+        <tr>
+          <th>الجائزة</th>
+          <th>الفئة</th>
+          <th>اسم الملف</th>
+          <th>تاريخ الإنشاء</th>
+          <th class="center">إجراءات</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let report of reports; trackBy: trackByReportId">
+
+          <td>
+            <span class="award-name">{{ getAwardTitle(report) }}</span>
+          </td>
+
+          <td>
+            <span class="category-name">{{ getCategoryTitle(report) }}</span>
+          </td>
+
+          <td>
+            <span class="filename" [title]="report.filename || ''">
+              <i class="fa-solid fa-file-pdf"></i>
+              {{ report.filename || '—' }}
+            </span>
+          </td>
+
+          <td>
+            <span class="date">{{ formatDateTime(report.createdAt) }}</span>
+          </td>
+
+          <td class="center">
+            <div class="row-actions">
+
+              <button
+                class="action-btn action-pdf-view"
+                title="عرض التقرير"
+                (click)="viewReport(report)"
+                [disabled]="!report.filename || isFileLoading(report)"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-file-pdf'"
+                ></i>
+              </button>
+
+              <button
+                class="action-btn action-pdf-download"
+                title="تحميل التقرير"
+                (click)="downloadReport(report)"
+                [disabled]="!report.filename || isFileLoading(report)"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-download'"
+                ></i>
+              </button>
+
+              <button
+                class="action-btn action-view"
+                title="عرض الطلب"
+                (click)="viewApplication(report)"
+                [disabled]="!getApplicationId(report)"
+              >
+                <i class="fa-solid fa-eye"></i>
+              </button>
+
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination" *ngIf="pages > 1">
+      <span class="page-info">{{ paginationInfo }}</span>
+
+      <div class="page-controls">
+        <button
+          class="page-btn"
+          (click)="prevPage()"
+          [disabled]="page === 1"
+          aria-label="السابق"
+        >
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+
+        <button
+          class="page-btn"
+          *ngFor="let p of visiblePages"
+          [class.active]="p === page"
+          (click)="goToPage(p)"
+        >
+          {{ p }}
+        </button>
+
+        <button
+          class="page-btn"
+          (click)="nextPage()"
+          [disabled]="page === pages || pages === 0"
+          aria-label="التالي"
+        >
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
