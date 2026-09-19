@@ -1,5 +1,5 @@
 // app.module.ts
-import { NgModule, LOCALE_ID } from '@angular/core';                       // ← ضيف LOCALE_ID
+import { NgModule, LOCALE_ID} from '@angular/core';                       // ← ضيف LOCALE_ID
 import { BrowserModule } from '@angular/platform-browser';
 import { CommonModule, registerLocaleData } from '@angular/common';        // ← ضيف registerLocaleData
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
@@ -54,6 +54,8 @@ import { AwardsManagement3Component } from './Admin/encouraging/awards-managemen
 import { AwardsManagement4Component } from './Admin/superiority/awards-management-4/awards-management-4.component';
 import { AwardDetails2Component } from './applicant/appreciation/award-details-2/award-details-2.component';
 import { MyApplications2Component } from './applicant/appreciation/my-applications-2/my-applications-2.component';
+import { ServiceWorkerModule } from '@angular/service-worker';
+import { environment } from './environments/environment';
 import { ApplicationsManagement1SVComponent } from './supervisor/Scientific-Publication/applications-management1-sv/applications-management1-sv.component';
 import { ApplicationDetails1SVComponent } from './supervisor/Scientific-Publication/application-details1-sv/application-details1-sv.component';
 import { ScientificPublishing1JudgeComponent } from './judge/Scientific-Publication/scientific-publishing1-judge/scientific-publishing1-judge.component';
@@ -65,6 +67,7 @@ import { SVUserManagementComponent } from './supervisor/global/sv-user-managemen
 import { SVReportsComponent } from './supervisor/global/sv-reports/sv-reports.component';
 import { APReportsComponent } from './applicant/global/ap-reports/ap-reports.component';
 import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.component';
+
 
 @NgModule({
   declarations: [
@@ -125,7 +128,11 @@ import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.compone
     AppRoutingModule,
     HttpClientModule,
     FormsModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    ServiceWorkerModule.register('custom-sw.js', {
+    enabled: true,
+    registrationStrategy: 'registerImmediately'
+  })
   ],
   providers: [
     AuthService,

@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from './core/services/auth.service';
+import { FirebaseMessagingService } from './app/services/firebase-messaging.service';
 
 @Component({
   selector: 'app-root',
@@ -28,7 +29,8 @@ export class AppComponent implements OnInit, OnDestroy {
 
   constructor(
     private router: Router,
-    private authService: AuthService
+    private authService: AuthService,
+    private firebaseMessagingService: FirebaseMessagingService
   ) {}
 
   ngOnInit(): void {
@@ -48,6 +50,10 @@ export class AppComponent implements OnInit, OnDestroy {
       .subscribe(() => {
         this.updateLayout(this.router.url);
       });
+  }
+  
+  enableNotifications(): void {
+    this.firebaseMessagingService.requestPermission();
   }
 
   ngOnDestroy(): void {}
@@ -82,3 +88,5 @@ export class AppComponent implements OnInit, OnDestroy {
     }
   }
 }
+
+
