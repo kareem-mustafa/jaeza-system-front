@@ -83,6 +83,18 @@
         <i class="fas fa-user-tag"></i> الدور
       </span>
       <div class="tabs-list">
+
+        <!-- ✅ زر الإجمالي (Default) -->
+        <button
+          type="button"
+          class="role-tab tab-all"
+          [class.active]="activeTab === 'all'"
+          (click)="showAllAllowed()">
+          <i class="fas fa-users"></i>
+          <span class="tab-label">الإجمالي</span>
+          <span class="tab-count">{{ totalAllowedUsers }}</span>
+        </button>
+
         <button
           *ngFor="let tab of roleTabs"
           type="button"

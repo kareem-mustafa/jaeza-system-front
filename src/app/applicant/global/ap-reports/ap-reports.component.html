@@ -7,16 +7,20 @@
       <h1>
         <i class="fa-solid fa-file-pdf"></i>
         <span>تقاريري</span>
-        <span class="prize-badge" *ngIf="selectedPrize">
-          <i class="fa-solid fa-trophy"></i>
-          {{ selectedPrize.title }}
-        </span>
       </h1>
       <p class="subtitle">جميع التقارير المرتبطة بطلباتك</p>
     </div>
+
+    <!-- ✅ badge الجائزة المختارة -->
+    <div class="header-extra" *ngIf="selectedPrize">
+      <span class="prize-badge">
+        <i class="fa-solid fa-trophy"></i>
+        {{ selectedPrize.title }}
+      </span>
+    </div>
   </header>
 
-  <!-- ============ Dropdown Filters ============ -->
+  <!-- ============ Dropdown Filters (جائزة/فئة) ============ -->
   <section class="filters-bar filters-dropdowns">
 
     <div class="filter-group">
@@ -46,8 +50,8 @@
           </select>
         </div>
 
-        <!-- الفئة -->
-        <div class="filter-dropdown">
+        <!-- ✅ الفئة: تظهر فقط لو مش جائزة النشر العلمي -->
+        <div class="filter-dropdown" *ngIf="!isScientificPublishing">
           <label class="dropdown-label">
             <i class="fa-solid fa-folder-tree"></i>
             الفئة
@@ -56,7 +60,7 @@
             class="dropdown-select"
             [(ngModel)]="selectedCategoryId"
             (change)="onCategoryChange()"
-            [disabled]="categoriesLoading"
+            [disabled]="categoriesLoading || categoryOptions.length === 0"
           >
             <option value="">— كل الفئات —</option>
             <option *ngFor="let c of categoryOptions" [value]="c.id">
@@ -65,10 +69,27 @@
           </select>
         </div>
 
+        <!-- ✅ رسالة توضيحية لما تكون جائزة النشر العلمي -->
+        <div
+          class="filter-dropdown filter-notice"
+          *ngIf="isScientificPublishing"
+        >
+          <label class="dropdown-label">
+            <i class="fa-solid fa-circle-info"></i>
+            ملاحظة
+          </label>
+          <p class="notice-text">
+            جائزة النشر العلمي لا تتضمن فئات — يتم عرض جميع التقارير المرتبطة بها مباشرة
+          </p>
+        </div>
+
       </div>
 
       <!-- Active filter + Clear -->
-      <div class="active-filter" *ngIf="selectedAwardId || selectedCategoryId">
+      <div
+        class="active-filter"
+        *ngIf="selectedAwardId || selectedCategoryId"
+      >
         <span class="filter-badge">
           <i class="fa-solid fa-check"></i>
           {{ filterLabel }}
@@ -118,7 +139,10 @@
       <thead>
         <tr>
           <th>الجائزة</th>
-          <th>الفئة</th>
+
+          <!-- ✅ عمود الفئة: يختفي مع جائزة النشر العلمي -->
+          <th *ngIf="!isScientificPublishing">الفئة</th>
+
           <th>اسم الملف</th>
           <th>تاريخ الإنشاء</th>
           <th class="center">إجراءات</th>
@@ -132,7 +156,8 @@
             <span class="award-name">{{ getAwardTitle(report) }}</span>
           </td>
 
-          <td>
+          <!-- ✅ الفئة: تختفي مع جائزة النشر العلمي -->
+          <td *ngIf="!isScientificPublishing">
             <span class="category-name">{{ getCategoryTitle(report) }}</span>
           </td>
 

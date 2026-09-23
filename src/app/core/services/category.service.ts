@@ -7,9 +7,16 @@ import {
   CategoryResponse,
   CategoriesResponse,
   DeleteCategoryResponse,
-  CategoryTitle
+  CategoryTitle,
 } from '../models/category';
 
+/**
+ * ✅ CategoryService
+ * مطابق تماماً لـ:
+ *   - controller/global/category.js
+ *   - routes/global/category.js
+ *   - models/global/Category.js
+ */
 @Injectable({ providedIn: 'root' })
 export class CategoryService {
 
@@ -21,34 +28,42 @@ export class CategoryService {
 
   /**
    * POST /categories
-   * Body: { title, type }
+   * Body:     { title, type }
    * Response: { success, message, data: Category }
+   * Auth:     admin | supervisor
    */
   addCategory(
     title: CategoryTitle,
     type: string
   ): Observable<CategoryResponse> {
-    return this.http.post<CategoryResponse>(
-      this.apiUrl,
-      { title, type }
-    );
+
+    const body = { title, type };
+
+    return this.http.post<CategoryResponse>(this.apiUrl, body);
   }
 
   /* ------------------------------ Update ------------------------------ */
 
   /**
    * PUT /categories/:id
-   * Body: { title, type }
+   * Body:     { title, type }
    * Response: { success, message, data: Category }
+   * Auth:     admin | supervisor
+   *
+   * ⚠️ الباك بيفرض إن الاتنين (title, type) مبعوتين
+   *    — مفيش partial update
    */
   updateCategory(
     id: string,
     title: CategoryTitle,
     type: string
   ): Observable<CategoryResponse> {
+
+    const body = { title, type };
+
     return this.http.put<CategoryResponse>(
       `${this.apiUrl}/${id}`,
-      { title, type }
+      body
     );
   }
 
@@ -57,6 +72,7 @@ export class CategoryService {
   /**
    * DELETE /categories/:id
    * Response: { success, message }
+   * Auth:     admin | supervisor
    */
   deleteCategory(id: string): Observable<DeleteCategoryResponse> {
     return this.http.delete<DeleteCategoryResponse>(
@@ -69,6 +85,9 @@ export class CategoryService {
   /**
    * GET /categories
    * Response: { success, data: Category[] }
+   * Auth:     أي مستخدم مسجّل
+   *
+   * ملاحظة: كل عنصر بيرجع مع type populated (title بس)
    */
   getCategories(): Observable<CategoriesResponse> {
     return this.http.get<CategoriesResponse>(this.apiUrl);
@@ -77,6 +96,7 @@ export class CategoryService {
   /**
    * GET /categories/:id
    * Response: { success, data: Category }   ← ✅ مباشرة (مش nested)
+   * Auth:     أي مستخدم مسجّل
    */
   getCategoryById(id: string): Observable<CategoryResponse> {
     return this.http.get<CategoryResponse>(
@@ -87,6 +107,7 @@ export class CategoryService {
   /**
    * GET /categories/type/:typeId
    * Response: { success, data: Category[] }
+   * Auth:     أي مستخدم مسجّل
    *
    * ⚠️ ملاحظة: الباك مش بيرجع 404 لو مفيش فئات
    * بيرجع دايماً 200 مع data: []

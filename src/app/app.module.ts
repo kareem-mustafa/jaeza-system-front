@@ -67,6 +67,7 @@ import { SVUserManagementComponent } from './supervisor/global/sv-user-managemen
 import { SVReportsComponent } from './supervisor/global/sv-reports/sv-reports.component';
 import { APReportsComponent } from './applicant/global/ap-reports/ap-reports.component';
 import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.component';
+import { MyReportsComponent } from './judge/global/my-reports/my-reports.component';
 
 
 @NgModule({
@@ -121,6 +122,7 @@ import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.compone
     SVReportsComponent,
     APReportsComponent,
     JuReportsComponent,
+    MyReportsComponent,
   ],
   imports: [
     BrowserModule,

@@ -9,8 +9,16 @@ import {
   DeletePrizeResponse,
   PrizeTitle,
   Prize,
+  SCIENTIFIC_PUBLISHING_TITLE,
 } from '../models/prize';
 
+/**
+ * ✅ PrizeService
+ * مطابق تماماً لـ:
+ *   - controller/global/prize.js
+ *   - routes/global/prize.js
+ *   - models/global/Prize.js
+ */
 @Injectable({ providedIn: 'root' })
 export class PrizeService {
 
@@ -22,11 +30,13 @@ export class PrizeService {
 
   /**
    * POST /prizes
-   * Body: { title }
+   * Body:     { title }
    * Response: { success, message, data: Prize }
+   * Auth:     admin | supervisor
    *
-   * ⚠️ ملاحظة: الباك يقبل duplicates (مفيش unique index)
-   * لازم تتحقق من الوجود قبل الإضافة من الفرونت
+   * ✅ الباك عنده unique index على title
+   *    فلو حاولت تضيف جائزة موجودة → 409 مع رسالة عربية
+   *    (مش محتاج تتحقق يدوياً من الفرونت)
    */
   addPrize(title: PrizeTitle): Observable<PrizeResponse> {
     return this.http.post<PrizeResponse>(
@@ -39,8 +49,9 @@ export class PrizeService {
 
   /**
    * PUT /prizes/:id
-   * Body: { title }
+   * Body:     { title }
    * Response: { success, message, data: Prize }
+   * Auth:     admin | supervisor
    */
   updatePrize(
     id: string,
@@ -57,6 +68,7 @@ export class PrizeService {
   /**
    * DELETE /prizes/:id
    * Response: { success, message }
+   * Auth:     admin | supervisor
    */
   deletePrize(id: string): Observable<DeletePrizeResponse> {
     return this.http.delete<DeletePrizeResponse>(
@@ -69,6 +81,7 @@ export class PrizeService {
   /**
    * GET /prizes
    * Response: { success, data: Prize[] }
+   * Auth:     أي مستخدم مسجّل
    */
   getPrizes(): Observable<PrizesResponse> {
     return this.http.get<PrizesResponse>(this.apiUrl);
@@ -76,8 +89,8 @@ export class PrizeService {
 
   /**
    * GET /prizes/:id
-   * Response: { success, data: Prize }
-   * ⚠️ data مباشرة (مش nested زي Award)
+   * Response: { success, data: Prize }   ← ✅ مباشرة (مش nested)
+   * Auth:     أي مستخدم مسجّل
    */
   getPrizeById(id: string): Observable<PrizeResponse> {
     return this.http.get<PrizeResponse>(
@@ -88,8 +101,9 @@ export class PrizeService {
   /**
    * GET /prizes/title/:title
    * Response: { success, data: Prize[] }
+   * Auth:     أي مستخدم مسجّل
    *
-   * ⚠️ مهم: encodeURIComponent مطلوب لأن العناوين عربية + فيها مسافات
+   * ⚠️ encodeURIComponent مطلوب (عناوين عربية + مسافات)
    * ⚠️ الباك بيرجع 404 لو مفيش نتائج (عكس Category)
    */
   getPrizeByTitle(title: string): Observable<PrizesResponse> {
@@ -109,6 +123,6 @@ export class PrizeService {
     prize: Prize | null | undefined
   ): boolean {
     if (!prize) return false;
-    return prize.title === 'جائزة مساهمة تكليف النشر العلمى';
+    return prize.title === SCIENTIFIC_PUBLISHING_TITLE;
   }
 }

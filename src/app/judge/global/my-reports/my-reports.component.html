@@ -1,0 +1,301 @@
+<!-- my-reports.component.html -->
+<div class="admin-reports" dir="rtl">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-info">
+      <h1>
+        <i class="fa-solid fa-chart-bar"></i>
+        <span>تقاريري</span>
+      </h1>
+      <p class="subtitle">
+        تقارير الطلبات التي قدّمتها بنفسك كمحكّم
+      </p>
+    </div>
+
+    <!-- ✅ badge الجائزة المختارة -->
+    <div class="header-extra" *ngIf="selectedPrize">
+      <span class="prize-badge">
+        <i class="fa-solid fa-trophy"></i>
+        {{ selectedPrize.title }}
+      </span>
+    </div>
+  </header>
+
+  <!-- ============ Dropdown Filters ============ -->
+  <section class="filters-bar filters-dropdowns">
+
+    <div class="filter-group">
+
+      <!-- Search + Status -->
+      <div class="filter-dropdowns-grid" style="grid-template-columns: 2fr 1fr;">
+
+        <div class="filter-dropdown">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            بحث
+          </label>
+          <input
+            type="text"
+            class="dropdown-select"
+            placeholder="ابحث بعنوان الطلب أو الرقم..."
+            [value]="searchTerm"
+            (input)="onSearchChange($any($event.target).value)"
+          />
+        </div>
+
+        <div class="filter-dropdown">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-circle-half-stroke"></i>
+            الحالة
+          </label>
+          <select
+            class="dropdown-select"
+            [value]="statusFilter"
+            (change)="onStatusFilterChange($any($event.target).value)"
+          >
+            <option value="all">كل الحالات</option>
+            <option value="draft">مسودّة</option>
+            <option value="pending">قيد المراجعة</option>
+            <option value="approved">مقبول</option>
+            <option value="rejected">مرفوض</option>
+          </select>
+        </div>
+
+      </div>
+
+      <!-- Award + Category -->
+      <div class="filter-dropdowns-grid">
+
+        <!-- الجائزة -->
+        <div class="filter-dropdown">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-award"></i>
+            الجائزة
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedAwardId"
+            (change)="onAwardChange()"
+            [disabled]="awardsLoading"
+          >
+            <option value="">— كل الجوائز —</option>
+            <option *ngFor="let a of awardOptions" [value]="a.id">
+              {{ a.label }}
+            </option>
+          </select>
+        </div>
+
+        <!-- ✅ الفئة: تظهر فقط لو مش جائزة النشر العلمي -->
+        <div class="filter-dropdown" *ngIf="!isScientificPublishingSelected">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-folder-tree"></i>
+            الفئة
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedCategoryId"
+            (change)="onCategoryChange()"
+            [disabled]="categoriesLoading || categoryOptions.length === 0"
+          >
+            <option value="">— كل الفئات —</option>
+            <option *ngFor="let c of categoryOptions" [value]="c.id">
+              {{ c.label }}
+            </option>
+          </select>
+        </div>
+
+        <!-- ✅ رسالة توضيحية لما تكون جائزة النشر العلمي -->
+        <div
+          class="filter-dropdown filter-notice"
+          *ngIf="isScientificPublishingSelected"
+        >
+          <label class="dropdown-label">
+            <i class="fa-solid fa-circle-info"></i>
+            ملاحظة
+          </label>
+          <p class="notice-text">
+            جائزة النشر العلمي لا تتضمن فئات — يتم عرض جميع التقارير المرتبطة بها مباشرة
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Active filter + Clear -->
+      <div
+        class="active-filter"
+        *ngIf="selectedAwardId || selectedCategoryId || searchTerm || statusFilter !== 'all'"
+      >
+        <span class="filter-badge">
+          <i class="fa-solid fa-check"></i>
+          {{ filterLabel }}
+        </span>
+        <button class="btn btn-ghost btn-sm" (click)="clearAllFilters()">
+          <i class="fa-solid fa-xmark"></i>
+          مسح الفلاتر
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Success -->
+  <div class="alert-success" *ngIf="successMessage">
+    <i class="fa-solid fa-check-circle"></i>
+    <span>{{ successMessage }}</span>
+  </div>
+
+  <!-- Error -->
+  <div class="alert-error" *ngIf="error">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ error }}</span>
+    <button class="btn btn-ghost btn-sm" (click)="error = null">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="state-box" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>جارٍ تحميل التقارير...</p>
+  </div>
+
+  <!-- Empty -->
+  <div
+    class="state-box empty"
+    *ngIf="!loading && !error && applications.length === 0"
+  >
+    <i class="fa-solid fa-inbox"></i>
+    <h3>لا توجد تقارير</h3>
+    <p>لم تقم بتقديم أي طلبات بعد، أو لا توجد نتائج مطابقة للفلتر</p>
+  </div>
+
+  <!-- Reports Table -->
+  <div class="table-card" *ngIf="!loading && applications.length > 0">
+    <table class="reports-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>عنوان الطلب</th>
+          <th>نوع الجائزة</th>
+          <th>الجائزة</th>
+
+          <!-- ✅ عمود الفئة: يختفي مع جائزة النشر العلمي -->
+          <th *ngIf="!isScientificPublishingSelected">الفئة</th>
+
+          <th>الحالة</th>
+          <th>تاريخ التقديم</th>
+          <th class="center">إجراءات</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let app of applications; trackBy: trackById; let i = index">
+
+          <td>{{ (page - 1) * limit + i + 1 }}</td>
+
+          <td class="title-cell">
+            <i class="fa-solid fa-file-lines"></i>
+            {{ getAppTitle(app) }}
+          </td>
+
+          <td>
+            <span class="type-name">{{ getTypeTitle(app) }}</span>
+          </td>
+
+          <td>
+            <span class="award-name">{{ getAwardTitle(app) }}</span>
+          </td>
+
+          <!-- ✅ الفئة: تختفي مع جائزة النشر العلمي -->
+          <td *ngIf="!isScientificPublishingSelected">
+            <span class="category-name">{{ getCategoryTitle(app) }}</span>
+          </td>
+
+          <td>
+            <span class="status-badge" [ngClass]="getStatusClass(app.status)">
+              {{ getStatusLabel(app.status) }}
+            </span>
+          </td>
+
+          <td>
+            <span class="date">{{ formatDate(app.createdAt) }}</span>
+          </td>
+
+          <td class="center">
+            <div class="row-actions">
+
+              <button
+                class="action-btn action-pdf-view"
+                title="عرض التقرير"
+                (click)="viewReport(app)"
+                [disabled]="isFileLoading(app)"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="isFileLoading(app) ? 'fa-spinner fa-spin' : 'fa-file-pdf'"
+                ></i>
+              </button>
+
+              <button
+                class="action-btn action-pdf-download"
+                title="تحميل التقرير"
+                (click)="downloadReport(app)"
+                [disabled]="isFileLoading(app)"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="isFileLoading(app) ? 'fa-spinner fa-spin' : 'fa-download'"
+                ></i>
+              </button>
+
+              <button
+                class="action-btn action-view"
+                title="عرض الطلب"
+                (click)="viewApplication(app)"
+              >
+                <i class="fa-solid fa-eye"></i>
+              </button>
+
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div class="pagination">
+      <span class="page-info">{{ paginationInfo }}</span>
+
+      <div class="page-controls">
+        <button
+          class="page-btn"
+          (click)="prevPage()"
+          [disabled]="page === 1"
+          aria-label="السابق"
+        >
+          <i class="fa-solid fa-chevron-right"></i>
+        </button>
+
+        <button
+          class="page-btn"
+          *ngFor="let p of visiblePages"
+          [class.active]="p === page"
+          (click)="goToPage(p)"
+        >
+          {{ p }}
+        </button>
+
+        <button
+          class="page-btn"
+          (click)="nextPage()"
+          [disabled]="page === pages || pages === 0"
+          aria-label="التالي"
+        >
+          <i class="fa-solid fa-chevron-left"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

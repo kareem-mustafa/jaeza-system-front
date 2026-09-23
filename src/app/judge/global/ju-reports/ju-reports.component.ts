@@ -1,4 +1,5 @@
 // ju-reports.component.ts
+
 import {
   Component,
   OnInit,
@@ -9,6 +10,7 @@ import {
 import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize, combineLatest, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReportsService } from '../../../core/services/reports.service';
 import { FileService } from '../../../core/services/attachment.service';
@@ -21,6 +23,9 @@ import { Report } from '../../../core/models/reports';
 import { Prize } from '../../../core/models/prize';
 import { User } from '../../../core/models/auth';
 
+/* ============================================================
+   Interfaces
+============================================================ */
 interface OptionItem {
   id: string;
   label: string;
@@ -38,6 +43,13 @@ interface AwardOption extends OptionItem {
 })
 export class JuReportsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+
+  /* ============================================================
+     ✅ ثابت: عنوان جائزة النشر العلمي
+     ⚠️ عدّله لو الباك بيرجع عنوان مختلف
+  ============================================================ */
+  private readonly SCIENTIFIC_PUBLISHING_TITLE =
+    'جائزة مساهمة تكليف النشر العلمى';
 
   // ============ Current User ============
   currentUser: User | null = null;
@@ -112,6 +124,28 @@ export class JuReportsComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /* ============================================================
+     ✅ Getters — للتحقق من جائزة النشر العلمي
+  ============================================================ */
+
+  /**
+   * ✅ هل النوع المختار حاليًا هو "النشر العلمي"؟
+   */
+  get isScientificPublishingSelected(): boolean {
+    if (!this.selectedTypeId) return false;
+    const typeLabel = this.getTypeLabel(this.selectedTypeId);
+    return typeLabel === this.SCIENTIFIC_PUBLISHING_TITLE;
+  }
+
+  /**
+   * ✅ هل الجائزة المختارة حاليًا هي "النشر العلمي"؟
+   */
+  get isScientificPublishingAward(): boolean {
+    if (!this.selectedAwardId) return false;
+    const awardLabel = this.getAwardLabel(this.selectedAwardId);
+    return awardLabel === this.SCIENTIFIC_PUBLISHING_TITLE;
   }
 
   /* ============================================================
@@ -194,7 +228,6 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     this.error = null;
     this.cdr.markForCheck();
 
-    // ✅ نجيب تقارير المحكّم من الـ endpoint المخصص
     const request$ = this.isClientSideFiltering
       ? this.reportsService.getReportsByJudge(this.currentUser.id, {
           page: 1,
@@ -227,8 +260,11 @@ export class JuReportsComponent implements OnInit, OnDestroy {
 
           this.cdr.markForCheck();
         },
-        error: (err) => {
-          this.error = err?.error?.message || 'فشل تحميل التقارير';
+        error: (err: HttpErrorResponse | { message?: string }) => {
+          this.error =
+            (err as any)?.error?.message ||
+            (err as any)?.message ||
+            'فشل تحميل التقارير';
           this.reports = [];
           this.allFetchedReports = [];
           this.total = 0;
@@ -265,8 +301,8 @@ export class JuReportsComponent implements OnInit, OnDestroy {
       );
     }
 
-    // ✅ فئة محددة
-    if (this.selectedCategoryId) {
+    // ✅ الفئة: بس لو مش جائزة النشر العلمي
+    if (this.selectedCategoryId && !this.isScientificPublishingSelected) {
       filtered = filtered.filter(
         (r) => this.getCategoryId(r) === this.selectedCategoryId
       );
@@ -289,7 +325,9 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     this.selectedAwardId = this.selectedAwardId || '';
 
     this.isClientSideFiltering =
-      !!this.selectedTypeId || !!this.selectedAwardId || !!this.selectedCategoryId;
+      !!this.selectedTypeId ||
+      !!this.selectedAwardId ||
+      !!this.selectedCategoryId;
 
     this.updateFilterLabel();
     this.page = 1;
@@ -300,7 +338,9 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     this.selectedCategoryId = this.selectedCategoryId || '';
 
     this.isClientSideFiltering =
-      !!this.selectedTypeId || !!this.selectedAwardId || !!this.selectedCategoryId;
+      !!this.selectedTypeId ||
+      !!this.selectedAwardId ||
+      !!this.selectedCategoryId;
 
     this.updateFilterLabel();
     this.page = 1;
@@ -313,7 +353,7 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     if (this.selectedAwardId) {
       parts.push(`الجائزة: ${this.getAwardLabel(this.selectedAwardId)}`);
     }
-    if (this.selectedCategoryId) {
+    if (this.selectedCategoryId && !this.isScientificPublishingSelected) {
       parts.push(`الفئة: ${this.getCategoryLabel(this.selectedCategoryId)}`);
     }
 
@@ -354,21 +394,38 @@ export class JuReportsComponent implements OnInit, OnDestroy {
   private filterAwardsByType(): void {
     if (!this.selectedTypeId) {
       this.awardOptions = [...this.allAwardOptions];
+      this.cdr.markForCheck();
       return;
     }
     this.awardOptions = this.allAwardOptions.filter(
       (a) => a.typeId === this.selectedTypeId
     );
+    this.cdr.markForCheck();
   }
 
   private filterCategoriesByType(): void {
-    if (!this.selectedTypeId) {
-      this.categoryOptions = [...this.allCategoryOptions];
+    // ✅ لو النوع المختار نشر علمي → مفيش فئات
+    if (this.isScientificPublishingSelected) {
+      this.categoryOptions = [];
+      this.selectedCategoryId = '';
+      this.cdr.markForCheck();
       return;
     }
+
+    if (!this.selectedTypeId) {
+      this.categoryOptions = [...this.allCategoryOptions];
+      this.cdr.markForCheck();
+      return;
+    }
+
     this.categoryOptions = this.allCategoryOptions.filter(
       (c) => c.typeId === this.selectedTypeId
     );
+    this.cdr.markForCheck();
+  }
+
+  private getTypeLabel(id: string): string {
+    return this.typeOptions.find((t) => t.id === id)?.label || id;
   }
 
   private getAwardLabel(id: string): string {
@@ -386,11 +443,11 @@ export class JuReportsComponent implements OnInit, OnDestroy {
   }
 
   private getAwardId(report: Report): string | null {
-    return this.extractRefId((report as any).awardId);
+    return this.extractRefId(this.extractAwardRef(report));
   }
 
   private getCategoryId(report: Report): string | null {
-    return this.extractRefId((report as any).category);
+    return this.extractRefId(this.extractCategoryRef(report));
   }
 
   /* ============================================================
@@ -421,7 +478,7 @@ export class JuReportsComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: (blob) => {
+        next: (blob: Blob) => {
           const objectUrl = URL.createObjectURL(blob);
 
           if (newWindow) {
@@ -432,7 +489,7 @@ export class JuReportsComponent implements OnInit, OnDestroy {
 
           setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
         },
-        error: async (err) => {
+        error: async (err: unknown) => {
           if (newWindow) newWindow.close();
           const msg = await this.fileService.parseBlobError(err);
           this.showError(msg);
@@ -468,7 +525,7 @@ export class JuReportsComponent implements OnInit, OnDestroy {
         next: () => {
           this.showSuccess('تم تحميل التقرير بنجاح');
         },
-        error: async (err) => {
+        error: async (err: unknown) => {
           const msg = await this.fileService.parseBlobError(err);
           this.showError(msg);
         },
@@ -491,15 +548,25 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     this.loadReports();
   }
 
-  nextPage(): void { this.goToPage(this.page + 1); }
-  prevPage(): void { this.goToPage(this.page - 1); }
+  nextPage(): void {
+    this.goToPage(this.page + 1);
+  }
+
+  prevPage(): void {
+    this.goToPage(this.page - 1);
+  }
 
   get visiblePages(): number[] {
     const total = this.pages;
     const current = this.page;
     const delta = 2;
     const range: number[] = [];
-    for (let i = Math.max(1, current - delta); i <= Math.min(total, current + delta); i++) {
+
+    for (
+      let i = Math.max(1, current - delta);
+      i <= Math.min(total, current + delta);
+      i++
+    ) {
       range.push(i);
     }
     return range;
@@ -523,7 +590,19 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     const appId = this.getApplicationId(report);
     if (!appId) return;
 
-    this.router.navigate(['/judge/scientific-publishing', appId, 'edit'], {
+    // ✅ لو جائزة النشر العلمي → مسار مختلف
+    if (
+      this.isScientificPublishingSelected ||
+      this.isScientificPublishingAward
+    ) {
+      this.router.navigate(
+        ['/judge/scientific-publishing', appId, 'edit'],
+        { queryParams: { mode: 'view' } }
+      );
+      return;
+    }
+
+    this.router.navigate(['/judge/applications', appId], {
       queryParams: { mode: 'view' },
     });
   }
@@ -532,59 +611,228 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     const a: any = report.applicationId;
     if (!a) return null;
     if (typeof a === 'string') return a;
-    return a._id || null;
+    return a._id || a.id || null;
   }
 
   /* ============================================================
-     Display Helpers
+     ✅ Extractors — بتدور على البيانات في كل الأماكن المحتملة
   ============================================================ */
+
+  private extractApplicant(report: Report): any {
+    const r: any = report;
+
+    if (r.applicantId && typeof r.applicantId === 'object') {
+      return r.applicantId;
+    }
+
+    if (
+      r.applicationId &&
+      typeof r.applicationId === 'object' &&
+      r.applicationId.applicantId &&
+      typeof r.applicationId.applicantId === 'object'
+    ) {
+      return r.applicationId.applicantId;
+    }
+
+    if (r.userId && typeof r.userId === 'object') {
+      return r.userId;
+    }
+
+    if (
+      r.applicationId &&
+      typeof r.applicationId === 'object' &&
+      r.applicationId.userId &&
+      typeof r.applicationId.userId === 'object'
+    ) {
+      return r.applicationId.userId;
+    }
+
+    return null;
+  }
+
+  private extractAwardRef(report: Report): any {
+    const r: any = report;
+
+    if (r.awardId) return r.awardId;
+    if (r.award) return r.award;
+
+    if (r.applicationId && typeof r.applicationId === 'object') {
+      return r.applicationId.awardId || r.applicationId.award;
+    }
+
+    return null;
+  }
+
+  private extractCategoryRef(report: Report): any {
+    const r: any = report;
+
+    if (r.category) return r.category;
+    if (r.categoryId) return r.categoryId;
+
+    if (r.applicationId && typeof r.applicationId === 'object') {
+      return r.applicationId.category || r.applicationId.categoryId;
+    }
+
+    return null;
+  }
+
+  private extractTypeRef(report: Report): any {
+    const r: any = report;
+
+    if (r.type) return r.type;
+    if (r.prize) return r.prize;
+    if (r.typeId) return r.typeId;
+
+    if (r.applicationId && typeof r.applicationId === 'object') {
+      return (
+        r.applicationId.type ||
+        r.applicationId.prize ||
+        r.applicationId.typeId
+      );
+    }
+
+    return null;
+  }
+
+  /* ============================================================
+     Display Helpers — Applicant
+  ============================================================ */
+
   getApplicantName(report: Report): string {
-    const a: any = report.applicantId;
+    const a = this.extractApplicant(report);
     if (!a) return '—';
-    if (typeof a === 'string') return a;
-    return a.fullName || a.email || '—';
+
+    return (
+      a.fullName ||
+      a.name ||
+      a.username ||
+      a.fullNameAr ||
+      a.email ||
+      '—'
+    );
   }
 
   getApplicantEmail(report: Report): string {
-    const a: any = report.applicantId;
-    if (!a || typeof a === 'string') return '—';
-    return a.email || '—';
+    const a = this.extractApplicant(report);
+    if (!a) return '—';
+    return a.email || a.emailAddress || '—';
   }
 
   getApplicantInitial(report: Report): string {
     const name = this.getApplicantName(report);
     if (!name || name === '—') return '?';
-    return name.charAt(0).toUpperCase();
+    return name.trim().charAt(0).toUpperCase();
+  }
+
+  getApplicantId(report: Report): string | null {
+    const r: any = report;
+
+    const direct = this.extractRefId(r.applicantId);
+    if (direct) return direct;
+
+    if (r.applicationId && typeof r.applicationId === 'object') {
+      const fromApp = this.extractRefId(r.applicationId.applicantId);
+      if (fromApp) return fromApp;
+
+      const fromUser = this.extractRefId(r.applicationId.userId);
+      if (fromUser) return fromUser;
+    }
+
+    return this.extractRefId(r.userId);
+  }
+
+  /* ============================================================
+     Display Helpers — Award / Category / Type
+  ============================================================ */
+
+  getTypeTitle(report: Report): string {
+    const t: any = this.extractTypeRef(report);
+
+    if (t && typeof t === 'object' && t.title) {
+      return t.title;
+    }
+
+    const typeId = this.extractRefId(t);
+    if (typeId) {
+      const fromTypes = this.typeOptions.find((o) => o.id === typeId);
+      if (fromTypes?.label) return fromTypes.label;
+    }
+
+    // fallback: من خلال الجائزة
+    const awardId = this.extractRefId(this.extractAwardRef(report));
+    if (awardId) {
+      const award = this.allAwardOptions.find((a) => a.id === awardId);
+      if (award?.typeId) {
+        const fromTypes = this.typeOptions.find((o) => o.id === award.typeId);
+        if (fromTypes?.label) return fromTypes.label;
+      }
+    }
+
+    return '—';
   }
 
   getAwardTitle(report: Report): string {
-    const a: any = (report as any).awardId;
+    const a: any = this.extractAwardRef(report);
 
-    if (a && typeof a === 'object' && a.title) return a.title;
+    if (a && typeof a === 'object' && a.title) {
+      return a.title;
+    }
 
     const refId = this.extractRefId(a);
     if (refId) {
-      const found = this.allAwardOptions.find((o) => o.id === refId);
-      if (found?.label) return found.label;
+      const fromOptions = this.allAwardOptions.find((o) => o.id === refId);
+      if (fromOptions?.label) return fromOptions.label;
+      return '—';
     }
 
     if (typeof a === 'string') return a;
+
     return '—';
   }
 
   getCategoryTitle(report: Report): string {
-    const c: any = (report as any).category;
+    const c: any = this.extractCategoryRef(report);
 
-    if (c && typeof c === 'object' && c.title) return c.title;
+    if (c && typeof c === 'object' && c.title) {
+      return c.title;
+    }
 
     const refId = this.extractRefId(c);
     if (refId) {
-      const found = this.allCategoryOptions.find((o) => o.id === refId);
-      if (found?.label) return found.label;
+      const fromOptions = this.allCategoryOptions.find((o) => o.id === refId);
+      if (fromOptions?.label) return fromOptions.label;
+      return '—';
     }
 
     if (typeof c === 'string') return c;
+
+    // ✅ لو الجائزة/النوع نشر علمي → مفيش فئة
+    const awardTitle = this.getAwardTitle(report);
+    const typeTitle = this.getTypeTitle(report);
+    if (
+      awardTitle === this.SCIENTIFIC_PUBLISHING_TITLE ||
+      typeTitle === this.SCIENTIFIC_PUBLISHING_TITLE
+    ) {
+      return 'لا ينطبق';
+    }
+
     return '—';
+  }
+
+  /* ============================================================
+     Date Helpers
+  ============================================================ */
+  formatDate(date?: string | null): string {
+    if (!date) return '—';
+    try {
+      return new Intl.DateTimeFormat('ar-EG', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }).format(new Date(date));
+    } catch {
+      return '—';
+    }
   }
 
   formatDateTime(date?: string | null): string {

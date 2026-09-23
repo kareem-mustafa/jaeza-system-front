@@ -45,6 +45,20 @@
 
       <div class="header-actions">
 
+        <!-- ✅ زر عرض التقرير -->
+        <button
+          class="btn btn-outline btn-report-view"
+          (click)="viewReport()"
+          [disabled]="reportViewLoading"
+          title="عرض تقرير PDF للطلب في تبويب جديد"
+        >
+          <i
+            class="fa-solid"
+            [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'"
+          ></i>
+          <span>{{ reportViewLoading ? 'جارٍ التحميل...' : 'عرض التقرير' }}</span>
+        </button>
+
         <!-- ✅ زر إنشاء تقرير PDF -->
         <button
           class="btn btn-outline btn-report-pdf"

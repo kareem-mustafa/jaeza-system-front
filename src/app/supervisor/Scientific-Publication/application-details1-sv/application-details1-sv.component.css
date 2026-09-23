@@ -1582,3 +1582,556 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* ============================================================
+   ✅ PDF Report Buttons
+   ============================================================ */
+.app-details .btn-report-pdf {
+  background: linear-gradient(135deg, #fef2f2, #fff1f2);
+  border-color: #fecaca;
+  color: #991b1b;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+
+.app-details .btn-report-pdf:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fee2e2, #fef2f2);
+  border-color: #fca5a5;
+  color: #991b1b;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.15);
+}
+
+.app-details .btn-report-pdf:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.app-details .btn-report-pdf i { color: var(--danger); }
+.app-details .btn-report-pdf:hover:not(:disabled) i { color: #b91c1c; }
+
+.app-details .btn-report-view {
+  background: #fff;
+  border-color: var(--gray-200);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.app-details .btn-report-view:hover:not(:disabled) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.app-details .btn-report-view:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   ✅ Journal Header Full Layout
+   ============================================================ */
+.app-details .journal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.app-details .journal-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.app-details .journal-title-block h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--navy-800);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-details .journal-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  background: var(--primary-soft-2);
+  color: var(--primary-darker);
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  width: fit-content;
+  border: 1px solid var(--primary-soft-2);
+}
+
+.app-details .journal-role i { font-size: 0.65rem; }
+
+.app-details .journal-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Journal Status Badge */
+.app-details .journal-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.app-details .journal-status.js-pending {
+  background: var(--warning-bg);
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.app-details .journal-status.js-approved {
+  background: var(--success-bg);
+  color: #065f46;
+  border-color: #bbf7d0;
+}
+
+.app-details .journal-status.js-rejected {
+  background: var(--danger-bg);
+  color: #991b1b;
+  border-color: #fecaca;
+}
+
+.app-details .journal-status i { font-size: 0.68rem; }
+
+/* Header Icon Actions */
+.app-details .btn-icon-action {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--gray-200);
+  background: #fff;
+  color: var(--gray-600);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-size: 0.85rem;
+}
+
+.app-details .btn-icon-action:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+  transform: translateY(-1px);
+  border-color: var(--primary-soft-2);
+}
+
+.app-details .btn-icon-action.btn-icon-danger:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: #fecaca;
+}
+
+/* ============================================================
+   ✅ Count Badge
+   ============================================================ */
+.app-details .count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-inline-start: 6px;
+}
+
+/* ============================================================
+   ✅ Attachments Grid
+   ============================================================ */
+.app-details .attachments-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.app-details .attachment-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-base);
+}
+
+.app-details .attachment-card:hover {
+  border-color: var(--primary-soft-2);
+  box-shadow: 0 4px 14px rgba(31, 65, 104, 0.1);
+  transform: translateY(-2px);
+}
+
+.app-details .attachment-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+}
+
+.app-details .attachment-icon.file-pdf {
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-color: #fecaca;
+}
+
+.app-details .attachment-icon.file-image {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary-soft-2);
+}
+
+.app-details .attachment-icon.file-other {
+  background: var(--gray-100);
+  color: var(--gray-600);
+  border-color: var(--gray-200);
+}
+
+.app-details .attachment-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.app-details .attachment-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--navy-800);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-details .attachment-category {
+  font-size: 0.72rem;
+  color: var(--gray-500);
+  font-weight: 600;
+}
+
+.app-details .attachment-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.app-details .btn-attach-action {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--gray-100);
+  color: var(--gray-600);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-size: 0.8rem;
+}
+
+.app-details .btn-attach-action:hover:not(:disabled) {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary-soft-2);
+}
+
+.app-details .btn-attach-action.btn-attach-download:hover:not(:disabled) {
+  background: var(--success-bg);
+  color: var(--success-dark);
+  border-color: #a7f3d0;
+}
+
+.app-details .btn-attach-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   ✅ Empty Financial
+   ============================================================ */
+.app-details .empty-financial {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--gray-50);
+  border: 1px dashed var(--gray-200);
+  border-radius: var(--radius-sm);
+  color: var(--gray-500);
+  font-size: 0.85rem;
+}
+
+.app-details .empty-financial i {
+  color: var(--gray-400);
+  font-size: 1rem;
+}
+
+/* ============================================================
+   ✅ Edit Modal
+   ============================================================ */
+.app-details .modal.modal-lg {
+  max-width: 900px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-details .edit-modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 20px 24px;
+  text-align: right;
+}
+
+.app-details .edit-section {
+  padding: 16px;
+  margin-bottom: 16px;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+}
+
+.app-details .edit-section:last-child { margin-bottom: 0; }
+
+.app-details .edit-section-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--primary);
+  margin: 0 0 14px 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--primary-soft);
+}
+
+.app-details .edit-section-inner {
+  padding: 12px;
+  background: #fff;
+  border: 1px dashed var(--gray-300);
+  border-radius: var(--radius-sm);
+}
+
+.app-details .edit-subsection-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--gray-600);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.app-details .form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.app-details .form-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.app-details .checkbox-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--gray-100);
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--gray-200);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.app-details .checkbox-wrapper:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary-soft-2);
+}
+
+.app-details .checkbox-wrapper input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: var(--primary);
+}
+
+.app-details .checkbox-wrapper label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--gray-700);
+  cursor: pointer;
+  margin: 0;
+}
+
+.app-details .form-input-inline { flex: 1; }
+
+.app-details .classif-block {
+  padding: 12px;
+  background: var(--gray-100);
+  border-radius: var(--radius-sm);
+}
+
+.app-details .classif-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-details .classif-row .checkbox-wrapper {
+  flex-shrink: 0;
+  min-width: 120px;
+}
+
+/* Accordion */
+.app-details .journal-edit-item {
+  background: #fff;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  margin-bottom: 12px;
+  overflow: hidden;
+  transition: all 0.2s;
+}
+
+.app-details .journal-edit-item:last-child { margin-bottom: 0; }
+
+.app-details .journal-edit-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--gray-50);
+  cursor: pointer;
+  transition: all 0.2s;
+  user-select: none;
+}
+
+.app-details .journal-edit-header:hover {
+  background: var(--primary-soft);
+}
+
+.app-details .journal-edit-header.open {
+  background: var(--primary-soft);
+  border-bottom: 1px solid var(--primary-soft-2);
+}
+
+.app-details .journal-edit-index {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.app-details .journal-edit-title {
+  flex: 1;
+  font-weight: 700;
+  color: var(--navy-800);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-details .journal-edit-arrow {
+  color: var(--gray-500);
+  font-size: 13px;
+  transition: transform 0.2s;
+}
+
+.app-details .journal-edit-body {
+  padding: 16px;
+  background: #fff;
+}
+
+.app-details .empty-journals-hint {
+  text-align: center;
+  padding: 20px;
+  color: var(--gray-400);
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-details .empty-journals-hint i {
+  font-size: 32px;
+  color: var(--gray-300);
+}
+
+.app-details .required-star {
+  color: var(--danger);
+  font-weight: 700;
+  margin-inline-start: 2px;
+}
+
+.app-details .mt-12 { margin-top: 12px; }
+.app-details .mt-8  { margin-top: 8px; }
+
+/* Modal Info Row */
+.app-details .modal-info-row {
+  display: flex;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--gray-50);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  font-size: 0.85rem;
+  border: 1px solid var(--gray-100);
+}
+
+.app-details .modal-info-label {
+  font-weight: 700;
+  color: var(--gray-600);
+}
+
+.app-details .modal-info-value {
+  color: var(--navy-800);
+  font-weight: 700;
+}
+
+/* Modal lg body scroll */
+.app-details .modal.modal-lg .modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}

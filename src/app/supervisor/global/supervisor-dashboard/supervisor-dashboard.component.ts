@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { Subject, takeUntil, forkJoin, of, catchError } from 'rxjs';
 
 import {
@@ -26,6 +27,7 @@ interface DashboardCard {
   icon: string;
   color: string;
   route: string;
+  queryParams?: Record<string, string>;
   subtitle?: string;
 }
 
@@ -34,6 +36,8 @@ interface StatusRow {
   label: string;
   count: number;
   color: string;
+  route: string;
+  queryParams?: Record<string, string>;
 }
 
 @Component({
@@ -77,6 +81,7 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
   constructor(
     private service: ScientificPublishingService,
     private authService: AuthService,
+    private router: Router,                 // ← جديد
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -97,7 +102,15 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Load Dashboard — بيانات المتقدمين والمحكمين فقط
+     Navigation helpers
+  ============================================================ */
+  navigateTo(route: string, queryParams?: Record<string, string>): void {
+    if (!route) return;
+    this.router.navigate([route], { queryParams: queryParams || {} });
+  }
+
+  /* ============================================================
+     Load Dashboard
   ============================================================ */
   loadDashboard(): void {
     this.isLoading = true;
@@ -117,12 +130,10 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          /* ---- User Stats ---- */
           if (res.users) {
             this.userStats = res.users.data;
           }
 
-          /* ---- Recent Users: متقدمين + محكمين فقط ---- */
           const applicants = res.applicants?.users || [];
           const judges = res.judges?.users || [];
 
@@ -134,9 +145,8 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
             })
             .slice(0, 5);
 
-          /* ---- Applications ---- */
           this.applications = (res.apps || [])
-            .filter((app) => !!app._id)   // نتأكد إنها valid
+            .filter((app) => !!app._id)
             .sort((a, b) =>
               new Date(b.updatedAt || b.createdAt || '').getTime() -
               new Date(a.updatedAt || a.createdAt || '').getTime()
@@ -181,12 +191,54 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     });
 
     this.applicationsByStatus = [
-      { status: 'draft',        label: APPLICATION_STATUS_LABELS.draft,        count: counts.draft,        color: 'gray'   },
-      { status: 'pending',      label: APPLICATION_STATUS_LABELS.pending,      count: counts.pending,      color: 'gray'   },
-      { status: 'under_review', label: APPLICATION_STATUS_LABELS.under_review, count: counts.under_review, color: 'blue'   },
-      { status: 'evaluated',    label: APPLICATION_STATUS_LABELS.evaluated,    count: counts.evaluated,    color: 'orange' },
-      { status: 'rejected',     label: APPLICATION_STATUS_LABELS.rejected,     count: counts.rejected,     color: 'red'    },
-      { status: 'accepted',     label: APPLICATION_STATUS_LABELS.accepted,     count: counts.accepted,     color: 'green'  },
+      {
+        status: 'draft',
+        label: APPLICATION_STATUS_LABELS.draft,
+        count: counts.draft,
+        color: 'gray',
+        route: '/supervisor/applications',
+        queryParams: { status: 'draft' },
+      },
+      {
+        status: 'pending',
+        label: APPLICATION_STATUS_LABELS.pending,
+        count: counts.pending,
+        color: 'gray',
+        route: '/supervisor/applications',
+        queryParams: { status: 'pending' },
+      },
+      {
+        status: 'under_review',
+        label: APPLICATION_STATUS_LABELS.under_review,
+        count: counts.under_review,
+        color: 'blue',
+        route: '/supervisor/applications',
+        queryParams: { status: 'under_review' },
+      },
+      {
+        status: 'evaluated',
+        label: APPLICATION_STATUS_LABELS.evaluated,
+        count: counts.evaluated,
+        color: 'orange',
+        route: '/supervisor/applications',
+        queryParams: { status: 'evaluated' },
+      },
+      {
+        status: 'rejected',
+        label: APPLICATION_STATUS_LABELS.rejected,
+        count: counts.rejected,
+        color: 'red',
+        route: '/supervisor/applications',
+        queryParams: { status: 'rejected' },
+      },
+      {
+        status: 'accepted',
+        label: APPLICATION_STATUS_LABELS.accepted,
+        count: counts.accepted,
+        color: 'green',
+        route: '/supervisor/applications',
+        queryParams: { status: 'accepted' },
+      },
     ];
   }
 
@@ -199,7 +251,7 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Cards — كلها عن المتقدمين والمحكمين والطلبات
+     Cards
   ============================================================ */
   private buildCards(): void {
     const s = this.userStats;
@@ -214,14 +266,16 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
         value: s?.usersByRole?.applicants ?? 0,
         icon: 'fas fa-user-graduate',
         color: 'blue',
-        route: '/supervisor/users?role=applicant'
+        route: '/supervisor/users',
+        queryParams: { role: 'applicant' },
       },
       {
         title: 'إجمالي المحكّمين',
         value: s?.usersByRole?.judges ?? 0,
         icon: 'fas fa-gavel',
         color: 'green',
-        route: '/supervisor/users?role=judge'
+        route: '/supervisor/users',
+        queryParams: { role: 'judge' },
       },
 
       // ===== الطلبات =====
@@ -230,35 +284,39 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
         value: total,
         icon: 'fas fa-folder-open',
         color: 'purple',
-        route: '/supervisor/applications'
+        route: '/supervisor/applications',
       },
       {
         title: 'معلّقة',
         value: count(APPLICATION_STATUS.PENDING),
         icon: 'fas fa-clock',
         color: 'orange',
-        route: '/supervisor/applications?status=pending'
+        route: '/supervisor/applications',
+        queryParams: { status: 'pending' },
       },
       {
         title: 'قيد المراجعة',
         value: count(APPLICATION_STATUS.UNDER_REVIEW),
         icon: 'fas fa-hourglass-half',
         color: 'cyan',
-        route: '/supervisor/applications?status=under_review'
+        route: '/supervisor/applications',
+        queryParams: { status: 'under_review' },
       },
       {
         title: 'تم التقييم',
         value: count(APPLICATION_STATUS.EVALUATED),
         icon: 'fas fa-star-half-alt',
         color: 'yellow',
-        route: '/supervisor/applications?status=evaluated'
+        route: '/supervisor/applications',
+        queryParams: { status: 'evaluated' },
       },
       {
         title: 'مقبولة',
         value: count(APPLICATION_STATUS.ACCEPTED),
         icon: 'fas fa-circle-check',
         color: 'pink',
-        route: '/supervisor/applications?status=accepted'
+        route: '/supervisor/applications',
+        queryParams: { status: 'accepted' },
       },
     ];
   }

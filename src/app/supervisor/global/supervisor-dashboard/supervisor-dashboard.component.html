@@ -31,10 +31,11 @@
 
         <!-- Stats Cards -->
         <div class="cards-grid">
-          <div class="stat-card"
-               *ngFor="let card of cards; trackBy: trackByCard"
-               [ngClass]="'card-' + card.color"
-               (click)="retry()">
+          <a class="stat-card"
+             *ngFor="let card of cards; trackBy: trackByCard"
+             [ngClass]="'card-' + card.color"
+             [routerLink]="card.route"
+             [queryParams]="card.queryParams || {}">
             <div class="card-icon">
               <i [class]="card.icon"></i>
             </div>
@@ -48,7 +49,7 @@
             <div class="card-arrow">
               <i class="fas fa-chevron-left"></i>
             </div>
-          </div>
+          </a>
         </div>
 
         <!-- Two Columns -->
@@ -61,12 +62,15 @@
                 <i class="fas fa-chart-bar"></i>
                 حالة الطلبات
               </h2>
-              <button class="link-btn" (click)="retry()">
+              <a class="link-btn" routerLink="/supervisor/applications">
                 عرض الكل <i class="fas fa-arrow-left"></i>
-              </button>
+              </a>
             </div>
             <div class="panel-body">
-              <div class="status-row" *ngFor="let item of applicationsByStatus; trackBy: trackByStatus">
+              <a class="status-row"
+                 *ngFor="let item of applicationsByStatus; trackBy: trackByStatus"
+                 [routerLink]="item.route"
+                 [queryParams]="item.queryParams || {}">
                 <div class="status-info">
                   <span class="status-dot" [ngClass]="'dot-' + item.color"></span>
                   <span class="status-label">{{ item.label }}</span>
@@ -78,7 +82,7 @@
                   </div>
                 </div>
                 <span class="status-count">{{ item.count }}</span>
-              </div>
+              </a>
 
               <div class="empty-panel" *ngIf="totalApplications === 0">
                 <i class="fas fa-inbox"></i>
@@ -94,12 +98,14 @@
                 <i class="fas fa-medal"></i>
                 أحدث الطلبات
               </h2>
-              <button class="link-btn" (click)="retry()">
+              <a class="link-btn" routerLink="/supervisor/applications">
                 عرض الكل <i class="fas fa-arrow-left"></i>
-              </button>
+              </a>
             </div>
             <div class="panel-body">
-              <div class="list-item" *ngFor="let app of applications.slice(0, 5); trackBy: trackByAppId">
+              <a class="list-item"
+                 *ngFor="let app of applications.slice(0, 5); trackBy: trackByAppId"
+                 [routerLink]="['/supervisor/applications', app._id]">
                 <div class="item-icon">
                   <i class="fas fa-file-lines"></i>
                 </div>
@@ -114,7 +120,7 @@
                     </span>
                   </div>
                 </div>
-              </div>
+              </a>
 
               <div class="empty-panel" *ngIf="applications.length === 0">
                 <i class="fas fa-inbox"></i>
@@ -125,16 +131,16 @@
 
         </div>
 
-        <!-- Recent Users (متقدمين + محكمين فقط) -->
+        <!-- Recent Users -->
         <div class="panel">
           <div class="panel-header">
             <h2>
               <i class="fas fa-users"></i>
               أحدث المتقدمين والمحكّمين
             </h2>
-            <button class="link-btn" (click)="retry()">
+            <a class="link-btn" routerLink="/supervisor/users">
               عرض الكل <i class="fas fa-arrow-left"></i>
-            </button>
+            </a>
           </div>
           <div class="panel-body">
             <div class="users-list">

@@ -10,6 +10,7 @@ import {
 import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize, forkJoin, of, combineLatest } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReportsService } from '../../../core/services/reports.service';
 import { FileService } from '../../../core/services/attachment.service';
@@ -17,7 +18,7 @@ import { PrizeService } from '../../../core/services/prize.service';
 import { AwardService } from '../../../core/services/award.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
-import { Report } from '../../../core/models/reports';
+import { Report, ReportsResponse } from '../../../core/models/reports';
 import { Prize } from '../../../core/models/prize';
 
 /* ============================================================
@@ -27,7 +28,7 @@ type ReportsFilter =
   | { kind: 'all' }
   | { kind: 'user'; userId: string }
   | { kind: 'judge'; judgeId: string }
-  | { kind: 'journal'; journalId: string }
+  | { kind: 'application'; applicationId: string }
   | { kind: 'award'; awardId: string }
   | { kind: 'type'; typeId: string };
 
@@ -48,6 +49,13 @@ interface AwardOption extends OptionItem {
 })
 export class AdminReportsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+
+  /* ============================================================
+     ✅ ثابت: عنوان جائزة النشر العلمي
+     ⚠️ عدّله لو الباك بيرجع عنوان مختلف
+  ============================================================ */
+  private readonly SCIENTIFIC_PUBLISHING_TITLE =
+    'جائزة مساهمة تكليف النشر العلمى';
 
   // ============ Data ============
   private allFetchedReports: Report[] = [];
@@ -77,7 +85,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   // ============ Search Inputs ============
   userSearchId = '';
   judgeSearchId = '';
-  journalSearchId = '';
+  applicationSearchId = '';
   awardSearchId = '';
 
   // ============ Dropdown Filters ============
@@ -109,10 +117,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
-    // ✅ اسمع للجائزة المختارة + حمّل الـ options بعدها
-    combineLatest([
-      this.selectedPrizeService.selectedPrize$,
-    ])
+    combineLatest([this.selectedPrizeService.selectedPrize$])
       .pipe(takeUntil(this.destroy$))
       .subscribe(([prize]) => {
         this.selectedPrize = prize;
@@ -126,6 +131,28 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
+     ✅ Getters — للتحقق من جائزة النشر العلمي
+  ============================================================ */
+
+  /**
+   * ✅ هل النوع المختار حاليًا هو "النشر العلمي"؟
+   */
+  get isScientificPublishingSelected(): boolean {
+    if (!this.selectedTypeId) return false;
+    const typeLabel = this.getTypeLabel(this.selectedTypeId);
+    return typeLabel === this.SCIENTIFIC_PUBLISHING_TITLE;
+  }
+
+  /**
+   * ✅ هل الجائزة المختارة حاليًا هي "النشر العلمي"؟
+   */
+  get isScientificPublishingAward(): boolean {
+    if (!this.selectedAwardId) return false;
+    const awardLabel = this.getAwardLabel(this.selectedAwardId);
+    return awardLabel === this.SCIENTIFIC_PUBLISHING_TITLE;
+  }
+
+  /* ============================================================
      ✅ Load Options → ثم Reports
   ============================================================ */
   private loadOptionsThenReports(): void {
@@ -135,15 +162,15 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
 
     const types$ = this.prizeService.getPrizes().pipe(
-      catchError(() => of({ data: [] } as any))
+      catchError(() => of({ success: true, data: [] } as any))
     );
 
     const awards$ = this.awardService.getAwards().pipe(
-      catchError(() => of({ data: [] } as any))
+      catchError(() => of({ success: true, data: [] } as any))
     );
 
     const categories$ = this.categoryService.getCategories().pipe(
-      catchError(() => of({ data: [] } as any))
+      catchError(() => of({ success: true, data: [] } as any))
     );
 
     forkJoin([types$, awards$, categories$])
@@ -164,11 +191,13 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
           }));
 
           // ✅ الفئات (Categories)
-          this.allCategoryOptions = (categoriesRes?.data || []).map((c: any) => ({
-            id: c._id,
-            label: c.title || '—',
-            typeId: this.extractRefId(c.type),
-          }));
+          this.allCategoryOptions = (categoriesRes?.data || []).map(
+            (c: any) => ({
+              id: c._id,
+              label: c.title || '—',
+              typeId: this.extractRefId(c.type),
+            })
+          );
 
           this.typesLoading = false;
           this.awardsLoading = false;
@@ -231,21 +260,24 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: (res) => {
+        next: (res: ReportsResponse) => {
           this.allFetchedReports = res.data || [];
 
           if (this.isClientSideFiltering) {
             this.applyClientSideFilters();
           } else {
             this.reports = this.allFetchedReports;
-            this.total = res.total || 0;
-            this.pages = res.pages || 1;
+            this.total = res.total ?? this.allFetchedReports.length;
+            this.pages = res.pages ?? 1;
           }
 
           this.cdr.markForCheck();
         },
-        error: (err) => {
-          this.error = err?.error?.message || 'فشل تحميل التقارير';
+        error: (err: HttpErrorResponse | { message?: string }) => {
+          this.error =
+            (err as any)?.error?.message ||
+            (err as any)?.message ||
+            'فشل تحميل التقارير';
           this.reports = [];
           this.allFetchedReports = [];
           this.total = 0;
@@ -263,8 +295,11 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
         return this.reportsService.getReportsByUser(f.userId, params);
       case 'judge':
         return this.reportsService.getReportsByJudge(f.judgeId, params);
-      case 'journal':
-        return this.reportsService.getReportsByJournal(f.journalId, params);
+      case 'application':
+        return this.reportsService.getReportsByApplication(
+          f.applicationId,
+          params
+        );
       case 'award':
         return this.reportsService.getReportsByAward(f.awardId, params);
       case 'type':
@@ -301,7 +336,8 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
       );
     }
 
-    if (this.selectedCategoryId) {
+    // ✅ الفئة: بس لو مش جائزة النشر العلمي
+    if (this.selectedCategoryId && !this.isScientificPublishingSelected) {
       filtered = filtered.filter(
         (r) => this.getCategoryId(r) === this.selectedCategoryId
       );
@@ -405,7 +441,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     ✅ فلترة الجوائز والفئات حسب النوع المختار (client-side)
+     ✅ فلترة الجوائز حسب النوع المختار (client-side)
   ============================================================ */
   private filterAwardsByType(): void {
     if (!this.selectedTypeId) {
@@ -420,7 +456,18 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  /* ============================================================
+     ✅ فلترة الفئات حسب النوع (مع استثناء النشر العلمي)
+  ============================================================ */
   private filterCategoriesByType(): void {
+    // ✅ لو النوع المختار نشر علمي → مفيش فئات
+    if (this.isScientificPublishingSelected) {
+      this.categoryOptions = [];
+      this.selectedCategoryId = '';
+      this.cdr.markForCheck();
+      return;
+    }
+
     if (!this.selectedTypeId) {
       this.categoryOptions = [...this.allCategoryOptions];
       this.cdr.markForCheck();
@@ -443,11 +490,11 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   }
 
   private getAwardId(report: Report): string | null {
-    return this.extractRefId((report as any).awardId);
+    return this.extractRefId(this.extractAwardRef(report));
   }
 
   private getCategoryId(report: Report): string | null {
-    return this.extractRefId((report as any).category);
+    return this.extractRefId(this.extractCategoryRef(report));
   }
 
   /* ============================================================
@@ -478,7 +525,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: (blob) => {
+        next: (blob: Blob) => {
           const objectUrl = URL.createObjectURL(blob);
 
           if (newWindow) {
@@ -489,7 +536,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
 
           setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
         },
-        error: async (err) => {
+        error: async (err: unknown) => {
           if (newWindow) newWindow.close();
           const msg = await this.fileService.parseBlobError(err);
           this.showError(msg);
@@ -525,7 +572,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
         next: () => {
           this.showSuccess('تم تحميل التقرير بنجاح');
         },
-        error: async (err) => {
+        error: async (err: unknown) => {
           const msg = await this.fileService.parseBlobError(err);
           this.showError(msg);
         },
@@ -555,13 +602,13 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
     this.resetAndLoad();
   }
 
-  applyJournalFilter(): void {
-    const id = this.journalSearchId.trim();
+  applyApplicationFilter(): void {
+    const id = this.applicationSearchId.trim();
     if (!id) return;
 
     this.resetDropdownFilters();
-    this.currentFilter = { kind: 'journal', journalId: id };
-    this.filterLabel = `تقارير البحث: ${id}`;
+    this.currentFilter = { kind: 'application', applicationId: id };
+    this.filterLabel = `تقارير الطلب: ${id}`;
     this.resetAndLoad();
   }
 
@@ -595,7 +642,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   clearAllFilters(): void {
     this.userSearchId = '';
     this.judgeSearchId = '';
-    this.journalSearchId = '';
+    this.applicationSearchId = '';
     this.awardSearchId = '';
 
     this.selectedAwardId = '';
@@ -694,29 +741,139 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Display Helpers
+     ✅ Extractors — بتدور على البيانات في كل الأماكن المحتملة
   ============================================================ */
+
+  private extractApplicant(report: Report): any {
+    const r: any = report;
+
+    if (r.applicantId && typeof r.applicantId === 'object') {
+      return r.applicantId;
+    }
+
+    if (
+      r.applicationId &&
+      typeof r.applicationId === 'object' &&
+      r.applicationId.applicantId &&
+      typeof r.applicationId.applicantId === 'object'
+    ) {
+      return r.applicationId.applicantId;
+    }
+
+    if (r.userId && typeof r.userId === 'object') {
+      return r.userId;
+    }
+
+    if (
+      r.applicationId &&
+      typeof r.applicationId === 'object' &&
+      r.applicationId.userId &&
+      typeof r.applicationId.userId === 'object'
+    ) {
+      return r.applicationId.userId;
+    }
+
+    return null;
+  }
+
+  private extractAwardRef(report: Report): any {
+    const r: any = report;
+
+    if (r.awardId) return r.awardId;
+    if (r.award) return r.award;
+
+    if (r.applicationId && typeof r.applicationId === 'object') {
+      return r.applicationId.awardId || r.applicationId.award;
+    }
+
+    return null;
+  }
+
+  private extractCategoryRef(report: Report): any {
+    const r: any = report;
+
+    if (r.category) return r.category;
+    if (r.categoryId) return r.categoryId;
+
+    if (r.applicationId && typeof r.applicationId === 'object') {
+      return r.applicationId.category || r.applicationId.categoryId;
+    }
+
+    return null;
+  }
+
+  private extractTypeRef(report: Report): any {
+    const r: any = report;
+
+    if (r.type) return r.type;
+    if (r.prize) return r.prize;
+    if (r.typeId) return r.typeId;
+
+    if (r.applicationId && typeof r.applicationId === 'object') {
+      return (
+        r.applicationId.type ||
+        r.applicationId.prize ||
+        r.applicationId.typeId
+      );
+    }
+
+    return null;
+  }
+
+  /* ============================================================
+     Display Helpers — Applicant
+  ============================================================ */
+
   getApplicantName(report: Report): string {
-    const a: any = report.applicantId;
+    const a = this.extractApplicant(report);
     if (!a) return '—';
-    if (typeof a === 'string') return a;
-    return a.fullName || a.email || '—';
+
+    return (
+      a.fullName ||
+      a.name ||
+      a.username ||
+      a.fullNameAr ||
+      a.email ||
+      '—'
+    );
   }
 
   getApplicantEmail(report: Report): string {
-    const a: any = report.applicantId;
-    if (!a || typeof a === 'string') return '—';
-    return a.email || '—';
+    const a = this.extractApplicant(report);
+    if (!a) return '—';
+    return a.email || a.emailAddress || '—';
   }
 
   getApplicantInitial(report: Report): string {
     const name = this.getApplicantName(report);
     if (!name || name === '—') return '?';
-    return name.charAt(0).toUpperCase();
+    return name.trim().charAt(0).toUpperCase();
   }
 
+  getApplicantId(report: Report): string | null {
+    const r: any = report;
+
+    const direct = this.extractRefId(r.applicantId);
+    if (direct) return direct;
+
+    if (r.applicationId && typeof r.applicationId === 'object') {
+      const fromApp = this.extractRefId(r.applicationId.applicantId);
+      if (fromApp) return fromApp;
+
+      const fromUser = this.extractRefId(r.applicationId.userId);
+      if (fromUser) return fromUser;
+    }
+
+    return this.extractRefId(r.userId);
+  }
+
+  /* ============================================================
+     Display Helpers — Award / Category / Type
+  ============================================================ */
+
   getTypeTitle(report: Report): string {
-    const t: any = (report as any).type;
+    const t: any = this.extractTypeRef(report);
+
     if (t && typeof t === 'object' && t.title) {
       return t.title;
     }
@@ -727,7 +884,8 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
       if (fromTypes?.label) return fromTypes.label;
     }
 
-    const awardId = this.getAwardId(report);
+    // fallback: من خلال الجائزة
+    const awardId = this.extractRefId(this.extractAwardRef(report));
     if (awardId) {
       const award = this.allAwardOptions.find((a) => a.id === awardId);
       if (award?.typeId) {
@@ -740,7 +898,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   }
 
   getAwardTitle(report: Report): string {
-    const a: any = (report as any).awardId;
+    const a: any = this.extractAwardRef(report);
 
     if (a && typeof a === 'object' && a.title) {
       return a.title;
@@ -759,7 +917,7 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   }
 
   getCategoryTitle(report: Report): string {
-    const c: any = (report as any).category;
+    const c: any = this.extractCategoryRef(report);
 
     if (c && typeof c === 'object' && c.title) {
       return c.title;
@@ -774,6 +932,16 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
 
     if (typeof c === 'string') return c;
 
+    // ✅ لو الجائزة/النوع نشر علمي → مفيش فئة
+    const awardTitle = this.getAwardTitle(report);
+    const typeTitle = this.getTypeTitle(report);
+    if (
+      awardTitle === this.SCIENTIFIC_PUBLISHING_TITLE ||
+      typeTitle === this.SCIENTIFIC_PUBLISHING_TITLE
+    ) {
+      return 'لا ينطبق';
+    }
+
     return '—';
   }
 
@@ -781,9 +949,12 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
     const a: any = report.applicationId;
     if (!a) return null;
     if (typeof a === 'string') return a;
-    return a._id || null;
+    return a._id || a.id || null;
   }
 
+  /* ============================================================
+     Date Helpers
+  ============================================================ */
   formatDate(date?: string | null): string {
     if (!date) return '—';
     try {

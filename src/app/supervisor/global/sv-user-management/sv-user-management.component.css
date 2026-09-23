@@ -1587,3 +1587,30 @@
     transition-duration: 0.01ms !important;
   }
 }
+/* ============================================================
+   زر الإجمالي (tab-all)
+   ============================================================ */
+.role-tab.tab-all {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  border-color: var(--primary-dark);
+}
+
+.role-tab.tab-all .tab-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+.role-tab.tab-all:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-darker);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(31, 65, 104, 0.3);
+}
+
+.role-tab.tab-all.active {
+  background: var(--primary-darker);
+  border-color: var(--primary-darker);
+  box-shadow: 0 6px 18px rgba(31, 65, 104, 0.35);
+  transform: translateY(-2px);
+}

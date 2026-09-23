@@ -65,7 +65,7 @@ export interface ReportResponse {
  * ✅ GET /reports
  * ✅ GET /reports/judge/:judgeId
  * ✅ GET /reports/user/:userId
- * ✅ GET /reports/journal/:journalId
+ * ✅ GET /reports/application/:applicationId
  * ✅ GET /reports/award/:awardId
  *
  * Response shape: { success, total, page, pages, data: Report[] }
@@ -77,6 +77,19 @@ export interface ReportsResponse {
   page: number;
   pages: number;
   data: Report[];
+}
+
+/**
+ * ✅ DELETE /reports/:id
+ * Response shape: { success, message, fileDeleted }
+ *
+ * fileDeleted = true  → الملف اتحذف من القرص بنجاح
+ * fileDeleted = false → التقرير اتحذف من الـ DB بس فشل حذف الملف
+ */
+export interface DeleteReportResponse {
+  success: boolean;
+  message: string;
+  fileDeleted: boolean;
 }
 
 /**

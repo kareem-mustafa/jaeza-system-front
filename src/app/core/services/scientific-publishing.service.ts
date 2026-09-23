@@ -30,10 +30,12 @@ interface SimpleResponse {
 export class ScientificPublishingService {
 
   /**
-   * ⚠️ تأكد إن المسار ده مطابق للـ Backend
-   * (راجع app.js عشان تعرف الـ base path)
-   * المفروض يكون: /api/scientific-publishing/applications
-   * أو: /api/scientificPublishing/applications
+   * ⚠️ مهم: تأكد إن المسار ده مطابق للـ Backend mount path في app.js
+   * الأمثلة المحتملة:
+   *   - /api/scientific-publishing/applications
+   *   - /api/scientificPublishing/applications
+   *
+   * لو المسار غلط، كل الطلبات هترجع 404
    */
   private readonly BASE =
     `${environment.apiUrl}/scientific-publishing/applications`;
@@ -48,6 +50,9 @@ export class ScientificPublishingService {
    * POST /
    * Body: multipart/form-data
    * Response: { success, data: Application }
+   * ⚠️ متاح لـ applicant/judge
+   *
+   * ملاحظة: الحالة (draft / pending) بتتبعت جوه الـ FormData
    */
   createApplication(params: {
     application: Application;
@@ -67,6 +72,9 @@ export class ScientificPublishingService {
    * PUT /:id
    * Body: multipart/form-data
    * Response: { success, data: Application }
+   * ⚠️ متاح لـ applicant/judge
+   *
+   * ملاحظة: الباك بيرفض draft بعد pending
    */
   updateApplication(params: {
     id: string;
@@ -88,6 +96,7 @@ export class ScientificPublishingService {
   /**
    * DELETE /:id
    * Response: { success, message }
+   * ⚠️ متاح لـ applicant/judge/admin/supervisor
    */
   deleteApplication(id: string): Observable<SimpleResponse> {
     return this.http.delete<SimpleResponse>(`${this.BASE}/${id}`);
@@ -96,6 +105,7 @@ export class ScientificPublishingService {
   /**
    * DELETE /:id/journals/:journalId
    * Response: { success, message, data: Application }
+   * ⚠️ متاح لـ applicant/admin/supervisor (الباك بيرفض judge)
    */
   deleteJournalEntry(params: {
     applicationId: string;
@@ -115,6 +125,11 @@ export class ScientificPublishingService {
   /**
    * GET /:id
    * Response: { success, data: Application }
+   * ⚠️ متاح لأي مستخدم مسجّل
+   *
+   * ملاحظة: الباك بيرفض عرض draft لغير المالك
+   *         - applicant: لازم يكون owner
+   *         - judge: لازم يكون معيّن
    */
   getApplication(id: string): Observable<Application> {
     return this.http
@@ -126,6 +141,7 @@ export class ScientificPublishingService {
    * GET /all
    * Response: { success, data: Application[] }
    * ⚠️ متاح فقط لـ admin/supervisor
+   * الباك بيرجع كل الطلبات ما عدا draft
    */
   getAllApplications(): Observable<Application[]> {
     return this.http
@@ -137,9 +153,7 @@ export class ScientificPublishingService {
    * GET /judge
    * Response: { success, data: Application[] }
    * ⚠️ متاح فقط لـ judge
-   *
-   * ملاحظة: الباك ما بيدعمش prizeId كـ filter
-   * (لو محتاجه، لازم تعديل في الباك)
+   * الباك بيرجع الطلبات اللي المحكم معيّن عليها
    */
   getJudgeApplications(): Observable<Application[]> {
     return this.http
@@ -150,6 +164,12 @@ export class ScientificPublishingService {
   /**
    * GET /user/:userId
    * Response: { success, data: Application[] }
+   * ⚠️ متاح لـ admin/supervisor/applicant/judge
+   *
+   * ⚠️ ثغرة أمنية في الباك:
+   *    أي مستخدم يقدر يشوف طلبات أي مستخدم تاني
+   *    (طالما مش draft)
+   *    يُفضّل إصلاح الباك للتحقق من الدور
    */
   getApplicationsByUserId(userId: string): Observable<Application[]> {
     return this.http
@@ -166,6 +186,9 @@ export class ScientificPublishingService {
    * Body: { judgeIds: string[] }
    * Response: { success, data: Application }
    * ⚠️ متاح فقط لـ admin/supervisor
+   *
+   * ⚠️ الباك مش بيتحقق إن الـ judgeIds من نوع judge
+   *    يُفضّل إصلاح الباك
    */
   assignJudgers(params: {
     applicationId: string;
@@ -184,6 +207,9 @@ export class ScientificPublishingService {
    * Body: { status, reason? }
    * Response: { success, data: Application }
    * ⚠️ متاح لـ judge/admin/supervisor
+   *
+   * ملاحظة: الباك بيستخدم parseFormDataBody
+   * فلو بيبعت JSON عادي، لازم الـ middleware يقبل
    */
   updateJournalEntryStatus(params: {
     applicationId: string;
@@ -226,8 +252,6 @@ export class ScientificPublishingService {
    * GET /:applicationId/report
    * Response: PDF binary (Blob)
    * ⚠️ متاح لـ admin/supervisor/judge
-   *
-   * ✅ تم إصلاح الـ URL (كان فيه /applications مكررة)
    */
   generateApplicationReportPDF(
     applicationId: string

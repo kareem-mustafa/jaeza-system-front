@@ -7,12 +7,18 @@
       <h1>
         <i class="fa-solid fa-file-pdf"></i>
         <span>تقارير الطلبات المسندة إليّ</span>
-        <span class="prize-badge" *ngIf="selectedPrize">
-          <i class="fa-solid fa-trophy"></i>
-          {{ selectedPrize.title }}
-        </span>
       </h1>
-      <p class="subtitle">التقارير المرتبطة بالطلبات التي تم تعيينك كمحكّم عليها</p>
+      <p class="subtitle">
+        التقارير المرتبطة بالطلبات التي تم تعيينك كمحكّم عليها
+      </p>
+    </div>
+
+    <!-- ✅ badge الجائزة المختارة -->
+    <div class="header-extra" *ngIf="selectedPrize">
+      <span class="prize-badge">
+        <i class="fa-solid fa-trophy"></i>
+        {{ selectedPrize.title }}
+      </span>
     </div>
   </header>
 
@@ -46,8 +52,8 @@
           </select>
         </div>
 
-        <!-- الفئة -->
-        <div class="filter-dropdown">
+        <!-- ✅ الفئة: تظهر فقط لو مش جائزة النشر العلمي -->
+        <div class="filter-dropdown" *ngIf="!isScientificPublishingSelected">
           <label class="dropdown-label">
             <i class="fa-solid fa-folder-tree"></i>
             الفئة
@@ -56,13 +62,27 @@
             class="dropdown-select"
             [(ngModel)]="selectedCategoryId"
             (change)="onCategoryChange()"
-            [disabled]="categoriesLoading"
+            [disabled]="categoriesLoading || categoryOptions.length === 0"
           >
             <option value="">— كل الفئات —</option>
             <option *ngFor="let c of categoryOptions" [value]="c.id">
               {{ c.label }}
             </option>
           </select>
+        </div>
+
+        <!-- ✅ رسالة توضيحية لما تكون جائزة النشر العلمي -->
+        <div
+          class="filter-dropdown filter-notice"
+          *ngIf="isScientificPublishingSelected"
+        >
+          <label class="dropdown-label">
+            <i class="fa-solid fa-circle-info"></i>
+            ملاحظة
+          </label>
+          <p class="notice-text">
+            جائزة النشر العلمي لا تتضمن فئات — يتم عرض جميع التقارير المرتبطة بها مباشرة
+          </p>
         </div>
 
       </div>
@@ -118,8 +138,12 @@
       <thead>
         <tr>
           <th>المتقدم</th>
+          <th>نوع الجائزة</th>
           <th>الجائزة</th>
-          <th>الفئة</th>
+
+          <!-- ✅ عمود الفئة: يختفي مع جائزة النشر العلمي -->
+          <th *ngIf="!isScientificPublishingSelected">الفئة</th>
+
           <th>اسم الملف</th>
           <th>تاريخ الإنشاء</th>
           <th class="center">إجراءات</th>
@@ -129,24 +153,41 @@
       <tbody>
         <tr *ngFor="let report of reports; trackBy: trackByReportId">
 
+          <!-- ✅ المتقدم -->
           <td>
             <div class="applicant">
               <div class="avatar">{{ getApplicantInitial(report) }}</div>
               <div class="applicant-meta">
-                <span class="name">{{ getApplicantName(report) }}</span>
-                <span class="email">{{ getApplicantEmail(report) }}</span>
+                <span class="name" [title]="getApplicantName(report)">
+                  {{ getApplicantName(report) }}
+                </span>
+                <span
+                  class="email"
+                  *ngIf="getApplicantEmail(report) !== '—'"
+                  [title]="getApplicantEmail(report)"
+                >
+                  {{ getApplicantEmail(report) }}
+                </span>
               </div>
             </div>
           </td>
 
+          <!-- ✅ نوع الجائزة -->
+          <td>
+            <span class="type-name">{{ getTypeTitle(report) }}</span>
+          </td>
+
+          <!-- ✅ الجائزة -->
           <td>
             <span class="award-name">{{ getAwardTitle(report) }}</span>
           </td>
 
-          <td>
+          <!-- ✅ الفئة: تختفي مع جائزة النشر العلمي -->
+          <td *ngIf="!isScientificPublishingSelected">
             <span class="category-name">{{ getCategoryTitle(report) }}</span>
           </td>
 
+          <!-- ✅ اسم الملف -->
           <td>
             <span class="filename" [title]="report.filename || ''">
               <i class="fa-solid fa-file-pdf"></i>
@@ -154,10 +195,12 @@
             </span>
           </td>
 
+          <!-- ✅ تاريخ الإنشاء -->
           <td>
             <span class="date">{{ formatDateTime(report.createdAt) }}</span>
           </td>
 
+          <!-- ✅ إجراءات -->
           <td class="center">
             <div class="row-actions">
 
@@ -201,7 +244,7 @@
     </table>
 
     <!-- Pagination -->
-    <div class="pagination" *ngIf="pages > 1">
+    <div class="pagination">
       <span class="page-info">{{ paginationInfo }}</span>
 
       <div class="page-controls">

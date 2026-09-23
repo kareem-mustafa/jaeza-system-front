@@ -44,6 +44,35 @@
       </div>
 
       <div class="header-actions">
+
+        <!-- ✅ زر عرض التقرير -->
+        <button
+          class="btn btn-outline btn-report-view"
+          (click)="viewReport()"
+          [disabled]="reportViewLoading"
+          title="عرض تقرير PDF للطلب في تبويب جديد"
+        >
+          <i
+            class="fa-solid"
+            [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'"
+          ></i>
+          <span>{{ reportViewLoading ? 'جارٍ التحميل...' : 'عرض التقرير' }}</span>
+        </button>
+
+        <!-- ✅ زر إنشاء تقرير PDF -->
+        <button
+          class="btn btn-outline btn-report-pdf"
+          (click)="downloadReport()"
+          [disabled]="reportLoading"
+          title="إنشاء تقرير PDF للطلب"
+        >
+          <i
+            class="fa-solid"
+            [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"
+          ></i>
+          <span>{{ reportLoading ? 'جارٍ الإنشاء...' : 'تقرير PDF' }}</span>
+        </button>
+
         <button class="btn btn-outline" (click)="openJudgeModal()">
           <i class="fa-solid fa-user-tie"></i>
           <span>المحكّمون ({{ getJudgesCount() }})</span>
@@ -269,22 +298,69 @@
       <!-- ============ Journals Tab ============ -->
       <div *ngIf="activeTab === 'journals'" class="tab-panel">
 
+        <!-- Attachment error alert -->
+        <div class="alert-error" *ngIf="attachmentError">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ attachmentError }}</span>
+          <button class="btn btn-ghost sm" (click)="attachmentError = null">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
         <div class="empty-small" *ngIf="getJournals().length === 0">
           <i class="fa-solid fa-inbox"></i>
           <p>لا توجد أبحاث مرتبطة بهذا الطلب</p>
         </div>
 
-        <div class="section-card"
+        <div class="section-card journal-card"
              *ngFor="let journal of getJournals(); let i = index; trackBy: trackByJournalId">
+
+          <!-- ===== Journal Header ===== -->
           <div class="card-header journal-header">
             <div class="journal-header-left">
               <span class="journal-index">{{ i + 1 }}</span>
-              <h3>{{ journal.researchTitle || 'بدون عنوان' }}</h3>
+
+              <div class="journal-title-block">
+                <h3>{{ journal.researchTitle || 'بدون عنوان' }}</h3>
+                <span class="journal-role" *ngIf="journal.journalRole">
+                  <i class="fa-solid fa-user-tag"></i>
+                  {{ journal.journalRole }}
+                </span>
+              </div>
+
+              <span class="journal-status" [ngClass]="'js-' + getJournalStatusColor(journal.status)">
+                <i class="fa-solid"
+                   [ngClass]="{
+                     'fa-clock': getJournalStatusColor(journal.status) === 'pending',
+                     'fa-circle-check': getJournalStatusColor(journal.status) === 'approved',
+                     'fa-circle-xmark': getJournalStatusColor(journal.status) === 'rejected'
+                   }"></i>
+                {{ getJournalStatusLabel(journal.status) }}
+              </span>
             </div>
-            <span class="journal-role" *ngIf="journal.journalRole">{{ journal.journalRole }}</span>
+
+            <div class="journal-header-actions">
+              <button
+                class="btn-icon-action"
+                (click)="openJournalStatusModal(journal)"
+                title="تغيير حالة البحث"
+              >
+                <i class="fa-solid fa-arrows-rotate"></i>
+              </button>
+
+              <button
+                class="btn-icon-action btn-icon-danger"
+                (click)="openDeleteJournalConfirm(journal)"
+                title="حذف البحث"
+              >
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
           </div>
 
+          <!-- ===== Journal Body ===== -->
           <div class="card-body">
+
             <!-- Research Info -->
             <div class="subsection">
               <h4 class="subsection-title">
@@ -367,7 +443,7 @@
                 </div>
                 <div class="classification-chip" *ngIf="journal.isDrafted">
                   <i class="fa-solid fa-circle-check"></i>
-                  <span>مسودة</span>
+                  <span>مصنفة</span>
                 </div>
               </div>
             </div>
@@ -383,50 +459,182 @@
               </div>
             </div>
 
-            <!-- Financial -->
+            <!-- Attachments (flat array) -->
+            <div class="subsection" *ngIf="getAttachmentsForEntry(i).length > 0">
+              <h4 class="subsection-title">
+                <i class="fa-solid fa-paperclip"></i>
+                المرفقات
+                <span class="count-badge">{{ getAttachmentsForEntry(i).length }}</span>
+              </h4>
+              <div class="attachments-grid">
+                <div
+                  *ngFor="let att of getAttachmentsForEntry(i); trackBy: trackByFileId"
+                  class="attachment-card"
+                >
+                  <div
+                    class="attachment-icon"
+                    [ngClass]="{
+                      'file-pdf': isPdf(att.mimeType),
+                      'file-image': isImage(att.mimeType),
+                      'file-other': !isPdf(att.mimeType) && !isImage(att.mimeType)
+                    }"
+                  >
+                    <i [ngClass]="getFileIcon(att.mimeType)"></i>
+                  </div>
+
+                  <div class="attachment-info">
+                    <span class="attachment-name" [title]="att.originalName || att.category">
+                      {{ att.originalName || att.category }}
+                    </span>
+                    <span class="attachment-category">
+                      {{ getCategoryLabel(att.category) }}
+                    </span>
+                  </div>
+
+                  <div class="attachment-actions">
+                    <button
+                      class="btn-attach-action"
+                      (click)="viewAttachment(att)"
+                      [disabled]="isAttachmentLoading(att)"
+                      title="عرض"
+                    >
+                      <i class="fa-solid"
+                         [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
+                    </button>
+
+                    <button
+                      class="btn-attach-action btn-attach-download"
+                      (click)="downloadAttachment(att)"
+                      [disabled]="isAttachmentLoading(att)"
+                      title="تحميل"
+                    >
+                      <i class="fa-solid"
+                         [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fallback: entry.attachments -->
+            <div class="subsection"
+                 *ngIf="getAttachmentsForEntry(i).length === 0 && getEntryAttachments(journal).length > 0">
+              <h4 class="subsection-title">
+                <i class="fa-solid fa-paperclip"></i>
+                المرفقات
+                <span class="count-badge">{{ getEntryAttachments(journal).length }}</span>
+              </h4>
+              <div class="attachments-grid">
+                <div
+                  *ngFor="let att of getEntryAttachments(journal); trackBy: trackByIndex"
+                  class="attachment-card"
+                >
+                  <div class="attachment-icon file-other">
+                    <i class="fa-solid fa-file"></i>
+                  </div>
+
+                  <div class="attachment-info">
+                    <span class="attachment-name">
+                      {{ getCategoryLabel(att.category) }}
+                    </span>
+                    <span class="attachment-category">مرفق</span>
+                  </div>
+
+                  <div class="attachment-actions">
+                    <button
+                      class="btn-attach-action"
+                      (click)="viewAttachment({ url: att.url })"
+                      [disabled]="isAttachmentLoading({ url: att.url })"
+                      title="عرض"
+                    >
+                      <i class="fa-solid"
+                         [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
+                    </button>
+
+                    <button
+                      class="btn-attach-action btn-attach-download"
+                      (click)="downloadAttachment({ url: att.url, category: att.category })"
+                      [disabled]="isAttachmentLoading({ url: att.url })"
+                      title="تحميل"
+                    >
+                      <i class="fa-solid"
+                         [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ============ Financial Details ============ -->
             <div class="subsection" *ngIf="journal.financialDetails">
               <h4 class="subsection-title">
                 <i class="fa-solid fa-coins"></i> التفاصيل المالية
               </h4>
 
-              <div class="financial-status" *ngIf="journal.financialDetails.isPaidByApplicant; else notPaid">
-                <div class="data-grid">
-                  <div class="data-item">
-                    <span class="data-label">القيمة</span>
-                    <span class="data-value">
-                      {{ formatCurrency(journal.financialDetails.payment?.valueNumber, journal.financialDetails.payment?.currency) }}
-                    </span>
-                  </div>
-                  <div class="data-item">
-                    <span class="data-label">القيمة كتابةً</span>
-                    <span class="data-value">{{ journal.financialDetails.payment?.valueWords || '—' }}</span>
-                  </div>
-                  <div class="data-item">
-                    <span class="data-label">اسم الدافع</span>
-                    <span class="data-value">{{ journal.financialDetails.payment?.name || '—' }}</span>
-                  </div>
-                  <div class="data-item">
-                    <span class="data-label">طريقة الدفع</span>
-                    <span class="data-value">{{ journal.financialDetails.payment?.method || '—' }}</span>
-                  </div>
-                  <div class="data-item">
-                    <span class="data-label">رقم الإيصال</span>
-                    <span class="data-value">{{ journal.financialDetails.payment?.receiptNumber || '—' }}</span>
-                  </div>
-                  <div class="data-item">
-                    <span class="data-label">تاريخ الدفع</span>
-                    <span class="data-value">{{ formatDate(journal.financialDetails.payment?.date) }}</span>
-                  </div>
+              <div class="data-grid" *ngIf="hasFinancialDetails(journal)">
+                <div class="data-item">
+                  <span class="data-label">القيمة (رقم)</span>
+                  <span class="data-value">
+                    {{
+                      journal.financialDetails.payment?.valueNumber != null
+                        ? formatCurrency(
+                            journal.financialDetails.payment?.valueNumber,
+                            journal.financialDetails.payment?.currency
+                          )
+                        : '—'
+                    }}
+                  </span>
+                </div>
+
+                <div class="data-item">
+                  <span class="data-label">القيمة (كتابةً)</span>
+                  <span class="data-value">
+                    {{ journal.financialDetails.payment?.valueWords || '—' }}
+                  </span>
+                </div>
+
+                <div class="data-item">
+                  <span class="data-label">العملة</span>
+                  <span class="data-value">
+                    {{ journal.financialDetails.payment?.currency || '—' }}
+                  </span>
+                </div>
+
+                <div class="data-item">
+                  <span class="data-label">اسم الدافع</span>
+                  <span class="data-value">
+                    {{ journal.financialDetails.payment?.name || '—' }}
+                  </span>
+                </div>
+
+                <div class="data-item">
+                  <span class="data-label">طريقة الدفع</span>
+                  <span class="data-value">
+                    {{ journal.financialDetails.payment?.method || '—' }}
+                  </span>
+                </div>
+
+                <div class="data-item">
+                  <span class="data-label">رقم الإيصال</span>
+                  <span class="data-value">
+                    {{ journal.financialDetails.payment?.receiptNumber || '—' }}
+                  </span>
+                </div>
+
+                <div class="data-item">
+                  <span class="data-label">تاريخ الدفع</span>
+                  <span class="data-value">
+                    {{ formatDate(journal.financialDetails.payment?.date) }}
+                  </span>
                 </div>
               </div>
 
-              <ng-template #notPaid>
-                <div class="not-paid-badge">
-                  <i class="fa-solid fa-circle-info"></i>
-                  <span>لم يتم الدفع من قِبل المتقدم</span>
-                </div>
-              </ng-template>
+              <div class="empty-financial" *ngIf="!hasFinancialDetails(journal)">
+                <i class="fa-solid fa-info-circle"></i>
+                <span>لا توجد تفاصيل دفع مسجّلة لهذا البحث.</span>
+              </div>
             </div>
+
           </div>
         </div>
       </div>
@@ -452,13 +660,11 @@
 
       <div class="modal-body">
 
-        <!-- Loading -->
         <div class="state-box small" *ngIf="judgesLoading">
           <div class="spinner"></div>
           <p>جارٍ تحميل قائمة المحكّمين...</p>
         </div>
 
-        <!-- Error -->
         <div class="alert-error small" *ngIf="!judgesLoading && judgesError">
           <i class="fa-solid fa-triangle-exclamation"></i>
           <span>{{ judgesError }}</span>
@@ -467,7 +673,6 @@
           </button>
         </div>
 
-        <!-- Empty -->
         <div class="empty-small" *ngIf="!judgesLoading && !judgesError && judgesList.length === 0">
           <i class="fa-solid fa-inbox"></i>
           <p>لا يوجد محكّمون مسجّلون في النظام</p>
@@ -475,7 +680,6 @@
 
         <ng-container *ngIf="!judgesLoading && !judgesError && judgesList.length > 0">
 
-          <!-- تحذير المحكّمين المجهولين -->
           <div class="alert-warning" *ngIf="hasUnknownJudges">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <div>
@@ -491,10 +695,8 @@
             اختر محكّمًا أو أكثر من القائمة، ثم اضغط حفظ.
           </p>
 
-          <!-- ============ Dropdown ============ -->
           <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
 
-            <!-- Trigger -->
             <button
               type="button"
               class="judge-dropdown-trigger"
@@ -510,10 +712,8 @@
               <i class="fa-solid fa-chevron-down trigger-arrow"></i>
             </button>
 
-            <!-- Menu -->
             <div class="judge-dropdown-menu" *ngIf="judgeDropdownOpen">
 
-              <!-- Search -->
               <div class="dropdown-search">
                 <i class="fa-solid fa-search"></i>
                 <input
@@ -525,7 +725,6 @@
                 />
               </div>
 
-              <!-- Options -->
               <div class="dropdown-options">
                 <div
                   class="dropdown-option"
@@ -553,7 +752,6 @@
                   </div>
                 </div>
 
-                <!-- No results -->
                 <div class="dropdown-empty" *ngIf="filteredJudges.length === 0">
                   <i class="fa-solid fa-magnifying-glass"></i>
                   <span>لا نتائج مطابقة للبحث</span>
@@ -562,7 +760,6 @@
             </div>
           </div>
 
-          <!-- ============ Selected chips ============ -->
           <div class="judge-selected-block" *ngIf="selectedJudges.length > 0">
             <div class="block-label">
               <i class="fa-solid fa-users"></i>
@@ -592,7 +789,6 @@
             </div>
           </div>
 
-          <!-- Empty hint -->
           <div class="judge-empty-hint" *ngIf="selectedJudges.length === 0">
             <i class="fa-solid fa-circle-info"></i>
             <span>لم تقم باختيار أي محكّم بعد.</span>
@@ -658,7 +854,100 @@
     </div>
   </div>
 
-  <!-- ============ Delete Modal ============ -->
+  <!-- ============ Journal Status Modal ============ -->
+  <div class="modal-backdrop" *ngIf="showJournalStatusModal" (click)="closeJournalStatusModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-blue">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </div>
+        <h3>تغيير حالة البحث</h3>
+        <button class="icon-btn" (click)="closeJournalStatusModal()" aria-label="إغلاق">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-info-row" *ngIf="journalStatusTarget">
+          <span class="modal-info-label">البحث:</span>
+          <span class="modal-info-value">
+            {{ journalStatusTarget.researchTitle || 'بدون عنوان' }}
+          </span>
+        </div>
+
+        <label class="form-label">الحالة الجديدة</label>
+        <select class="form-input" [(ngModel)]="journalNewStatus">
+          <option *ngFor="let opt of journalStatusOptions" [ngValue]="opt.value">
+            {{ opt.label }}
+          </option>
+        </select>
+
+        <label class="form-label mt-16">
+          السبب
+          <span *ngIf="journalNewStatus === 'rejected'" class="required-star">*</span>
+          <span *ngIf="journalNewStatus !== 'rejected'" class="text-muted">(اختياري)</span>
+        </label>
+        <textarea
+          class="form-input"
+          rows="3"
+          [(ngModel)]="journalStatusReason"
+          [placeholder]="
+            journalNewStatus === 'rejected'
+              ? 'يجب إدخال سبب الرفض...'
+              : 'اكتب ملاحظات إن وُجدت...'
+          "
+        ></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="closeJournalStatusModal()" [disabled]="savingJournalStatus">
+          إلغاء
+        </button>
+        <button
+          class="btn btn-primary"
+          (click)="saveJournalStatus()"
+          [disabled]="savingJournalStatus"
+        >
+          <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJournalStatus"></i>
+          <i class="fa-solid fa-check" *ngIf="!savingJournalStatus"></i>
+          <span>{{ savingJournalStatus ? 'جارٍ الحفظ...' : 'حفظ' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Delete Journal Modal ============ -->
+  <div class="modal-backdrop" *ngIf="showDeleteJournalConfirm" (click)="cancelDeleteJournal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-danger">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h3>تأكيد حذف البحث</h3>
+      </div>
+
+      <div class="modal-body">
+        <p>
+          هل أنت متأكد من حذف البحث
+          <strong>{{ journalDeleteTarget?.researchTitle || 'بدون عنوان' }}</strong>؟
+        </p>
+        <p class="text-muted">سيتم حذف كل المرفقات المرتبطة به. لا يمكن التراجع.</p>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="cancelDeleteJournal()" [disabled]="deletingJournal">
+          إلغاء
+        </button>
+        <button class="btn btn-danger" (click)="executeDeleteJournal()" [disabled]="deletingJournal">
+          <i class="fa-solid fa-trash" *ngIf="!deletingJournal"></i>
+          <i class="fa-solid fa-spinner fa-spin" *ngIf="deletingJournal"></i>
+          <span>{{ deletingJournal ? 'جارٍ الحذف...' : 'حذف' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Delete Application Modal ============ -->
   <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
     <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
@@ -686,6 +975,330 @@
           <span>{{ deleting ? 'جارٍ الحذف...' : 'حذف' }}</span>
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- ============ ✅ Edit Modal (شامل) ============ -->
+  <div class="modal-backdrop" *ngIf="showEditModal" (click)="closeEditModal()">
+    <div class="modal modal-lg" (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-blue">
+          <i class="fa-solid fa-pen"></i>
+        </div>
+        <h3>تعديل الطلب والأبحاث</h3>
+        <button class="icon-btn" (click)="closeEditModal()" aria-label="إغلاق">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body edit-modal-body" [formGroup]="editForm">
+
+        <div class="alert-error small" *ngIf="editErrorMessage">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ editErrorMessage }}</span>
+        </div>
+
+        <!-- Section 1: بيانات الطلب -->
+        <div class="edit-section">
+          <h4 class="edit-section-title">
+            <i class="fa-solid fa-file-shield"></i>
+            بيانات الطلب
+          </h4>
+
+          <div class="form-row-2">
+            <div class="form-col">
+              <label class="form-label">كود الطلب</label>
+              <input
+                type="text"
+                class="form-input"
+                formControlName="referenceCode"
+                readonly
+              />
+            </div>
+
+            <div class="form-col">
+              <label class="form-label">حالة الطلب</label>
+              <select class="form-input" formControlName="status">
+                <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+                  {{ opt.label }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-col mt-12">
+            <label class="form-label">
+              سبب تغيير حالة الطلب
+              <span *ngIf="editForm.get('status')?.value === 'rejected'" class="required-star">*</span>
+              <span *ngIf="editForm.get('status')?.value !== 'rejected'" class="text-muted">(اختياري)</span>
+            </label>
+            <textarea
+              class="form-input"
+              rows="2"
+              formControlName="statusReason"
+              placeholder="اكتب سبب التغيير إن وُجد..."
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Section 2: الأبحاث -->
+        <div class="edit-section">
+          <h4 class="edit-section-title">
+            <i class="fa-solid fa-book-open"></i>
+            الأبحاث ({{ journalsFormArray.length }})
+          </h4>
+
+          <div class="empty-journals-hint" *ngIf="journalsFormArray.length === 0">
+            <i class="fa-solid fa-inbox"></i>
+            <span>لا توجد أبحاث في هذا الطلب.</span>
+          </div>
+
+          <div
+            class="journal-edit-item"
+            *ngFor="let jg of journalsFormArray.controls; let i = index"
+            [formGroup]="asFormGroup(jg)"
+          >
+            <div
+              class="journal-edit-header"
+              (click)="toggleJournalAccordion(i)"
+              [class.open]="expandedJournalIndex === i"
+            >
+              <span class="journal-edit-index">{{ i + 1 }}</span>
+              <span class="journal-edit-title">
+                {{ asFormGroup(jg).get('researchTitle')?.value || 'بدون عنوان' }}
+              </span>
+              <i
+                class="fa-solid journal-edit-arrow"
+                [ngClass]="expandedJournalIndex === i ? 'fa-chevron-up' : 'fa-chevron-down'"
+              ></i>
+            </div>
+
+            <div class="journal-edit-body" *ngIf="expandedJournalIndex === i">
+
+              <div class="form-col">
+                <label class="form-label">عنوان البحث <span class="required-star">*</span></label>
+                <input type="text" class="form-input" formControlName="researchTitle" />
+              </div>
+
+              <div class="form-col mt-12">
+                <label class="form-label">دور الباحث في المجلة</label>
+                <input type="text" class="form-input" formControlName="journalRole" placeholder="مثال: المؤلف الرئيسي" />
+              </div>
+
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">عنوان المجلة</label>
+                  <input type="text" class="form-input" formControlName="journalTitle" />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">رقم المجلة</label>
+                  <input type="text" class="form-input" formControlName="journalId" />
+                </div>
+              </div>
+
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">رابط المجلة</label>
+                  <input type="url" class="form-input" formControlName="journalUrl" placeholder="https://..." />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">رابط البحث</label>
+                  <input type="url" class="form-input" formControlName="researchUrl" placeholder="https://..." />
+                </div>
+              </div>
+
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">تاريخ النشر</label>
+                  <input type="date" class="form-input" formControlName="publishDate" />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">DOI</label>
+                  <input type="text" class="form-input" formControlName="DOIFactor" />
+                </div>
+              </div>
+
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">معامل التأثير</label>
+                  <input type="number" class="form-input" formControlName="impactFactor" step="0.001" />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">مصنفة</label>
+                  <div class="checkbox-wrapper">
+                    <input type="checkbox" formControlName="isDrafted" id="drafted-{{i}}" />
+                    <label for="drafted-{{i}}">نعم، البحث مصنّف</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-col mt-12">
+                <label class="form-label">
+                  المؤلفون
+                  <span class="text-muted">(افصل بينهم بفاصلة ,)</span>
+                </label>
+                <input
+                  type="text"
+                  class="form-input"
+                  formControlName="researchAuthorsText"
+                  placeholder="أحمد محمد, محمد علي, سارة أحمد"
+                />
+              </div>
+
+              <div class="form-row-2 mt-12">
+                <div class="form-col">
+                  <label class="form-label">من صفحة</label>
+                  <input type="number" class="form-input" formControlName="pageCountFrom" />
+                </div>
+                <div class="form-col">
+                  <label class="form-label">إلى صفحة</label>
+                  <input type="number" class="form-input" formControlName="pageCountTo" />
+                </div>
+              </div>
+
+              <div class="classif-block mt-12">
+                <div class="classif-row">
+                  <div class="checkbox-wrapper">
+                    <input type="checkbox" formControlName="wosActive" id="wos-{{i}}" />
+                    <label for="wos-{{i}}">WOS</label>
+                  </div>
+                  <input
+                    type="text"
+                    class="form-input form-input-inline"
+                    formControlName="wosQuartile"
+                    placeholder="Q1 / Q2 / Q3 / Q4"
+                    [disabled]="!asFormGroup(jg).get('wosActive')?.value"
+                  />
+                </div>
+
+                <div class="classif-row mt-8">
+                  <div class="checkbox-wrapper">
+                    <input type="checkbox" formControlName="scopusActive" id="scopus-{{i}}" />
+                    <label for="scopus-{{i}}">Scopus</label>
+                  </div>
+                  <input
+                    type="text"
+                    class="form-input form-input-inline"
+                    formControlName="scopusQuartile"
+                    placeholder="Q1 / Q2 / Q3 / Q4"
+                    [disabled]="!asFormGroup(jg).get('scopusActive')?.value"
+                  />
+                </div>
+              </div>
+
+              <!-- حالة البحث -->
+              <div class="edit-section-inner mt-16">
+                <h5 class="edit-subsection-title">
+                  <i class="fa-solid fa-circle-info"></i>
+                  حالة البحث
+                </h5>
+
+                <div class="form-row-2 mt-8">
+                  <div class="form-col">
+                    <label class="form-label">الحالة</label>
+                    <select class="form-input" formControlName="journalStatus">
+                      <option *ngFor="let opt of journalStatusOptions" [ngValue]="opt.value">
+                        {{ opt.label }}
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div
+                  class="form-col mt-12"
+                  *ngIf="asFormGroup(jg).get('journalStatus')?.value === 'rejected'"
+                >
+                  <label class="form-label">
+                    سبب الرفض <span class="required-star">*</span>
+                  </label>
+                  <textarea
+                    class="form-input"
+                    rows="2"
+                    formControlName="journalRejectionReason"
+                  ></textarea>
+                </div>
+              </div>
+
+              <!-- التفاصيل المالية -->
+              <div class="edit-section-inner mt-16">
+                <h5 class="edit-subsection-title">
+                  <i class="fa-solid fa-coins"></i>
+                  التفاصيل المالية
+                </h5>
+
+                <div class="form-col mt-8">
+                  <div class="checkbox-wrapper">
+                    <input type="checkbox" formControlName="isPaidByApplicant" id="paid-{{i}}" />
+                    <label for="paid-{{i}}">مدفوع من المتقدم</label>
+                  </div>
+                </div>
+
+                <div class="form-row-2 mt-12">
+                  <div class="form-col">
+                    <label class="form-label">القيمة (رقم)</label>
+                    <input type="number" class="form-input" formControlName="paymentValueNumber" step="0.01" />
+                  </div>
+                  <div class="form-col">
+                    <label class="form-label">العملة</label>
+                    <select class="form-input" formControlName="paymentCurrency">
+                      <option value="EGP">جنيه مصري</option>
+                      <option value="USD">دولار أمريكي</option>
+                      <option value="EUR">يورو</option>
+                      <option value="SAR">ريال سعودي</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-col mt-12">
+                  <label class="form-label">القيمة (كتابةً)</label>
+                  <input type="text" class="form-input" formControlName="paymentValueWords" />
+                </div>
+
+                <div class="form-row-2 mt-12">
+                  <div class="form-col">
+                    <label class="form-label">اسم الدافع</label>
+                    <input type="text" class="form-input" formControlName="paymentName" />
+                  </div>
+                  <div class="form-col">
+                    <label class="form-label">طريقة الدفع</label>
+                    <input type="text" class="form-input" formControlName="paymentMethod" placeholder="تحويل بنكي، نقدًا..." />
+                  </div>
+                </div>
+
+                <div class="form-row-2 mt-12">
+                  <div class="form-col">
+                    <label class="form-label">رقم الإيصال</label>
+                    <input type="text" class="form-input" formControlName="paymentReceiptNumber" />
+                  </div>
+                  <div class="form-col">
+                    <label class="form-label">تاريخ الدفع</label>
+                    <input type="date" class="form-input" formControlName="paymentDate" />
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="closeEditModal()" [disabled]="savingEdit">
+          إلغاء
+        </button>
+        <button
+          class="btn btn-primary"
+          (click)="saveEdit()"
+          [disabled]="savingEdit || editForm.invalid"
+        >
+          <i class="fa-solid fa-spinner fa-spin" *ngIf="savingEdit"></i>
+          <i class="fa-solid fa-check" *ngIf="!savingEdit"></i>
+          <span>{{ savingEdit ? 'جارٍ الحفظ...' : 'حفظ كل التعديلات' }}</span>
+        </button>
+      </div>
+
     </div>
   </div>
 
