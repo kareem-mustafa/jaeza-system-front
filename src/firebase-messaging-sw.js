@@ -1,14 +1,6 @@
-// Firebase Messaging
-importScripts(
-  "https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"
-);
+importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js");
+importScripts("https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js");
 
-importScripts(
-  "https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"
-);
-
-
-// Firebase configuration
 firebase.initializeApp({
   apiKey: "AIzaSyDWEuYOlLbjfu9IGmKQ4TvQgbdrS6xHtvk",
   authDomain: "jayza-notifications.firebaseapp.com",
@@ -19,18 +11,8 @@ firebase.initializeApp({
   measurementId: "G-FV8H28CNSH"
 });
 
-
 const messaging = firebase.messaging();
 
-
-// Firebase background messages
 messaging.onBackgroundMessage((payload) => {
-  console.log(
-    "[custom-sw.js] Received background message:",
-    payload
-  );
+  console.log("[firebase-messaging-sw.js] Background message:", payload);
 });
-
-
-// Angular Service Worker
-importScripts("./ngsw-worker.js");

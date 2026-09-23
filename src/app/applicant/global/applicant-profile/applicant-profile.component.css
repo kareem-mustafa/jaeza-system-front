@@ -698,6 +698,62 @@
   color: var(--primary);
 }
 
+/* 
+ ============================================
+ Notifications
+ ============================================
+*/
+  .notification-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.notification-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notification-icon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 12px;
+}
+
+.notification-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.notification-text strong {
+  font-size: 15px;
+}
+
+.notification-text span {
+  font-size: 13px;
+  line-height: 1.7;
+  opacity: 0.75;
+}
+
+.notification-enable-btn {
+  width: 100%;
+}
+
+.notification-enabled {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  font-size: 13px;
+}
 /* =========================================================
    Animation
    ========================================================= */

@@ -1,5 +1,3 @@
-// admin-profile.component.ts
-
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import {
   FormBuilder,
@@ -11,6 +9,7 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole, UpdateUserRequest } from '../../../core/models/auth';
+import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
 @Component({
   selector: 'app-admin-profile',
@@ -27,6 +26,11 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
   errorMessage = '';
   successMessage = '';
 
+  // Notifications
+  notificationsEnabled = false;
+  isEnablingNotifications = false;
+  isDisablingNotifications = false;
+
   // Password visibility toggles
   showPassword = false;
   showConfirmPassword = false;
@@ -38,12 +42,14 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
 
   constructor(
     private authService: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private firebaseMessagingService: FirebaseMessagingService
   ) {}
 
   ngOnInit(): void {
     this.initForm();
     this.loadUser();
+    this.checkNotificationStatus();
   }
 
   ngOnDestroy(): void {
@@ -82,9 +88,7 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
     const confirmCtrl = group.get('confirmPassword');
     const confirm = confirmCtrl?.value;
 
-    // لو الاتنين فاضيين (المستخدم مش عايز يغيّر الباسورد)
     if (!pass && !confirm) {
-      // امسح أي error قديم على confirmPassword
       if (confirmCtrl?.hasError('mismatch')) {
         const errors = { ...(confirmCtrl.errors || {}) };
         delete errors['mismatch'];
@@ -93,13 +97,11 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
       return null;
     }
 
-    // لو في باسورد مكتوب لكن التأكيد مش متطابق
     if (pass !== confirm) {
       confirmCtrl?.setErrors({ ...(confirmCtrl.errors || {}), mismatch: true });
       return { mismatch: true };
     }
 
-    // متطابقين — امسح الـ mismatch
     if (confirmCtrl?.hasError('mismatch')) {
       const errors = { ...(confirmCtrl.errors || {}) };
       delete errors['mismatch'];
@@ -148,7 +150,6 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.successMessage = '';
 
-    // صفّر حقول الباسورد عند فتح التعديل
     this.profileForm.get('password')?.reset('');
     this.profileForm.get('confirmPassword')?.reset('');
   }
@@ -166,11 +167,9 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
       });
     }
 
-    // صفّر حقول الباسورد
     this.profileForm.get('password')?.reset('');
     this.profileForm.get('confirmPassword')?.reset('');
 
-    // اقفل إظهار الباسورد
     this.showPassword = false;
     this.showConfirmPassword = false;
 
@@ -196,7 +195,6 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
 
     const v = this.profileForm.value;
 
-    // ===== بناء الـ payload =====
     const updateData: UpdateUserRequest = {
       fullName:    v.fullName?.trim(),
       username:    v.username?.trim(),
@@ -204,7 +202,6 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
       NID:         v.NID?.trim()         || undefined
     };
 
-    // ===== ضيف الباسورد بس لو المستخدم كتبه =====
     if (v.password && v.password.trim() !== '') {
       updateData.password = v.password;
     }
@@ -221,11 +218,9 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
             this.currentUser = { ...this.currentUser, ...response.user };
           }
 
-          // صفّر حقول الباسورد بعد النجاح
           this.profileForm.get('password')?.reset('');
           this.profileForm.get('confirmPassword')?.reset('');
 
-          // اقفل إظهار الباسورد
           this.showPassword = false;
           this.showConfirmPassword = false;
 
@@ -255,5 +250,43 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
   getUserInitial(): string {
     const name = this.currentUser?.fullName || this.currentUser?.username || '?';
     return name.charAt(0).toUpperCase();
+  }
+
+  // =========================================================
+  // Notifications
+  // =========================================================
+
+  // بيتأكد من الحالة الحقيقية عند فتح الصفحة أو الـ refresh
+  private checkNotificationStatus(): void {
+    if (!('Notification' in window)) {
+      this.notificationsEnabled = false;
+      return;
+    }
+    this.notificationsEnabled = Notification.permission === 'granted';
+  }
+
+  async enableNotifications(): Promise<void> {
+    this.isEnablingNotifications = true;
+
+    try {
+      const enabled = await this.firebaseMessagingService.requestPermission();
+      this.notificationsEnabled = enabled;
+    } finally {
+      this.isEnablingNotifications = false;
+    }
+  }
+
+  async disableNotifications(): Promise<void> {
+    this.isDisablingNotifications = true;
+
+    try {
+      const disabled = await this.firebaseMessagingService.disableNotifications();
+
+      if (disabled) {
+        this.notificationsEnabled = false;
+      }
+    } finally {
+      this.isDisablingNotifications = false;
+    }
   }
 }

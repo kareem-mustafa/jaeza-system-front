@@ -129,9 +129,9 @@ import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.compone
     HttpClientModule,
     FormsModule,
     ReactiveFormsModule,
-    ServiceWorkerModule.register('custom-sw.js', {
-    enabled: true,
-    registrationStrategy: 'registerImmediately'
+    ServiceWorkerModule.register('ngsw-worker.js', {
+    enabled: environment.production,
+    registrationStrategy: 'registerWhenStable:30000'
   })
   ],
   providers: [

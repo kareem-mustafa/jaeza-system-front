@@ -1,27 +1,32 @@
 import { Injectable } from '@angular/core';
+import { Router } from '@angular/router';
+
 import { initializeApp } from 'firebase/app';
+
 import {
   getMessaging,
   isSupported,
   onMessage,
-  onRegistered,
-  register,
-  Messaging
+  getToken,
+  Messaging,
+  deleteToken
 } from 'firebase/messaging';
 
-import {
-  firebaseConfig,
-  firebaseVapidKey
-} from '../../config/firebase.config';
+import { HttpClient } from '@angular/common/http';
+
+import { environment } from '../../environments/environment';
+import { firebaseConfig, firebaseVapidKey } from 'src/app/config/firebase.config';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class FirebaseMessagingService {
-
   private messaging: Messaging | null = null;
 
-  constructor() {
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+  ) {
     this.initialize();
   }
 
@@ -35,109 +40,142 @@ export class FirebaseMessagingService {
       }
 
       const app = initializeApp(firebaseConfig);
-
       this.messaging = getMessaging(app);
 
       console.log('Firebase Messaging initialized.');
 
-      this.listenForRegistration();
-
       this.listenForForegroundMessages();
-
     } catch (error) {
-      console.error(
-        'Firebase Messaging initialization failed:',
-        error
-      );
+      console.error('Firebase Messaging initialization failed:', error);
     }
   }
 
-  private listenForRegistration(): void {
-    if (!this.messaging) {
-      return;
-    }
+  // =========================================================
+  // Send the FCM token to the backend
+  // =========================================================
+  private registerTokenWithBackend(token: string): void {
+    this.http
+      .post(`${environment.apiUrl}/notifications/register-fcm-token`, { fid: token })
+      .subscribe({
+        next: (response) => {
+          console.log('FCM token saved in backend:', response);
+        },
+        error: (error) => {
+          console.error('Failed to register FCM token with backend:', error);
+        },
+      });
+  }
 
-    onRegistered(this.messaging, (installationId: string) => {
-  console.log('================================');
-  console.log('FCM REGISTERED');
-  console.log('FID:', installationId);
-  console.log('================================');
+  // =========================================================
+  // Foreground messages: الـ tab مفتوح والمستخدم شغال عليه
+  // بما إن الـ payload فيه notification field، المتصفح مش بيعرضها تلقائيًا
+  // في الـ foreground، فلازم نعرضها إحنا يدويًا
+  // =========================================================
+  private listenForForegroundMessages(): void {
+    if (!this.messaging) return;
 
-      // لاحقًا:
-      // this.sendFIDToBackend(installationId);
+    onMessage(this.messaging, (payload) => {
+      console.log('Foreground notification:', payload);
+
+      const notif = payload.notification;
+      const data = payload.data || {};
+
+      if (!notif) return;
+
+      const notification = new Notification(notif.title || 'إشعار جديد', {
+        body: notif.body || '',
+      });
+
+      notification.onclick = () => {
+        window.focus();
+        if (data['link']) {
+          this.router.navigateByUrl(data['link']);
+        }
+        notification.close();
+      };
     });
   }
 
-  private listenForForegroundMessages(): void {
-    if (!this.messaging) {
-      return;
+  // =========================================================
+  // Ask for browser permission + get FCM token
+  // =========================================================
+async requestPermission(): Promise<boolean> {
+  if (!this.messaging) {
+    console.warn('Firebase Messaging is not initialized.');
+    return false;
+  }
+
+  try {
+    const permission = await Notification.requestPermission();
+
+    if (permission !== 'granted') {
+      console.warn('Notification permission was not granted.');
+      return false;
     }
 
-    onMessage(
-      this.messaging,
-      (payload) => {
-
-        console.log(
-          'Foreground notification:',
-          payload
-        );
-
-        // المرحلة القادمة:
-        // إظهار notification داخل الموقع
-      }
+    // سجّل الـ Firebase Service Worker المستقل صراحة
+    const registration = await navigator.serviceWorker.register(
+      '/firebase-messaging-sw.js',
+      { scope: '/firebase-cloud-messaging-push-scope' }
     );
-  }
 
-  async requestPermission(): Promise<void> {
+    console.log('Firebase Service Worker registered:', registration);
 
-    if (!this.messaging) {
-      console.warn(
-        'Firebase Messaging is not initialized.'
-      );
-      return;
+    const token = await getToken(this.messaging, {
+      vapidKey: firebaseVapidKey,
+      serviceWorkerRegistration: registration,
+    });
+
+    if (!token) {
+      console.warn('No registration token available.');
+      return false;
     }
 
-    try {
+    this.registerTokenWithBackend(token);
+    return true;
 
-      const permission =
-        await Notification.requestPermission();
-
-      console.log(
-        'Notification permission:',
-        permission
-      );
-
-      if (permission !== 'granted') {
-        console.warn(
-          'Notification permission was not granted.'
-        );
-        return;
-      }
-
-      const registration =
-        await navigator.serviceWorker.ready;
-
-      console.log(
-        'Service Worker ready:',
-        registration
-      );
-
-      await register(this.messaging, {
-        vapidKey: firebaseVapidKey,
-        serviceWorkerRegistration: registration
-      });
-
-      console.log(
-        'Firebase Messaging registration started.'
-      );
-
-    } catch (error) {
-
-      console.error(
-        'Firebase Messaging registration failed:',
-        error
-      );
-
-    }
+  } catch (error) {
+    console.error('Firebase Messaging registration failed:', error);
+    return false;
   }
+}
+
+  // =============================
+  // delete token
+  // =============================
+
+async disableNotifications(): Promise<boolean> {
+  if (!this.messaging) {
+    return false;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.register(
+      '/firebase-messaging-sw.js',
+      { scope: '/firebase-cloud-messaging-push-scope' }
+    );
+
+    const token = await getToken(this.messaging, {
+      vapidKey: firebaseVapidKey,
+      serviceWorkerRegistration: registration,
+    });
+
+    if (!token) {
+      console.log('No FCM token found.');
+      return true;
+    }
+
+    await this.http
+      .delete(`${environment.apiUrl}/notifications/unregister`, { body: { fid: token } })
+      .toPromise();
+
+    await deleteToken(this.messaging);
+    console.log('FCM token deleted successfully');
+    return true;
+  } catch (error) {
+    console.error('Failed to disable notifications:', error);
+    return false;
+  }
+}
+
 }

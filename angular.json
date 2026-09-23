@@ -24,7 +24,8 @@
               "src/favicon.ico",
               "src/assets",
               "src/manifest.webmanifest",
-              "src/custom-sw.js"
+              "src/custom-sw.js",
+              "src/firebase-messaging-sw.js"
             ],
             "styles": [
               "src/styles.css"
@@ -90,7 +91,8 @@
               "src/favicon.ico",
               "src/assets",
               "src/manifest.webmanifest",
-              "src/custom-sw.js"
+              "src/custom-sw.js",
+              "src/firebase-messaging-sw.js"
             ],
             "styles": [
               "src/styles.css"

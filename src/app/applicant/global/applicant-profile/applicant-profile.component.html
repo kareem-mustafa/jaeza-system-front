@@ -359,7 +359,6 @@
             </div>
           </div>
         </div>
-
         <div class="card-body status-body">
 
           <!-- Active -->
@@ -408,6 +407,101 @@
               <i class="fa-solid fa-user-shield"></i>
               {{ getRoleLabel() }}
             </span>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- Notifications -->
+      <section class="card notification-settings-card">
+
+        <div class="card-header">
+          <div class="card-title-wrapper">
+
+            <div class="card-icon">
+              <i class="fa-solid fa-bell"></i>
+            </div>
+
+            <div>
+              <h2>إشعارات الموقع</h2>
+              <p class="card-subtitle">
+                تحكم في استقبال التنبيهات
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="card-body notification-body">
+
+          <div class="notification-info">
+
+            <div class="notification-icon">
+              <i class="fa-solid fa-bell"></i>
+            </div>
+
+            <div class="notification-text">
+              <strong>
+                {{ notificationsEnabled ? 'الإشعارات مفعّلة' : 'الإشعارات غير مفعّلة' }}
+              </strong>
+
+              <span>
+                {{
+                  notificationsEnabled
+                    ? 'ستصلك تنبيهات الموقع عند وجود إشعارات جديدة.'
+                    : 'فعّل الإشعارات لتصلك التنبيهات حتى عند عدم فتح الموقع.'
+                }}
+              </span>
+            </div>
+
+          </div>
+
+          <button
+            *ngIf="!notificationsEnabled"
+            type="button"
+            class="btn btn-primary notification-enable-btn"
+            (click)="enableNotifications()"
+            [disabled]="isEnablingNotifications">
+
+            <ng-container *ngIf="!isEnablingNotifications">
+              <i class="fa-solid fa-bell"></i>
+              تفعيل الإشعارات
+            </ng-container>
+
+            <ng-container *ngIf="isEnablingNotifications">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              جارٍ التفعيل...
+            </ng-container>
+
+          </button>
+
+          <button
+          *ngIf="notificationsEnabled"
+          type="button"
+          class="btn btn-danger notification-enable-btn"
+          (click)="disableNotifications()"
+          [disabled]="isDisablingNotifications"
+           >
+          <ng-container *ngIf="!isDisablingNotifications">
+            <i class="fa-solid fa-bell-slash"></i>
+            إيقاف الإشعارات
+          </ng-container>
+
+          <ng-container *ngIf="isDisablingNotifications">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            جارٍ الإيقاف...
+          </ng-container>
+        </button>
+
+          <div
+            class="notification-enabled"
+            *ngIf="notificationsEnabled">
+
+            <i class="fa-solid fa-circle-check"></i>
+
+            <span>تم تفعيل الإشعارات بنجاح</span>
+
           </div>
 
         </div>

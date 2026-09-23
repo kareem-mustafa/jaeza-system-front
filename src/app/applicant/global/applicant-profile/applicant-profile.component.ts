@@ -8,7 +8,9 @@ import {
 } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
-import { User, UserRole } from '../../../core/models/auth';
+import { User, UserRole } from '../../../core/models/auth'; 
+import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
+
 
 @Component({
   selector: 'app-applicant-profile',
@@ -19,10 +21,13 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
 
   currentUser: User | null = null;
 
-  isSaving = false;
-  isEditing = false;
-  errorMessage = '';
-  successMessage = '';
+isSaving = false;
+isEditing = false;
+errorMessage = '';
+successMessage = '';
+notificationsEnabled = false;
+isEnablingNotifications = false;
+isDisablingNotifications = false;
 
   // ===== Password visibility toggles =====
   showPassword = false;
@@ -34,12 +39,14 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
 
   constructor(
     private authService: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private firebaseMessagingService: FirebaseMessagingService
   ) {}
 
   ngOnInit(): void {
     this.initForm();
     this.loadUser();
+    this.checkNotificationStatus();
   }
 
   ngOnDestroy(): void {
@@ -265,4 +272,50 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
     const name = this.currentUser?.fullName || this.currentUser?.username || '?';
     return name.charAt(0).toUpperCase();
   }
+  // =========================================================
+  // Notifications
+  // =========================================================
+
+  async enableNotifications(): Promise<void> {
+
+  this.isEnablingNotifications = true;
+
+  try {
+
+    const enabled =
+      await this.firebaseMessagingService.requestPermission();
+
+    this.notificationsEnabled = enabled;
+
+  } finally {
+
+    this.isEnablingNotifications = false;
+
+  }
 }
+
+private checkNotificationStatus(): void {
+  if (!('Notification' in window)) {
+    this.notificationsEnabled = false;
+    return;
+  }
+  this.notificationsEnabled = Notification.permission === 'granted';
+}
+
+async disableNotifications(): Promise<void> {
+  this.isDisablingNotifications = true;
+
+  try {
+    const disabled =
+      await this.firebaseMessagingService.disableNotifications();
+
+    if (disabled) {
+      this.notificationsEnabled = false;
+    }
+  } finally {
+    this.isDisablingNotifications = false;
+  }
+}
+
+}
+
