@@ -1,5 +1,5 @@
 /* =========================================================
-   Users Management Page - Refined Design System
+   Users Management Page - Fully Responsive Design System
    جامعة قنا - نظام إدارة الجوائز
    ========================================================= */
 
@@ -67,13 +67,20 @@
   /* ===== Transitions ===== */
   --transition-fast: 0.15s ease;
   --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ===== Fluid Spacing ===== */
+  --page-padding: clamp(12px, 3vw, 28px);
+  --card-padding: clamp(14px, 2.5vw, 24px);
+  --gap-sm: clamp(6px, 1.5vw, 10px);
+  --gap-md: clamp(10px, 2vw, 16px);
 }
 
 /* =========================================================
    Page Wrapper
    ========================================================= */
 .users-page {
-  padding: 24px 28px 40px;
+  padding: var(--page-padding);
+  padding-bottom: clamp(24px, 5vw, 40px);
   font-family: 'Cairo', 'Tahoma', sans-serif;
   background:
     radial-gradient(circle at top right, rgba(31, 65, 104, 0.04), transparent 40%),
@@ -84,6 +91,8 @@
   max-width: 1600px;
   margin: 0 auto;
   box-sizing: border-box;
+  width: 100%;
+  overflow-x: hidden;
 }
 
 .users-page *,
@@ -99,10 +108,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: var(--gap-md);
+  margin-bottom: clamp(14px, 2.5vw, 20px);
   background: #fff;
-  padding: 20px 24px;
+  padding: var(--card-padding);
   border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--gray-200);
@@ -112,26 +121,27 @@
 .header-text {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: clamp(10px, 2vw, 16px);
   min-width: 0;
+  flex: 1;
 }
 
 .header-icon {
-  width: 52px;
-  height: 52px;
+  width: clamp(42px, 6vw, 52px);
+  height: clamp(42px, 6vw, 52px);
   border-radius: var(--radius-lg);
   background: linear-gradient(135deg, var(--primary), var(--primary-darker));
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: clamp(16px, 2.5vw, 22px);
   flex-shrink: 0;
   box-shadow: 0 6px 14px rgba(31, 65, 104, 0.25);
 }
 
 .page-header h1 {
-  font-size: 24px;
+  font-size: clamp(18px, 3vw, 24px);
   font-weight: 800;
   color: var(--gray-900);
   margin: 0;
@@ -141,14 +151,14 @@
 
 .page-header .subtitle {
   color: var(--gray-500);
-  font-size: 13px;
+  font-size: clamp(11px, 1.5vw, 13px);
   margin-top: 4px;
   font-weight: 500;
 }
 
 .header-actions {
   display: flex;
-  gap: 10px;
+  gap: var(--gap-sm);
   flex-shrink: 0;
 }
 
@@ -156,15 +166,16 @@
    Alerts
    ========================================================= */
 .alert {
-  padding: 13px 18px;
+  padding: clamp(10px, 2vw, 13px) clamp(14px, 2.5vw, 18px);
   border-radius: var(--radius-lg);
-  margin-bottom: 16px;
-  font-size: 14px;
+  margin-bottom: var(--gap-md);
+  font-size: clamp(12px, 1.8vw, 14px);
   font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--gap-sm);
   animation: slideDown 0.3s ease;
+  word-break: break-word;
 }
 
 @keyframes slideDown {
@@ -180,7 +191,8 @@
 
 .alert.alert-success i {
   color: var(--success-dark);
-  font-size: 18px;
+  font-size: clamp(14px, 2vw, 18px);
+  flex-shrink: 0;
 }
 
 .alert.alert-danger {
@@ -191,7 +203,8 @@
 
 .alert.alert-danger i {
   color: var(--danger);
-  font-size: 18px;
+  font-size: clamp(14px, 2vw, 18px);
+  flex-shrink: 0;
 }
 
 .alert.alert-info {
@@ -202,7 +215,7 @@
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--gap-sm);
   margin-bottom: 20px;
   font-size: 14px;
 }
@@ -216,9 +229,9 @@
    ========================================================= */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--gap-sm);
+  margin-bottom: clamp(14px, 2.5vw, 20px);
 }
 
 .stat-card {
@@ -226,9 +239,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--gap-sm);
   background: #fff;
-  padding: 14px 8px;
+  padding: clamp(10px, 2vw, 14px) clamp(6px, 1.5vw, 8px);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--gray-200);
@@ -252,13 +265,13 @@
 }
 
 .stat-card .stat-icon {
-  width: 36px;
-  height: 36px;
+  width: clamp(30px, 4vw, 36px);
+  height: clamp(30px, 4vw, 36px);
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: clamp(12px, 1.8vw, 15px);
   flex-shrink: 0;
   transition: transform var(--transition-base);
 }
@@ -273,7 +286,7 @@
 }
 
 .stat-card .stat-info .stat-label {
-  font-size: 10.5px;
+  font-size: clamp(9px, 1.2vw, 10.5px);
   color: var(--gray-500);
   font-weight: 700;
   line-height: 1.3;
@@ -285,7 +298,7 @@
 }
 
 .stat-card .stat-info .stat-value {
-  font-size: 18px;
+  font-size: clamp(15px, 2.2vw, 18px);
   font-weight: 800;
   color: var(--gray-900);
   line-height: 1.1;
@@ -333,15 +346,15 @@
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: var(--gap-sm);
+  margin-bottom: clamp(14px, 2.5vw, 20px);
 }
 
 .tabs-group {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 12px 14px;
+  padding: clamp(10px, 2vw, 12px) clamp(10px, 2vw, 14px);
   border-radius: var(--radius-lg);
   background: #fff;
   border: 1px solid var(--gray-200);
@@ -355,7 +368,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: clamp(10px, 1.3vw, 11px);
   font-weight: 700;
   color: var(--gray-500);
   text-transform: uppercase;
@@ -382,18 +395,19 @@
 .status-tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
+  gap: clamp(4px, 1vw, 7px);
+  padding: clamp(6px, 1.5vw, 8px) clamp(10px, 2vw, 14px);
   border: 1.5px solid var(--gray-200);
   background: #fff;
   color: var(--gray-600);
-  font-size: 13px;
+  font-size: clamp(11px, 1.5vw, 13px);
   font-weight: 700;
   border-radius: 9px;
   cursor: pointer;
   transition: all var(--transition-base);
   white-space: nowrap;
   font-family: inherit;
+  flex-shrink: 0;
 }
 
 .role-tab:hover,
@@ -405,21 +419,23 @@
 
 .role-tab i,
 .status-tab i {
-  font-size: 13px;
+  font-size: clamp(11px, 1.5vw, 13px);
   opacity: 0.85;
+  flex-shrink: 0;
 }
 
 .role-tab .tab-count,
 .status-tab .tab-count {
   background: var(--gray-100);
   color: var(--gray-600);
-  font-size: 11.5px;
+  font-size: clamp(10px, 1.3vw, 11.5px);
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 20px;
   min-width: 22px;
   text-align: center;
   transition: all var(--transition-base);
+  flex-shrink: 0;
 }
 
 /* ===== Active States — Role Tabs ===== */
@@ -506,14 +522,14 @@
    ========================================================= */
 .filters-bar {
   display: flex;
-  gap: 12px;
+  gap: var(--gap-sm);
   align-items: center;
   background: #fff;
-  padding: 14px 18px;
+  padding: clamp(10px, 2vw, 14px) clamp(12px, 2.5vw, 18px);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--gray-200);
-  margin-bottom: 20px;
+  margin-bottom: clamp(14px, 2.5vw, 20px);
   flex-wrap: wrap;
 }
 
@@ -526,14 +542,14 @@
 
 .filters-bar .filter-group.search-group {
   flex: 1;
-  min-width: 260px;
+  min-width: 200px;
 }
 
 .filters-bar .form-control {
-  padding: 10px 14px;
+  padding: clamp(8px, 1.5vw, 10px) clamp(10px, 2vw, 14px);
   border: 1.5px solid var(--gray-200);
   border-radius: var(--radius-md);
-  font-size: 14px;
+  font-size: clamp(12px, 1.8vw, 14px);
   background: var(--gray-50);
   transition: all var(--transition-fast);
   font-family: inherit;
@@ -556,19 +572,20 @@
    Buttons
    ========================================================= */
 .btn {
-  padding: 10px 18px;
+  padding: clamp(8px, 1.5vw, 10px) clamp(12px, 2vw, 18px);
   border-radius: var(--radius-md);
   border: 1.5px solid transparent;
-  font-size: 14px;
+  font-size: clamp(12px, 1.8vw, 14px);
   font-weight: 700;
   cursor: pointer;
   transition: all var(--transition-base);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: clamp(4px, 1vw, 8px);
   font-family: inherit;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn.btn-primary {
@@ -619,8 +636,8 @@
 }
 
 .btn.btn-sm {
-  padding: 7px 14px;
-  font-size: 13px;
+  padding: clamp(5px, 1vw, 7px) clamp(8px, 1.5vw, 14px);
+  font-size: clamp(11px, 1.5vw, 13px);
   border-radius: var(--radius-sm);
 }
 
@@ -630,7 +647,7 @@
   transform: none !important;
 }
 
-.btn i { font-size: 14px; }
+.btn i { font-size: clamp(12px, 1.6vw, 14px); }
 
 /* =========================================================
    Table
@@ -642,12 +659,14 @@
   overflow: hidden;
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--gray-200);
+  width: 100%;
 }
 
 .users-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: clamp(12px, 1.8vw, 14px);
+  table-layout: auto;
 }
 
 .users-table thead {
@@ -655,11 +674,11 @@
 }
 
 .users-table thead th {
-  padding: 14px 16px;
+  padding: clamp(10px, 2vw, 14px) clamp(10px, 2vw, 16px);
   text-align: right;
   font-weight: 800;
   color: var(--primary);
-  font-size: 12.5px;
+  font-size: clamp(10.5px, 1.4vw, 12.5px);
   border-bottom: 2px solid var(--primary-soft-2);
   text-transform: uppercase;
   letter-spacing: 0.3px;
@@ -669,7 +688,7 @@
 .users-table thead th i {
   color: var(--primary);
   margin-left: 6px;
-  font-size: 11px;
+  font-size: clamp(9px, 1.2vw, 11px);
 }
 
 .users-table tbody tr {
@@ -684,7 +703,7 @@
 .users-table tbody tr:last-child { border-bottom: none; }
 
 .users-table tbody td {
-  padding: 14px 16px;
+  padding: clamp(10px, 2vw, 14px) clamp(10px, 2vw, 16px);
   color: var(--gray-700);
   vertical-align: middle;
 }
@@ -692,13 +711,13 @@
 .users-table .cell-name .user-name {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: clamp(8px, 1.5vw, 12px);
   font-weight: 700;
 }
 
 .users-table .cell-name .user-name .avatar {
-  width: 40px;
-  height: 40px;
+  width: clamp(32px, 4vw, 40px);
+  height: clamp(32px, 4vw, 40px);
   border-radius: 50%;
   background: linear-gradient(135deg, var(--primary-soft), var(--primary-soft-2));
   color: var(--primary);
@@ -706,7 +725,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 15px;
+  font-size: clamp(12px, 1.8vw, 15px);
   flex-shrink: 0;
   border: 2px solid #fff;
   box-shadow: 0 2px 8px rgba(31, 65, 104, 0.12);
@@ -716,6 +735,7 @@
 .users-table .cell-name .name-text {
   color: var(--gray-900);
   font-weight: 600;
+  word-break: break-word;
 }
 
 .users-table .email-text {
@@ -723,30 +743,32 @@
   align-items: center;
   gap: 6px;
   color: var(--gray-500);
-  font-size: 13px;
+  font-size: clamp(11px, 1.5vw, 13px);
   direction: ltr;
+  word-break: break-all;
 }
 
 .users-table .email-icon {
   color: var(--gray-400);
-  font-size: 12px;
+  font-size: clamp(10px, 1.3vw, 12px);
+  flex-shrink: 0;
 }
 
 .users-table .cell-actions {
   display: flex;
-  gap: 6px;
+  gap: clamp(4px, 1vw, 6px);
   flex-wrap: wrap;
 }
 
 .users-table .empty-state {
   text-align: center;
-  padding: 60px 20px;
+  padding: clamp(30px, 6vw, 60px) 20px;
   color: var(--gray-400);
-  font-size: 15px;
+  font-size: clamp(13px, 2vw, 15px);
 }
 
 .users-table .empty-state .empty-icon {
-  font-size: 48px;
+  font-size: clamp(36px, 6vw, 48px);
   color: var(--gray-300);
   margin-bottom: 12px;
   display: block;
@@ -773,9 +795,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: clamp(4px, 1vw, 5px) clamp(8px, 1.5vw, 12px);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: clamp(10.5px, 1.4vw, 12px);
   font-weight: 700;
   white-space: nowrap;
   border: 1px solid transparent;
@@ -786,15 +808,15 @@
 .badge.role-supervisor { background: var(--primary-soft-2); color: var(--primary-dark); border-color: rgba(31, 65, 104, 0.25); }
 .badge.role-admin      { background: linear-gradient(135deg, #9d174d, #831843); color: #fff; border-color: #831843; }
 
-.badge i { font-size: 11px; }
+.badge i { font-size: clamp(9px, 1.2vw, 11px); flex-shrink: 0; }
 
 .status-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: clamp(4px, 1vw, 5px) clamp(8px, 1.5vw, 12px);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: clamp(10.5px, 1.4vw, 12px);
   font-weight: 700;
   border: 1px solid transparent;
 }
@@ -811,16 +833,16 @@
   border-color: var(--gray-200);
 }
 
-.status-badge i { font-size: 11px; }
+.status-badge i { font-size: clamp(9px, 1.2vw, 11px); flex-shrink: 0; }
 
 /* Verified badge */
 .verified-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 12px;
+  padding: clamp(4px, 1vw, 5px) clamp(8px, 1.5vw, 12px);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: clamp(10.5px, 1.4vw, 12px);
   font-weight: 700;
   background: var(--gray-100);
   color: var(--gray-500);
@@ -850,8 +872,8 @@
 }
 
 .loading-overlay .spinner {
-  width: 44px;
-  height: 44px;
+  width: clamp(36px, 5vw, 44px);
+  height: clamp(36px, 5vw, 44px);
   border: 4px solid var(--gray-200);
   border-top-color: var(--primary);
   border-radius: 50%;
@@ -868,20 +890,20 @@
 .pagination {
   display: flex;
   justify-content: center;
-  gap: 6px;
-  margin-top: 20px;
+  gap: clamp(4px, 1vw, 6px);
+  margin-top: clamp(14px, 2.5vw, 20px);
   flex-wrap: wrap;
 }
 
 .pagination .page-btn {
-  min-width: 40px;
-  height: 40px;
-  padding: 0 12px;
+  min-width: clamp(34px, 4.5vw, 40px);
+  height: clamp(34px, 4.5vw, 40px);
+  padding: 0 clamp(8px, 1.5vw, 12px);
   border-radius: var(--radius-md);
   border: 1.5px solid var(--gray-200);
   background: #fff;
   color: var(--gray-700);
-  font-size: 14px;
+  font-size: clamp(12px, 1.6vw, 14px);
   font-weight: 700;
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -925,8 +947,9 @@
   align-items: center;
   justify-content: center;
   z-index: 1000;
-  padding: 16px;
+  padding: clamp(8px, 2vw, 16px);
   animation: fadeIn 0.2s ease;
+  overflow-y: auto;
 }
 
 @keyframes fadeIn {
@@ -945,6 +968,7 @@
   box-shadow: var(--shadow-xl);
   animation: slideUp 0.25s ease;
   overflow: hidden;
+  margin: auto;
 }
 
 @keyframes slideUp {
@@ -956,48 +980,51 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px 24px;
+  padding: clamp(14px, 2.5vw, 20px) clamp(14px, 2.5vw, 24px);
   background: linear-gradient(135deg, var(--gray-50), var(--gray-100));
   border-bottom: 1px solid var(--gray-200);
+  gap: var(--gap-sm);
 }
 
 .modal-title-wrapper {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: clamp(8px, 1.5vw, 14px);
   min-width: 0;
+  flex: 1;
 }
 
 .modal-icon {
-  width: 44px;
-  height: 44px;
+  width: clamp(36px, 5vw, 44px);
+  height: clamp(36px, 5vw, 44px);
   border-radius: var(--radius-lg);
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: clamp(14px, 2vw, 18px);
   flex-shrink: 0;
   box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
 }
 
 .modal-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: clamp(14px, 2vw, 18px);
   font-weight: 800;
   color: var(--gray-900);
+  word-break: break-word;
 }
 
 .modal-header .modal-close {
   background: var(--gray-100);
   border: none;
-  width: 36px;
-  height: 36px;
+  width: clamp(30px, 4vw, 36px);
+  height: clamp(30px, 4vw, 36px);
   border-radius: var(--radius-md);
   color: var(--gray-500);
   cursor: pointer;
-  font-size: 15px;
+  font-size: clamp(12px, 1.6vw, 15px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1012,16 +1039,17 @@
 }
 
 .modal-body {
-  padding: 24px;
+  padding: clamp(14px, 2.5vw, 24px);
   overflow-y: auto;
   flex: 1;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
-  padding: 18px 24px;
+  gap: clamp(6px, 1.5vw, 10px);
+  padding: clamp(12px, 2vw, 18px) clamp(14px, 2.5vw, 24px);
   border-top: 1px solid var(--gray-200);
   background: var(--gray-50);
   flex-shrink: 0;
@@ -1033,8 +1061,8 @@
 .user-form .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: var(--gap-md);
+  margin-bottom: var(--gap-md);
 }
 
 .user-form .form-group {
@@ -1044,31 +1072,32 @@
 }
 
 .user-form .form-group label {
-  font-size: 13px;
+  font-size: clamp(11px, 1.5vw, 13px);
   font-weight: 700;
   color: var(--gray-700);
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
 }
 
 .user-form .form-group label i {
   color: var(--primary);
-  font-size: 12px;
+  font-size: clamp(10px, 1.3vw, 12px);
 }
 
 .user-form .form-group label .hint {
   font-weight: 500;
   color: var(--gray-400);
-  font-size: 12px;
+  font-size: clamp(10px, 1.3vw, 12px);
   margin-right: 4px;
 }
 
 .user-form .form-group .form-control {
-  padding: 11px 14px;
+  padding: clamp(9px, 1.5vw, 11px) clamp(10px, 2vw, 14px);
   border: 1.5px solid var(--gray-200);
   border-radius: var(--radius-md);
-  font-size: 14px;
+  font-size: clamp(12px, 1.8vw, 14px);
   background: var(--gray-50);
   transition: all var(--transition-fast);
   font-family: inherit;
@@ -1094,7 +1123,7 @@
 
 .user-form .form-group .error-text {
   color: var(--danger);
-  font-size: 12px;
+  font-size: clamp(10px, 1.3vw, 12px);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -1130,15 +1159,15 @@
   transform: translateY(-50%);
   background: transparent;
   border: none;
-  width: 32px;
-  height: 32px;
+  width: clamp(28px, 3.5vw, 32px);
+  height: clamp(28px, 3.5vw, 32px);
   border-radius: var(--radius-sm);
   color: var(--gray-500);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: clamp(12px, 1.6vw, 14px);
   transition: all var(--transition-fast);
   padding: 0;
 }
@@ -1164,17 +1193,18 @@
 .view-mode .view-header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 20px;
+  gap: clamp(10px, 2vw, 16px);
+  padding: clamp(14px, 2.5vw, 20px);
   background: linear-gradient(135deg, var(--primary-soft), var(--primary-soft-2));
   border-radius: var(--radius-xl);
-  margin-bottom: 20px;
+  margin-bottom: clamp(14px, 2.5vw, 20px);
   border: 1px solid var(--primary-soft-2);
+  flex-wrap: wrap;
 }
 
 .view-mode .view-avatar {
-  width: 64px;
-  height: 64px;
+  width: clamp(48px, 7vw, 64px);
+  height: clamp(48px, 7vw, 64px);
   border-radius: 50%;
   background: linear-gradient(135deg, var(--primary), var(--primary-darker));
   color: #fff;
@@ -1182,7 +1212,7 @@
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  font-size: 24px;
+  font-size: clamp(18px, 3vw, 24px);
   flex-shrink: 0;
   box-shadow: 0 8px 20px rgba(31, 65, 104, 0.3);
   text-transform: uppercase;
@@ -1190,9 +1220,10 @@
 
 .view-mode .view-header-info h3 {
   margin: 0 0 8px 0;
-  font-size: 18px;
+  font-size: clamp(14px, 2vw, 18px);
   font-weight: 800;
   color: var(--gray-900);
+  word-break: break-word;
 }
 
 .view-mode .view-grid {
@@ -1205,20 +1236,22 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  padding: 12px 0;
+  gap: clamp(8px, 1.5vw, 16px);
+  padding: clamp(8px, 1.5vw, 12px) 0;
   border-bottom: 1px dashed var(--gray-200);
+  flex-wrap: wrap;
 }
 
 .view-mode .view-row:last-child { border-bottom: none; }
 
 .view-mode .view-row .view-label {
-  font-size: 13px;
+  font-size: clamp(11px, 1.5vw, 13px);
   color: var(--gray-500);
   font-weight: 700;
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .view-mode .view-row .view-label i {
@@ -1228,11 +1261,12 @@
 }
 
 .view-mode .view-row .view-value {
-  font-size: 14px;
+  font-size: clamp(12px, 1.7vw, 14px);
   color: var(--gray-900);
   font-weight: 600;
   text-align: left;
   direction: ltr;
+  word-break: break-word;
 }
 
 /* =========================================================
@@ -1251,14 +1285,14 @@
 }
 
 .confirm-content .confirm-icon {
-  width: 72px;
-  height: 72px;
+  width: clamp(56px, 10vw, 72px);
+  height: clamp(56px, 10vw, 72px);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32px;
-  margin-bottom: 18px;
+  font-size: clamp(24px, 4vw, 32px);
+  margin-bottom: clamp(12px, 2vw, 18px);
   animation: pulse 1.5s ease infinite;
 }
 
@@ -1278,11 +1312,12 @@
 }
 
 .confirm-content .confirm-message {
-  font-size: 15px;
+  font-size: clamp(13px, 1.8vw, 15px);
   color: var(--gray-700);
   line-height: 1.8;
   margin: 0;
   font-weight: 600;
+  word-break: break-word;
 }
 
 /* =========================================================
@@ -1294,10 +1329,10 @@
 
 .role-selection-title {
   text-align: center;
-  font-size: 15px;
+  font-size: clamp(13px, 1.8vw, 15px);
   font-weight: 700;
   color: var(--gray-600);
-  margin-bottom: 20px;
+  margin-bottom: clamp(14px, 2.5vw, 20px);
 }
 
 .role-selection-title i {
@@ -1307,8 +1342,8 @@
 
 .role-cards {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: clamp(10px, 2vw, 14px);
 }
 
 .role-card {
@@ -1316,7 +1351,7 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 22px 14px;
+  padding: clamp(16px, 3vw, 22px) clamp(10px, 2vw, 14px);
   border: 2px solid var(--gray-200);
   border-radius: var(--radius-lg);
   cursor: pointer;
@@ -1332,13 +1367,13 @@
 }
 
 .role-card-icon {
-  width: 52px;
-  height: 52px;
+  width: clamp(42px, 6vw, 52px);
+  height: clamp(42px, 6vw, 52px);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+  font-size: clamp(18px, 2.8vw, 22px);
   color: #fff;
   transition: transform var(--transition-base);
 }
@@ -1348,13 +1383,13 @@
 }
 
 .role-card-label {
-  font-size: 15px;
+  font-size: clamp(13px, 1.8vw, 15px);
   font-weight: 700;
   color: var(--gray-900);
 }
 
 .role-card-desc {
-  font-size: 11.5px;
+  font-size: clamp(10px, 1.4vw, 11.5px);
   color: var(--gray-500);
   line-height: 1.4;
 }
@@ -1371,11 +1406,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 16px;
+  gap: var(--gap-sm);
+  padding: clamp(8px, 1.5vw, 10px) clamp(10px, 2vw, 16px);
   border-radius: var(--radius-md);
-  margin-bottom: 18px;
-  font-size: 13.5px;
+  margin-bottom: clamp(12px, 2vw, 18px);
+  font-size: clamp(12px, 1.7vw, 13.5px);
   font-weight: 600;
   border: 1px solid transparent;
   flex-wrap: wrap;
@@ -1385,17 +1420,20 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
-.selected-role-info i { font-size: 16px; }
+.selected-role-info i { font-size: clamp(13px, 1.8vw, 16px); flex-shrink: 0; }
+
+.selected-role-info span { word-break: break-word; }
 
 .btn-change-role {
   background: transparent;
   border: 1px solid currentColor;
   color: inherit;
-  padding: 5px 12px;
+  padding: clamp(4px, 1vw, 5px) clamp(8px, 1.5vw, 12px);
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  font-size: clamp(10px, 1.4vw, 12px);
   font-weight: 700;
   cursor: pointer;
   display: flex;
@@ -1403,6 +1441,7 @@
   gap: 6px;
   transition: all var(--transition-fast);
   font-family: inherit;
+  flex-shrink: 0;
 }
 
 .btn-change-role:hover {
@@ -1434,7 +1473,25 @@
 }
 
 /* =========================================================
-   RESPONSIVE — Tablet Large (1024px)
+   RESPONSIVE — Large Desktop (1280px+)
+   ========================================================= */
+@media (min-width: 1280px) {
+  .stats-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+/* =========================================================
+   RESPONSIVE — Desktop (1024px - 1279px)
+   ========================================================= */
+@media (max-width: 1279px) and (min-width: 1025px) {
+  .stats-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+/* =========================================================
+   RESPONSIVE — Laptop (1024px)
    ========================================================= */
 @media (max-width: 1024px) {
   .stats-grid {
@@ -1443,7 +1500,7 @@
 }
 
 /* =========================================================
-   RESPONSIVE — Tablet (992px)
+   RESPONSIVE — Small Laptop / Large Tablet (992px)
    ========================================================= */
 @media (max-width: 992px) {
   .tabs-wrapper {
@@ -1457,29 +1514,39 @@
     background: linear-gradient(to right, transparent, var(--gray-300), transparent);
     margin: 2px 0;
   }
+
+  .tabs-roles,
+  .tabs-status {
+    width: 100%;
+  }
+
+  .users-table {
+    font-size: 12px;
+  }
+
+  .users-table thead th,
+  .users-table tbody td {
+    padding: 8px 10px;
+  }
 }
 
 /* =========================================================
-   RESPONSIVE — Tablet Small (768px)
+   RESPONSIVE — Tablet (768px)
    ========================================================= */
 @media (max-width: 768px) {
   .users-page {
-    padding: 16px 14px 30px;
+    padding: 12px 10px 24px;
   }
 
   .page-header {
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     align-items: stretch;
-    padding: 16px 18px;
+    padding: 14px 16px;
   }
 
-  .page-header h1 { font-size: 20px; }
-
-  .header-icon {
-    width: 44px;
-    height: 44px;
-    font-size: 18px;
+  .header-text {
+    width: 100%;
   }
 
   .header-actions {
@@ -1494,18 +1561,33 @@
   .filters-bar {
     flex-direction: column;
     align-items: stretch;
-    padding: 14px;
+    padding: 12px;
   }
 
-  .filters-bar .filter-group { min-width: 100%; }
+  .filters-bar .filter-group {
+    min-width: 100%;
+  }
 
-  /* Table → Cards */
-  .users-table { font-size: 13px; }
-  .users-table thead { display: none; }
+  .filters-bar .filter-group.search-group {
+    min-width: 100%;
+  }
+
+  .filters-bar .reset-btn {
+    width: 100%;
+  }
+
+  /* ===== Table → Cards ===== */
+  .users-table {
+    font-size: 13px;
+  }
+
+  .users-table thead {
+    display: none;
+  }
 
   .users-table tbody tr {
     display: block;
-    padding: 14px 16px;
+    padding: 12px 14px;
     margin-bottom: 10px;
     background: #fff;
     border: 1px solid var(--gray-200);
@@ -1551,6 +1633,7 @@
     justify-content: flex-end;
     padding-top: 12px;
     border-top: 1px solid var(--gray-100);
+    flex-wrap: wrap;
   }
 
   .users-table .cell-actions::before {
@@ -1564,20 +1647,36 @@
     order: -1;
   }
 
-  /* Tabs */
-  .tabs-group { padding: 10px 12px; }
+  .users-table .empty-state {
+    display: block;
+    text-align: center;
+    padding: 40px 16px;
+  }
+
+  .users-table .empty-state::before {
+    display: none;
+  }
+
+  /* ===== Tabs ===== */
+  .tabs-group {
+    padding: 10px 12px;
+  }
 
   .role-tab,
   .status-tab {
-    padding: 7px 10px;
+    padding: 6px 10px;
     font-size: 12px;
   }
 
   .role-tab i,
-  .status-tab i { font-size: 12px; }
+  .status-tab i {
+    font-size: 12px;
+  }
 
   .role-tab .tab-label,
-  .status-tab .tab-label { display: none; }
+  .status-tab .tab-label {
+    display: none;
+  }
 
   .role-tab .tab-count,
   .status-tab .tab-count {
@@ -1586,9 +1685,11 @@
   }
 
   .role-tab.active .tab-label,
-  .status-tab.active .tab-label { display: inline; }
+  .status-tab.active .tab-label {
+    display: inline;
+  }
 
-  /* Stats */
+  /* ===== Stats ===== */
   .stats-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
@@ -1605,8 +1706,40 @@
     font-size: 13px;
   }
 
-  .stat-card .stat-info .stat-label { font-size: 9.5px; }
-  .stat-card .stat-info .stat-value { font-size: 15px; }
+  .stat-card .stat-info .stat-label {
+    font-size: 9.5px;
+  }
+
+  .stat-card .stat-info .stat-value {
+    font-size: 15px;
+  }
+
+  /* ===== Modal ===== */
+  .modal {
+    max-height: 92vh;
+    border-radius: var(--radius-xl);
+  }
+
+  .view-mode .view-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .view-mode .view-row .view-value {
+    text-align: right;
+    direction: rtl;
+    width: 100%;
+  }
+
+  .view-mode .view-header {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .view-mode .view-header-info {
+    text-align: center;
+  }
 }
 
 /* =========================================================
@@ -1623,54 +1756,76 @@
   }
 
   .modal-header {
-    padding: 16px 18px;
+    padding: 14px 16px;
   }
 
-  .modal-header h2 { font-size: 16px; }
+  .modal-header h2 {
+    font-size: 16px;
+  }
 
-  .modal-body { padding: 18px; }
+  .modal-body {
+    padding: 16px;
+  }
 
   .modal-footer {
-    padding: 14px 18px;
+    padding: 12px 16px;
     flex-direction: column-reverse;
   }
 
-  .modal-footer .btn { width: 100%; }
-
-  .view-mode .view-row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
+  .modal-footer .btn {
+    width: 100%;
   }
 
   .stats-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .role-cards { grid-template-columns: 1fr; }
+  .role-cards {
+    grid-template-columns: 1fr;
+  }
 
-  .pagination .page-btn span { display: none; }
+  .pagination .page-btn span {
+    display: none;
+  }
+
+  .pagination .page-btn {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 6px;
+  }
 }
 
 /* =========================================================
    RESPONSIVE — Mobile Small (480px)
    ========================================================= */
 @media (max-width: 480px) {
-  .users-page { padding: 14px 10px 24px; }
+  .users-page {
+    padding: 10px 8px 20px;
+  }
 
   .page-header {
-    padding: 14px 16px;
+    padding: 12px 14px;
     border-radius: var(--radius-xl);
   }
 
-  .page-header h1 { font-size: 18px; }
+  .page-header h1 {
+    font-size: 17px;
+  }
+
+  .header-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
 
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
   }
 
-  .stat-card { padding: 10px 6px; }
+  .stat-card {
+    padding: 10px 6px;
+  }
 
   .stat-card .stat-icon {
     width: 28px;
@@ -1678,13 +1833,18 @@
     font-size: 12px;
   }
 
-  .stat-card .stat-info .stat-label { font-size: 9px; }
-  .stat-card .stat-info .stat-value { font-size: 14px; }
+  .stat-card .stat-info .stat-label {
+    font-size: 9px;
+  }
+
+  .stat-card .stat-info .stat-value {
+    font-size: 14px;
+  }
 
   .users-table tbody td {
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 4px;
   }
 
   .users-table tbody td::before {
@@ -1713,6 +1873,189 @@
   .users-table .cell-actions .btn i {
     font-size: 14px;
   }
+
+  .users-table .cell-name .user-name {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .alert {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+
+  .modal-header {
+    padding: 12px 14px;
+  }
+
+  .modal-body {
+    padding: 14px;
+  }
+
+  .modal-footer {
+    padding: 10px 14px;
+  }
+
+  .confirm-content .confirm-icon {
+    width: 56px;
+    height: 56px;
+    font-size: 24px;
+  }
+
+  .confirm-content .confirm-message {
+    font-size: 13px;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE — Very Small Mobile (360px)
+   ========================================================= */
+@media (max-width: 360px) {
+  .users-page {
+    padding: 8px 6px 16px;
+  }
+
+  .page-header {
+    padding: 10px 12px;
+  }
+
+  .page-header h1 {
+    font-size: 15px;
+  }
+
+  .header-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .stat-card {
+    padding: 8px 4px;
+  }
+
+  .stat-card .stat-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .stat-card .stat-info .stat-label {
+    font-size: 8px;
+  }
+
+  .stat-card .stat-info .stat-value {
+    font-size: 13px;
+  }
+
+  .btn {
+    padding: 7px 10px;
+    font-size: 11px;
+  }
+
+  .role-tab,
+  .status-tab {
+    padding: 5px 8px;
+    font-size: 10px;
+  }
+
+  .role-tab .tab-count,
+  .status-tab .tab-count {
+    font-size: 9px;
+    padding: 1px 5px;
+    min-width: 18px;
+  }
+
+  .modal-header h2 {
+    font-size: 13px;
+  }
+
+  .modal-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
+}
+
+/* =========================================================
+   LANDSCAPE MODE
+   ========================================================= */
+@media (max-height: 500px) and (orientation: landscape) {
+  .modal {
+    max-height: 98vh;
+  }
+
+  .modal-body {
+    padding: 12px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .stat-card .stat-info .stat-label {
+    font-size: 8px;
+  }
+
+  .stat-card .stat-info .stat-value {
+    font-size: 13px;
+  }
+}
+
+/* =========================================================
+   PRINT STYLES
+   ========================================================= */
+@media print {
+  .users-page {
+    background: #fff;
+    padding: 0;
+  }
+
+  .header-actions,
+  .filters-bar,
+  .tabs-wrapper,
+  .pagination,
+  .cell-actions,
+  .stat-card.clickable:hover {
+    display: none !important;
+  }
+
+  .page-header {
+    box-shadow: none;
+    border: none;
+    border-bottom: 2px solid var(--primary);
+    border-radius: 0;
+    padding: 0 0 12px 0;
+    margin-bottom: 16px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+  }
+
+  .stat-card {
+    box-shadow: none;
+    border: 1px solid var(--gray-300);
+  }
+
+  .table-wrapper {
+    box-shadow: none;
+    border: 1px solid var(--gray-300);
+  }
+
+  .users-table tbody tr:hover {
+    background: transparent;
+  }
+
+  .badge,
+  .status-badge {
+    border: 1px solid currentColor;
+  }
 }
 
 /* =========================================================
@@ -1725,5 +2068,114 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+}
+
+/* =========================================================
+   DARK MODE SUPPORT (Optional)
+   ========================================================= */
+@media (prefers-color-scheme: dark) {
+  /* يمكن إضافة أنماط الوضع الداكن هنا إذا لزم الأمر */
+}
+
+/* =========================================================
+   TOUCH DEVICE OPTIMIZATIONS
+   ========================================================= */
+@media (hover: none) and (pointer: coarse) {
+  .btn:hover:not(:disabled) {
+    transform: none;
+  }
+
+  .stat-card.clickable:hover {
+    transform: none;
+  }
+
+  .role-card:hover {
+    transform: none;
+  }
+
+  .pagination .page-btn:hover:not(:disabled):not(.active) {
+    transform: none;
+  }
+
+  .role-tab:hover,
+  .status-tab:hover {
+    transform: none;
+  }
+
+  /* تحسين مناطق اللمس */
+  .btn,
+  .role-tab,
+  .status-tab,
+  .pagination .page-btn,
+  .toggle-password-btn,
+  .modal-close {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .btn.btn-sm {
+    min-height: 36px;
+  }
+}
+
+/* =========================================================
+   SAFE AREA (للأجهزة ذات النوتش)
+   ========================================================= */
+@supports (padding: env(safe-area-inset-top)) {
+  .users-page {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+  }
+
+  .modal-backdrop {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+  }
+}
+
+/* =========================================================
+   SCROLLBAR STYLING
+   ========================================================= */
+.users-page ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.users-page ::-webkit-scrollbar-track {
+  background: var(--gray-100);
+  border-radius: 4px;
+}
+
+.users-page ::-webkit-scrollbar-thumb {
+  background: var(--gray-300);
+  border-radius: 4px;
+  transition: background 0.2s ease;
+}
+
+.users-page ::-webkit-scrollbar-thumb:hover {
+  background: var(--gray-400);
+}
+
+/* =========================================================
+   FOCUS VISIBLE (إمكانية الوصول)
+   ========================================================= */
+.users-page :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.users-page .btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   SELECTION
+   ========================================================= */
+.users-page ::selection {
+  background: var(--primary-soft-2);
+  color: var(--primary-darker);
 }

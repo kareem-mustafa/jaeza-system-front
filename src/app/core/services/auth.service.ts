@@ -109,14 +109,11 @@ export class AuthService {
     }
 
     try {
-
       const user = JSON.parse(userData) as User;
 
       this.currentUserSubject.next(user);
       this.isAuthenticatedSubject.next(true);
-
-    } catch (error) {
-
+    } catch {
       this.clearAuthData();
     }
   }
@@ -128,7 +125,6 @@ export class AuthService {
   private isTokenExpired(token: string): boolean {
 
     try {
-
       const payloadPart = token.split('.')[1];
 
       if (!payloadPart) {
@@ -148,16 +144,12 @@ export class AuthService {
 
       // exp بالثواني، نحولها مللي ثانية
       return payload.exp * 1000 <= Date.now();
-
     } catch {
-
       return true;
     }
   }
 
-  private updateStoredUser(
-    user: User
-  ): void {
+  private updateStoredUser(user: User): void {
 
     localStorage.setItem(
       this.userKey,
@@ -177,10 +169,7 @@ export class AuthService {
     user: User
   ): void {
 
-    localStorage.setItem(
-      this.tokenKey,
-      token
-    );
+    localStorage.setItem(this.tokenKey, token);
 
     localStorage.setItem(
       this.userKey,
@@ -212,54 +201,38 @@ export class AuthService {
   // Error Handling
   // =========================================================
 
-  private handleError(
-    error: HttpErrorResponse
-  ): Observable<never> {
-
+  private handleError(error: HttpErrorResponse): Observable<never> {
     let errorMessage = 'حدث خطأ غير متوقع';
-
-    let errorDetails: AuthError = {
-      message: errorMessage
-    };
+    let errorDetails: AuthError = { message: errorMessage };
 
     if (error.error instanceof ErrorEvent) {
-
+      // خطأ client-side
       errorMessage = error.error.message;
-
-      errorDetails = {
-        message: errorMessage
-      };
-
+      errorDetails = { message: errorMessage };
     } else {
-
+      // خطأ من السيرفر
       if (error.status === 0) {
-
-        errorMessage =
-          'تعذر الاتصال بالخادم، تأكد من اتصال الإنترنت';
-
+        errorMessage = 'تعذر الاتصال بالخادم، تأكد من اتصال الإنترنت';
       } else if (error.status === 401) {
-
-        // ✅ توكن منتهي أو غير صالح
         errorMessage =
-          error.error?.message || 'انتهت الجلسة، برجاء تسجيل الدخول';
-
+          error.error?.message || 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+      } else if (error.status === 403) {
+        errorMessage = error.error?.message || 'غير مصرح لك بالدخول';
+      } else if (error.status === 400) {
+        errorMessage = error.error?.message || 'بيانات غير صحيحة';
       } else {
-
         errorMessage =
-          error.error?.message ||
-          error.message ||
-          `Error ${error.status}`;
-
-        errorDetails = {
-          message: errorMessage,
-          error: error.error?.error
-        };
+          error.error?.message || error.message || `Error ${error.status}`;
       }
+
+      // ✅ ابنِ errorDetails من الرسالة النهائية في كل الحالات
+      errorDetails = {
+        message: errorMessage,
+        error: error.error?.error
+      };
     }
 
-    return throwError(
-      () => errorDetails
-    );
+    return throwError(() => errorDetails);
   }
 
   // =========================================================
@@ -270,9 +243,7 @@ export class AuthService {
     email: string
   ): Observable<RegisterFirstResponse> {
 
-    const request: RegisterFirstRequest = {
-      email
-    };
+    const request: RegisterFirstRequest = { email };
 
     return this.http
       .post<RegisterFirstResponse>(
@@ -280,9 +251,7 @@ export class AuthService {
         request
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -291,10 +260,7 @@ export class AuthService {
     otp: string
   ): Observable<VerifyEmailResponse> {
 
-    const request: VerifyEmailRequest = {
-      userId,
-      otp
-    };
+    const request: VerifyEmailRequest = { userId, otp };
 
     return this.http
       .post<VerifyEmailResponse>(
@@ -303,19 +269,14 @@ export class AuthService {
       )
       .pipe(
         tap((response) => {
-
           if (response.userId) {
-
             sessionStorage.setItem(
               this.tempUserIdKey,
               response.userId
             );
           }
-
         }),
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -330,26 +291,16 @@ export class AuthService {
       )
       .pipe(
         tap((response) => {
-
-          if (
-            response.token &&
-            response.user
-          ) {
-
+          if (response.token && response.user) {
             this.setAuthData(
               response.token,
               response.user
             );
 
-            sessionStorage.removeItem(
-              this.tempUserIdKey
-            );
+            sessionStorage.removeItem(this.tempUserIdKey);
           }
-
         }),
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -363,9 +314,7 @@ export class AuthService {
         { userId }
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -378,10 +327,7 @@ export class AuthService {
     password: string
   ): Observable<LoginResponse> {
 
-    const request: LoginRequest = {
-      email,
-      password
-    };
+    const request: LoginRequest = { email, password };
 
     return this.http
       .post<LoginResponse>(
@@ -390,22 +336,14 @@ export class AuthService {
       )
       .pipe(
         tap((response) => {
-
-          if (
-            response.token &&
-            response.user
-          ) {
-
+          if (response.token && response.user) {
             this.setAuthData(
               response.token,
               response.user
             );
           }
-
         }),
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -422,7 +360,6 @@ export class AuthService {
       )
       .pipe(
         catchError(() => {
-
           // ✅ حتى لو الطلب فشل، نعمل logout محلي بدون رمي error
           return of<LogoutResponse>({
             success: true,
@@ -430,10 +367,8 @@ export class AuthService {
           });
         }),
         tap(() => {
-
           this.clearAuthData();
           this.router.navigate(['/sign-in']);
-
         })
       );
   }
@@ -446,9 +381,7 @@ export class AuthService {
     email: string
   ): Observable<ForgotPasswordResponse> {
 
-    const request: ForgotPasswordRequest = {
-      email
-    };
+    const request: ForgotPasswordRequest = { email };
 
     return this.http
       .post<ForgotPasswordResponse>(
@@ -456,9 +389,7 @@ export class AuthService {
         request
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -467,10 +398,7 @@ export class AuthService {
     otp: string
   ): Observable<ResetPasswordVerifyResponse> {
 
-    const request: ResetPasswordVerifyRequest = {
-      userId,
-      otp
-    };
+    const request: ResetPasswordVerifyRequest = { userId, otp };
 
     return this.http
       .post<ResetPasswordVerifyResponse>(
@@ -479,9 +407,7 @@ export class AuthService {
       )
       .pipe(
         tap((response) => {
-
           if (response.resetToken) {
-
             sessionStorage.setItem(
               this.resetTokenKey,
               response.resetToken
@@ -489,17 +415,13 @@ export class AuthService {
           }
 
           if (response.userId) {
-
             sessionStorage.setItem(
               this.tempUserIdKey,
               response.userId
             );
           }
-
         }),
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -520,19 +442,10 @@ export class AuthService {
       )
       .pipe(
         tap(() => {
-
-          sessionStorage.removeItem(
-            this.resetTokenKey
-          );
-
-          sessionStorage.removeItem(
-            this.tempUserIdKey
-          );
-
+          sessionStorage.removeItem(this.resetTokenKey);
+          sessionStorage.removeItem(this.tempUserIdKey);
         }),
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -552,28 +465,20 @@ export class AuthService {
       )
       .pipe(
         tap((response) => {
-
           const currentUserId = this.getUserId();
 
           if (userId === currentUserId) {
-
             if (response.token && response.user) {
-
               this.setAuthData(
                 response.token,
                 response.user
               );
-
             } else if (response.user) {
-
               this.updateStoredUser(response.user);
             }
           }
-
         }),
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -591,9 +496,7 @@ export class AuthService {
         applicantData
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -611,9 +514,7 @@ export class AuthService {
         data
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -631,9 +532,7 @@ export class AuthService {
         data
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -651,9 +550,7 @@ export class AuthService {
         data
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -670,9 +567,7 @@ export class AuthService {
         `${this.apiUrl}/users/${userId}`
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -696,9 +591,7 @@ export class AuthService {
     return this.http
       .get<GetAllUsersResponse>(url)
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -715,9 +608,7 @@ export class AuthService {
         `${this.apiUrl}/users/${userId}`
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -732,9 +623,7 @@ export class AuthService {
         `${this.apiUrl}/stats`
       )
       .pipe(
-        catchError(
-          (error) => this.handleError(error)
-        )
+        catchError((error) => this.handleError(error))
       );
   }
 
@@ -742,12 +631,8 @@ export class AuthService {
   // Role Helpers
   // =========================================================
 
-  hasRole(
-    role: UserRole
-  ): boolean {
-
+  hasRole(role: UserRole): boolean {
     const user = this.getCurrentUser();
-
     return user?.role === role;
   }
 
@@ -792,7 +677,7 @@ export class AuthService {
   }
 
   getResetToken(): string | null {
-
     return sessionStorage.getItem(this.resetTokenKey);
   }
+
 }

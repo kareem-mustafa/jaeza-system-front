@@ -139,19 +139,38 @@ export interface ResetPasswordResponse {
 
 /* --------------------------- Update User --------------------------- */
 
+/**
+ * ✅ مطابق لـ updateUser في الباك
+ *
+ * ⚠️ ملاحظات مهمة:
+ *  - `isActive` و `isVerified` و `role` — للأدمن/المشرف فقط
+ *    (الباك بيرفضهم لو المستخدم مش admin/supervisor)
+ *  - `currentPassword` مش مستخدم في الباك حاليًا
+ *    (لو عايز تأمين إضافي، لازم تعديل الباك)
+ */
 export interface UpdateUserRequest {
   username?: string;
   fullName?: string;
-  /** كلمة المرور الجديدة (تُستخدم من الأدمن أو من صاحب الحساب) */
   password?: string;
-isVerified?: boolean;
-  currentPassword?: string;
   phoneNumber?: string;
   NID?: string;
   college?: string;
   department?: string;
+
+  /** ⚠️ للأدمن/المشرف فقط */
   role?: UserRole;
+
+  /** ⚠️ للأدمن/المشرف فقط */
   isActive?: boolean;
+
+  /** ⚠️ للأدمن/المشرف فقط */
+  isVerified?: boolean;
+
+  /**
+   * ⚠️ غير مستخدم في الباك حاليًا — احتياطي للمستقبل
+   * (لو عايز تأمين إضافي، لازم تعديل الباك)
+   */
+  currentPassword?: string;
 }
 
 export interface UpdateUserResponse {
@@ -256,6 +275,10 @@ export interface GetUserByIdResponse {
 
 /* ---------------------------- Get Users ---------------------------- */
 
+/**
+ * ✅ مطابق لـ getAllUsers في الباك
+ * الباك بيرجع `users` مباشرة (مش data)
+ */
 export interface GetAllUsersResponse {
   success: boolean;
   total: number;

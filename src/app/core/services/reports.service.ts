@@ -9,16 +9,17 @@ import { environment } from '../../environments/environment';
 import {
   ReportResponse,
   ReportsResponse,
+  DeleteReportResponse,
 } from '../models/reports';
 
 /* ============================================================
-   Query Params (للـ Pagination)
+   Query Params (للـ Pagination — اختياري حاليًا)
 ============================================================ */
 
 export interface ReportsQueryParams {
-  /** رقم الصفحة (default: 1) */
+  /** رقم الصفحة (default: 1) — ⚠️ الباك الحالي مش بيستخدمه */
   page?: number;
-  /** عدد النتائج في الصفحة (default: 20، max: 100) */
+  /** عدد النتائج في الصفحة — ⚠️ الباك الحالي مش بيستخدمه */
   limit?: number;
 }
 
@@ -90,15 +91,17 @@ export class ReportsService {
   }
 
   /**
-   * ✅ GET /reports/journal/:journalId
-   * كل التقارير المرتبطة ببحث (journal entry) معيّن
+   * ✅ GET /reports/application/:applicationId
+   * كل التقارير المرتبطة بطلب معيّن
+   *
+   * ⚠️ موجود في الباك (routes) — كان ناقص في الفرونت
    */
-  getReportsByJournal(
-    journalId: string,
+  getReportsByApplication(
+    applicationId: string,
     params?: ReportsQueryParams
   ): Observable<ReportsResponse> {
     return this.http.get<ReportsResponse>(
-      `${this.baseUrl}/journal/${journalId}`,
+      `${this.baseUrl}/application/${applicationId}`,
       { params: this.buildParams(params) }
     );
   }
@@ -118,12 +121,29 @@ export class ReportsService {
   }
 
   /* ============================================================
+     Mutations
+  ============================================================ */
+
+  /**
+   * ✅ DELETE /reports/:id
+   * حذف تقرير بالمعرّف (admin / supervisor فقط)
+   *
+   * ⚠️ محمي بـ allowRoles("admin", "supervisor") في الباك
+   *
+   * الباك بيرجع:
+   *   { success: true, message: "تم حذف التقرير بنجاح", fileDeleted: boolean }
+   */
+  deleteReportById(id: string): Observable<DeleteReportResponse> {
+    return this.http.delete<DeleteReportResponse>(`${this.baseUrl}/${id}`);
+  }
+
+  /* ============================================================
      Helpers — Private
   ============================================================ */
 
   /**
    * ✅ بناء HttpParams من ReportsQueryParams
-   * الباك بيقرأ `page` و `limit` من req.query
+   * ⚠️ الباك الحالي مش بيقرأ page/limit — بس سايبينهم للتوافق المستقبلي
    */
   private buildParams(params?: ReportsQueryParams): HttpParams {
     let httpParams = new HttpParams();

@@ -33,7 +33,7 @@ export class AwardService {
     status: AwardStatus = 'draft'
   ): Observable<AwardResponse> {
 
-    const body: any = {
+    const body: Record<string, unknown> = {
       type,
       title,
       description,
@@ -42,8 +42,9 @@ export class AwardService {
       status,
     };
 
-    // ✅ ابعت category بس لو موجودة (الباك بيتجاهلها لو الجائزة Scientific)
-    if (category) body.category = category;
+    // ✅ ابعت category بس لو موجودة
+    // (الباك بيتجاهلها أوتوماتيك لو الجائزة Scientific Publishing)
+    if (category) body['category'] = category;
 
     return this.http.post<AwardResponse>(this.apiUrl, body);
   }
@@ -60,10 +61,8 @@ export class AwardService {
     endDate: string
   ): Observable<AwardResponse> {
 
-    // ✅ نبني الـ body بنفس منطق الباك
-    // الباك بيتجاهل category لو الجائزة Scientific Publishing
-    // فالفرونت كمان بيتجاهلها
-    const body: any = {
+    // ✅ status مش مبعوت هنا — ليه endpoint منفصل (updateAwardStatus)
+    const body: Record<string, unknown> = {
       type,
       title,
       description,
@@ -71,7 +70,7 @@ export class AwardService {
       endDate,
     };
 
-    if (category) body.category = category;
+    if (category) body['category'] = category;
 
     return this.http.put<AwardResponse>(
       `${this.apiUrl}/${id}`,
@@ -131,15 +130,28 @@ export class AwardService {
   /* ------------------------------ Helpers ----------------------------- */
 
   /**
-   * ✅ extractAward — يفك الـ response بشكل موحّد
-   * يستخدمه الكومبوننت عشان يشتغل مع كل الـ endpoints
+   * ✅ Type guard للتحقق إن الـ data فيها خاصية award
    */
-  static extractAward(res: AwardResponse | AwardByIdResponse): Award {
-    // لو data فيه award → getAwardById
-    if ('award' in res.data) {
+  private static hasAwardProperty(
+    data: Award | { award: Award }
+  ): data is { award: Award } {
+    return typeof data === 'object'
+      && data !== null
+      && 'award' in data
+      && (data as { award: Award }).award !== undefined;
+  }
+
+  /**
+   * ✅ extractAward — يفك الـ response بشكل موحّد و type-safe
+   * يشتغل مع كل الـ endpoints سواء رجعت data: Award
+   * أو data: { award: Award }
+   */
+  static extractAward(
+    res: AwardResponse | AwardByIdResponse
+  ): Award {
+    if (AwardService.hasAwardProperty(res.data)) {
       return res.data.award;
     }
-    // لو data هو الـ Award مباشرة
     return res.data;
   }
 }

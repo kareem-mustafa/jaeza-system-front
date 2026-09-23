@@ -62,8 +62,8 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   // Filters
   filterForm!: FormGroup;
 
-  // Tabs — بدون "الكل" وبدون "المشرفون"
-  activeTab: TabValue = 'applicant';
+  // ✅ Tabs — يبدأ على "الإجمالي" كافتراضي
+  activeTab: TabValue = 'all';
 
   roleTabs: TabItem[] = [
     { value: 'applicant', label: 'المتقدمون', icon: 'fa-user-graduate', count: 0, category: 'role' },
@@ -116,7 +116,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.filterForm = this.fb.group({
       search: [''],
-      role: ['applicant'],   // ✅ يبدأ مفلتر على المتقدمين
+      role: [''],            // ✅ يبدأ فاضي (الإجمالي)
       status: ['']
     });
 
@@ -126,7 +126,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
     this.initUserForm();
     this.loadStats();
-    this.loadUsers();
+    this.loadAllAllowedUsers();   // ✅ يبدأ بتحميل الإجمالي
   }
 
   ngOnDestroy(): void {
@@ -170,6 +170,11 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   switchTab(value: TabValue): void {
     if (this.activeTab === value) return;
     this.activeTab = value;
+
+    if (value === 'all') {
+      this.showAllAllowed();
+      return;
+    }
 
     const isRoleTab   = ['applicant', 'judge'].includes(value);
     const isStatusTab = ['active', 'inactive'].includes(value);
@@ -459,10 +464,11 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   }
 
   resetFilters(): void {
-    this.activeTab = 'applicant';
-    this.filterForm.reset({ search: '', role: 'applicant', status: '' });
+    // ✅ إعادة التعيين ترجع على "الإجمالي"
+    this.activeTab = 'all';
+    this.filterForm.reset({ search: '', role: '', status: '' });
     this.page = 1;
-    this.loadUsers();
+    this.loadAllAllowedUsers();
   }
 
   filterByRole(role: UserRole): void {
@@ -485,7 +491,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
   /** ✅ عرض كل الأدوار المسموحة (متقدمون + محكّمون) */
   showAllAllowed(): void {
-    this.activeTab = 'applicant';
+    this.activeTab = 'all';
     this.filterForm.patchValue(
       { role: '', status: '', search: '' },
       { emitEvent: false }
@@ -655,7 +661,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
         this.isSaving = false;
         this.closeModal();
         this.showSuccess('تم إضافة المستخدم بنجاح');
-        this.loadUsers();
+        this.refreshCurrentView();
         this.loadStats();
       },
       error: (err) => {
@@ -693,7 +699,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
           this.isSaving = false;
           this.closeModal();
           this.showSuccess('تم تعديل المستخدم بنجاح');
-          this.loadUsers();
+          this.refreshCurrentView();
           this.loadStats();
         },
         error: (err) => {
@@ -749,7 +755,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
         next: () => {
           this.closeConfirm();
           this.showSuccess('تم حذف المستخدم بنجاح');
-          this.loadUsers();
+          this.refreshCurrentView();
           this.loadStats();
         },
         error: (err) => {
@@ -800,7 +806,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
               this.applyClientFilters();
             }
           } else {
-            this.loadUsers();
+            this.refreshCurrentView();
           }
 
           this.showSuccess(`تم ${actionText} المستخدم بنجاح`);
@@ -845,6 +851,18 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   // =========================================================
   // Helpers
   // =========================================================
+
+  /**
+   * ✅ إعادة تحميل العرض الحالي حسب التبويب النشط
+   * (بعد الإضافة/التعديل/الحذف/التفعيل)
+   */
+  private refreshCurrentView(): void {
+    if (this.activeTab === 'all') {
+      this.loadAllAllowedUsers();
+    } else {
+      this.loadUsers();
+    }
+  }
 
   getRoleLabel(role: UserRole): string {
     const map: Record<UserRole, string> = {

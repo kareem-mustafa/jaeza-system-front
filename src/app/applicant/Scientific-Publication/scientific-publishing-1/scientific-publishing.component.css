@@ -844,3 +844,31 @@
     justify-content: center;
   }
 }
+/* ============================================================
+   ✅ زر عرض الملف المرفق
+============================================================ */
+.btn-icon-view {
+  background: #dbeafe;
+  color: #1e40af;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.btn-icon-view:hover {
+  background: #3b82f6;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.btn-icon-view:active {
+  transform: translateY(0);
+}

@@ -376,12 +376,25 @@
                     </button>
                   </div>
 
+                  <!-- ✅ معاينة الملف المرفوع + أزرار عرض/حذف -->
                   <div *ngIf="hasFinancialFile(i, cat)" class="file-preview-large">
                     <i class="fa-solid fa-file-circle-check"></i>
                     <span class="file-name"
                       [title]="getFinancialFilePreview(i, cat)?.name">
                       {{ getFinancialFilePreview(i, cat)?.name }}
                     </span>
+
+                    <!-- ✅ زر عرض الملف -->
+                    <button
+                      type="button"
+                      class="btn-icon-view"
+                      (click)="viewFinancialFile(i, cat)"
+                      title="عرض الملف"
+                    >
+                      <i class="fa-solid fa-eye"></i>
+                    </button>
+
+                    <!-- زر حذف -->
                     <button
                       type="button"
                       class="btn-icon-danger"
@@ -413,7 +426,7 @@
     </section>
 
     <!-- ============================================================
-         STEP 3: المراجعة والإرسال (بدل ما كانت خطوة المستندات)
+         STEP 3: المراجعة والإرسال
     ============================================================ -->
     <section class="card" *ngIf="currentStep === 3">
       <h2 class="card-title">
@@ -421,7 +434,6 @@
         مراجعة الطلب
       </h2>
 
-      <!-- ملخص -->
       <div class="review-section">
         <h3>بيانات المتقدم</h3>
         <div class="review-grid">

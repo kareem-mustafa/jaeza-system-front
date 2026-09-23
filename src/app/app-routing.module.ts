@@ -54,6 +54,7 @@ import { JudgeAssignedApplicationsComponentComponent } from './judge/Scientific-
 
 // ✅ جديد: تقارير المحكّم
 import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.component';
+import { MyReportsComponent } from './judge/global/my-reports/my-reports.component';
 
 // Guards
 import { AuthGuard } from './core/guards/auth.guard';
@@ -255,6 +256,7 @@ const routes: Routes = [
 
       // ✅ جديد: تقارير المحكّم
       { path: 'reports', component: JuReportsComponent },
+    { path: 'my-reports', component: MyReportsComponent },
 
       { path: 'assigned-applications', component: JudgeAssignedApplicationsComponentComponent },
 

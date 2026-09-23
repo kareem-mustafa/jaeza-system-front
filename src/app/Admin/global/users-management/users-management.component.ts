@@ -840,11 +840,11 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   }
 
   /** ✅ إظهار الكلية والقسم في وضع العرض فقط لغير الإدمن */
-  shouldShowCollegeAndDepartment(): boolean {
-    if (!this.selectedUser) return false;
-    return this.selectedUser.role !== 'admin';
-  }
-
+  /** ✅ إظهار الكلية والقسم فقط للمتقدم والمحكّم (وليس المشرف أو الإدمن) */
+shouldShowCollegeAndDepartment(): boolean {
+  if (!this.selectedUser) return false;
+  return this.selectedUser.role === 'applicant' || this.selectedUser.role === 'judge';
+}
   private showSuccess(message: string): void {
     this.successMessage = message;
     setTimeout(() => (this.successMessage = ''), 3000);

@@ -18,8 +18,9 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   filteredCategories: Category[] = [];
   prizes: Prize[] = [];
 
-  // قائمة أسماء الفئات المسموح بها (enum من الباك إند)
-  readonly allowedTitles: CategoryTitle[] = CATEGORY_TITLES;
+  // ✅ قائمة أسماء الفئات المسموح بها (enum من الباك إند)
+  // لازم تكون readonly عشان تتوافق مع CATEGORY_TITLES المعرّفة كـ readonly
+  readonly allowedTitles: readonly CategoryTitle[] = CATEGORY_TITLES;
 
   // State
   isLoading = false;
@@ -48,6 +49,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   selectedPrizeId = '';
 
   private destroy$ = new Subject<void>();
+  private successTimeout?: ReturnType<typeof setTimeout>;
 
   constructor(
     private categoryService: CategoryService,
@@ -63,6 +65,11 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+
+    // ✅ إلغاء أي timeout معلّق عشان نتجنب memory leak
+    if (this.successTimeout) {
+      clearTimeout(this.successTimeout);
+    }
   }
 
   // =========================================================
@@ -100,7 +107,8 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.errorMessage = err?.error?.message || err?.message || 'فشل تحميل البيانات';
+          this.errorMessage =
+            err?.error?.message || err?.message || 'فشل تحميل البيانات';
           this.isLoading = false;
         }
       });
@@ -119,7 +127,8 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.errorMessage = err?.error?.message || err?.message || 'فشل تحميل الفئات';
+          this.errorMessage =
+            err?.error?.message || err?.message || 'فشل تحميل الفئات';
           this.isLoading = false;
         }
       });
@@ -157,7 +166,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
 
       // البحث بالاسم
       if (term) {
-        return (cat.title as string)?.toLowerCase().includes(term);
+        return cat.title?.toLowerCase().includes(term);
       }
 
       return true;
@@ -270,7 +279,8 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.modalErrorMessage = err?.error?.message || err?.message || 'فشل حفظ الفئة';
+          this.modalErrorMessage =
+            err?.error?.message || err?.message || 'فشل حفظ الفئة';
         }
       });
   }
@@ -309,7 +319,8 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.modalDeleteError = err?.error?.message || err?.message || 'فشل حذف الفئة';
+          this.modalDeleteError =
+            err?.error?.message || err?.message || 'فشل حذف الفئة';
         }
       });
   }
@@ -320,7 +331,14 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
 
   private showSuccess(message: string): void {
     this.successMessage = message;
-    setTimeout(() => (this.successMessage = ''), 3000);
+
+    if (this.successTimeout) {
+      clearTimeout(this.successTimeout);
+    }
+
+    this.successTimeout = setTimeout(() => {
+      this.successMessage = '';
+    }, 3000);
   }
 
   trackByCategoryId(_: number, category: Category): string {

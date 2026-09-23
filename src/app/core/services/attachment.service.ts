@@ -21,11 +21,12 @@ export class FileService {
    * ============================================================ */
 
   /**
-   * GET /files/view?id=xxx أو ?url=xxx
+   * GET /files/view?id=xxx أو ?attachmentId=xxx أو ?url=xxx
    * بيرجع Blob (المستخدم بيعمله ObjectURL)
    *
    * ⚠️ في حالة الخطأ، Angular هيرمي error
    * والـ error.error هيكون Blob (لأن responseType: 'blob')
+   * استخدم parseBlobError لاستخراج الرسالة
    */
   fetchAttachmentViewBlob(
     params: AttachmentRequestParams
@@ -37,7 +38,7 @@ export class FileService {
   }
 
   /**
-   * GET /files/download?id=xxx أو ?url=xxx
+   * GET /files/download?id=xxx أو ?attachmentId=xxx أو ?url=xxx
    */
   fetchAttachmentDownloadBlob(
     params: AttachmentRequestParams
@@ -53,7 +54,8 @@ export class FileService {
    * ============================================================ */
 
   /**
-   * GET /files/report/view?id=xxx أو ?url=xxx أو ?filename=xxx
+   * GET /files/report/view?id=xxx أو ?reportId=xxx
+   *                      أو ?url=xxx أو ?filename=xxx أو ?name=xxx
    * بيرجع Blob (PDF)
    */
   fetchReportViewBlob(
@@ -66,7 +68,8 @@ export class FileService {
   }
 
   /**
-   * GET /files/report/download?id=xxx أو ?url=xxx أو ?filename=xxx
+   * GET /files/report/download?id=xxx أو ?reportId=xxx
+   *                           أو ?url=xxx أو ?filename=xxx أو ?name=xxx
    */
   fetchReportDownloadBlob(
     params: ReportRequestParams
@@ -159,13 +162,20 @@ export class FileService {
    * Private Helpers
    * ============================================================ */
 
+  /**
+   * ✅ بناء HttpParams للـ Attachment
+   * الباك بيقبل: id أو attachmentId (نفس المعنى)، أو url
+   * نبعت id (الأساسي) — الـ alias اختياري
+   */
   private buildAttachmentParams(
     params: AttachmentRequestParams
   ): HttpParams {
     let httpParams = new HttpParams();
 
-    if (params.id) {
-      httpParams = httpParams.set('id', params.id);
+    // ✅ id له أولوية
+    const id = params.id || params.attachmentId;
+    if (id) {
+      httpParams = httpParams.set('id', id);
     } else if (params.url) {
       httpParams = httpParams.set('url', params.url);
     }
@@ -173,17 +183,28 @@ export class FileService {
     return httpParams;
   }
 
+  /**
+   * ✅ بناء HttpParams للـ Report
+   * الباك بيقبل: id أو reportId، أو url، أو filename أو name
+   * نبعت id (الأساسي) و filename (الأساسي)
+   */
   private buildReportParams(
     params: ReportRequestParams
   ): HttpParams {
     let httpParams = new HttpParams();
 
-    if (params.id) {
-      httpParams = httpParams.set('id', params.id);
+    // ✅ id له أولوية
+    const id = params.id || params.reportId;
+    if (id) {
+      httpParams = httpParams.set('id', id);
     } else if (params.url) {
       httpParams = httpParams.set('url', params.url);
-    } else if (params.filename) {
-      httpParams = httpParams.set('filename', params.filename);
+    } else {
+      // ✅ filename أو name (نفس المعنى)
+      const filename = params.filename || params.name;
+      if (filename) {
+        httpParams = httpParams.set('filename', filename);
+      }
     }
 
     return httpParams;

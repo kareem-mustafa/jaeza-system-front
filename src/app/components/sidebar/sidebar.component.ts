@@ -54,10 +54,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/supervisor/profile',    roles: ['supervisor'] },
 
     // ============ Judge ============
-    { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-gavel',          route: '/judge/dashboard',       roles: ['judge'] },
-    // ✅ جديد: تقارير المحكّم
-    { label: 'تقاريري',             icon: 'fa-solid fa-file-pdf',       route: '/judge/reports',         roles: ['judge'] },
-    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/judge/profile',         roles: ['judge'] },
+{ label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-gavel',          route: '/judge/dashboard',       roles: ['judge'] },
+// ✅ جديد: تقارير المحكّم
+{ label: 'تقارير المحكّم',      icon: 'fa-solid fa-file-pdf',       route: '/judge/reports',         roles: ['judge'] },
+// ✅ جديد: تقاريرى (My Reports)
+{ label: 'تقاريرى',             icon: 'fa-solid fa-chart-bar',      route: '/judge/my-reports',      roles: ['judge'] },
+{ label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/judge/profile',         roles: ['judge'] },
 
     // ============ Applicant ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-simple',   route: '/applicant/dashboard',   roles: ['applicant'] },
@@ -98,71 +100,59 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // ✅ القوائم الخاصة بكل جائزة (تحت الخط)
   // =========================================================
   private readonly prizeSpecificMenus: Record<string, MenuItem[]> = {
-    'جائزة مساهمة تكليف النشر العلمى': [
-      // ============ Admin ============
-      {
-        label: 'إدارة الطلبات',
-        icon: 'fa-solid fa-file-shield',
-        route: '/admin/applications',
-        roles: ['admin'],
-      },
+  'جائزة مساهمة تكليف النشر العلمى': [
+    // ============ Admin ============
+    {
+      label: 'إدارة الطلبات',
+      icon: 'fa-solid fa-file-shield',
+      route: '/admin/applications',
+      roles: ['admin'],
+    },
 
-      // ============ Supervisor ============
-      {
-        label: 'إدارة الطلبات',
-        icon: 'fa-solid fa-file-shield',
-        route: '/supervisor/applications',
-        roles: ['supervisor'],
-      },
+    // ============ Supervisor ============
+    {
+      label: 'إدارة الطلبات',
+      icon: 'fa-solid fa-file-shield',
+      route: '/supervisor/applications',
+      roles: ['supervisor'],
+    },
 
-      // ============ Judge ============
-      {
-        label: 'الطلبات المسندة إليّ',
-        icon: 'fa-solid fa-gavel',
-        route: '/judge/assigned-applications',
-        roles: ['judge'],
-      },
-      {
-        label: 'إنشاء طلب جديد',
-        icon: 'fa-solid fa-file-circle-plus',
-        roles: ['judge'],
-        action: () => this.goToSelectAwardForJudge(),
-      },
-      {
-        label: 'طلباتي في النشر العلمي',
-        icon: 'fa-solid fa-clipboard-list',
-        route: '/judge/my-applications',
-        roles: ['judge'],
-      },
-      // ✅ جديد: تقارير المحكّم (تحت الخط)
-      {
-        label: 'تقاريري',
-        icon: 'fa-solid fa-file-pdf',
-        route: '/judge/reports',
-        roles: ['judge'],
-      },
+    // ============ Judge ============
+    {
+      label: 'الطلبات المسندة إليّ',
+      icon: 'fa-solid fa-gavel',
+      route: '/judge/assigned-applications',
+      roles: ['judge'],
+    },
+    {
+      label: 'إنشاء طلب جديد',
+      icon: 'fa-solid fa-file-circle-plus',
+      roles: ['judge'],
+      action: () => this.goToSelectAwardForJudge(),
+    },
+    {
+      label: 'طلباتي في النشر العلمي',
+      icon: 'fa-solid fa-clipboard-list',
+      route: '/judge/my-applications',
+      roles: ['judge'],
+    },
 
-      // ============ Applicant ============
-      {
-        label: 'إنشاء طلب جديد',
-        icon: 'fa-solid fa-file-circle-plus',
-        roles: ['applicant'],
-        action: () => this.goToSelectAward(),
-      },
-      {
-        label: 'طلباتي في النشر العلمي',
-        icon: 'fa-solid fa-clipboard-list',
-        route: '/applicant/my-applications',
-        roles: ['applicant'],
-      },
-      {
-        label: 'تقاريري',
-        icon: 'fa-solid fa-file-pdf',
-        route: '/applicant/reports',
-        roles: ['applicant'],
-      },
-    ],
-  };
+    // ============ Applicant ============
+    {
+      label: 'إنشاء طلب جديد',
+      icon: 'fa-solid fa-file-circle-plus',
+      roles: ['applicant'],
+      action: () => this.goToSelectAward(),
+    },
+    {
+      label: 'طلباتي في النشر العلمي',
+      icon: 'fa-solid fa-clipboard-list',
+      route: '/applicant/my-applications',
+      roles: ['applicant'],
+    },
+    // ✅ تم حذف "تقاريري" من هنا — لأنها موجودة فوق الخط في topFixedMenuItems
+  ],
+};
 
   private destroy$ = new Subject<void>();
 

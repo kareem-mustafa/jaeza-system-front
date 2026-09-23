@@ -110,6 +110,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   // ============ PDF Report ============
   reportLoading = false;
+  reportViewLoading = false;
+  private reportViewWindow: Window | null = null;
 
   // ============ ✅ Edit Modal (شامل) ============
   showEditModal = false;
@@ -765,7 +767,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   /* =========================================================
-     PDF Report
+     PDF Report — Download
   ========================================================= */
   downloadReport(): void {
     if (!this.applicationId || this.reportLoading) return;
@@ -804,6 +806,128 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
       });
+  }
+
+  /* =========================================================
+     PDF Report — View in new tab
+  ========================================================= */
+  viewReport(): void {
+    if (!this.applicationId || this.reportViewLoading) return;
+
+    this.reportViewLoading = true;
+    this.attachmentError = null;
+    this.cdr.markForCheck();
+
+    // ✅ افتح التبويب فورًا قبل الطلب عشان المتصفح ميحجبوش
+    const newWindow = window.open('', '_blank');
+    this.reportViewWindow = newWindow;
+
+    // لو المتصفح حجب الـ popup، نعرض رسالة
+    if (!newWindow) {
+      this.reportViewLoading = false;
+      this.attachmentError =
+        'من فضلك اسمح بالنوافذ المنبثقة (popups) لعرض التقرير.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    // اعرض رسالة تحميل مؤقتة في التبويب الجديد
+    newWindow.document.write(`
+      <html dir="rtl" lang="ar">
+        <head>
+          <meta charset="utf-8" />
+          <title>جارٍ تحميل التقرير...</title>
+          <style>
+            body {
+              font-family: 'Segoe UI', Tahoma, sans-serif;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              height: 100vh;
+              margin: 0;
+              background: #f5f6fa;
+              color: #555;
+            }
+            .box { text-align: center; }
+            .spinner {
+              width: 42px;
+              height: 42px;
+              border: 4px solid #e0e0e0;
+              border-top-color: #3b82f6;
+              border-radius: 50%;
+              animation: spin 0.9s linear infinite;
+              margin: 0 auto 16px;
+            }
+            @keyframes spin { to { transform: rotate(360deg); } }
+          </style>
+        </head>
+        <body>
+          <div class="box">
+            <div class="spinner"></div>
+            <p>جارٍ تحميل التقرير...</p>
+          </div>
+        </body>
+      </html>
+    `);
+
+    this.service
+      .generateApplicationReportPDF(this.applicationId)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.reportViewLoading = false;
+          this.reportViewWindow = null;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (blob: Blob) => {
+          const objectUrl = URL.createObjectURL(blob);
+
+          if (newWindow && !newWindow.closed) {
+            newWindow.location.href = objectUrl;
+          } else {
+            // لو المستخدم قفل التبويب، افتح واحد جديد
+            window.open(objectUrl, '_blank');
+          }
+
+          // ✅ نظّف بعد فترة (خلي الملف متاح للعرض)
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 120_000);
+
+          this.cdr.markForCheck();
+        },
+        error: async (err) => {
+          const msg = await this.fileService.parseBlobError(err);
+          this.attachmentError = msg;
+
+          // اعرض رسالة الخطأ داخل التبويب
+          if (newWindow && !newWindow.closed) {
+            newWindow.document.open();
+            newWindow.document.write(`
+              <html dir="rtl" lang="ar">
+                <head><meta charset="utf-8" /><title>خطأ</title></head>
+                <body style="font-family: sans-serif; padding: 40px; color: #b91c1c; background: #fef2f2;">
+                  <h2>⚠️ فشل عرض التقرير</h2>
+                  <p>${this.escapeHtml(msg)}</p>
+                </body>
+              </html>
+            `);
+            newWindow.document.close();
+          }
+
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /** ✅ helper بسيط لتأمين النصوص في HTML */
+  private escapeHtml(str: string): string {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   }
 
   private buildReportFileName(): string {

@@ -111,6 +111,15 @@
     </button>
   </div>
 
+  <!-- ============ Success ============ -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    <i class="fa-solid fa-check-circle"></i>
+    <span>{{ successMessage }}</span>
+    <button class="alert-close" (click)="successMessage = null" aria-label="إغلاق">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
   <!-- ============ Loading ============ -->
   <div class="state-box" *ngIf="loading">
     <div class="spinner"></div>
@@ -200,15 +209,31 @@
           </td>
 
           <td class="center" (click)="$event.stopPropagation()">
-            <button
-              class="btn-view-details"
-              (click)="viewDetails(app)"
-              aria-label="عرض التفاصيل"
-              title="عرض التفاصيل"
-            >
-              <i class="fa-solid fa-eye"></i>
-              <span>عرض التفاصيل</span>
-            </button>
+            <div class="row-actions">
+
+              <!-- ✅ زرار تعيين محكّم -->
+              <button
+                class="btn-assign-judge"
+                (click)="openJudgeModal(app)"
+                title="تعيين محكّمين"
+                aria-label="تعيين محكّمين"
+              >
+                <i class="fa-solid fa-user-tie"></i>
+                <span>تعيين محكّم</span>
+              </button>
+
+              <!-- ✅ زرار عرض التفاصيل -->
+              <button
+                class="btn-view-details"
+                (click)="viewDetails(app)"
+                aria-label="عرض التفاصيل"
+                title="عرض التفاصيل"
+              >
+                <i class="fa-solid fa-eye"></i>
+                <span>عرض التفاصيل</span>
+              </button>
+
+            </div>
           </td>
         </tr>
       </tbody>
@@ -244,6 +269,199 @@
           aria-label="التالي"
         >
           <i class="fa-solid fa-chevron-left"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ✅ Judges Modal ============ -->
+  <div class="modal-backdrop" *ngIf="showJudgeModal" (click)="closeJudgeModal()">
+    <div
+      class="modal modal-md"
+      (click)="$event.stopPropagation(); closeJudgeDropdown()"
+    >
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-purple">
+          <i class="fa-solid fa-user-tie"></i>
+        </div>
+        <h3>تعيين المحكّمين</h3>
+        <button class="icon-btn" (click)="closeJudgeModal()" aria-label="إغلاق">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+
+        <!-- ✅ معلومات الطلب -->
+        <div class="modal-info-row" *ngIf="judgeModalApp">
+          <span class="modal-info-label">الطلب:</span>
+          <span class="modal-info-value">
+            {{ judgeModalApp.referenceCode || judgeModalApp._id }}
+          </span>
+        </div>
+
+        <div class="modal-info-row" *ngIf="judgeModalApp">
+          <span class="modal-info-label">المتقدم:</span>
+          <span class="modal-info-value">
+            {{ getApplicantName(judgeModalApp) }}
+          </span>
+        </div>
+
+        <!-- Loading -->
+        <div class="state-box small" *ngIf="judgesLoading">
+          <div class="spinner"></div>
+          <p>جارٍ تحميل قائمة المحكّمين...</p>
+        </div>
+
+        <!-- Error -->
+        <div class="alert-error small" *ngIf="!judgesLoading && judgesError">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ judgesError }}</span>
+          <button class="btn btn-ghost sm" (click)="loadJudgesList()">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+
+        <!-- Empty -->
+        <div class="empty-small" *ngIf="!judgesLoading && !judgesError && judgesList.length === 0">
+          <i class="fa-solid fa-inbox"></i>
+          <p>لا يوجد محكّمون مسجّلون في النظام</p>
+        </div>
+
+        <ng-container *ngIf="!judgesLoading && !judgesError && judgesList.length > 0">
+
+          <!-- تحذير المحكّمين غير المعروفين -->
+          <div class="alert-warning" *ngIf="hasUnknownJudges">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <div>
+              <strong>فيه {{ unknownJudgesCount }} محكّم غير معروف</strong>
+              <p>
+                المحكّمين دول معيّنين على الطلب لكن مش موجودين في قائمة المحكّمين الحالية.
+                لو حفظت، هيتشالوا من الطلب.
+              </p>
+            </div>
+          </div>
+
+          <p class="text-muted small">
+            اختر محكّمًا أو أكثر من القائمة، ثم اضغط حفظ.
+          </p>
+
+          <!-- Dropdown -->
+          <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
+
+            <button
+              type="button"
+              class="judge-dropdown-trigger"
+              (click)="toggleJudgeDropdown($event)"
+            >
+              <span class="trigger-text">
+                <i class="fa-solid fa-user-plus"></i>
+                <span *ngIf="selectedJudgeIds.length === 0">اختر المحكّمين...</span>
+                <span *ngIf="selectedJudgeIds.length > 0">
+                  تم اختيار {{ selectedJudgeIds.length }}
+                </span>
+              </span>
+              <i class="fa-solid fa-chevron-down trigger-arrow"></i>
+            </button>
+
+            <div class="judge-dropdown-menu" *ngIf="judgeDropdownOpen">
+
+              <div class="dropdown-search">
+                <i class="fa-solid fa-search"></i>
+                <input
+                  type="text"
+                  placeholder="ابحث بالاسم أو البريد أو الكلية..."
+                  [value]="judgeSearchTerm"
+                  (input)="onJudgeSearchChange($event)"
+                  (click)="$event.stopPropagation()"
+                />
+              </div>
+
+              <div class="dropdown-options">
+                <div
+                  class="dropdown-option"
+                  *ngFor="let judge of filteredJudges; trackBy: trackByJudgeId"
+                  [class.selected]="isJudgeSelected(judge._id)"
+                  [class.unknown]="judge.isUnknown"
+                  (click)="toggleJudgeSelection(judge, $event)"
+                >
+                  <div class="option-check">
+                    <i
+                      class="fa-solid"
+                      [ngClass]="isJudgeSelected(judge._id) ? 'fa-square-check' : 'fa-square'"
+                    ></i>
+                  </div>
+
+                  <div class="option-info">
+                    <strong>
+                      {{ judge.fullName }}
+                      <span class="unknown-badge" *ngIf="judge.isUnknown">غير معروف</span>
+                    </strong>
+                    <span class="option-email">{{ judge.email }}</span>
+                    <span class="option-meta" *ngIf="judge.college || judge.department">
+                      {{ judge.college }}<span *ngIf="judge.department"> — {{ judge.department }}</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="dropdown-empty" *ngIf="filteredJudges.length === 0">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <span>لا نتائج مطابقة للبحث</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Selected chips -->
+          <div class="judge-selected-block" *ngIf="selectedJudges.length > 0">
+            <div class="block-label">
+              <i class="fa-solid fa-users"></i>
+              المحكّمون المختارون ({{ selectedJudges.length }})
+            </div>
+
+            <div class="judge-chips">
+              <span
+                class="judge-chip"
+                *ngFor="let judge of selectedJudges; trackBy: trackByJudgeId"
+                [class.unknown]="judge.isUnknown"
+              >
+                <span class="chip-avatar">{{ judge.fullName.charAt(0).toUpperCase() }}</span>
+                <span class="chip-info">
+                  <strong>{{ judge.fullName }}</strong>
+                  <small>{{ judge.email }}</small>
+                </span>
+                <button
+                  type="button"
+                  class="chip-remove"
+                  (click)="removeJudge(judge._id, $event)"
+                  aria-label="إزالة"
+                >
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </span>
+            </div>
+          </div>
+
+          <div class="judge-empty-hint" *ngIf="selectedJudges.length === 0">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>لم تقم باختيار أي محكّم بعد.</span>
+          </div>
+
+        </ng-container>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="closeJudgeModal()" [disabled]="savingJudges">
+          إلغاء
+        </button>
+        <button
+          class="btn btn-primary"
+          (click)="saveJudges()"
+          [disabled]="savingJudges || selectedJudgeIds.length === 0"
+        >
+          <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges"></i>
+          <i class="fa-solid fa-check" *ngIf="!savingJudges"></i>
+          <span>{{ savingJudges ? 'جارٍ الحفظ...' : 'حفظ (' + selectedJudgeIds.length + ')' }}</span>
         </button>
       </div>
     </div>

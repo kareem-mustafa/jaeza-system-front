@@ -12,6 +12,7 @@ import { Subject, takeUntil, finalize, filter, take } from 'rxjs';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AwardService } from '../../../core/services/award.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { FileService } from '../../../core/services/attachment.service';
 
 import {
   Application,
@@ -50,6 +51,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   private service = inject(ScientificPublishingService);
   private awardService = inject(AwardService);
   private authService = inject(AuthService);
+  private fileService = inject(FileService);  // ✅ لعرض المرفقات
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroy$ = new Subject<void>();
@@ -279,6 +281,50 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
   removeFinancialFile(entryIdx: number, cat: FinancialCategory): void {
     this.removeFile(entryIdx, cat);
+  }
+
+  /**
+   * ✅ عرض المرفق المالي في نافذة جديدة
+   *    - لو الملف مرفوع محليًا (blob) → اعرضه مباشرة
+   *    - لو محفوظ على السيرفر → اجيبه بـ FileService مع التوكن
+   */
+  viewFinancialFile(entryIdx: number, cat: FinancialCategory): void {
+    const preview = this.filePreviews[entryIdx]?.[cat];
+    if (!preview) return;
+
+    // ✅ 1) ملف محلي (قبل الرفع)
+    if (preview.url.startsWith('blob:')) {
+      window.open(preview.url, '_blank');
+      return;
+    }
+
+    // ✅ 2) ملف من السيرفر — نستخدم FileService
+    // نستخرج الـ filename من الـ url
+    const fileName = preview.url.split('/').pop() || '';
+
+    const newWindow = window.open('', '_blank');
+
+    // ⚠️ ملاحظة: نستخدم fetchAttachmentViewBlob لأن ده مرفق مش تقرير
+    //    لو الباك بيرجع روابط مباشرة بدون توكن، ممكن تستخدم window.open(preview.url)
+    this.fileService
+      .fetchAttachmentViewBlob({ url: preview.url })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (blob) => {
+          const objectUrl = URL.createObjectURL(blob);
+          if (newWindow) {
+            newWindow.location.href = objectUrl;
+          } else {
+            window.open(objectUrl, '_blank');
+          }
+          setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        },
+        error: async (err) => {
+          if (newWindow) newWindow.close();
+          const msg = await this.fileService.parseBlobError(err);
+          this.errorMessage = 'فشل عرض الملف: ' + msg;
+        },
+      });
   }
 
   downloadDeclarationTemplate(): void {
@@ -631,7 +677,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Build Application — ✅ نبني payment دايمًا (مش مشروط بـ isPaid)
+  // Build Application
   // ============================================================
   private buildApplicationFromForm(): Application {
     const base = createBlankApplication();
@@ -641,7 +687,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       const fdRaw = e.financialDetails || {};
       const pRaw = fdRaw.payment || {};
 
-      // ✅ نبني payment object دايمًا حتى لو isPaidByApplicant = false
       return {
         _id: e._id || undefined,
         journalTitle: e.journalTitle || '',
@@ -673,7 +718,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         DOIFactor: e.DOIFactor || '',
         financialDetails: {
           isPaidByApplicant: !!fdRaw.isPaidByApplicant,
-          // ✅ دائمًا نبني payment object بالبيانات الفعلية
           payment: {
             valueNumber: pRaw.valueNumber ?? null,
             valueWords: pRaw.valueWords || '',
@@ -687,7 +731,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       };
     });
 
-    // ✅ الباك بيتوقع internationalResearchEvaluation كـ array مباشر
     return {
       ...base,
       awardId: raw.awardId,
@@ -736,7 +779,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     const application = this.buildApplicationFromForm();
     application.status = status;
 
-    // ✅ Service signature: بدون generalFiles
     const request$ =
       this.isEditMode && this.applicationId
         ? this.service.updateApplication({

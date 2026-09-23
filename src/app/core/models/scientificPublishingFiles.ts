@@ -25,10 +25,15 @@ export type JournalRole =
   | "باحث مشارك"
   | "غير ذلك";
 
+/**
+ * ✅ مطابق لـ ALLOWED_CATEGORIES في Attachment model في الباك
+ */
 export type AttachmentCategory =
   | "invoiceFile"
   | "confirmationFile"
   | "declarationFile"
+  | "journalFile"
+  | "certificateFile"
   | "other";
 
 export type Currency = "USD" | "EUR" | "CHF" | "GBP" | "JPY" | "EGP" | "SAR";
@@ -222,10 +227,15 @@ export const DECLARATION_TEMPLATE_URL = "assets/قرار_عدم_السداد.pdf
 export const isFinancialCategory = (cat: string): boolean =>
   FINANCIAL_CATEGORIES.includes(cat as FinancialCategory);
 
+/**
+ * ✅ مطابق لـ ALLOWED_CATEGORIES في Attachment model
+ */
 export const ALLOWED_CATEGORIES: AttachmentCategory[] = [
   "invoiceFile",
   "confirmationFile",
   "declarationFile",
+  "journalFile",
+  "certificateFile",
   "other",
 ];
 
@@ -233,6 +243,8 @@ export const CATEGORY_LABELS: Record<string, string> = {
   invoiceFile: "فاتورة",
   confirmationFile: "إيصال تأكيد",
   declarationFile: "إقرار",
+  journalFile: "ملف المجلة",
+  certificateFile: "شهادة",
   other: "أخرى",
 };
 
@@ -245,7 +257,6 @@ export const SCOPUS_QUARTILES: ScopusQuartile[] = ["q1", "q2", "q3", "q4"];
 export const JOURNAL_ROLES: JournalRole[] = [
   "باحث اول",
   "باحث مراسل",
-  "باحث مشارك",
   "غير ذلك",
 ];
 
@@ -415,10 +426,6 @@ export const normalizeApplication = (raw: any = {}): Application => ({
   createdAt: raw.createdAt,
   updatedAt: raw.updatedAt,
 });
-
-/* ============================================================
-   FormData Builder — مطابق لـ parseFormDataBody في الباك
-============================================================ */
 
 /* ============================================================
    FormData Builder — مطابق لـ parseFormDataBody في الباك

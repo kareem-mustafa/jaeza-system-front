@@ -14,16 +14,21 @@ import {
   finalize,
   debounceTime,
   distinctUntilChanged,
+  of,
 } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 import {
   Application,
   ApplicationStatus,
+  JournalEntry,
   APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
   getStatusLabel,
 } from '../../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
+import { AuthService } from '../../../core/services/auth.service';
+import { UserRole } from '../../../core/models/auth';
 
 /**
  * ✅ ID النوع الخاص بجائزة "مساهمة تكليف النشر العلمى"
@@ -34,6 +39,16 @@ const TARGET_AWARD_TYPE_ID = '6aa204e7e33a70ce12fe093e';
  * ✅ عنوان الجائزة (للعرض في الهيدر بس)
  */
 const TARGET_AWARD_TITLE = 'جائزة مساهمة تكليف النشر العلمى';
+
+/** ✅ خيار المحكّم */
+export interface JudgeOption {
+  _id: string;
+  fullName: string;
+  email: string;
+  college?: string;
+  department?: string;
+  isUnknown?: boolean;
+}
 
 @Component({
   selector: 'app-applications-management1-sv',
@@ -55,6 +70,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   // ============ UI State ============
   loading = false;
   error: string | null = null;
+  successMessage: string | null = null;
 
   // ============ Filters ============
   searchControl = new FormControl('');
@@ -64,6 +80,18 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   currentPage = 1;
   readonly pageSize = 10;
   totalPages = 0;
+
+  // ============ ✅ Judges Modal ============
+  showJudgeModal = false;
+  judgeModalApp: Application | null = null;
+
+  judgesList: JudgeOption[] = [];
+  selectedJudgeIds: string[] = [];
+  judgesLoading = false;
+  judgesError: string | null = null;
+  judgeDropdownOpen = false;
+  judgeSearchTerm = '';
+  savingJudges = false;
 
   // ============ Status Options ============
   readonly statusOptions: Array<{ value: ApplicationStatus | 'all'; label: string }> = [
@@ -78,6 +106,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
 
   constructor(
     private service: ScientificPublishingService,
+    private auth: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
@@ -85,6 +114,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.setupSearchListener();
     this.loadApplications();
+    this.loadJudgesList();
   }
 
   ngOnDestroy(): void {
@@ -105,7 +135,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Load
+     Load Applications
   ============================================================ */
   loadApplications(): void {
     this.loading = true;
@@ -122,7 +152,9 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (apps) => {
-          this.applications = apps.filter((app) => this.matchesTargetAward(app));
+          this.applications = (apps || []).filter((app) =>
+            this.matchesTargetAward(app)
+          );
           this.applyFilters();
         },
         error: (err) => {
@@ -139,24 +171,23 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
     this.loadApplications();
   }
 
-  /**
-   * ✅ matchesTargetAward — يدعم الحالتين:
-   * 1. award.type كـ ObjectId (string)
-   * 2. award.type كـ populated object (نادرًا)
-   * 3. fallback على العنوان
-   */
   private matchesTargetAward(app: Application): boolean {
-    const award: any = app.award;
-    if (!award) return false;
+    const award: any = (app as any).award || (app as any).awardId;
 
-    // ✅ التعامل مع نوع type (string أو populated)
-    const typeId = typeof award.type === 'object'
-      ? award.type?._id
-      : award.type;
+    if (!award || typeof award === 'string') {
+      if (typeof award === 'string' && award === TARGET_AWARD_TYPE_ID) {
+        return true;
+      }
+      return false;
+    }
 
-    if (typeId && String(typeId) === TARGET_AWARD_TYPE_ID) return true;
+    const typeId =
+      typeof award.type === 'object' ? award.type?._id : award.type;
 
-    // ✅ fallback على العنوان
+    if (String(typeId) === TARGET_AWARD_TYPE_ID) {
+      return true;
+    }
+
     const title = (award.title || '').trim();
     return title === TARGET_AWARD_TITLE;
   }
@@ -173,18 +204,21 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
       }
 
       if (term) {
-        // ✅ الباك بيستخدم applicant (populated) بدل personalData
-        const applicant: any = app.applicant;
+        const applicant: any = this.getApplicantObj(app);
 
-        // ✅ internationalResearchEvaluation كـ array مباشر
-        const entries = app.internationalResearchEvaluation || [];
+        const entries: JournalEntry[] = Array.isArray(
+          app.internationalResearchEvaluation
+        )
+          ? (app.internationalResearchEvaluation as JournalEntry[])
+          : ((app.internationalResearchEvaluation as any)?.journals || []);
 
         const haystack = [
           app.referenceCode,
           applicant?.fullName,
+          applicant?.username,
           applicant?.email,
-          applicant?.phoneNumber,
           applicant?.NID,
+          applicant?.phoneNumber,
           applicant?.college,
           applicant?.department,
           ...entries.map((j) => j.researchTitle),
@@ -292,47 +326,68 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   ============================================================ */
   readonly getStatusLabel = getStatusLabel;
 
-  /**
-   * ✅ الباك بيرجع applicant (populated) مع fullName, email, ...
-   * (مفيش personalData)
-   */
+  private getApplicantObj(app: any): any {
+    if (!app) return null;
+
+    const applicantId = app.applicantId;
+    const applicant = app.applicant;
+
+    if (
+      applicantId &&
+      typeof applicantId === 'object' &&
+      applicantId._id
+    ) {
+      return applicantId;
+    }
+
+    if (applicant && typeof applicant === 'object') {
+      return applicant;
+    }
+
+    if (typeof applicantId === 'string' && applicantId) {
+      return { _id: applicantId };
+    }
+
+    return null;
+  }
+
   getApplicantName(app: Application): string {
-    const applicant: any = app.applicant;
-    return (
+    const applicant = this.getApplicantObj(app);
+    const name =
       applicant?.fullName ||
       applicant?.username ||
-      applicant?.email ||
-      'غير معروف'
-    );
+      applicant?.email;
+
+    return name || 'غير معروف';
   }
 
   getApplicantEmail(app: Application): string {
-    const applicant: any = app.applicant;
+    const applicant = this.getApplicantObj(app);
     return applicant?.email || '—';
   }
 
   getApplicantInitial(app: Application): string {
     const name = this.getApplicantName(app);
-    return name ? name.charAt(0).toUpperCase() : '?';
+    if (!name || name === 'غير معروف') return '?';
+    return name.charAt(0).toUpperCase();
   }
 
   getAwardTitle(app: Application): string {
-    return (app as any).award?.title || '—';
+    const award: any = (app as any).award || (app as any).awardId;
+    if (!award || typeof award === 'string') return '—';
+    return award.title || award.name || '—';
   }
 
-  /**
-   * ✅ الباك بيرجع internationalResearchEvaluation كـ array مباشر
-   * (مفيش journals wrapper)
-   */
   getJournalsCount(app: Application): number {
     const evalData: any = app.internationalResearchEvaluation;
     if (Array.isArray(evalData)) return evalData.length;
-    // fallback لتوافق قديم
     return evalData?.journals?.length || 0;
   }
 
   getJudgesCount(app: Application): number {
-    return app.judgmentIds?.length || 0;
+    const judgmentIds: any = app.judgmentIds;
+    if (!Array.isArray(judgmentIds)) return 0;
+    return judgmentIds.length;
   }
 
   formatDate(date?: string | null): string {
@@ -352,8 +407,12 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
     return app._id || '';
   }
 
+  trackByJudgeId(_: number, judge: JudgeOption): string {
+    return judge._id;
+  }
+
   /* ============================================================
-     Actions — عرض التفاصيل (Supervisor Route)
+     Actions
   ============================================================ */
   viewDetails(app: Application): void {
     if (app._id) {
@@ -361,5 +420,238 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
         queryParams: { mode: 'view' },
       });
     }
+  }
+
+  /* ============================================================
+     ✅ Judges Modal
+  ============================================================ */
+  openJudgeModal(app: Application): void {
+    this.judgeModalApp = app;
+    this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
+    this.judgeSearchTerm = '';
+    this.judgeDropdownOpen = false;
+    this.showJudgeModal = true;
+    this.reconcileSelectedJudges();
+    this.cdr.markForCheck();
+  }
+
+  closeJudgeModal(): void {
+    this.showJudgeModal = false;
+    this.judgeModalApp = null;
+    this.savingJudges = false;
+    this.judgeDropdownOpen = false;
+    this.cdr.markForCheck();
+  }
+
+  /* ============================================================
+     ✅ Load Judges List
+  ============================================================ */
+  loadJudgesList(): void {
+    this.judgesLoading = true;
+    this.judgesError = null;
+
+    this.auth
+      .getAllUsers(1, 100, 'judge' as UserRole)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((err) => {
+          this.judgesError = err?.error?.message || 'فشل تحميل قائمة المحكّمين';
+          return of({ users: [] });
+        }),
+        finalize(() => {
+          this.judgesLoading = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (res: any) => {
+          this.judgesList = (res?.users || []).map((u: any) => ({
+            _id: u.id || u._id,
+            fullName: u.fullName || u.username || 'بدون اسم',
+            email: u.email,
+            college: u.college,
+            department: u.department,
+            isUnknown: false,
+          }));
+
+          this.reconcileSelectedJudges();
+        },
+      });
+  }
+
+  private reconcileSelectedJudges(): void {
+    const knownIds = new Set(this.judgesList.map((j) => j._id));
+    const additions: JudgeOption[] = [];
+
+    for (const id of this.selectedJudgeIds) {
+      if (!knownIds.has(id)) {
+        additions.push({
+          _id: id,
+          fullName: 'محكّم غير معروف',
+          email: `ID: ${id}`,
+          isUnknown: true,
+        });
+      }
+    }
+
+    if (additions.length) {
+      this.judgesList = [...this.judgesList, ...additions];
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  private extractJudgeIds(judgmentIds: any[] | undefined): string[] {
+    if (!judgmentIds) return [];
+    return judgmentIds
+      .map((j) => {
+        if (typeof j === 'string') return j;
+        return j?._id || j?.id;
+      })
+      .filter((id): id is string => !!id);
+  }
+
+  /* ============================================================
+     ✅ Judge dropdown interactions
+  ============================================================ */
+  toggleJudgeDropdown(event?: Event): void {
+    if (event) event.stopPropagation();
+    this.judgeDropdownOpen = !this.judgeDropdownOpen;
+    this.cdr.markForCheck();
+  }
+
+  closeJudgeDropdown(): void {
+    if (this.judgeDropdownOpen) {
+      this.judgeDropdownOpen = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  onJudgeSearchChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.judgeSearchTerm = input?.value || '';
+    this.cdr.markForCheck();
+  }
+
+  toggleJudgeSelection(judge: JudgeOption, event?: Event): void {
+    if (event) event.stopPropagation();
+    if (judge.isUnknown) return;
+
+    const idx = this.selectedJudgeIds.indexOf(judge._id);
+    if (idx >= 0) {
+      this.selectedJudgeIds = this.selectedJudgeIds.filter(
+        (id) => id !== judge._id
+      );
+    } else {
+      this.selectedJudgeIds = [...this.selectedJudgeIds, judge._id];
+    }
+    this.cdr.markForCheck();
+  }
+
+  isJudgeSelected(judgeId: string): boolean {
+    return this.selectedJudgeIds.includes(judgeId);
+  }
+
+  removeJudge(judgeId: string, event?: Event): void {
+    if (event) event.stopPropagation();
+    this.selectedJudgeIds = this.selectedJudgeIds.filter(
+      (id) => id !== judgeId
+    );
+    this.cdr.markForCheck();
+  }
+
+  get filteredJudges(): JudgeOption[] {
+    const term = this.judgeSearchTerm.trim().toLowerCase();
+
+    const known = this.judgesList.filter((j) => !j.isUnknown);
+    const unknown = this.judgesList.filter((j) => j.isUnknown);
+
+    const filteredKnown = term
+      ? known.filter((j) => {
+          const hay =
+            `${j.fullName} ${j.email} ${j.college || ''} ${j.department || ''}`.toLowerCase();
+          return hay.includes(term);
+        })
+      : known;
+
+    return [...filteredKnown, ...unknown];
+  }
+
+  get selectedJudges(): JudgeOption[] {
+    return this.selectedJudgeIds
+      .map((id) => this.judgesList.find((j) => j._id === id))
+      .filter((j): j is JudgeOption => !!j);
+  }
+
+  get unknownJudgesCount(): number {
+    return this.selectedJudges.filter((j) => j.isUnknown).length;
+  }
+
+  get hasUnknownJudges(): boolean {
+    return this.unknownJudgesCount > 0;
+  }
+
+  /* ============================================================
+     ✅ Save Judges
+  ============================================================ */
+  saveJudges(): void {
+    const app = this.judgeModalApp;
+    if (!app?._id) return;
+
+    if (this.hasUnknownJudges) {
+      const confirmed = window.confirm(
+        `تحذير: فيه ${this.unknownJudgesCount} محكّم غير معروف في الطلب.\n\n` +
+          `هل عايز تكمل؟ هيتشالوا من الطلب.`
+      );
+      if (!confirmed) return;
+    }
+
+    this.savingJudges = true;
+    this.error = null;
+
+    this.service
+      .assignJudgers({
+        applicationId: app._id,
+        judgeIds: this.selectedJudgeIds,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingJudges = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (updated) => {
+          const idx = this.applications.findIndex((a) => a._id === app._id);
+          if (idx >= 0) {
+            this.applications[idx] = {
+              ...this.applications[idx],
+              ...(updated as any),
+            } as Application;
+          }
+
+          this.showSuccess('تم تعيين المحكّمين بنجاح');
+          this.closeJudgeModal();
+          this.applyFilters();
+        },
+        error: (err) => {
+          this.error = err?.error?.message || 'فشل تعيين المحكّمين';
+          this.savingJudges = false;
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
+     ✅ Success message
+  ============================================================ */
+  private showSuccess(message: string): void {
+    this.successMessage = message;
+    this.cdr.markForCheck();
+    setTimeout(() => {
+      this.successMessage = null;
+      this.cdr.markForCheck();
+    }, 3000);
   }
 }
