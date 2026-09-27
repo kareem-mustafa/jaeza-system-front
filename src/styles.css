@@ -905,6 +905,14 @@ button {
   opacity: 1;
 }
 
+.app-toast-warning {
+  background-color: var(--warning-bg);
+  background-image: linear-gradient(135deg, #fff 0%, var(--warning-bg) 100%);
+  border-color: var(--warning-border);
+  border-inline-start-color: var(--warning);
+  opacity: 1;
+}
+
 .app-toast .app-toast-title {
   margin: 0 0 4px;
   color: var(--danger-text);

@@ -81,4 +81,33 @@ export class NotificationService {
   ): boolean {
     return this.showError(error, DEFAULT_ERROR_MESSAGE, context);
   }
+
+  /**
+   * رسالة تنبيه (مش error) — بتستخدم نفس استايل الـtoast الحالي
+   * عشان مافيش UI تاني. مالهاش dedupe key لأنها مش خطأ.
+   */
+  showWarning(message: string, title = 'تنبيه'): boolean {
+    if (typeof message !== 'string' || !message.trim()) return false;
+
+    try {
+      const toast = this.toastr.warning(message, title, {
+        positionClass: 'toast-top-end',
+        closeButton: true,
+        enableHtml: false,
+        progressBar: true,
+        newestOnTop: true,
+        timeOut: 6000,
+        progressAnimation: 'decreasing',
+        tapToDismiss: true,
+        toastClass: 'ngx-toastr app-toast app-toast-warning',
+        titleClass: 'app-toast-title',
+        messageClass: 'app-toast-message',
+      });
+
+      return !!toast;
+    } catch {
+      // العرض مينفعش أبداً مايلغيشش النتيجة الأصلية
+      return false;
+    }
+  }
 }

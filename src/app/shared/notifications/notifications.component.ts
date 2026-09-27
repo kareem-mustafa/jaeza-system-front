@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
 import { InAppNotificationStore } from '../../core/services/in-app-notification.store';
+import { NotificationNavigationService } from '../../core/services/notification-navigation.service';
 import { AuthService } from '../../core/services/auth.service';
 import {
   Notification,
@@ -41,6 +42,7 @@ export class NotificationsComponent implements OnInit, OnDestroy {
 
   constructor(
     private store: InAppNotificationStore,
+    private navigation: NotificationNavigationService,
     private authService: AuthService,
     private router: Router,
     private cdr: ChangeDetectorRef
@@ -103,13 +105,17 @@ export class NotificationsComponent implements OnInit, OnDestroy {
 
   /* ------------------------------ Actions ----------------------------- */
 
+  /**
+   * ✅ نفس سلوك الـdropdown بالظبط — عن طريق نفس الـservice،
+   *    فمافيش duplicate logic ومافيش اختلاف بين الصفحتين.
+   */
   onNotificationClick(n: Notification): void {
     if (!n.seen) {
       this.store.markAsSeen(n._id);
     }
-    if (n.link) {
-      this.router.navigateByUrl(n.link);
-    }
+
+    // `notification.link` هو المصدر الوحيد — مافيش hard-code
+    this.navigation.open(n.link);
   }
 
   markAllAsSeen(): void {

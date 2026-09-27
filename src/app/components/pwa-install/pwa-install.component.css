@@ -1,0 +1,80 @@
+/* ============================================================
+   PWA Install Button
+   ------------------------------------------------------------
+   نفس مقاسات الـNotification bell عشان يطلع متسق جنبه:
+   - Desktop: pill زي زرار "تسجيل الخروج" (icon + نص)
+   - ≤768px : 42×42 icon-only — **بالظبط** زي `.bell-btn`
+
+   ⚠️ مافيش أي تعديل على nav-bar.component.css — الـCSS كله هنا
+      والـnavbar بيستقبل component واحد بس.
+   ============================================================ */
+.install-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 10px 16px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  color: #1d4ed8;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.install-btn i {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.install-btn:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.install-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.install-btn:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* ============================================================
+   Responsive — Tablet & phones
+   بياخد نفس معاملة `.logout-btn`: النص يختفي والأيقونة بتفضل
+   42×42 زي الجرس بالظبط — عشان الـnavbar يزحلقش.
+   ============================================================ */
+@media (max-width: 768px) {
+  .install-btn-text {
+    display: none;
+  }
+
+  .install-btn {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .install-btn {
+    background: transparent;
+    border-color: transparent;
+    color: #475569;
+  }
+
+  .install-btn:hover:not(:disabled) {
+    background: #f3f4f6;
+    border-color: #e5e7eb;
+    color: #2563eb;
+  }
+}

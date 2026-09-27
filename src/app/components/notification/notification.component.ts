@@ -10,6 +10,7 @@ import { Subject, takeUntil } from 'rxjs';
 
 import { InAppNotificationStore } from '../../core/services/in-app-notification.store';
 import { InAppNotificationService } from '../../core/services/in-app-notification.service';
+import { NotificationNavigationService } from '../../core/services/notification-navigation.service';
 import { Notification } from '../../core/models/notification';
 import { timeAgo } from '../../core/utils/time-ago';
 
@@ -57,6 +58,7 @@ export class NotificationComponent implements OnInit, OnDestroy {
     private service: InAppNotificationService,
     private store: InAppNotificationStore,
     private router: Router,
+    private navigation: NotificationNavigationService,
     private host: ElementRef<HTMLElement>
   ) {}
 
@@ -139,27 +141,31 @@ export class NotificationComponent implements OnInit, OnDestroy {
   /**
    * ✅ Click behavior:
    *  1) لو seen=false → markAsSeen(id)
-   *  2) لو فيه link → Router navigate (مش window.location — من غير reload)
-   *  3) اقفل الـdropdown
+   *  2) اقفل الـdropdown
+   *  3) لو فيه link → تنقّل بالـRouter
+   *
+   * ⚠️ الترتيب مهم: بنقفل الأول وبعدين نتنقّل، عشان المستخدم
+   *    ميقدرش يضغط تاني على نفس الإشعار.
    */
   onNotificationClick(n: Notification): void {
+    // ✅ 1) تعليم كمقروء — الـstore بيتكفّل بالـbadge
     if (!n.seen) {
-      // ✅ 1) تعليم كمقروء — الـstore بيتكفّل بالـbadge
       this.store.markAsSeen(n._id);
 
-      // ✅ 2) تحديث العنصر المعروض محلياً فوراً (الـdropdown list local)
+      // تحديث العنصر المعروض محلياً فوراً (الـdropdown list local)
       this.notifications = this.notifications.map((item) =>
         item._id === n._id ? { ...item, seen: true } : item
       );
     }
 
-    // ✅ 3) اقفل الـdropdown
+    // ✅ 2) اقفل الـdropdown
     this.close();
 
-    // ✅ 4) تنقّل بالـRouter بس — مافيش reload
-    if (n.link) {
-      this.router.navigateByUrl(n.link);
-    }
+    // ✅ 3) التنقّل — `notification.link` هو المصدر الوحيد.
+    //    مافيش hard-code لـroutes ولا mapping لـnotificationType،
+    //    والـguard والـpermissions بيشتغلوا زي ما هم.
+    //    مافيش `window.location` — SPA navigation من غير reload.
+    this.navigation.open(n.link);
   }
 
   /** ✅ Mark all as read — تحديث محلي بدون reload */

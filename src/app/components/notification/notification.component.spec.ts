@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { NotificationComponent } from './notification.component';
 import { InAppNotificationStore } from '../../core/services/in-app-notification.store';
 import { InAppNotificationService } from '../../core/services/in-app-notification.service';
+import { NotificationNavigationService } from '../../core/services/notification-navigation.service';
 
 /**
  * ✅ تم تحديث الـspec بعد تطوير الـstub.
@@ -37,12 +38,17 @@ describe('NotificationComponent', () => {
     navigateByUrl: jasmine.createSpy('navigateByUrl'),
   };
 
+  const navigationStub = {
+    open: jasmine.createSpy('open'),
+  };
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       declarations: [NotificationComponent],
       providers: [
         { provide: InAppNotificationService, useValue: serviceStub },
         { provide: InAppNotificationStore, useValue: storeStub },
+        { provide: NotificationNavigationService, useValue: navigationStub },
         { provide: Router, useValue: routerStub },
       ],
     });
@@ -74,13 +80,32 @@ describe('NotificationComponent', () => {
     expect(component.isOpen).toBeFalse();
   });
 
-  it('should navigate with the Angular Router and mark as seen on click', () => {
-    const n = { _id: '1', seen: false, link: '/admin/dashboard' } as any;
+  it('should mark as seen and navigate via the link on click', () => {
+    const n = { _id: '1', seen: false, link: '/applicant/my-applications' } as any;
 
     component.onNotificationClick(n);
 
     expect(storeStub.markAsSeen).toHaveBeenCalledWith('1');
-    expect(routerStub.navigateByUrl).toHaveBeenCalledWith('/admin/dashboard');
+    // ✅ التنقّل عن طريق الـservice المشترك، والـlink هو المصدر
+    expect(navigationStub.open).toHaveBeenCalledWith('/applicant/my-applications');
+  });
+
+  it('should not navigate directly on the Router (no silent failure)', () => {
+    const n = { _id: '1', seen: false, link: '/applications/123' } as any;
+
+    component.onNotificationClick(n);
+
+    // الـcomponent نفسه مابيتنقّلش — الـservice هو المسؤول
+    expect(routerStub.navigateByUrl).not.toHaveBeenCalled();
+  });
+
+  it('should still mark as seen when there is no link', () => {
+    const n = { _id: '9', seen: false, link: null } as any;
+
+    component.onNotificationClick(n);
+
+    expect(storeStub.markAsSeen).toHaveBeenCalledWith('9');
+    expect(navigationStub.open).toHaveBeenCalledWith(null);
   });
 
   it('should go to /notifications from the footer button', () => {

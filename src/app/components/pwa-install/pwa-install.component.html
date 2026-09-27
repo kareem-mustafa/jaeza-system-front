@@ -1,0 +1,14 @@
+<!-- ✅ بيظهر بس لو المتصفح بعت beforeinstallprompt والتطبيق مش مثبّت -->
+<button
+  *ngIf="canInstall"
+  type="button"
+  class="install-btn"
+  [class.install-btn--busy]="isPrompting"
+  [disabled]="isPrompting"
+  (click)="onInstallClick()"
+  title="تثبيت التطبيق"
+  aria-label="تثبيت التطبيق"
+>
+  <i class="fa-solid fa-download" [class.fa-spin]="isPrompting"></i>
+  <span class="install-btn-text">تثبيت التطبيق</span>
+</button>
