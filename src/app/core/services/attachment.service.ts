@@ -7,6 +7,10 @@ import {
   AttachmentRequestParams,
   ReportRequestParams,
 } from '../models/attachment';
+import {
+  DEFAULT_ERROR_MESSAGE,
+  getSafeErrorMessage,
+} from '../utils/error-message';
 
 @Injectable({ providedIn: 'root' })
 export class FileService {
@@ -146,16 +150,34 @@ export class FileService {
    * لكن Angular بيعامله كـ Blob لما responseType: 'blob'
    */
   async parseBlobError(error: any): Promise<string> {
-    if (error?.error instanceof Blob) {
+    let message = DEFAULT_ERROR_MESSAGE;
+    const isBlobError = error?.error instanceof Blob;
+
+    if (isBlobError) {
       try {
         const text = await error.error.text();
-        const json = JSON.parse(text);
-        return json.message || 'حدث خطأ أثناء تحميل الملف';
+        try {
+          const json = JSON.parse(text);
+          message = getSafeErrorMessage(json, DEFAULT_ERROR_MESSAGE);
+        } catch {
+          message = getSafeErrorMessage(text, DEFAULT_ERROR_MESSAGE);
+        }
       } catch {
-        return 'حدث خطأ أثناء تحميل الملف';
+        message = DEFAULT_ERROR_MESSAGE;
+      }
+    } else {
+      message = getSafeErrorMessage(error, DEFAULT_ERROR_MESSAGE);
+    }
+
+    if (error && typeof error === 'object') {
+      try {
+        error.message = message;
+      } catch {
+        // Error normalization must not make the fallback unreadable.
       }
     }
-    return error?.message || 'حدث خطأ غير متوقع';
+
+    return message;
   }
 
   /* ============================================================

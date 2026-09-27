@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { PrizeService } from '../../../core/services/prize.service';
 import { Prize, PrizeTitle, PRIZE_TITLES } from '../../../core/models/prize';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 @Component({
   selector: 'app-prizes-management',
@@ -101,7 +102,10 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.errorMessage = err?.error?.message || err?.message || 'فشل تحميل الجوائز';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل الجوائز'
+          );
           this.isLoading = false;
         }
       });
@@ -209,7 +213,10 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.isSaving = false;
           // ✨ الخطأ يظهر داخل المودال
-          this.modalErrorMessage = err?.error?.message || err?.message || 'فشل حفظ الجائزة';
+          this.modalErrorMessage = getComponentErrorMessage(
+            err,
+            'فشل حفظ الجائزة'
+          );
         }
       });
   }
@@ -249,7 +256,10 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.isSaving = false;
           // ✨ الخطأ يظهر داخل مودال الحذف — لا نغلق المودال
-          this.modalDeleteError = err?.error?.message || err?.message || 'فشل حذف الجائزة';
+          this.modalDeleteError = getComponentErrorMessage(
+            err,
+            'فشل حذف الجائزة'
+          );
         }
       });
   }

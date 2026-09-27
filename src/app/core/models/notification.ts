@@ -1,0 +1,151 @@
+/* ============================================================
+   In-App Notification Model
+   ------------------------------------------------------------
+   مطابق 1:1 للـ MongoDB Model الموجود بالفعل في الباك:
+     backend → models/global/Notification.js
+   ⚠️ الحقول `seen` / `link` / `notificationType` ممنوع تتغيّر —
+      النظام الحالي (MongoDB + Firebase) معتمد عليها.
+   ============================================================ */
+
+/**
+ * ✅ أنواع الإشعارات.
+ * الـ backend بيبعت `notificationType` كنص حر من `sendNotificationToUser`.
+ * بنستخدم union مرن + fallback عشان أي نوع جديد ما يكسرش الـ UI.
+ */
+export type NotificationType =
+  | 'NEW_APPLICATION'
+  | 'APPLICATION_STATUS'
+  | 'JUDGMENT_ASSIGNED'
+  | 'JUDGMENT_SUBMITTED'
+  | 'AWARD'
+  | 'AWARD_STATUS'
+  | 'REPORT'
+  | 'SYSTEM';
+
+export interface Notification {
+  _id: string;
+
+  /** المستخدم صاحب الإشعار — الباك بيرجعه من الـtoken */
+  userId?: string | null;
+
+  awardId?: string | null;
+  category?: string | null;
+  type?: string | null;
+
+  title?: string | null;
+  message?: string | null;
+
+  /** type hint — لو قيمة مش معروفة بنستخدم SYSTEM */
+  notificationType?: string | null;
+
+  /** ⚠️ اسم الحقل الأصلي: `seen` مش `read` */
+  seen: boolean;
+
+  /** ⚠️ اسم الحقل الأصلي: رابط داخلي للـRouter */
+  link?: string | null;
+
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/* ============================================================
+   Responses — نفس شكل الـ API في باقي خدمات المشروع
+   ({ success, data?, message? } من global-error.interceptor)
+   ============================================================ */
+
+/** ✅ GET /api/notifications */
+export interface NotificationsResponse {
+  success: boolean;
+  message?: string;
+  data: Notification[];
+  total: number;
+  page: number;
+  pages: number;
+}
+
+/** ✅ GET /api/notifications/unread-count */
+export interface UnreadCountResponse {
+  success: boolean;
+  count: number;
+}
+
+/** ✅ PATCH /api/notifications/:id/seen */
+export interface NotificationSeenResponse {
+  success: boolean;
+  message?: string;
+  data: Notification;
+}
+
+/** ✅ PATCH /api/notifications/mark-all-seen */
+export interface MarkAllSeenResponse {
+  success: boolean;
+  message?: string;
+  modifiedCount: number;
+}
+
+/* ============================================================
+   UI helpers
+   ============================================================ */
+
+/** ✅ أيقونة + لون لكل نوع إشعار (لون من tokens الموجود�� في styles.css) */
+export interface NotificationTypeMeta {
+  icon: string;
+  color: string;
+  bg: string;
+}
+
+export const NOTIFICATION_TYPE_META: Record<
+  string,
+  NotificationTypeMeta
+> = {
+  NEW_APPLICATION: {
+    icon: 'fa-solid fa-file-circle-check',
+    color: 'var(--brand-700)',
+    bg: 'var(--brand-100)',
+  },
+  APPLICATION_STATUS: {
+    icon: 'fa-solid fa-arrows-rotate',
+    color: 'var(--brand-700)',
+    bg: 'var(--brand-100)',
+  },
+  JUDGMENT_ASSIGNED: {
+    icon: 'fa-solid fa-gavel',
+    color: 'var(--purple)',
+    bg: 'var(--purple-light)',
+  },
+  JUDGMENT_SUBMITTED: {
+    icon: 'fa-solid fa-clipboard-check',
+    color: 'var(--purple)',
+    bg: 'var(--purple-light)',
+  },
+  AWARD: {
+    icon: 'fa-solid fa-trophy',
+    color: 'var(--warning-text)',
+    bg: 'var(--warning-bg)',
+  },
+  AWARD_STATUS: {
+    icon: 'fa-solid fa-trophy',
+    color: 'var(--warning-text)',
+    bg: 'var(--warning-bg)',
+  },
+  REPORT: {
+    icon: 'fa-solid fa-file-pdf',
+    color: 'var(--danger-text)',
+    bg: 'var(--danger-bg)',
+  },
+  SYSTEM: {
+    icon: 'fa-solid fa-bell',
+    color: 'var(--text-muted)',
+    bg: 'var(--bg-soft)',
+  },
+};
+
+export const DEFAULT_NOTIFICATION_META = NOTIFICATION_TYPE_META['SYSTEM'];
+
+/** ✅ type hint آمن — أي قيمة مش معروفة بتترجع SYSTEM */
+export function resolveNotificationMeta(
+  type: string | null | undefined
+): NotificationTypeMeta {
+  if (!type) return DEFAULT_NOTIFICATION_META;
+  return NOTIFICATION_TYPE_META[type] || DEFAULT_NOTIFICATION_META;
+}

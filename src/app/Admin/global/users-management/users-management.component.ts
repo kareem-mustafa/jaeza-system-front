@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/fo
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole, UserStats } from '../../../core/models/auth';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 
@@ -387,7 +388,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
           this.applyClientFilters();
         },
         error: (err) => {
-          this.errorMessage = err.message || 'فشل تحميل المستخدمين';
+          this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل المستخدمين');
           this.isLoading = false;
         }
       });
@@ -638,7 +639,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
-        this.modalErrorMessage = err.message || 'فشل إضافة المستخدم';
+        this.modalErrorMessage = getComponentErrorMessage(err, 'فشل إضافة المستخدم');
       }
     });
   }
@@ -669,7 +670,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.modalErrorMessage = err.message || 'فشل تعديل المستخدم';
+          this.modalErrorMessage = getComponentErrorMessage(err, 'فشل تعديل المستخدم');
         }
       });
   }
@@ -713,7 +714,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.closeConfirm();
-          this.errorMessage = err.message || 'فشل حذف المستخدم';
+          this.errorMessage = getComponentErrorMessage(err, 'فشل حذف المستخدم');
         }
       });
   }
@@ -756,7 +757,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.closeConfirm();
-          this.errorMessage = err.message || `فشل ${actionText} المستخدم`;
+          this.errorMessage = getComponentErrorMessage(err, `فشل ${actionText} المستخدم`);
         }
       });
   }

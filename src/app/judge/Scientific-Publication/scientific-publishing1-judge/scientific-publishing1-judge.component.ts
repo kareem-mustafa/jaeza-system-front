@@ -12,6 +12,8 @@ import { Subject, takeUntil, finalize, filter, take } from 'rxjs';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AwardService } from '../../../core/services/award.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 import {
   Application,
@@ -38,6 +40,8 @@ import {
   createBlankPayment,
   validateApplication,
   validateFile,
+  canEdit,
+  getStatusLabel,
 } from '../../../core/models/scientificPublishingFiles';
 
 @Component({
@@ -50,6 +54,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   private service = inject(ScientificPublishingService);
   private awardService = inject(AwardService);
   private authService = inject(AuthService);
+  private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroy$ = new Subject<void>();
@@ -65,6 +70,21 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   successMessage = '';
 
   currentStep = 1;
+
+  // ====== Read-only lock ======
+  /** حالة الطلب المحمّل — null لو طلب جديد */
+  currentStatus: Application['status'] | null = null;
+
+  /** الطلب مقفول للعرض فقط (مش DRAFT / PENDING) */
+  get isReadOnly(): boolean {
+    if (!this.isEditMode || !this.currentStatus) return false;
+    return !canEdit({ status: this.currentStatus } as Application);
+  }
+
+  /** اسم الحالة بالعربي للعرض في رسالة القفل */
+  get currentStatusLabel(): string {
+    return this.currentStatus ? getStatusLabel(this.currentStatus) : '';
+  }
 
   readonly TOTAL_STEPS = 3;
   readonly STEPS = [
@@ -420,9 +440,12 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
         this.awardsLoaded = true;
       },
-      error: () => {
+      error: (err) => {
         this.awardsLoaded = true;
-        this.errorMessage = 'فشل تحميل بيانات الجائزة.';
+        this.errorMessage = getComponentErrorMessage(
+          err,
+          'فشل تحميل بيانات الجائزة.'
+        );
       },
     });
   }
@@ -443,13 +466,16 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (app) => this.patchApplication(app),
         error: (err) =>
-          (this.errorMessage = err?.error?.message || 'فشل تحميل الطلب'),
+          (this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل الطلب')),
       });
   }
 
   private patchApplication(app: Application): void {
     this.revokeAllPreviews();
     this.filePreviews = {};
+
+    // ✅ حالة الطلب بتتحكم في القفل
+    this.currentStatus = app.status ?? APPLICATION_STATUS.DRAFT;
 
     this.form.patchValue({ awardId: app.awardId });
 
@@ -479,6 +505,38 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
 
     this.buildPreviewsFromAttachments(app.attachments || []);
+    this.applyFormLock();
+  }
+
+  /**
+   * ✅ قفل/فتح الفورم حسب حالة الطلب.
+   * DRAFT / PENDING  →  قابل للتعديل.
+   * أي حالة أخرى    →  عرض فقط + كل الحقول disabled.
+   */
+  private applyFormLock(): void {
+    if (this.isReadOnly) {
+      this.form.disable({ emitEvent: false });
+    } else if (this.form.disabled) {
+      this.form.enable({ emitEvent: false });
+    }
+  }
+
+  /**
+   * ✅ رسالة القفل
+   */
+  private notifyLocked(): void {
+    this.errorMessage =
+      `لا يمكن التعديل على الطلب في حالة "${this.currentStatusLabel}". ` +
+      `الطلب متاح للتعديل فقط في حالتي "مسودة" أو "معلّق".`;
+  }
+
+  /**
+   * ✅ حارس عام — يرجع false ويعرض رسالة لو الطلب مقفول.
+   */
+  private guardEditable(): boolean {
+    if (!this.isReadOnly) return true;
+    this.notifyLocked();
+    return false;
   }
 
   private buildPreviewsFromAttachments(attachments: any[]): void {
@@ -496,6 +554,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // Entries
   // ============================================================
   addEntry(): void {
+    if (!this.guardEditable()) return;
     if (this.entries.length >= MAX_JOURNAL_ENTRIES) {
       this.errorMessage = `لا يمكن إضافة أكثر من ${MAX_JOURNAL_ENTRIES} أبحاث`;
       return;
@@ -503,22 +562,33 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     this.entries.push(this.createEntryGroup());
   }
 
-  removeEntry(index: number): void {
+  async removeEntry(index: number): Promise<void> {
+    if (!this.guardEditable()) return;
     if (this.entries.length <= 1) {
       this.errorMessage = 'يجب أن يحتوي الطلب على بحث واحد على الأقل';
       return;
     }
-    if (!confirm('هل أنت متأكد من حذف هذا البحث؟')) return;
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف هذا البحث؟',
+      {
+        title: 'تأكيد حذف البحث',
+        confirmText: 'حذف',
+        tone: 'danger',
+      }
+    );
+    if (!confirmed) return;
     this.revokeEntryPreviews(index);
     this.entries.removeAt(index);
     this.reindexAfterRemoval(index);
   }
 
   addAuthor(entryIdx: number): void {
+    if (!this.guardEditable()) return;
     this.getAuthorsArray(entryIdx).push(this.fb.control(''));
   }
 
   removeAuthor(entryIdx: number, authorIdx: number): void {
+    if (!this.guardEditable()) return;
     const arr = this.getAuthorsArray(entryIdx);
     if (arr.length <= 1) {
       this.errorMessage = 'يجب وجود مؤلف واحد على الأقل';
@@ -564,6 +634,10 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // Files — Journal attachments
   // ============================================================
   onFileSelected(event: Event, entryIdx: number, category: string): void {
+    if (!this.guardEditable()) {
+      (event.target as HTMLInputElement).value = '';
+      return;
+    }
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -599,6 +673,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   }
 
   removeFile(entryIdx: number, category: string): void {
+    if (!this.guardEditable()) return;
     const existing = this.filePreviews[entryIdx]?.[category];
     if (!existing) return;
 
@@ -697,11 +772,13 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // Save / Submit
   // ============================================================
   saveDraft(): void {
+    if (!this.guardEditable()) return;
     this.save(APPLICATION_STATUS.DRAFT);
   }
 
-  submitApplication(): void {
+  async submitApplication(): Promise<void> {
     if (this.submitting || this.saving) return;
+    if (!this.guardEditable()) return;
     this.validationErrors = {};
     const app = this.buildApplicationFromForm();
     const { valid, errors } = validateApplication(app, {
@@ -715,12 +792,15 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (
-      !confirm(
-        'هل أنت متأكد من تقديم الطلب؟ لن تتمكن من التعديل بعد التقديم.'
-      )
-    )
-      return;
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من تقديم الطلب؟ لن تتمكن من التعديل بعد التقديم.',
+      {
+        title: 'تأكيد تقديم الطلب',
+        confirmText: 'تقديم الطلب',
+        tone: 'primary',
+      }
+    );
+    if (!confirmed) return;
 
     this.submitting = true;
     this.save(APPLICATION_STATUS.PENDING);
@@ -785,14 +865,22 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.errorMessage =
-            err?.error?.message || 'حدث خطأ أثناء الحفظ، حاول مرة أخرى';
+            getComponentErrorMessage(err, 'حدث خطأ أثناء الحفظ، حاول مرة أخرى');
           this.scrollToTop();
         },
       });
   }
 
-  cancel(): void {
-    if (confirm('هل تريد إلغاء التعديلات والعودة؟')) {
+  async cancel(): Promise<void> {
+    const confirmed = await this.confirmationService.confirm(
+      'هل تريد إلغاء التعديلات والعودة؟',
+      {
+        title: 'إلغاء التعديلات',
+        confirmText: 'العودة',
+        tone: 'warning',
+      }
+    );
+    if (confirmed) {
       this.router.navigate(['/judge/scientific-publishing']);
     }
   }

@@ -14,6 +14,9 @@ import { PrizeService } from '../../../core/services/prize.service';
 import { Award, AwardStatus } from '../../../core/models/award';
 import { Category } from '../../../core/models/category';
 import { Prize } from '../../../core/models/prize';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { getSafeErrorMessage } from '../../../core/utils/error-message';
 
 // 🔒 عنوان الجائزة الثابتة للمكون ده
 const FIXED_PRIZE_TITLE = 'جائزة الجامعة التقديرية';
@@ -54,6 +57,7 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
   isLoading = false;
   isSaving = false;
   errorMessage = '';
+  modalErrorMessage = '';
   successMessage = '';
 
   // =========================================================
@@ -124,7 +128,8 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
     private awardService: AwardService,
     private categoryService: CategoryService,
     private prizeService: PrizeService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private confirmationService: ConfirmationService
   ) {}
 
   ngOnInit(): void {
@@ -303,7 +308,10 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.errorMessage = err?.error?.message || err?.message || 'فشل تحميل البيانات';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل البيانات'
+          );
           this.isLoading = false;
         }
       });
@@ -339,7 +347,10 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.errorMessage = err?.error?.message || err?.message || 'فشل تحميل الجوائز';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل الجوائز'
+          );
           this.isLoading = false;
         }
       });
@@ -534,14 +545,25 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
     return this.statusUpdatingIds.has(id);
   }
 
-  onInlineStatusChange(award: Award, newStatus: string): void {
+  async onInlineStatusChange(
+    award: Award,
+    newStatus: string
+  ): Promise<void> {
     const status = newStatus as AwardStatus;
 
     if (!status || status === award.status) return;
 
     const label = this.getStatusLabel(status);
 
-    if (!confirm(`تغيير حالة "${award.title}" إلى "${label}"؟`)) {
+    const confirmed = await this.confirmationService.confirm(
+      `تغيير حالة "${award.title}" إلى "${label}"؟`,
+      {
+        title: 'تأكيد تغيير الحالة',
+        confirmText: 'تغيير الحالة',
+        tone: 'warning',
+      }
+    );
+    if (!confirmed) {
       this.reloadAwardsSilently();
       return;
     }
@@ -580,15 +602,18 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
       errorBody.errors.forEach((issue: any) => {
         const field = Array.isArray(issue.path) ? issue.path[0] : issue.path;
         if (field) {
-          this.serverFieldErrors[field] = issue.message;
+          this.serverFieldErrors[field] = getSafeErrorMessage(
+            issue,
+            'قيمة غير صالحة'
+          );
         }
       });
     }
 
-    this.errorMessage =
-      errorBody?.message ||
-      err?.message ||
-      'فشل تحديث حالة الجائزة';
+    this.errorMessage = getComponentErrorMessage(
+      err,
+      'فشل تحديث حالة الجائزة'
+    );
   }
 
   // =========================================================
@@ -605,6 +630,7 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
     this.editingAward = null;
     this.serverFieldErrors = {};
     this.errorMessage = '';
+    this.modalErrorMessage = '';
 
     this.awardForm.reset({
       title: '',
@@ -633,6 +659,7 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
     this.editingAward = award;
     this.serverFieldErrors = {};
     this.errorMessage = '';
+    this.modalErrorMessage = '';
 
     this.awardForm.reset({
       title:       award.title,
@@ -665,6 +692,7 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
     this.editingAward = null;
     this.serverFieldErrors = {};
     this.errorMessage = '';
+    this.modalErrorMessage = '';
     this.awardForm.reset();
   }
 
@@ -691,6 +719,7 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
 
     this.isSaving = true;
     this.errorMessage = '';
+    this.modalErrorMessage = '';
     this.serverFieldErrors = {};
 
     const request$ =
@@ -730,8 +759,10 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
                 error: (err) => {
                   this.isSaving = false;
                   this.showSuccess('تم تعديل الجائزة بنجاح');
-                  this.errorMessage =
-                    err?.error?.message || 'تم حفظ التعديلات لكن فشل تغيير الحالة';
+                  this.errorMessage = getComponentErrorMessage(
+                    err,
+                    'تم حفظ التعديلات لكن فشل تغيير الحالة'
+                  );
                   this.closeModal();
                   this.loadAwards();
                 }
@@ -756,28 +787,31 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
       errorBody.errors.forEach((issue: any) => {
         const field = Array.isArray(issue.path) ? issue.path[0] : issue.path;
         if (field) {
-          this.serverFieldErrors[field] = issue.message;
+          this.serverFieldErrors[field] = getSafeErrorMessage(
+            issue,
+            'قيمة غير صالحة'
+          );
         }
       });
     }
     else if (errorBody?.errors && typeof errorBody.errors === 'object') {
       Object.keys(errorBody.errors).forEach((key) => {
         const val = errorBody.errors[key];
-        this.serverFieldErrors[key] =
-          typeof val === 'string' ? val : val?.message || 'قيمة غير صالحة';
+        this.serverFieldErrors[key] = getSafeErrorMessage(
+          val,
+          'قيمة غير صالحة'
+        );
       });
     }
 
-    const generalMessage =
-      errorBody?.message ||
-      err?.message ||
-      'فشل حفظ الجائزة';
-
     if (Object.keys(this.serverFieldErrors).length > 0) {
       this.applyServerErrorsToForm();
-      this.errorMessage = generalMessage;
+      this.modalErrorMessage = '';
     } else {
-      this.errorMessage = generalMessage;
+      this.modalErrorMessage = getComponentErrorMessage(
+        err,
+        'فشل حفظ الجائزة'
+      );
     }
   }
 
@@ -832,7 +866,10 @@ export class AwardsManagement2Component implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = err?.error?.message || err?.message || 'فشل حذف الجائزة';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل حذف الجائزة'
+          );
           this.cancelDelete();
         }
       });

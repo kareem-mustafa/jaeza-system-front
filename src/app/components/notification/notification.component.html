@@ -1,3 +1,94 @@
-<button class="bell-btn" title="الإشعارات">
-  <i class="fa-solid fa-bell"></i>
-</button>
+<!-- ✅ Notification Bell — طوّرنا الـstub الموجود (نفس الـselector) -->
+<div class="notifications-wrapper">
+
+  <button
+    class="bell-btn"
+    type="button"
+    title="الإشعارات"
+    aria-label="الإشعارات"
+    [attr.aria-expanded]="isOpen"
+    [class.active]="isOpen"
+    (click)="toggle()"
+  >
+    <i class="fa-solid fa-bell"></i>
+
+    <!-- ✅ Badge: عدد seen === false -->
+    <span
+      class="bell-badge"
+      *ngIf="unreadCount > 0"
+      [class.bell-badge-overflow]="unreadCount > 99"
+    >
+      {{ unreadCount > 99 ? '99+' : unreadCount }}
+    </span>
+  </button>
+
+  <!-- ✅ Dropdown -->
+  <div class="notification-dropdown" *ngIf="isOpen" (click)="$event.stopPropagation()">
+
+    <div class="dropdown-header">
+      <h3>الإشعارات</h3>
+      <button
+        type="button"
+        class="mark-all-btn"
+        *ngIf="unreadCount > 0"
+        (click)="markAllAsSeen($event)"
+      >
+        <i class="fa-solid fa-check-double"></i>
+        تحديد الكل كمقروء
+      </button>
+    </div>
+
+    <!-- Loading -->
+    <div class="dropdown-loading" *ngIf="loading && notifications.length === 0">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      <span>جارٍ التحميل...</span>
+    </div>
+
+    <!-- Empty -->
+    <div class="dropdown-empty" *ngIf="!loading && notifications.length === 0">
+      <i class="fa-regular fa-bell-slash"></i>
+      <p>لا توجد إشعارات</p>
+    </div>
+
+    <!-- List -->
+    <div class="dropdown-list" *ngIf="notifications.length > 0">
+      <button
+        type="button"
+        class="notification-item"
+        *ngFor="let n of notifications; trackBy: trackById"
+        [class.unread]="isUnread(n)"
+        (click)="onNotificationClick(n)"
+      >
+        <!-- ✅ نقطة القراءة -->
+        <span class="read-dot" [class.read-dot-on]="isUnread(n)"></span>
+
+        <span class="item-body">
+          <span class="item-title">{{ n.title || 'إشعار' }}</span>
+          <span class="item-message" *ngIf="n.message">{{ n.message }}</span>
+          <span class="item-time">
+            <i class="fa-regular fa-clock"></i>
+            {{ timeAgo(n.createdAt) }}
+          </span>
+        </span>
+
+        <!-- ✅ سهم لو فيه link -->
+        <i
+          class="fa-solid fa-chevron-left item-link-icon"
+          *ngIf="n.link"
+        ></i>
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <button
+      type="button"
+      class="dropdown-footer"
+      (click)="goToAll()"
+      *ngIf="notifications.length > 0"
+    >
+      عرض كل الإشعارات
+      <i class="fa-solid fa-arrow-left"></i>
+    </button>
+
+  </div>
+</div>

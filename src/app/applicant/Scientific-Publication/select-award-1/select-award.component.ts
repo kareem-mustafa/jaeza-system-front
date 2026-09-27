@@ -7,6 +7,7 @@ import { PrizeService } from '../../../core/services/prize.service';
 import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
 import { Award, AwardStatus } from '../../../core/models/award';
 import { Prize } from '../../../core/models/prize';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 @Component({
   selector: 'app-select-award',
@@ -155,10 +156,10 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.isLoading = false;
         this.awards = [];
-        this.error =
-          err?.error?.message ||
-          err?.message ||
-          'حدث خطأ أثناء تحميل الجوائز الفرعية';
+        this.error = getComponentErrorMessage(
+          err,
+          'حدث خطأ أثناء تحميل الجوائز الفرعية'
+        );
       },
     });
   }

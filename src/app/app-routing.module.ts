@@ -14,6 +14,7 @@ import { ApplicantDashboardComponent } from './applicant/global/applicant-dashbo
 import { ApplicantProfileComponent } from './applicant/global/applicant-profile/applicant-profile.component';
 import { AwardDetailsComponent } from './applicant/Scientific-Publication/award-details-1/award-details.component';
 import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-applications-1/my-applications.component';
+import { NotificationsComponent } from './shared/notifications/notifications.component';
 import { ScientificPublishingComponent } from './applicant/Scientific-Publication/scientific-publishing-1/scientific-publishing.component';
 import { APReportsComponent } from './applicant/global/ap-reports/ap-reports.component';
 
@@ -260,6 +261,15 @@ const routes: Routes = [
 
       { path: 'assigned-applications', component: JudgeAssignedApplicationsComponentComponent },
 
+      // ✅ تفاصيل الطلب في وضع التحكيم — نفس Component الخاص بالإدارة
+      //    (ApplicationDetailsComponent) مع Reviewer Mode بدل صفحة تعديل المتقدم.
+      {
+        path: 'applications',
+        children: [
+          { path: ':id', component: ApplicationDetailsComponent },
+        ],
+      },
+
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-award', component: SelectAwardComponent },
 
@@ -274,6 +284,18 @@ const routes: Routes = [
         ],
       },
     ],
+  },
+
+  // ==================== In-App Notifications (كل الأدوار) ====================
+  // ✅ صفحة واحدة مشتركة للـ4 أدوار. الـdata.roles على نفس الـroute
+  //    اللي فيه canActivate (اللي RoleGuard بيقراه).
+  //    ⚠️ متضافش المسار ده لـ AppComponent.blankRoutes — لو كده
+  //    الـsidebar والـnavbar (وبالتي الـbell) هيختفيوا.
+  {
+    path: 'notifications',
+    component: NotificationsComponent,
+    canActivate: [AuthGuard, RoleGuard],
+    data: { roles: ['applicant', 'judge', 'supervisor', 'admin'] },
   },
 
   // ==================== Root ====================

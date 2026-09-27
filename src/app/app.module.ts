@@ -1,6 +1,7 @@
 // app.module.ts
-import { NgModule, LOCALE_ID} from '@angular/core';                       // ← ضيف LOCALE_ID
+import { NgModule, LOCALE_ID, ErrorHandler } from '@angular/core';                       // ← ضيف LOCALE_ID
 import { BrowserModule } from '@angular/platform-browser';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { CommonModule, registerLocaleData } from '@angular/common';        // ← ضيف registerLocaleData
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -18,6 +19,8 @@ import { SignUpComponent } from './auth/sign-up/sign-up.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 
 import { AuthInterceptor } from './core/interceptors/auth.interceptor';
+import { GlobalErrorInterceptor } from './core/interceptors/global-error.interceptor';
+import { GlobalErrorHandler } from './core/handlers/global-error.handler';
 import { AuthService } from './core/services/auth.service';
 import { SelectAwardComponent } from './applicant/Scientific-Publication/select-award-1/select-award.component';
 import { SelectSectorComponent } from './applicant/global/select-sector/select-sector.component';
@@ -37,6 +40,7 @@ import { SupervisorProfileComponent } from './supervisor/global/supervisor-profi
 import { AdminProfileComponent } from './Admin/global/admin-profile/admin-profile.component';
 import { ApplicantProfileComponent } from './applicant/global/applicant-profile/applicant-profile.component';
 import { NotificationComponent } from './components/notification/notification.component';
+import { NotificationsComponent } from './shared/notifications/notifications.component';
 import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-applications-1/my-applications.component';
 import { AwardDetailsComponent } from './applicant/Scientific-Publication/award-details-1/award-details.component';
 import { ScientificPublishingComponent } from './applicant/Scientific-Publication/scientific-publishing-1/scientific-publishing.component';
@@ -55,6 +59,7 @@ import { AwardsManagement4Component } from './Admin/superiority/awards-managemen
 import { AwardDetails2Component } from './applicant/appreciation/award-details-2/award-details-2.component';
 import { MyApplications2Component } from './applicant/appreciation/my-applications-2/my-applications-2.component';
 import { ServiceWorkerModule } from '@angular/service-worker';
+import { ToastrModule } from 'ngx-toastr';
 import { environment } from './environments/environment';
 import { ApplicationsManagement1SVComponent } from './supervisor/Scientific-Publication/applications-management1-sv/applications-management1-sv.component';
 import { ApplicationDetails1SVComponent } from './supervisor/Scientific-Publication/application-details1-sv/application-details1-sv.component';
@@ -123,12 +128,27 @@ import { MyReportsComponent } from './judge/global/my-reports/my-reports.compone
     APReportsComponent,
     JuReportsComponent,
     MyReportsComponent,
+    // ✅ صفحة الإشعارات (مشتركة لكل الأدوار)
+    NotificationsComponent,
   ],
   imports: [
     BrowserModule,
+    BrowserAnimationsModule,
     CommonModule,
     AppRoutingModule,
     HttpClientModule,
+    ToastrModule.forRoot({
+      positionClass: 'toast-top-end',
+      closeButton: true,
+      progressBar: true,
+      preventDuplicates: false,
+      newestOnTop: true,
+      timeOut: 7000,
+      easeTime: 0,
+      maxOpened: 3,
+      autoDismiss: false,
+      tapToDismiss: true,
+    }),
     FormsModule,
     ReactiveFormsModule,
     ServiceWorkerModule.register('ngsw-worker.js', {
@@ -142,6 +162,15 @@ import { MyReportsComponent } from './judge/global/my-reports/my-reports.compone
       provide: HTTP_INTERCEPTORS,
       useClass: AuthInterceptor,
       multi: true
+    },
+    {
+      provide: HTTP_INTERCEPTORS,
+      useClass: GlobalErrorInterceptor,
+      multi: true
+    },
+    {
+      provide: ErrorHandler,
+      useClass: GlobalErrorHandler
     },
     // ✅ اللغة العربية للتواريخ
     {

@@ -556,7 +556,8 @@
   position: relative;
   background: #fff;
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--gray-200);
 }
@@ -837,6 +838,11 @@
   z-index: 1000;
   padding: 16px;
   animation: fadeIn 0.2s ease;
+  /* RESPONSIVE: the overlay itself scrolls, so a modal taller
+     than the viewport stays reachable instead of being clipped. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 @keyframes fadeIn {
@@ -1473,7 +1479,8 @@
     align-items: stretch;
   }
 
-  .filters-bar .filter-group { min-width: 100%; }
+  .filters-bar .filter-group,
+  .filters-bar .filter-group.search-group { min-width: 100%; }
 
   .users-table { font-size: 12.5px; }
 
@@ -1613,4 +1620,17 @@
   border-color: var(--primary-darker);
   box-shadow: 0 6px 18px rgba(31, 65, 104, 0.35);
   transform: translateY(-2px);
+}
+/* ============================================================
+   RESPONSIVE FIX - the table used to be clipped
+   The wrapper had `overflow: hidden`, so columns disappeared
+   with no way to scroll to them. The wrapper now scrolls
+   horizontally, and below 1200px the table gets a min-width
+   so the columns are not squeezed.
+   Above 1200px there is enough room, so nothing changes.
+   ============================================================ */
+@media (max-width: 1200px) {
+  .users-table {
+    min-width: 720px;
+  }
 }

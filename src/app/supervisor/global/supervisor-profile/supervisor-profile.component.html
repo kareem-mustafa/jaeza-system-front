@@ -5,6 +5,14 @@
 
     <div class="cover-gradient">
       <div class="cover-pattern"></div>
+
+      <!-- Edit -->
+      <button type="button" class="btn btn-outline edit-top-btn" *ngIf="!isEditing" (click)="startEdit()">
+
+        <i class="fa-solid fa-pen-to-square"></i>
+        <span>تعديل البيانات</span>
+
+      </button>
     </div>
 
     <div class="profile-identity">
@@ -37,14 +45,6 @@
         </div>
 
       </div>
-
-      <!-- Edit -->
-      <button type="button" class="btn btn-outline edit-top-btn" *ngIf="!isEditing" (click)="startEdit()">
-
-        <i class="fa-solid fa-pen-to-square"></i>
-        <span>تعديل البيانات</span>
-
-      </button>
 
     </div>
 
@@ -485,6 +485,101 @@
               <i class="fa-solid fa-user-shield"></i>
               {{ getRoleLabel() }}
             </span>
+
+          </div>
+
+        </div>
+
+      </section>
+
+
+      <!-- ==================== Notifications ==================== -->
+
+      <section class="card" *ngIf="notificationsSupported">
+
+        <div class="card-header">
+
+          <div class="card-title-wrapper">
+
+            <div class="card-icon">
+              <i class="fa-solid fa-bell"></i>
+            </div>
+
+            <div>
+              <h2>الإشعارات</h2>
+              <p class="card-subtitle">تنبيهات فورية بتحديثات طلباتك</p>
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="card-body status-body">
+
+          <!-- Status row -->
+          <div class="info-row">
+
+            <div class="info-label-wrapper">
+
+              <div class="small-info-icon">
+                <i class="fa-solid" [class.fa-bell]="notificationsEnabled" [class.fa-bell-slash]="!notificationsEnabled"></i>
+              </div>
+
+              <span class="info-label">حالة الإشعارات</span>
+
+            </div>
+
+            <span class="status-pill" [class.active]="notificationsEnabled" [class.inactive]="!notificationsEnabled">
+
+              <span class="status-dot"></span>
+
+              {{ notificationsEnabled ? 'مفعّلة' : 'موقوفة' }}
+
+            </span>
+
+          </div>
+
+          <!-- Toggle button -->
+          <button type="button" class="btn"
+            [class.btn-primary]="!notificationsEnabled"
+            [class.btn-outline]="notificationsEnabled"
+            [disabled]="isTogglingNotifications"
+            (click)="toggleNotifications()"
+            style="width: 100%; margin-top: 12px;">
+
+            <ng-container *ngIf="!isTogglingNotifications">
+              <i class="fa-solid" [class.fa-bell]="!notificationsEnabled" [class.fa-bell-slash]="notificationsEnabled"></i>
+              {{ notificationsEnabled ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات' }}
+            </ng-container>
+
+            <ng-container *ngIf="isTogglingNotifications">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              جارٍ التنفيذ...
+            </ng-container>
+
+          </button>
+
+          <!-- iOS "install first" guidance -->
+          <div *ngIf="showIOSInstallGuide"
+            style="margin-top: 14px; padding: 14px; border-radius: 10px; background: #FFF7E6; border: 1px solid #F5C453; display: flex; gap: 10px; align-items: flex-start;">
+
+            <i class="fa-solid fa-circle-info" style="color:#B7791F; margin-top: 2px;"></i>
+
+            <div style="flex:1;">
+              <p style="margin:0 0 8px 0; font-weight:600; color:#7A5A12;">
+                لازم تثبّت التطبيق الأول
+              </p>
+              <p style="margin:0 0 10px 0; font-size: 13px; color:#7A5A12; line-height:1.7;">
+                إشعارات آيفون بتشتغل بس لو التطبيق متثبّت على الشاشة الرئيسية (iOS 16.4+).
+                اضغط زرار المشاركة <i class="fa-solid fa-arrow-up-from-bracket"></i> في سفاري ثم
+                "إضافة إلى الشاشة الرئيسية"، وبعدها افتح التطبيق من الأيقونة الجديدة وفعّل الإشعارات من هناك.
+              </p>
+              <button type="button" class="btn btn-outline" style="font-size:12px; padding:6px 12px;"
+                (click)="dismissIOSGuide()">
+                فهمت
+              </button>
+            </div>
 
           </div>
 

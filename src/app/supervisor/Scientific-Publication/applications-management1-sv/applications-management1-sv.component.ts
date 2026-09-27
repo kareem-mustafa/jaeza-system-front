@@ -29,6 +29,8 @@ import {
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/models/auth';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
 
 /**
  * ✅ ID النوع الخاص بجائزة "مساهمة تكليف النشر العلمى"
@@ -89,6 +91,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   selectedJudgeIds: string[] = [];
   judgesLoading = false;
   judgesError: string | null = null;
+  judgeAssignmentError: string | null = null;
   judgeDropdownOpen = false;
   judgeSearchTerm = '';
   savingJudges = false;
@@ -108,7 +111,8 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
     private service: ScientificPublishingService,
     private auth: AuthService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private confirmationService: ConfirmationService
   ) {}
 
   ngOnInit(): void {
@@ -158,7 +162,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
           this.applyFilters();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل تحميل الطلبات';
+          this.error = getComponentErrorMessage(err, 'فشل تحميل الطلبات');
           this.applications = [];
           this.filteredApplications = [];
           this.paginatedApplications = [];
@@ -429,6 +433,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
     this.judgeModalApp = app;
     this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
     this.judgeSearchTerm = '';
+    this.judgeAssignmentError = null;
     this.judgeDropdownOpen = false;
     this.showJudgeModal = true;
     this.reconcileSelectedJudges();
@@ -439,6 +444,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
     this.showJudgeModal = false;
     this.judgeModalApp = null;
     this.savingJudges = false;
+    this.judgeAssignmentError = null;
     this.judgeDropdownOpen = false;
     this.cdr.markForCheck();
   }
@@ -455,7 +461,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
       .pipe(
         takeUntil(this.destroy$),
         catchError((err) => {
-          this.judgesError = err?.error?.message || 'فشل تحميل قائمة المحكّمين';
+          this.judgesError = this.getJudgeAssignmentErrorMessage(err);
           return of({ users: [] });
         }),
         finalize(() => {
@@ -594,20 +600,30 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   /* ============================================================
      ✅ Save Judges
   ============================================================ */
-  saveJudges(): void {
+  private getJudgeAssignmentErrorMessage(err: unknown): string {
+    return getComponentErrorMessage(err, 'حدث خطأ');
+  }
+
+  async saveJudges(): Promise<void> {
     const app = this.judgeModalApp;
     if (!app?._id) return;
 
     if (this.hasUnknownJudges) {
-      const confirmed = window.confirm(
+      const confirmed = await this.confirmationService.confirm(
         `تحذير: فيه ${this.unknownJudgesCount} محكّم غير معروف في الطلب.\n\n` +
-          `هل عايز تكمل؟ هيتشالوا من الطلب.`
+          `هل عايز تكمل؟ هيتشالوا من الطلب.`,
+        {
+          title: 'تأكيد تعيين المحكّمين',
+          confirmText: 'متابعة',
+          tone: 'warning',
+        }
       );
       if (!confirmed) return;
     }
 
     this.savingJudges = true;
     this.error = null;
+    this.judgeAssignmentError = null;
 
     this.service
       .assignJudgers({
@@ -636,7 +652,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
           this.applyFilters();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل تعيين المحكّمين';
+          this.judgeAssignmentError = this.getJudgeAssignmentErrorMessage(err);
           this.savingJudges = false;
           this.cdr.markForCheck();
         },

@@ -19,16 +19,35 @@
     </div>
   </header>
 
-  <!-- ============ Dropdown Filters (جائزة/فئة) ============ -->
+  <!-- ============ Report Filters ============ -->
   <section class="filters-bar filters-dropdowns">
 
     <div class="filter-group">
       <label class="filter-label">
         <i class="fa-solid fa-sliders"></i>
-        تصفية حسب النوع:
+        تصفية التقارير:
       </label>
 
       <div class="filter-dropdowns-grid">
+
+        <!-- نوع الجائزة -->
+        <div class="filter-dropdown">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-layer-group"></i>
+            نوع الجائزة
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedTypeId"
+            (change)="onTypeChange()"
+            [disabled]="typesLoading"
+          >
+            <option value="">— كل الأنواع —</option>
+            <option *ngFor="let type of typeOptions" [value]="type.id">
+              {{ type.label }}
+            </option>
+          </select>
+        </div>
 
         <!-- الجائزة -->
         <div class="filter-dropdown">
@@ -82,17 +101,93 @@
           </p>
         </div>
 
+        <!-- المتقدم -->
+        <div class="filter-dropdown">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-user"></i>
+            المتقدم
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedApplicantId"
+            (change)="onApplicantChange()"
+            [disabled]="applicantOptions.length === 0"
+          >
+            <option value="">— كل المتقدمين —</option>
+            <option *ngFor="let applicant of applicantOptions" [value]="applicant.id">
+              {{ applicant.label }}
+            </option>
+          </select>
+        </div>
+
+        <!-- البحث -->
+        <div class="filter-dropdown search-filter">
+          <label class="dropdown-label" for="reports-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            البحث
+          </label>
+          <div class="filter-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input
+              id="reports-search"
+              class="filter-input"
+              type="search"
+              [(ngModel)]="searchTerm"
+              (ngModelChange)="onSearchChange()"
+              placeholder="اسم المتقدم، البريد، اسم الملف أو الجائزة"
+            />
+          </div>
+        </div>
+
+        <!-- تاريخ الإنشاء -->
+        <div class="filter-dropdown date-filter">
+          <label class="dropdown-label" for="reports-date-filter">
+            <i class="fa-solid fa-calendar-days"></i>
+            تاريخ الإنشاء
+          </label>
+          <select
+            id="reports-date-filter"
+            class="dropdown-select"
+            [(ngModel)]="dateFilter"
+            (change)="onDateFilterChange()"
+          >
+            <option value="all">كل التواريخ</option>
+            <option value="today">اليوم</option>
+            <option value="week">هذا الأسبوع</option>
+            <option value="month">هذا الشهر</option>
+            <option value="year">هذا العام</option>
+            <option value="custom">نطاق مخصص</option>
+          </select>
+
+          <div class="date-range" *ngIf="dateFilter === 'custom'">
+            <input
+              class="filter-input"
+              type="date"
+              [(ngModel)]="fromDate"
+              (ngModelChange)="onCustomDateChange()"
+              aria-label="من تاريخ"
+            />
+            <input
+              class="filter-input"
+              type="date"
+              [(ngModel)]="toDate"
+              (ngModelChange)="onCustomDateChange()"
+              aria-label="إلى تاريخ"
+            />
+          </div>
+        </div>
+
       </div>
 
       <!-- Active filter + Clear -->
-      <div class="active-filter" *ngIf="currentFilter.kind !== 'all'">
+      <div class="active-filter" *ngIf="hasActiveFilters">
         <span class="filter-badge">
           <i class="fa-solid fa-check"></i>
-          {{ filterLabel }}
+          {{ activeFilterLabel }}
         </span>
         <button class="btn btn-ghost btn-sm" (click)="clearAllFilters()">
-          <i class="fa-solid fa-xmark"></i>
-          مسح الفلاتر
+          <i class="fa-solid fa-rotate-right"></i>
+          إعادة ضبط الفلاتر
         </button>
       </div>
     </div>

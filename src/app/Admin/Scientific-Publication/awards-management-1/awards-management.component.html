@@ -311,9 +311,9 @@
       <form [formGroup]="awardForm" (ngSubmit)="saveAward()" autocomplete="off">
         <div class="modal-body">
 
-          <div class="modal-alert modal-alert-danger" *ngIf="errorMessage">
+          <div class="modal-alert modal-alert-danger" *ngIf="modalErrorMessage">
             <i class="fa-solid fa-circle-exclamation"></i>
-            <span>{{ errorMessage }}</span>
+            <span>{{ modalErrorMessage }}</span>
           </div>
 
           <div class="form-group">

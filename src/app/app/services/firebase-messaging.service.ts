@@ -83,8 +83,9 @@ export class FirebaseMessagingService {
       if (!notif) return;
 
       const notification = new Notification(notif.title || 'إشعار جديد', {
-        body: notif.body || '',
-      });
+      body: notif.body || '',
+      icon: 'assets/img/jayza_university_awards_logo_vector.png',
+    });
 
       notification.onclick = () => {
         window.focus();

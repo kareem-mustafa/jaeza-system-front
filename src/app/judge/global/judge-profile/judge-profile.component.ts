@@ -9,6 +9,10 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole } from '../../../core/models/auth';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
+
+// ⚠️ عدّل المسار ده لو مكان الملف عندك مختلف
 
 @Component({
   selector: 'app-judge-profile',
@@ -28,18 +32,34 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
   showPassword = false;
   showConfirmPassword = false;
 
+  // =========================================================
+  // Notifications state
+  // =========================================================
+  notificationsSupported = true;   // المتصفح أصلاً بيدعم Notification API؟
+  notificationsEnabled = false;    // الإذن ممنوح حاليًا؟
+  isTogglingNotifications = false; // في نص عملية تفعيل/إيقاف؟
+
+  isIOS = false;                   // الجهاز آيفون/آيباد؟
+  isStandalone = false;            // التطبيق مفتوح من الشاشة الرئيسية (مثبّت)؟
+  showIOSInstallGuide = false;     // نعرض رسالة التوجيه بتاعة آيفون؟
+
   profileForm!: FormGroup;
 
   private destroy$ = new Subject<void>();
 
   constructor(
     private authService: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private firebaseMessaging: FirebaseMessagingService
   ) {}
 
   ngOnInit(): void {
     this.initForm();
     this.loadUser();
+
+    this.isIOS = this.detectIOS();
+    this.isStandalone = this.detectStandalone();
+    this.checkNotificationStatus();
   }
 
   ngOnDestroy(): void {
@@ -241,9 +261,100 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = err?.message || 'فشل تحديث البيانات';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحديث البيانات'
+          );
         }
       });
+  }
+
+  // =========================================================
+  // Notifications
+  // =========================================================
+
+  /**
+   * بيتشيك حالة الإذن الحالية (granted / denied / default) عشان نظبط شكل الزرار
+   * من أول ما الصفحة تفتح.
+   */
+  private checkNotificationStatus(): void {
+    if (typeof Notification === 'undefined') {
+      this.notificationsSupported = false;
+      this.notificationsEnabled = false;
+      return;
+    }
+
+    this.notificationsSupported = true;
+    this.notificationsEnabled = Notification.permission === 'granted';
+  }
+
+  /**
+   * كشف آيفون/آيباد. آيباد من iOS 13+ بيبعت User-Agent بتاع Mac،
+   * فمحتاجين نتأكد كمان بعدد نقط اللمس.
+   */
+  private detectIOS(): boolean {
+    const ua = window.navigator.userAgent;
+    const isIOSDevice = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
+    const isIPadOS = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+    return isIOSDevice || isIPadOS;
+  }
+
+  /**
+   * هل التطبيق شغال بعد ما اتفتح من أيقونة الشاشة الرئيسية (installed)،
+   * ولا لسه شغال جوه تاب متصفح عادي؟
+   */
+  private detectStandalone(): boolean {
+    const iosStandalone = (window.navigator as any).standalone === true;
+    const displayModeStandalone = window.matchMedia('(display-mode: standalone)').matches;
+    return iosStandalone || displayModeStandalone;
+  }
+
+  /**
+   * الزرار الرئيسي بتاع تفعيل/إيقاف الإشعارات.
+   */
+  async toggleNotifications(): Promise<void> {
+    if (this.isTogglingNotifications) return;
+
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    // ===== إيقاف الإشعارات =====
+    if (this.notificationsEnabled) {
+      this.isTogglingNotifications = true;
+      const success = await this.firebaseMessaging.disableNotifications();
+      this.isTogglingNotifications = false;
+
+      if (success) {
+        this.notificationsEnabled = false;
+        this.successMessage = 'تم إيقاف الإشعارات';
+        setTimeout(() => (this.successMessage = ''), 3000);
+      } else {
+        this.errorMessage = 'حدث خطأ أثناء إيقاف الإشعارات';
+      }
+      return;
+    }
+
+    // ===== تفعيل الإشعارات: آيفون ومش installed => نوريله رسالة توجيهية بدل الطلب =====
+    if (this.isIOS && !this.isStandalone) {
+      this.showIOSInstallGuide = true;
+      return;
+    }
+
+    this.isTogglingNotifications = true;
+    const granted = await this.firebaseMessaging.requestPermission();
+    this.isTogglingNotifications = false;
+
+    if (granted) {
+      this.notificationsEnabled = true;
+      this.successMessage = 'تم تفعيل الإشعارات بنجاح';
+      setTimeout(() => (this.successMessage = ''), 3000);
+    } else {
+      this.errorMessage = 'لم يتم منح إذن الإشعارات. تأكد من إعدادات المتصفح.';
+    }
+  }
+
+  dismissIOSGuide(): void {
+    this.showIOSInstallGuide = false;
   }
 
   // =========================================================
@@ -263,5 +374,9 @@ export class JudgeProfileComponent implements OnInit, OnDestroy {
   getUserInitial(): string {
     const name = this.currentUser?.fullName || this.currentUser?.username || '?';
     return name.charAt(0).toUpperCase();
+  }
+
+  get roleClass(): string {
+    return `role-${this.currentUser?.role || 'default'}`;
   }
 }

@@ -20,6 +20,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { Report } from '../../../core/models/reports';
 import { Prize } from '../../../core/models/prize';
 import { User } from '../../../core/models/auth';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 interface OptionItem {
   id: string;
@@ -29,6 +30,9 @@ interface OptionItem {
 interface AwardOption extends OptionItem {
   typeId: string | null;
 }
+
+/** ✅ أنواع الفلاتر الزمنية — نفس نظام صفحة إدارة التقارير */
+type ReportDateFilter = 'all' | 'today' | 'week' | 'month' | 'year' | 'custom';
 
 @Component({
   selector: 'app-ap-reports',
@@ -72,6 +76,13 @@ export class APReportsComponent implements OnInit, OnDestroy {
 
   // ============ Filter Label ============
   filterLabel = 'تقاريري';
+
+  // ============ Search + Date Filters ============
+  searchTerm = '';
+  dateFilter: ReportDateFilter = 'all';
+  fromDate = '';
+  toDate = '';
+  private searchDebounceTimer: number | null = null;
 
   // ============ Dropdown Filters ============
   typeOptions: OptionItem[] = [];
@@ -117,8 +128,58 @@ export class APReportsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.searchDebounceTimer !== null) {
+      window.clearTimeout(this.searchDebounceTimer);
+    }
+
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /* ============================================================
+     ✅ Getters — الفلاتر النشطة
+     ============================================================ */
+  get hasDateFilter(): boolean {
+    return this.dateFilter !== 'all';
+  }
+
+  get hasAdvancedFilters(): boolean {
+    return !!this.searchTerm.trim() || this.hasDateFilter;
+  }
+
+  get hasActiveFilters(): boolean {
+    return (
+      !!this.selectedTypeId ||
+      !!this.selectedAwardId ||
+      !!this.selectedCategoryId ||
+      this.hasAdvancedFilters
+    );
+  }
+
+  /** ✅ ملخص الفلاتر النشطة — زي صفحة إدارة التقارير */
+  get activeFilterLabel(): string {
+    const parts: string[] = [];
+
+    if (this.selectedAwardId) {
+      parts.push(`الجائزة: ${this.getAwardLabel(this.selectedAwardId)}`);
+    }
+    if (this.selectedCategoryId && !this.isScientificPublishing) {
+      parts.push(`الفئة: ${this.getCategoryLabel(this.selectedCategoryId)}`);
+    }
+    if (this.searchTerm.trim()) {
+      parts.push(`بحث: ${this.searchTerm.trim()}`);
+    }
+    if (this.hasDateFilter) {
+      parts.push(this.getDateFilterLabel());
+    }
+
+    if (parts.length === 0 && this.selectedPrize) {
+      return `تقارير ${this.selectedPrize.title}`;
+    }
+    if (parts.length === 0) {
+      return 'تقاريري';
+    }
+    return parts.join(' — ');
   }
 
   /* ============================================================
@@ -264,7 +325,7 @@ export class APReportsComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل تحميل التقارير';
+          this.error = getComponentErrorMessage(err, 'فشل تحميل التقارير');
           this.reports = [];
           this.allFetchedReports = [];
           this.total = 0;
@@ -308,6 +369,19 @@ export class APReportsComponent implements OnInit, OnDestroy {
       );
     }
 
+    // ✅ البحث النصي
+    const searchTerm = this.searchTerm.trim().toLowerCase();
+    if (searchTerm) {
+      filtered = filtered.filter((r) =>
+        this.getReportSearchText(r).includes(searchTerm)
+      );
+    }
+
+    // ✅ الفلتر الزمني
+    if (this.hasDateFilter) {
+      filtered = filtered.filter((r) => this.matchesDateFilter(r));
+    }
+
     this.total = filtered.length;
     this.pages = Math.max(1, Math.ceil(this.total / this.limit));
 
@@ -316,6 +390,147 @@ export class APReportsComponent implements OnInit, OnDestroy {
     const start = (this.page - 1) * this.limit;
     const end = start + this.limit;
     this.reports = filtered.slice(start, end);
+  }
+
+  /* ============================================================
+     Search / Date Helpers
+     ============================================================ */
+  private getReportSearchText(report: Report): string {
+    return [
+      report._id,
+      report.filename,
+      this.getTypeTitle(report),
+      this.getAwardTitle(report),
+      this.getCategoryTitle(report),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+  }
+
+  private matchesDateFilter(report: Report): boolean {
+    if (!this.hasDateFilter) return true;
+    if (!report.createdAt) return false;
+
+    const reportDate = new Date(report.createdAt);
+    if (Number.isNaN(reportDate.getTime())) return false;
+
+    const reportDay = new Date(
+      reportDate.getFullYear(),
+      reportDate.getMonth(),
+      reportDate.getDate()
+    ).getTime();
+
+    if (this.dateFilter === 'custom') {
+      const from = this.parseDateInput(this.fromDate);
+      const to = this.parseDateInput(this.toDate);
+
+      if (from === null && to === null) return true;
+      if (from !== null && reportDay < from) return false;
+      if (to !== null && reportDay > to) return false;
+      return true;
+    }
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let start: number = today.getTime();
+    let end: number = start;
+
+    switch (this.dateFilter) {
+      case 'today':
+        end = start + 86_400_000 - 1;
+        break;
+      case 'week': {
+        const weekStart = new Date(today);
+        weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+        start = weekStart.getTime();
+        end = start + 7 * 86_400_000 - 1;
+        break;
+      }
+      case 'month':
+        start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime() - 1;
+        break;
+      case 'year':
+        start = new Date(now.getFullYear(), 0, 1).getTime();
+        end = new Date(now.getFullYear() + 1, 0, 1).getTime() - 1;
+        break;
+      default:
+        return true;
+    }
+
+    return reportDay >= start && reportDay <= end;
+  }
+
+  private parseDateInput(value: string): number | null {
+    if (!value) return null;
+
+    const [year, month, day] = value.split('-').map(Number);
+    if (!year || !month || !day) return null;
+
+    return new Date(year, month - 1, day).getTime();
+  }
+
+  private getDateFilterLabel(): string {
+    switch (this.dateFilter) {
+      case 'today':
+        return 'اليوم';
+      case 'week':
+        return 'هذا الأسبوع';
+      case 'month':
+        return 'هذا الشهر';
+      case 'year':
+        return 'هذا العام';
+      case 'custom':
+        if (this.fromDate && this.toDate) {
+          return `من ${this.fromDate} إلى ${this.toDate}`;
+        }
+        if (this.fromDate) return `من ${this.fromDate}`;
+        if (this.toDate) return `حتى ${this.toDate}`;
+        return 'نطاق مخصص';
+      default:
+        return 'كل التواريخ';
+    }
+  }
+
+  /* ============================================================
+     Advanced Filter Handlers (بحث + تاريخ)
+     ============================================================ */
+  onSearchChange(): void {
+    if (this.searchDebounceTimer !== null) {
+      window.clearTimeout(this.searchDebounceTimer);
+    }
+
+    this.searchDebounceTimer = window.setTimeout(() => {
+      this.searchDebounceTimer = null;
+      this.applyAdvancedFilterChange();
+    }, 250);
+
+    this.cdr.markForCheck();
+  }
+
+  onDateFilterChange(): void {
+    if (this.dateFilter !== 'custom') {
+      this.fromDate = '';
+      this.toDate = '';
+    }
+
+    this.applyAdvancedFilterChange();
+  }
+
+  onCustomDateChange(): void {
+    this.applyAdvancedFilterChange();
+  }
+
+  private applyAdvancedFilterChange(): void {
+    this.page = 1;
+    this.isClientSideFiltering =
+      this.hasAdvancedFilters ||
+      !!this.selectedTypeId ||
+      !!this.selectedAwardId ||
+      !!this.selectedCategoryId;
+    this.updateFilterLabel();
+    this.loadReports();
   }
 
   /* ============================================================
@@ -332,7 +547,8 @@ export class APReportsComponent implements OnInit, OnDestroy {
     this.isClientSideFiltering =
       !!this.selectedTypeId ||
       !!this.selectedAwardId ||
-      !!this.selectedCategoryId;
+      !!this.selectedCategoryId ||
+      this.hasAdvancedFilters;
 
     this.updateFilterLabel();
     this.page = 1;
@@ -345,7 +561,8 @@ export class APReportsComponent implements OnInit, OnDestroy {
     this.isClientSideFiltering =
       !!this.selectedTypeId ||
       !!this.selectedAwardId ||
-      !!this.selectedCategoryId;
+      !!this.selectedCategoryId ||
+      this.hasAdvancedFilters;
 
     this.updateFilterLabel();
     this.page = 1;
@@ -353,27 +570,21 @@ export class APReportsComponent implements OnInit, OnDestroy {
   }
 
   private updateFilterLabel(): void {
-    const parts: string[] = [];
-
-    if (this.selectedAwardId) {
-      parts.push(`الجائزة: ${this.getAwardLabel(this.selectedAwardId)}`);
-    }
-    if (this.selectedCategoryId && !this.isScientificPublishing) {
-      parts.push(`الفئة: ${this.getCategoryLabel(this.selectedCategoryId)}`);
-    }
-
-    if (parts.length === 0 && this.selectedPrize) {
-      this.filterLabel = `تقارير ${this.selectedPrize.title}`;
-    } else if (parts.length === 0) {
-      this.filterLabel = 'تقاريري';
-    } else {
-      this.filterLabel = parts.join(' — ');
-    }
+    this.filterLabel = this.activeFilterLabel;
   }
 
   clearAllFilters(): void {
     this.selectedAwardId = '';
     this.selectedCategoryId = '';
+    this.searchTerm = '';
+    this.dateFilter = 'all';
+    this.fromDate = '';
+    this.toDate = '';
+
+    if (this.searchDebounceTimer !== null) {
+      window.clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
 
     if (this.selectedPrize?._id) {
       this.selectedTypeId = this.selectedPrize._id;
@@ -544,7 +755,7 @@ export class APReportsComponent implements OnInit, OnDestroy {
         error: async (err) => {
           if (newWindow) newWindow.close();
           const msg = await this.fileService.parseBlobError(err);
-          this.showError(msg);
+          this.showError(getComponentErrorMessage(err, msg));
         },
       });
   }
@@ -579,7 +790,7 @@ export class APReportsComponent implements OnInit, OnDestroy {
         },
         error: async (err) => {
           const msg = await this.fileService.parseBlobError(err);
-          this.showError(msg);
+          this.showError(getComponentErrorMessage(err, msg));
         },
       });
   }
@@ -638,11 +849,21 @@ export class APReportsComponent implements OnInit, OnDestroy {
      Navigation — عرض الطلب
   ============================================================ */
   viewApplication(report: Report): void {
-    const appId = this.getApplicationId(report);
-    if (!appId) return;
+    // ✅ صفحة تفاصيل الجائزة تعتمد على awardId / categoryId / prizeId
+    //    فبنمرّرها من الـ report نفسه بدل id + mode.
+    const awardId = this.getAwardId(report);
+    const categoryId = this.getCategoryId(report);
+    const prizeId = this.extractRefId(this.extractTypeRef(report));
+
+    if (!awardId) return;
 
     this.router.navigate(['/applicant/award-details'], {
-      queryParams: { id: appId, mode: 'view' },
+      queryParams: {
+        awardId,
+        categoryId: categoryId || undefined,
+        prizeId: prizeId || undefined,
+        mode: 'view',
+      },
     });
   }
 

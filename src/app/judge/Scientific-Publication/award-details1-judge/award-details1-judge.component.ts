@@ -7,6 +7,8 @@ import { AwardService } from '../../../core/services/award.service';
 import { Award } from '../../../core/models/award';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import {
   Application,
   JournalEntry,
@@ -53,10 +55,6 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   userName = 'مرحباً بك';
   isSubmitted = false;
 
-  /* -------------------- Accordion -------------------- */
-  isConditionsOpen = false;
-  isDocumentsOpen = false;
-
   /* -------------------- Awards List -------------------- */
   awards: AwardItem[] = [];
   showAllAwards = false;
@@ -77,7 +75,8 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
     private router: Router,
     private awardService: AwardService,
     private spService: ScientificPublishingService,
-    private authService: AuthService
+    private authService: AuthService,
+    private confirmationService: ConfirmationService
   ) {}
 
   /* ============================================================
@@ -140,10 +139,10 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isLoading = false;
-          this.error =
-            err?.error?.message ||
-            err?.message ||
-            'حدث خطأ أثناء تحميل بيانات الجائزة';
+          this.error = getComponentErrorMessage(
+            err,
+            'حدث خطأ أثناء تحميل بيانات الجائزة'
+          );
         },
       });
   }
@@ -256,14 +255,6 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   /* ============================================================
      Accordion Toggles
   ============================================================ */
-  toggleConditions(): void {
-    this.isConditionsOpen = !this.isConditionsOpen;
-  }
-
-  toggleDocuments(): void {
-    this.isDocumentsOpen = !this.isDocumentsOpen;
-  }
-
   toggleAward(item: AwardItem): void {
     this.awards = this.awards.map((a) => ({
       ...a,
@@ -342,7 +333,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.isSaving = false;
         this.errors['_form'] =
-          err?.error?.message || err?.message || 'فشل حفظ المسودة';
+          getComponentErrorMessage(err, 'فشل حفظ المسودة');
       },
     });
   }
@@ -389,7 +380,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       error: (err) => {
         this.isSaving = false;
         this.errors['_form'] =
-          err?.error?.message || err?.message || 'فشل تقديم الطلب';
+          getComponentErrorMessage(err, 'فشل تقديم الطلب');
       },
     });
   }
@@ -397,9 +388,17 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   /* ============================================================
      Delete Application
   ============================================================ */
-  deleteApplication(): void {
+  async deleteApplication(): Promise<void> {
     if (!this.application?._id) return;
-    if (!confirm('هل أنت متأكد من حذف الطلب بالكامل؟')) return;
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف الطلب بالكامل؟',
+      {
+        title: 'تأكيد حذف الطلب',
+        confirmText: 'حذف الطلب',
+        tone: 'danger',
+      }
+    );
+    if (!confirmed) return;
 
     this.isSaving = true;
 
@@ -420,7 +419,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.isSaving = false;
           this.errors['_form'] =
-            err?.error?.message || err?.message || 'فشل حذف الطلب';
+            getComponentErrorMessage(err, 'فشل حذف الطلب');
         },
       });
   }
@@ -428,7 +427,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   /* ============================================================
      Delete Journal Entry — ✅ array مباشر
   ============================================================ */
-  deleteJournalEntry(idx: number): void {
+  async deleteJournalEntry(idx: number): Promise<void> {
     if (!this.application) return;
 
     // ✅ array مباشر
@@ -441,7 +440,15 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
 
     const entry = journals[idx];
 
-    if (!confirm('هل أنت متأكد من حذف هذا البحث؟')) return;
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف هذا البحث؟',
+      {
+        title: 'تأكيد حذف البحث',
+        confirmText: 'حذف',
+        tone: 'danger',
+      }
+    );
+    if (!confirmed) return;
 
     if (entry._id && this.application._id) {
       this.spService
@@ -454,7 +461,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
           next: (app) => (this.application = app),
           error: (err) => {
             this.errors['_form'] =
-              err?.error?.message || err?.message || 'فشل حذف البحث';
+              getComponentErrorMessage(err, 'فشل حذف البحث');
           },
         });
     } else {

@@ -20,12 +20,18 @@ import {
   Application,
   ApplicationStatus,
   JournalEntry,
+  NewFilesMap,
+  RemovedAttachmentsMap,
   getStatusLabel,
   APPLICATION_STATUS_LABELS,
+  ALLOWED_CATEGORIES,
+  validateFile,
 } from '../../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
+import { getComponentErrorMessage, isErrorPresentedGlobally } from '../../../core/utils/error-presentation';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
 
 type PageMode = 'view' | 'judges' | 'status';
 
@@ -37,6 +43,22 @@ export interface JudgeOption {
   department?: string;
   isUnknown?: boolean;
 }
+
+interface EditFilePreview {
+  url: string;
+  name: string;
+  isNew: boolean;
+  _id?: string;
+  category?: string;
+  mimeType?: string;
+  size?: number;
+}
+
+const EDIT_ATTACHMENT_MIME_TYPES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+];
 
 export interface EnrichedApplicant {
   _id?: string;
@@ -80,6 +102,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   selectedJudgeIds: string[] = [];
   judgesLoading = false;
   judgesError: string | null = null;
+  judgeAssignmentError: string | null = null;
   judgeDropdownOpen = false;
   judgeSearchTerm = '';
   savingJudges = false;
@@ -121,6 +144,11 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   editErrorMessage: string | null = null;
   expandedJournalIndex: number | null = 0;
 
+  // ============ Editable Attachments ============
+  editNewFiles: NewFilesMap = {};
+  editRemovedAttachments: RemovedAttachmentsMap = {};
+  editFilePreviews: Record<number, Record<string, EditFilePreview>> = {};
+
   // ============ Options ============
   readonly statusOptions: Array<{ value: ApplicationStatus; label: string }> = [
     { value: 'draft', label: APPLICATION_STATUS_LABELS.draft },
@@ -140,6 +168,17 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     { value: 'rejected', label: 'مرفوض' },
   ];
 
+  readonly editAttachmentCategories = ALLOWED_CATEGORIES;
+
+  readonly editAttachmentIcons: Record<string, string> = {
+    invoiceFile: 'fa-solid fa-file-invoice-dollar',
+    confirmationFile: 'fa-solid fa-file-circle-check',
+    declarationFile: 'fa-solid fa-file-signature',
+    journalFile: 'fa-solid fa-file-lines',
+    certificateFile: 'fa-solid fa-certificate',
+    other: 'fa-solid fa-paperclip',
+  };
+
   readonly tabs = [
     { key: 'overview', label: 'نظرة عامة', icon: 'fa-solid fa-chart-pie' },
     { key: 'personal', label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
@@ -153,7 +192,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     private auth: AuthService,
     private fileService: FileService,
     private cdr: ChangeDetectorRef,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private confirmationService: ConfirmationService
   ) {
     this.initEditForm();
   }
@@ -179,6 +219,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearEditAttachments();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -248,7 +289,10 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل تحميل تفاصيل الطلب';
+          this.error = getComponentErrorMessage(
+            err,
+            'فشل تحميل تفاصيل الطلب'
+          );
         },
       });
   }
@@ -417,7 +461,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.reconcileSelectedJudges();
         },
         error: (err) => {
-          this.judgesError = err?.error?.message || 'فشل تحميل قائمة المحكّمين';
+          this.judgesError = this.getJudgeAssignmentErrorMessage(err);
         },
       });
   }
@@ -479,6 +523,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       this.application?.judgmentIds
     );
     this.judgeSearchTerm = '';
+    this.judgeAssignmentError = null;
     this.judgeDropdownOpen = false;
     this.showJudgeModal = true;
     this.reconcileSelectedJudges();
@@ -487,6 +532,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   closeJudgeModal(): void {
     this.showJudgeModal = false;
     this.savingJudges = false;
+    this.judgeAssignmentError = null;
     this.judgeDropdownOpen = false;
     this.resetModeInUrl();
   }
@@ -568,18 +614,28 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     return this.unknownJudgesCount > 0;
   }
 
-  saveJudges(): void {
+  private getJudgeAssignmentErrorMessage(err: unknown): string {
+    return getComponentErrorMessage(err, 'حدث خطأ');
+  }
+
+  async saveJudges(): Promise<void> {
     if (!this.applicationId) return;
 
     if (this.hasUnknownJudges) {
-      const confirmed = window.confirm(
+      const confirmed = await this.confirmationService.confirm(
         `تحذير: فيه ${this.unknownJudgesCount} محكّم غير معروف في الطلب.\n\n` +
-          `هل عايز تكمل؟ هيتشالوا من الطلب.`
+          `هل عايز تكمل؟ هيتشالوا من الطلب.`,
+        {
+          title: 'تأكيد تعيين المحكّمين',
+          confirmText: 'متابعة',
+          tone: 'warning',
+        }
       );
       if (!confirmed) return;
     }
 
     this.savingJudges = true;
+    this.judgeAssignmentError = null;
 
     this.service
       .assignJudgers({
@@ -600,7 +656,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.resetModeInUrl();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل تعيين المحكّمين';
+          this.judgeAssignmentError = this.getJudgeAssignmentErrorMessage(err);
+          this.cdr.markForCheck();
         },
       });
   }
@@ -654,7 +711,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.resetModeInUrl();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل تحديث الحالة';
+          this.error = getComponentErrorMessage(err, 'فشل تحديث الحالة');
         },
       });
   }
@@ -717,7 +774,10 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.closeJournalStatusModal();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل تحديث حالة البحث';
+          this.error = getComponentErrorMessage(
+            err,
+            'فشل تحديث حالة البحث'
+          );
           this.savingJournalStatus = false;
           this.cdr.markForCheck();
         },
@@ -766,7 +826,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.cancelDeleteJournal();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل حذف البحث';
+          this.error = getComponentErrorMessage(err, 'فشل حذف البحث');
           this.deletingJournal = false;
           this.cdr.markForCheck();
         },
@@ -809,7 +869,11 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: async (err) => {
-          this.attachmentError = await this.fileService.parseBlobError(err);
+          if (isErrorPresentedGlobally(err)) {
+            this.attachmentError = null;
+          } else {
+            this.attachmentError = await this.fileService.parseBlobError(err);
+          }
           this.cdr.markForCheck();
         },
       });
@@ -899,6 +963,13 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: async (err) => {
+          if (isErrorPresentedGlobally(err)) {
+            if (newWindow && !newWindow.closed) newWindow.close();
+            this.attachmentError = null;
+            this.cdr.markForCheck();
+            return;
+          }
+
           const msg = await this.fileService.parseBlobError(err);
           this.attachmentError = msg;
 
@@ -971,7 +1042,11 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       error: async (err) => {
         if (newWindow) newWindow.close();
         this.attachmentLoading[key] = false;
-        this.attachmentError = await this.fileService.parseBlobError(err);
+        if (isErrorPresentedGlobally(err)) {
+          this.attachmentError = null;
+        } else {
+          this.attachmentError = await this.fileService.parseBlobError(err);
+        }
         this.cdr.markForCheck();
       },
     });
@@ -996,7 +1071,11 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       },
       error: async (err) => {
         this.attachmentLoading[key] = false;
-        this.attachmentError = await this.fileService.parseBlobError(err);
+        if (isErrorPresentedGlobally(err)) {
+          this.attachmentError = null;
+        } else {
+          this.attachmentError = await this.fileService.parseBlobError(err);
+        }
         this.cdr.markForCheck();
       },
     });
@@ -1124,7 +1203,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
      Helpers — Attachments
   ========================================================= */
   getAttachments(): any[] {
-    return (this.application as any)?.attachments || [];
+    const attachments = (this.application as any)?.attachments;
+    return Array.isArray(attachments) ? attachments : [];
   }
 
   getAttachmentsCount(): number {
@@ -1133,7 +1213,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   getAttachmentsForEntry(entryIndex: number): any[] {
     return this.getAttachments().filter(
-      (a: any) => a.entryIndex === entryIndex
+      (a: any) => Number(a.entryIndex ?? 0) === entryIndex
     );
   }
 
@@ -1153,6 +1233,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       invoiceFile: 'الفاتورة',
       confirmationFile: 'تأكيد الفاتورة',
       declarationFile: 'الإقرار',
+      journalFile: 'ملف المجلة',
+      certificateFile: 'شهادة',
       other: 'أخرى',
     };
     return labels[category] || category;
@@ -1372,6 +1454,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       this.journalsFormArray.push(this.createJournalGroup(j));
     });
 
+    this.initializeEditAttachments();
+
     this.editForm.patchValue({
       referenceCode: this.application.referenceCode || '',
       status: this.application.status || 'pending',
@@ -1394,6 +1478,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       this.journalsFormArray.removeAt(0);
     }
 
+    this.clearEditAttachments();
     this.cdr.markForCheck();
   }
 
@@ -1401,6 +1486,260 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     this.expandedJournalIndex =
       this.expandedJournalIndex === index ? null : index;
     this.cdr.markForCheck();
+  }
+
+  /**
+   * تجهيز معاينة المرفقات الحالية داخل مودال التعديل.
+   * الملفات الجديدة والحذف تُرسل عبر نفس updateApplication FormData
+   * المستخدم من نموذج التقديم، بدون تغيير أي endpoint.
+   */
+  private initializeEditAttachments(): void {
+    this.clearEditAttachments();
+
+    const flatAttachments = Array.isArray(this.getAttachments())
+      ? this.getAttachments()
+      : [];
+
+    flatAttachments.forEach((att: any) => {
+      if (!att?.url && !att?._id) return;
+
+      const parsedIndex = Number(att.entryIndex ?? 0);
+      const entryIndex = Number.isFinite(parsedIndex) ? parsedIndex : 0;
+      const category = String(att.category || 'other');
+
+      if (this.editFilePreviews[entryIndex]?.[category]) return;
+
+      this.setEditFilePreview(entryIndex, category, {
+        url: att.url || '',
+        name: att.originalName || this.getCategoryLabel(category),
+        isNew: false,
+        _id: att._id,
+        category,
+        mimeType: att.mimeType,
+        size: att.size,
+      });
+    });
+
+    // دعم الشكل القديم حيث attachments محفوظة داخل كل journal
+    this.getJournals().forEach((journal, entryIndex) => {
+      this.getEntryAttachments(journal).forEach((att) => {
+        if (!att?.url || this.editFilePreviews[entryIndex]?.[att.category]) {
+          return;
+        }
+
+        this.setEditFilePreview(entryIndex, att.category, {
+          url: att.url,
+          name: this.getCategoryLabel(att.category),
+          isNew: false,
+          category: att.category,
+        });
+      });
+    });
+  }
+
+  private clearEditAttachments(): void {
+    Object.values(this.editFilePreviews).forEach((files) => {
+      Object.values(files || {}).forEach((preview) => {
+        if (preview?.isNew && preview.url?.startsWith('blob:')) {
+          URL.revokeObjectURL(preview.url);
+        }
+      });
+    });
+
+    this.editNewFiles = {};
+    this.editRemovedAttachments = {};
+    this.editFilePreviews = {};
+  }
+
+  private setEditFilePreview(
+    entryIndex: number,
+    category: string,
+    preview: EditFilePreview
+  ): void {
+    this.editFilePreviews[entryIndex] =
+      this.editFilePreviews[entryIndex] || {};
+    this.editFilePreviews[entryIndex][category] = preview;
+  }
+
+  getEditAttachmentCategories(entryIndex: number): string[] {
+    const categories = new Set<string>(this.editAttachmentCategories);
+
+    Object.keys(this.editFilePreviews[entryIndex] || {}).forEach((category) => {
+      if (this.editAttachmentCategories.some((allowed) => allowed === category)) {
+        categories.add(category);
+      }
+    });
+
+    return Array.from(categories);
+  }
+
+  getEditFilePreview(
+    entryIndex: number,
+    category: string
+  ): EditFilePreview | null {
+    return this.editFilePreviews[entryIndex]?.[category] || null;
+  }
+
+  isEditAttachmentMarkedForRemoval(
+    entryIndex: number,
+    category: string
+  ): boolean {
+    return !!this.editRemovedAttachments[entryIndex]?.includes(category);
+  }
+
+  getEditAttachmentIcon(category: string): string {
+    return this.editAttachmentIcons[category] || 'fa-solid fa-paperclip';
+  }
+
+  private markEditAttachmentForRemoval(
+    entryIndex: number,
+    category: string
+  ): void {
+    this.editRemovedAttachments[entryIndex] =
+      this.editRemovedAttachments[entryIndex] || [];
+
+    if (!this.editRemovedAttachments[entryIndex].includes(category)) {
+      this.editRemovedAttachments[entryIndex].push(category);
+    }
+  }
+
+  onEditFileSelected(
+    event: Event,
+    entryIndex: number,
+    category: string
+  ): void {
+    if (this.savingEdit) return;
+
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const validation = validateFile(file);
+    if (!EDIT_ATTACHMENT_MIME_TYPES.includes(file.type)) {
+      this.editErrorMessage = 'نوع الملف غير مدعوم. المسموح: PDF أو JPG أو PNG';
+      input.value = '';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (!validation.valid) {
+      this.editErrorMessage = validation.error || 'الملف غير صالح';
+      input.value = '';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const existing = this.getEditFilePreview(entryIndex, category);
+
+    // استبدال ملف محفوظ: نرسل حذف القديم مع الملف الجديد في نفس الطلب.
+    if (existing && !existing.isNew) {
+      this.markEditAttachmentForRemoval(entryIndex, category);
+    }
+
+    if (existing?.isNew && existing.url.startsWith('blob:')) {
+      URL.revokeObjectURL(existing.url);
+    }
+
+    this.editNewFiles[entryIndex] = this.editNewFiles[entryIndex] || {};
+    this.editNewFiles[entryIndex][category] = file;
+
+    this.setEditFilePreview(entryIndex, category, {
+      url: URL.createObjectURL(file),
+      name: file.name,
+      isNew: true,
+      category,
+      mimeType: file.type,
+      size: file.size,
+    });
+
+    input.value = '';
+    this.editErrorMessage = null;
+    this.cdr.markForCheck();
+  }
+
+  removeEditFile(entryIndex: number, category: string): void {
+    if (this.savingEdit) return;
+
+    const preview = this.getEditFilePreview(entryIndex, category);
+    if (!preview) return;
+
+    if (preview.isNew) {
+      if (preview.url.startsWith('blob:')) {
+        URL.revokeObjectURL(preview.url);
+      }
+
+      if (this.editNewFiles[entryIndex]) {
+        delete this.editNewFiles[entryIndex][category];
+        if (Object.keys(this.editNewFiles[entryIndex]).length === 0) {
+          delete this.editNewFiles[entryIndex];
+        }
+      }
+    } else {
+      this.markEditAttachmentForRemoval(entryIndex, category);
+    }
+
+    delete this.editFilePreviews[entryIndex]?.[category];
+    if (
+      this.editFilePreviews[entryIndex] &&
+      Object.keys(this.editFilePreviews[entryIndex]).length === 0
+    ) {
+      delete this.editFilePreviews[entryIndex];
+    }
+
+    this.editErrorMessage = null;
+    this.cdr.markForCheck();
+  }
+
+  viewEditFile(entryIndex: number, category: string): void {
+    const preview = this.getEditFilePreview(entryIndex, category);
+    if (!preview) return;
+
+    if (preview.isNew) {
+      window.open(preview.url, '_blank', 'noopener');
+      return;
+    }
+
+    const attachment = this.getAttachmentsForEntry(entryIndex).find(
+      (att: any) => att?.category === category
+    );
+
+    this.viewAttachment(
+      attachment || {
+        _id: preview._id,
+        url: preview.url,
+        originalName: preview.name,
+        category,
+        mimeType: preview.mimeType,
+      }
+    );
+  }
+
+  downloadEditFile(entryIndex: number, category: string): void {
+    const preview = this.getEditFilePreview(entryIndex, category);
+    if (!preview) return;
+
+    if (preview.isNew) {
+      const link = document.createElement('a');
+      link.href = preview.url;
+      link.download = preview.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return;
+    }
+
+    const attachment = this.getAttachmentsForEntry(entryIndex).find(
+      (att: any) => att?.category === category
+    );
+
+    this.downloadAttachment(
+      attachment || {
+        _id: preview._id,
+        url: preview.url,
+        originalName: preview.name,
+        category,
+      }
+    );
   }
 
   saveEdit(): void {
@@ -1449,6 +1788,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       .updateApplication({
         id: this.applicationId,
         application: updatedApplication,
+        newFiles: this.editNewFiles,
+        removedAttachments: this.editRemovedAttachments,
       })
       .pipe(
         takeUntil(this.destroy$),
@@ -1463,8 +1804,10 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.closeEditModal();
         },
         error: (err) => {
-          this.editErrorMessage =
-            err?.error?.message || 'فشل حفظ التعديلات';
+          this.editErrorMessage = getComponentErrorMessage(
+            err,
+            'فشل حفظ التعديلات'
+          );
         },
       });
   }
@@ -1574,7 +1917,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.router.navigate(['/supervisor/applications']);
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل حذف الطلب';
+          this.error = getComponentErrorMessage(err, 'فشل حذف الطلب');
           this.showDeleteConfirm = false;
         },
       });

@@ -248,6 +248,62 @@
   cursor: not-allowed;
 }
 
+.admin-reports .search-filter,
+.admin-reports .date-filter {
+  grid-column: span 2;
+}
+
+.admin-reports .filter-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.admin-reports .filter-input-wrapper > i {
+  position: absolute;
+  right: 12px;
+  color: var(--gray-400);
+  font-size: 0.8rem;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.admin-reports .filter-input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 38px 10px 12px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  background: #fff;
+  color: var(--gray-900);
+  outline: none;
+  transition: all 0.15s ease;
+}
+
+.admin-reports .filter-input::placeholder {
+  color: var(--gray-400);
+}
+
+.admin-reports .filter-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.12);
+}
+
+.admin-reports .date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.admin-reports .date-range .filter-input {
+  padding: 9px 10px;
+  direction: ltr;
+  text-align: right;
+}
+
 /* ============================================================
    ✅ رسالة توضيحية لفلتر الفئة (جائزة النشر العلمي)
    ============================================================ */
@@ -703,6 +759,19 @@
 }
 
 @media (max-width: 640px) {
+  .admin-reports .filter-dropdowns-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-reports .search-filter,
+  .admin-reports .date-filter {
+    grid-column: span 1;
+  }
+
+  .admin-reports .date-range {
+    grid-template-columns: 1fr;
+  }
+
   .admin-reports .row-actions {
     flex-wrap: wrap;
   }

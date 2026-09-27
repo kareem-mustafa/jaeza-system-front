@@ -44,7 +44,7 @@
    ============================================================ */
 .dashboard-layout {
   display: flex;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--gray-50);
 }
 
@@ -52,6 +52,7 @@
   flex: 1;
   min-width: 0;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .dashboard-page {
@@ -202,6 +203,7 @@
 }
 
 .stat-card {
+  min-width: 0;
   position: relative;
   display: flex;
   align-items: center;

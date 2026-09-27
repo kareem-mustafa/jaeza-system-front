@@ -11,6 +11,7 @@ import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
+import { getSafeErrorMessage } from '../utils/error-message';
 
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
@@ -68,7 +69,10 @@ export class AuthInterceptor implements HttpInterceptor {
 
         // 403 - صلاحيات غير كافية
         if (error.status === 403) {
-          const message: string = error.error?.message || '';
+          const message: string = getSafeErrorMessage(
+            error,
+            'غير مصرح لك بالدخول'
+          );
           const lowerMsg = message.toLowerCase();
 
           // الحساب غير مصرّح له
@@ -76,8 +80,7 @@ export class AuthInterceptor implements HttpInterceptor {
             this.authService.clearAuthData();
             this.router.navigate(['/sign-in'], {
               queryParams: {
-                reason: 'account_not_allowed',
-                msg: message
+                reason: 'account_not_allowed'
               },
             });
           } else {

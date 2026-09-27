@@ -9,6 +9,7 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole, UpdateUserRequest } from '../../../core/models/auth';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
 @Component({
@@ -31,6 +32,11 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
   isEnablingNotifications = false;
   isDisablingNotifications = false;
 
+  // ===== iOS install detection =====
+  isIOS = false;                 // الجهاز آيفون/آيباد؟
+  isStandalone = false;          // التطبيق مفتوح من الشاشة الرئيسية (مثبّت)؟
+  showIOSInstallGuide = false;   // نعرض رسالة التوجيه بتاعة آيفون؟
+
   // Password visibility toggles
   showPassword = false;
   showConfirmPassword = false;
@@ -49,6 +55,9 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.initForm();
     this.loadUser();
+
+    this.isIOS = this.detectIOS();
+    this.isStandalone = this.detectStandalone();
     this.checkNotificationStatus();
   }
 
@@ -228,7 +237,10 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = err?.message || 'فشل تحديث البيانات';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحديث البيانات'
+          );
         }
       });
   }
@@ -265,7 +277,34 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
     this.notificationsEnabled = Notification.permission === 'granted';
   }
 
+  /**
+   * كشف آيفون/آيباد. آيباد من iOS 13+ بيبعت User-Agent بتاع Mac،
+   * فمحتاجين نتأكد كمان بعدد نقط اللمس.
+   */
+  private detectIOS(): boolean {
+    const ua = window.navigator.userAgent;
+    const isIOSDevice = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
+    const isIPadOS = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+    return isIOSDevice || isIPadOS;
+  }
+
+  /**
+   * هل التطبيق شغال بعد ما اتفتح من أيقونة الشاشة الرئيسية (installed)،
+   * ولا لسه شغال جوه تاب متصفح عادي؟
+   */
+  private detectStandalone(): boolean {
+    const iosStandalone = (window.navigator as any).standalone === true;
+    const displayModeStandalone = window.matchMedia('(display-mode: standalone)').matches;
+    return iosStandalone || displayModeStandalone;
+  }
+
   async enableNotifications(): Promise<void> {
+    // آيفون ومش installed => نوريله رسالة توجيهية بدل ما نطلب الإذن ونفشل بصمت
+    if (this.isIOS && !this.isStandalone) {
+      this.showIOSInstallGuide = true;
+      return;
+    }
+
     this.isEnablingNotifications = true;
 
     try {
@@ -288,5 +327,9 @@ export class AdminProfileComponent implements OnInit, OnDestroy {
     } finally {
       this.isDisablingNotifications = false;
     }
+  }
+
+  dismissIOSGuide(): void {
+    this.showIOSInstallGuide = false;
   }
 }

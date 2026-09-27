@@ -91,12 +91,12 @@
 }
 
 /* =========================================================
-   Cover
+   Cover — بقى relative عشان الزرار يتموضع جواه
    ========================================================= */
 .cover-gradient {
   position: relative;
   height: 145px;
-  overflow: hidden;
+  overflow: visible; /* بدل hidden عشان الزرار ميتقصش لو طلع برا شوية */
   background:
     linear-gradient(135deg, var(--primary-darker) 0%, var(--primary) 55%, var(--primary-light) 120%);
 }
@@ -104,6 +104,8 @@
 .cover-pattern {
   position: absolute;
   inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
   opacity: 0.6;
   background:
     radial-gradient(circle at 15% 90%, rgba(255, 255, 255, 0.15) 0, transparent 28%),
@@ -586,11 +588,27 @@
   color: var(--primary);
 }
 
+/* =========================================================
+   Edit Button — أقصى الشمال فوق في الكفر الأزرق
+   ========================================================= */
 .edit-top-btn {
-  margin-bottom: 10px;
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  z-index: 5;
+  margin-bottom: 0;
+  min-height: 38px;
   padding-inline: 17px;
-  min-height: 40px;
   font-size: 12px;
+  background: #fff;
+  color: var(--primary);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: var(--shadow-md);
+}
+
+.edit-top-btn:hover:not(:disabled) {
+  background: var(--gray-50);
+  color: var(--primary-dark);
 }
 
 /* =========================================================
@@ -748,13 +766,23 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 768px) {
   .profile-page {
     padding: 16px 14px 35px;
   }
 
   .cover-gradient {
     height: 120px;
+  }
+
+  .edit-top-btn {
+    position: static;
+    width: 100%;
+    margin-top: 14px;
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    box-shadow: 0 3px 10px rgba(31, 65, 104, 0.2);
   }
 
   .profile-identity {
@@ -780,11 +808,6 @@
 
   .identity-meta {
     justify-content: center;
-  }
-
-  .edit-top-btn {
-    width: 100%;
-    margin-bottom: 0;
   }
 
   .form-row {
@@ -859,5 +882,24 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   RESPONSIVE - identity block
+   min-width: 200px was never reset, so below the mobile
+   breakpoint the block still refused to shrink. Long names were
+   also truncated on one line (nowrap + ellipsis) instead of
+   wrapping. Both are fixed here.
+   ============================================================ */
+@media (max-width: 768px) {
+  .identity-info {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .identity-name {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }

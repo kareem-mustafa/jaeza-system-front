@@ -656,7 +656,8 @@
   position: relative;
   background: #fff;
   border-radius: var(--radius-xl);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--gray-200);
   width: 100%;
@@ -2178,4 +2179,17 @@
 .users-page ::selection {
   background: var(--primary-soft-2);
   color: var(--primary-darker);
+}
+/* ============================================================
+   RESPONSIVE FIX - the table used to be clipped
+   The wrapper had `overflow: hidden`, so columns disappeared
+   with no way to scroll to them. The wrapper now scrolls
+   horizontally, and below 1200px the table gets a min-width
+   so the columns are not squeezed.
+   Above 1200px there is enough room, so nothing changes.
+   ============================================================ */
+@media (max-width: 1200px) {
+  .users-table {
+    min-width: 720px;
+  }
 }

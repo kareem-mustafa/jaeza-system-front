@@ -22,6 +22,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { Report } from '../../../core/models/reports';
 import { Prize } from '../../../core/models/prize';
 import { User } from '../../../core/models/auth';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 /* ============================================================
    Interfaces
@@ -261,10 +262,10 @@ export class JuReportsComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: (err: HttpErrorResponse | { message?: string }) => {
-          this.error =
-            (err as any)?.error?.message ||
-            (err as any)?.message ||
-            'فشل تحميل التقارير';
+          this.error = getComponentErrorMessage(
+            err,
+            'فشل تحميل التقارير'
+          );
           this.reports = [];
           this.allFetchedReports = [];
           this.total = 0;
@@ -492,7 +493,7 @@ export class JuReportsComponent implements OnInit, OnDestroy {
         error: async (err: unknown) => {
           if (newWindow) newWindow.close();
           const msg = await this.fileService.parseBlobError(err);
-          this.showError(msg);
+          this.showError(getComponentErrorMessage(err, msg));
         },
       });
   }
@@ -527,7 +528,7 @@ export class JuReportsComponent implements OnInit, OnDestroy {
         },
         error: async (err: unknown) => {
           const msg = await this.fileService.parseBlobError(err);
-          this.showError(msg);
+          this.showError(getComponentErrorMessage(err, msg));
         },
       });
   }

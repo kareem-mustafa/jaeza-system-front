@@ -20,6 +20,7 @@ import { CategoryService } from '../../../core/services/category.service';
 import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
 import { Report, ReportsResponse } from '../../../core/models/reports';
 import { Prize } from '../../../core/models/prize';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 /* ============================================================
    Filter type
@@ -31,6 +32,14 @@ type ReportsFilter =
   | { kind: 'application'; applicationId: string }
   | { kind: 'award'; awardId: string }
   | { kind: 'type'; typeId: string };
+
+type ReportDateFilter =
+  | 'all'
+  | 'today'
+  | 'week'
+  | 'month'
+  | 'year'
+  | 'custom';
 
 interface OptionItem {
   id: string;
@@ -88,6 +97,15 @@ export class SVReportsComponent implements OnInit, OnDestroy {
   applicationSearchId = '';
   awardSearchId = '';
 
+  // ============ Table Filters ============
+  searchTerm = '';
+  selectedApplicantId = '';
+  applicantOptions: OptionItem[] = [];
+  dateFilter: ReportDateFilter = 'all';
+  fromDate = '';
+  toDate = '';
+  private searchDebounceTimer: number | null = null;
+
   // ============ Dropdown Filters ============
   typeOptions: OptionItem[] = [];
   selectedTypeId = '';
@@ -126,6 +144,10 @@ export class SVReportsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.searchDebounceTimer !== null) {
+      window.clearTimeout(this.searchDebounceTimer);
+    }
+
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -155,6 +177,55 @@ export class SVReportsComponent implements OnInit, OnDestroy {
   /* ============================================================
      ✅ Load Options → ثم Reports
   ============================================================ */
+  get hasDateFilter(): boolean {
+    return this.dateFilter !== 'all';
+  }
+
+  get hasAdvancedFilters(): boolean {
+    return !!this.searchTerm.trim() || !!this.selectedApplicantId || this.hasDateFilter;
+  }
+
+  get hasActiveFilters(): boolean {
+    return this.currentFilter.kind !== 'all' || this.hasAdvancedFilters;
+  }
+
+  get activeFilterLabel(): string {
+    const parts: string[] = [];
+
+    if (this.searchTerm.trim()) {
+      parts.push(`بحث: ${this.searchTerm.trim()}`);
+    }
+
+    if (this.selectedApplicantId) {
+      parts.push(`المتقدم: ${this.getApplicantLabel(this.selectedApplicantId)}`);
+    }
+
+    if (this.hasDateFilter) {
+      parts.push(this.getDateFilterLabel());
+    }
+
+    const hasDropdownFilter =
+      !!this.selectedTypeId ||
+      !!this.selectedAwardId ||
+      (!!this.selectedCategoryId && !this.isScientificPublishingSelected);
+
+    if (this.selectedTypeId) {
+      parts.push(`النوع: ${this.getTypeLabel(this.selectedTypeId)}`);
+    }
+    if (this.selectedAwardId) {
+      parts.push(`الجائزة: ${this.getAwardLabel(this.selectedAwardId)}`);
+    }
+    if (this.selectedCategoryId && !this.isScientificPublishingSelected) {
+      parts.push(`الفئة: ${this.getCategoryLabel(this.selectedCategoryId)}`);
+    }
+
+    if (!hasDropdownFilter && this.filterLabel && this.filterLabel !== 'كل التقارير') {
+      parts.push(this.filterLabel);
+    }
+
+    return parts.join(' — ') || 'كل التقارير';
+  }
+
   private loadOptionsThenReports(): void {
     this.typesLoading = true;
     this.awardsLoading = true;
@@ -262,6 +333,7 @@ export class SVReportsComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res: ReportsResponse) => {
           this.allFetchedReports = res.data || [];
+          this.updateApplicantOptions();
 
           if (this.isClientSideFiltering) {
             this.applyClientSideFilters();
@@ -274,10 +346,10 @@ export class SVReportsComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: (err: HttpErrorResponse | { message?: string }) => {
-          this.error =
-            (err as any)?.error?.message ||
-            (err as any)?.message ||
-            'فشل تحميل التقارير';
+          this.error = getComponentErrorMessage(
+            err,
+            'فشل تحميل التقارير'
+          );
           this.reports = [];
           this.allFetchedReports = [];
           this.total = 0;
@@ -343,6 +415,23 @@ export class SVReportsComponent implements OnInit, OnDestroy {
       );
     }
 
+    if (this.selectedApplicantId) {
+      filtered = filtered.filter(
+        (r) => this.getApplicantId(r) === this.selectedApplicantId
+      );
+    }
+
+    const searchTerm = this.searchTerm.trim().toLowerCase();
+    if (searchTerm) {
+      filtered = filtered.filter((r) =>
+        this.getReportSearchText(r).includes(searchTerm)
+      );
+    }
+
+    if (this.hasDateFilter) {
+      filtered = filtered.filter((r) => this.matchesDateFilter(r));
+    }
+
     this.total = filtered.length;
     this.pages = Math.max(1, Math.ceil(this.total / this.limit));
 
@@ -354,8 +443,176 @@ export class SVReportsComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Dropdown Filters Handlers
+     Search / Applicant / Date Helpers
   ============================================================ */
+  private getReportSearchText(report: Report): string {
+    return [
+      report._id,
+      report.filename,
+      this.getApplicantName(report),
+      this.getApplicantEmail(report),
+      this.getTypeTitle(report),
+      this.getAwardTitle(report),
+      this.getCategoryTitle(report),
+      this.getApplicationId(report) || '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+  }
+
+  private matchesDateFilter(report: Report): boolean {
+    if (!this.hasDateFilter) return true;
+    if (!report.createdAt) return false;
+
+    const reportDate = new Date(report.createdAt);
+    if (Number.isNaN(reportDate.getTime())) return false;
+
+    const reportDay = new Date(
+      reportDate.getFullYear(),
+      reportDate.getMonth(),
+      reportDate.getDate()
+    ).getTime();
+
+    if (this.dateFilter === 'custom') {
+      const from = this.parseDateInput(this.fromDate);
+      const to = this.parseDateInput(this.toDate);
+
+      if (from === null && to === null) return true;
+      if (from !== null && reportDay < from) return false;
+      if (to !== null && reportDay > to) return false;
+      return true;
+    }
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let start: number = today.getTime();
+    let end: number = start;
+
+    switch (this.dateFilter) {
+      case 'today':
+        end = start + 86_400_000 - 1;
+        break;
+      case 'week': {
+        const weekStart = new Date(today);
+        weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+        start = weekStart.getTime();
+        end = start + 7 * 86_400_000 - 1;
+        break;
+      }
+      case 'month':
+        start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime() - 1;
+        break;
+      case 'year':
+        start = new Date(now.getFullYear(), 0, 1).getTime();
+        end = new Date(now.getFullYear() + 1, 0, 1).getTime() - 1;
+        break;
+      default:
+        return true;
+    }
+
+    return reportDay >= start && reportDay <= end;
+  }
+
+  private parseDateInput(value: string): number | null {
+    if (!value) return null;
+
+    const [year, month, day] = value.split('-').map(Number);
+    if (!year || !month || !day) return null;
+
+    return new Date(year, month - 1, day).getTime();
+  }
+
+  private getDateFilterLabel(): string {
+    switch (this.dateFilter) {
+      case 'today':
+        return 'اليوم';
+      case 'week':
+        return 'هذا الأسبوع';
+      case 'month':
+        return 'هذا الشهر';
+      case 'year':
+        return 'هذا العام';
+      case 'custom':
+        if (this.fromDate && this.toDate) {
+          return `من ${this.fromDate} إلى ${this.toDate}`;
+        }
+        if (this.fromDate) return `من ${this.fromDate}`;
+        if (this.toDate) return `حتى ${this.toDate}`;
+        return 'نطاق مخصص';
+      default:
+        return 'كل التواريخ';
+    }
+  }
+
+  private getApplicantLabel(id: string): string {
+    return this.applicantOptions.find((u) => u.id === id)?.label || id;
+  }
+
+  private updateApplicantOptions(): void {
+    const options = new Map<string, string>();
+
+    for (const report of this.allFetchedReports) {
+      const id = this.getApplicantId(report);
+      const name = this.getApplicantName(report);
+      if (!id || name === '—') continue;
+
+      const email = this.getApplicantEmail(report);
+      options.set(id, email !== '—' ? `${name} — ${email}` : name);
+    }
+
+    this.applicantOptions = Array.from(options.entries()).map(([id, label]) => ({
+      id,
+      label,
+    }));
+  }
+
+  onSearchChange(): void {
+    if (this.searchDebounceTimer !== null) {
+      window.clearTimeout(this.searchDebounceTimer);
+    }
+
+    this.searchDebounceTimer = window.setTimeout(() => {
+      this.searchDebounceTimer = null;
+      this.applyAdvancedFilterChange();
+    }, 250);
+
+    this.cdr.markForCheck();
+  }
+
+  onDateFilterChange(): void {
+    if (this.dateFilter !== 'custom') {
+      this.fromDate = '';
+      this.toDate = '';
+    }
+
+    this.applyAdvancedFilterChange();
+  }
+
+  onCustomDateChange(): void {
+    this.applyAdvancedFilterChange();
+  }
+
+  onApplicantChange(): void {
+    this.selectedApplicantId = this.selectedApplicantId || '';
+    this.page = 1;
+    this.isClientSideFiltering =
+      this.hasAdvancedFilters ||
+      !!this.selectedTypeId ||
+      !!this.selectedCategoryId;
+    this.loadReports();
+  }
+
+  private applyAdvancedFilterChange(): void {
+    this.page = 1;
+    this.isClientSideFiltering =
+      this.hasAdvancedFilters ||
+      !!this.selectedTypeId ||
+      !!this.selectedCategoryId;
+    this.loadReports();
+  }
+
   onTypeChange(): void {
     this.selectedTypeId = this.selectedTypeId || '';
     this.selectedAwardId = '';
@@ -369,7 +626,7 @@ export class SVReportsComponent implements OnInit, OnDestroy {
       this.currentFilter = { kind: 'type', typeId: this.selectedTypeId };
       this.filterLabel = `نوع الجائزة: ${this.getTypeLabel(this.selectedTypeId)}`;
     } else {
-      this.isClientSideFiltering = false;
+      this.isClientSideFiltering = this.hasAdvancedFilters;
       this.currentFilter = { kind: 'all' };
       this.filterLabel = 'كل التقارير';
     }
@@ -382,7 +639,8 @@ export class SVReportsComponent implements OnInit, OnDestroy {
     this.selectedAwardId = this.selectedAwardId || '';
 
     if (this.selectedAwardId) {
-      this.isClientSideFiltering = false;
+      this.isClientSideFiltering =
+        this.hasAdvancedFilters || !!this.selectedCategoryId;
       this.currentFilter = { kind: 'award', awardId: this.selectedAwardId };
       this.filterLabel = `الجائزة: ${this.getAwardLabel(this.selectedAwardId)}`;
       this.page = 1;
@@ -395,7 +653,8 @@ export class SVReportsComponent implements OnInit, OnDestroy {
       this.currentFilter = { kind: 'type', typeId: this.selectedTypeId };
       this.filterLabel = `نوع الجائزة: ${this.getTypeLabel(this.selectedTypeId)}`;
     } else {
-      this.isClientSideFiltering = false;
+      this.isClientSideFiltering =
+        this.hasAdvancedFilters || !!this.selectedCategoryId;
       this.currentFilter = { kind: 'all' };
       this.filterLabel = 'كل التقارير';
     }
@@ -408,7 +667,9 @@ export class SVReportsComponent implements OnInit, OnDestroy {
     this.selectedCategoryId = this.selectedCategoryId || '';
 
     this.isClientSideFiltering =
-      !!this.selectedTypeId || !!this.selectedCategoryId;
+      !!this.selectedTypeId ||
+      !!this.selectedCategoryId ||
+      this.hasAdvancedFilters;
 
     if (this.isClientSideFiltering) {
       const parts: string[] = [];
@@ -539,7 +800,7 @@ export class SVReportsComponent implements OnInit, OnDestroy {
         error: async (err: unknown) => {
           if (newWindow) newWindow.close();
           const msg = await this.fileService.parseBlobError(err);
-          this.showError(msg);
+          this.showError(getComponentErrorMessage(err, msg));
         },
       });
   }
@@ -574,7 +835,7 @@ export class SVReportsComponent implements OnInit, OnDestroy {
         },
         error: async (err: unknown) => {
           const msg = await this.fileService.parseBlobError(err);
-          this.showError(msg);
+          this.showError(getComponentErrorMessage(err, msg));
         },
       });
   }
@@ -644,6 +905,16 @@ export class SVReportsComponent implements OnInit, OnDestroy {
     this.judgeSearchId = '';
     this.applicationSearchId = '';
     this.awardSearchId = '';
+    this.searchTerm = '';
+    this.selectedApplicantId = '';
+    this.dateFilter = 'all';
+    this.fromDate = '';
+    this.toDate = '';
+
+    if (this.searchDebounceTimer !== null) {
+      window.clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = null;
+    }
 
     this.selectedAwardId = '';
     this.selectedCategoryId = '';

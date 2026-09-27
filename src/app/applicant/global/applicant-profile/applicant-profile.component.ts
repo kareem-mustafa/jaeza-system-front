@@ -9,6 +9,7 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole } from '../../../core/models/auth'; 
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
 
@@ -29,6 +30,11 @@ notificationsEnabled = false;
 isEnablingNotifications = false;
 isDisablingNotifications = false;
 
+  // ===== iOS install detection =====
+  isIOS = false;                 // الجهاز آيفون/آيباد؟
+  isStandalone = false;          // التطبيق مفتوح من الشاشة الرئيسية (مثبّت)؟
+  showIOSInstallGuide = false;   // نعرض رسالة التوجيه بتاعة آيفون؟
+
   // ===== Password visibility toggles =====
   showPassword = false;
   showConfirmPassword = false;
@@ -46,6 +52,9 @@ isDisablingNotifications = false;
   ngOnInit(): void {
     this.initForm();
     this.loadUser();
+
+    this.isIOS = this.detectIOS();
+    this.isStandalone = this.detectStandalone();
     this.checkNotificationStatus();
   }
 
@@ -249,7 +258,10 @@ isDisablingNotifications = false;
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = err?.message || 'فشل تحديث البيانات';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحديث البيانات'
+          );
         }
       });
   }
@@ -272,50 +284,81 @@ isDisablingNotifications = false;
     const name = this.currentUser?.fullName || this.currentUser?.username || '?';
     return name.charAt(0).toUpperCase();
   }
+
   // =========================================================
   // Notifications
   // =========================================================
 
+  /**
+   * كشف آيفون/آيباد. آيباد من iOS 13+ بيبعت User-Agent بتاع Mac،
+   * فمحتاجين نتأكد كمان بعدد نقط اللمس.
+   */
+  private detectIOS(): boolean {
+    const ua = window.navigator.userAgent;
+    const isIOSDevice = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
+    const isIPadOS = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
+    return isIOSDevice || isIPadOS;
+  }
+
+  /**
+   * هل التطبيق شغال بعد ما اتفتح من أيقونة الشاشة الرئيسية (installed)،
+   * ولا لسه شغال جوه تاب متصفح عادي؟
+   */
+  private detectStandalone(): boolean {
+    const iosStandalone = (window.navigator as any).standalone === true;
+    const displayModeStandalone = window.matchMedia('(display-mode: standalone)').matches;
+    return iosStandalone || displayModeStandalone;
+  }
+
   async enableNotifications(): Promise<void> {
 
-  this.isEnablingNotifications = true;
-
-  try {
-
-    const enabled =
-      await this.firebaseMessagingService.requestPermission();
-
-    this.notificationsEnabled = enabled;
-
-  } finally {
-
-    this.isEnablingNotifications = false;
-
-  }
-}
-
-private checkNotificationStatus(): void {
-  if (!('Notification' in window)) {
-    this.notificationsEnabled = false;
-    return;
-  }
-  this.notificationsEnabled = Notification.permission === 'granted';
-}
-
-async disableNotifications(): Promise<void> {
-  this.isDisablingNotifications = true;
-
-  try {
-    const disabled =
-      await this.firebaseMessagingService.disableNotifications();
-
-    if (disabled) {
-      this.notificationsEnabled = false;
+    // آيفون ومش installed => نوريله رسالة توجيهية بدل ما نطلب الإذن ونفشل بصمت
+    if (this.isIOS && !this.isStandalone) {
+      this.showIOSInstallGuide = true;
+      return;
     }
-  } finally {
-    this.isDisablingNotifications = false;
+
+    this.isEnablingNotifications = true;
+
+    try {
+
+      const enabled =
+        await this.firebaseMessagingService.requestPermission();
+
+      this.notificationsEnabled = enabled;
+
+    } finally {
+
+      this.isEnablingNotifications = false;
+
+    }
   }
-}
+
+  private checkNotificationStatus(): void {
+    if (!('Notification' in window)) {
+      this.notificationsEnabled = false;
+      return;
+    }
+    this.notificationsEnabled = Notification.permission === 'granted';
+  }
+
+  async disableNotifications(): Promise<void> {
+    this.isDisablingNotifications = true;
+
+    try {
+      const disabled =
+        await this.firebaseMessagingService.disableNotifications();
+
+      if (disabled) {
+        this.notificationsEnabled = false;
+      }
+    } finally {
+      this.isDisablingNotifications = false;
+    }
+  }
+
+  dismissIOSGuide(): void {
+    this.showIOSInstallGuide = false;
+  }
 
 }
-

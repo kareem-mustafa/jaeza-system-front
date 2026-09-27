@@ -194,6 +194,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  row-gap: 12px;
   gap: 16px;
   box-shadow: var(--shadow-sm);
 }
@@ -235,6 +237,8 @@
 .filters-group {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
+  row-gap: 10px;
 }
 
 .filter-select {

@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { CategoryService } from '../../../core/services/category.service';
 import { Category } from '../../../core/models/category';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 @Component({
   selector: 'app-select-sector',
@@ -59,10 +60,10 @@ export class SelectSectorComponent implements OnInit {
       error: (err) => {
         this.isLoading = false;
         this.sectors = [];
-        this.error =
-          err?.error?.message ||
-          err?.message ||
-          'حدث خطأ أثناء تحميل القطاعات';
+        this.error = getComponentErrorMessage(
+          err,
+          'حدث خطأ أثناء تحميل القطاعات'
+        );
       }
     });
   }

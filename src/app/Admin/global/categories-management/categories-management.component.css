@@ -422,7 +422,8 @@ select.form-control {
   position: relative;
   background: #fff;
   border-radius: var(--radius);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   box-shadow: var(--shadow);
   border: 1px solid var(--gray-200);
 }
@@ -615,6 +616,11 @@ select.form-control {
   z-index: 1000;
   padding: 16px;
   animation: fadeIn 0.2s ease-out;
+  /* RESPONSIVE: the overlay itself scrolls, so a modal taller
+     than the viewport stays reachable instead of being clipped. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 @keyframes fadeIn {
@@ -630,6 +636,12 @@ select.form-control {
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   animation: slideUp 0.25s ease-out;
+
+  /* RESPONSIVE: cap the height and let the body scroll,
+     so a long form is never clipped on short screens. */
+  max-height: calc(100dvh - 32px);
+  display: flex;
+  flex-direction: column;
 }
 
 .modal.modal-sm {
@@ -725,6 +737,13 @@ select.form-control {
   display: flex;
   flex-direction: column;
   gap: 20px;
+
+  /* RESPONSIVE: the scrolling region of the modal. */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-body .form-group {
@@ -826,7 +845,8 @@ select.form-control {
     align-items: stretch;
   }
 
-  .filters-bar .filter-group { min-width: auto; }
+  .filters-bar .filter-group,
+  .filters-bar .filter-group.search-group { min-width: auto; }
 
   .categories-table { font-size: 13px; }
 
@@ -864,5 +884,18 @@ select.form-control {
   .modal-alert {
     margin: 12px 16px 0;
     font-size: 13px;
+  }
+}
+/* ============================================================
+   RESPONSIVE FIX - the table used to be clipped
+   The wrapper had `overflow: hidden`, so columns disappeared
+   with no way to scroll to them. The wrapper now scrolls
+   horizontally, and below 1200px the table gets a min-width
+   so the columns are not squeezed.
+   Above 1200px there is enough room, so nothing changes.
+   ============================================================ */
+@media (max-width: 1200px) {
+  .categories-table {
+    min-width: 720px;
   }
 }

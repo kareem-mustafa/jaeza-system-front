@@ -1020,6 +1020,11 @@ textarea.form-control {
   z-index: 1000;
   padding: 16px;
   animation: fadeIn 0.2s ease-out;
+  /* RESPONSIVE: the overlay itself scrolls, so a modal taller
+     than the viewport stays reachable instead of being clipped. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -1316,7 +1321,8 @@ textarea.form-control {
     flex-direction: column;
     align-items: stretch;
 
-    .filter-group { min-width: auto; }
+  .filter-group,
+  .filter-group.search-group { min-width: auto; }
   }
 
   .awards-table {

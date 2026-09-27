@@ -29,6 +29,7 @@ import { SelectedPrizeService } from '../../../core/services/selected-prize.serv
 import { AuthService } from '../../../core/services/auth.service';
 import { User } from '../../../core/models/auth';
 import { Prize } from '../../../core/models/prize';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 @Component({
   selector: 'app-judge-assigned-applications-component',
@@ -152,7 +153,10 @@ export class JudgeAssignedApplicationsComponentComponent
           this.applyFilters();
         },
         error: (err) => {
-          this.error = err?.error?.message || 'فشل تحميل الطلبات المسندة';
+          this.error = getComponentErrorMessage(
+            err,
+            'فشل تحميل الطلبات المسندة'
+          );
           this.applications = [];
           this.filteredApplications = [];
           this.paginatedApplications = [];
@@ -359,7 +363,7 @@ export class JudgeAssignedApplicationsComponentComponent
    */
   viewDetails(app: Application): void {
     if (app._id) {
-      this.router.navigate(['/judge/scientific-publishing', app._id, 'edit']);
+      this.router.navigate(['/judge/applications', app._id]);
     }
   }
 
@@ -368,8 +372,8 @@ export class JudgeAssignedApplicationsComponentComponent
    */
   judgeApplication(app: Application): void {
     if (app._id) {
-      this.router.navigate(['/judge/scientific-publishing', app._id, 'edit'], {
-        queryParams: { mode: 'judge' },
+      this.router.navigate(['/judge/applications', app._id], {
+        queryParams: { mode: 'review' },
       });
     }
   }

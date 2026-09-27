@@ -30,14 +30,18 @@
   right: 0;
   height: 100vh;
   height: 100dvh;
-  width: 270px;
+
+  /* ✅ من نفس الـtoken اللي بيستخدمه app.component.css
+     — قبل كده الـsidebar كان 270px والـcontent 260px. */
+  width: var(--sidebar-width, 270px);
+
   background: linear-gradient(180deg, #1a2c47 0%, #0f1e33 100%);
   color: #e2e8f0;
   display: flex;
   flex-direction: column;
   transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  z-index: 1000;
+  z-index: var(--z-sidebar, 1000);
   box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
   font-family: 'Cairo', 'Tahoma', sans-serif;
   overflow: visible;
@@ -837,7 +841,7 @@
    Desktop — Collapsed
    ============================================ */
 @media (min-width: 1025px) {
-  .sidebar.collapsed { width: 78px; }
+  .sidebar.collapsed { width: var(--sidebar-width-collapsed, 78px); }
 
   .sidebar.collapsed .sidebar-brand {
     justify-content: center;

@@ -7,18 +7,57 @@
   <div class="page-header">
     <h1>
       <i class="fa-solid fa-file-signature"></i>
-      {{ isEditMode ? 'تعديل طلب النشر العلمي' : 'تقديم طلب نشر علمي' }}
+      {{ isReadOnly ? 'عرض طلب النشر العلمي' : (isEditMode ? 'تعديل طلب النشر العلمي' : 'تقديم طلب نشر علمي') }}
     </h1>
     <p class="subtitle">يرجى إدخال بيانات الأبحاث الدولية والدفع والمرفقات</p>
   </div>
 
-  <!-- Alerts -->
-  <div *ngIf="errorMessage" class="alert alert-error">
-    <span>{{ errorMessage }}</span>
-    <button type="button" (click)="errorMessage = ''">×</button>
+  <!-- ============================================================
+       Read-only lock — الطلب مقفول للعرض فقط
+  ============================================================ -->
+  <div
+    *ngIf="isReadOnly"
+    class="lock-banner"
+    role="status"
+    aria-live="polite"
+  >
+    <i class="fa-solid fa-lock"></i>
+    <div class="lock-content">
+      <strong>الطلب للعرض فقط</strong>
+      <span>
+        حالة الطلب "{{ currentStatusLabel }}" — التعديل متاح فقط في حالتي
+        "مسودة" أو "معلّق".
+      </span>
+    </div>
+    <span class="lock-status">{{ currentStatusLabel }}</span>
   </div>
-  <div *ngIf="successMessage" class="alert alert-success">
-    {{ successMessage }}
+
+  <!-- Alerts -->
+  <div
+    *ngIf="errorMessage"
+    class="alert alert-error"
+    role="alert"
+    aria-live="assertive"
+  >
+    <i class="fa-solid fa-circle-exclamation alert-icon" aria-hidden="true"></i>
+    <span class="alert-content">{{ errorMessage }}</span>
+    <button
+      type="button"
+      class="alert-close"
+      aria-label="إغلاق رسالة الخطأ"
+      (click)="errorMessage = ''"
+    >
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+  <div
+    *ngIf="successMessage"
+    class="alert alert-success"
+    role="status"
+    aria-live="polite"
+  >
+    <i class="fa-solid fa-circle-check alert-icon" aria-hidden="true"></i>
+    <span class="alert-content">{{ successMessage }}</span>
   </div>
 
   <div *ngIf="loading" class="loading-overlay">
@@ -130,7 +169,7 @@
           <h3>النشر العلمي الدولي</h3>
           <button type="button" class="btn btn-outline btn-sm"
             (click)="addEntry()"
-            [disabled]="entries.length >= MAX_JOURNAL_ENTRIES">
+            [disabled]="isReadOnly || entries.length >= MAX_JOURNAL_ENTRIES">
             + إضافة بحث
           </button>
         </div>
@@ -144,7 +183,7 @@
             <h4>بحث #{{ i + 1 }}</h4>
             <button type="button" class="btn btn-danger btn-sm"
               (click)="removeEntry(i)"
-              [disabled]="entries.length <= 1">
+              [disabled]="isReadOnly || entries.length <= 1">
               حذف
             </button>
           </div>
@@ -257,6 +296,7 @@
             <div class="section-header">
               <h5 class="subsection-title">المؤلفون</h5>
               <button type="button" class="btn btn-outline btn-sm"
+                [disabled]="isReadOnly"
                 (click)="addAuthor(i)">+ إضافة مؤلف</button>
             </div>
             <div *ngFor="let author of getAuthorsArray(i).controls; let aIdx = index"
@@ -265,7 +305,7 @@
                 [placeholder]="'اسم المؤلف ' + (aIdx + 1)" />
               <button type="button" class="btn btn-danger btn-sm"
                 (click)="removeAuthor(i, aIdx)"
-                [disabled]="getAuthorsArray(i).length <= 1">×</button>
+                [disabled]="isReadOnly || getAuthorsArray(i).length <= 1">×</button>
             </div>
           </div>
 
@@ -364,6 +404,7 @@
                     <button
                       type="button"
                       class="btn btn-outline btn-sm"
+                      [disabled]="isReadOnly"
                       (click)="downloadDeclarationTemplate()"
                     >
                       <i class="fa-solid fa-download"></i>
@@ -380,6 +421,7 @@
                     <button
                       type="button"
                       class="btn-icon-danger"
+                      [disabled]="isReadOnly"
                       (click)="removeFinancialFile(i, cat)"
                       title="حذف"
                     >
@@ -456,24 +498,32 @@
 
       <div class="spacer"></div>
 
-      <button type="button" class="btn btn-outline" (click)="saveDraft()"
-        [disabled]="saving || submitting">
-        {{ saving ? 'جاري الحفظ...' : 'حفظ كمسودة' }}
-      </button>
+      <!-- ✅ الطلب مقفول: message بدل أزرار الحفظ/التقديم -->
+      <span class="actions-locked" *ngIf="isReadOnly">
+        <i class="fa-solid fa-lock"></i>
+        الطلب للعرض فقط — لا يمكن التعديل عليه
+      </span>
 
-      <button type="button" class="btn btn-primary"
-        (click)="nextStep()"
-        *ngIf="currentStep < TOTAL_STEPS">
-        التالي
-        <i class="fa-solid fa-arrow-left"></i>
-      </button>
+      <ng-container *ngIf="!isReadOnly">
+        <button type="button" class="btn btn-outline" (click)="saveDraft()"
+          [disabled]="saving || submitting">
+          {{ saving ? 'جاري الحفظ...' : 'حفظ كمسودة' }}
+        </button>
 
-      <button type="submit" class="btn btn-success"
-        *ngIf="currentStep === TOTAL_STEPS"
-        [disabled]="saving || submitting">
-        <i class="fa-solid fa-paper-plane"></i>
-        {{ saving ? 'جاري التقديم...' : 'تقديم الطلب' }}
-      </button>
+        <button type="button" class="btn btn-primary"
+          (click)="nextStep()"
+          *ngIf="currentStep < TOTAL_STEPS">
+          التالي
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+
+        <button type="submit" class="btn btn-success"
+          *ngIf="currentStep === TOTAL_STEPS"
+          [disabled]="saving || submitting">
+          <i class="fa-solid fa-paper-plane"></i>
+          {{ saving ? 'جاري التقديم...' : 'تقديم الطلب' }}
+        </button>
+      </ng-container>
     </div>
   </form>
 </div>

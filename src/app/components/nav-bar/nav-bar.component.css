@@ -354,6 +354,11 @@
   .nav-bar {
     padding: 10px 14px;
     min-height: 64px;
+
+    /* ✅ زر الـhamburger (`.mobile-menu-btn`) `position: fixed`
+       فوق ناحية اليمين (RTL) — كان بيغطي عنوان الصفحة.
+       بنسيب له مساحة على الـinline-start. */
+    padding-inline-start: 62px;
   }
 
   .page-title {
@@ -589,6 +594,11 @@
   .nav-bar {
     padding: 10px 14px;
     min-height: 64px;
+
+    /* ✅ زر الـhamburger (`.mobile-menu-btn`) `position: fixed`
+       فوق ناحية اليمين (RTL) — كان بيغطي عنوان الصفحة.
+       بنسيب له مساحة على الـinline-start. */
+    padding-inline-start: 62px;
   }
 
   .page-title {

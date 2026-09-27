@@ -5,6 +5,7 @@ import { CategoryService } from '../../../core/services/category.service';
 import { PrizeService } from '../../../core/services/prize.service';
 import { Category, CategoryTitle, CATEGORY_TITLES } from '../../../core/models/category';
 import { Prize } from '../../../core/models/prize';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 @Component({
   selector: 'app-categories-management',
@@ -107,8 +108,10 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.errorMessage =
-            err?.error?.message || err?.message || 'فشل تحميل البيانات';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل البيانات'
+          );
           this.isLoading = false;
         }
       });
@@ -127,8 +130,10 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.errorMessage =
-            err?.error?.message || err?.message || 'فشل تحميل الفئات';
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل الفئات'
+          );
           this.isLoading = false;
         }
       });
@@ -279,8 +284,10 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.modalErrorMessage =
-            err?.error?.message || err?.message || 'فشل حفظ الفئة';
+          this.modalErrorMessage = getComponentErrorMessage(
+            err,
+            'فشل حفظ الفئة'
+          );
         }
       });
   }
@@ -319,8 +326,10 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.modalDeleteError =
-            err?.error?.message || err?.message || 'فشل حذف الفئة';
+          this.modalDeleteError = getComponentErrorMessage(
+            err,
+            'فشل حذف الفئة'
+          );
         }
       });
   }

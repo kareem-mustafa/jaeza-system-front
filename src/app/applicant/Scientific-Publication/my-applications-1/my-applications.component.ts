@@ -12,6 +12,7 @@ import {
   getStatusLabel,
   getStatusColor,
 } from '../../../core/models/scientificPublishingFiles';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 interface StatCard {
   key: string;
@@ -109,10 +110,10 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
         }),
         catchError((err) => {
           console.error('❌ Error loading applications:', err);
-          this.error =
-            err?.error?.message ||
-            err?.message ||
-            'حدث خطأ أثناء تحميل الطلبات';
+          this.error = getComponentErrorMessage(
+            err,
+            'حدث خطأ أثناء تحميل الطلبات'
+          );
           return of([] as Application[]);
         }),
         takeUntil(this.destroy$)

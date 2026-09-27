@@ -1,0 +1,406 @@
+/* ============================================================
+   Notifications Page
+   ------------------------------------------------------------
+   بنستخدم نفس نظام التصميم الموجود:
+   --primary / --gray-* / --radius / --shadow من styles.css
+   (نعمل :host block زي ~30 component تاني في المشروع)
+   ============================================================ */
+:host {
+  --primary: #1f4168;
+  --primary-dark: #163350;
+  --primary-soft: rgba(31, 65, 104, 0.08);
+  --primary-soft-2: rgba(31, 65, 104, 0.15);
+
+  --gray-50: #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-900: #0f172a;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow: 0 4px 14px rgba(15, 23, 42, 0.07);
+  --shadow-md: 0 12px 30px rgba(15, 23, 42, 0.1);
+}
+
+.notifications-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 24px 28px 48px;
+  font-family: var(--font-arabic, "Cairo", "Tahoma", sans-serif);
+  color: var(--gray-900);
+  background:
+    radial-gradient(900px 380px at 100% -8%, rgba(31, 65, 104, 0.07), transparent 62%),
+    var(--gray-50);
+}
+
+/* ============================================================
+   Header
+   ============================================================ */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 20px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.header-info h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--gray-900);
+}
+
+.header-info h1 i {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: linear-gradient(140deg, var(--primary-dark), #2a527f);
+  color: #fff;
+  font-size: 16px;
+  box-shadow: 0 6px 16px rgba(31, 65, 104, 0.24);
+}
+
+.header-info .subtitle {
+  margin: 0;
+  padding-inline-start: 48px;
+  font-size: 12.5px;
+  color: var(--gray-500);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.header-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--gray-700);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.header-actions .btn:hover {
+  border-color: var(--primary-soft-2);
+  background: var(--gray-50);
+  color: var(--primary);
+}
+
+.header-actions .btn-outline {
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.header-actions .btn-outline:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+
+/* ============================================================
+   States
+   ============================================================ */
+.state-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 60px 20px;
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  color: var(--gray-500);
+  font-size: 13.5px;
+}
+
+.state-card i {
+  font-size: 30px;
+  color: var(--gray-300);
+}
+
+.state-card h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.state-card p {
+  margin: 0;
+}
+
+/* ============================================================
+   List Card
+   ============================================================ */
+.notifications-card {
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--gray-100);
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--gray-600);
+}
+
+.unread-chip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+/* ------------------------------- Row -------------------------------- */
+.notification-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 20px;
+  border: none;
+  border-bottom: 1px solid var(--gray-100);
+  background: #fff;
+  font-family: inherit;
+  text-align: right;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.notification-row:last-child {
+  border-bottom: none;
+}
+
+.notification-row:hover {
+  background: var(--gray-50);
+}
+
+/* ✅ غير المقروءة */
+.notification-row.unread {
+  background: #f0f7ff;
+  box-shadow: inset 4px 0 0 var(--primary);
+}
+
+.notification-row.unread:hover {
+  background: #e6f0fd;
+}
+
+.row-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+.row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.row-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gray-900);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.notification-row.unread .row-title {
+  color: var(--primary);
+}
+
+.read-state {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--gray-100);
+  color: var(--gray-500);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.read-state-unread {
+  background: var(--primary);
+  color: #fff;
+}
+
+.row-message {
+  font-size: 13px;
+  color: var(--gray-600);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--gray-400);
+}
+
+.row-link {
+  margin-inline-start: auto;
+  font-size: 10px;
+  color: var(--gray-300);
+}
+
+/* ============================================================
+   Load more
+   ============================================================ */
+.load-more-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.btn-load-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 22px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-load-more:hover:not(:disabled) {
+  border-color: var(--primary-soft-2);
+  background: var(--gray-50);
+}
+
+.btn-load-more:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.load-more-info {
+  font-size: 11.5px;
+  color: var(--gray-400);
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 768px) {
+  .notifications-page {
+    padding: 16px 14px 36px;
+  }
+
+  .page-header {
+    padding: 16px;
+  }
+
+  .header-info h1 {
+    font-size: 17px;
+  }
+
+  .header-info .subtitle {
+    padding-inline-start: 0;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .header-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .notification-row {
+    padding: 14px 16px;
+    gap: 11px;
+  }
+
+  .row-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+  }
+
+  .row-title {
+    font-size: 13px;
+  }
+
+  .row-message {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .read-state {
+    display: none;
+  }
+}

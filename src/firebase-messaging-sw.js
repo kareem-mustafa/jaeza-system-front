@@ -15,4 +15,11 @@ const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage((payload) => {
   console.log("[firebase-messaging-sw.js] Background message:", payload);
+   const notificationTitle = payload.notification?.title || 'إشعار جديد';
+  const notificationOptions = {
+    body: payload.notification?.body || '',
+    icon: 'assets/img/jayza_university_awards_logo_vector.png',
+  };
+
+  self.registration.showNotification(notificationTitle, notificationOptions);
 });

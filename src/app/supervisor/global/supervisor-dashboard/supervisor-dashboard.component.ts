@@ -20,6 +20,7 @@ import {
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole, UserStats } from '../../../core/models/auth';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 interface DashboardCard {
   title: string;
@@ -157,8 +158,11 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
           this.isLoading = false;
           this.cdr.markForCheck();
         },
-        error: () => {
-          this.errorMessage = 'فشل تحميل بيانات الداشبورد';
+        error: (err) => {
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل بيانات الداشبورد'
+          );
           this.isLoading = false;
           this.cdr.markForCheck();
         }

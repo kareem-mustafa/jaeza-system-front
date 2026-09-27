@@ -10,6 +10,7 @@ import { SelectedPrizeService } from '../../../core/services/selected-prize.serv
 import { User, UserStats } from '../../../core/models/auth';
 import { Award, AwardStatus } from '../../../core/models/award';
 import { Prize } from '../../../core/models/prize';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 interface DashboardCard {
   title: string;
@@ -171,8 +172,11 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
           this.buildCards();
           this.isLoading = false;
         },
-        error: () => {
-          this.errorMessage = 'فشل تحميل بيانات الداشبورد';
+        error: (err) => {
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل بيانات الداشبورد'
+          );
           this.isLoading = false;
         }
       });

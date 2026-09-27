@@ -109,6 +109,31 @@
   --transition-fast:    all 0.2s ease;
   --transition-base:    all 0.3s ease;
   --transition-slow:    all 0.4s ease;
+
+  /* ============================================
+     ✅ Layout Tokens — مصدر واحد للـsidebar والـcontent
+     (قبل كده الـsidebar كان 270px والـcontent 260px
+      → 10px من كل صفحة متخبّاية ورا الـsidebar)
+     ============================================ */
+  --sidebar-width:              270px;
+  --sidebar-width-collapsed:    78px;
+  --sidebar-mobile-width:       290px;
+  --app-nav-height:             72px;
+
+  /* ===== Breakpoints (مرجع توثيقي — CSS media queries
+     ما بتدعم vars، فالتطبيق الفعلي بالـ literals جوه) ===== */
+  --bp-desktop:      1200px;
+  --bp-small-desktop: 992px;
+  --bp-tablet:       768px;
+  --bp-mobile:       576px;
+
+  /* ===== Z-index scale (مصدر واحد) ===== */
+  --z-nav:           50;
+  --z-sidebar:       1000;
+  --z-backdrop:      999;
+  --z-modal:         9999;
+  --z-confirm:       11000;
+  --z-toast:         12000;
 }
 
 /* ============================================
@@ -129,9 +154,39 @@ app-root {
   padding: 0 !important;
 }
 
+/* ============================================
+   ✅ overflow-x: clip بدل hidden
+   --------------------------------------------
+   السبب: `overflow-x: hidden` بيعمل scroll container
+   جديد، فأي `position: sticky` جوه (زي الـ nav-bar)
+   بيبقى ميت، وكمان بيخفي أي overflow بدل ما يظبطه.
+   `clip` بيقص بدون ما يعمل scroll container.
+   ============================================ */
 html,
 body {
   overflow-x: hidden;
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+app-root {
+  display: block;
+}
+
+/* ===== Images / Media: ما تخرجش عن الـ container ===== */
+img,
+svg,
+video,
+canvas,
+iframe,
+embed,
+object {
+  max-width: 100%;
+}
+
+img,
+video {
+  height: auto;
 }
 
 body {
@@ -509,6 +564,14 @@ button {
   justify-content: center;
   z-index: 9999;
   animation: fadeIn 0.2s ease-out;
+
+  /* ✅ Responsive: المودال الطويل كان بيتقص من فوق ومن تحت
+     من غير أي scroll — دلوقتي الـoverlay نفسه بيعمل scroll */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top)) 16px
+           max(16px, env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-card {
@@ -517,10 +580,16 @@ button {
   padding: var(--space-2xl) var(--space-xl) var(--space-lg);
   width: 100%;
   max-width: 400px;
-  margin: 0 var(--space-base);
+  margin: auto;
   box-shadow: var(--shadow-xl);
   text-align: center;
   animation: slideUp 0.25s ease-out;
+
+  /* ✅ تقدر تتعمل scroll جواها لو المحتوى طويل */
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .modal-card .modal-icon {
@@ -785,3 +854,564 @@ button {
 
 [dir="rtl"] .text-left  { text-align: right !important; }
 [dir="rtl"] .text-right { text-align: left !important; }
+
+/* ============================================
+   14) GLOBAL ERROR NOTIFICATIONS
+   ============================================ */
+.toast-container {
+  /* Keep global errors above the sidebar, confirmation, and modal layers. */
+  z-index: 12000;
+  direction: rtl;
+  font-family: var(--font-arabic);
+  isolation: isolate;
+}
+
+.toast-container.toast-top-end {
+  top: 20px;
+  right: 20px;
+  left: auto;
+}
+
+.app-toast {
+  width: min(420px, calc(100vw - 32px));
+  min-height: 76px;
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--danger);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+  color: var(--text-body);
+  opacity: 1;
+}
+
+/* ✅ specificity fix: `toastr.css` فيه
+   `.toast-container .ngx-toastr { width: 300px }`
+   (0,2,0) فكان بيكسب على `.app-toast` (0,1,0)
+   والعرض المخصص كان ميت. هنا بنكسب إحنا. */
+.toast-container .app-toast {
+  width: min(420px, calc(100vw - 32px));
+  max-width: 100%;
+}
+
+.app-toast-error {
+  /* The card must be readable from the first render frame. */
+  background-color: #fff7f7;
+  background-image: linear-gradient(135deg, #fff 0%, #fff7f7 100%);
+  border-color: #fecaca;
+  border-inline-start-color: var(--danger);
+  opacity: 1;
+}
+
+.app-toast .app-toast-title {
+  margin: 0 0 4px;
+  color: var(--danger-text);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-extrabold);
+  line-height: 1.4;
+}
+
+.app-toast .app-toast-message {
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.app-toast .toast-close-button {
+  position: absolute;
+  top: 9px;
+  inset-inline-start: 9px;
+  width: 24px;
+  height: 24px;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+}
+
+.app-toast .toast-close-button:hover {
+  color: var(--danger);
+}
+
+.app-toast .toast-progress {
+  height: 3px;
+  background: var(--danger);
+}
+
+@media (max-width: 600px) {
+  .toast-container.toast-top-end {
+    top: 12px;
+    right: 12px;
+    left: 12px;
+  }
+
+  .toast-container.toast-top-end .toast {
+    width: 100%;
+  }
+
+  .app-toast {
+    width: 100%;
+  }
+}
+
+/* ============================================
+   15) GLOBAL CONFIRMATION DIALOG
+   ============================================ */
+body.app-confirm-open {
+  overflow: hidden;
+}
+
+.app-confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.58);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+
+  /* ✅ Responsive: الـoverlay بيعمل scroll لو الرسالة طويلة */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-confirm-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.app-confirm-dialog {
+  width: min(460px, 100%);
+  padding: 28px;
+
+  /* ✅ كان `overflow: hidden` → الرسالة الطويلة كانت بتتقص
+     ومفيش أي scroll. دلوقتي بيتعمل scroll + max-height. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
+  color: var(--text-body);
+  font-family: var(--font-arabic);
+  text-align: right;
+  transform: translateY(12px) scale(0.98);
+  transition: transform 0.22s ease;
+}
+
+.app-confirm-overlay.is-visible .app-confirm-dialog {
+  transform: translateY(0) scale(1);
+}
+
+.app-confirm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--info-bg);
+  color: var(--primary);
+  font-size: 24px;
+}
+
+.app-confirm-dialog--danger .app-confirm-icon {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.app-confirm-dialog--warning .app-confirm-icon {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+}
+
+.app-confirm-title {
+  margin: 0 0 8px;
+  color: var(--text-dark);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-extrabold);
+  line-height: 1.5;
+}
+
+.app-confirm-message {
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--fs-sm);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.app-confirm-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.app-confirm-button {
+  min-width: 104px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.app-confirm-button:hover {
+  transform: translateY(-1px);
+}
+
+.app-confirm-button:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.25);
+  outline-offset: 2px;
+}
+
+.app-confirm-button--cancel {
+  background: var(--bg-soft);
+  border-color: var(--border);
+  color: var(--text-body);
+}
+
+.app-confirm-button--confirm {
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.2);
+}
+
+.app-confirm-button--primary {
+  background: var(--primary);
+}
+
+.app-confirm-button--danger {
+  background: var(--danger);
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.2);
+}
+
+.app-confirm-button--warning {
+  background: var(--warning-text);
+  box-shadow: 0 6px 16px rgba(180, 83, 9, 0.2);
+}
+
+@media (max-width: 600px) {
+  .app-confirm-dialog {
+    padding: 22px;
+    border-radius: 16px;
+  }
+
+  .app-confirm-actions {
+    flex-direction: column-reverse;
+  }
+
+  .app-confirm-button {
+    width: 100%;
+  }
+}
+
+/* ============================================================================
+   16) RESPONSIVE LAYER
+   ----------------------------------------------------------------------------
+   One layer owns responsive behaviour site-wide instead of
+   scattered per-component @media blocks.
+
+   Breakpoints (same values the project already uses):
+     ≥1200px   Desktop
+     992–1199  Small Desktop / Large Tablet
+     768–991   Tablet
+     576–767   Mobile
+     <576px    Small Mobile
+
+   ⚠️ القواعد هنا بتحكم class names متكررة في الموقع كله،
+      فأي Rule لازم يتأكد إنه مش هيكسر Component تاني.
+      مفيش `*` selector هنا.
+   ========================================================================== */
+
+/* ------------------------------------------------------------------
+   16.1  Layout safety net
+   ------------------------------------------------------------------ */
+
+/* الـ page-container ده كان مفيش له CSS خالص.
+   min-width:0 stops a flex/grid child from
+   overflowing the screen (the #1 cause of horizontal scroll). */
+.page-container {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* أي direct flex/grid child جوّه الـ content */
+.app-content > *,
+.app-content .page-container > * {
+  min-width: 0;
+}
+
+/* نصوص طويلة (إيميل / رابط / كود / رسالة خطأ) */
+.text-wrap-anywhere,
+.wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ------------------------------------------------------------------
+   16.2  Table responsive helper
+   ------------------------------------------------------------------ */
+.table-responsive {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.table-responsive > table {
+  min-width: 640px;
+}
+
+/* scrollbar خفيف جوّه الجدول */
+.table-responsive::-webkit-scrollbar {
+  height: 8px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+  background: var(--bg-soft);
+}
+
+/* ------------------------------------------------------------------
+   16.3  Utility additions
+   ------------------------------------------------------------------ */
+.w-100 { width: 100%; }
+.max-w-full { max-width: 100%; }
+.flex-wrap { flex-wrap: wrap; }
+.min-w-0 { min-width: 0; }
+
+/* ==================================================================
+   16.4  ≤ 1200px  —  Laptop / Small Desktop
+   ================================================================== */
+@media (max-width: 1200px) {
+  /* الجداول الكبيرة بتعمل scroll جوّه الـwrapper بتاعها
+     بدل ما تكسر الصفحة. ملاحظة: الـoverflow على الـwrapper
+     بس — مش على الـtable نفسه. */
+  :where(.table-card, .table-wrapper) {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :where(.reports-table, .awards-table, .users-table, .apps-table) {
+    max-width: 100%;
+  }
+}
+
+/* ==================================================================
+   16.5  ≤ 992px  —  Tablet
+   ================================================================== */
+@media (max-width: 992px) {
+  /* ---- Page padding ---- */
+  .page-header {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+
+  .page-header-actions,
+  .header-actions,
+  .page-header .actions,
+  .toolbar-actions {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  /* ---- Grids: عمودين بدل 3–4 ----
+     `:where()` = zero specificity, فده fallback فقط: أي قاعدة
+     جوّه الـComponent بتكسب دايماً ومفيش override. */
+  :where(.grid-2, .grid-3, .form-row-2, .form-row-3) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* ---- Filter bars يلفوا ---- */
+  :where(.filters-bar, .toolbar, .filter-row, .search-bar) {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  :where(.filter-input, .search-input, .dropdown-select) {
+    max-width: 100%;
+  }
+}
+
+/* ==================================================================
+   16.6  ≤ 768px  —  Mobile
+   ================================================================== */
+@media (max-width: 768px) {
+  /* ---- Page padding ---- */
+  .page-header {
+    align-items: flex-start;
+  }
+
+  /* ---- Page title size: fallback فقط ---- */
+  :where(.page-header h1, .page-header .title) {
+    font-size: 1.15rem;
+    line-height: 1.4;
+  }
+
+  /* ---- Grids: عمود واحد ----
+     ملاحظة: بنسيب `.cards-grid` / `.stat-cards` / `.stats-grid` /
+     `.quick-stats` لأنها عندها collapse chain خاص بيها
+     (4 → 3 → 2 → 1) في ملفاتها. */
+  :where(.grid-2, .grid-3, .form-row-2, .form-row-3) {
+    grid-template-columns: 1fr;
+  }
+
+  /* ---- Actions: wrap + flexible button width ----
+     بنستخدم `flex-wrap` + إن الأزرار تاخد `flex: 1 1 auto`
+     so 3 buttons never squeeze into 120px each. */
+  .page-header-actions,
+  .header-actions,
+  .form-actions,
+  .row-actions,
+  .modal-footer,
+  .pagination,
+  .page-controls {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .page-header-actions > .btn,
+  .header-actions > .btn,
+  .form-actions > .btn,
+  .modal-footer > .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* ---- Tabs: scroll أفقي جوّه الـ container ---- */
+  .tabs,
+  .tab-list,
+  .tabs-nav {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+  }
+
+  .tabs::-webkit-scrollbar,
+  .tab-list::-webkit-scrollbar,
+  .tabs-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab-btn,
+  .tab-list button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* ---- Pagination: controls wrap and stay on screen ---- */
+  .page-controls {
+    justify-content: center;
+  }
+
+  .page-btn {
+    min-width: 36px;
+  }
+
+  /* ---- Dropdown panels: ما تخرجش بره الشاشة ---- */
+  .menu-panel,
+  .dropdown,
+  .user-dropdown,
+  .filter-dropdown-menu {
+    max-width: calc(100vw - 24px);
+  }
+
+  /* ---- Long content ---- */
+  .data-value,
+  .info-value,
+  .table-card td,
+  .table-card th {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ==================================================================
+   16.7  ≤ 576px  —  Small Mobile
+   ================================================================== */
+@media (max-width: 576px) {
+  /* ---- Buttons: يسموح إن النص يلف ---- */
+  .btn {
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* ---- Modals ---- */
+  .modal-overlay,
+  .app-confirm-overlay {
+    padding: 12px;
+    align-items: flex-start;
+  }
+
+  .modal-card {
+    padding: var(--space-lg) var(--space-base);
+    border-radius: var(--radius-lg);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal-footer > .btn {
+    width: 100%;
+  }
+
+  /* ---- Card padding ---- */
+  :where(.card, .section-card, .info-card) {
+    padding: 16px;
+    border-radius: var(--radius-lg);
+  }
+
+  /* ---- جدول: أقل حد أدنى عشان ميتزحمش ---- */
+  .table-responsive > table {
+    min-width: 520px;
+  }
+}
+
+/* ==================================================================
+   16.8  <= 380px  --  Extra small phones (iPhone SE)
+   ================================================================== */
+@media (max-width: 380px) {
+  .btn {
+    font-size: 0.82rem;
+    padding: 9px 12px;
+  }
+
+  .modal-card {
+    padding: 14px;
+  }
+
+  .table-responsive > table {
+    min-width: 460px;
+  }
+}

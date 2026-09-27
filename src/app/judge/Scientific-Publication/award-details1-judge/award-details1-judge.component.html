@@ -19,8 +19,8 @@
   ============================================================ -->
   <div class="toolbar">
     <button class="btn-back" (click)="goBack()">
-      <i class="fa-solid fa-arrow-right"></i>
-      <span>أنا التقديم</span>
+      <i class="fa-solid fa-rotate"></i>
+      <span> تغيير جائزة</span>
     </button>
 
     <div class="toolbar-info">
@@ -116,49 +116,7 @@
           </div>
         </div>
 
-        <!-- Accordion: Conditions -->
-        <div class="accordion">
-          <button class="accordion-header" (click)="toggleConditions()">
-            <span>
-              <i class="fa-solid fa-circle-info"></i>
-              شروط التقديم
-            </span>
-            <i
-              class="fa-solid"
-              [ngClass]="isConditionsOpen ? 'fa-chevron-up' : 'fa-chevron-down'"
-            ></i>
-          </button>
-          <div class="accordion-body" *ngIf="isConditionsOpen">
-            <ul>
-              <li>أن يكون المتقدم من أعضاء هيئة التدريس بالجامعة.</li>
-              <li>تقديم جميع المستندات المطلوبة قبل نهاية الموعد.</li>
-              <li>ألا يكون قد حصل على نفس الجائزة خلال 5 سنوات.</li>
-            </ul>
-          </div>
-        </div>
-
-        <!-- Accordion: Documents -->
-        <div class="accordion">
-          <button class="accordion-header" (click)="toggleDocuments()">
-            <span>
-              <i class="fa-solid fa-file-lines"></i>
-              المستندات المطلوبة
-            </span>
-            <span class="badge-count">{{ awards.length }}</span>
-            <i
-              class="fa-solid"
-              [ngClass]="isDocumentsOpen ? 'fa-chevron-up' : 'fa-chevron-down'"
-            ></i>
-          </button>
-          <div class="accordion-body" *ngIf="isDocumentsOpen">
-            <ul>
-              <li>السيرة الذاتية</li>
-              <li>قائمة الأبحاث المنشورة</li>
-              <li>خطابات الترشيح</li>
-              <li>مستندات أخرى داعمة</li>
-            </ul>
-          </div>
-        </div>
+        <!-- Conditions and documents are intentionally kept out of the summary card. -->
       </div>
 
       <!-- Status Sidebar -->

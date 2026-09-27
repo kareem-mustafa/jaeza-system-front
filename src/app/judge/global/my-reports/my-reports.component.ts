@@ -22,6 +22,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { Application } from '../../../core/models/scientificPublishingFiles';
 import { Prize } from '../../../core/models/prize';
 import { User } from '../../../core/models/auth';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 interface OptionItem {
   id: string;
@@ -246,10 +247,10 @@ export class MyReportsComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: (err: HttpErrorResponse | { message?: string }) => {
-          this.error =
-            (err as any)?.error?.message ||
-            (err as any)?.message ||
-            'فشل تحميل التقارير';
+          this.error = getComponentErrorMessage(
+            err,
+            'فشل تحميل التقارير'
+          );
           this.applications = [];
           this.allFetchedApplications = [];
           this.total = 0;
@@ -543,7 +544,10 @@ export class MyReportsComponent implements OnInit, OnDestroy {
         error: (err) => {
           console.error('Error downloading report:', err);
           this.showError(
-            err?.error?.message || 'تعذّر تحميل التقرير، حاول مرة أخرى'
+            getComponentErrorMessage(
+              err,
+              'تعذّر تحميل التقرير، حاول مرة أخرى'
+            )
           );
         },
       });
@@ -583,7 +587,9 @@ export class MyReportsComponent implements OnInit, OnDestroy {
         error: (err) => {
           if (newWindow) newWindow.close();
           console.error('Error viewing report:', err);
-          this.showError('تعذّر عرض التقرير، حاول مرة أخرى');
+          this.showError(
+            getComponentErrorMessage(err, 'تعذّر عرض التقرير، حاول مرة أخرى')
+          );
         },
       });
   }

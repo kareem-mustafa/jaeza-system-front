@@ -32,6 +32,11 @@
               <i class="fa-solid fa-file-shield"></i>
               <span>تفاصيل الطلب</span>
             </h1>
+            <!-- ✅ شارة وضع التحكيم — متاحة للمحكّم فقط -->
+            <span class="reviewer-mode-badge" *ngIf="isReviewerMode">
+              <i class="fa-solid fa-gavel"></i>
+              وضع التحكيم
+            </span>
             <span class="ref-code">{{ application.referenceCode || '—' }}</span>
             <span class="status-badge" [ngClass]="'status-' + application.status">
               {{ getStatusLabel(application.status) }}
@@ -45,9 +50,10 @@
 
       <div class="header-actions">
 
-        <!-- ✅ زر عرض التقرير -->
+        <!-- ✅ زر عرض التقرير — إداري (hidden for reviewer) -->
         <button
           class="btn btn-outline btn-report-view"
+          *ngIf="canManageApplication"
           (click)="viewReport()"
           [disabled]="reportViewLoading"
           title="عرض تقرير PDF للطلب في تبويب جديد"
@@ -59,9 +65,10 @@
           <span>{{ reportViewLoading ? 'جارٍ التحميل...' : 'عرض التقرير' }}</span>
         </button>
 
-        <!-- ✅ زر إنشاء تقرير PDF -->
+        <!-- ✅ زر إنشاء تقرير PDF — إداري (hidden for reviewer) -->
         <button
           class="btn btn-outline btn-report-pdf"
+          *ngIf="canManageApplication"
           (click)="downloadReport()"
           [disabled]="reportLoading"
           title="إنشاء تقرير PDF للطلب"
@@ -73,22 +80,38 @@
           <span>{{ reportLoading ? 'جارٍ الإنشاء...' : 'تقرير PDF' }}</span>
         </button>
 
-        <button class="btn btn-outline" (click)="openJudgeModal()">
+        <!-- ✅ إدارة المحكّمين — admin/supervisor فقط -->
+        <button
+          class="btn btn-outline"
+          *ngIf="canManageReviewers"
+          (click)="openJudgeModal()"
+        >
           <i class="fa-solid fa-user-tie"></i>
           <span>المحكّمون ({{ getJudgesCount() }})</span>
         </button>
 
-        <button class="btn btn-outline" (click)="openStatusModal()">
+        <!-- ✅ تغيير حالة الطلب — متاح لكل الأدوار (المحكّم بحالات محدودة) -->
+        <button
+          class="btn btn-outline"
+          *ngIf="canChangeApplicationStatus"
+          (click)="openStatusModal()"
+        >
           <i class="fa-solid fa-arrows-rotate"></i>
-          <span>تغيير الحالة</span>
+          <span>{{ isReviewerMode ? 'تحديث حالة التحكيم' : 'تغيير الحالة' }}</span>
         </button>
 
         <button class="btn btn-primary" (click)="editApplication()">
-          <i class="fa-solid fa-pen"></i>
-          <span>تعديل</span>
+          <i class="fa-solid" [ngClass]="isReviewerMode ? 'fa-gavel' : 'fa-pen'"></i>
+          <span>{{ isReviewerMode ? 'تحكيم الأبحاث' : 'تعديل' }}</span>
         </button>
 
-        <button class="btn btn-danger-ghost" (click)="openDeleteConfirm()" aria-label="حذف">
+        <!-- ✅ حذف الطلب — إداري (hidden for reviewer) -->
+        <button
+          class="btn btn-danger-ghost"
+          *ngIf="canDeleteApplication"
+          (click)="openDeleteConfirm()"
+          aria-label="حذف"
+        >
           <i class="fa-solid fa-trash"></i>
         </button>
       </div>
@@ -106,7 +129,8 @@
         </div>
       </div>
 
-      <div class="quick-stat">
+      <!-- ✅ عدد المحكّمين — admin/supervisor فقط -->
+      <div class="quick-stat" *ngIf="canManageReviewers">
         <div class="qs-icon qs-icon-purple">
           <i class="fa-solid fa-user-tie"></i>
         </div>
@@ -138,10 +162,12 @@
     </section>
 
     <!-- ============ Tabs ============ -->
-    <nav class="tabs">
+    <nav class="tabs" role="tablist" aria-label="أقسام تفاصيل الطلب">
       <button
         *ngFor="let tab of tabs"
         class="tab-btn"
+        role="tab"
+        [attr.aria-selected]="activeTab === tab.key"
         [class.active]="activeTab === tab.key"
         (click)="setTab(tab.key)"
       >
@@ -256,38 +282,60 @@
 
       <!-- ============ Personal Tab ============ -->
       <div *ngIf="activeTab === 'personal'" class="tab-panel">
-        <div class="section-card">
+        <div class="section-card personal-card">
           <div class="card-header">
             <i class="fa-solid fa-id-card"></i>
             <h3>البيانات الشخصية</h3>
+            <span class="view-only-chip">
+              <i class="fa-solid fa-eye"></i>
+              عرض فقط
+            </span>
             <span class="loading-inline" *ngIf="applicantLoading">
               <i class="fa-solid fa-spinner fa-spin"></i>
             </span>
           </div>
           <div class="card-body">
-            <div class="data-grid">
+            <div class="data-grid personal-grid">
               <div class="data-item">
-                <span class="data-label">الاسم الكامل</span>
+                <span class="data-label">
+                  <i class="fa-solid fa-user"></i>
+                  الاسم الكامل
+                </span>
                 <span class="data-value">{{ getApplicantName() }}</span>
               </div>
               <div class="data-item">
-                <span class="data-label">البريد الإلكتروني</span>
-                <span class="data-value">{{ getApplicantEmail() }}</span>
+                <span class="data-label">
+                  <i class="fa-solid fa-envelope"></i>
+                  البريد الإلكتروني
+                </span>
+                <span class="data-value" dir="ltr">{{ getApplicantEmail() }}</span>
               </div>
               <div class="data-item">
-                <span class="data-label">الرقم القومي</span>
-                <span class="data-value">{{ getApplicantNationalId() }}</span>
+                <span class="data-label">
+                  <i class="fa-solid fa-id-badge"></i>
+                  الرقم القومي
+                </span>
+                <span class="data-value" dir="ltr">{{ getApplicantNationalId() }}</span>
               </div>
               <div class="data-item">
-                <span class="data-label">رقم الهاتف</span>
-                <span class="data-value">{{ getApplicantPhone() }}</span>
+                <span class="data-label">
+                  <i class="fa-solid fa-phone"></i>
+                  رقم الهاتف
+                </span>
+                <span class="data-value" dir="ltr">{{ getApplicantPhone() }}</span>
               </div>
               <div class="data-item">
-                <span class="data-label">الكلية</span>
+                <span class="data-label">
+                  <i class="fa-solid fa-building-columns"></i>
+                  الكلية
+                </span>
                 <span class="data-value">{{ getApplicantCollege() }}</span>
               </div>
               <div class="data-item">
-                <span class="data-label">القسم</span>
+                <span class="data-label">
+                  <i class="fa-solid fa-layer-group"></i>
+                  القسم
+                </span>
                 <span class="data-value">{{ getApplicantDepartment() }}</span>
               </div>
             </div>
@@ -296,7 +344,21 @@
       </div>
 
       <!-- ============ Journals Tab ============ -->
-      <div *ngIf="activeTab === 'journals'" class="tab-panel">
+      <div *ngIf="activeTab === 'journals'" class="tab-panel journals-panel">
+
+        <div class="journals-intro">
+          <div class="journals-intro-icon">
+            <i class="fa-solid fa-book-open"></i>
+          </div>
+          <div class="journals-intro-copy">
+            <h2>الأبحاث والمجلات</h2>
+            <p>كل بحث يظهر في بطاقة مستقلة مع بياناته ومعلومات المجلة المرتبطة به.</p>
+          </div>
+          <span class="journals-count">
+            <i class="fa-solid fa-layer-group"></i>
+            {{ getJournalsCount() }} بحث مسجل
+          </span>
+        </div>
 
         <!-- Attachment error alert -->
         <div class="alert-error" *ngIf="attachmentError">
@@ -312,74 +374,85 @@
           <p>لا توجد أبحاث مرتبطة بهذا الطلب</p>
         </div>
 
-        <div class="section-card journal-card"
+        <div class="section-card journal-card research-card"
              *ngFor="let journal of getJournals(); let i = index; trackBy: trackByJournalId">
 
-          <!-- ===== Journal Header ===== -->
-          <div class="card-header journal-header">
-            <div class="journal-header-left">
-              <span class="journal-index">{{ i + 1 }}</span>
-
-              <div class="journal-title-block">
-                <h3>{{ journal.researchTitle || 'بدون عنوان' }}</h3>
-                <span class="journal-role" *ngIf="journal.journalRole">
-                  <i class="fa-solid fa-user-tag"></i>
-                  {{ journal.journalRole }}
-                </span>
+          <!-- ===== Research Header ===== -->
+          <header class="card-header journal-header research-card-header">
+            <div class="research-header-main">
+              <div class="research-number">
+                <i class="fa-solid fa-file-lines"></i>
+                <span>البحث رقم {{ i + 1 }}</span>
               </div>
 
-              <span class="journal-status" [ngClass]="'js-' + getJournalStatusColor(journal.status)">
-                <i class="fa-solid"
-                   [ngClass]="{
-                     'fa-clock': getJournalStatusColor(journal.status) === 'pending',
-                     'fa-circle-check': getJournalStatusColor(journal.status) === 'approved',
-                     'fa-circle-xmark': getJournalStatusColor(journal.status) === 'rejected'
-                   }"></i>
-                {{ getJournalStatusLabel(journal.status) }}
-              </span>
+              <div class="journal-header-left">
+                <div class="journal-title-block">
+                  <h3 [title]="journal.researchTitle || 'بدون عنوان'">
+                    {{ journal.researchTitle || 'بدون عنوان' }}
+                  </h3>
+                  <span class="journal-role" *ngIf="journal.journalRole">
+                    <i class="fa-solid fa-user-tag"></i>
+                    {{ journal.journalRole }}
+                  </span>
+                </div>
+
+                <span class="journal-status" [ngClass]="'js-' + getJournalStatusColor(journal.status)">
+                  <i class="fa-solid"
+                     [ngClass]="{
+                       'fa-clock': getJournalStatusColor(journal.status) === 'pending',
+                       'fa-circle-check': getJournalStatusColor(journal.status) === 'approved',
+                       'fa-circle-xmark': getJournalStatusColor(journal.status) === 'rejected'
+                     }"></i>
+                  {{ getJournalStatusLabel(journal.status) }}
+                </span>
+              </div>
             </div>
 
             <div class="journal-header-actions">
+              <!-- ✅ تغيير حالة البحث — الدور الأساسي للمحكّم -->
               <button
-                class="btn-icon-action"
+                class="btn btn-sm journal-status-btn"
+                [class.journal-status-btn-reviewer]="isReviewerMode"
                 (click)="openJournalStatusModal(journal)"
-                title="تغيير حالة البحث"
+                [title]="
+                  isReviewerMode
+                    ? 'تغيير حالة البحث (معلّق / مقبول / مرفوض)'
+                    : 'تغيير حالة البحث'
+                "
               >
                 <i class="fa-solid fa-arrows-rotate"></i>
+                <span>{{ isReviewerMode ? 'تحكيم البحث' : 'تغيير الحالة' }}</span>
               </button>
 
+              <!-- ✅ حذف البحث — إداري (hidden for reviewer) -->
               <button
                 class="btn-icon-action btn-icon-danger"
+                *ngIf="canDeleteApplication"
                 (click)="openDeleteJournalConfirm(journal)"
                 title="حذف البحث"
               >
                 <i class="fa-solid fa-trash"></i>
               </button>
             </div>
-          </div>
+          </header>
 
           <!-- ===== Journal Body ===== -->
-          <div class="card-body">
+          <div class="card-body journal-body">
 
-            <!-- Research Info -->
-            <div class="subsection">
+            <!-- Research overview -->
+            <div class="subsection research-section research-overview">
               <h4 class="subsection-title">
                 <i class="fa-solid fa-book"></i> معلومات البحث
               </h4>
+
+              <div class="research-summary">
+                <span class="data-label">عنوان البحث</span>
+                <strong class="research-summary-title">
+                  {{ journal.researchTitle || '—' }}
+                </strong>
+              </div>
+
               <div class="data-grid">
-                <div class="data-item">
-                  <span class="data-label">عنوان المجلة</span>
-                  <span class="data-value">{{ journal.journalTitle || '—' }}</span>
-                </div>
-                <div class="data-item">
-                  <span class="data-label">رابط المجلة</span>
-                  <span class="data-value">
-                    <a *ngIf="journal.journalUrl" [href]="journal.journalUrl" target="_blank" rel="noopener">
-                      {{ journal.journalUrl }}
-                    </a>
-                    <span *ngIf="!journal.journalUrl">—</span>
-                  </span>
-                </div>
                 <div class="data-item">
                   <span class="data-label">رابط البحث</span>
                   <span class="data-value">
@@ -397,6 +470,28 @@
                   <span class="data-label">DOI</span>
                   <span class="data-value">{{ journal.DOIFactor || '—' }}</span>
                 </div>
+              </div>
+            </div>
+
+            <!-- Journal information -->
+            <div class="subsection research-section journal-info">
+              <h4 class="subsection-title">
+                <i class="fa-solid fa-book-open"></i> بيانات المجلة
+              </h4>
+              <div class="data-grid">
+                <div class="data-item">
+                  <span class="data-label">عنوان المجلة</span>
+                  <span class="data-value">{{ journal.journalTitle || '—' }}</span>
+                </div>
+                <div class="data-item">
+                  <span class="data-label">رابط المجلة</span>
+                  <span class="data-value">
+                    <a *ngIf="journal.journalUrl" [href]="journal.journalUrl" target="_blank" rel="noopener">
+                      {{ journal.journalUrl }}
+                    </a>
+                    <span *ngIf="!journal.journalUrl">—</span>
+                  </span>
+                </div>
                 <div class="data-item">
                   <span class="data-label">رقم المجلة</span>
                   <span class="data-value">{{ journal.journalId || '—' }}</span>
@@ -405,7 +500,7 @@
             </div>
 
             <!-- Authors -->
-            <div class="subsection" *ngIf="journal.researchAuthors?.length">
+            <div class="subsection research-section authors-section" *ngIf="journal.researchAuthors?.length">
               <h4 class="subsection-title">
                 <i class="fa-solid fa-users"></i> المؤلفون
               </h4>
@@ -416,10 +511,10 @@
               </div>
             </div>
 
-            <!-- Classification -->
-            <div class="subsection">
+            <!-- Journal classification -->
+            <div class="subsection research-section classification-section">
               <h4 class="subsection-title">
-                <i class="fa-solid fa-layer-group"></i> التصنيف
+                <i class="fa-solid fa-layer-group"></i> تصنيف المجلة
               </h4>
               <div class="classifications">
                 <div class="classification-chip" [class.active]="journal.wosClassification?.active">
@@ -449,7 +544,7 @@
             </div>
 
             <!-- Pages -->
-            <div class="subsection" *ngIf="journal.pageCountFrom || journal.pageCountTo">
+            <div class="subsection research-section pages-section" *ngIf="journal.pageCountFrom || journal.pageCountTo">
               <h4 class="subsection-title">
                 <i class="fa-solid fa-file-lines"></i> الصفحات
               </h4>
@@ -460,7 +555,7 @@
             </div>
 
             <!-- Attachments (flat array) -->
-            <div class="subsection" *ngIf="getAttachmentsForEntry(i).length > 0">
+            <div class="subsection research-section attachments-section" *ngIf="getAttachmentsForEntry(i).length > 0">
               <h4 class="subsection-title">
                 <i class="fa-solid fa-paperclip"></i>
                 المرفقات
@@ -517,7 +612,7 @@
             </div>
 
             <!-- Fallback: entry.attachments -->
-            <div class="subsection"
+            <div class="subsection research-section attachments-section"
                  *ngIf="getAttachmentsForEntry(i).length === 0 && getEntryAttachments(journal).length > 0">
               <h4 class="subsection-title">
                 <i class="fa-solid fa-paperclip"></i>
@@ -566,7 +661,7 @@
             </div>
 
             <!-- ============ Financial Details ============ -->
-            <div class="subsection" *ngIf="journal.financialDetails">
+            <div class="subsection research-section financial-section" *ngIf="journal.financialDetails">
               <h4 class="subsection-title">
                 <i class="fa-solid fa-coins"></i> التفاصيل المالية
               </h4>
@@ -643,9 +738,9 @@
   </ng-container>
 
   <!-- ============ Judges Modal ============ -->
-  <div class="modal-backdrop" *ngIf="showJudgeModal" (click)="closeJudgeModal()">
+  <div class="modal-backdrop" *ngIf="showJudgeModal && canManageReviewers" (click)="closeJudgeModal()">
     <div
-      class="modal modal-md"
+      class="modal modal-md judge-modal"
       (click)="$event.stopPropagation(); closeJudgeDropdown()"
     >
       <div class="modal-header">
@@ -659,6 +754,15 @@
       </div>
 
       <div class="modal-body">
+
+        <div
+          class="alert-error judge-assignment-alert"
+          *ngIf="judgeAssignmentError"
+          role="alert"
+        >
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ judgeAssignmentError }}</span>
+        </div>
 
         <div class="state-box small" *ngIf="judgesLoading">
           <div class="spinner"></div>
@@ -815,19 +919,25 @@
   </div>
 
   <!-- ============ Status Modal ============ -->
-  <div class="modal-backdrop" *ngIf="showStatusModal" (click)="closeStatusModal()">
+  <div class="modal-backdrop" *ngIf="showStatusModal && canChangeApplicationStatus" (click)="closeStatusModal()">
     <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-icon modal-icon-blue">
           <i class="fa-solid fa-arrows-rotate"></i>
         </div>
-        <h3>تغيير حالة الطلب</h3>
+        <h3>{{ isReviewerMode ? 'تحديث حالة التحكيم' : 'تغيير حالة الطلب' }}</h3>
       </div>
 
       <div class="modal-body">
+        <!-- ✅ تنبيه: المحكّم بيحدّث حالة التحكيم فقط -->
+        <div class="alert-info small" *ngIf="isReviewerMode">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>يمكنك نقل الطلب إلى "تحت المراجعة" أو "تم التقييم".</span>
+        </div>
+
         <label class="form-label">الحالة الجديدة</label>
         <select class="form-input" [(ngModel)]="newStatus">
-          <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+          <option *ngFor="let opt of availableStatusOptions" [ngValue]="opt.value">
             {{ opt.label }}
           </option>
         </select>
@@ -917,7 +1027,7 @@
   </div>
 
   <!-- ============ Delete Journal Modal ============ -->
-  <div class="modal-backdrop" *ngIf="showDeleteJournalConfirm" (click)="cancelDeleteJournal()">
+  <div class="modal-backdrop" *ngIf="showDeleteJournalConfirm && canDeleteApplication" (click)="cancelDeleteJournal()">
     <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-icon modal-icon-danger">
@@ -948,7 +1058,7 @@
   </div>
 
   <!-- ============ Delete Application Modal ============ -->
-  <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
+  <div class="modal-backdrop" *ngIf="showDeleteConfirm && canDeleteApplication" (click)="cancelDelete()">
     <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-icon modal-icon-danger">
@@ -985,7 +1095,7 @@
         <div class="modal-icon modal-icon-blue">
           <i class="fa-solid fa-pen"></i>
         </div>
-        <h3>تعديل الطلب والأبحاث</h3>
+        <h3>{{ isReviewerMode ? 'تحكيم الأبحاث والمجلات' : 'تعديل الطلب والأبحاث' }}</h3>
         <button class="icon-btn" (click)="closeEditModal()" aria-label="إغلاق">
           <i class="fa-solid fa-xmark"></i>
         </button>
@@ -999,7 +1109,8 @@
         </div>
 
         <!-- ============ Section 1: بيانات الطلب ============ -->
-        <div class="edit-section">
+        <!-- ✅ وضع التحكيم: حالة الطلب إدارية — بتتخفي بالكامل عن المحكّم -->
+        <div class="edit-section" *ngIf="!isReviewerMode">
           <h4 class="edit-section-title">
             <i class="fa-solid fa-file-shield"></i>
             بيانات الطلب
@@ -1289,6 +1400,108 @@
                 </div>
               </div>
 
+              <!-- ============ ملفات البحث القابلة للتعديل ============ -->
+              <div class="edit-section-inner edit-attachments-section mt-16">
+                <div class="edit-attachments-heading">
+                  <h5 class="edit-subsection-title">
+                    <i class="fa-solid fa-paperclip"></i>
+                    الملفات والمرفقات
+                  </h5>
+                  <span class="edit-attachments-hint">PDF، JPG، PNG — حتى 10MB</span>
+                </div>
+
+                <p class="edit-attachments-description">
+                  يمكنك إضافة ملف أو استبدال الملف الحالي أو إزالته قبل حفظ التعديلات.
+                </p>
+
+                <div class="edit-attachments-grid">
+                  <div
+                    class="edit-attachment-item"
+                    *ngFor="let category of getEditAttachmentCategories(i)"
+                  >
+                    <div class="edit-attachment-item-header">
+                      <span class="edit-attachment-label">
+                        <i [ngClass]="getEditAttachmentIcon(category)"></i>
+                        {{ getCategoryLabel(category) }}
+                      </span>
+                      <span
+                        class="edit-attachment-badge removed"
+                        *ngIf="isEditAttachmentMarkedForRemoval(i, category)"
+                      >حذف عند الحفظ</span>
+                      <span
+                        class="edit-attachment-badge"
+                        *ngIf="getEditFilePreview(i, category)?.isNew"
+                      >جديد</span>
+                    </div>
+
+                    <ng-container
+                      *ngIf="getEditFilePreview(i, category) as preview; else noEditFile"
+                    >
+                      <div class="edit-file-preview">
+                        <i class="fa-solid fa-file-circle-check"></i>
+                        <span class="edit-file-name" [title]="preview.name">
+                          {{ preview.name }}
+                        </span>
+                      </div>
+
+                      <div class="edit-file-actions">
+                        <button
+                          type="button"
+                          class="edit-file-action"
+                          [disabled]="savingEdit"
+                          (click)="viewEditFile(i, category)"
+                          title="عرض الملف"
+                        >
+                          <i class="fa-solid fa-eye"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="edit-file-action"
+                          [disabled]="savingEdit"
+                          (click)="downloadEditFile(i, category)"
+                          title="تحميل الملف"
+                        >
+                          <i class="fa-solid fa-download"></i>
+                        </button>
+                        <button
+                          type="button"
+                          class="edit-file-action edit-file-action-danger"
+                          [disabled]="savingEdit"
+                          (click)="removeEditFile(i, category)"
+                          title="إزالة الملف"
+                        >
+                          <i class="fa-solid fa-trash"></i>
+                        </button>
+                      </div>
+
+                      <label class="edit-file-replace">
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          [disabled]="savingEdit"
+                          (change)="onEditFileSelected($event, i, category)"
+                        />
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                        استبدال الملف
+                      </label>
+                    </ng-container>
+
+                    <ng-template #noEditFile>
+                      <label class="edit-file-upload">
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          [disabled]="savingEdit"
+                          (change)="onEditFileSelected($event, i, category)"
+                        />
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>اختر ملفًا</span>
+                      </label>
+                    </ng-template>
+                  </div>
+                </div>
+              </div>
+
             </div>
           </div>
         </div>
@@ -1306,7 +1519,7 @@
         >
           <i class="fa-solid fa-spinner fa-spin" *ngIf="savingEdit"></i>
           <i class="fa-solid fa-check" *ngIf="!savingEdit"></i>
-          <span>{{ savingEdit ? 'جارٍ الحفظ...' : 'حفظ كل التعديلات' }}</span>
+          <span>{{ savingEdit ? 'جارٍ الحفظ...' : (isReviewerMode ? 'حفظ تحكيم الأبحاث' : 'حفظ كل التعديلات') }}</span>
         </button>
       </div>
 

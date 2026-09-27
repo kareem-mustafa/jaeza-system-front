@@ -19,6 +19,11 @@ import {
 import { Router } from '@angular/router';
 
 import { environment } from '../../environments/environment';
+import {
+  DEFAULT_ERROR_MESSAGE,
+  getSafeErrorMessage,
+} from '../utils/error-message';
+import { copyErrorPresentationMetadata } from '../utils/error-presentation';
 
 import {
   User,
@@ -202,35 +207,13 @@ export class AuthService {
   // =========================================================
 
   private handleError(error: HttpErrorResponse): Observable<never> {
-    let errorMessage = 'حدث خطأ غير متوقع';
-    let errorDetails: AuthError = { message: errorMessage };
+    const errorMessage =
+      error.error instanceof ErrorEvent
+        ? getSafeErrorMessage(error.error.message, DEFAULT_ERROR_MESSAGE)
+        : getSafeErrorMessage(error, DEFAULT_ERROR_MESSAGE);
 
-    if (error.error instanceof ErrorEvent) {
-      // خطأ client-side
-      errorMessage = error.error.message;
-      errorDetails = { message: errorMessage };
-    } else {
-      // خطأ من السيرفر
-      if (error.status === 0) {
-        errorMessage = 'تعذر الاتصال بالخادم، تأكد من اتصال الإنترنت';
-      } else if (error.status === 401) {
-        errorMessage =
-          error.error?.message || 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
-      } else if (error.status === 403) {
-        errorMessage = error.error?.message || 'غير مصرح لك بالدخول';
-      } else if (error.status === 400) {
-        errorMessage = error.error?.message || 'بيانات غير صحيحة';
-      } else {
-        errorMessage =
-          error.error?.message || error.message || `Error ${error.status}`;
-      }
-
-      // ✅ ابنِ errorDetails من الرسالة النهائية في كل الحالات
-      errorDetails = {
-        message: errorMessage,
-        error: error.error?.error
-      };
-    }
+    const errorDetails: AuthError = { message: errorMessage };
+    copyErrorPresentationMetadata(error, errorDetails);
 
     return throwError(() => errorDetails);
   }

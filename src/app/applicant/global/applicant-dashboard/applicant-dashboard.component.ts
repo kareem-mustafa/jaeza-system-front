@@ -13,6 +13,7 @@ import {
   getStatusLabel,
   getStatusColor,
 } from '../../../core/models/scientificPublishingFiles';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 interface StatCard {
   key: string;
@@ -148,10 +149,10 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
 
           return this.spService.getApplicationsByUserId(this.userId).pipe(
             catchError((err) => {
-              this.error =
-                err?.error?.message ||
-                err?.message ||
-                'حدث خطأ أثناء تحميل البيانات';
+              this.error = getComponentErrorMessage(
+                err,
+                'حدث خطأ أثناء تحميل البيانات'
+              );
               return of([]);
             })
           );

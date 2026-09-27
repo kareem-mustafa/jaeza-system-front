@@ -1,0 +1,117 @@
+<div class="notifications-page" dir="rtl">
+
+  <!-- ============ Page Header ============ -->
+  <header class="page-header">
+    <div class="header-info">
+      <h1>
+        <i class="fa-solid fa-bell"></i>
+        الإشعارات
+      </h1>
+      <p class="subtitle">
+        <ng-container *ngIf="unreadCount > 0; else allRead">
+          لديك {{ unreadCount }} إشعار غير مقروء
+        </ng-container>
+        <ng-template #allRead>
+          لا توجد إشعارات غير مقروءة
+        </ng-template>
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <!-- ✅ تحديد الكل كمقروء -->
+      <button
+        type="button"
+        class="btn btn-outline"
+        *ngIf="unreadCount > 0"
+        (click)="markAllAsSeen()"
+      >
+        <i class="fa-solid fa-check-double"></i>
+        تحديد الكل كمقروء
+      </button>
+
+      <button type="button" class="btn btn-secondary" (click)="goBack()">
+        <i class="fa-solid fa-arrow-right"></i>
+        رجوع
+      </button>
+    </div>
+  </header>
+
+  <!-- ============ Loading ============ -->
+  <div class="state-card" *ngIf="loading">
+    <i class="fa-solid fa-spinner fa-spin"></i>
+    <p>جارٍ تحميل الإشعارات...</p>
+  </div>
+
+  <!-- ============ Empty ============ -->
+  <div class="state-card empty" *ngIf="!loading && notifications.length === 0">
+    <i class="fa-regular fa-bell-slash"></i>
+    <h3>لا توجد إشعارات</h3>
+    <p>لسه مفيش أي إشعارات لحد دلوقتي</p>
+  </div>
+
+  <!-- ============ List ============ -->
+  <div class="notifications-card" *ngIf="!loading && notifications.length > 0">
+
+    <div class="list-header">
+      <span>
+        {{ notifications.length }} إشعار
+      </span>
+      <span class="unread-chip" *ngIf="unreadCount > 0">
+        {{ unreadCount }} غير مقروء
+      </span>
+    </div>
+
+    <button
+      type="button"
+      class="notification-row"
+      *ngFor="let n of notifications; trackBy: trackById"
+      [class.unread]="isUnread(n)"
+      (click)="onNotificationClick(n)"
+    >
+      <!-- ✅ أيقونة حسب notificationType -->
+      <span
+        class="row-icon"
+        [style.background]="meta(n).bg"
+        [style.color]="meta(n).color"
+      >
+        <i [ngClass]="meta(n).icon"></i>
+      </span>
+
+      <span class="row-body">
+        <span class="row-top">
+          <span class="row-title">{{ n.title || 'إشعار' }}</span>
+          <span class="read-state" [class.read-state-unread]="isUnread(n)">
+            {{ isUnread(n) ? 'جديد' : 'مقروء' }}
+          </span>
+        </span>
+
+        <span class="row-message" *ngIf="n.message">{{ n.message }}</span>
+
+        <span class="row-meta">
+          <i class="fa-regular fa-clock"></i>
+          <span [title]="fullDate(n.createdAt)">{{ timeAgo(n.createdAt) }}</span>
+          <i class="fa-solid fa-chevron-left row-link" *ngIf="n.link"></i>
+        </span>
+      </span>
+    </button>
+
+  </div>
+
+  <!-- ============ Load more ============ -->
+  <div class="load-more-wrap" *ngIf="!loading && notifications.length > 0 && hasMore">
+    <button
+      type="button"
+      class="btn-load-more"
+      (click)="loadMore()"
+      [disabled]="loadingMore"
+    >
+      <i class="fa-solid fa-spinner fa-spin" *ngIf="loadingMore"></i>
+      <i class="fa-solid fa-chevron-down" *ngIf="!loadingMore"></i>
+      {{ loadingMore ? 'جارٍ التحميل...' : 'تحميل المزيد' }}
+    </button>
+    <span class="load-more-info">
+      {{ notifications.length }} من {{ total }}
+    </span>
+  </div>
+
+</div>

@@ -9,6 +9,7 @@ import { SelectedPrizeService } from '../../core/services/selected-prize.service
 import { AuthService } from '../../core/services/auth.service';
 import { Prize } from '../../core/models/prize';
 import { UserRole } from '../../core/models/auth';
+import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 
 @Component({
   selector: 'app-select-prize',
@@ -58,10 +59,10 @@ export class SelectPrizeComponent implements OnInit, OnDestroy {
           this.checkSectorsForAllPrizes();
         },
         error: (err) => {
-          this.error =
-            err?.error?.message ||
-            err?.message ||
-            'حدث خطأ أثناء تحميل الجوائز';
+          this.error = getComponentErrorMessage(
+            err,
+            'حدث خطأ أثناء تحميل الجوائز'
+          );
           this.loading = false;
         },
       });

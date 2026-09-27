@@ -15,6 +15,7 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 
 import { User } from '../../../core/models/auth';
 import { Application } from '../../../core/models/scientificPublishingFiles';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 interface JudgeCard {
   title: string;
@@ -67,7 +68,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   private readonly statusLabels: Record<string, { label: string; color: string }> = {
     draft:       { label: 'مسودة',        color: 'gray'   },
     pending:     { label: 'قيد الانتظار', color: 'orange' },
-    in_progress: { label: 'قيد المراجعة', color: 'blue'   },
+    under_review: { label: 'قيد المراجعة', color: 'blue'   },
     approved:    { label: 'مقبول',        color: 'green'  },
     rejected:    { label: 'مرفوض',        color: 'red'    },
     completed:   { label: 'مكتمل',        color: 'green'  },
@@ -127,8 +128,11 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
           this.pickRecentApplications();
           this.buildCards();
         },
-        error: () => {
-          this.errorMessage = 'فشل تحميل بيانات الداشبورد';
+        error: (err) => {
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل بيانات الداشبورد'
+          );
           this.cdr.markForCheck();
         },
       });
@@ -253,8 +257,11 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
           a.click();
           window.URL.revokeObjectURL(url);
         },
-        error: () => {
-          this.errorMessage = 'فشل تحميل التقرير';
+        error: (err) => {
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل التقرير'
+          );
           this.cdr.markForCheck();
         },
       });

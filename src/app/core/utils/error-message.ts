@@ -1,0 +1,195 @@
+export const DEFAULT_ERROR_MESSAGE = 'حدث خطأ';
+
+type UnknownRecord = Record<string, any>;
+
+const URL_PATTERN = /(?:[a-z][a-z0-9+.-]*:\/\/|(?:mailto|data|blob|file):[^\s<>"']+|\/\/|(?:www\.)|(?:localhost|\d{1,3}(?:\.\d{1,3}){3})|(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|co|eg|sa|gov|edu)|[a-z][a-z0-9-]*:\d{2,5})(?::\d+)?(?:[/?#][^\s<>"']*)?/gi;
+const HTML_TAG_PATTERN = /<[^>]*>/g;
+const GENERIC_ERROR_PATTERN = /^(?:error|unknown error|request failed(?:\s+for)?|failed to fetch|network error|http failure response.*|\[object object\]|\d{3})$/i;
+
+const isRecord = (value: unknown): value is UnknownRecord =>
+  typeof value === 'object' && value !== null;
+
+const parseJsonIfPossible = (value: string): unknown => {
+  const trimmed = value.trim();
+
+  if (!trimmed || (!trimmed.startsWith('{') && !trimmed.startsWith('['))) {
+    return value;
+  }
+
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return value;
+  }
+};
+
+const collectMessageCandidates = (
+  value: unknown,
+  candidates: string[],
+  depth = 0,
+  seen = new Set<unknown>()
+): void => {
+  if (depth > 4 || value == null || seen.has(value)) return;
+  seen.add(value);
+
+  if (typeof value === 'string') {
+    const parsed = parseJsonIfPossible(value);
+    if (parsed !== value) {
+      collectMessageCandidates(parsed, candidates, depth + 1, seen);
+      return;
+    }
+
+    candidates.push(value);
+    return;
+  }
+
+  if (Array.isArray(value)) {
+    value.forEach((item) =>
+      collectMessageCandidates(item, candidates, depth + 1, seen)
+    );
+    return;
+  }
+
+  if (!isRecord(value)) return;
+
+  [
+    'message',
+    'msg',
+    'error',
+    'detail',
+    'description',
+    'data',
+    'errors',
+  ].forEach((key) => {
+    if (key in value) {
+      collectMessageCandidates(value[key], candidates, depth + 1, seen);
+    }
+  });
+};
+
+/**
+ * Extracts only user-facing message fields from an HTTP/API error.
+ * It intentionally never considers `url`, `stack`, or arbitrary response data.
+ */
+export const extractBackendMessage = (error: unknown): string => {
+  const candidates: string[] = [];
+
+  if (isRecord(error) && 'error' in error) {
+    collectMessageCandidates(error['error'], candidates);
+  }
+
+  collectMessageCandidates(error, candidates);
+
+  for (const candidate of candidates) {
+    const message = sanitizeErrorMessage(candidate);
+    if (message) return message;
+  }
+
+  return '';
+};
+
+/**
+ * Removes URLs and technical wrappers before an error is shown to a user.
+ */
+export const sanitizeErrorMessage = (value: unknown): string => {
+  if (typeof value !== 'string') return '';
+
+  const firstLine =
+    value
+      .replace(HTML_TAG_PATTERN, ' ')
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .find(Boolean) || '';
+
+  const message = firstLine
+    .replace(URL_PATTERN, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[\s:;,.-]+|[\s:;,.-]+$/g, '')
+    .trim()
+    .replace(/^(?:error|exception)\s*:\s*/i, '')
+    .trim();
+
+  if (!message || GENERIC_ERROR_PATTERN.test(message)) return '';
+
+  return message.slice(0, 500);
+};
+
+export const getSafeErrorMessage = (
+  error: unknown,
+  fallback: string = DEFAULT_ERROR_MESSAGE
+): string =>
+  extractBackendMessage(error) ||
+  sanitizeErrorMessage(fallback) ||
+  DEFAULT_ERROR_MESSAGE;
+
+const sanitizeMessageTree = (
+  value: unknown,
+  fallback: string,
+  depth = 0,
+  seen = new Set<unknown>()
+): void => {
+  if (depth > 4 || value == null || seen.has(value)) return;
+  seen.add(value);
+
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => {
+      if (typeof item === 'string') {
+        // Validation arrays are kept in place; only their text is sanitized.
+        value[index] = sanitizeErrorMessage(item) || fallback;
+        return;
+      }
+      sanitizeMessageTree(item, fallback, depth + 1, seen);
+    });
+    return;
+  }
+
+  if (!isRecord(value)) return;
+
+  ['message', 'msg', 'detail', 'description', 'error', 'data'].forEach(
+    (key) => {
+      if (typeof value[key] === 'string') {
+        value[key] = sanitizeErrorMessage(value[key]) || fallback;
+      }
+    }
+  );
+
+  ['error', 'data', 'errors'].forEach((key) => {
+    if (key in value) {
+      sanitizeMessageTree(value[key], fallback, depth + 1, seen);
+    }
+  });
+};
+
+/**
+ * Sanitizes the common HttpErrorResponse fields before subscribers handle them.
+ * This prevents existing inline error templates from accidentally rendering URLs
+ * while preserving response status and structured field-validation data.
+ */
+export const normalizeHttpError = <T>(error: T): T => {
+  if (!isRecord(error)) return error;
+
+  const mutableError = error as unknown as UnknownRecord;
+  const safeMessage = getSafeErrorMessage(error);
+  const body = mutableError['error'];
+
+  try {
+    if (typeof Blob !== 'undefined' && body instanceof Blob) {
+      // Blob errors are parsed by FileService.parseBlobError.
+    } else if (isRecord(body)) {
+      sanitizeMessageTree(body, safeMessage);
+      body['message'] = safeMessage;
+    } else if (typeof body === 'string') {
+      mutableError['error'] = getSafeErrorMessage({ error: body }, safeMessage);
+    } else {
+      mutableError['error'] = { message: safeMessage };
+    }
+
+    mutableError['message'] = safeMessage;
+  } catch {
+    // HttpErrorResponse should be mutable, but never let error normalization
+    // replace the original error if a third-party object is read-only.
+  }
+
+  return error;
+};

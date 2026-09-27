@@ -469,7 +469,8 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--gray-200);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .admin-apps .apps-table {
@@ -961,6 +962,20 @@
   box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
   animation: adminSlideUp 0.2s ease;
   overflow: hidden;
+}
+
+.admin-apps .judge-modal {
+  position: relative;
+  z-index: 1100;
+  overflow: visible;
+}
+
+.admin-apps .judge-modal .modal-body {
+  overflow: visible;
+}
+
+.admin-apps .judge-modal .judge-dropdown-menu {
+  z-index: 1200;
 }
 
 @keyframes adminSlideUp {
@@ -1480,3 +1495,16 @@
 }
 
 .admin-apps .judge-empty-hint i { color: var(--warning); }
+/* ============================================================
+   RESPONSIVE FIX - the table used to be clipped
+   The wrapper had `overflow: hidden`, so columns disappeared
+   with no way to scroll to them. The wrapper now scrolls
+   horizontally, and below 1200px the table gets a min-width
+   so the columns are not squeezed.
+   Above 1200px there is enough room, so nothing changes.
+   ============================================================ */
+@media (max-width: 1200px) {
+  .admin-apps .apps-table {
+    min-width: 720px;
+  }
+}

@@ -277,7 +277,7 @@
   <!-- ============ ✅ Judges Modal ============ -->
   <div class="modal-backdrop" *ngIf="showJudgeModal" (click)="closeJudgeModal()">
     <div
-      class="modal modal-md"
+      class="modal modal-md judge-modal"
       (click)="$event.stopPropagation(); closeJudgeDropdown()"
     >
       <div class="modal-header">
@@ -291,6 +291,15 @@
       </div>
 
       <div class="modal-body">
+
+        <div
+          class="alert alert-error judge-assignment-alert"
+          *ngIf="judgeAssignmentError"
+          role="alert"
+        >
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ judgeAssignmentError }}</span>
+        </div>
 
         <!-- ✅ معلومات الطلب -->
         <div class="modal-info-row" *ngIf="judgeModalApp">

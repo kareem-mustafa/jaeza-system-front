@@ -83,20 +83,74 @@
           </p>
         </div>
 
+        <!-- ✅ البحث -->
+        <div class="filter-dropdown search-filter">
+        <label class="dropdown-label" for="ap-reports-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          البحث
+        </label>
+        <div class="filter-input-wrapper">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input
+            id="ap-reports-search"
+            class="filter-input"
+            type="search"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onSearchChange()"
+            placeholder="اسم الملف أو الجائزة"
+          />
+        </div>
+      </div>
+
+      <!-- ✅ تاريخ الإنشاء -->
+      <div class="filter-dropdown date-filter">
+        <label class="dropdown-label" for="ap-reports-date-filter">
+          <i class="fa-solid fa-calendar-days"></i>
+          تاريخ الإنشاء
+        </label>
+        <select
+          id="ap-reports-date-filter"
+          class="dropdown-select"
+          [(ngModel)]="dateFilter"
+          (change)="onDateFilterChange()"
+        >
+          <option value="all">كل التواريخ</option>
+          <option value="today">اليوم</option>
+          <option value="week">هذا الأسبوع</option>
+          <option value="month">هذا الشهر</option>
+          <option value="year">هذا العام</option>
+          <option value="custom">نطاق مخصص</option>
+        </select>
+
+        <div class="date-range" *ngIf="dateFilter === 'custom'">
+          <input
+            class="filter-input"
+            type="date"
+            [(ngModel)]="fromDate"
+            (ngModelChange)="onCustomDateChange()"
+            aria-label="من تاريخ"
+          />
+          <input
+            class="filter-input"
+            type="date"
+            [(ngModel)]="toDate"
+            (ngModelChange)="onCustomDateChange()"
+            aria-label="إلى تاريخ"
+          />
+        </div>
+      </div>
+
       </div>
 
       <!-- Active filter + Clear -->
-      <div
-        class="active-filter"
-        *ngIf="selectedAwardId || selectedCategoryId"
-      >
+      <div class="active-filter" *ngIf="hasActiveFilters">
         <span class="filter-badge">
           <i class="fa-solid fa-check"></i>
-          {{ filterLabel }}
+          {{ activeFilterLabel }}
         </span>
         <button class="btn btn-ghost btn-sm" (click)="clearAllFilters()">
-          <i class="fa-solid fa-xmark"></i>
-          مسح الفلاتر
+          <i class="fa-solid fa-rotate-right"></i>
+          إعادة ضبط الفلاتر
         </button>
       </div>
     </div>
