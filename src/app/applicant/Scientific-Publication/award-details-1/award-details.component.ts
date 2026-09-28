@@ -322,10 +322,10 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       : this.spService.createApplication({ application: payload });
 
     req$.pipe(takeUntil(this.destroy$)).subscribe({
-      next: (app) => {
+      next: (result) => {
         this.isSaving = false;
-        this.application = app;
-        this.successMessage = 'تم حفظ المسودة بنجاح';
+        this.application = result.application;
+        this.successMessage = result.message || 'تم حفظ المسودة بنجاح';
         setTimeout(() => (this.successMessage = ''), 3000);
       },
       error: (err) => {
@@ -368,11 +368,11 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       : this.spService.createApplication({ application: payload });
 
     req$.pipe(takeUntil(this.destroy$)).subscribe({
-      next: (app) => {
+      next: (result) => {
         this.isSaving = false;
-        this.application = app;
+        this.application = result.application;
         this.isSubmitted = true;
-        this.successMessage = 'تم تقديم الطلب بنجاح';
+        this.successMessage = result.message || 'تم تقديم الطلب بنجاح';
         setTimeout(() => (this.successMessage = ''), 3000);
       },
       error: (err) => {
@@ -404,14 +404,14 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       .deleteApplication(this.application._id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.application = {
             ...createBlankApplication(),
             awardId: this.awardId,
           };
           this.isSubmitted = false;
-          this.successMessage = 'تم حذف الطلب بنجاح';
+          this.successMessage = res?.message || 'تم حذف الطلب بنجاح';
           setTimeout(() => (this.successMessage = ''), 3000);
         },
         error: (err) => {

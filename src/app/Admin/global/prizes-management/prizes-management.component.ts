@@ -200,12 +200,13 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
     request$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.showSuccess(
-            this.modalMode === 'add'
-              ? 'تم إضافة الجائزة بنجاح'
-              : 'تم تعديل الجائزة بنجاح'
+            res?.message ||
+              (this.modalMode === 'add'
+                ? 'تم إضافة الجائزة بنجاح'
+                : 'تم تعديل الجائزة بنجاح')
           );
           this.closeModal();
           this.loadPrizes();
@@ -247,9 +248,9 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
     this.prizeService.deletePrize(id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
-          this.showSuccess('تم حذف الجائزة بنجاح');
+          this.showSuccess(res?.message || 'تم حذف الجائزة بنجاح');
           this.cancelDelete();
           this.loadPrizes();
         },

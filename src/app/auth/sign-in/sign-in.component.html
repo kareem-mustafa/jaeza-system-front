@@ -102,7 +102,11 @@
             </div>
             <div *ngIf="email!.invalid && email!.touched" class="validation-message" role="alert">
               <i class="fa-solid fa-circle-exclamation"></i>              <span *ngIf="email!.errors?.['required']">البريد الإلكتروني مطلوب</span>
-              <span *ngIf="email!.errors?.['email']">الرجاء إدخال بريد إلكتروني صحيح</span>
+              <span *ngIf="email!.errors?.['pattern']">البريد الإلكتروني يجب أن ينتهي بـ svu.edu.eg أو svnu.edu.eg</span>
+            </div>
+            <div *ngIf="serverError('email')" class="validation-message" role="alert">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>{{ serverError('email') }}</span>
             </div>
           </div>
 
@@ -129,6 +133,10 @@
             <div *ngIf="password!.invalid && password!.touched" class="validation-message" role="alert">
               <i class="fa-solid fa-circle-exclamation"></i>              <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
               <span *ngIf="password!.errors?.['minlength']">كلمة المرور يجب أن تكون 6 أحرف على الأقل</span>
+            </div>
+            <div *ngIf="serverError('password')" class="validation-message" role="alert">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>{{ serverError('password') }}</span>
             </div>
           </div>
 

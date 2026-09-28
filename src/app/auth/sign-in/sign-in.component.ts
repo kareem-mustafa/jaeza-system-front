@@ -3,6 +3,8 @@ import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { getUserErrorMessage } from '../../core/utils/user-error-message';
+import { getSplitErrorMessage } from '../../core/utils/field-errors';
+import { universityEmailValidator } from '../../core/utils/email-pattern';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
 @Component({
@@ -16,6 +18,8 @@ export class SignInComponent implements OnInit {
   error = '';
   success = '';
   showPassword = false;
+  // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
+  fieldErrors: Record<string, string> = {};
 
   constructor(
     private fb: FormBuilder,
@@ -23,7 +27,7 @@ export class SignInComponent implements OnInit {
     private router: Router
   ) {
     this.loginForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
+      email: ['', [Validators.required, universityEmailValidator()]],
       // الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
       password: ['', [Validators.required, Validators.minLength(6)]]
     });
@@ -52,13 +56,14 @@ export class SignInComponent implements OnInit {
     this.isLoading = true;
     this.error = '';
     this.success = '';
+    this.fieldErrors = {};
 
     const { email, password } = this.loginForm.value;
 
     this.authService.login(email, password).subscribe({
-      next: () => {
+      next: (response) => {
         this.isLoading = false;
-        this.success = 'تم تسجيل الدخول بنجاح! جاري التحويل...';
+        this.success = response?.message || 'تم تسجيل الدخول بنجاح! جاري التحويل...';
 
         // ✅ كل المستخدمين يوجهوا لاختيار الجائزة
         setTimeout(() => {
@@ -67,12 +72,20 @@ export class SignInComponent implements OnInit {
       },
       error: (error: unknown) => {
         this.isLoading = false;
-        this.error = getUserErrorMessage(
+        const split = getSplitErrorMessage(
           error,
-          'تعذّر تسجيل الدخول. تأكد من البريد الإلكتروني وكلمة المرور ثم حاول مرة أخرى.'
+          'تعذّر تسجيل الدخول. تأكد من البريد الإلكتروني وكلمة المرور ثم حاول مرة أخرى.',
+          getUserErrorMessage
         );
+        this.fieldErrors = split.fields;
+        this.error = split.message;
       }
     });
+  }
+
+  /** رسالة خطأ الـbackend الخاصة بحقل معين (لو موجودة). */
+  serverError(field: string): string | null {
+    return this.fieldErrors[field] || null;
   }
 
   togglePasswordVisibility(): void {

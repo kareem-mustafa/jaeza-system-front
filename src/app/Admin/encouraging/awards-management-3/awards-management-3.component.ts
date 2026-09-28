@@ -585,7 +585,7 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
             this.reloadAwardsSilently();
           }
 
-          this.showSuccess('تم تحديث الحالة بنجاح');
+          this.showSuccess(res?.message || 'تم تحديث الحالة بنجاح');
         },
         error: (err) => {
           this.statusUpdatingIds.delete(award._id);
@@ -746,7 +746,8 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
     request$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (saveRes) => {
+          const saveMessage = saveRes?.message;
           if (
             this.modalMode === 'edit' &&
             this.editingAward &&
@@ -755,10 +756,11 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
             this.awardService.updateAwardStatus(this.editingAward._id, status)
               .pipe(takeUntil(this.destroy$))
               .subscribe({
-                next: () => this.afterSave(),
+                next: (statusRes) =>
+                  this.afterSave(statusRes?.message || saveMessage),
                 error: (err) => {
                   this.isSaving = false;
-                  this.showSuccess('تم تعديل الجائزة بنجاح');
+                  this.showSuccess(saveMessage || 'تم تعديل الجائزة بنجاح');
                   this.errorMessage = getComponentErrorMessage(
                     err,
                     'تم حفظ التعديلات لكن فشل تغيير الحالة'
@@ -768,7 +770,7 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
                 }
               });
           } else {
-            this.afterSave();
+            this.afterSave(saveMessage);
           }
         },
         error: (err) => {
@@ -824,12 +826,13 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
     });
   }
 
-  private afterSave(): void {
+  private afterSave(backendMessage?: string): void {
     this.isSaving = false;
     this.showSuccess(
-      this.modalMode === 'add'
-        ? 'تم إضافة الجائزة بنجاح'
-        : 'تم تعديل الجائزة بنجاح'
+      backendMessage ||
+        (this.modalMode === 'add'
+          ? 'تم إضافة الجائزة بنجاح'
+          : 'تم تعديل الجائزة بنجاح')
     );
     this.closeModal();
     this.loadAwards();
@@ -858,9 +861,9 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
     this.awardService.deleteAward(id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
-          this.showSuccess('تم حذف الجائزة بنجاح');
+          this.showSuccess(res?.message || 'تم حذف الجائزة بنجاح');
           this.cancelDelete();
           this.loadAwards();
         },

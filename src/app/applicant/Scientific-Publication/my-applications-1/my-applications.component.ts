@@ -237,7 +237,7 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
       },
       {
         key: 'under_review',
-        label: 'قيد المراجعة',
+        label: 'تحت المراجعة',
         value: count(APPLICATION_STATUS.UNDER_REVIEW),
         icon: 'fa-regular fa-clock',
         color: 'blue',

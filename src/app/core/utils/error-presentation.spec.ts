@@ -50,7 +50,7 @@ describe('error presentation ownership', () => {
     expect(getComponentErrorMessage(error, 'حدث خطأ')).toBe('');
   });
 
-  it('never leaks the backend text when a component claims an error', () => {
+  it('shows the backend text as-is when a component claims an error', () => {
     const error: any = { status: 400, error: { message: 'قيمة غير صالحة' } };
 
     markErrorPresentationOwner(error, 'suppressed', {
@@ -60,8 +60,7 @@ describe('error presentation ownership', () => {
 
     const message = getComponentErrorMessage(error, 'حدث خطأ');
 
-    expect(message).not.toContain('قيمة غير صالحة');
-    expect(message).toBe('البيانات المدخلة غير صحيحة. راجع الحقول المطلوبة.');
+    expect(message).toBe('قيمة غير صالحة');
     expect(isErrorOwnedByComponent(error)).toBeTrue();
     expect(isErrorPresented(error)).toBeTrue();
   });
@@ -75,9 +74,7 @@ describe('error presentation ownership', () => {
     });
 
     expect(isErrorPresented(error)).toBeFalse();
-    expect(getComponentErrorMessage(error, 'حدث خطأ')).toBe(
-      'خدمة النظام غير متاحة حاليًا. حاول بعد قليل.'
-    );
+    expect(getComponentErrorMessage(error, 'حدث خطأ')).toBe('خطأ صامت');
     expect(isErrorOwnedByComponent(error)).toBeTrue();
   });
 

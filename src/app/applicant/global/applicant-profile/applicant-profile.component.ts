@@ -10,6 +10,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole } from '../../../core/models/auth'; 
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { parseFieldErrors } from '../../../core/utils/field-errors';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
 
@@ -25,6 +26,8 @@ export class ApplicantProfileComponent implements OnInit, OnDestroy {
 isSaving = false;
 isEditing = false;
 errorMessage = '';
+// أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
+serverFieldErrors: Record<string, string> = {};
 successMessage = '';
 notificationsEnabled = false;
 isEnablingNotifications = false;
@@ -79,8 +82,7 @@ isDisablingNotifications = false;
 
       // ===== Password fields =====
       password:        ['', [
-        Validators.minLength(8),
-        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
+        Validators.minLength(6)
       ]],
       confirmPassword: ['']
     }, {
@@ -168,6 +170,7 @@ isDisablingNotifications = false;
     this.isEditing = true;
     this.errorMessage = '';
     this.successMessage = '';
+    this.serverFieldErrors = {};
 
     // صفّر حقول الباسورد عند فتح التعديل
     this.profileForm.get('password')?.reset('');
@@ -177,6 +180,7 @@ isDisablingNotifications = false;
   cancelEdit(): void {
     this.isEditing = false;
     this.errorMessage = '';
+    this.serverFieldErrors = {};
 
     if (this.currentUser) {
       this.profileForm.patchValue({
@@ -216,6 +220,7 @@ isDisablingNotifications = false;
     this.isSaving = true;
     this.errorMessage = '';
     this.successMessage = '';
+    this.serverFieldErrors = {};
 
     const v = this.profileForm.value;
 
@@ -258,12 +263,22 @@ isDisablingNotifications = false;
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = getComponentErrorMessage(
-            err,
-            'فشل تحديث البيانات'
-          );
+          const parsed = parseFieldErrors(err);
+          this.serverFieldErrors = parsed.fields;
+          // أخطاء الحقول بتظهر inline تحت كل حقل، والbanner للباقي بس
+          this.errorMessage = Object.keys(parsed.fields).length
+            ? parsed.global
+            : getComponentErrorMessage(
+                err,
+                'فشل تحديث البيانات'
+              );
         }
       });
+  }
+
+  /** رسالة خطأ الـbackend الخاصة بحقل معين (لو موجودة). */
+  serverError(field: string): string | null {
+    return this.serverFieldErrors[field] || null;
   }
 
   // =========================================================

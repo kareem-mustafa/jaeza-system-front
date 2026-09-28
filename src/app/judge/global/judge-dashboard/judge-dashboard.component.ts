@@ -68,10 +68,10 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   private readonly statusLabels: Record<string, { label: string; color: string }> = {
     draft:       { label: 'مسودة',        color: 'gray'   },
     pending:     { label: 'قيد الانتظار', color: 'orange' },
-    under_review: { label: 'قيد المراجعة', color: 'blue'   },
-    approved:    { label: 'مقبول',        color: 'green'  },
+    under_review: { label: 'تحت المراجعة', color: 'blue'   },
+    evaluated:   { label: 'تم التقييم',   color: 'purple' },
     rejected:    { label: 'مرفوض',        color: 'red'    },
-    completed:   { label: 'مكتمل',        color: 'green'  },
+    accepted:    { label: 'مقبول',        color: 'green'  },
   };
 
   constructor(
@@ -151,7 +151,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
 
     this.totalInProgress = this.applications.filter((a) => {
       const s = this.getApplicationStatus(a);
-      return s === 'in_progress';
+      return s === 'under_review';
     }).length;
 
     this.totalCompleted = this.applications.filter((a) => {
@@ -208,11 +208,11 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
         route: `${base}?status=pending`,
       },
       {
-        title: 'قيد المراجعة',
+        title: 'تحت المراجعة',
         value: this.totalInProgress,
         icon: 'fas fa-spinner',
         color: 'purple',
-        route: `${base}?status=in_progress`,
+        route: `${base}?status=under_review`,
       },
       {
         title: 'تم تقييمها',

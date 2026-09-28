@@ -205,14 +205,23 @@ export class AuthService {
   // =========================================================
 
   private handleError(error: HttpErrorResponse): Observable<never> {
-    // The message is always our own clear Arabic text: the backend payload is
-    // only inspected to detect the failure type, never shown to the user.
+    // رسالة الـbackend بتتعرض زي ما هي؛ الرسايل التقنية/الشبكة بس بتتبدل
+    // برسائل واضحة من getUserErrorMessage.
     const errorMessage =
       error.error instanceof ErrorEvent
         ? getUserErrorMessage(error.error.message, DEFAULT_ERROR_MESSAGE)
         : getUserErrorMessage(error, DEFAULT_ERROR_MESSAGE);
 
-    const errorDetails: AuthError = { message: errorMessage };
+    const rawErrors =
+      error.error && typeof error.error === 'object'
+        ? (error.error as any).errors
+        : undefined;
+
+    const errorDetails: AuthError = {
+      message: errorMessage,
+      status: error.status,
+      ...(rawErrors !== undefined && rawErrors !== null ? { errors: rawErrors } : {}),
+    };
     copyErrorPresentationMetadata(error, errorDetails);
 
     return throwError(() => errorDetails);
@@ -273,15 +282,9 @@ export class AuthService {
         registerData
       )
       .pipe(
-        tap((response) => {
-          if (response.token && response.user) {
-            this.setAuthData(
-              response.token,
-              response.user
-            );
-
-            sessionStorage.removeItem(this.tempUserIdKey);
-          }
+        tap(() => {
+          // ✅ لا نحفظ الـ token بعد التسجيل — المستخدم هيسجّل دخوله يدوياً
+          sessionStorage.removeItem(this.tempUserIdKey);
         }),
         catchError((error) => this.handleError(error))
       );

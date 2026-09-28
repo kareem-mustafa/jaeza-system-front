@@ -120,8 +120,9 @@
                        placeholder="مثال: أحمد محمد" />
               </div>
               <div class="field-error"
-                   *ngIf="isEditing && fullName?.touched && fullName?.errors">
+                   *ngIf="isEditing && (fullName?.touched && fullName?.errors || serverError('fullName'))">
                 <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="serverError('fullName')">{{ serverError('fullName') }}</span>
                 <span *ngIf="fullName?.errors?.['required']">الاسم مطلوب</span>
                 <span *ngIf="fullName?.errors?.['minlength']">الاسم قصير جداً</span>
                 <span *ngIf="fullName?.errors?.['maxlength']">الاسم طويل جداً</span>
@@ -142,8 +143,9 @@
                        placeholder="username" />
               </div>
               <div class="field-error"
-                   *ngIf="isEditing && username?.touched && username?.errors">
+                   *ngIf="isEditing && (username?.touched && username?.errors || serverError('username'))">
                 <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="serverError('username')">{{ serverError('username') }}</span>
                 <span *ngIf="username?.errors?.['required']">اسم المستخدم مطلوب</span>
                 <span *ngIf="username?.errors?.['minlength']">اسم المستخدم قصير جداً</span>
               </div>
@@ -179,8 +181,9 @@
                        placeholder="01xxxxxxxxx" maxlength="11" />
               </div>
               <div class="field-error"
-                   *ngIf="isEditing && phoneNumber?.touched && phoneNumber?.errors?.['pattern']">
+                   *ngIf="isEditing && (phoneNumber?.touched && phoneNumber?.errors?.['pattern'] || serverError('phoneNumber'))">
                 <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="serverError('phoneNumber')">{{ serverError('phoneNumber') }}</span>
                 رقم هاتف غير صحيح (يبدأ بـ 010/011/012/015 + 8 أرقام)
               </div>
             </div>
@@ -203,8 +206,9 @@
                        placeholder="14 رقم" maxlength="14" />
               </div>
               <div class="field-error"
-                   *ngIf="isEditing && nid?.touched && nid?.errors?.['pattern']">
+                   *ngIf="isEditing && (nid?.touched && nid?.errors?.['pattern'] || serverError('NID'))">
                 <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="serverError('NID')">{{ serverError('NID') }}</span>
                 الرقم القومي لازم يكون 14 رقم
               </div>
             </div>
@@ -270,13 +274,11 @@
                 </button>
               </div>
               <div class="field-error"
-                   *ngIf="password?.touched && password?.errors">
+                   *ngIf="password?.touched && (password?.errors || serverError('password'))">
                 <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="serverError('password')">{{ serverError('password') }}</span>
                 <span *ngIf="password?.errors?.['minlength']">
-                  كلمة المرور لازم تكون 8 أحرف على الأقل
-                </span>
-                <span *ngIf="password?.errors?.['pattern']">
-                  لازم تحتوي على حرف كبير وحرف صغير ورقم
+                  كلمة المرور لازم تكون 6 أحرف على الأقل
                 </span>
               </div>
             </div>
@@ -301,8 +303,9 @@
                 </button>
               </div>
               <div class="field-error"
-                   *ngIf="confirmPassword?.touched && confirmPassword?.errors?.['mismatch']">
+                   *ngIf="confirmPassword?.touched && (confirmPassword?.errors?.['mismatch'] || serverError('confirmPassword'))">
                 <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="serverError('confirmPassword')">{{ serverError('confirmPassword') }}</span>
                 كلمتا المرور غير متطابقتين
               </div>
             </div>

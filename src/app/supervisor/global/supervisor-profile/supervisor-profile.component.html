@@ -146,9 +146,11 @@
 
               </div>
 
-              <div class="field-error" *ngIf="isEditing && fullName?.touched && fullName?.errors">
+              <div class="field-error" *ngIf="isEditing && (fullName?.touched && fullName?.errors || serverError('fullName'))">
 
                 <i class="fa-solid fa-circle-exclamation"></i>
+
+                <span *ngIf="serverError('fullName')">{{ serverError('fullName') }}</span>
 
                 <span *ngIf="fullName?.errors?.['required']">
                   الاسم مطلوب
@@ -186,9 +188,11 @@
 
               </div>
 
-              <div class="field-error" *ngIf="isEditing && username?.touched && username?.errors">
+              <div class="field-error" *ngIf="isEditing && (username?.touched && username?.errors || serverError('username'))">
 
                 <i class="fa-solid fa-circle-exclamation"></i>
+
+                <span *ngIf="serverError('username')">{{ serverError('username') }}</span>
 
                 <span *ngIf="username?.errors?.['required']">
                   اسم المستخدم مطلوب
@@ -226,9 +230,11 @@
 
               </div>
 
-              <div class="field-error" *ngIf="isEditing && phoneNumber?.touched && phoneNumber?.errors?.['pattern']">
+              <div class="field-error" *ngIf="isEditing && (phoneNumber?.touched && phoneNumber?.errors?.['pattern'] || serverError('phoneNumber'))">
 
                 <i class="fa-solid fa-circle-exclamation"></i>
+
+                <span *ngIf="serverError('phoneNumber')">{{ serverError('phoneNumber') }}</span>
 
                 رقم الهاتف غير صحيح
 
@@ -255,9 +261,11 @@
 
               </div>
 
-              <div class="field-error" *ngIf="isEditing && nid?.touched && nid?.errors?.['pattern']">
+              <div class="field-error" *ngIf="isEditing && (nid?.touched && nid?.errors?.['pattern'] || serverError('NID'))">
 
                 <i class="fa-solid fa-circle-exclamation"></i>
+
+                <span *ngIf="serverError('NID')">{{ serverError('NID') }}</span>
 
                 الرقم القومي يجب أن يتكون من 14 رقم
 
@@ -297,16 +305,14 @@
 
               </div>
 
-              <div class="field-error" *ngIf="password?.touched && password?.errors">
+              <div class="field-error" *ngIf="password?.touched && (password?.errors || serverError('password'))">
 
                 <i class="fa-solid fa-circle-exclamation"></i>
 
-                <span *ngIf="password?.errors?.['minlength']">
-                  كلمة المرور لازم تكون 8 أحرف على الأقل
-                </span>
+                <span *ngIf="serverError('password')">{{ serverError('password') }}</span>
 
-                <span *ngIf="password?.errors?.['pattern']">
-                  لازم تحتوي على حرف كبير وحرف صغير ورقم
+                <span *ngIf="password?.errors?.['minlength']">
+                  كلمة المرور لازم تكون 6 أحرف على الأقل
                 </span>
 
               </div>
@@ -340,9 +346,11 @@
 
               </div>
 
-              <div class="field-error" *ngIf="confirmPassword?.touched && confirmPassword?.errors?.['mismatch']">
+              <div class="field-error" *ngIf="confirmPassword?.touched && (confirmPassword?.errors?.['mismatch'] || serverError('confirmPassword'))">
 
                 <i class="fa-solid fa-circle-exclamation"></i>
+
+                <span *ngIf="serverError('confirmPassword')">{{ serverError('confirmPassword') }}</span>
 
                 كلمتا المرور غير متطابقتين
 

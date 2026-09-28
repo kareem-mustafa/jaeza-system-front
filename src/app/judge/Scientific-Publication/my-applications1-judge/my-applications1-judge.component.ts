@@ -198,7 +198,7 @@ export class MyApplications1JudgeComponent implements OnInit, OnDestroy {
       },
       {
         key: 'under_review',
-        label: 'قيد المراجعة',
+        label: 'تحت المراجعة',
         value: count(APPLICATION_STATUS.UNDER_REVIEW),
         icon: 'fa-regular fa-clock',
         color: 'blue',
@@ -280,7 +280,7 @@ export class MyApplications1JudgeComponent implements OnInit, OnDestroy {
   ============================================================ */
   createNewApplication(): void {
     // ✅ فتح صفحة اختيار الجائزة مباشرة
-    this.router.navigate(['/judge/select-prize']);
+    this.router.navigate(['/judge/select-award']);
   }
 
   openApplication(app: Application): void {

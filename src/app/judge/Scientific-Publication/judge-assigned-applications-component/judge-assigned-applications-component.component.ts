@@ -54,6 +54,7 @@ export class JudgeAssignedApplicationsComponentComponent
   // ============ UI State ============
   loading = false;
   error: string | null = null;
+  updatingStatusId: string | null = null; // ✅ الطلب اللي بيتغير حالته حالياً
 
   // ============ Filters ============
   searchControl = new FormControl('');
@@ -368,13 +369,52 @@ export class JudgeAssignedApplicationsComponentComponent
   }
 
   /**
-   * ✅ التحكيم المباشر (فتح صفحة المراجعة)
+   * ✅ التحكيم المباشر: يغيّر الحالة لـ under_review ثم يفتح صفحة التحكيم
    */
   judgeApplication(app: Application): void {
-    if (app._id) {
+    if (!app._id || this.updatingStatusId === app._id) return;
+
+    const navigate = () => {
       this.router.navigate(['/judge/applications', app._id], {
         queryParams: { mode: 'review' },
       });
+    };
+
+    // لو الحالة under_review بالفعل → روح مباشرة
+    if (app.status === APPLICATION_STATUS.UNDER_REVIEW) {
+      navigate();
+      return;
     }
+
+    this.updatingStatusId = app._id;
+    this.cdr.markForCheck();
+
+    this.service
+      .updateApplicationStatus({
+        applicationId: app._id!,
+        status: APPLICATION_STATUS.UNDER_REVIEW,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.updatingStatusId = null;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (updated) => {
+          // ✅ تحديث الحالة في الـ list محلياً بدون reload
+          const idx = this.applications.findIndex((a) => a._id === app._id);
+          if (idx !== -1) {
+            this.applications[idx] = { ...this.applications[idx], status: updated.status };
+            this.applyFilters();
+          }
+          navigate();
+        },
+        error: () => {
+          // لو فشل التحديث، نفتح الصفحة بدونه
+          navigate();
+        },
+      });
   }
 }

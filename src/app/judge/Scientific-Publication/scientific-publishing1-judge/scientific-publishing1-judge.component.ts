@@ -1062,11 +1062,13 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: (saved) => {
+        next: (result) => {
+          const saved = result.application;
           this.successMessage =
-            status === APPLICATION_STATUS.PENDING
+            result.message ||
+            (status === APPLICATION_STATUS.PENDING
               ? 'تم تقديم الطلب بنجاح'
-              : 'تم حفظ المسودة بنجاح';
+              : 'تم حفظ المسودة بنجاح');
 
           const wasCreate = !this.isEditMode;
           if (wasCreate && saved._id) {

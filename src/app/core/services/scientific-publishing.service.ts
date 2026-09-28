@@ -24,6 +24,12 @@ interface SimpleResponse {
   message: string;
 }
 
+/** نتيجة حفظ الطلب: الطلب نفسه + رسالة الـbackend الأصلية (لو رجعها). */
+export interface ApplicationResult {
+  application: Application;
+  message?: string;
+}
+
 @Injectable({
   providedIn: "root",
 })
@@ -57,7 +63,7 @@ export class ScientificPublishingService {
   createApplication(params: {
     application: Application;
     newFiles?: NewFilesMap;
-  }): Observable<Application> {
+  }): Observable<ApplicationResult> {
     const fd = buildApplicationFormData({
       application: params.application,
       newFiles: params.newFiles,
@@ -65,7 +71,12 @@ export class ScientificPublishingService {
 
     return this.http
       .post<ApiResponse<any>>(this.BASE, fd)
-      .pipe(map((res) => normalizeApplication(res.data)));
+      .pipe(
+        map((res) => ({
+          application: normalizeApplication(res.data),
+          message: res.message,
+        })),
+      );
   }
 
   /**
@@ -81,7 +92,7 @@ export class ScientificPublishingService {
     application: Application;
     newFiles?: NewFilesMap;
     removedAttachments?: RemovedAttachmentsMap;
-  }): Observable<Application> {
+  }): Observable<ApplicationResult> {
     const fd = buildApplicationFormData({
       application: params.application,
       newFiles: params.newFiles,
@@ -90,7 +101,12 @@ export class ScientificPublishingService {
 
     return this.http
       .put<ApiResponse<any>>(`${this.BASE}/${params.id}`, fd)
-      .pipe(map((res) => normalizeApplication(res.data)));
+      .pipe(
+        map((res) => ({
+          application: normalizeApplication(res.data),
+          message: res.message,
+        })),
+      );
   }
 
   /**
@@ -193,13 +209,18 @@ export class ScientificPublishingService {
   assignJudgers(params: {
     applicationId: string;
     judgeIds: string[];
-  }): Observable<Application> {
+  }): Observable<ApplicationResult> {
     return this.http
       .patch<ApiResponse<any>>(
         `${this.BASE}/${params.applicationId}/judges`,
         { judgeIds: params.judgeIds }
       )
-      .pipe(map((res) => normalizeApplication(res.data)));
+      .pipe(
+        map((res) => ({
+          application: normalizeApplication(res.data),
+          message: res.message,
+        })),
+      );
   }
 
   /**

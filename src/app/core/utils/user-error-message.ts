@@ -5,11 +5,13 @@ import {
 } from './error-message';
 
 /**
- * كل رسالة خطأ بتظهر للمستخدم لازم تكون بالعربي ومكتوبة عندنا.
+ * رسالة الـbackend هي مصدر الحقيقة — بنعرضها زي ما هي.
  *
- * نص الـbackend بيتقرأ هنا للمطابقة بس (عشان نعرف الخطأ ده نوعه إيه)،
- * ومبيتعرضش للمستخدم أبدًا — عشان ما يشوفش رسائل إنجليزية أو
- * تفاصيل تقنية زي رابط أو كود خطأ.
+ * التنظيف الوحيد اللي بيحصل (sanitizeErrorMessage): شيل الروابط والوسوم
+ * والأسطر التقنية، عشان ما يوصلش للمستخدم رابط أو كود تقني.
+ *
+ * الرسايل اللي هنا بتتل استخدام بس لما مفيش أي رسالة راجعة من الباك:
+ * فشل الاتصال، timeout، أو رد من غير body.
  */
 
 export const USER_ERROR_MESSAGES = {
@@ -18,91 +20,14 @@ export const USER_ERROR_MESSAGES = {
   timeout: 'استغرق الطلب وقتًا طويلًا. حاول مرة أخرى.',
   server: 'خدمة النظام غير متاحة حاليًا. حاول بعد قليل.',
   unauthorized: 'انتهت جلستك أو ليس لديك صلاحية. سجّل الدخول من جديد.',
+  forbidden: 'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
+  conflict: 'البيانات المطلوبة مسجّلة بالفعل أو هناك تعارض في البيانات.',
   notFound: 'البيانات المطلوبة غير موجودة.',
   tooManyRequests: 'محاولات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.',
   invalidData: 'البيانات المدخلة غير صحيحة. راجع الحقول المطلوبة.',
   duplicate: 'هذه البيانات مسجّلة من قبل.',
   generic: 'حدث خطأ غير متوقع. حاول مرة أخرى.',
 } as const;
-
-interface MessageRule {
-  pattern: RegExp;
-  message: string;
-}
-
-/**
- * الترتيب مهم: الأنواع المحدّدة قبل العامة.
- * كل رسالة هنا مكتوبة للمستخدم مباشرة.
- */
-const MESSAGE_RULES: MessageRule[] = [
-  {
-    // Transports
-    pattern:
-      /(network\s*error|failed\s*to\s*fetch|err_(?:internet|network)|econnrefused|تعذّر? الاتصال|تعذر? الاتصال|فشل الاتصال)/i,
-    message: USER_ERROR_MESSAGES.network,
-  },
-  {
-    pattern: /(timeout|timed\s*out|etimedout)/i,
-    message: USER_ERROR_MESSAGES.timeout,
-  },
-  {
-    pattern: /(too\s*many\s*requests|rate\s*limit|429)/i,
-    message: USER_ERROR_MESSAGES.tooManyRequests,
-  },
-
-  // Business rules
-  {
-    pattern:
-      /(?:e-?mail|بريد)[^\n]{0,40}(?:exist|already|taken|used|register|duplicate|موجود|مسجّل|مسجل|مكرر)/i,
-    message:
-      'البريد الإلكتروني مسجّل من قبل. سجّل الدخول بدلًا من إنشاء حساب جديد.',
-  },
-  {
-    pattern:
-      /(?:otp|code|token|رمز|كود)[^\n]{0,40}(?:invalid|incorrect|wrong|not\s*match|expired|خطأ|خطيء|غير صحيح|منتهي|غير صالح)/i,
-    message:
-      'رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزًا جديدًا وحاول مرة أخرى.',
-  },
-  {
-    pattern:
-      /(?:password|كلمة\s*المرور)[^\n]{0,40}(?:invalid|incorrect|wrong|mismatch|not\s*match|خطأ|خاطئة|غير صحيحة|غير متطابق)/i,
-    message: 'كلمة المرور غير صحيحة. تأكد منها وحاول مرة أخرى.',
-  },
-  {
-    pattern:
-      /(?:user|account|حساب|مستخدم)[^\n]{0,40}(?:not\s*found|does\s*n[o']?t\s*exist|no\s*user|غير موجود|لا يوجد|غير مسجل)/i,
-    message: 'الحساب غير موجود. تأكد من البيانات المدخلة.',
-  },
-  {
-    pattern: /(?:e11000|duplicate\s*key|duplicate\s*entry)/i,
-    message: USER_ERROR_MESSAGES.duplicate,
-  },
-  {
-    pattern:
-      /(?:file|attachment|ملف|مرفق)[^\n]{0,40}(?:large|size|too\s*big|exceed|limit|كبير|حجم)/i,
-    message: 'حجم الملف أكبر من الحد المسموح. جرّب ملفًا أصغر.',
-  },
-  {
-    pattern:
-      /(?:unauthor|forbidden|not\s*authenticated|access\s*denied|401|403|غير مصرح|غير مسموح)/i,
-    message: USER_ERROR_MESSAGES.unauthorized,
-  },
-  {
-    pattern:
-      /(?:not\s*found|404|الغير موجودة|غير موجود)/i,
-    message: USER_ERROR_MESSAGES.notFound,
-  },
-  {
-    pattern:
-      /(?:validation|invalid\s*(?:field|input|data|value)|is\s*required|missing\s*field|required|قيمة غير صالحة|قيمة غير صحيحة|بيانات غير صحيحة|بيانات غير صالحة|حقول مطلوبة|حقل مطلوب|بيانات ناقصة)/i,
-    message: USER_ERROR_MESSAGES.invalidData,
-  },
-  {
-    pattern:
-      /(?:internal\s*server|service\s*unavailable|bad\s*gateway|500|502|503|504)/i,
-    message: USER_ERROR_MESSAGES.server,
-  },
-];
 
 /** رسائل fallback العامة اللي مش مفيدة للمستخدم. */
 const GENERIC_FALLBACK_PATTERN = /^حدث خطأ( غير متوقع)?\.?$/;
@@ -119,7 +44,8 @@ const readStatus = (error: unknown): number => {
 };
 
 /**
- * بيجمع نص الـbackend للمطابقة فقط — النص ده عمره ما بيتعرض.
+ * بيجمع نص الـbackend عشان نعرف لو ده فشل اتصال أو لأ — النص ده كله
+ * بيتنضف قبل ما يترجع للمستخدم.
  */
 const readSearchableText = (error: unknown): string => {
   if (typeof error === 'string') return error;
@@ -135,27 +61,26 @@ const readSearchableText = (error: unknown): string => {
   return '';
 };
 
-const messageForStatus = (status: number): string => {
-  if (status === 401 || status === 403) return USER_ERROR_MESSAGES.unauthorized;
-  if (status === 404) return USER_ERROR_MESSAGES.notFound;
-  if (status === 429) return USER_ERROR_MESSAGES.tooManyRequests;
-  if (status >= 500) return USER_ERROR_MESSAGES.server;
-  return '';
-};
-
 /**
- * فشل الاتصال نفسه (مش خطأ من السيرفر ولا خطأ في البيانات):
- * `status: 0` أو `ErrorEvent` أو طلب ما وصلش OrigIn.
+ * فشل الاتصال نفسه (مش رد من السيرفر خالص):
+ * `status: 0` أو `ErrorEvent` أو نص زي "Failed to fetch".
  */
+const TRANSPORT_TEXT_PATTERN =
+  /(network\s*error|failed\s*to\s*fetch|err_(?:internet|network)|econnrefused|تعذّر? الاتصال|تعذر? الاتصال|فشل الاتصال)/i;
+
 const isTransportError = (error: unknown): boolean => {
+  if (typeof error === 'string') return TRANSPORT_TEXT_PATTERN.test(error);
   if (!isRecord(error)) return false;
   if (error['name'] === 'ErrorEvent') return true;
-  if (readStatus(error) === 0 && !readSearchableText(error)) return true;
-  return false;
+
+  const searchable = readSearchableText(error);
+  if (searchable && TRANSPORT_TEXT_PATTERN.test(searchable)) return true;
+
+  return readStatus(error) === 0 && !searchable;
 };
 
 const EXPIRED_PATTERN =
-  /(expired|expiry|invalid\s*token|token\s*(?:is\s*)?invalid|انتهت|منتهي|منقضي|صالحية)/i;
+  /(expired|expiry|invalid\s*token|token\s*(?:is\s*)invalid|انتهت|منتهي|منقضي|صالحية)/i;
 
 /**
  * هل الخطأ ده بسبب انتهاء صلاحية الجلسة/الرمز؟
@@ -170,25 +95,49 @@ export const isExpiredError = (error: unknown): boolean => {
 };
 
 /**
- * الرسالة النهائية للمستخدم: دايمًا نص عربي واضح بتوعّد عليه الصفحة.
+ * رسالة بديلة من الـstatus — بتتستخدم بس لما الرد مفيهوش message.
+ */
+const messageForStatus = (status: number): string => {
+  if (status === 401) return USER_ERROR_MESSAGES.unauthorized;
+  if (status === 403) return USER_ERROR_MESSAGES.forbidden;
+  if (status === 404) return USER_ERROR_MESSAGES.notFound;
+  if (status === 408 || status === 504) return USER_ERROR_MESSAGES.timeout;
+  if (status === 409) return USER_ERROR_MESSAGES.conflict;
+  if (status === 422) return USER_ERROR_MESSAGES.invalidData;
+  if (status === 429) return USER_ERROR_MESSAGES.tooManyRequests;
+  if (status >= 500) return USER_ERROR_MESSAGES.server;
+  return '';
+};
+
+/**
+ * الرسالة النهائية للمستخدم:
+ * 1) فشل اتصال → رسالتنا عن الشبكة (مفيش رد أصلًا).
+ * 2) فيه رد من الـbackend → رسالته زي ما هي.
+ * 3) مفيش رسالة في الرد → من الـstatus.
+ * 4) ولا حاجة → fallback بتاع الصفحة (ولو عام جدًا نستخدم رسالتنا).
  *
  * @param error الخطأ الأصلي (من الـAPI أو من المتصفح).
- * @param fallback الرسالة الواضحة اللي الصفحة مدهّاها لنفسها.
+ * @param fallback الرسالة اللي الصفحة مدهّاها لنفسها.
  */
 export const getUserErrorMessage = (
   error: unknown,
   fallback: string = DEFAULT_ERROR_MESSAGE
 ): string => {
-  const searchable = readSearchableText(error);
+  if (isTransportError(error)) return USER_ERROR_MESSAGES.network;
 
-  for (const rule of MESSAGE_RULES) {
-    if (searchable && rule.pattern.test(searchable)) return rule.message;
+  const status = readStatus(error);
+  const body = isRecord(error) ? error['error'] : undefined;
+  const hasResponse = status >= 400 || (body !== null && body !== undefined);
+
+  if (hasResponse) {
+    const backendMessage = extractBackendMessage(error);
+    if (backendMessage && !GENERIC_FALLBACK_PATTERN.test(backendMessage)) {
+      return backendMessage;
+    }
   }
 
-  const statusMessage = messageForStatus(readStatus(error));
+  const statusMessage = messageForStatus(status);
   if (statusMessage) return statusMessage;
-
-  if (isTransportError(error)) return USER_ERROR_MESSAGES.network;
 
   const safeFallback = sanitizeErrorMessage(fallback);
   if (safeFallback && !GENERIC_FALLBACK_PATTERN.test(safeFallback)) {

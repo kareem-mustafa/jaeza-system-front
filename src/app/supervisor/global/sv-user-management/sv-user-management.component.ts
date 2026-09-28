@@ -658,10 +658,10 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     }
 
     request$.pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => {
+      next: (res) => {
         this.isSaving = false;
         this.closeModal();
-        this.showSuccess('تم إضافة المستخدم بنجاح');
+        this.showSuccess(res?.message || 'تم إضافة المستخدم بنجاح');
         this.refreshCurrentView();
         this.loadStats();
       },
@@ -696,10 +696,10 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     this.authService.updateUser(userId, payload)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.closeModal();
-          this.showSuccess('تم تعديل المستخدم بنجاح');
+          this.showSuccess(res?.message || 'تم تعديل المستخدم بنجاح');
           this.refreshCurrentView();
           this.loadStats();
         },
@@ -753,9 +753,9 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     this.authService.deleteUser(user.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.closeConfirm();
-          this.showSuccess('تم حذف المستخدم بنجاح');
+          this.showSuccess(res?.message || 'تم حذف المستخدم بنجاح');
           this.refreshCurrentView();
           this.loadStats();
         },
@@ -810,7 +810,9 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
             this.refreshCurrentView();
           }
 
-          this.showSuccess(`تم ${actionText} المستخدم بنجاح`);
+          this.showSuccess(
+            response?.message || `تم ${actionText} المستخدم بنجاح`
+          );
           this.loadStats();
         },
         error: (err) => {

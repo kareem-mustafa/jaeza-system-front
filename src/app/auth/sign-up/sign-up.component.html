@@ -1,6 +1,5 @@
 <!-- auth/sign-up/sign-up.component.html -->
 <div class="page-container" dir="rtl">
-
   <!-- ===== RIGHT SIDE - UNIVERSITY ===== -->
   <section class="university-section">
     <div class="university-glow" aria-hidden="true"></div>
@@ -20,7 +19,11 @@
 
       <!-- Steps Indicator -->
       <div class="steps-indicator">
-        <div class="step" [class.completed]="currentStep > 1" [class.active]="currentStep === 1">
+        <div
+          class="step"
+          [class.completed]="currentStep > 1"
+          [class.active]="currentStep === 1"
+        >
           <span class="step-number">
             <i *ngIf="currentStep > 1" class="fa-solid fa-check"></i>
             <span *ngIf="currentStep <= 1">1</span>
@@ -29,7 +32,11 @@
         </div>
         <div class="step-line" [class.completed]="currentStep > 2"></div>
 
-        <div class="step" [class.completed]="currentStep > 2" [class.active]="currentStep === 2">
+        <div
+          class="step"
+          [class.completed]="currentStep > 2"
+          [class.active]="currentStep === 2"
+        >
           <span class="step-number">
             <i *ngIf="currentStep > 2" class="fa-solid fa-check"></i>
             <span *ngIf="currentStep <= 2">2</span>
@@ -38,7 +45,11 @@
         </div>
         <div class="step-line" [class.completed]="currentStep > 3"></div>
 
-        <div class="step" [class.completed]="currentStep > 3" [class.active]="currentStep === 3">
+        <div
+          class="step"
+          [class.completed]="currentStep > 3"
+          [class.active]="currentStep === 3"
+        >
           <span class="step-number">
             <i *ngIf="currentStep > 3" class="fa-solid fa-check"></i>
             <span *ngIf="currentStep <= 3">3</span>
@@ -47,7 +58,11 @@
         </div>
         <div class="step-line" [class.completed]="currentStep > 4"></div>
 
-        <div class="step" [class.completed]="currentStep >= 4" [class.active]="currentStep === 4">
+        <div
+          class="step"
+          [class.completed]="currentStep >= 4"
+          [class.active]="currentStep === 4"
+        >
           <span class="step-number">
             <i *ngIf="currentStep >= 4" class="fa-solid fa-check"></i>
             <span *ngIf="currentStep < 4">4</span>
@@ -62,8 +77,10 @@
           <i class="fa-solid fa-user-plus"></i>
           بوابة تسجيل الأساتذة والباحثين
         </span>
-        <h2>نظام إدارة<br>الجوائز الجامعية</h2>
-        <p>منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة</p>
+        <h2>نظام إدارة<br />الجوائز الجامعية</h2>
+        <p>
+          منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة
+        </p>
       </div>
 
       <!-- Awards -->
@@ -91,16 +108,24 @@
   <!-- ===== LEFT SIDE - FORM ===== -->
   <section class="form-section">
     <div class="form-container">
-
       <!-- ===== STEP 1: EMAIL ===== -->
       <div *ngIf="currentStep === 1" class="step-content">
         <div class="form-header">
           <h2>إنشاء حساب جديد</h2>
-          <p>أدخل بريدك الإلكتروني الجامعي لبدء التسجيل في نظام الجوائز الجامعية</p>
+          <p>
+            أدخل بريدك الإلكتروني الجامعي لبدء التسجيل في نظام الجوائز الجامعية
+          </p>
         </div>
 
-        <div *ngIf="error" class="form-error" role="alert" aria-live="assertive">
-          <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+        <div
+          *ngIf="error"
+          class="form-error"
+          role="alert"
+          aria-live="assertive"
+        >
+          <span class="error-icon"
+            ><i class="fa-solid fa-circle-exclamation"></i
+          ></span>
           <span>{{ error }}</span>
         </div>
 
@@ -112,15 +137,42 @@
                 id="email"
                 type="email"
                 [(ngModel)]="email"
+                #emailCtrl="ngModel"
                 name="email"
                 placeholder="example@university.edu.eg"
                 dir="ltr"
                 required
-                [class.input-error]="error"
+                [pattern]="emailPattern"
+                [class.input-error]="
+                  error ||
+                  serverError('email') ||
+                  (emailCtrl.invalid && (emailCtrl.touched || emailSubmitted))
+                "
               />
               <span class="input-icon">
                 <i class="fa-regular fa-envelope"></i>
               </span>
+            </div>
+            <div
+              *ngIf="emailCtrl.invalid && (emailCtrl.touched || emailSubmitted)"
+              class="validation-message"
+              role="alert"
+            >
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span *ngIf="emailCtrl.errors?.['required']"
+                >البريد الإلكتروني مطلوب</span
+              >
+              <span *ngIf="emailCtrl.errors?.['pattern']">
+                البريد الإلكتروني يجب أن ينتهي بـ svu.edu.eg أو svnu.edu.eg
+              </span>
+            </div>
+            <div
+              *ngIf="serverError('email')"
+              class="validation-message"
+              role="alert"
+            >
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>{{ serverError("email") }}</span>
             </div>
           </div>
 
@@ -146,16 +198,33 @@
       <div *ngIf="currentStep === 2" class="step-content">
         <div class="form-header">
           <h2>تحقق من بريدك الإلكتروني</h2>
-          <p>أدخل رمز التحقق المكون من 6 أرقام المرسل إلى <strong>{{ email }}</strong></p>
+          <p>
+            أدخل رمز التحقق المكون من 6 أرقام المرسل إلى
+            <strong>{{ email }}</strong>
+          </p>
         </div>
 
-        <div *ngIf="error" class="form-error" role="alert" aria-live="assertive">
-          <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+        <div
+          *ngIf="error"
+          class="form-error"
+          role="alert"
+          aria-live="assertive"
+        >
+          <span class="error-icon"
+            ><i class="fa-solid fa-circle-exclamation"></i
+          ></span>
           <span>{{ error }}</span>
         </div>
 
-        <div *ngIf="success" class="form-success" role="status" aria-live="polite">
-          <span class="success-icon"><i class="fa-solid fa-check-circle"></i></span>
+        <div
+          *ngIf="success"
+          class="form-success"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="success-icon"
+            ><i class="fa-solid fa-check-circle"></i
+          ></span>
           <span>{{ success }}</span>
         </div>
 
@@ -167,17 +236,30 @@
                 id="otp"
                 type="text"
                 [(ngModel)]="otp"
+                (ngModelChange)="otpError = ''"
                 name="otp"
                 maxlength="6"
                 placeholder="123456"
                 dir="ltr"
                 class="otp-input"
-                [class.input-error]="error"
+                [class.input-error]="error || otpError || serverError('otp')"
               />
               <span class="otp-timer" *ngIf="timer > 0">
                 <i class="fa-regular fa-clock"></i>
                 {{ timer }} ث
               </span>
+            </div>
+            <div *ngIf="otpError" class="validation-message" role="alert">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>{{ otpError }}</span>
+            </div>
+            <div
+              *ngIf="serverError('otp') || serverError('userId')"
+              class="validation-message"
+              role="alert"
+            >
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>{{ serverError("otp") || serverError("userId") }}</span>
             </div>
             <div class="otp-help">
               <span>لم يصلك الرمز؟</span>
@@ -195,7 +277,7 @@
           <button
             type="submit"
             class="submit-button"
-            [disabled]="!otp || otp.length !== 6 || isLoading"
+            [disabled]="!otp || isLoading"
           >
             <span *ngIf="!isLoading">تحقق</span>
             <span *ngIf="isLoading" class="loading-spinner"></span>
@@ -217,13 +299,19 @@
           <p>أكمل بياناتك لإنشاء حسابك في نظام الجوائز الجامعية</p>
         </div>
 
-        <div *ngIf="error" class="form-error" role="alert" aria-live="assertive">
-          <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
+        <div
+          *ngIf="error"
+          class="form-error"
+          role="alert"
+          aria-live="assertive"
+        >
+          <span class="error-icon"
+            ><i class="fa-solid fa-circle-exclamation"></i
+          ></span>
           <span>{{ error }}</span>
         </div>
 
         <form [formGroup]="personalForm" (ngSubmit)="onSubmitPersonalData()">
-
           <!-- ===== ROW 1: Username + Full Name ===== -->
           <div class="form-row">
             <div class="form-group">
@@ -240,9 +328,26 @@
                   <i class="fa-regular fa-user"></i>
                 </span>
               </div>
-              <div *ngIf="username!.invalid && username!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span *ngIf="username!.errors?.['required']">اسم المستخدم مطلوب</span>
-                <span *ngIf="username!.errors?.['minlength']">3 أحرف على الأقل</span>
+              <div
+                *ngIf="username!.invalid && username!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="username!.errors?.['required']"
+                  >اسم المستخدم مطلوب</span
+                >
+                <span *ngIf="username!.errors?.['minlength']"
+                  >3 أحرف على الأقل</span
+                >
+              </div>
+              <div
+                *ngIf="serverError('username')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("username") }}</span>
               </div>
             </div>
 
@@ -260,8 +365,23 @@
                   <i class="fa-regular fa-id-card"></i>
                 </span>
               </div>
-              <div *ngIf="fullName!.invalid && fullName!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span *ngIf="fullName!.errors?.['required']">الاسم الكامل مطلوب</span>
+              <div
+                *ngIf="fullName!.invalid && fullName!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="fullName!.errors?.['required']"
+                  >الاسم الكامل مطلوب</span
+                >
+              </div>
+              <div
+                *ngIf="serverError('fullName')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("fullName") }}</span>
               </div>
             </div>
           </div>
@@ -284,17 +404,40 @@
                   class="password-toggle"
                   (click)="togglePasswordVisibility()"
                 >
-                  <i class="fa-regular" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
+                  <i
+                    class="fa-regular"
+                    [class.fa-eye]="!showPassword"
+                    [class.fa-eye-slash]="showPassword"
+                  ></i>
                 </button>
               </div>
-              <div *ngIf="password!.invalid && password!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
-                <span *ngIf="password!.errors?.['minlength']">6 أحرف على الأقل</span>
+              <div
+                *ngIf="password!.invalid && password!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="password!.errors?.['required']"
+                  >كلمة المرور مطلوبة</span
+                >
+                <span *ngIf="password!.errors?.['minlength']"
+                  >6 أحرف على الأقل</span
+                >
+              </div>
+              <div
+                *ngIf="serverError('password')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("password") }}</span>
               </div>
             </div>
 
             <div class="form-group">
-              <label for="confirmPassword">تأكيد كلمة المرور <span>*</span></label>
+              <label for="confirmPassword"
+                >تأكيد كلمة المرور <span>*</span></label
+              >
               <div class="input-container">
                 <input
                   id="confirmPassword"
@@ -302,21 +445,49 @@
                   formControlName="confirmPassword"
                   placeholder="أعد إدخال كلمة المرور"
                   dir="ltr"
-                  [class.input-error]="confirmPassword!.invalid && confirmPassword!.touched"
+                  [class.input-error]="
+                    confirmPassword!.invalid && confirmPassword!.touched
+                  "
                 />
                 <button
                   type="button"
                   class="password-toggle"
                   (click)="toggleConfirmPasswordVisibility()"
                 >
-                  <i class="fa-regular" [class.fa-eye]="!showConfirmPassword" [class.fa-eye-slash]="showConfirmPassword"></i>
+                  <i
+                    class="fa-regular"
+                    [class.fa-eye]="!showConfirmPassword"
+                    [class.fa-eye-slash]="showConfirmPassword"
+                  ></i>
                 </button>
               </div>
-              <div *ngIf="confirmPassword!.invalid && confirmPassword!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span *ngIf="confirmPassword!.errors?.['required']">تأكيد كلمة المرور مطلوب</span>
+              <div
+                *ngIf="confirmPassword!.invalid && confirmPassword!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="confirmPassword!.errors?.['required']"
+                  >تأكيد كلمة المرور مطلوب</span
+                >
               </div>
-              <div *ngIf="personalForm.errors?.['mismatch'] && confirmPassword!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span>كلمة المرور غير متطابقة</span>
+              <div
+                *ngIf="
+                  personalForm.errors?.['mismatch'] && confirmPassword!.touched
+                "
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>كلمة المرور غير متطابقة</span>
+              </div>
+              <div
+                *ngIf="serverError('confirmPassword')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("confirmPassword") }}</span>
               </div>
             </div>
           </div>
@@ -330,16 +501,38 @@
                   id="phoneNumber"
                   type="tel"
                   formControlName="phoneNumber"
+                  maxlength="11"
                   placeholder="أدخل رقم الهاتف"
                   dir="ltr"
-                  [class.input-error]="phoneNumber!.invalid && phoneNumber!.touched"
+                  [class.input-error]="
+                    phoneNumber!.invalid && phoneNumber!.touched
+                  "
                 />
                 <span class="input-icon">
                   <i class="fa-solid fa-phone"></i>
                 </span>
               </div>
-              <div *ngIf="phoneNumber!.invalid && phoneNumber!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span *ngIf="phoneNumber!.errors?.['required']">رقم الهاتف مطلوب</span>
+              <div
+                *ngIf="phoneNumber!.invalid && phoneNumber!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="phoneNumber!.errors?.['required']"
+                  >رقم الهاتف مطلوب</span
+                >
+                <span *ngIf="phoneNumber!.errors?.['pattern']">
+                  رقم الهاتف غير صالح (يجب أن يبدأ بـ 010، 011، 012، 015 ويتبعه
+                  8 أرقام)
+                </span>
+              </div>
+              <div
+                *ngIf="serverError('phoneNumber')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("phoneNumber") }}</span>
               </div>
             </div>
 
@@ -359,9 +552,26 @@
                   <i class="fa-regular fa-id-card"></i>
                 </span>
               </div>
-              <div *ngIf="NID!.invalid && NID!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span *ngIf="NID!.errors?.['required']">الرقم القومي مطلوب</span>
-                <span *ngIf="NID!.errors?.['minlength'] || NID!.errors?.['maxlength']">يجب أن يكون 14 رقم</span>
+              <div
+                *ngIf="NID!.invalid && NID!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="NID!.errors?.['required']"
+                  >الرقم القومي مطلوب</span
+                >
+                <span *ngIf="NID!.errors?.['pattern']"
+                  >الرقم القومي يجب أن يكون 14 رقماً</span
+                >
+              </div>
+              <div
+                *ngIf="serverError('NID')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("NID") }}</span>
               </div>
             </div>
           </div>
@@ -382,8 +592,21 @@
                   <i class="fa-solid fa-university"></i>
                 </span>
               </div>
-              <div *ngIf="college!.invalid && college!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span *ngIf="college!.errors?.['required']">الكلية مطلوبة</span>
+              <div
+                *ngIf="college!.invalid && college!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="college!.errors?.['required']">الكلية مطلوبة</span>
+              </div>
+              <div
+                *ngIf="serverError('college')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("college") }}</span>
               </div>
             </div>
 
@@ -395,14 +618,31 @@
                   type="text"
                   formControlName="department"
                   placeholder="أدخل اسم القسم"
-                  [class.input-error]="department!.invalid && department!.touched"
+                  [class.input-error]="
+                    department!.invalid && department!.touched
+                  "
                 />
                 <span class="input-icon">
                   <i class="fa-solid fa-building"></i>
                 </span>
               </div>
-              <div *ngIf="department!.invalid && department!.touched" class="validation-message" role="alert">
-                <i class="fa-solid fa-circle-exclamation"></i>                <span *ngIf="department!.errors?.['required']">القسم مطلوب</span>
+              <div
+                *ngIf="department!.invalid && department!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="department!.errors?.['required']"
+                  >القسم مطلوب</span
+                >
+              </div>
+              <div
+                *ngIf="serverError('department')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("department") }}</span>
               </div>
             </div>
           </div>
@@ -432,7 +672,10 @@
         </div>
         <div class="form-header">
           <h2>تم التسجيل بنجاح</h2>
-          <p>تم إنشاء حسابك بنجاح في نظام الجوائز الجامعية. يمكنك الآن تسجيل الدخول باستخدام بريدك الإلكتروني وكلمة المرور.</p>
+          <p>
+            تم إنشاء حسابك بنجاح في نظام الجوائز الجامعية. يمكنك الآن تسجيل
+            الدخول باستخدام بريدك الإلكتروني وكلمة المرور.
+          </p>
         </div>
 
         <button
@@ -444,7 +687,6 @@
           تسجيل الدخول
         </button>
       </div>
-
     </div>
   </section>
 </div>

@@ -10,6 +10,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole, UpdateUserRequest } from '../../../core/models/auth';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { parseFieldErrors } from '../../../core/utils/field-errors';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
 // ⚠️ عدّل المسار ده لو مكان الملف عندك مختلف
@@ -27,6 +28,8 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   isSaving = false;
   isEditing = false;
   errorMessage = '';
+  // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
+  serverFieldErrors: Record<string, string> = {};
   successMessage = '';
 
   // Password visibility toggles
@@ -82,8 +85,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
 
       // ===== Password fields =====
       password:        ['', [
-        Validators.minLength(8),
-        Validators.pattern(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/)
+        Validators.minLength(6)
       ]],
       confirmPassword: ['']
     }, {
@@ -164,6 +166,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
     this.isEditing = true;
     this.errorMessage = '';
     this.successMessage = '';
+    this.serverFieldErrors = {};
 
     // صفّر حقول الباسورد عند فتح التعديل
     this.profileForm.get('password')?.reset('');
@@ -173,6 +176,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   cancelEdit(): void {
     this.isEditing = false;
     this.errorMessage = '';
+    this.serverFieldErrors = {};
 
     if (this.currentUser) {
       this.profileForm.patchValue({
@@ -210,6 +214,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
     this.isSaving = true;
     this.errorMessage = '';
     this.successMessage = '';
+    this.serverFieldErrors = {};
 
     const v = this.profileForm.value;
 
@@ -250,12 +255,22 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = getComponentErrorMessage(
-            err,
-            'فشل تحديث البيانات'
-          );
+          const parsed = parseFieldErrors(err);
+          this.serverFieldErrors = parsed.fields;
+          // أخطاء الحقول بتظهر inline تحت كل حقل، والbanner للباقي بس
+          this.errorMessage = Object.keys(parsed.fields).length
+            ? parsed.global
+            : getComponentErrorMessage(
+                err,
+                'فشل تحديث البيانات'
+              );
         }
       });
+  }
+
+  /** رسالة خطأ الـbackend الخاصة بحقل معين (لو موجودة). */
+  serverError(field: string): string | null {
+    return this.serverFieldErrors[field] || null;
   }
 
   // =========================================================

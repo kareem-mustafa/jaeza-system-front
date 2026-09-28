@@ -316,4 +316,7 @@ export interface UserStatsResponse {
 export interface AuthError {
   message: string;
   error?: string;
+  status?: number;
+  /** أخطاء الـbackend المرتبطة بحقل معين، عشان تظهر inline تحت الحقل. */
+  errors?: unknown;
 }

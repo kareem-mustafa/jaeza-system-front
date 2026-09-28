@@ -153,7 +153,7 @@ export const getComponentErrorMessage = (
     markErrorPresentationOwner(error, 'component');
   }
 
-  // The user only ever sees our own clear Arabic text: the backend message is
-  // used to detect the failure type, never rendered as-is.
+  // رسالة الـbackend بتتعرض زي ما هي؛ الرسايل التقنية/الشبكة بس بتتبدل
+  // برسائل واضحة من getUserErrorMessage.
   return getUserErrorMessage(error, fallback);
 };

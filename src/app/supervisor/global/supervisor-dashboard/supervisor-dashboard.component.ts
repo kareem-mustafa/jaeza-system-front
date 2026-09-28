@@ -299,7 +299,7 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
         queryParams: { status: 'pending' },
       },
       {
-        title: 'قيد المراجعة',
+        title: 'تحت المراجعة',
         value: count(APPLICATION_STATUS.UNDER_REVIEW),
         icon: 'fas fa-hourglass-half',
         color: 'cyan',

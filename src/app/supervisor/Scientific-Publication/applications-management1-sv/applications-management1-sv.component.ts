@@ -638,7 +638,8 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: (updated) => {
+        next: (result) => {
+          const updated = result.application;
           const idx = this.applications.findIndex((a) => a._id === app._id);
           if (idx >= 0) {
             this.applications[idx] = {
@@ -647,7 +648,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
             } as Application;
           }
 
-          this.showSuccess('تم تعيين المحكّمين بنجاح');
+          this.showSuccess(result.message || 'تم تعيين المحكّمين بنجاح');
           this.closeJudgeModal();
           this.applyFilters();
         },

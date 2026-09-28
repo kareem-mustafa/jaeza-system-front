@@ -272,12 +272,13 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
     request$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
           this.showSuccess(
-            this.modalMode === 'add'
-              ? 'تم إضافة الفئة بنجاح'
-              : 'تم تعديل الفئة بنجاح'
+            res?.message ||
+              (this.modalMode === 'add'
+                ? 'تم إضافة الفئة بنجاح'
+                : 'تم تعديل الفئة بنجاح')
           );
           this.closeModal();
           this.loadCategories();
@@ -318,9 +319,9 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
     this.categoryService.deleteCategory(id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: () => {
+        next: (res) => {
           this.isSaving = false;
-          this.showSuccess('تم حذف الفئة بنجاح');
+          this.showSuccess(res?.message || 'تم حذف الفئة بنجاح');
           this.cancelDelete();
           this.loadCategories();
         },

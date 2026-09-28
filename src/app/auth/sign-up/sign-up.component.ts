@@ -3,6 +3,11 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { getUserErrorMessage } from '../../core/utils/user-error-message';
+import { getSplitErrorMessage } from '../../core/utils/field-errors';
+import { UNI_EMAIL_PATTERN, isValidUniversityEmail } from '../../core/utils/email-pattern';
+import { EGYPT_PHONE_PATTERN } from '../../core/utils/phone-pattern';
+import { NID_PATTERN } from '../../core/utils/nid-pattern';
+import { isValidOtp, OTP_ERROR } from '../../core/utils/otp-pattern';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
 @Component({
@@ -15,11 +20,16 @@ export class SignUpComponent implements OnInit, OnDestroy {
   email = '';
   userId = '';
   otp = '';
+  otpError = '';
   timer = 60;
   timerInterval: any;
   isLoading = false;
   error = '';
   success = '';
+
+  // التحقق من البريد (مطابق لـ regex الـbackend: svu.edu.eg / svnu.edu.eg)
+  emailPattern = UNI_EMAIL_PATTERN;
+  emailSubmitted = false;
 
   // Step 3: Personal Data Form
   personalForm: FormGroup;
@@ -27,6 +37,9 @@ export class SignUpComponent implements OnInit, OnDestroy {
   // Password visibility
   showPassword = false;
   showConfirmPassword = false;
+
+  // أخطاء الـbackend المرتبطة بحقل معين (بتظهر inline تحت الحقل)
+  fieldErrors: Record<string, string> = {};
 
   constructor(
     private fb: FormBuilder,
@@ -39,8 +52,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
       // ✅ الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
       password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', [Validators.required]],
-      phoneNumber: ['', [Validators.required]],
-      NID: ['', [Validators.required, Validators.minLength(14), Validators.maxLength(14)]],
+      phoneNumber: ['', [Validators.required, Validators.pattern(EGYPT_PHONE_PATTERN)]],
+      NID: ['', [Validators.required, Validators.pattern(NID_PATTERN)]],
       college: ['', [Validators.required]],
       department: ['', [Validators.required]]
     }, {
@@ -77,20 +90,17 @@ export class SignUpComponent implements OnInit, OnDestroy {
 
   // ============= STEP 1: Send Email =============
   onSubmitEmail(): void {
-    if (!this.email) {
-      this.error = 'البريد الإلكتروني مطلوب';
-      return;
-    }
+    this.emailSubmitted = true;
+    this.error = '';
+    this.fieldErrors = {};
 
-    // Validate email format
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (!emailRegex.test(this.email)) {
-      this.error = 'الرجاء إدخال بريد إلكتروني صحيح';
+    // Validate email format (مطابق للـbackend: لازم ينتهي بـ svu.edu.eg أو svnu.edu.eg)
+    // الخطأ بيظهر inline تحت الحقل قبل الإرسال للسيرفر
+    if (!isValidUniversityEmail(this.email)) {
       return;
     }
 
     this.isLoading = true;
-    this.error = '';
 
     this.authService.firstRegister(this.email).subscribe({
       next: (response) => {
@@ -104,7 +114,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
       },
       error: (error: unknown) => {
         this.isLoading = false;
-        this.error = getUserErrorMessage(
+        this.applyError(
           error,
           'تعذّر إرسال رمز التحقق إلى بريدك الإلكتروني. تأكد من صحة البريد ثم حاول مرة أخرى.'
         );
@@ -114,13 +124,17 @@ export class SignUpComponent implements OnInit, OnDestroy {
 
   // ============= STEP 2: Verify OTP =============
   onVerifyOTP(): void {
-    if (!this.otp || this.otp.length !== 6) {
-      this.error = 'يرجى إدخال رمز التحقق المكون من 6 أرقام';
+    // مطابق للـbackend: 6 أرقام فقط (الحرف/الرقم العربي بيرفضوا)
+    if (!isValidOtp(this.otp)) {
+      this.error = '';
+      this.otpError = OTP_ERROR;
       return;
     }
 
+    this.otpError = '';
     this.isLoading = true;
     this.error = '';
+    this.fieldErrors = {};
 
     this.authService.verifyEmail(this.userId, this.otp).subscribe({
       next: (response) => {
@@ -128,12 +142,12 @@ export class SignUpComponent implements OnInit, OnDestroy {
         this.userId = response.userId;
         this.currentStep = 3;
         this.error = '';
-        this.success = 'تم التحقق من البريد الإلكتروني بنجاح!';
+        this.success = response?.message || 'تم التحقق من البريد الإلكتروني بنجاح!';
         sessionStorage.setItem('temp_userId', this.userId);
       },
       error: (error: unknown) => {
         this.isLoading = false;
-        this.error = getUserErrorMessage(
+        this.applyError(
           error,
           'رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا وحاول مرة أخرى.'
         );
@@ -144,20 +158,18 @@ export class SignUpComponent implements OnInit, OnDestroy {
   resendOTP(): void {
     this.isLoading = true;
     this.error = '';
+    this.fieldErrors = {};
     this.success = '';
 
     this.authService.resendOTP(this.userId).subscribe({
-      next: () => {
+      next: (response) => {
         this.isLoading = false;
-        this.success = 'تم إعادة إرسال رمز التحقق';
+        this.success = response?.message || 'تم إعادة إرسال رمز التحقق';
         this.startTimer();
       },
       error: (error: unknown) => {
         this.isLoading = false;
-        this.error = getUserErrorMessage(
-          error,
-          'تعذّر إعادة إرسال الرمز. انتظر قليلًا ثم حاول مرة أخرى.'
-        );
+        this.applyError(error, 'تعذّر إعادة إرسال الرمز. انتظر قليلًا ثم حاول مرة أخرى.');
       }
     });
   }
@@ -175,6 +187,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
 
     this.isLoading = true;
     this.error = '';
+    this.fieldErrors = {};
 
     const formData = this.personalForm.value;
 
@@ -191,7 +204,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
       next: (response) => {
         this.isLoading = false;
         this.currentStep = 4;
-        this.success = 'تم إنشاء الحساب بنجاح!';
+        this.success = response?.message || 'تم إنشاء الحساب بنجاح!';
         // Clear session data
         sessionStorage.removeItem('temp_userId');
         sessionStorage.removeItem('temp_email');
@@ -202,7 +215,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
       },
       error: (error: unknown) => {
         this.isLoading = false;
-        this.error = getUserErrorMessage(
+        this.applyError(
           error,
           'تعذّر إكمال إنشاء الحساب. راجع البيانات المدخلة وحاول مرة أخرى.'
         );
@@ -211,6 +224,21 @@ export class SignUpComponent implements OnInit, OnDestroy {
   }
 
   // ============= Helpers =============
+  /** رسالة خطأ الـbackend الخاصة بحقل معين (لو موجودة). */
+  serverError(field: string): string | null {
+    return this.fieldErrors[field] || null;
+  }
+
+  /**
+   * بيفكّك الخطأ: أخطاء الحقول بتتخزن في fieldErrors (تظهر inline)،
+   * والرسالة العامة بتظهر في الـbanner بس لو مفيش خطأ حقل.
+   */
+  private applyError(error: unknown, fallback: string): void {
+    const split = getSplitErrorMessage(error, fallback, getUserErrorMessage);
+    this.fieldErrors = split.fields;
+    this.error = split.message;
+  }
+
   startTimer(): void {
     this.timer = 60;
     if (this.timerInterval) clearInterval(this.timerInterval);
@@ -226,6 +254,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
     if (step < this.currentStep) {
       this.currentStep = step;
       this.error = '';
+      this.fieldErrors = {};
       this.success = '';
     }
   }

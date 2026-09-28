@@ -745,8 +745,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: (app) => {
-          this.application = this.normalizeApplication(app);
+        next: (result) => {
+          this.application = this.normalizeApplication(result.application);
           this.showJudgeModal = false;
           this.resetModeInUrl();
         },
@@ -1922,8 +1922,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: (app) => {
-          this.application = this.normalizeApplication(app);
+        next: (result) => {
+          this.application = this.normalizeApplication(result.application);
           this.closeEditModal();
         },
         error: (err) => {
