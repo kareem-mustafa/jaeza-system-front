@@ -242,16 +242,6 @@
 }
 
 .filter-select {
-  padding: 10px 16px;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-xs);
-  font-size: 13px;
-  background: #fff;
-  cursor: pointer;
-  outline: none;
-  font-family: inherit;
-  color: var(--gray-700);
-  transition: all 0.2s;
   min-width: 140px;
 }
 

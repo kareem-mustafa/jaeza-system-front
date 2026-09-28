@@ -27,6 +27,7 @@ import {
   WOS_QUARTILES,
   SCOPUS_QUARTILES,
   MAX_JOURNAL_ENTRIES,
+  MAX_FILE_SIZE,
   // ✅ المرفقات المالية
   FINANCIAL_CATEGORIES,
   FINANCIAL_CATEGORY_LABELS,
@@ -71,6 +72,18 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
   currentStep = 1;
 
+  /**
+   * تقرير البيانات الناقصة:
+   * - missingFields: أسماء الحقول الناقصة في الـ banner
+   * - missingLabels : رسالة كل حقل ناقص (بتظهر جنب الفيلد نفسه)
+   */
+  missingFields: string[] = [];
+  private missingLabels = new Map<string, string>();
+
+  // ====== طيّ/فتح كروت الأبحاث ======
+  /** indices，目前已 مفتوحة — أول بحث مفتوح تلقائيًا */
+  private openEntries = new Set<number>([0]);
+
   // ====== Read-only lock ======
   /** حالة الطلب المحمّل — null لو طلب جديد */
   currentStatus: Application['status'] | null = null;
@@ -95,6 +108,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
   // ====== Constants ======
   readonly MAX_JOURNAL_ENTRIES = MAX_JOURNAL_ENTRIES;
+  /** الحد الأقصى الحقيقي للملف — مربوط بـ validateFile عشان الـ hint يبقى صح دايماً */
+  readonly MAX_FILE_SIZE_MB = Math.round(MAX_FILE_SIZE / 1024 / 1024);
   readonly CURRENCIES = CURRENCIES;
   readonly PAYMENT_METHODS = PAYMENT_METHODS;
   readonly JOURNAL_ROLES = JOURNAL_ROLES;
@@ -244,6 +259,64 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * ✅ ملخص قصير للبحث يعرض في هيدر الكارت
+   */
+  getEntrySummary(i: number): string {
+    const g = this.getEntryGroup(i);
+    const title = (g.get('researchTitle')?.value || '').trim();
+    const journal = (g.get('journalTitle')?.value || '').trim();
+    if (title && journal) return `${title} — ${journal}`;
+    if (title) return title;
+    if (journal) return journal;
+    return 'لم يتم إدخال بيانات البحث بعد';
+  }
+
+  // ============================================================
+  // طيّ / فتح كروت الأبحاث
+  // ============================================================
+  isEntryOpen(i: number): boolean {
+    return this.openEntries.has(i);
+  }
+
+  toggleEntry(i: number): void {
+    if (this.openEntries.has(i)) this.openEntries.delete(i);
+    else this.openEntries.add(i);
+  }
+
+  openEntry(i: number): void {
+    this.openEntries.add(i);
+  }
+
+  /** فتح كل الكروت */
+  openAllEntries(): void {
+    this.entries.controls.forEach((_, i) => this.openEntries.add(i));
+  }
+
+  collapseAllEntries(): void {
+    this.openEntries.clear();
+  }
+
+  get allEntriesOpen(): boolean {
+    return this.entries.length > 0 && this.openEntries.size === this.entries.length;
+  }
+
+  focusEntry(i: number): void {
+    this.currentStep = 2;
+    this.openEntry(i);
+    this.scrollToTop();
+    setTimeout(() => this.scrollToAnchor(`entry-card-${i}`), 80);
+  }
+
+  private scrollToAnchor(anchor: string): HTMLElement | null {
+    const el = document.getElementById(anchor);
+    if (!el) return null;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash-highlight');
+    setTimeout(() => el.classList.remove('flash-highlight'), 1600);
+    return el;
+  }
+
   // ====== Getters ======
   get personalDataGroup(): FormGroup {
     return this.form.get('personalData') as FormGroup;
@@ -313,12 +386,17 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // ============================================================
   // Stepper
   // ============================================================
+  /**
+   * الانتقال بين الخطوات:
+   * - رجوع لورا → مفيش تحقق
+   * - قدام → يتحقق، ولو في ناقص: يروح للخطوة الناقصة، يفتح الكارت،
+   *          ويعرض رسالة فيها عدد البنود الناقصة
+   */
   goToStep(step: number): void {
     if (step < 1 || step > this.TOTAL_STEPS) return;
     if (step > this.currentStep) {
       for (let s = this.currentStep; s < step; s++) {
         if (!this.validateStep(s)) {
-          this.errorMessage = `يرجى إكمال بيانات الخطوة ${s}`;
           this.currentStep = s;
           this.scrollToTop();
           return;
@@ -326,7 +404,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       }
     }
     this.currentStep = step;
-    this.errorMessage = '';
+    this.dismissError();
     this.scrollToTop();
   }
 
@@ -340,38 +418,169 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   }
 
   private validateStep(step: number): boolean {
+    return !this.showMissingFields([step]);
+  }
+
+  /* ============================================================
+     تقرير البيانات الناقصة — رسالة واضحة بأسماء الحقول الناقصة
+     بدل رسالة عامة زي "يرجى إكمال بيانات الخطوة"
+  ============================================================ */
+
+  /**
+   * يجمع الناقص من الخطوات المطلوبة.
+   * لو طلع فاضي = كله تمام، طير true.
+   * لو في ناقص: بيقفز لأول خطوة فيها ناقص، بيحدد الحقول بالأحمر،
+   * وبيملا الـ banner بأسماء الحقول الناقصة.
+   */
+  private showMissingFields(steps: number[]): boolean {
+    const report: { key: string; label: string; inline: string }[] = [];
+    const labels = new Map<string, string>();
+
+    for (const step of steps) {
+      for (const item of this.collectMissing(step)) {
+        labels.set(item.key, item.inline);
+        report.push(
+          steps.length > 1 ? { ...item, label: `الخطوة ${step} — ${item.label}` } : item
+        );
+      }
+    }
+
+    this.missingFields = report.map((i) => i.label);
+    this.missingLabels = labels;
+
+    if (!report.length) return false;
+
+    const firstStep = steps.find((s) => this.collectMissing(s).length) ?? steps[0];
+    this.currentStep = firstStep;
+    this.errorMessage =
+      report.length === 1
+        ? 'في بيان واحد ناقص، اتحدد بالأحمر:'
+        : `في ${report.length} بيانات ناقصة، اتحددوا بالأحمر:`;
+    this.scrollToTop();
+    return true;
+  }
+
+  /**
+   * أسماء الحقول الناقصة (للبانر) + الرسالة الصغيرة جنب كل فيلد.
+   * inline: الرسالة اللي بتظهر جنب الفيلد نفسه.
+   */
+  private collectMissing(
+    step: number
+  ): { key: string; label: string; inline: string }[] {
+    const out: { key: string; label: string; inline: string }[] = [];
+    const add = (key: string, label: string, inline: string) =>
+      out.push({ key, label, inline });
+
     if (step === 1) {
       const pd = this.personalDataGroup;
-      return (
-        !!pd.get('fullName')?.value &&
-        !!pd.get('email')?.value &&
-        !!pd.get('NID')?.value &&
-        !!pd.get('phoneNumber')?.value
-      );
+      const text = (ctrl: string) => String(pd.get(ctrl)?.value ?? '').trim();
+      const invalid = (ctrl: string) => !!pd.get(ctrl)?.invalid;
+
+      if (!this.form.get('awardId')?.value) {
+        add('awardId', 'الجائزة المختارة', 'مش مت确定为 الجائزة');
+      }
+      if (invalid('fullName')) {
+        add('personal-fullName', 'الاسم الكامل', 'مطلوب: الاسم الكامل');
+      }
+      if (invalid('email')) {
+        add(
+          'personal-email',
+          text('email') ? 'البريد الإلكتروني (صيغته غير صحيحة)' : 'البريد الإلكتروني',
+          text('email')
+            ? 'صيغة البريد الإلكتروني غير صحيحة'
+            : 'مطلوب: البريد الإلكتروني'
+        );
+      }
+      if (invalid('NID')) add('personal-NID', 'الرقم القومي', 'مطلوب: الرقم القومي');
+      if (invalid('phoneNumber')) {
+        add('personal-phoneNumber', 'رقم الهاتف', 'مطلوب: رقم الهاتف');
+      }
+      return out;
     }
 
     if (step === 2) {
-      const journals = this.entries.value || [];
+      const journals: any[] = this.entries.value || [];
 
-      const dataValid = journals.every(
-        (j: any) => !!j.journalTitle && !!j.researchTitle
-      );
-      if (!dataValid) return false;
+      journals.forEach((j, i) => {
+        const prefix = journals.length > 1 ? `البحث رقم ${i + 1}: ` : '';
 
-      for (let i = 0; i < journals.length; i++) {
-        if (!this.hasFinancialFile(i, 'invoiceFile')) return false;
-        if (!this.hasFinancialFile(i, 'confirmationFile')) return false;
-        if (
-          this.isDeclarationRequired(i) &&
-          !this.hasFinancialFile(i, 'declarationFile')
-        ) {
-          return false;
+        if (!String(j?.researchTitle ?? '').trim()) {
+          add(
+            `entry-${i}-researchTitle`,
+            `${prefix}عنوان البحث`,
+            'مطلوب: عنوان البحث'
+          );
         }
-      }
-      return true;
+        if (!String(j?.journalTitle ?? '').trim()) {
+          add(
+            `entry-${i}-journalTitle`,
+            `${prefix}عنوان المجلة`,
+            'مطلوب: عنوان المجلة'
+          );
+        }
+        if (!this.getEntryAuthors(i).length) {
+          add(
+            `entry-${i}-researchAuthors`,
+            `${prefix}اسم مؤلف واحد على الأقل`,
+            'لازم تدخل اسم مؤلف واحد على الأقل'
+          );
+        }
+
+        (['invoiceFile', 'confirmationFile'] as FinancialCategory[]).forEach((cat) => {
+          if (!this.hasFinancialFile(i, cat)) {
+            add(
+              `entry-${i}-${cat}`,
+              `${prefix}${FINANCIAL_CATEGORY_LABELS[cat]}`,
+              `مطلوب: ${FINANCIAL_CATEGORY_LABELS[cat]}`
+            );
+          }
+        });
+
+        if (this.isDeclarationRequired(i) && !this.hasFinancialFile(i, 'declarationFile')) {
+          add(
+            `entry-${i}-declarationFile`,
+            `${prefix}${FINANCIAL_CATEGORY_LABELS['declarationFile']}`,
+            `مطلوب: ${FINANCIAL_CATEGORY_LABELS['declarationFile']}`
+          );
+        }
+      });
     }
 
-    return true;
+    return out;
+  }
+
+  /**
+   * رسالة الخطأ اللي بتتعرض جنب الفيلد نفسه.
+   * بترجع فاضي قبل أول محاولة إرسال، وبتختفي أوتوماتيك لحظة ما الفيلد يبقى صحيح.
+   */
+  errorFor(key: string): string {
+    if (!this.missingLabels.has(key)) return '';
+    const step = key.startsWith('entry-') ? 2 : 1;
+    const current = this.collectMissing(step).find((i) => i.key === key);
+    return current ? current.inline : '';
+  }
+
+  /** إغلاق رسالة الخطأ مع مسح تحديد الحقول */
+  dismissError(): void {
+    this.errorMessage = '';
+    this.missingFields = [];
+    this.missingLabels.clear();
+  }
+
+  // ====== مساعدات صفحة المراجعة ======
+  getEntryAuthors(i: number): string[] {
+    const arr = (this.getAuthorsArray(i).value || []) as string[];
+    return arr.filter((a) => !!String(a || '').trim());
+  }
+
+  getEntryValue(i: number, path: string): any {
+    return this.getEntryGroup(i).get(path)?.value;
+  }
+
+  getEntryAttachmentsCount(i: number): number {
+    return Object.values(this.filePreviews[i] || {}).filter(
+      (p: any) => !!p
+    ).length;
   }
 
   // ============================================================
@@ -560,19 +769,25 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       return;
     }
     this.entries.push(this.createEntryGroup());
+    // ✅ افتح البحث الجديد واطي الباقي، وامسح حالة الخطأ
+    const newIdx = this.entries.length - 1;
+    this.openEntries.clear();
+    this.openEntries.add(newIdx);
+    this.errorMessage = '';
+    setTimeout(() => this.scrollToAnchor(`entry-card-${newIdx}`), 80);
   }
 
   async removeEntry(index: number): Promise<void> {
     if (!this.guardEditable()) return;
     if (this.entries.length <= 1) {
-      this.errorMessage = 'يجب أن يحتوي الطلب على بحث واحد على الأقل';
+      this.errorMessage = 'لازم يفضل في بحث واحد على الأقل — مش ممكن تحذف آخر بحث';
       return;
     }
     const confirmed = await this.confirmationService.confirm(
-      'هل أنت متأكد من حذف هذا البحث؟',
+      `هل أنت متأكد من حذف البحث رقم ${index + 1}؟ هيتمسح كل بياناته ومرفقاته.`,
       {
         title: 'تأكيد حذف البحث',
-        confirmText: 'حذف',
+        confirmText: 'نعم، احذف',
         tone: 'danger',
       }
     );
@@ -580,6 +795,10 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     this.revokeEntryPreviews(index);
     this.entries.removeAt(index);
     this.reindexAfterRemoval(index);
+    this.errorMessage = '';
+    // ✅ صلح حالة الطيّ بعد الحذف
+    this.openEntries.clear();
+    if (this.entries.length) this.openEntries.add(Math.min(index, this.entries.length - 1));
   }
 
   addAuthor(entryIdx: number): void {
@@ -591,7 +810,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     if (!this.guardEditable()) return;
     const arr = this.getAuthorsArray(entryIdx);
     if (arr.length <= 1) {
-      this.errorMessage = 'يجب وجود مؤلف واحد على الأقل';
+      this.errorMessage =
+        'لازم يفضل في مؤلف واحد على الأقل — ضيف مؤلف تاني أو امسح البحث كله';
       return;
     }
     arr.removeAt(authorIdx);
@@ -780,6 +1000,10 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     if (this.submitting || this.saving) return;
     if (!this.guardEditable()) return;
     this.validationErrors = {};
+
+    // رسالة واضحة بأسماء الحقول الناقصة + تحديدها بالأحمر
+    if (this.showMissingFields([1, 2])) return;
+
     const app = this.buildApplicationFromForm();
     const { valid, errors } = validateApplication(app, {
       requireComplete: true,
@@ -787,7 +1011,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
     if (!valid) {
       this.validationErrors = errors;
-      this.errorMessage = 'يرجى تصحيح الأخطاء قبل التقديم';
+      this.errorMessage =
+        'فيه بيانات ناقصة أو غير مكتملة — راجع الحقول المعلَّمة بالأحمر وبعدها أعد المحاولة.';
       this.scrollToTop();
       return;
     }
@@ -807,7 +1032,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   }
 
   private save(status: Application['status']): void {
-    this.errorMessage = '';
+    this.dismissError();
     this.successMessage = '';
     this.saving = true;
 
@@ -871,18 +1096,45 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** الرجوع لاختيار الجائزة (لما الطلب اتفتح من غير جائزة) */
+  goSelectAward(): void {
+    const qp = this.route.snapshot.queryParamMap;
+    this.router.navigate(['/judge/select-award'], {
+      queryParams: {
+        prizeId: qp.get('prizeId') || undefined,
+        categoryId: qp.get('categoryId') || undefined,
+      },
+    });
+  }
+
   async cancel(): Promise<void> {
     const confirmed = await this.confirmationService.confirm(
-      'هل تريد إلغاء التعديلات والعودة؟',
+      'هل تريد إلغاء التعديلات والعودة لصفحة الجائزة؟',
       {
         title: 'إلغاء التعديلات',
         confirmText: 'العودة',
         tone: 'warning',
       }
     );
-    if (confirmed) {
+    if (!confirmed) return;
+
+    this.revokeAllPreviews();
+
+    // الرجوع لنفس صفحة الجائزة اللي اتقدم منها الطلب
+    const awardId = this.form?.get('awardId')?.value;
+    if (!awardId) {
       this.router.navigate(['/judge/scientific-publishing']);
+      return;
     }
+
+    const qp = this.route.snapshot.queryParamMap;
+    this.router.navigate(['/judge/award-details'], {
+      queryParams: {
+        awardId,
+        prizeId: qp.get('prizeId') || undefined,
+        categoryId: qp.get('categoryId') || undefined,
+      },
+    });
   }
 
   // ============================================================

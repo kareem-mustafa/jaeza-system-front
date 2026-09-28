@@ -84,7 +84,7 @@ export class FirebaseMessagingService {
 
       const notification = new Notification(notif.title || 'إشعار جديد', {
       body: notif.body || '',
-      icon: 'assets/img/jayza_university_awards_logo_vector.png',
+      icon: 'assets/img/logo-1024.png',
     });
 
       notification.onclick = () => {

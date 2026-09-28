@@ -174,9 +174,6 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     invoiceFile: 'fa-solid fa-file-invoice-dollar',
     confirmationFile: 'fa-solid fa-file-circle-check',
     declarationFile: 'fa-solid fa-file-signature',
-    journalFile: 'fa-solid fa-file-lines',
-    certificateFile: 'fa-solid fa-certificate',
-    other: 'fa-solid fa-paperclip',
   };
 
   readonly tabs = [
@@ -1233,9 +1230,6 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       invoiceFile: 'الفاتورة',
       confirmationFile: 'تأكيد الفاتورة',
       declarationFile: 'الإقرار',
-      journalFile: 'ملف المجلة',
-      certificateFile: 'شهادة',
-      other: 'أخرى',
     };
     return labels[category] || category;
   }

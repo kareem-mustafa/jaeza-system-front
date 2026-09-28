@@ -1,29 +1,79 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
+import { BehaviorSubject } from 'rxjs';
+
 import { AppComponent } from './app.component';
+import { AuthService } from './core/services/auth.service';
+import { FirebaseMessagingService } from './app/services/firebase-messaging.service';
 
 describe('AppComponent', () => {
-  beforeEach(() => TestBed.configureTestingModule({
-    imports: [RouterTestingModule],
-    declarations: [AppComponent]
-  }));
+  let authState: BehaviorSubject<boolean>;
+  let authService: jasmine.SpyObj<AuthService>;
+  let component: AppComponent;
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  const givenRoute = (url: string): void => {
+    spyOnProperty(TestBed.inject(Router), 'url', 'get').and.returnValue(url);
+  };
+
+  beforeEach(() => {
+    authState = new BehaviorSubject<boolean>(false);
+
+    authService = jasmine.createSpyObj<AuthService>('AuthService', [
+      'isLoggedIn',
+    ]);
+    Object.defineProperty(authService, 'isAuthenticated$', {
+      value: authState.asObservable(),
+      configurable: true,
+    });
+
+    const messaging = jasmine.createSpyObj<FirebaseMessagingService>(
+      'FirebaseMessagingService',
+      ['requestPermission']
+    );
+
+    TestBed.configureTestingModule({
+      imports: [RouterTestingModule],
+      providers: [
+        { provide: AuthService, useValue: authService },
+        { provide: FirebaseMessagingService, useValue: messaging },
+      ],
+    });
   });
 
-  it(`should have as title 'jayza-front'`, () => {
+  const startAt = (url: string, isLoggedIn: boolean): AppComponent => {
+    authService.isLoggedIn.and.returnValue(isLoggedIn);
+    givenRoute(url);
+
     const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('jayza-front');
+    component = fixture.componentInstance;
+    component.ngOnInit();
+    return component;
+  };
+
+  it('is created', () => {
+    expect(startAt('/applicant/dashboard', false)).toBeTruthy();
   });
 
-  it('should render title', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.content span')?.textContent).toContain('jayza-front app is running!');
+  it('shows the layout for a signed-in user on a normal page', () => {
+    startAt('/applicant/dashboard', true);
+
+    expect(component.showSidebar).toBeTrue();
+    expect(component.showNavBar).toBeTrue();
+  });
+
+  it('hides the layout on the auth pages', () => {
+    startAt('/sign-in', true);
+
+    expect(component.showSidebar).toBeFalse();
+    expect(component.showNavBar).toBeFalse();
+    expect(component.isSidebarCollapsed).toBeFalse();
+  });
+
+  it('hides the layout for a guest', () => {
+    startAt('/applicant/dashboard', false);
+
+    expect(component.showSidebar).toBeFalse();
+    expect(component.showNavBar).toBeFalse();
   });
 });

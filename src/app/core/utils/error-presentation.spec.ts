@@ -29,10 +29,12 @@ describe('error presentation ownership', () => {
     );
   });
 
-  it('uses the required fallback for an API error without a message', () => {
+  it('replaces an API error without a message with a clear sentence', () => {
     const error: any = { status: 500, error: null, message: 'Http failure response for https://internal.example.com' };
 
-    expect(getComponentErrorMessage(error, 'فشل تحميل')).toBe('حدث خطأ');
+    expect(getComponentErrorMessage(error, 'فشل تحميل')).toBe(
+      'خدمة النظام غير متاحة حاليًا. حاول بعد قليل.'
+    );
   });
 
   it('does not render a globally owned error in a component', () => {
@@ -48,7 +50,7 @@ describe('error presentation ownership', () => {
     expect(getComponentErrorMessage(error, 'حدث خطأ')).toBe('');
   });
 
-  it('claims a suppressed error only when a component consumes it', () => {
+  it('never leaks the backend text when a component claims an error', () => {
     const error: any = { status: 400, error: { message: 'قيمة غير صالحة' } };
 
     markErrorPresentationOwner(error, 'suppressed', {
@@ -56,8 +58,10 @@ describe('error presentation ownership', () => {
       url: '/api/profile',
     });
 
-    expect(isErrorPresented(error)).toBeFalse();
-    expect(getComponentErrorMessage(error, 'حدث خطأ')).toBe('قيمة غير صالحة');
+    const message = getComponentErrorMessage(error, 'حدث خطأ');
+
+    expect(message).not.toContain('قيمة غير صالحة');
+    expect(message).toBe('البيانات المدخلة غير صحيحة. راجع الحقول المطلوبة.');
     expect(isErrorOwnedByComponent(error)).toBeTrue();
     expect(isErrorPresented(error)).toBeTrue();
   });
@@ -71,7 +75,9 @@ describe('error presentation ownership', () => {
     });
 
     expect(isErrorPresented(error)).toBeFalse();
-    expect(getComponentErrorMessage(error, 'حدث خطأ')).toBe('خطأ صامت');
+    expect(getComponentErrorMessage(error, 'حدث خطأ')).toBe(
+      'خدمة النظام غير متاحة حاليًا. حاول بعد قليل.'
+    );
     expect(isErrorOwnedByComponent(error)).toBeTrue();
   });
 

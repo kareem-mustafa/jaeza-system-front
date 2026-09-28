@@ -39,12 +39,17 @@
     aria-live="assertive"
   >
     <i class="fa-solid fa-circle-exclamation alert-icon" aria-hidden="true"></i>
-    <span class="alert-content">{{ errorMessage }}</span>
+    <div class="alert-content">
+      <span>{{ errorMessage }}</span>
+      <ul class="missing-list" *ngIf="missingFields.length">
+        <li *ngFor="let item of missingFields">{{ item }}</li>
+      </ul>
+    </div>
     <button
       type="button"
       class="alert-close"
       aria-label="إغلاق رسالة الخطأ"
-      (click)="errorMessage = ''"
+      (click)="dismissError()"
     >
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
     </button>
@@ -71,9 +76,14 @@
     <div *ngFor="let s of STEPS; let last = last" class="step-wrapper">
       <div
         class="step"
+        role="button"
+        tabindex="0"
         [class.active]="currentStep === s.num"
         [class.completed]="currentStep > s.num"
+        [attr.aria-current]="currentStep === s.num ? 'step' : null"
         (click)="goToStep(s.num)"
+        (keydown.enter)="goToStep(s.num)"
+        (keydown.space)="goToStep(s.num); $event.preventDefault()"
       >
         <div class="step-icon">
           <i class="fa-solid fa-check" *ngIf="currentStep > s.num"></i>
@@ -106,21 +116,41 @@
       <div class="grid-2">
         <div class="form-group">
           <label>الاسم الكامل <span class="required">*</span></label>
-          <input type="text" formControlName="fullName" class="form-control" />
+          <input type="text" formControlName="fullName" class="form-control"
+            [class.is-invalid]="!!errorFor('personal-fullName')" />
+          <span class="field-error" *ngIf="errorFor('personal-fullName')">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ errorFor('personal-fullName') }}
+          </span>
         </div>
         <div class="form-group">
           <label>البريد الإلكتروني <span class="required">*</span></label>
-          <input type="email" formControlName="email" class="form-control" />
+          <input type="email" formControlName="email" class="form-control" dir="ltr"
+            [class.is-invalid]="!!errorFor('personal-email')" />
+          <span class="field-error" *ngIf="errorFor('personal-email')">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ errorFor('personal-email') }}
+          </span>
         </div>
         <div class="form-group">
           <label>الرقم القومي <span class="required">*</span></label>
           <input type="text" formControlName="NID" class="form-control"
-           dir="ltr" placeholder="14 رقم" />
+            [class.is-invalid]="!!errorFor('personal-NID')"
+            dir="ltr" placeholder="14 رقم" />
+          <span class="field-error" *ngIf="errorFor('personal-NID')">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ errorFor('personal-NID') }}
+          </span>
         </div>
         <div class="form-group">
           <label>رقم الهاتف <span class="required">*</span></label>
           <input type="tel" formControlName="phoneNumber" class="form-control"
-             placeholder="01xxxxxxxxx" />
+            [class.is-invalid]="!!errorFor('personal-phoneNumber')"
+            dir="ltr" placeholder="01xxxxxxxxx" />
+          <span class="field-error" *ngIf="errorFor('personal-phoneNumber')">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ errorFor('personal-phoneNumber') }}
+          </span>
         </div>
         <div class="form-group">
           <label>الكلية</label>
@@ -160,175 +190,297 @@
         </div>
       </div>
 
+      <!-- مفيش جائزة متختارة: رسالة واضحة + زرار للرجوع للاختيار -->
+      <div class="alert alert-error" *ngIf="!loading && !currentAward">
+        <i class="fa-solid fa-triangle-exclamation alert-icon" aria-hidden="true"></i>
+        <div class="alert-content">
+          <strong>مش متحدد أي جائزة</strong>
+          <span>مش هتقدر تقدّم الطلب قبل ما تختار الجائزة — اضغط "اختر الجائزة" وارجع تاني.</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" (click)="goSelectAward()">
+          <i class="fa-solid fa-arrow-right"></i>
+          اختر الجائزة
+        </button>
+      </div>
+
       <input type="hidden" formControlName="awardId" />
 
       <!-- Journals -->
       <div formArrayName="entries" class="journals-section">
+
+        <!-- شريط إضافة + عدد -->
         <div class="section-header">
-          <h3>النشر العلمي الدولي</h3>
+          <div class="section-header-title">
+            <h3>النشر العلمي الدولي</h3>
+            <span class="badge-count">
+              {{ entries.length }} / {{ MAX_JOURNAL_ENTRIES }} بحث
+            </span>
+          </div>
           <button type="button" class="btn btn-outline btn-sm"
             (click)="addEntry()"
             [disabled]="isReadOnly || entries.length >= MAX_JOURNAL_ENTRIES">
-            + إضافة بحث
+            <i class="fa-solid fa-plus"></i>
+            إضافة بحث
           </button>
         </div>
 
-        <div
-          *ngFor="let entry of entries.controls; let i = index; trackBy: trackByIndex"
+        <!-- ============================================================
+             كل بحث في كارت مستقل بلون مختلف + 4 أقسام واضحة
+        ============================================================ -->
+        <div class="research-card" *ngFor="let entry of entries.controls; let i = index; trackBy: trackByIndex"
           [formGroupName]="i"
-          class="entry-card"
-        >
-          <div class="entry-header">
-            <h4>بحث #{{ i + 1 }}</h4>
-            <button type="button" class="btn btn-danger btn-sm"
-              (click)="removeEntry(i)"
-              [disabled]="isReadOnly || entries.length <= 1">
-              حذف
-            </button>
-          </div>
+          [ngClass]="'tone-' + (i % 3)"
+          [class.is-collapsed]="!isEntryOpen(i)"
+          [id]="'entry-card-' + i">
 
-          <!-- بيانات المجلة -->
-          <h5 class="subsection-title">بيانات المجلة</h5>
-          <div class="grid-2">
-            <div class="form-group">
-              <label>عنوان المجلة <span class="required">*</span></label>
-              <input type="text" formControlName="journalTitle"
-                class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>رابط المجلة</label>
-              <input type="url" formControlName="journalUrl" class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>Journal ID</label>
-              <input type="text" formControlName="journalId" class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>دور الباحث</label>
-              <select formControlName="journalRole" class="form-control">
-                <option value="">— اختر —</option>
-                <option *ngFor="let r of JOURNAL_ROLES" [value]="r">{{ r }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>معامل التأثير</label>
-              <input type="number" step="0.1" formControlName="impactFactor"
-                class="form-control" />
-            </div>
-            <!-- ✅ "مسودة" اتحولت لـ "مصنفة" — لو متعلّمة يظهر WOS/Scopus تحت -->
-            <div class="form-check">
-              <input type="checkbox" [id]="'isDrafted_' + i"
-                formControlName="isDrafted" />
-              <label [for]="'isDrafted_' + i">مصنفة</label>
-            </div>
-          </div>
+          <!-- ====== Header الكارت (قابل للطي) ====== -->
+          <header class="research-card-head"
+            role="button"
+            tabindex="0"
+            [attr.aria-expanded]="isEntryOpen(i)"
+            [attr.aria-label]="'البحث رقم ' + (i + 1)"
+            (click)="toggleEntry(i)"
+            (keydown.enter)="toggleEntry(i)"
+            (keydown.space)="toggleEntry(i); $event.preventDefault()">
 
-          <!-- ✅ WOS/Scopus — تظهر بس لو "مصنفة" متعلّمة -->
-          <div class="grid-2" style="margin-top: 12px;"
-            *ngIf="entry.get('isDrafted')?.value">
-            <div formGroupName="wosClassification" class="subsection">
-              <div class="form-check">
-                <input type="checkbox" [id]="'wosActive_' + i"
-                  formControlName="active" />
-                <label [for]="'wosActive_' + i">مصنف WOS</label>
-              </div>
-              <div class="form-group"
-                *ngIf="entry.get('wosClassification.active')?.value">
-                <label>WOS Quartile</label>
-                <select formControlName="wosQuartile" class="form-control">
-                  <option [ngValue]="null">— اختر —</option>
-                  <option *ngFor="let q of WOS_QUARTILES" [value]="q">{{ q }}</option>
-                </select>
+            <div class="rc-badge">
+              <span class="rc-badge-num">{{ i + 1 }}</span>
+              <div class="rc-badge-text">
+                <strong>البحث رقم {{ i + 1 }}</strong>
+                <small>{{ getEntrySummary(i) }}</small>
               </div>
             </div>
-            <div formGroupName="scopusClassification" class="subsection">
-              <div class="form-check">
-                <input type="checkbox" [id]="'scopusActive_' + i"
-                  formControlName="active" />
-                <label [for]="'scopusActive_' + i">مصنف Scopus</label>
-              </div>
-              <div class="form-group"
-                *ngIf="entry.get('scopusClassification.active')?.value">
-                <label>Scopus Quartile</label>
-                <select formControlName="scopusQuartile" class="form-control">
-                  <option [ngValue]="null">— اختر —</option>
-                  <option *ngFor="let q of SCOPUS_QUARTILES" [value]="q">{{ q }}</option>
-                </select>
-              </div>
-            </div>
-          </div>
 
-          <!-- بيانات البحث -->
-          <h5 class="subsection-title">بيانات البحث</h5>
-          <div class="grid-2">
-            <div class="form-group">
-              <label>عنوان البحث <span class="required">*</span></label>
-              <input type="text" formControlName="researchTitle"
-                class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>رابط البحث</label>
-              <input type="url" formControlName="researchUrl" class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>تاريخ النشر</label>
-              <input type="date" formControlName="publishDate" class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>DOI Factor</label>
-              <input type="text" formControlName="DOIFactor"
-                class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>عدد الصفحات من</label>
-              <input type="text" formControlName="pageCountFrom"
-                class="form-control" />
-            </div>
-            <div class="form-group">
-              <label>عدد الصفحات إلى</label>
-              <input type="text" formControlName="pageCountTo"
-                class="form-control" />
-            </div>
-          </div>
-
-          <!-- المؤلفون -->
-          <div class="subsection" formArrayName="researchAuthors">
-            <div class="section-header">
-              <h5 class="subsection-title">المؤلفون</h5>
-              <button type="button" class="btn btn-outline btn-sm"
-                [disabled]="isReadOnly"
-                (click)="addAuthor(i)">+ إضافة مؤلف</button>
-            </div>
-            <div *ngFor="let author of getAuthorsArray(i).controls; let aIdx = index"
-              class="author-row">
-              <input type="text" [formControlName]="aIdx" class="form-control"
-                [placeholder]="'اسم المؤلف ' + (aIdx + 1)" />
+            <div class="rc-head-actions">
               <button type="button" class="btn btn-danger btn-sm"
-                (click)="removeAuthor(i, aIdx)"
-                [disabled]="isReadOnly || getAuthorsArray(i).length <= 1">×</button>
-            </div>
-          </div>
+                (click)="$event.stopPropagation(); removeEntry(i)"
+                [disabled]="isReadOnly || entries.length <= 1"
+                [title]="'حذف البحث رقم ' + (i + 1)">
+                <i class="fa-solid fa-trash"></i>
+                حذف
+              </button>
 
-          <!-- بيانات الدفع لهذا البحث -->
-          <div class="subsection" formGroupName="financialDetails">
-            <h5 class="subsection-title">بيانات الدفع لهذا البحث</h5>
+              <i class="fa-solid rc-chevron"
+                [ngClass]="isEntryOpen(i) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            </div>
+          </header>
+
+          <!-- ====== محتوى الكارت (يتطوى) ====== -->
+          <div class="research-card-body" *ngIf="isEntryOpen(i)">
+
+          <!-- ====== شريط الأقسام (4 categories) ====== -->
+          <nav class="rc-cats">
+            <span class="rc-cat rc-cat-1">
+              <i class="fa-solid fa-file-lines"></i>
+              <b>1</b> بيانات البحث الأساسية
+            </span>
+            <span class="rc-cat rc-cat-2">
+              <i class="fa-solid fa-book"></i>
+              <b>2</b> بيانات المجلة العلمية
+            </span>
+            <span class="rc-cat rc-cat-3">
+              <i class="fa-solid fa-sack-dollar"></i>
+              <b>3</b> بيانات الدعم المالى المطلوب
+            </span>
+            <span class="rc-cat rc-cat-4">
+              <i class="fa-solid fa-paperclip"></i>
+              <b>4</b> المرفقات
+            </span>
+          </nav>
+
+          <!-- ============================================================
+               CATEGORY 1: بيانات البحث الأساسية
+          ============================================================ -->
+          <section class="cat-block cat-block-1">
+            <h4 class="cat-head">
+              <span class="cat-num">1</span>
+              <i class="fa-solid fa-file-lines"></i>
+              بيانات البحث الأساسية
+            </h4>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label>عنوان البحث <span class="required">*</span></label>
+                <input type="text" formControlName="researchTitle"
+                  class="form-control"
+                  [class.is-invalid]="!!errorFor('entry-' + i + '-researchTitle')" />
+                <span class="field-error" *ngIf="errorFor('entry-' + i + '-researchTitle')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ errorFor('entry-' + i + '-researchTitle') }}
+                </span>
+              </div>
+              <div class="form-group">
+                <label>رابط البحث</label>
+                <input type="url" formControlName="researchUrl" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>تاريخ النشر</label>
+                <input type="date" formControlName="publishDate" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>DOI Factor</label>
+                <input type="text" formControlName="DOIFactor" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>عدد الصفحات من</label>
+                <input type="text" formControlName="pageCountFrom" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>عدد الصفحات إلى</label>
+                <input type="text" formControlName="pageCountTo" class="form-control" />
+              </div>
+            </div>
+
+            <!-- المؤلفون -->
+            <div class="sub-block" formArrayName="researchAuthors"
+              [class.is-invalid]="!!errorFor('entry-' + i + '-researchAuthors')">
+              <div class="sub-block-head">
+                <h5>
+                  <i class="fa-solid fa-users"></i>
+                  المؤلفون
+                  <span class="required">*</span>
+                </h5>
+                <button type="button" class="btn btn-outline btn-sm"
+                  [disabled]="isReadOnly"
+                  (click)="addAuthor(i)">
+                  <i class="fa-solid fa-plus"></i>
+                  إضافة مؤلف
+                </button>
+              </div>
+
+              <div *ngFor="let author of getAuthorsArray(i).controls; let aIdx = index"
+                class="author-row">
+                <span class="author-index">{{ aIdx + 1 }}</span>
+                <input type="text" [formControlName]="aIdx" class="form-control"
+                  [placeholder]="'اسم المؤلف ' + (aIdx + 1)" />
+                <button type="button" class="btn-icon-danger"
+                  (click)="removeAuthor(i, aIdx)"
+                  [disabled]="isReadOnly || getAuthorsArray(i).length <= 1"
+                  title="حذف المؤلف">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+
+              <span class="field-error" *ngIf="errorFor('entry-' + i + '-researchAuthors')">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                {{ errorFor('entry-' + i + '-researchAuthors') }}
+              </span>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               CATEGORY 2: بيانات المجلة العلمية
+          ============================================================ -->
+          <section class="cat-block cat-block-2">
+            <h4 class="cat-head">
+              <span class="cat-num">2</span>
+              <i class="fa-solid fa-book"></i>
+              بيانات المجلة العلمية
+            </h4>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label>عنوان المجلة <span class="required">*</span></label>
+                <input type="text" formControlName="journalTitle" class="form-control"
+                  [class.is-invalid]="!!errorFor('entry-' + i + '-journalTitle')" />
+                <span class="field-error" *ngIf="errorFor('entry-' + i + '-journalTitle')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ errorFor('entry-' + i + '-journalTitle') }}
+                </span>
+              </div>
+              <div class="form-group">
+                <label>رابط المجلة</label>
+                <input type="url" formControlName="journalUrl" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>Journal ID</label>
+                <input type="text" formControlName="journalId" class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>دور الباحث</label>
+                <select formControlName="journalRole" class="form-control">
+                  <option value="">— اختر —</option>
+                  <option *ngFor="let r of JOURNAL_ROLES" [value]="r">{{ r }}</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>معامل التأثير</label>
+                <input type="number" step="0.1" formControlName="impactFactor"
+                  class="form-control" />
+              </div>
+              <div class="form-group">
+                <label>حالة التصنيف</label>
+                <div class="form-check">
+                  <input type="checkbox" [id]="'isDrafted_' + i"
+                    formControlName="isDrafted" />
+                  <label [for]="'isDrafted_' + i">المجلة مصنفة</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- WOS / Scopus -->
+            <div class="grid-2 sub-block" *ngIf="entry.get('isDrafted')?.value">
+              <div formGroupName="wosClassification" class="sub-block-flat">
+                <div class="form-check">
+                  <input type="checkbox" [id]="'wosActive_' + i"
+                    formControlName="active" />
+                  <label [for]="'wosActive_' + i">مصنف WOS</label>
+                </div>
+                <div class="form-group"
+                  *ngIf="entry.get('wosClassification.active')?.value">
+                  <label>WOS Quartile</label>
+                  <select formControlName="wosQuartile" class="form-control">
+                    <option [ngValue]="null">— اختر —</option>
+                    <option *ngFor="let q of WOS_QUARTILES" [value]="q">{{ q }}</option>
+                  </select>
+                </div>
+              </div>
+              <div formGroupName="scopusClassification" class="sub-block-flat">
+                <div class="form-check">
+                  <input type="checkbox" [id]="'scopusActive_' + i"
+                    formControlName="active" />
+                  <label [for]="'scopusActive_' + i">مصنف Scopus</label>
+                </div>
+                <div class="form-group"
+                  *ngIf="entry.get('scopusClassification.active')?.value">
+                  <label>Scopus Quartile</label>
+                  <select formControlName="scopusQuartile" class="form-control">
+                    <option [ngValue]="null">— اختر —</option>
+                    <option *ngFor="let q of SCOPUS_QUARTILES" [value]="q">{{ q }}</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               CATEGORY 3: بيانات الدعم المالى المطلوب
+          ============================================================ -->
+          <section class="cat-block cat-block-3" formGroupName="financialDetails">
+            <h4 class="cat-head">
+              <span class="cat-num">3</span>
+              <i class="fa-solid fa-sack-dollar"></i>
+              بيانات الدعم المالى المطلوب
+            </h4>
+
             <div class="form-check">
               <input type="checkbox" [id]="'paid_' + i"
                 formControlName="isPaidByApplicant" />
               <label [for]="'paid_' + i">تم الدفع بواسطة مقدم الطلب</label>
             </div>
 
-            <!-- ✅ بيانات الدفع تظهر دايمًا من غير ما ندوس على "تم الدفع بواسطة مقدم الطلب" -->
             <div class="grid-3" formGroupName="payment">
               <div class="form-group">
-                <label>المبلغ (رقم)</label>
-                <input type="number" formControlName="valueNumber"
-                  class="form-control" />
+                <label>
+                  المبلغ (رقم)
+                  <span class="required"
+                    *ngIf="!isPaidByApplicant(i)">*</span>
+                </label>
+                <input type="number" formControlName="valueNumber" class="form-control" />
               </div>
               <div class="form-group">
                 <label>المبلغ (كتابة)</label>
-                <input type="text" formControlName="valueWords"
-                  class="form-control" />
+                <input type="text" formControlName="valueWords" class="form-control" />
               </div>
               <div class="form-group">
                 <label>العملة</label>
@@ -346,8 +498,7 @@
               </div>
               <div class="form-group">
                 <label>رقم الإيصال</label>
-                <input type="text" formControlName="receiptNumber"
-                  class="form-control" />
+                <input type="text" formControlName="receiptNumber" class="form-control" />
               </div>
               <div class="form-group">
                 <label>طريقة الدفع</label>
@@ -356,29 +507,28 @@
                 </select>
               </div>
             </div>
-          </div>
+          </section>
 
           <!-- ============================================================
-               ✅ مرفقات الدفع المالية لكل بحث
+               CATEGORY 4: المرفقات
           ============================================================ -->
-          <div class="subsection financial-attachments-inline">
-            <h5 class="subsection-title">
-              <i class="fa-solid fa-money-check-dollar"></i>
-              مرفقات الدفع لهذا البحث
-            </h5>
+          <section class="cat-block cat-block-4">
+            <h4 class="cat-head">
+              <span class="cat-num">4</span>
+              <i class="fa-solid fa-paperclip"></i>
+              المرفقات
+            </h4>
             <p class="hint small">
               <i class="fa-solid fa-circle-info"></i>
-              صيغ مدعومة: PDF, JPG, PNG — حد أقصى 1MB لكل ملف
+              صيغ مدعومة: PDF, JPG, PNG — حد أقصى {{ MAX_FILE_SIZE_MB }}MB لكل ملف
             </p>
 
             <div class="attachments-grid small">
               <ng-container *ngFor="let cat of FINANCIAL_CATEGORIES">
 
-                <!-- ✅ الإقرار يظهر فقط لو المتقدم مش دافع -->
-                <div
-                  class="attachment-card"
+                <div class="attachment-card"
                   *ngIf="cat !== 'declarationFile' || isDeclarationRequired(i)"
-                >
+                  [class.is-invalid]="!!errorFor('entry-' + i + '-' + cat)">
                   <div class="att-header">
                     <label class="att-label">
                       <i [ngClass]="FINANCIAL_CATEGORY_ICONS[cat]"></i>
@@ -386,8 +536,7 @@
                       <span class="required"
                         *ngIf="isFinancialCategoryRequired(i, cat)">*</span>
                     </label>
-                    <span
-                      class="att-status"
+                    <span class="att-status"
                       [class.uploaded]="hasFinancialFile(i, cat)"
                       [class.required-badge]="isFinancialCategoryRequired(i, cat) && !hasFinancialFile(i, cat)"
                     >
@@ -399,25 +548,19 @@
                     </span>
                   </div>
 
-                  <!-- ✅ رابط تحميل نموذج الإقرار -->
-                  <div
-                    class="declaration-download-hint"
+                  <div class="declaration-download-hint"
                     *ngIf="cat === 'declarationFile' && !hasFinancialFile(i, cat)"
                   >
                     <i class="fa-solid fa-circle-down"></i>
                     <span>حمّل النموذج، املأه بخط يدك، ثم ارفعه:</span>
-                    <button
-                      type="button"
-                      class="btn btn-outline btn-sm"
+                    <button type="button" class="btn btn-outline btn-sm"
                       [disabled]="isReadOnly"
-                      (click)="downloadDeclarationTemplate()"
-                    >
+                      (click)="downloadDeclarationTemplate()">
                       <i class="fa-solid fa-download"></i>
                       تحميل النموذج
                     </button>
                   </div>
 
-                  <!-- ✅ معاينة الملف المرفوع + أزرار عرض/حذف -->
                   <div *ngIf="hasFinancialFile(i, cat)" class="file-preview-large">
                     <i class="fa-solid fa-file-circle-check"></i>
                     <span class="file-name"
@@ -425,44 +568,41 @@
                       {{ getFinancialFilePreview(i, cat)?.name }}
                     </span>
 
-                    <!-- ✅ زر عرض الملف -->
-                    <button
-                      type="button"
-                      class="btn-icon-view"
+                    <button type="button" class="btn-icon-view"
                       (click)="viewFinancialFile(i, cat)"
-                      title="عرض الملف"
-                    >
+                      title="عرض الملف">
                       <i class="fa-solid fa-eye"></i>
                     </button>
 
-                    <!-- زر حذف -->
-                    <button
-                      type="button"
-                      class="btn-icon-danger"
+                    <button type="button" class="btn-icon-danger"
                       [disabled]="isReadOnly"
                       (click)="removeFinancialFile(i, cat)"
-                      title="حذف"
-                    >
+                      title="حذف">
                       <i class="fa-solid fa-trash"></i>
                     </button>
                   </div>
 
                   <label class="file-drop" *ngIf="!hasFinancialFile(i, cat)">
-                    <input
-                      type="file"
+                    <input type="file"
                       accept=".pdf,.jpg,.jpeg,.png"
                       (change)="onFinancialFileSelected($event, i, cat)"
-                      hidden
-                    />
+                      hidden />
                     <i class="fa-solid fa-cloud-arrow-up"></i>
                     <p>اختر ملف</p>
                   </label>
+
+                  <span class="field-error" *ngIf="errorFor('entry-' + i + '-' + cat)">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor('entry-' + i + '-' + cat) }}
+                  </span>
                 </div>
 
               </ng-container>
             </div>
-          </div>
+          </section>
 
+          </div>
+          <!-- /.research-card-body -->
         </div>
       </div>
     </section>
@@ -477,20 +617,78 @@
       </h2>
 
       <div class="review-section">
-        <h3>بيانات المتقدم</h3>
+        <div class="review-head">
+          <h3>بيانات المتقدم</h3>
+          <button type="button" class="btn btn-outline btn-sm" (click)="goToStep(1)">
+            <i class="fa-solid fa-pen"></i>
+            تعديل
+          </button>
+        </div>
         <div class="review-grid">
-          <div><strong>الاسم:</strong> {{ personalDataGroup.get('fullName')?.value }}</div>
-          <div><strong>البريد:</strong> {{ personalDataGroup.get('email')?.value }}</div>
-          <div><strong>الرقم القومي:</strong> {{ personalDataGroup.get('NID')?.value }}</div>
-          <div><strong>الهاتف:</strong> {{ personalDataGroup.get('phoneNumber')?.value }}</div>
+          <div><strong>الاسم:</strong> {{ personalDataGroup.get('fullName')?.value || '—' }}</div>
+          <div><strong>البريد:</strong> {{ personalDataGroup.get('email')?.value || '—' }}</div>
+          <div><strong>الرقم القومي:</strong> {{ personalDataGroup.get('NID')?.value || '—' }}</div>
+          <div><strong>الهاتف:</strong> {{ personalDataGroup.get('phoneNumber')?.value || '—' }}</div>
           <div><strong>الكلية:</strong> {{ personalDataGroup.get('college')?.value || '—' }}</div>
           <div><strong>القسم:</strong> {{ personalDataGroup.get('department')?.value || '—' }}</div>
         </div>
       </div>
 
       <div class="review-section">
-        <h3>الأبحاث الدولية</h3>
-        <p>{{ journalsCount }} بحث</p>
+        <div class="review-head">
+          <h3>الأبحاث الدولية ({{ entries.length }})</h3>
+          <button type="button" class="btn btn-outline btn-sm" (click)="goToStep(2)">
+            <i class="fa-solid fa-pen"></i>
+            تعديل
+          </button>
+        </div>
+
+        <div class="review-entry" *ngFor="let entry of entries.controls; let i = index">
+          <div class="review-entry-head">
+            <span class="review-entry-num">{{ i + 1 }}</span>
+            <strong>{{ getEntrySummary(i) }}</strong>
+            <button type="button" class="btn btn-outline btn-sm" (click)="focusEntry(i)">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+              فتح وتعديل
+            </button>
+          </div>
+
+          <div class="review-grid">
+            <div><strong>عنوان البحث:</strong> {{ getEntryValue(i, 'researchTitle') || '—' }}</div>
+            <div><strong>رابط البحث:</strong> {{ getEntryValue(i, 'researchUrl') || '—' }}</div>
+            <div><strong>تاريخ النشر:</strong> {{ getEntryValue(i, 'publishDate') || '—' }}</div>
+            <div><strong>DOI:</strong> {{ getEntryValue(i, 'DOIFactor') || '—' }}</div>
+            <div><strong>الصفحات:</strong>
+              {{ getEntryValue(i, 'pageCountFrom') || '—' }} —
+              {{ getEntryValue(i, 'pageCountTo') || '—' }}
+            </div>
+            <div><strong>المؤلفون ({{ getEntryAuthors(i).length }}):</strong>
+              {{ getEntryAuthors(i).join('، ') || '—' }}
+            </div>
+
+            <div><strong>عنوان المجلة:</strong> {{ getEntryValue(i, 'journalTitle') || '—' }}</div>
+            <div><strong>رابط المجلة:</strong> {{ getEntryValue(i, 'journalUrl') || '—' }}</div>
+            <div><strong>Journal ID:</strong> {{ getEntryValue(i, 'journalId') || '—' }}</div>
+            <div><strong>دور الباحث:</strong> {{ getEntryValue(i, 'journalRole') || '—' }}</div>
+            <div><strong>معامل التأثير:</strong> {{ getEntryValue(i, 'impactFactor') ?? '—' }}</div>
+            <div><strong>الحالة:</strong> {{ getEntryValue(i, 'isDrafted') ? 'مصنفة' : 'غير مصنفة' }}</div>
+
+            <div><strong>الدفع من مقدم الطلب:</strong>
+              {{ isPaidByApplicant(i) ? 'نعم' : 'لا' }}
+            </div>
+            <div><strong>المبلغ:</strong>
+              {{ getEntryValue(i, 'financialDetails.payment.valueNumber') ?? '—' }}
+              {{ getEntryValue(i, 'financialDetails.payment.currency') || '' }}
+            </div>
+            <div><strong>رقم الإيصال:</strong>
+              {{ getEntryValue(i, 'financialDetails.payment.receiptNumber') || '—' }}
+            </div>
+            <div><strong>طريقة الدفع:</strong>
+              {{ getEntryValue(i, 'financialDetails.payment.method') || '—' }}
+            </div>
+            <div><strong>المرفقات:</strong> {{ getEntryAttachmentsCount(i) }} / 3</div>
+          </div>
+        </div>
       </div>
 
       <div class="review-note">
@@ -525,6 +723,7 @@
       <ng-container *ngIf="!isReadOnly">
         <button type="button" class="btn btn-outline" (click)="saveDraft()"
           [disabled]="saving || submitting">
+          <i class="fa-solid fa-floppy-disk"></i>
           {{ saving ? 'جاري الحفظ...' : 'حفظ كمسودة' }}
         </button>
 

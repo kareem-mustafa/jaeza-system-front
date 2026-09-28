@@ -2,6 +2,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { getUserErrorMessage } from '../../core/utils/user-error-message';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
 @Component({
@@ -101,9 +102,12 @@ export class SignUpComponent implements OnInit, OnDestroy {
         this.startTimer();
         this.error = '';
       },
-      error: (error) => {
+      error: (error: unknown) => {
         this.isLoading = false;
-        this.error = error.message || 'فشل إرسال رمز التحقق';
+        this.error = getUserErrorMessage(
+          error,
+          'تعذّر إرسال رمز التحقق إلى بريدك الإلكتروني. تأكد من صحة البريد ثم حاول مرة أخرى.'
+        );
       }
     });
   }
@@ -127,9 +131,12 @@ export class SignUpComponent implements OnInit, OnDestroy {
         this.success = 'تم التحقق من البريد الإلكتروني بنجاح!';
         sessionStorage.setItem('temp_userId', this.userId);
       },
-      error: (error) => {
+      error: (error: unknown) => {
         this.isLoading = false;
-        this.error = error.message || 'رمز التحقق غير صحيح';
+        this.error = getUserErrorMessage(
+          error,
+          'رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا وحاول مرة أخرى.'
+        );
       }
     });
   }
@@ -145,9 +152,12 @@ export class SignUpComponent implements OnInit, OnDestroy {
         this.success = 'تم إعادة إرسال رمز التحقق';
         this.startTimer();
       },
-      error: (error) => {
+      error: (error: unknown) => {
         this.isLoading = false;
-        this.error = error.message || 'فشل إعادة إرسال الرمز';
+        this.error = getUserErrorMessage(
+          error,
+          'تعذّر إعادة إرسال الرمز. انتظر قليلًا ثم حاول مرة أخرى.'
+        );
       }
     });
   }
@@ -190,9 +200,12 @@ export class SignUpComponent implements OnInit, OnDestroy {
           this.router.navigate(['/sign-in']);
         }, 3000);
       },
-      error: (error) => {
+      error: (error: unknown) => {
         this.isLoading = false;
-        this.error = error.message || 'حدث خطأ أثناء إكمال التسجيل';
+        this.error = getUserErrorMessage(
+          error,
+          'تعذّر إكمال إنشاء الحساب. راجع البيانات المدخلة وحاول مرة أخرى.'
+        );
       }
     });
   }

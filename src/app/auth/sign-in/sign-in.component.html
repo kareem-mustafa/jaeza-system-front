@@ -3,6 +3,9 @@
 
   <!-- ===== RIGHT SIDE - UNIVERSITY ===== -->
   <section class="university-section">
+    <div class="university-glow" aria-hidden="true"></div>
+    <div class="university-grid" aria-hidden="true"></div>
+
     <div class="university-content">
       <!-- Header -->
       <div class="university-header">
@@ -17,6 +20,10 @@
 
       <!-- System Description -->
       <div class="system-description">
+        <span class="eyebrow">
+          <i class="fa-solid fa-shield-halved"></i>
+          بوابة موحّدة وآمنة
+        </span>
         <h2>نظام إدارة<br>الجوائز الجامعية</h2>
         <p>منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة</p>
       </div>
@@ -62,21 +69,15 @@
           <p>أدخل بياناتك للوصول إلى نظام إدارة الجوائز الجامعية</p>
         </div>
 
-        <!-- Note -->
-        <div class="form-note">
-          <i class="fa-solid fa-info-circle"></i>
-          <span>استخدم بريدك الإلكتروني الجامعي وكلمة المرور التي قمت بتسجيلها مسبقاً.</span>
-        </div>
-
         <!-- Error Message -->
-        <div *ngIf="error" class="form-error">
+        <div *ngIf="error" class="form-error" role="alert" aria-live="assertive">
           <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
           <span>{{ error }}</span>
         </div>
 
         <!-- Success Message -->
-        <div *ngIf="success" class="form-success">
-          <span class="success-icon"><i class="fa-solid fa-check-circle"></i></span>
+        <div *ngIf="success" class="form-success" role="status" aria-live="polite">
+          <span class="success-icon"><i class="fa-solid fa-circle-check"></i></span>
           <span>{{ success }}</span>
         </div>
 
@@ -99,8 +100,8 @@
                 <i class="fa-regular fa-envelope"></i>
               </span>
             </div>
-            <div *ngIf="email!.invalid && email!.touched" class="validation-message">
-              <span *ngIf="email!.errors?.['required']">البريد الإلكتروني مطلوب</span>
+            <div *ngIf="email!.invalid && email!.touched" class="validation-message" role="alert">
+              <i class="fa-solid fa-circle-exclamation"></i>              <span *ngIf="email!.errors?.['required']">البريد الإلكتروني مطلوب</span>
               <span *ngIf="email!.errors?.['email']">الرجاء إدخال بريد إلكتروني صحيح</span>
             </div>
           </div>
@@ -120,19 +121,23 @@
                 type="button"
                 class="password-toggle"
                 (click)="togglePasswordVisibility()"
+                [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
               >
                 <i class="fa-regular" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
               </button>
             </div>
-            <div *ngIf="password!.invalid && password!.touched" class="validation-message">
-              <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
+            <div *ngIf="password!.invalid && password!.touched" class="validation-message" role="alert">
+              <i class="fa-solid fa-circle-exclamation"></i>              <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
               <span *ngIf="password!.errors?.['minlength']">كلمة المرور يجب أن تكون 6 أحرف على الأقل</span>
             </div>
           </div>
 
-          <!-- Remember Me & Forgot Password -->
+          <!-- Forgot Password -->
           <div class="form-options">
-            <a (click)="goToForgotPassword()" class="forgot-link">نسيت كلمة المرور؟</a>
+            <button type="button" class="forgot-link" (click)="goToForgotPassword()">
+              <i class="fa-regular fa-circle-question"></i>
+              نسيت كلمة المرور؟
+            </button>
           </div>
 
           <!-- Submit Button -->
@@ -157,10 +162,10 @@
         <!-- Sign Up Link -->
         <div class="form-footer">
           <span>ليس لديك حساب؟</span>
-          <a (click)="goToSignUp()" class="signup-link">
+          <button type="button" class="signup-link" (click)="goToSignUp()">
             <i class="fa-solid fa-arrow-left"></i>
             إنشاء حساب جديد
-          </a>
+          </button>
         </div>
 
       </div>

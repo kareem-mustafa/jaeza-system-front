@@ -2,6 +2,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { getUserErrorMessage } from '../../core/utils/user-error-message';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
 @Component({
@@ -23,25 +24,20 @@ export class SignInComponent implements OnInit {
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, Validators.email]],
-      // ✅ الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
-      password: ['', [Validators.required, Validators.minLength(6)]],
-      rememberMe: [false]
+      // الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
+      password: ['', [Validators.required, Validators.minLength(6)]]
     });
   }
 
   get email() { return this.loginForm.get('email'); }
   get password() { return this.loginForm.get('password'); }
-  get rememberMe() { return this.loginForm.get('rememberMe'); }
 
   ngOnInit(): void {
     const savedEmail = localStorage.getItem('saved_email');
     const savedRemember = localStorage.getItem('remember_me') === 'true';
 
     if (savedEmail && savedRemember) {
-      this.loginForm.patchValue({
-        email: savedEmail,
-        rememberMe: true
-      });
+      this.loginForm.patchValue({ email: savedEmail });
     }
   }
 
@@ -57,15 +53,7 @@ export class SignInComponent implements OnInit {
     this.error = '';
     this.success = '';
 
-    const { email, password, rememberMe } = this.loginForm.value;
-
-    if (rememberMe) {
-      localStorage.setItem('saved_email', email);
-      localStorage.setItem('remember_me', 'true');
-    } else {
-      localStorage.removeItem('saved_email');
-      localStorage.setItem('remember_me', 'false');
-    }
+    const { email, password } = this.loginForm.value;
 
     this.authService.login(email, password).subscribe({
       next: () => {
@@ -77,9 +65,12 @@ export class SignInComponent implements OnInit {
           this.router.navigate(['/select-prize']);
         }, 500);
       },
-      error: (error: any) => {
+      error: (error: unknown) => {
         this.isLoading = false;
-        this.error = error.message || 'فشل تسجيل الدخول. يرجى التحقق من بياناتك';
+        this.error = getUserErrorMessage(
+          error,
+          'تعذّر تسجيل الدخول. تأكد من البريد الإلكتروني وكلمة المرور ثم حاول مرة أخرى.'
+        );
       }
     });
   }

@@ -327,15 +327,7 @@
 
 .admin-apps .search-input input {
   width: 100%;
-  padding: 11px 42px 11px 14px;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
-  font-family: inherit;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-  outline: none;
-  background: #fff;
-  color: var(--navy-800);
+  padding-right: 42px;   /* مساحة لأيقونة البحث */
 }
 
 .admin-apps .search-input input:focus {
@@ -348,18 +340,7 @@
 }
 
 .admin-apps .filter-select {
-  padding: 11px 14px;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-sm);
-  font-size: 0.875rem;
-  font-family: inherit;
-  font-weight: 600;
-  background: #fff;
-  cursor: pointer;
-  outline: none;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   min-width: 170px;
-  color: var(--navy-800);
 }
 
 .admin-apps .filter-select:focus {

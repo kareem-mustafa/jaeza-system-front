@@ -274,6 +274,7 @@ const routes: Routes = [
       { path: 'select-award', component: SelectAwardComponent },
 
       { path: 'my-applications', component: MyApplications1JudgeComponent },
+      { path: 'award-details', component: AwardDetails1JudgeComponent },
 
       {
         path: 'scientific-publishing',

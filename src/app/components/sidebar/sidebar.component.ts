@@ -46,12 +46,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
     // ============ Admin ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-pie',      route: '/admin/dashboard',       roles: ['admin'] },
     { label: 'إدارة المستخدمين',    icon: 'fa-solid fa-users-gear',     route: '/admin/users',           roles: ['admin'] },
-    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/admin/profile',         roles: ['admin'] },
+    // ✅ "الملف الشخصي" لل admin اتنقل تحت "إدارة الفئات" في systemSettingsItems
 
     // ============ Supervisor ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-line',     route: '/supervisor/dashboard',  roles: ['supervisor'] },
     { label: 'إدارة المستخدمين',    icon: 'fa-solid fa-users-gear',     route: '/supervisor/users',      roles: ['supervisor'] },
-    { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/supervisor/profile',    roles: ['supervisor'] },
+    // ✅ "الملف الشخصي" لل supervisor اتنقل تحت "إدارة الفئات" في systemSettingsItems
 
     // ============ Judge ============
 { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-gavel',          route: '/judge/dashboard',       roles: ['judge'] },
@@ -68,7 +68,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ];
 
   // =========================================================
-  // ✅ عناصر النظام (فوق الخط) — التقارير + الجوائز + الفئات
+  // ✅ عناصر النظام (فوق الخط) — ظاهرة مباشرة: التقارير + الملف الشخصي (admin/supervisor)
   // =========================================================
   private readonly systemSettingsItems: MenuItem[] = [
     {
@@ -77,6 +77,18 @@ export class SidebarComponent implements OnInit, OnDestroy {
       route: '/admin/reports',
       roles: ['admin', 'supervisor'],
     },
+    {
+      label: 'الملف الشخصي',
+      icon: 'fa-solid fa-user-circle',
+      route: '/admin/profile',
+      roles: ['admin', 'supervisor'],
+    },
+  ];
+
+  // =========================================================
+  // ✅ عناصر مجمّعة تحت خانة "الإعدادات" القابلة للطي (admin/supervisor)
+  // =========================================================
+  private readonly settingsGroupItems: MenuItem[] = [
     {
       label: 'إدارة أنواع الجوائز',
       icon: 'fa-solid fa-trophy',
@@ -90,6 +102,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
       roles: ['admin', 'supervisor'],
     },
   ];
+
+  // حالة فتح/قفل خانة "الإعدادات"
+  isSettingsExpanded = false;
 
   // =========================================================
   // ✅ العناصر تحت الخط (متغيرة حسب الجائزة)
@@ -203,6 +218,33 @@ export class SidebarComponent implements OnInit, OnDestroy {
       }));
   }
 
+  // ✅ عناصر خانة "الإعدادات" (الجوائز + الفئات) بعد فلترة الدور وتحويل الـ route
+  get visibleSettingsGroupItems(): MenuItem[] {
+    const role = this.currentUser?.role;
+    if (!role) return [];
+
+    return this.settingsGroupItems
+      .filter((item) => item.roles.includes(role))
+      .map((item) => ({
+        ...item,
+        route: this.resolveSystemRoute(item.route, role),
+      }));
+  }
+
+  // ✅ هل خانة "الإعدادات" لازم تظهر أصلاً (فيه عناصر تخص الدور الحالي)؟
+  get showSettingsGroup(): boolean {
+    return this.visibleSettingsGroupItems.length > 0;
+  }
+
+  // ✅ هل أي عنصر جوه "الإعدادات" هو المفعّل حاليًا (عشان نلوّن الزرار الرئيسي)
+  get isSettingsGroupActive(): boolean {
+    return this.visibleSettingsGroupItems.some((item) => this.isActive(item.route));
+  }
+
+  toggleSettingsGroup(): void {
+    this.isSettingsExpanded = !this.isSettingsExpanded;
+  }
+
   get visibleMenuItems(): MenuItem[] {
     const role = this.currentUser?.role;
     if (!role) return [];
@@ -230,6 +272,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       if (route === '/admin/reports')    return '/supervisor/reports';
       if (route === '/admin/prizes')     return '/supervisor/prizes';
       if (route === '/admin/categories') return '/supervisor/categories';
+      if (route === '/admin/profile')    return '/supervisor/profile';
     }
     return route;
   }

@@ -19,10 +19,8 @@ import {
 import { Router } from '@angular/router';
 
 import { environment } from '../../environments/environment';
-import {
-  DEFAULT_ERROR_MESSAGE,
-  getSafeErrorMessage,
-} from '../utils/error-message';
+import { DEFAULT_ERROR_MESSAGE } from '../utils/error-message';
+import { getUserErrorMessage } from '../utils/user-error-message';
 import { copyErrorPresentationMetadata } from '../utils/error-presentation';
 
 import {
@@ -207,10 +205,12 @@ export class AuthService {
   // =========================================================
 
   private handleError(error: HttpErrorResponse): Observable<never> {
+    // The message is always our own clear Arabic text: the backend payload is
+    // only inspected to detect the failure type, never shown to the user.
     const errorMessage =
       error.error instanceof ErrorEvent
-        ? getSafeErrorMessage(error.error.message, DEFAULT_ERROR_MESSAGE)
-        : getSafeErrorMessage(error, DEFAULT_ERROR_MESSAGE);
+        ? getUserErrorMessage(error.error.message, DEFAULT_ERROR_MESSAGE)
+        : getUserErrorMessage(error, DEFAULT_ERROR_MESSAGE);
 
     const errorDetails: AuthError = { message: errorMessage };
     copyErrorPresentationMetadata(error, errorDetails);

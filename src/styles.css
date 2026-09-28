@@ -59,7 +59,9 @@
   --info-text:          #1e40af;
 
   /* ===== Typography ===== */
-  --font-family:        'Tahoma', 'Arial', sans-serif;
+  /* Cairo هو خط الموقع الموحّد (محمّل من Google Fonts في أول الملف).
+     Tahoma بيفضل كـfallback لو الخط ما تحميلش. */
+  --font-family:        'Cairo', 'Tahoma', 'Arial', sans-serif;
   --font-arabic:        'Cairo', 'Tahoma', sans-serif;
 
   --fs-xs:              11px;
@@ -109,6 +111,40 @@
   --transition-fast:    all 0.2s ease;
   --transition-base:    all 0.3s ease;
   --transition-slow:    all 0.4s ease;
+
+  /* ===== Buttons (نظام موحّد لكل الموقع) ===== */
+  --radius-btn:         12px;
+  --radius-btn-sm:      10px;
+  --radius-btn-lg:      16px;
+  --btn-h:              48px;
+  --btn-h-sm:           40px;
+  --btn-h-lg:           54px;
+  --btn-ring:           rgba(31, 65, 104, 0.3);
+  --btn-ring-danger:    rgba(220, 38, 38, 0.3);
+  --btn-shadow:         0 6px 16px rgba(31, 65, 104, 0.26);
+  --btn-shadow-hover:   0 12px 26px rgba(31, 65, 104, 0.32);
+  --btn-shadow-success: 0 6px 16px rgba(56, 142, 60, 0.26);
+  --btn-shadow-danger:  0 6px 16px rgba(185, 28, 28, 0.26);
+  --btn-sheen:          linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0) 55%);
+
+  /* ===== Inputs (نظام موحّد — أي صفحة تقدر تغيّر الألوان من هنا) ===== */
+  --input-h:            48px;
+  --input-radius:       12px;
+  --input-bg:           #ffffff;
+  --input-border:       #d7dee8;
+  --input-border-hover: #b6c4d6;
+  --input-text:         #111827;
+  --input-placeholder:  #9aa7b8;
+  --input-focus:        #1f4168;
+  --input-ring:         rgba(31, 65, 104, 0.14);
+  --input-disabled-bg:  #f1f5f9;
+  --input-shadow:       0 1px 2px rgba(15, 23, 42, 0.04);
+  --input-pad-icon:     44px;
+  /* المسافات الداخلية (فيزيائية: right/left) — الصفحة اللي فيها أيقونة
+     جوه الـinput تغيّر المتغيّرين دول بدل ما تكتب CSS يكسر أولوية القاعدة */
+  --input-pad-y:        10px;
+  --input-pad-right:    14px;
+  --input-pad-left:     14px;
 
   /* ============================================
      ✅ Layout Tokens — مصدر واحد للـsidebar والـcontent
@@ -240,130 +276,336 @@ button {
 }
 
 /* ============================================
-   3) BUTTONS
+   3) BUTTONS — نظام عصري موحّد لكل الموقع
    ============================================ */
 .btn,
 .btn-primary,
 .btn-success,
 .btn-danger,
-.btn-outline {
+.btn-outline,
+.btn-soft,
+.btn-ghost,
+.btn-link,
+.btn-icon,
+.btn-cancel,
+.btn-confirm,
+button:not([class]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-sm);
-  border: none;
-  border-radius: var(--radius-base);
+  gap: 10px;
+  min-height: var(--btn-h);
+  padding: 8px 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-btn);
   font-family: var(--font-family);
-  font-weight: var(--fw-bold);
-  cursor: pointer;
-  transition: var(--transition-base);
+  font-size: var(--fs-base);
+  font-weight: var(--fw-semibold);
+  line-height: 1;
+  letter-spacing: 0.1px;
+  text-align: center;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.25s ease, background-image 0.25s ease,
+    color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease,
+    transform 0.18s ease, filter 0.2s ease, opacity 0.2s ease;
 }
 
+/* --- Hover / Press / Focus (مشترك لكل الأنواع) --- */
+.btn:hover:not(:disabled),
+.btn-primary:hover:not(:disabled),
+.btn-success:hover:not(:disabled),
+.btn-danger:hover:not(:disabled),
+.btn-outline:hover:not(:disabled),
+.btn-soft:hover:not(:disabled),
+.btn-ghost:hover:not(:disabled),
+button:not([class]):hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.btn:active:not(:disabled),
+.btn-primary:active:not(:disabled),
+.btn-success:active:not(:disabled),
+.btn-danger:active:not(:disabled),
+.btn-outline:active:not(:disabled),
+.btn-soft:active:not(:disabled),
+.btn-ghost:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn:focus-visible,
+.btn-primary:focus-visible,
+.btn-success:focus-visible,
+.btn-danger:focus-visible,
+.btn-outline:focus-visible,
+.btn-soft:focus-visible,
+.btn-ghost:focus-visible {
+  outline: 3px solid var(--btn-ring);
+  outline-offset: 2px;
+}
+
+.btn-danger:focus-visible,
+.btn-confirm:focus-visible {
+  outline-color: var(--btn-ring-danger);
+}
+
+/* --- Disabled --- */
 .btn:disabled,
 .btn-primary:disabled,
 .btn-success:disabled,
 .btn-danger:disabled,
-.btn-outline:disabled {
-  opacity: 0.5;
+.btn-outline:disabled,
+.btn-soft:disabled,
+.btn-ghost:disabled,
+.btn-link:disabled,
+button:not([class]):disabled {
+  opacity: 0.55;
+  filter: grayscale(0.25);
   cursor: not-allowed;
+  box-shadow: none;
   transform: none !important;
 }
 
-/* --- Default --- */
+/* --- Default (محايد) --- */
 .btn {
-  height: 48px;
-  padding: 0 var(--space-xl);
-  font-size: var(--fs-base);
   background: var(--bg-soft);
-  color: var(--text-body);
+  color: var(--text-dark);
+  border-color: var(--border-light);
 }
 
 .btn:hover:not(:disabled) {
-  background: #e2e8f0;
+  background: #e6ecf3;
+  border-color: var(--border);
 }
 
-/* --- Primary --- */
+/* --- Primary (الزر الأساسي) --- */
 .btn-primary {
-  height: 52px;
-  padding: 0 var(--space-xl);
+  min-height: var(--btn-h-lg);
+  padding: 10px 30px;
   font-size: var(--fs-lg);
-  background: var(--primary);
+  font-weight: var(--fw-bold);
   color: var(--text-white);
-  box-shadow: var(--shadow-base);
+  background-color: var(--primary);
+  background-image: var(--btn-sheen),
+    linear-gradient(135deg, var(--primary-light), var(--primary) 55%, var(--primary-dark));
+  box-shadow: var(--btn-shadow);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-dark);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
+  background-image: var(--btn-sheen),
+    linear-gradient(135deg, #35608f, var(--primary) 45%, var(--primary-darker));
+  box-shadow: var(--btn-shadow-hover);
 }
 
 /* --- Success --- */
 .btn-success {
-  height: 48px;
-  padding: 0 var(--space-xl);
-  font-size: var(--fs-base);
-  background: var(--success);
   color: var(--text-white);
-  box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+  background-color: var(--success);
+  background-image: var(--btn-sheen), linear-gradient(135deg, #5cbb60, var(--success) 55%, var(--success-dark));
+  box-shadow: var(--btn-shadow-success);
 }
 
 .btn-success:hover:not(:disabled) {
-  background: var(--success-dark);
-  transform: translateY(-2px);
+  background-image: var(--btn-sheen), linear-gradient(135deg, #6ac46e, var(--success) 45%, #2f7a33);
+  box-shadow: 0 12px 26px rgba(56, 142, 60, 0.32);
 }
 
 /* --- Danger --- */
 .btn-danger {
-  height: 48px;
-  padding: 0 var(--space-xl);
-  font-size: var(--fs-base);
-  background: var(--danger);
   color: var(--text-white);
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+  background-color: var(--danger);
+  background-image: var(--btn-sheen), linear-gradient(135deg, #e5484d, var(--danger) 55%, var(--danger-dark));
+  box-shadow: var(--btn-shadow-danger);
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: var(--danger-dark);
-  transform: translateY(-2px);
+  background-image: var(--btn-sheen), linear-gradient(135deg, #ef5f63, var(--danger) 45%, #991b1b);
+  box-shadow: 0 12px 26px rgba(185, 28, 28, 0.32);
 }
 
 /* --- Outline --- */
 .btn-outline {
-  height: 48px;
-  padding: 0 var(--space-xl);
-  font-size: var(--fs-base);
-  background: transparent;
   color: var(--primary);
-  border: 1.5px solid var(--primary);
+  background: var(--bg-white);
+  border: 1.5px solid rgba(31, 65, 104, 0.28);
 }
 
 .btn-outline:hover:not(:disabled) {
-  background: var(--primary);
   color: var(--text-white);
+  background-image: linear-gradient(135deg, var(--primary-light), var(--primary) 60%, var(--primary-dark));
+  border-color: transparent;
+  box-shadow: var(--btn-shadow);
+}
+
+/* --- Soft (تلوين خفيف) --- */
+.btn-soft {
+  color: var(--primary);
+  background: rgba(31, 65, 104, 0.08);
+}
+
+.btn-soft:hover:not(:disabled) {
+  background: rgba(31, 65, 104, 0.15);
+}
+
+/* --- Ghost (شفاف) --- */
+.btn-ghost {
+  color: var(--text-body);
+  background: transparent;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--bg-soft);
+  color: var(--primary);
+}
+
+/* --- Link (نص فقط) --- */
+.btn-link {
+  min-height: auto;
+  padding: 4px;
+  color: var(--primary);
+  background: transparent;
+  font-weight: var(--fw-bold);
+}
+
+.btn-link:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* --- Sizes --- */
 .btn-sm {
-  height: 36px;
-  padding: 0 var(--space-base);
+  min-height: var(--btn-h-sm);
+  padding: 6px 14px;
+  gap: 7px;
   font-size: var(--fs-sm);
+  border-radius: var(--radius-btn-sm);
 }
 
 .btn-lg {
-  height: 58px;
-  padding: 0 var(--space-2xl);
+  min-height: 60px;
+  padding: 12px 34px;
+  gap: 12px;
   font-size: var(--fs-xl);
+  border-radius: var(--radius-btn-lg);
 }
 
 .btn-block {
   width: 100%;
 }
 
+/* --- أيقونة فقط / على شكل كبسولة --- */
+.btn-icon {
+  min-width: var(--btn-h);
+  padding: 0;
+  border-radius: var(--radius-btn-sm);
+}
+
+.btn-pill {
+  border-radius: var(--radius-full);
+}
+
 /* ============================================
-   4) FORM INPUTS
+   3.1) الأيقونات — تكبير موحّد
+   (:where عشان أي حجم متظبّط في صفحة معيّنة يفضل زي ما هو)
+   ============================================ */
+:where(i[class^="fa-"], i[class*=" fa-"]) {
+  font-size: 1.1em;
+  line-height: 1;
+}
+
+.btn i[class^="fa-"],
+.btn i[class*=" fa-"],
+.btn-primary i[class^="fa-"],
+.btn-primary i[class*=" fa-"],
+.btn-success i[class^="fa-"],
+.btn-success i[class*=" fa-"],
+.btn-danger i[class^="fa-"],
+.btn-danger i[class*=" fa-"],
+.btn-outline i[class^="fa-"],
+.btn-outline i[class*=" fa-"],
+.btn-soft i[class^="fa-"],
+.btn-soft i[class*=" fa-"],
+.btn-ghost i[class^="fa-"],
+.btn-ghost i[class*=" fa-"] {
+  font-size: 1.2em;
+}
+
+.btn-sm i[class^="fa-"],
+.btn-sm i[class*=" fa-"] {
+  font-size: 1.05em;
+}
+
+.btn-lg i[class^="fa-"],
+.btn-lg i[class*=" fa-"] {
+  font-size: 1.3em;
+}
+
+.btn-icon i[class^="fa-"],
+.btn-icon i[class*=" fa-"] {
+  font-size: 1.25em;
+}
+
+/* ============================================
+   3.2) توحيد شكل الأزرار في كل الصفحات
+   (بيطبّق على الأزرار اللي ليها CSS خاص في كل صفحة)
+   ============================================ */
+body .btn,
+body .btn-primary,
+body .btn-success,
+body .btn-danger,
+body .btn-outline,
+body .btn-soft,
+body .btn-ghost,
+body .btn-cancel,
+body .btn-confirm {
+  border-radius: var(--radius-btn);
+  font-weight: var(--fw-semibold);
+  transition: background-color 0.25s ease, background-image 0.25s ease,
+    color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease,
+    transform 0.18s ease, filter 0.2s ease, opacity 0.2s ease;
+}
+
+body .btn-sm {
+  border-radius: var(--radius-btn-sm);
+}
+
+body .btn-icon,
+body .btn-icon-danger,
+body .btn-icon-primary,
+body .btn-icon-outline {
+  border-radius: var(--radius-btn-sm);
+  font-weight: var(--fw-bold);
+}
+
+body .btn:focus-visible,
+body .btn-primary:focus-visible,
+body .btn-outline:focus-visible,
+body .btn-soft:focus-visible,
+body .btn-ghost:focus-visible,
+body .btn-cancel:focus-visible,
+body .btn-confirm:focus-visible {
+  outline: 3px solid var(--btn-ring);
+  outline-offset: 2px;
+}
+
+body .btn-danger:focus-visible,
+body .btn-confirm:focus-visible {
+  outline-color: var(--btn-ring-danger);
+}
+
+body .btn:active:not(:disabled),
+body .btn-primary:active:not(:disabled),
+body .btn-danger:active:not(:disabled),
+body .btn-success:active:not(:disabled),
+body .btn-outline:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+/* ============================================
+   4) FORM INPUTS — نظام عصري موحّد لكل الموقع
    ============================================ */
 .form-group {
   margin-bottom: var(--space-base);
@@ -385,89 +627,307 @@ button {
   position: relative;
 }
 
-.input-container input,
-.input-container select,
-.input-container textarea {
+/* ============================================
+   4.1) القاعدة الموحّدة
+   (الـbody زوّدنا الـspecificity عشان CSS كل صفحة
+    ما يقدرش يغيّر المقاسات الأساسية)
+   ============================================ */
+body .form-control,
+body .form-input,
+body input.filter-input,
+body .search-input input,
+body .dropdown-select,
+body .filter-select,
+body .input-container :where(input:not([type="file"])),
+body .input-container select,
+body .input-container textarea,
+body .form-group :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])),
+body .form-group select,
+body .form-group textarea {
   width: 100%;
-  height: 48px;
-  padding: 0 45px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-base);
-  background: var(--bg-white);
-  color: var(--text-dark);
+  min-height: var(--input-h);
+  padding: var(--input-pad-y) var(--input-pad-right) var(--input-pad-y) var(--input-pad-left);
+  border: 1px solid var(--input-border);
+  border-radius: var(--input-radius);
+  background: var(--input-bg);
+  color: var(--input-text);
   font-family: var(--font-family);
   font-size: var(--fs-base);
+  line-height: 1.5;
+  box-shadow: var(--input-shadow);
   outline: none;
-  transition: var(--transition-base);
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-.input-container input::placeholder,
-.input-container textarea::placeholder {
+/* --- Hover --- */
+body .form-control:hover:not(:disabled):not(:focus),
+body .form-input:hover:not(:disabled):not(:focus),
+body input.filter-input:hover:not(:disabled):not(:focus),
+body .search-input input:hover:not(:disabled):not(:focus),
+body .dropdown-select:hover:not(:disabled):not(:focus),
+body .input-container input:hover:not(:disabled):not(:focus),
+body .input-container select:hover:not(:disabled):not(:focus),
+body .form-group input:hover:not(:disabled):not(:focus),
+body .form-group select:hover:not(:disabled):not(:focus) {
+  border-color: var(--input-border-hover);
+}
+
+/* --- Focus (حلقة خفيفة + إطار ملوّن) --- */
+body .form-control:focus,
+body .form-input:focus,
+body input.filter-input:focus,
+body .search-input input:focus,
+body .dropdown-select:focus,
+body .filter-select:focus,
+body .input-container input:focus,
+body .input-container select:focus,
+body .input-container textarea:focus,
+body .form-group input:focus,
+body .form-group select:focus,
+body .form-group textarea:focus {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 4px var(--input-ring);
+  background: var(--input-bg);
+}
+
+/* --- Placeholder (مضبوط في كل الموقع) ---
+   اتجاه واحد لكل الموقع: النص يبدأ من اليمين زي باقي الواجهة،
+   حتى الحقول اللي قيمها لاتينية (إيميل/رقم قومي) يبقى الـplaceholder
+   في نفس المكان. */
+body .form-control::placeholder,
+body .form-input::placeholder,
+body input.filter-input::placeholder,
+body .search-input input::placeholder,
+body .dropdown-select::placeholder,
+body .input-container input::placeholder,
+body .input-container textarea::placeholder,
+body .form-group input::placeholder,
+body .form-group textarea::placeholder {
+  color: var(--input-placeholder);
+  opacity: 1;
+  font-weight: 400;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+body .form-control:focus::placeholder,
+body .form-input:focus::placeholder,
+body .input-container input:focus::placeholder,
+body .input-container textarea:focus::placeholder {
+  color: #b6c0cd;
+}
+
+/* --- Disabled --- */
+body .form-control:disabled,
+body .form-input:disabled,
+body input.filter-input:disabled,
+body .dropdown-select:disabled,
+body .input-container input:disabled,
+body .input-container select:disabled,
+body .input-container textarea:disabled,
+body .form-group input:disabled,
+body .form-group select:disabled,
+body .form-group textarea:disabled {
+  background: var(--input-disabled-bg);
   color: var(--text-light);
-}
-
-.input-container input:focus,
-.input-container select:focus,
-.input-container textarea:focus {
-  border-color: var(--primary);
-  box-shadow: var(--shadow-focus);
-}
-
-.input-container input.input-error,
-.input-container select.input-error,
-.input-container textarea.input-error {
-  border-color: var(--danger);
-}
-
-.input-container input:disabled,
-.input-container select:disabled,
-.input-container textarea:disabled {
-  background: var(--bg-soft);
+  border-color: var(--border-light);
+  box-shadow: none;
   cursor: not-allowed;
 }
 
-.input-container textarea {
-  height: auto;
-  min-height: 100px;
-  padding: var(--space-md) 45px;
-  resize: vertical;
+/* --- Readonly (مقروء بس مش معطّل) --- */
+body .form-control[readonly],
+body .form-input[readonly],
+body .input-container input[readonly] {
+  background: #f8fafc;
+  color: var(--text-body);
+  border-style: solid;
+  cursor: default;
 }
 
-.input-container select {
+/* --- Error --- */
+body .form-control.is-invalid,
+body .form-control.input-error,
+body .form-input.is-invalid,
+body .form-input.input-error,
+body .input-container input.is-invalid,
+body .input-container select.is-invalid,
+body .input-container textarea.is-invalid {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+body .form-control.is-invalid:focus,
+body .form-control.input-error:focus,
+body .form-input.is-invalid:focus,
+body .form-input.input-error:focus,
+body .input-container input.is-invalid:focus,
+body .input-container select.is-invalid:focus,
+body .input-container textarea.is-invalid:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.14);
+}
+
+/* --- Textarea --- */
+body .input-container textarea,
+body .form-control.textarea {
+  min-height: 110px;
+  padding: 12px 14px;
+  resize: vertical;
+  line-height: 1.7;
+}
+
+/* --- Select (سهم مخصّص + مساحة ليه) --- */
+body .input-container select,
+body .form-control.select,
+body .dropdown-select,
+body .filter-select,
+body select.form-input,
+body .form-group select {
   cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+  padding-left: 40px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: left 14px center;
-  padding-left: 40px;
 }
 
+/* --- حقل كود التحقق (OTP) ---
+   الرقم بيتوسّط مع letter-spacing، فالمسافات بتيجي من الـtokens
+   عشان أي صفحة تقدر تزوّد مكان إضافي (مثلاً عدّاد الوقت). */
+body .otp-input {
+  min-height: 58px;
+  --input-pad-y: 0px;
+  --input-pad-right: 12px;
+  --input-pad-left: 12px;
+  text-align: center;
+  letter-spacing: 8px;
+  text-indent: 8px;
+  font-weight: 700;
+}
+
+body .otp-input::placeholder {
+  text-align: center;
+}
+
+/* --- الأيقونة جوّه الفيلد --- */
 .input-icon {
   position: absolute;
   right: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--text-light);
   font-size: var(--fs-lg);
+  color: var(--input-placeholder);
   pointer-events: none;
+  transition: color 0.2s ease;
+}
+
+.input-icon-wrapper .input-icon {
+  color: var(--input-placeholder);
+  transition: color 0.2s ease;
+}
+
+.input-icon-wrapper:focus-within .input-icon,
+.input-container:focus-within .input-icon {
+  color: var(--input-focus);
+}
+
+/* --- الحقول اللي فيها أيقونة (على اليمين): مسافة من اليمين ---
+   بنغيّر المتغيّر مش الـpadding مباشرة، عشان مفيش قاعدة في صفحة
+   تقدر تكسر المساحة دي. */
+body .input-icon-wrapper,
+body .input-container:has(> .input-icon) {
+  --input-pad-right: var(--input-pad-icon);
+}
+
+/* --- زرار إظهار الباسورد (على الشمال): مسافة من الشمال --- */
+body .input-container:has(.password-toggle),
+body .input-container .password-toggle ~ input,
+body .input-container input[type="password"] {
+  --input-pad-left: 44px;
 }
 
 .password-toggle {
   position: absolute;
-  left: 14px;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
   background: none;
   border: none;
-  color: var(--text-light);
+  color: var(--input-placeholder);
   cursor: pointer;
   font-size: var(--fs-lg);
   padding: 5px;
+  border-radius: 8px;
+  transition: color 0.2s ease, background-color 0.2s ease;
 }
 
 .password-toggle:hover {
-  color: var(--primary);
+  color: var(--input-focus);
+  background: var(--bg-soft);
+}
+
+/* --- Checkbox & Radio (ألوان الموقع) --- */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--input-focus);
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+
+/* --- Date / Time / Month / Week --- */
+input[type="date"],
+input[type="time"],
+input[type="month"],
+input[type="week"] {
+  cursor: pointer;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator,
+input[type="week"]::-webkit-calendar-picker-indicator {
+  opacity: 0.5;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+input[type="date"]:hover::-webkit-calendar-picker-indicator,
+input[type="time"]:hover::-webkit-calendar-picker-indicator {
+  opacity: 0.9;
+}
+
+/* --- Number: إخفاء السهم القديم --- */
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* --- Search: إخفاء زرار X القديم --- */
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+/* --- Autofill: شيل الخلفية الصفراء بتاعة كروم --- */
+body .form-control:-webkit-autofill,
+body .form-input:-webkit-autofill,
+body .input-container input:-webkit-autofill,
+body .input-container select:-webkit-autofill,
+body .input-container textarea:-webkit-autofill {
+  -webkit-text-fill-color: var(--input-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  box-shadow: 0 0 0 1000px var(--input-bg) inset;
+  caret-color: var(--input-text);
+  transition: background-color 9999s ease-in-out 0s;
 }
 
 .validation-message {

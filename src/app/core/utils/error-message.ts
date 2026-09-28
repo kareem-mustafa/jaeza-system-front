@@ -23,6 +23,23 @@ const parseJsonIfPossible = (value: string): unknown => {
   }
 };
 
+/**
+ * حقول تقنية فقط بتتشال من أي رسالة، عشان ما يوصلش للمستخدم.
+ * `url`/`stack`/`status` تفاصيل نظام مش بتتقال للزائر.
+ */
+const EXCLUDED_KEYS = new Set([
+  'url',
+  'stack',
+  'trace',
+  'status',
+  'statuscode',
+  'statustext',
+  'name',
+  'type',
+  'ok',
+  'headers',
+]);
+
 const collectMessageCandidates = (
   value: unknown,
   candidates: string[],
@@ -52,18 +69,11 @@ const collectMessageCandidates = (
 
   if (!isRecord(value)) return;
 
-  [
-    'message',
-    'msg',
-    'error',
-    'detail',
-    'description',
-    'data',
-    'errors',
-  ].forEach((key) => {
-    if (key in value) {
-      collectMessageCandidates(value[key], candidates, depth + 1, seen);
-    }
+  // Every nested field is walked (e.g. `error.errors.fieldName`) so that
+  // validation messages are found whatever their key is called.
+  Object.keys(value).forEach((key) => {
+    if (EXCLUDED_KEYS.has(key.toLowerCase())) return;
+    collectMessageCandidates(value[key], candidates, depth + 1, seen);
   });
 };
 
@@ -146,18 +156,15 @@ const sanitizeMessageTree = (
 
   if (!isRecord(value)) return;
 
-  ['message', 'msg', 'detail', 'description', 'error', 'data'].forEach(
-    (key) => {
-      if (typeof value[key] === 'string') {
-        value[key] = sanitizeErrorMessage(value[key]) || fallback;
-      }
-    }
-  );
+  Object.keys(value).forEach((key) => {
+    if (EXCLUDED_KEYS.has(key.toLowerCase())) return;
 
-  ['error', 'data', 'errors'].forEach((key) => {
-    if (key in value) {
-      sanitizeMessageTree(value[key], fallback, depth + 1, seen);
+    if (typeof value[key] === 'string') {
+      value[key] = sanitizeErrorMessage(value[key]) || fallback;
+      return;
     }
+
+    sanitizeMessageTree(value[key], fallback, depth + 1, seen);
   });
 };
 

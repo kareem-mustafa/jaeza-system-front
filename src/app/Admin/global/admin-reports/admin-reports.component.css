@@ -221,16 +221,6 @@
 }
 
 .admin-reports .dropdown-select {
-  padding: 10px 12px;
-  border: 1.5px solid var(--gray-200);
-  border-radius: 10px;
-  font-size: 0.85rem;
-  font-family: inherit;
-  background: #fff;
-  color: var(--gray-900);
-  outline: none;
-  cursor: pointer;
-  transition: all 0.15s ease;
   width: 100%;
 }
 
@@ -268,15 +258,7 @@
 .admin-reports .filter-input {
   width: 100%;
   min-width: 0;
-  padding: 10px 38px 10px 12px;
-  border: 1.5px solid var(--gray-200);
-  border-radius: 10px;
-  font-size: 0.85rem;
-  font-family: inherit;
-  background: #fff;
-  color: var(--gray-900);
-  outline: none;
-  transition: all 0.15s ease;
+  padding-right: 38px;   /* مساحة لأيقونة البحث اللي جوّه */
 }
 
 .admin-reports .filter-input::placeholder {
@@ -296,7 +278,6 @@
 }
 
 .admin-reports .date-range .filter-input {
-  padding: 9px 10px;
   direction: ltr;
   text-align: right;
 }

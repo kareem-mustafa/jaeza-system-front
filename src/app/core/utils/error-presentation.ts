@@ -2,6 +2,7 @@ import {
   DEFAULT_ERROR_MESSAGE,
   getSafeErrorMessage,
 } from './error-message';
+import { getUserErrorMessage } from './user-error-message';
 
 export type ErrorPresentationOwner =
   | 'global'
@@ -144,7 +145,7 @@ export const isErrorSilent = (error: unknown): boolean =>
  */
 export const getComponentErrorMessage = (
   error: unknown,
-  _fallback: string = DEFAULT_ERROR_MESSAGE
+  fallback: string = DEFAULT_ERROR_MESSAGE
 ): string => {
   if (isErrorPresentedGlobally(error)) return '';
 
@@ -152,7 +153,7 @@ export const getComponentErrorMessage = (
     markErrorPresentationOwner(error, 'component');
   }
 
-  // API boundaries must use the project-wide fallback, not a page-specific
-  // technical sentence, when the backend did not provide a useful message.
-  return getSafeErrorMessage(error, DEFAULT_ERROR_MESSAGE);
+  // The user only ever sees our own clear Arabic text: the backend message is
+  // used to detect the failure type, never rendered as-is.
+  return getUserErrorMessage(error, fallback);
 };

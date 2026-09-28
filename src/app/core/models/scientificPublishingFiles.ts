@@ -32,9 +32,6 @@ export type AttachmentCategory =
   | "invoiceFile"
   | "confirmationFile"
   | "declarationFile"
-  | "journalFile"
-  | "certificateFile"
-  | "other";
 
 export type Currency = "USD" | "EUR" | "CHF" | "GBP" | "JPY" | "EGP" | "SAR";
 export type PaymentMethod = "نقدي" | "تحويل من حساب" | "فيزا";
@@ -234,18 +231,12 @@ export const ALLOWED_CATEGORIES: AttachmentCategory[] = [
   "invoiceFile",
   "confirmationFile",
   "declarationFile",
-  "journalFile",
-  "certificateFile",
-  "other",
 ];
 
 export const CATEGORY_LABELS: Record<string, string> = {
   invoiceFile: "فاتورة",
   confirmationFile: "إيصال تأكيد",
   declarationFile: "إقرار",
-  journalFile: "ملف المجلة",
-  certificateFile: "شهادة",
-  other: "أخرى",
 };
 
 export const CURRENCIES: Currency[] = ["USD", "EUR", "CHF", "GBP", "JPY", "EGP", "SAR"];

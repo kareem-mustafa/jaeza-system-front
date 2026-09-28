@@ -329,12 +329,14 @@
         </div>
 
         <div class="section-card journal-card research-card"
+             [ngClass]="'tone-' + (i % 3)"
              *ngFor="let journal of getJournals(); let i = index; trackBy: trackByJournalId">
 
           <!-- ===== Research Header ===== -->
           <header class="card-header journal-header research-card-header">
             <div class="research-header-main">
               <div class="research-number">
+                <span class="research-num">{{ i + 1 }}</span>
                 <i class="fa-solid fa-file-lines"></i>
                 <span>البحث رقم {{ i + 1 }}</span>
               </div>
@@ -381,13 +383,15 @@
             </div>
           </header>
 
-          <!-- ===== Journal Body ===== -->
+          <!-- ===== Research Body — 4 Categories ===== -->
           <div class="card-body journal-body">
 
-            <!-- Research overview -->
-            <div class="subsection research-section research-overview">
-              <h4 class="subsection-title">
-                <i class="fa-solid fa-book"></i> معلومات البحث
+            <!-- ===== CATEGORY 1: بيانات البحث الأساسية ===== -->
+            <section class="cat-block cat-block-1">
+              <h4 class="cat-head">
+                <span class="cat-num">1</span>
+                <i class="fa-solid fa-file-lines"></i>
+                بيانات البحث الأساسية
               </h4>
 
               <div class="research-summary">
@@ -415,14 +419,35 @@
                   <span class="data-label">DOI</span>
                   <span class="data-value">{{ journal.DOIFactor || '—' }}</span>
                 </div>
+                <div class="data-item" *ngIf="journal.pageCountFrom || journal.pageCountTo">
+                  <span class="data-label">الصفحات</span>
+                  <span class="data-value">
+                    من {{ journal.pageCountFrom || '—' }} إلى {{ journal.pageCountTo || '—' }}
+                  </span>
+                </div>
               </div>
-            </div>
 
-            <!-- Journal information -->
-            <div class="subsection research-section journal-info">
-              <h4 class="subsection-title">
-                <i class="fa-solid fa-book-open"></i> بيانات المجلة
+              <div class="cat-sub" *ngIf="journal.researchAuthors?.length">
+                <h5 class="cat-sub-title">
+                  <i class="fa-solid fa-users"></i>
+                  المؤلفون
+                </h5>
+                <div class="authors-list">
+                  <span class="author-chip" *ngFor="let author of journal.researchAuthors">
+                    <i class="fa-solid fa-user"></i> {{ author }}
+                  </span>
+                </div>
+              </div>
+            </section>
+
+            <!-- ===== CATEGORY 2: بيانات المجلة العلمية ===== -->
+            <section class="cat-block cat-block-2">
+              <h4 class="cat-head">
+                <span class="cat-num">2</span>
+                <i class="fa-solid fa-book"></i>
+                بيانات المجلة العلمية
               </h4>
+
               <div class="data-grid">
                 <div class="data-item">
                   <span class="data-label">عنوان المجلة</span>
@@ -438,29 +463,15 @@
                   </span>
                 </div>
                 <div class="data-item">
-                  <span class="data-label">رقم المجلة</span>
+                  <span class="data-label">رقم المجلة (Journal ID)</span>
                   <span class="data-value">{{ journal.journalId || '—' }}</span>
                 </div>
+                <div class="data-item">
+                  <span class="data-label">دور الباحث</span>
+                  <span class="data-value">{{ journal.journalRole || '—' }}</span>
+                </div>
               </div>
-            </div>
 
-            <!-- Authors -->
-            <div class="subsection research-section authors-section" *ngIf="journal.researchAuthors?.length">
-              <h4 class="subsection-title">
-                <i class="fa-solid fa-users"></i> المؤلفون
-              </h4>
-              <div class="authors-list">
-                <span class="author-chip" *ngFor="let author of journal.researchAuthors">
-                  <i class="fa-solid fa-user"></i> {{ author }}
-                </span>
-              </div>
-            </div>
-
-            <!-- Journal classification -->
-            <div class="subsection research-section classification-section">
-              <h4 class="subsection-title">
-                <i class="fa-solid fa-layer-group"></i> تصنيف المجلة
-              </h4>
               <div class="classifications">
                 <div class="classification-chip" [class.active]="journal.wosClassification?.active">
                   <i class="fa-solid fa-award"></i>
@@ -486,39 +497,110 @@
                   <span>مصنفة</span>
                 </div>
               </div>
-            </div>
+            </section>
 
-            <!-- Pages -->
-            <div class="subsection research-section pages-section" *ngIf="journal.pageCountFrom || journal.pageCountTo">
-              <h4 class="subsection-title">
-                <i class="fa-solid fa-file-lines"></i> الصفحات
+            <!-- ===== CATEGORY 3: بيانات الدعم المالى المطلوب ===== -->
+            <section class="cat-block cat-block-3">
+              <h4 class="cat-head">
+                <span class="cat-num">3</span>
+                <i class="fa-solid fa-sack-dollar"></i>
+                بيانات الدعم المالى المطلوب
               </h4>
-              <div class="pages-range">
-                من صفحة <strong>{{ journal.pageCountFrom || '—' }}</strong>
-                إلى صفحة <strong>{{ journal.pageCountTo || '—' }}</strong>
-              </div>
-            </div>
 
-            <!-- Attachments (flat array) -->
-            <div class="subsection research-section attachments-section" *ngIf="getAttachmentsForEntry(i).length > 0">
-              <h4 class="subsection-title">
+              <ng-container *ngIf="journal.financialDetails">
+                <div class="paid-chip" [class.paid]="journal.financialDetails.isPaidByApplicant">
+                  <i class="fa-solid"
+                     [ngClass]="journal.financialDetails.isPaidByApplicant ? 'fa-circle-check' : 'fa-circle-info'"></i>
+                  {{
+                    journal.financialDetails.isPaidByApplicant
+                      ? 'تم الدفع بواسطة مقدم الطلب'
+                      : 'الدعم المالى مطلوب من الجهة'
+                  }}
+                </div>
+
+                <div class="data-grid" *ngIf="hasFinancialDetails(journal)">
+                  <div class="data-item">
+                    <span class="data-label">القيمة (رقم)</span>
+                    <span class="data-value">
+                      {{
+                        journal.financialDetails.payment?.valueNumber != null
+                          ? formatCurrency(
+                              journal.financialDetails.payment?.valueNumber,
+                              journal.financialDetails.payment?.currency
+                            )
+                          : '—'
+                      }}
+                    </span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">القيمة (كتابةً)</span>
+                    <span class="data-value">
+                      {{ journal.financialDetails.payment?.valueWords || '—' }}
+                    </span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">العملة</span>
+                    <span class="data-value">
+                      {{ journal.financialDetails.payment?.currency || '—' }}
+                    </span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">اسم الدافع</span>
+                    <span class="data-value">
+                      {{ journal.financialDetails.payment?.name || '—' }}
+                    </span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">طريقة الدفع</span>
+                    <span class="data-value">
+                      {{ journal.financialDetails.payment?.method || '—' }}
+                    </span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">رقم الإيصال</span>
+                    <span class="data-value">
+                      {{ journal.financialDetails.payment?.receiptNumber || '—' }}
+                    </span>
+                  </div>
+                  <div class="data-item">
+                    <span class="data-label">تاريخ الدفع</span>
+                    <span class="data-value">
+                      {{ formatDate(journal.financialDetails.payment?.date) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="empty-financial" *ngIf="!hasFinancialDetails(journal)">
+                  <i class="fa-solid fa-info-circle"></i>
+                  <span>لا توجد تفاصيل دفع مسجّلة لهذا البحث.</span>
+                </div>
+              </ng-container>
+            </section>
+
+            <!-- ===== CATEGORY 4: المرفقات ===== -->
+            <section class="cat-block cat-block-4">
+              <h4 class="cat-head">
+                <span class="cat-num">4</span>
                 <i class="fa-solid fa-paperclip"></i>
                 المرفقات
-                <span class="count-badge">{{ getAttachmentsForEntry(i).length }}</span>
+                <span class="count-badge">
+                  {{ getAttachmentsForEntry(i).length || getEntryAttachments(journal).length }}
+                </span>
               </h4>
-              <div class="attachments-grid">
+
+              <!-- من مصفوفة المرفقات -->
+              <div class="attachments-grid"
+                *ngIf="getAttachmentsForEntry(i).length > 0">
                 <div
                   *ngFor="let att of getAttachmentsForEntry(i); trackBy: trackByFileId"
                   class="attachment-card"
                 >
-                  <div
-                    class="attachment-icon"
-                    [ngClass]="{
-                      'file-pdf': isPdf(att.mimeType),
-                      'file-image': isImage(att.mimeType),
-                      'file-other': !isPdf(att.mimeType) && !isImage(att.mimeType)
-                    }"
-                  >
+                  <div class="attachment-icon"
+                       [ngClass]="{
+                         'file-pdf': isPdf(att.mimeType),
+                         'file-image': isImage(att.mimeType),
+                         'file-other': !isPdf(att.mimeType) && !isImage(att.mimeType)
+                       }">
                     <i [ngClass]="getFileIcon(att.mimeType)"></i>
                   </div>
 
@@ -532,39 +614,28 @@
                   </div>
 
                   <div class="attachment-actions">
-                    <button
-                      class="btn-attach-action"
+                    <button class="btn-attach-action"
                       (click)="viewAttachment(att)"
                       [disabled]="isAttachmentLoading(att)"
-                      title="عرض"
-                    >
+                      title="عرض">
                       <i class="fa-solid"
                          [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
                     </button>
 
-                    <button
-                      class="btn-attach-action btn-attach-download"
+                    <button class="btn-attach-action btn-attach-download"
                       (click)="downloadAttachment(att)"
                       [disabled]="isAttachmentLoading(att)"
-                      title="تحميل"
-                    >
+                      title="تحميل">
                       <i class="fa-solid"
                          [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
                     </button>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <!-- Fallback: entry.attachments -->
-            <div class="subsection research-section attachments-section"
-                 *ngIf="getAttachmentsForEntry(i).length === 0 && getEntryAttachments(journal).length > 0">
-              <h4 class="subsection-title">
-                <i class="fa-solid fa-paperclip"></i>
-                المرفقات
-                <span class="count-badge">{{ getEntryAttachments(journal).length }}</span>
-              </h4>
-              <div class="attachments-grid">
+              <!-- fallback: entry.attachments -->
+              <div class="attachments-grid"
+                *ngIf="getAttachmentsForEntry(i).length === 0 && getEntryAttachments(journal).length > 0">
                 <div
                   *ngFor="let att of getEntryAttachments(journal); trackBy: trackByIndex"
                   class="attachment-card"
@@ -581,99 +652,30 @@
                   </div>
 
                   <div class="attachment-actions">
-                    <button
-                      class="btn-attach-action"
+                    <button class="btn-attach-action"
                       (click)="viewAttachment({ url: att.url })"
                       [disabled]="isAttachmentLoading({ url: att.url })"
-                      title="عرض"
-                    >
+                      title="عرض">
                       <i class="fa-solid"
                          [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
                     </button>
 
-                    <button
-                      class="btn-attach-action btn-attach-download"
+                    <button class="btn-attach-action btn-attach-download"
                       (click)="downloadAttachment({ url: att.url, category: att.category })"
                       [disabled]="isAttachmentLoading({ url: att.url })"
-                      title="تحميل"
-                    >
+                      title="تحميل">
                       <i class="fa-solid"
                          [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
                     </button>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <!-- ============ Financial Details ============ -->
-            <div class="subsection research-section financial-section" *ngIf="journal.financialDetails">
-              <h4 class="subsection-title">
-                <i class="fa-solid fa-coins"></i> التفاصيل المالية
-              </h4>
-
-              <div class="data-grid" *ngIf="hasFinancialDetails(journal)">
-                <div class="data-item">
-                  <span class="data-label">القيمة (رقم)</span>
-                  <span class="data-value">
-                    {{
-                      journal.financialDetails.payment?.valueNumber != null
-                        ? formatCurrency(
-                            journal.financialDetails.payment?.valueNumber,
-                            journal.financialDetails.payment?.currency
-                          )
-                        : '—'
-                    }}
-                  </span>
-                </div>
-
-                <div class="data-item">
-                  <span class="data-label">القيمة (كتابةً)</span>
-                  <span class="data-value">
-                    {{ journal.financialDetails.payment?.valueWords || '—' }}
-                  </span>
-                </div>
-
-                <div class="data-item">
-                  <span class="data-label">العملة</span>
-                  <span class="data-value">
-                    {{ journal.financialDetails.payment?.currency || '—' }}
-                  </span>
-                </div>
-
-                <div class="data-item">
-                  <span class="data-label">اسم الدافع</span>
-                  <span class="data-value">
-                    {{ journal.financialDetails.payment?.name || '—' }}
-                  </span>
-                </div>
-
-                <div class="data-item">
-                  <span class="data-label">طريقة الدفع</span>
-                  <span class="data-value">
-                    {{ journal.financialDetails.payment?.method || '—' }}
-                  </span>
-                </div>
-
-                <div class="data-item">
-                  <span class="data-label">رقم الإيصال</span>
-                  <span class="data-value">
-                    {{ journal.financialDetails.payment?.receiptNumber || '—' }}
-                  </span>
-                </div>
-
-                <div class="data-item">
-                  <span class="data-label">تاريخ الدفع</span>
-                  <span class="data-value">
-                    {{ formatDate(journal.financialDetails.payment?.date) }}
-                  </span>
-                </div>
+              <div class="empty-financial" *ngIf="getAttachmentsForEntry(i).length === 0 && getEntryAttachments(journal).length === 0">
+                <i class="fa-solid fa-circle-info"></i>
+                <span>لا توجد مرفقات مسجّلة لهذا البحث.</span>
               </div>
-
-              <div class="empty-financial" *ngIf="!hasFinancialDetails(journal)">
-                <i class="fa-solid fa-info-circle"></i>
-                <span>لا توجد تفاصيل دفع مسجّلة لهذا البحث.</span>
-              </div>
-            </div>
+            </section>
 
           </div>
         </div>

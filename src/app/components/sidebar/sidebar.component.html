@@ -95,9 +95,9 @@
       </li>
 
       <!-- =========================================================
-           ✅ إدارة التقارير + الجوائز + الفئات (فوق الخط)
+           ✅ إدارة التقارير + الملف الشخصي (ظاهرين مباشرة فوق الخط)
       ========================================================= -->
-<li *ngFor="let item of visibleSystemSettingsItems; trackBy: trackByRoute">
+      <li *ngFor="let item of visibleSystemSettingsItems; trackBy: trackByRoute">
         <a class="nav-link"
            [routerLink]="item.route"
            routerLinkActive="active"
@@ -108,6 +108,44 @@
           </span>
           <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
         </a>
+      </li>
+
+      <!-- =========================================================
+           ✅ خانة "الإعدادات" القابلة للطي (تضم إدارة الجوائز + إدارة الفئات)
+      ========================================================= -->
+      <li class="nav-group" *ngIf="showSettingsGroup">
+
+        <!-- زرار الخانة الرئيسي -->
+        <button type="button"
+                class="nav-group-trigger"
+                [class.active]="isSettingsGroupActive"
+                [class.open]="isSettingsExpanded"
+                [title]="'الإعدادات'"
+                (click)="toggleSettingsGroup()">
+          <span class="nav-icon">
+            <i class="fa-solid fa-gear"></i>
+          </span>
+          <span class="nav-label" *ngIf="!isCollapsed || isMobile">الإعدادات</span>
+          <span class="nav-arrow" *ngIf="!isCollapsed || isMobile">
+            <i class="fa-solid fa-chevron-down"></i>
+          </span>
+        </button>
+
+        <!-- العناصر الفرعية -->
+        <ul class="nav-sub-list" *ngIf="isSettingsExpanded && (!isCollapsed || isMobile)">
+          <li *ngFor="let item of visibleSettingsGroupItems; trackBy: trackByRoute">
+            <a class="nav-sub-link"
+               [routerLink]="item.route"
+               routerLinkActive="active"
+               [title]="item.label"
+               (click)="closeSidebarOnMobile()">
+              <span class="nav-icon">
+                <i [ngClass]="item.icon"></i>
+              </span>
+              <span>{{ item.label }}</span>
+            </a>
+          </li>
+        </ul>
       </li>
 
       <!-- =========================================================

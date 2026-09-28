@@ -4,6 +4,10 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from '../../core/services/auth.service';
+import {
+  getUserErrorMessage,
+  isExpiredError,
+} from '../../core/utils/user-error-message';
 
 @Component({
   selector: 'app-forgot-password',
@@ -204,14 +208,14 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
         }
       },
 
-      error: (error) => {
+      error: (error: unknown) => {
 
         this.isLoading = false;
 
-        this.error =
-          error?.error?.message ||
-          error?.message ||
-          'فشل إرسال رمز التحقق';
+        this.error = getUserErrorMessage(
+          error,
+          'تعذّر إرسال رمز التحقق إلى بريدك. تأكد من صحة البريد ثم حاول مرة أخرى.'
+        );
 
       }
     });
@@ -298,14 +302,14 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
           this.stopTimer();
         },
 
-        error: (error) => {
+        error: (error: unknown) => {
 
           this.isLoading = false;
 
-          this.error =
-            error?.error?.message ||
-            error?.message ||
-            'رمز التحقق غير صحيح أو منتهي الصلاحية';
+          this.error = getUserErrorMessage(
+            error,
+            'رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزًا جديدًا وحاول مرة أخرى.'
+          );
 
         }
       });
@@ -386,14 +390,14 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
         },
 
-        error: (error) => {
+        error: (error: unknown) => {
 
           this.isLoading = false;
 
-          this.error =
-            error?.error?.message ||
-            error?.message ||
-            'فشل إعادة إرسال رمز التحقق';
+          this.error = getUserErrorMessage(
+            error,
+            'تعذّر إعادة إرسال رمز التحقق. انتظر قليلًا ثم حاول مرة أخرى.'
+          );
 
         }
       });
@@ -488,14 +492,14 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
           }, 3000);
         },
 
-        error: (error) => {
+        error: (error: unknown) => {
 
           this.isLoading = false;
 
-          this.error =
-            error?.error?.message ||
-            error?.message ||
-            'فشل تغيير كلمة المرور';
+          this.error = getUserErrorMessage(
+            error,
+            'تعذّر تغيير كلمة المرور. تأكد من الرمز وكلمة المرور الجديدة ثم حاول مرة أخرى.'
+          );
 
           /*
            * لو الـ resetToken انتهت صلاحيته
@@ -671,19 +675,8 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   // ERROR HELPERS
   // =========================================================
 
-  private isResetTokenExpired(error: any): boolean {
-
-    const message =
-      error?.error?.message ||
-      error?.message ||
-      '';
-
-    return (
-      message.includes('انتهت صلاحية') ||
-      message.includes('انتهت') ||
-      message.toLowerCase().includes('expired') ||
-      message.toLowerCase().includes('invalid token')
-    );
+  private isResetTokenExpired(error: unknown): boolean {
+    return isExpiredError(error);
   }
 
   // =========================================================

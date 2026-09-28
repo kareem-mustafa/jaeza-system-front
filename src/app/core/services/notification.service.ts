@@ -2,10 +2,8 @@ import { Injectable } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { take } from 'rxjs/operators';
 
-import {
-  DEFAULT_ERROR_MESSAGE,
-  getSafeErrorMessage,
-} from '../utils/error-message';
+import { DEFAULT_ERROR_MESSAGE } from '../utils/error-message';
+import { getUserErrorMessage } from '../utils/user-error-message';
 import {
   ErrorPresentationContext,
   getErrorPresentationKey,
@@ -30,7 +28,7 @@ export class NotificationService {
     context: ErrorPresentationContext = {}
   ): boolean {
     const key = getErrorPresentationKey(error, context);
-    const message = getSafeErrorMessage(error, DEFAULT_ERROR_MESSAGE);
+    const message = getUserErrorMessage(error, DEFAULT_ERROR_MESSAGE);
 
     if (this.activeErrorKeys.has(key)) {
       markErrorPresentationOwner(error, 'global', context);
