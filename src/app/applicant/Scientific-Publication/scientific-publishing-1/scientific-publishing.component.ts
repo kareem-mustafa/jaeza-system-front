@@ -18,6 +18,11 @@ import {
   getComponentErrorMessage,
   isErrorPresentedGlobally,
 } from '../../../core/utils/error-presentation';
+import {
+  extractBackendFieldErrors,
+  humanizeValidationMessage,
+  formatValidationMessage,
+} from '../../../core/utils/backend-validation-errors';
 
 import {
   Application,
@@ -225,7 +230,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     return this.fb.group({
       _id: [e._id || null],
       journalTitle: [e.journalTitle || '', Validators.required],
-      journalUrl: [e.journalUrl || ''],
+      journalUrl: [e.journalUrl || '', Validators.required],
       isDrafted: [!!e.isDrafted],
       wosClassification: this.fb.group({
         active: [!!e.wosClassification?.active],
@@ -235,20 +240,26 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         active: [!!e.scopusClassification?.active],
         scopusQuartile: [e.scopusClassification?.scopusQuartile || null],
       }),
-      journalRole: [e.journalRole || ''],
-      impactFactor: [e.impactFactor ?? null],
+      journalRole: [e.journalRole || '', Validators.required],
+      impactFactor: [
+        e.impactFactor ?? null,
+        // نفس حدود الـbackend (Zod) عشان نمنع الرحلة المجانية.
+        // الـValidators بتدّي المفتاح بس، والرسايل العربية بتيجي
+        // من collectMissing تحت.
+        [Validators.required, Validators.min(0), Validators.max(100)],
+      ],
       researchTitle: [e.researchTitle || '', Validators.required],
-      researchUrl: [e.researchUrl || ''],
+      researchUrl: [e.researchUrl || '', Validators.required],
       researchAuthors: this.fb.array(
         (e.researchAuthors?.length ? e.researchAuthors : ['']).map((a) =>
-          this.fb.control(a || '')
+          this.fb.control(a || '', Validators.required)
         )
       ),
-      publishDate: [e.publishDate || null],
-      journalId: [e.journalId || ''],
-      pageCountFrom: [e.pageCountFrom || ''],
-      pageCountTo: [e.pageCountTo || ''],
-      DOIFactor: [e.DOIFactor || ''],
+      publishDate: [e.publishDate || null, Validators.required],
+      journalId: [e.journalId || '', Validators.required],
+      pageCountFrom: [e.pageCountFrom || '', Validators.required],
+      pageCountTo: [e.pageCountTo || '', Validators.required],
+      DOIFactor: [e.DOIFactor || '', Validators.required],
       financialDetails: this.fb.group({
         isPaidByApplicant: [!!fd.isPaidByApplicant],
         payment: this.fb.group({
@@ -513,6 +524,16 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * يقرأ قيمة من كائن بمسار منقوط، مثل
+   * `"wosClassification.wosQuartile"` أو
+   * `"financialDetails.payment.valueNumber"`.
+   * بيستخدم `entries.value` (plain objects) مش الـFormGroup.
+   */
+  private get(source: any, path: string): any {
+    return path.split('.').reduce((acc, key) => (acc == null ? acc : acc[key]), source);
+  }
+
+  /**
    * أسماء الحقول الناقصة (للبانر) + الرسالة الصغيرة جنب كل فيلد.
    * inline: الرسالة اللي بتظهر جنب الفيلد نفسه.
    */
@@ -555,29 +576,119 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
       journals.forEach((j, i) => {
         const prefix = journals.length > 1 ? `البحث رقم ${i + 1}: ` : '';
+        const text = (v: unknown) => String(v ?? '').trim();
+        const empty = (v: unknown) =>
+          v === null || v === undefined || v === '';
 
-        if (!String(j?.researchTitle ?? '').trim()) {
-          add(
-            `entry-${i}-researchTitle`,
-            `${prefix}عنوان البحث`,
-            'مطلوب: عنوان البحث'
-          );
-        }
-        if (!String(j?.journalTitle ?? '').trim()) {
-          add(
-            `entry-${i}-journalTitle`,
-            `${prefix}عنوان المجلة`,
-            'مطلوب: عنوان المجلة'
-          );
-        }
-        if (!this.getEntryAuthors(i).length) {
+        // ✅ فحص فاضي على مستوى القيمة — عشان الحقول اللي ليها default
+        //    (impactFactor = 0، currency = EGP) ماتحسبش ناقصة غصب عننا.
+        const requireText = (ctrl: string, label: string, key = ctrl) => {
+          if (!text(this.get(j, ctrl))) {
+            add(`entry-${i}-${key}`, `${prefix}${label}`, `مطلوب: ${label}`);
+          }
+        };
+
+        // ====== 1) بيانات البحث الأساسية ======
+        requireText('researchTitle', 'عنوان البحث');
+        requireText('researchUrl', 'رابط البحث');
+        requireText('publishDate', 'تاريخ النشر');
+        requireText('DOIFactor', 'DOI Factor');
+        requireText('pageCountFrom', 'عدد الصفحات من');
+        requireText('pageCountTo', 'عدد الصفحات إلى');
+
+        // المؤلفون: لازم كل صف متاعهم متعمّر.
+        // ⚠️ الفحص القديم كان بيمرّ دايماً لأن الـarray بيبدأ بـ['']
+        //    فالـlength دايماً 1 على الأقل.
+        const authors = this.getEntryAuthors(i);
+        if (!authors.length || !authors.some((a) => a.trim())) {
           add(
             `entry-${i}-researchAuthors`,
             `${prefix}اسم مؤلف واحد على الأقل`,
             'لازم تدخل اسم مؤلف واحد على الأقل'
           );
+        } else {
+          authors.forEach((a, aIdx) => {
+            if (!a.trim()) {
+              add(
+                `entry-${i}-researchAuthors`,
+                `${prefix}اسم المؤلف رقم ${aIdx + 1}`,
+                `مطلوب: اسم المؤلف رقم ${aIdx + 1}`
+              );
+            }
+          });
         }
 
+        // ====== 2) بيانات المجلة العلمية ======
+        requireText('journalTitle', 'عنوان المجلة');
+        requireText('journalUrl', 'رابط المجلة');
+        requireText('journalId', 'Journal ID');
+        requireText('journalRole', 'دور الباحث');
+        if (empty(j?.impactFactor)) {
+          add(
+            `entry-${i}-impactFactor`,
+            `${prefix}معامل التأثير`,
+            'مطلوب: معامل التأثير'
+          );
+        } else {
+          // ✅ نفس حدود الباك (Zod) عشان نوقفه قبل الرحلة
+          const impact = Number(j?.impactFactor);
+          if (Number.isFinite(impact)) {
+            if (impact < 0) {
+              add(
+                `entry-${i}-impactFactor`,
+                `${prefix}معامل التأثير`,
+                'معامل التأثير لا يمكن أن يكون سالباً'
+              );
+            } else if (impact > 100) {
+              add(
+                `entry-${i}-impactFactor`,
+                `${prefix}معامل التأثير`,
+                'معامل التأثير لا يمكن أن يتجاوز 100'
+              );
+            }
+          }
+        }
+
+        // WOS / Scopus Quartile — مطلوبين بس لو المجلة مصنفة
+        // والتصنيف ده مفعّل. شرطين مش واحد، عشان من نجبّرش حد
+        // يدخل رتبة لـتصنيف مش مستخدم أصلاً.
+        if (j?.isDrafted && j?.wosClassification?.active) {
+          requireText('wosClassification.wosQuartile', 'WOS Quartile', 'wosQuartile');
+        }
+        if (j?.isDrafted && j?.scopusClassification?.active) {
+          requireText(
+            'scopusClassification.scopusQuartile',
+            'Scopus Quartile',
+            'scopusQuartile'
+          );
+        }
+
+        // ====== 3) بيانات الدعم المالى المطلوب ======
+        // نفس منطق الـ`*` الموجود أصلاً على "المبلغ (رقم)":
+        // لو مقدم الطلب هو اللي دفع، بيانات الدفع مش مطلوبة.
+        if (!this.isPaidByApplicant(i)) {
+          const payment = j?.financialDetails?.payment || {};
+          if (empty(payment.valueNumber)) {
+            add(
+              `entry-${i}-valueNumber`,
+              `${prefix}المبلغ (رقم)`,
+              'مطلوب: المبلغ (رقم)'
+            );
+          }
+          const requirePay = (ctrl: string, label: string, key: string) => {
+            if (!text(payment[ctrl])) {
+              add(`entry-${i}-${key}`, `${prefix}${label}`, `مطلوب: ${label}`);
+            }
+          };
+          requirePay('valueWords', 'المبلغ (كتابة)', 'valueWords');
+          requirePay('currency', 'العملة', 'currency');
+          requirePay('date', 'تاريخ الدفع', 'paymentDate');
+          requirePay('name', 'اسم الدافع', 'payerName');
+          requirePay('receiptNumber', 'رقم الإيصال', 'receiptNumber');
+          requirePay('method', 'طريقة الدفع', 'paymentMethod');
+        }
+
+        // ====== 4) المرفقات ======
         (['invoiceFile', 'confirmationFile'] as FinancialCategory[]).forEach((cat) => {
           if (!this.hasFinancialFile(i, cat)) {
             add(
@@ -1086,6 +1197,141 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     this.save(APPLICATION_STATUS.PENDING);
   }
 
+  /* ============================================================
+     أخطاء الـvalidation اللي رجعت من الباك
+     ============================================================ */
+
+  /**
+   * ✅ بدل ما نعرض "بيانات غير صالحة" العامة، بنقرأ الأسباب
+   *    الحقيقية من `errors[]` ونربط كل سبب بحقله عشان:
+   *    1) يظهر جوّه الـalert كقائمة (missingFields)
+   *    2) يتعلّم بالأحمر على طول تحت الحقل نفسه
+   *
+   * لو مافيش أخطاء حقول، بترجع للسلوك القديم (رسالة عامة).
+   */
+  private applyBackendValidationErrors(err: unknown): void {
+    const fieldErrors = extractBackendFieldErrors(err);
+
+    if (!fieldErrors.length) {
+      this.errorMessage = getComponentErrorMessage(
+        err,
+        'حدث خطأ أثناء الحفظ، حاول مرة أخرى'
+      );
+      this.missingFields = [];
+      this.missingLabels.clear();
+      return;
+    }
+
+    const labels: string[] = [];
+    const mapped: Record<string, string> = {};
+
+    for (const { path, message } of fieldErrors) {
+      // ✅ نحوّل رسالة Zod التقنية ("Invalid input: expected number,
+      //    received undefined") لرسالة عربية مفهومة قبل ما نعرضها.
+      const human = humanizeValidationMessage(message);
+
+      const entry = this.toEntryKey(path);
+      if (!entry) {
+        // سبب مش مربوط بحقل معروف — بنعرضه بس في القائمة
+        labels.push(human);
+        continue;
+      }
+
+      labels.push(formatValidationMessage(entry.label, message));
+
+      // أول سبب لكل حقل هو اللي يظهر inline
+      if (!mapped[entry.key]) mapped[entry.key] = human;
+    }
+
+    this.validationErrors = mapped;
+    this.missingFields = labels;
+    this.missingLabels.clear();
+    for (const [key, message] of Object.entries(mapped)) {
+      this.missingLabels.set(key, message);
+    }
+
+    this.errorMessage =
+      labels.length > 1
+        ? `في ${labels.length} بيانات محتاجة تصحيح — اتحدّدوا بالأحمر:`
+        : 'في بيان واحد محتاج تصحيح — اتحدّد بالأحمر:';
+  }
+
+  /**
+   * ✅ بيحوّل مسار الباك لمفتاح الحقل عندنا.
+   *
+   * `internationalResearchEvaluation.0.impactFactor`
+   *   → `{ key: 'entry-0-impactFactor', label: 'البحث رقم 1 — معامل التأثير' }`
+   *
+   * ⚠️ أسماء الـpayment بتختلف بين الباك والمكوّن، فبنترجمها هنا
+   *    صراحةً بدل ما نعمل guessing.
+   */
+  private toEntryKey(path: string): { key: string; label: string } | null {
+    const parts = path.split('.').filter(Boolean);
+    if (parts[0] !== 'internationalResearchEvaluation') return null;
+
+    const index = parts[1];
+    if (index === undefined || !/^\d+$/.test(index)) return null;
+
+    const rest = parts.slice(2);
+    if (!rest.length) return null;
+
+    const prefix = `البحث رقم ${Number(index) + 1} — `;
+    const key = `entry-${index}-`;
+
+    // أسماء الحقول في الباك ≠ أسماء الـformControl عندنا
+    const FIELD_MAP: Record<string, { control: string; label: string }> = {
+      impactFactor: { control: 'impactFactor', label: 'معامل التأثير' },
+      journalTitle: { control: 'journalTitle', label: 'عنوان المجلة' },
+      journalUrl: { control: 'journalUrl', label: 'رابط المجلة' },
+      journalRole: { control: 'journalRole', label: 'دور الباحث' },
+      researchTitle: { control: 'researchTitle', label: 'عنوان البحث' },
+      researchUrl: { control: 'researchUrl', label: 'رابط البحث' },
+      researchAuthors: { control: 'researchAuthors', label: 'المؤلفون' },
+      publishDate: { control: 'publishDate', label: 'تاريخ النشر' },
+      journalId: { control: 'journalId', label: 'Journal ID' },
+      pageCountFrom: { control: 'pageCountFrom', label: 'عدد الصفحات من' },
+      pageCountTo: { control: 'pageCountTo', label: 'عدد الصفحات إلى' },
+      DOIFactor: { control: 'DOIFactor', label: 'DOI Factor' },
+      // financialDetails.payment.* → أسماء مختلفة عندنا
+      'financialDetails.payment.valueNumber': {
+        control: 'valueNumber',
+        label: 'المبلغ (رقم)',
+      },
+      'financialDetails.payment.valueWords': {
+        control: 'valueWords',
+        label: 'المبلغ (كتابة)',
+      },
+      'financialDetails.payment.currency': {
+        control: 'currency',
+        label: 'العملة',
+      },
+      'financialDetails.payment.date': {
+        control: 'paymentDate',
+        label: 'تاريخ الدفع',
+      },
+      'financialDetails.payment.name': {
+        control: 'payerName',
+        label: 'اسم الدافع',
+      },
+      'financialDetails.payment.receiptNumber': {
+        control: 'receiptNumber',
+        label: 'رقم الإيصال',
+      },
+      'financialDetails.payment.method': {
+        control: 'paymentMethod',
+        label: 'طريقة الدفع',
+      },
+    };
+
+    // نجرّب المسار كامل الأول (payment) وبعدين الحقل لوحده
+    const joined = rest.join('.');
+    const matched = FIELD_MAP[joined] ?? FIELD_MAP[rest[rest.length - 1]];
+
+    if (!matched) return null;
+
+    return { key: `${key}${matched.control}`, label: `${prefix}${matched.label}` };
+  }
+
   private save(status: Application['status']): void {
     this.dismissError();
     this.successMessage = '';
@@ -1145,8 +1391,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
           );
         },
         error: (err) => {
-          this.errorMessage =
-            getComponentErrorMessage(err, 'حدث خطأ أثناء الحفظ، حاول مرة أخرى');
+          this.applyBackendValidationErrors(err);
           this.scrollToTop();
         },
       });

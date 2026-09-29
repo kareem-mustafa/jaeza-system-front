@@ -108,4 +108,32 @@ export class NotificationService {
       return false;
     }
   }
+
+  /**
+   * رسالة نجاح — نفس استايل الـtoast الحالي (مش شريط alert جوه الصفحة).
+   * الشكل ده بيحل محل الـbanner البسيط اللي كان بيظهر تحت الـheader.
+   */
+  showSuccess(message: string, title = 'تم بنجاح'): boolean {
+    if (typeof message !== 'string' || !message.trim()) return false;
+
+    try {
+      const toast = this.toastr.success(message, title, {
+        positionClass: 'toast-top-end',
+        closeButton: true,
+        enableHtml: false,
+        progressBar: true,
+        newestOnTop: true,
+        timeOut: 4000,
+        progressAnimation: 'decreasing',
+        tapToDismiss: true,
+        toastClass: 'ngx-toastr app-toast app-toast-success',
+        titleClass: 'app-toast-title',
+        messageClass: 'app-toast-message',
+      });
+
+      return !!toast;
+    } catch {
+      return false;
+    }
+  }
 }

@@ -1348,12 +1348,27 @@ body .input-container textarea:-webkit-autofill {
 }
 
 /* ✅ specificity fix: `toastr.css` فيه
-   `.toast-container .ngx-toastr { width: 300px }`
-   (0,2,0) فكان بيكسب على `.app-toast` (0,1,0)
-   والعرض المخصص كان ميت. هنا بنكسب إحنا. */
+   `.toast-container .ngx-toastr { ... }` (0,2,0) فكان بيكسب على
+   `.app-toast` (0,1,0) والخصائص دي كانت ميتة فعلياً:
+     - width: 300px
+     - border-radius: 3px            (بدل radius-lg)
+     - box-shadow: 0 0 12px #999999  (الظل الضعيف بتاع Toastr)
+     - padding: 15px 15px 15px 50px (50px دي مساحة أيقونة احنا مش بنستخدمها)
+     - color: #fff                   (أبيض، والنص عندنا غامق)
+   هنا بنكسب إحنا بنفس الـspecificity وبترتيب بعده. */
 .toast-container .app-toast {
   width: min(420px, calc(100vw - 32px));
   max-width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+  color: var(--text-body);
+}
+
+/* نفس الكلام للـhover: `.toast-container .ngx-toastr:hover` (0,2,1)
+   بيحطّ ظل أسود تقيل — بنلغيه ونخلي نفس ظل الكارت. */
+.toast-container .app-toast:hover {
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
 }
 
 .app-toast-error {
@@ -1373,12 +1388,28 @@ body .input-container textarea:-webkit-autofill {
   opacity: 1;
 }
 
+.app-toast-success {
+  background-color: var(--success-bg);
+  background-image: linear-gradient(135deg, #fff 0%, var(--success-bg) 100%);
+  border-color: var(--success-border);
+  border-inline-start-color: var(--success);
+  opacity: 1;
+}
+
 .app-toast .app-toast-title {
   margin: 0 0 4px;
   color: var(--danger-text);
   font-size: var(--fs-sm);
   font-weight: var(--fw-extrabold);
   line-height: 1.4;
+}
+
+.app-toast-success .app-toast-title {
+  color: var(--success-text);
+}
+
+.app-toast-warning .app-toast-title {
+  color: var(--warning-text);
 }
 
 .app-toast .app-toast-message {
@@ -1409,6 +1440,23 @@ body .input-container textarea:-webkit-autofill {
 .app-toast .toast-progress {
   height: 3px;
   background: var(--danger);
+}
+
+/* نفس الألوان بتيجي مع النجاح / التحذير بدل الأحمر */
+.app-toast-success .toast-close-button:hover {
+  color: var(--success-text);
+}
+
+.app-toast-success .toast-progress {
+  background: var(--success);
+}
+
+.app-toast-warning .toast-close-button:hover {
+  color: var(--warning-text);
+}
+
+.app-toast-warning .toast-progress {
+  background: var(--warning);
 }
 
 @media (max-width: 600px) {

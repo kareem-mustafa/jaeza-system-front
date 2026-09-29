@@ -76,6 +76,12 @@
   justify-content: space-between;
   align-items: center;
   box-shadow: var(--shadow-sm);
+
+  /* ⚠️ `space-between` لوحده مش بيسيب أي مسافة بين الزرار
+     والوصف لما المحتوى يملا العرض — النص كان بيلزق في
+     الزرار (فراغ = 0px) عند عرض 1366 وأقل.
+     الـgap ده ضمان مسافة دايماً مهما كان العرض. */
+  gap: 20px;
 }
 
 .btn-back {
@@ -92,6 +98,13 @@
   cursor: pointer;
   transition: background 0.2s;
   font-family: inherit;
+
+  /* ⚠️ النص كان بينكسر لسطرين لما الوصف الطويل في الـtoolbar
+     يضغط على الـflex — فبيبان مقصوص/مكسور غصب عننا.
+     الـnowrap بيخلي سطر واحد دايماً، والـflex-shrink بيمنع
+     الـflex إنه يسحق الزرار. */
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-back:hover {
@@ -109,17 +122,26 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+
+  /* ⚠️ بدون min-width:0 كان الـflex ما يسمحش للنص يتقلّص
+     (min-width:auto بيفرض عرض المحتوى)، فالنص الطويل كان
+     بيسحق زرار "تغيير جائزة" بدل ما هو اللي يترجم لسطرين. */
+  min-width: 0;
 }
 
 .toolbar-text strong {
   font-size: 14px;
   font-weight: 700;
   color: var(--gray-900);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .toolbar-text small {
   font-size: 12px;
   color: var(--gray-500);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .not-submitted-badge {
@@ -263,12 +285,23 @@
   margin: 0 0 4px;
   font-size: 18px;
   font-weight: 700;
+
+  /* العنوان الطويل يترجم بدل ما يطلع بره الكارت */
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .award-details-title p {
   margin: 0;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.75);
+
+  /* ⚠️ لازم min-width:0 — من غيرها الـflex child بيفرض عرض
+     النص فيدفع الأيقونة والـpadding وساعاتاً الـgradient يطلع
+     بره الكارت. */
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
 }
 
 .award-long-desc {
@@ -277,6 +310,57 @@
   line-height: 1.7;
   color: rgba(255, 255, 255, 0.9);
   padding-right: 62px;
+
+  /* الوصف ممكن يبقى طويل — نخلّيه يترجم على أي عرض بدل ما
+     يطلع بره الكارت أو يعمل horizontal scroll. */
+  overflow-wrap: anywhere;
+  white-space: normal;
+
+  /* ✅ مقصوص على سطرين بس، مع زر "اقرأ المزيد" بيوسّعه */
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* النص مفتوح بالكامل — نشيل الـclamp */
+.award-long-desc.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+
+/* زر "اقرأ المزيد / اقرأ أقل" */
+.desc-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  color: #f5c94a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.desc-toggle:hover {
+  color: #ffe08a;
+}
+
+.desc-toggle i {
+  font-size: 10px;
+}
+
+.desc-toggle:focus-visible {
+  outline: 2px solid #f5c94a;
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
 .award-details-body {
@@ -737,6 +821,20 @@
   line-height: 1.4;
 }
 
+.page-header h1 {
+  display: flex;             /* لو مش موجودة عندك أصلاً */
+  align-items: center;
+  gap: 10px;
+}
+
+.title-logo {
+  width: 36px;               /* خليه قريب من ارتفاع سطر العنوان */
+  height: 36px;
+  object-fit: contain;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 /* ============================================================
    Responsive
 ============================================================ */
@@ -897,6 +995,15 @@
 
 .toolbar-info {
   min-width: 0;
+
+  /* ⚠️⚠️ ده الإصلاح الحقيقي لتداخل النص مع الزرار.
+     `min-width: 0` لوحده مش كفاية: بـ`flex-basis: auto` الـbase size
+     بيبقى عرض المحتوى (702px)، والـflex ما بيقلّصش فعلياً —
+     فالنص كان بيمتد 110px جوّه زرار "تغيير جائزة" (فرق سالب).
+     `flex: 1 1 0%` بيبني الـbase size على **صفر**، فالـitem
+     بياخد المساحة الحرة بس ومينفعش يتجاوز الحاوية مهما كان
+     طول النص. */
+  flex: 1 1 0%;
 }
 
 .toolbar-text {
@@ -1127,6 +1234,23 @@
 
   .award-details-header {
     padding: 22px 20px;
+  }
+
+  /* الأيقونة أصغر شوية على الموبايل عشان الوصف الطويل ياخد
+     عرض أكبر، والعنوان يفضل مبتقصش */
+  .award-details-title {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .award-icon-lg {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .award-details-title h2 {
+    font-size: 17px;
   }
 
   .award-details-body {

@@ -19,11 +19,8 @@
     </div>
   </div>
 
-  <!-- Alerts -->
-  <div class="alert alert-success" *ngIf="successMessage">
-    <i class="fas fa-check-circle"></i>
-    <span>{{ successMessage }}</span>
-  </div>
+  <!-- Alerts — النجاح دلوقتي toast حديث (showSuccess)، والخطأ بيفضل
+       شريط جوه الصفحة لأنه بيحصل وقت تحميل البيانات مش وقت الحفظ -->
   <div class="alert alert-danger" *ngIf="errorMessage">
     <i class="fas fa-exclamation-circle"></i>
     <span>{{ errorMessage }}</span>

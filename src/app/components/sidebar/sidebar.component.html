@@ -38,28 +38,28 @@
   </button>
 
   <!-- Logo / Brand -->
-  <div class="sidebar-brand">
-    <div class="brand-icon">
-      <i class="fa-solid fa-trophy"></i>
-    </div>
-    <div class="brand-text" *ngIf="!isCollapsed || isMobile">
-      <div class="brand-title">نظام الجوائز</div>
-      <div class="brand-subtitle">جامعه قنا</div>
-    </div>
+<div class="sidebar-brand">
+  <div class="brand-icon">
+    <img src="assets/icons/icon-96x96.png" alt="شعار جامعة قنا" class="prize-icons-logo" width="40" height="40" />
   </div>
+  <div class="brand-text" *ngIf="!isCollapsed || isMobile">
+    <div class="brand-title">نظام الجوائز</div>
+    <div class="brand-subtitle">جامعه قنا</div>
+  </div>
+</div>
 
   <!-- Selected Prize Banner -->
   <div class="selected-prize" *ngIf="selectedPrize && (!isCollapsed || isMobile)">
-    <div class="prize-label">
-      <i class="fa-solid fa-trophy"></i>
-      <span>نظام الجائزة الحالية</span>
-    </div>
-    <div class="prize-name">{{ selectedPrize.title }}</div>
-    <button class="change-prize-btn" (click)="changePrize()">
-      <i class="fa-solid fa-rotate"></i>
-      <span>تغيير نظام الجائزة</span>
-    </button>
+  <div class="prize-label">
+    <img src="assets/icons/icon-72x72.png" alt="" class="prize-label-logo" />
+    <span>نظام الجائزة الحالية</span>
   </div>
+  <div class="prize-name">{{ selectedPrize.title }}</div>
+  <button class="change-prize-btn" (click)="changePrize()">
+    <i class="fa-solid fa-rotate"></i>
+    <span>تغيير نظام الجائزة</span>
+  </button>
+</div>
 
   <!-- Selected Prize Compact Icon (when collapsed) -->
   <div class="selected-prize-compact"

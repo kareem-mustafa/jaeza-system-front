@@ -1,5 +1,13 @@
 // award-details.component.ts
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ElementRef,
+  ViewChild,
+  ChangeDetectorRef,
+  HostListener,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, filter, take } from 'rxjs';
 
@@ -59,6 +67,16 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
   awards: AwardItem[] = [];
   showAllAwards = false;
 
+  /* -------------------- وصف الجائزة (مختصر / كامل) -------------------- */
+  /** مرجع عنصر الوصف — بنقيسه عشان نعرف النص أطول من السطرين ولا لأ */
+  @ViewChild('descEl') descEl?: ElementRef<HTMLElement>;
+  /** هل الوصف أطول من السطرين؟ (= لازم نعرض زر "اقرأ المزيد") */
+  isDescOverflowing = false;
+  /** الوصف مفتوح بالكامل؟ */
+  isDescExpanded = false;
+  /** مؤقّت القياس الواحد-shot (بيتغيّر بـresize/تحميل) */
+  private descMeasureTimer: ReturnType<typeof setTimeout> | null = null;
+
   private destroy$ = new Subject<void>();
   private currentUserId = '';
 
@@ -76,7 +94,8 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
     private awardService: AwardService,
     private spService: ScientificPublishingService,
     private authService: AuthService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   /* ============================================================
@@ -115,8 +134,74 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    // ⚠️ لازم ننضّف المؤقّت — وإلا هيعمل setTimeout بعد ما
+    //    المكوّن يموت ويمسك الـViewChild القديم
+    if (this.descMeasureTimer !== null) {
+      clearTimeout(this.descMeasureTimer);
+      this.descMeasureTimer = null;
+    }
+
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /* ============================================================
+     وصف الجائزة — سطرين + "اقرأ المزيد"
+     ============================================================ */
+
+  /**
+   * ✅ قياس الوصف **مرة واحدة** بـ`setTimeout` — مش في
+   * `ngAfterViewChecked`.
+   *
+   * ⚠️⚠️ ليه لأLifecycle hook خالص؟
+   *   أي `Promise.resolve().then(...)` جوه `ngAfterViewChecked` بيعمل
+   *   infinite loop قاتل: الـzone بيعمل tick لما الـmicrotask queue
+   *   يفضى، والـtick ده بيرجّع `ngAfterViewChecked` تاني اللي بيجدول
+   *   microtask جديد → الـqueue مش بيفضّى أبداً → الـCD ما بيقفش
+   *   → الصفحة بتعلّق تماماً ("This page isn't responding")
+   *   و المستخدم مش بيقدر يعمل حاجة.
+   *
+   *   فبنتقييس عند moments محددة بس: تحميل الجائزة / فتح-طيّ /
+   *   تغيير حجم الشاشة.
+   */
+  private measureDescOverflowSoon(): void {
+    if (this.descMeasureTimer !== null) {
+      clearTimeout(this.descMeasureTimer);
+    }
+
+    this.descMeasureTimer = setTimeout(() => {
+      this.descMeasureTimer = null;
+      this.measureDescOverflow();
+    });
+  }
+
+  private measureDescOverflow(): void {
+    const el = this.descEl?.nativeElement;
+    if (!el || this.isDescExpanded) return;
+
+    // الـclamp بيقصّ العرض بس، و`scrollHeight` بيفضل بيفيد الطول
+    // الطبيعي — فالمقارنة دي بتكشف إن النص أطول من السطرين.
+    const overflowing = el.scrollHeight > el.clientHeight + 1;
+    if (overflowing === this.isDescOverflowing) return;
+
+    this.isDescOverflowing = overflowing;
+    this.cdr.markForCheck();
+  }
+
+  /** فتح/طيّ الوصف */
+  toggleDesc(): void {
+    this.isDescExpanded = !this.isDescExpanded;
+
+    // رجعنا للمقطوع → نعيد القياس (العرض اتغيّر)
+    if (!this.isDescExpanded) this.measureDescOverflowSoon();
+
+    this.cdr.markForCheck();
+  }
+
+  /** ⚠️ تغيّر حجم الشاشة ممكن يخلّي النص يتّسع/يضيق في سطرين */
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    this.measureDescOverflowSoon();
   }
 
   /* ============================================================
@@ -125,6 +210,10 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
   loadAward(): void {
     this.isLoading = true;
     this.error = '';
+
+    // 🔄 الجائزة اتغيّرت → نطوي الوصف تاني ونعيد القياس
+    this.isDescExpanded = false;
+    this.isDescOverflowing = false;
 
     this.awardService
       .getAwardById(this.awardId)
@@ -136,6 +225,8 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
           // ✅ الباك بيرجع data: { award }
           if (response.success && response.data?.award) {
             this.award = response.data.award;
+            // الوصف اتعرسم دلوقتي → نقيس هل أطول من السطرين
+            this.measureDescOverflowSoon();
           } else {
             this.error = response.message || 'تعذر تحميل بيانات الجائزة';
           }
@@ -280,6 +371,28 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
 
   navigateTo(route: string): void {
     this.router.navigate([route]);
+  }
+
+  /**
+   * ✅ فتح الجائزة من قسم "الجوائز المتاحة".
+   *
+   * ⚠️ الزرار ده كان مربوط بيه **مفيش handler خالص** — ضغطة عليه
+   *    كانت بتعمل ولا حاجة. دلوقتي بيفتح الجائزة اللي صفها.
+   *
+   * بنستخدم `queryParams` على نفس الـroute، والـcomponent بيسمع
+   * على `route.queryParams` فيـ`ngOnInit`، فالتغيير هيتلتقط
+   * وهيتحميل awardId الجديد من غير إعادة تحميل الصفحة.
+   */
+  openAward(item: AwardItem): void {
+    if (!item?._id) return;
+
+    this.router.navigate(['/applicant/award-details'], {
+      queryParams: {
+        awardId: item._id,
+        prizeId: this.prizeId || this.getPrizeId() || undefined,
+        categoryId: this.categoryId || undefined,
+      },
+    });
   }
 
   /* ============================================================

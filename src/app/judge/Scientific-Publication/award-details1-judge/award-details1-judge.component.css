@@ -717,6 +717,20 @@
   line-height: 1.4;
 }
 
+.page-header h1 {
+  display: flex;             /* لو مش موجودة عندك أصلاً */
+  align-items: center;
+  gap: 10px;
+}
+
+.title-logo {
+  width: 36px;               /* خليه قريب من ارتفاع سطر العنوان */
+  height: 36px;
+  object-fit: contain;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 /* ============================================================
    Responsive
 ============================================================ */

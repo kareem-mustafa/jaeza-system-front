@@ -519,20 +519,20 @@ export const buildApplicationFormData = (params: {
       if (pay.valueNumber != null) {
         fd.append(`${fp}[valueNumber]`, String(pay.valueNumber));
       }
-      if (pay.valueWords && pay.valueWords.trim()) {
-        fd.append(`${fp}[valueWords]`, pay.valueWords.trim());
-      }
+
+      // ⚠️ الحقول دي بتتبعت **دايمًا** حتى لو فاضية.
+      // الباك بيقول عنها `z.string()` (مش optional)، فلو ما بعتهاش
+      // كان بيرد: "Invalid input: expected string, received undefined"
+      // وده كان بيمنع المستخدم يقدّم الطلب أصلاً لو سايبها فاضية.
+      fd.append(`${fp}[valueWords]`, (pay.valueWords ?? '').trim());
+      fd.append(`${fp}[name]`, (pay.name ?? '').trim());
+      fd.append(`${fp}[receiptNumber]`, (pay.receiptNumber ?? '').trim());
+
       if (pay.currency) {
         fd.append(`${fp}[currency]`, pay.currency);
       }
       if (pay.date) {
         fd.append(`${fp}[date]`, pay.date);
-      }
-      if (pay.name && pay.name.trim()) {
-        fd.append(`${fp}[name]`, pay.name.trim());
-      }
-      if (pay.receiptNumber && pay.receiptNumber.trim()) {
-        fd.append(`${fp}[receiptNumber]`, pay.receiptNumber.trim());
       }
       if (pay.method) {
         fd.append(`${fp}[method]`, pay.method);

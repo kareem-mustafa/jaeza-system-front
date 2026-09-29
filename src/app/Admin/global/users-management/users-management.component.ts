@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { User, UserRole, UserStats } from '../../../core/models/auth';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
@@ -51,7 +52,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   isLoading = false;
   isSaving = false;
   errorMessage = '';
-  successMessage = '';
 
   // Filters
   filterForm!: FormGroup;
@@ -123,7 +123,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
   constructor(
     private authService: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private notificationService: NotificationService
   ) {}
 
   ngOnInit(): void {
@@ -848,9 +849,13 @@ shouldShowCollegeAndDepartment(): boolean {
   if (!this.selectedUser) return false;
   return this.selectedUser.role === 'applicant' || this.selectedUser.role === 'judge';
 }
+  /**
+   * ✅ رسالة النجاح بتطلع كـtoast حديث (نفس استايل الـtoast في المشروع كله)
+   *    بدل الشريط البسيط اللي كان بيظهر تحت الـheader.
+   *    بيغطي: إضافة / تعديل / حذف / تغيير حالة.
+   */
   private showSuccess(message: string): void {
-    this.successMessage = message;
-    setTimeout(() => (this.successMessage = ''), 3000);
+    this.notificationService.showSuccess(message, 'تم بنجاح');
   }
 
   trackByUserId(_: number, user: User): string {

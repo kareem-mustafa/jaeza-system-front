@@ -79,3 +79,19 @@
   color: var(--navy-deep);
   text-decoration: underline;
 }
+.university-logo {
+  background: none;        /* شيل أي خلفية أو جريدينت أو ظل كان للأيقونة القديمة */
+  box-shadow: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-img {
+  width: 80px;             /* غيّر الحجم حسب التصميم */
+  height: 80px;
+  object-fit: contain;
+  border-radius: 50%;
+  display: block;
+}
