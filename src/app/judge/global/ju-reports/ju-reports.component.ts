@@ -14,6 +14,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReportsService } from '../../../core/services/reports.service';
 import { FileService } from '../../../core/services/attachment.service';
+import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
 import { AwardService } from '../../../core/services/award.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
@@ -103,7 +104,8 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     private selectedPrizeService: SelectedPrizeService,
     private authService: AuthService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private previewService: AttachmentPreviewService
   ) {}
 
   ngOnInit(): void {
@@ -467,8 +469,6 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     this.error = null;
     this.cdr.markForCheck();
 
-    const newWindow = window.open('', '_blank');
-
     this.fileService
       .fetchReportViewBlob({ filename: report.filename })
       .pipe(
@@ -480,18 +480,11 @@ export class JuReportsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (blob: Blob) => {
-          const objectUrl = URL.createObjectURL(blob);
-
-          if (newWindow) {
-            newWindow.location.href = objectUrl;
-          } else {
-            window.open(objectUrl, '_blank');
-          }
-
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+          // ✅ نعرضه في الـModal المشترك (window.open + location.href
+          //   كروم بيتجاهله بصمت → تاب فاضي/ريلود)
+          this.previewService.open(blob, report.filename);
         },
         error: async (err: unknown) => {
-          if (newWindow) newWindow.close();
           const msg = await this.fileService.parseBlobError(err);
           this.showError(getComponentErrorMessage(err, msg));
         },

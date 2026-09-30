@@ -1,0 +1,200 @@
+/* ============================================================
+   ✅ Attachment Preview Modal (shared)
+
+   ملاحظة: كلاسات `.modal*` في المشروع دي **component-scoped**
+   (مش في styles.css)، فبنعرّفها هنا بنفس قيم صفحة تفاصيل
+   الطلب عشان الـModal يبان متطابق مع باقي الواجهة.
+   ============================================================ */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* ✅ فوق أي مودال تاني في الصفحة (اللي عنده 1000) */
+  z-index: 1300;
+  padding: 20px;
+  animation: attachmentPreviewFadeIn 0.15s ease;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@keyframes attachmentPreviewFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.modal {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+  animation: attachmentPreviewSlideUp 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  overflow: hidden;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+}
+
+.attachment-preview-modal {
+  width: 100%;
+  max-width: 1000px;
+}
+
+@keyframes attachmentPreviewSlideUp {
+  from { transform: translateY(20px) scale(0.98); opacity: 0; }
+  to   { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* ---------------------------- header ---------------------------- */
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--gray-200);
+  flex-shrink: 0;
+}
+
+.modal-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.modal-icon-blue {
+  background: linear-gradient(135deg, var(--primary-soft), var(--primary-soft-2));
+  color: var(--primary);
+}
+
+.attachment-preview-heading {
+  flex: 1 1 0%;
+  /* ✅ مهم: من غيرها العنوان الطويل بياخد عرض المحتوى كله
+     ويقصّ الـclose والـicon */
+  min-width: 0;
+}
+
+.attachment-preview-heading h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--gray-900);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-preview-size {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: var(--gray-500);
+}
+
+.attachment-preview-close {
+  background: var(--gray-100);
+  border: none;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  color: var(--gray-500);
+  cursor: pointer;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.attachment-preview-close:hover {
+  background: var(--danger-bg);
+  color: var(--danger);
+  transform: rotate(90deg);
+}
+
+/* ---------------------------- body ---------------------------- */
+.modal-body {
+  padding: 16px 20px;
+  /* ✅ الـbody هو اللي بيتscrolling — مش الـmodal كله */
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  background: var(--gray-50);
+  display: flex;
+  min-height: 0;
+  flex: 1;
+}
+
+.attachment-preview-image {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  /* ✅ نحدّ الارتفاع عشان المودال ميطولش عن الشاشة */
+  max-height: 70vh;
+  height: auto;
+  width: auto;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.attachment-preview-frame {
+  display: block;
+  width: 100%;
+  height: 70vh;
+  border: none;
+  border-radius: var(--radius-md);
+  background: #fff;
+}
+
+.attachment-preview-fallback {
+  margin: auto;
+  text-align: center;
+  color: var(--gray-500);
+  padding: 48px 20px;
+}
+
+.attachment-preview-fallback i {
+  font-size: 44px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.attachment-preview-fallback p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+/* ---------------------------- footer ---------------------------- */
+.modal-footer {
+  display: flex;
+  gap: 10px;
+  padding: 16px 20px;
+  background: var(--gray-50);
+  border-top: 1px solid var(--gray-100);
+  flex-shrink: 0;
+}
+
+.modal-footer .btn { flex: 1; }
+
+/* ---------------------------- mobile ---------------------------- */
+@media (max-width: 640px) {
+  .modal-backdrop { padding: 10px; }
+
+  .attachment-preview-modal { max-width: 100%; }
+
+  /* ✅ على الموبايل: نسيب مساحة للـheader والـfooter */
+  .attachment-preview-image { max-height: 60vh; }
+  .attachment-preview-frame { height: 60vh; }
+}

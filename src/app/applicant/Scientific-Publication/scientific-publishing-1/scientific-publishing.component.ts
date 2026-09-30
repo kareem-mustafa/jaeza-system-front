@@ -13,6 +13,7 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 import { AwardService } from '../../../core/services/award.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
+import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import {
   getComponentErrorMessage,
@@ -65,6 +66,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   private awardService = inject(AwardService);
   private authService = inject(AuthService);
   private fileService = inject(FileService);  // ✅ لعرض المرفقات
+  private previewService = inject(AttachmentPreviewService);  // ✅ Modal المعاينة المشترك
   private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -377,18 +379,26 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ⭐ المرفق المطلوب في الحالة دي (نفس منطق الـBackend):
-   *   - المتقدم دافع بنفسه   → الفاتورة + تأكيد الفاتورة
-   *   - الجهة المتحملة دافعت  → الإقرار
-   * مستخدم في الـcollectMissing (عشان نجمع الناقص) وفي الـHTML
-   * (عشان نعرض نجمة الـ* الصح على كل حالة).
+   * ⭐ أي المرفقات مطلوب في الحالة دي؟
+   *
+   *   - **الفاتورة + تأكيد الفاتورة → مطلوبين دايماً** (إثبات دفع)
+   *   - **الإقرار → مطلوب بس لو المتقدم ما دفعش بنفسه**
+   *
+   * ⚠️ ملاحظة مهمة: الباك (`validatePendingApplicationData`) لسه بيخلي
+   *    الفاتورة وتأكيدها مشروطين بـ`isPaidByApplicant`. يعنيFrontend
+   *    بقى **أشدّ** من الباك: لو المتقدم ما دفعش، هنطلب منه الـ3 ملفات
+   *    (فاتورة + تأكيد + إقرار) والباك هيقبل كده لأنهم مبعوتين.
+   *    مافيش خطر قبول بيانات ناقصة — العكس.
    */
   isFinancialCategoryRequired(
     entryIdx: number,
     cat: FinancialCategory
   ): boolean {
-    if (cat === 'declarationFile') return this.isDeclarationRequired(entryIdx);
-    return this.isPaidByApplicant(entryIdx);
+    // الفاتورة وتأكيدها: دايماً
+    if (cat === 'invoiceFile' || cat === 'confirmationFile') return true;
+
+    // الإقرار: بس لو المتقدم ما دفعش بنفسه
+    return this.isDeclarationRequired(entryIdx);
   }
 
   /**
@@ -445,7 +455,11 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
     // ✅ 1) ملف محلي (قبل الرفع)
     if (preview.url.startsWith('blob:')) {
-      window.open(preview.url, '_blank');
+      // ✅ نعرضه في الـModal المشترك بدل نافذة جديدة
+      this.previewService.openUrl(
+        preview.url,
+        preview.name || preview.url.split('/').pop() || 'attachment'
+      );
       return;
     }
 
@@ -453,25 +467,17 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     // نستخرج الـ filename من الـ url
     const fileName = preview.url.split('/').pop() || '';
 
-    const newWindow = window.open('', '_blank');
-
     // ⚠️ ملاحظة: نستخدم fetchAttachmentViewBlob لأن ده مرفق مش تقرير
-    //    لو الباك بيرجع روابط مباشرة بدون توكن، ممكن تستخدم window.open(preview.url)
+    //    (بتجيب الـBlob بـالتوكن، وبعدين نعرضه في الـModal المشترك —
+    //    `window.open` + `location.href` كروم بيتجاهله بصمت)
     this.fileService
       .fetchAttachmentViewBlob({ url: preview.url })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (blob) => {
-          const objectUrl = URL.createObjectURL(blob);
-          if (newWindow) {
-            newWindow.location.href = objectUrl;
-          } else {
-            window.open(objectUrl, '_blank');
-          }
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+          this.previewService.open(blob, fileName);
         },
         error: async (err) => {
-          if (newWindow) newWindow.close();
           const msg = await this.fileService.parseBlobError(err);
           if (!isErrorPresentedGlobally(err)) {
             this.errorMessage = 'فشل عرض الملف: ' + msg;
@@ -739,11 +745,11 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         }
 
         // ====== 4) المرفقات ======
-        // ⭐ نفس شرط الـBackend بالظبط (`validatePendingApplicationData`):
-        //   - المتقدم هو الدافع → الفاتورة + تأكيدها مطلوبين (إثبات الدفع)
-        //   - الجهة هي الدافع   → الإقرار مطلوب (توقيع المتقدم)
-        // الاختيار بين التنين بيمشي على `isFinancialCategoryRequired`
-        // عشان نجوم الـ* في الـHTML تتبدّل مع الـcheckbox.
+        // ⭐ الفاتورة + تأكيد الفاتورة مطلوبين **دايماً** (إثبات دفع)،
+        //   والإقرار مطلوب بس لو المتقدم ما دفعش بنفسه.
+        //   نفس القاعدة بتتحكم في نجوم الـ* في الـHTML عن طريق
+        //   `isFinancialCategoryRequired`، فالـUI والـvalidation
+        //   متزامنين دايماً.
         FINANCIAL_CATEGORIES.forEach((cat) => {
           if (
             this.isFinancialCategoryRequired(i, cat) &&

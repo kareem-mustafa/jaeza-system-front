@@ -449,9 +449,9 @@ describe('ScientificPublishingComponent - server field errors', () => {
     expect(missingKeys()).toContain('entry-0-declarationFile');
   }));
 
-  // ====== المرفقات: نفس شرط الـBackend بالظبط =====
-  //   المتقدم دافع   → invoice + confirmation
-  //   الجهة دافعت    → declaration
+  // ====== المرفقات ======
+  //   الفاتورة + تأكيد الفاتورة → مطلوبين **دايماً** (إثبات دفع)
+  //   الإقرار                   → مطلوب بس لو المتقدم ما دفعش بنفسه
 
   it('requires invoice and confirmation when the applicant paid', fakeAsync(() => {
     openApp();
@@ -464,30 +464,45 @@ describe('ScientificPublishingComponent - server field errors', () => {
     expect(keys).not.toContain('entry-0-declarationFile');
   }));
 
-  it('requires only the declaration when the entity paid', fakeAsync(() => {
+  it('still requires invoice and confirmation when the entity paid', fakeAsync(() => {
     openApp();
 
     setPaidByApplicant(component.getEntryGroup(0), false);
     const keys = missingKeys();
 
+    // الفاتورة + تأكيدها مطلوبين في الحالتين
+    expect(keys).toContain('entry-0-invoiceFile');
+    expect(keys).toContain('entry-0-confirmationFile');
+    // والإقرار كمان مطلوب هنا لأن المتقدم ما دفعش
     expect(keys).toContain('entry-0-declarationFile');
-    expect(keys).not.toContain('entry-0-invoiceFile');
-    expect(keys).not.toContain('entry-0-confirmationFile');
   }));
 
-  it('swaps the required category when the payer checkbox flips', fakeAsync(() => {
+  it('only flips the declaration with the payer checkbox', fakeAsync(() => {
     openApp();
     const entry = component.getEntryGroup(0);
 
+    // الفاتورة وتأكيدها مطلوبين دايماً، الـcheckbox مالهمش لازمة
     expect(component.isFinancialCategoryRequired(0, 'invoiceFile')).toBe(true);
+    expect(component.isFinancialCategoryRequired(0, 'confirmationFile')).toBe(
+      true
+    );
 
     setPaidByApplicant(entry, false);
-    expect(component.isFinancialCategoryRequired(0, 'invoiceFile')).toBe(false);
+    expect(component.isFinancialCategoryRequired(0, 'invoiceFile')).toBe(true);
     expect(component.isFinancialCategoryRequired(0, 'confirmationFile')).toBe(
-      false
+      true
     );
     expect(component.isFinancialCategoryRequired(0, 'declarationFile')).toBe(
       true
+    );
+
+    setPaidByApplicant(entry, true);
+    expect(component.isFinancialCategoryRequired(0, 'invoiceFile')).toBe(true);
+    expect(component.isFinancialCategoryRequired(0, 'confirmationFile')).toBe(
+      true
+    );
+    expect(component.isFinancialCategoryRequired(0, 'declarationFile')).toBe(
+      false
     );
   }));
 

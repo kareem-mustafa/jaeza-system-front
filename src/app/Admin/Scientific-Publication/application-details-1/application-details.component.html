@@ -109,6 +109,25 @@
           }}</span>
         </button>
 
+        <!-- ✅ تعديل الأبحاث والمجلات — لكل الأدوار.
+             في وضع التحكيم المودال بيعرض الأبحاث والمجلات بس
+             (قسم "بيانات الطلب" مخفي). -->
+        <button
+          class="btn btn-primary"
+          *ngIf="!!application"
+          (click)="editApplication()"
+          [title]="
+            isReviewerMode
+              ? 'تعديل بيانات الأبحاث والمجلات'
+              : 'تعديل الطلب والأبحاث'
+          "
+        >
+          <i class="fa-solid fa-pen"></i>
+          <span>{{
+            isReviewerMode ? "تعديل الأبحاث والمجلات" : "تعديل"
+          }}</span>
+        </button>
+
         <!-- ✅ حذف الطلب — إداري (hidden for reviewer) -->
         <button
           class="btn btn-danger-ghost"
@@ -1108,7 +1127,7 @@
         <!-- ✅ تنبيه: المحكّم بيحدّث حالة التحكيم فقط -->
         <div class="alert-info small" *ngIf="isReviewerMode">
           <i class="fa-solid fa-circle-info"></i>
-          <span>يمكنك نقل الطلب إلى "تحت المراجعة" أو "تم التقييم".</span>
+          <span>يمكنك نقل الطلب إلى "تحت المراجعة" أو "تم التقييم" أو "معلّق".</span>
         </div>
 
         <label class="form-label">الحالة الجديدة</label>

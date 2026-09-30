@@ -41,6 +41,7 @@ import { AdminProfileComponent } from './Admin/global/admin-profile/admin-profil
 import { ApplicantProfileComponent } from './applicant/global/applicant-profile/applicant-profile.component';
 import { NotificationComponent } from './components/notification/notification.component';
 import { PwaInstallComponent } from './components/pwa-install/pwa-install.component';
+import { AttachmentPreviewComponent } from './components/attachment-preview/attachment-preview.component';
 import { NotificationsComponent } from './shared/notifications/notifications.component';
 import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-applications-1/my-applications.component';
 import { AwardDetailsComponent } from './applicant/Scientific-Publication/award-details-1/award-details.component';
@@ -101,6 +102,7 @@ import { MyReportsComponent } from './judge/global/my-reports/my-reports.compone
     ApplicantProfileComponent,
     NotificationComponent,
     PwaInstallComponent,
+    AttachmentPreviewComponent,
     MyApplicationsComponent,
     AwardDetailsComponent,
     ScientificPublishingComponent,

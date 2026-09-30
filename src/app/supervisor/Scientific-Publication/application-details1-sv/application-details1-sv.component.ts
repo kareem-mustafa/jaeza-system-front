@@ -31,6 +31,7 @@ import {
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
+import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
 import { getComponentErrorMessage, isErrorPresentedGlobally } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 
@@ -167,7 +168,6 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   // ============ PDF Report ============
   reportLoading = false;
   reportViewLoading = false;
-  private reportViewWindow: Window | null = null;
 
   // ============ ✅ Edit Modal ============
   showEditModal = false;
@@ -224,7 +224,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     private fileService: FileService,
     private cdr: ChangeDetectorRef,
     private fb: FormBuilder,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private previewService: AttachmentPreviewService
   ) {
     this.initEditForm();
   }
@@ -911,7 +912,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   /* =========================================================
-     PDF Report — View in new tab
+     PDF Report — Preview in-page
   ========================================================= */
   viewReport(): void {
     if (!this.applicationId || this.reportViewLoading) return;
@@ -920,116 +921,36 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     this.attachmentError = null;
     this.cdr.markForCheck();
 
-    const newWindow = window.open('', '_blank');
-    this.reportViewWindow = newWindow;
-
-    if (!newWindow) {
-      this.reportViewLoading = false;
-      this.attachmentError =
-        'من فضلك اسمح بالنوافذ المنبثقة (popups) لعرض التقرير.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    newWindow.document.write(`
-      <html dir="rtl" lang="ar">
-        <head>
-          <meta charset="utf-8" />
-          <title>جارٍ تحميل التقرير...</title>
-          <style>
-            body {
-              font-family: 'Segoe UI', Tahoma, sans-serif;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              height: 100vh;
-              margin: 0;
-              background: #f5f6fa;
-              color: #555;
-            }
-            .box { text-align: center; }
-            .spinner {
-              width: 42px;
-              height: 42px;
-              border: 4px solid #e0e0e0;
-              border-top-color: #3b82f6;
-              border-radius: 50%;
-              animation: spin 0.9s linear infinite;
-              margin: 0 auto 16px;
-            }
-            @keyframes spin { to { transform: rotate(360deg); } }
-          </style>
-        </head>
-        <body>
-          <div class="box">
-            <div class="spinner"></div>
-            <p>جارٍ تحميل التقرير...</p>
-          </div>
-        </body>
-      </html>
-    `);
-
+    // ✅ بنحمّل التقرير الأول وبعدين نعرضه في الـModal المشترك.
+    //   Flow القديم كان بيفتح تاب فاضي ويكتب فيه spinner، وبعدين
+    //   `newWindow.location.href = objectUrl` — وكروم بيتجاهل
+    //   التعيين ده بصمت، فالمستخدم بيفضل على spinner مش بيتحرك
+    //   في تاب مش بيتقفل.
     this.service
       .generateApplicationReportPDF(this.applicationId)
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
           this.reportViewLoading = false;
-          this.reportViewWindow = null;
           this.cdr.markForCheck();
         })
       )
       .subscribe({
         next: (blob: Blob) => {
-          const objectUrl = URL.createObjectURL(blob);
-
-          if (newWindow && !newWindow.closed) {
-            newWindow.location.href = objectUrl;
-          } else {
-            window.open(objectUrl, '_blank');
-          }
-
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 120_000);
-
+          this.previewService.open(blob, this.buildReportFileName());
           this.cdr.markForCheck();
         },
         error: async (err) => {
           if (isErrorPresentedGlobally(err)) {
-            if (newWindow && !newWindow.closed) newWindow.close();
             this.attachmentError = null;
             this.cdr.markForCheck();
             return;
           }
 
-          const msg = await this.fileService.parseBlobError(err);
-          this.attachmentError = msg;
-
-          if (newWindow && !newWindow.closed) {
-            newWindow.document.open();
-            newWindow.document.write(`
-              <html dir="rtl" lang="ar">
-                <head><meta charset="utf-8" /><title>خطأ</title></head>
-                <body style="font-family: sans-serif; padding: 40px; color: #b91c1c; background: #fef2f2;">
-                  <h2>⚠️ فشل عرض التقرير</h2>
-                  <p>${this.escapeHtml(msg)}</p>
-                </body>
-              </html>
-            `);
-            newWindow.document.close();
-          }
-
+          this.attachmentError = await this.fileService.parseBlobError(err);
           this.cdr.markForCheck();
         },
       });
-  }
-
-  private escapeHtml(str: string): string {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
   }
 
   private buildReportFileName(): string {
@@ -1048,8 +969,6 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
     const key = att._id || att.url;
 
-    const newWindow = window.open('', '_blank');
-
     this.attachmentLoading[key] = true;
     this.attachmentError = null;
     this.cdr.markForCheck();
@@ -1058,20 +977,17 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
     this.fileService.fetchAttachmentViewBlob(params).subscribe({
       next: (blob) => {
-        const objectUrl = URL.createObjectURL(blob);
-
-        if (newWindow) {
-          newWindow.location.href = objectUrl;
-        } else {
-          window.open(objectUrl, '_blank');
-        }
-
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+        // ✅ نعرضه في الـModal المشترك (مش نافذة جديدة).
+        //    `window.open` + `newWindow.location.href` كان كروم
+        //    بيتجاهله بصمت → تاب فاضي/ريلود + spinner مش بيقف.
         this.attachmentLoading[key] = false;
+        this.previewService.open(
+          blob,
+          att.originalName || att.name || att.url
+        );
         this.cdr.markForCheck();
       },
       error: async (err) => {
-        if (newWindow) newWindow.close();
         this.attachmentLoading[key] = false;
         if (isErrorPresentedGlobally(err)) {
           this.attachmentError = null;
@@ -1794,7 +1710,12 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     if (!preview) return;
 
     if (preview.isNew) {
-      window.open(preview.url, '_blank', 'noopener');
+      // ✅ نعرضه في الـModal المشترك (window.open بيطلع تاب فاضي/محجوب)
+      this.previewService.openUrl(
+        preview.url,
+        preview.name,
+        preview.mimeType || null
+      );
       return;
     }
 

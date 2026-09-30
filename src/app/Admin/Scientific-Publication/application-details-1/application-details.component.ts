@@ -65,6 +65,8 @@ const JOURNAL_CONTROL_BY_PATH: Record<string, string> = Object.entries(
 const JOURNAL_PATH_PREFIX = 'internationalResearchEvaluation';
 import { UserRole } from '../../../core/models/auth';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
 
 type PageMode = 'view' | 'judges' | 'status';
 
@@ -85,6 +87,13 @@ interface EditFilePreview {
   category?: string;
   mimeType?: string;
   size?: number;
+  /**
+   * ✅ الـBlob الأصلي (الملفات الجديدة بس).
+   * بنحتفظ بيه عشان نقدر نعمل Object URL **مستقل** للمعاينة،
+   * من غير ما نتصادم مع الـURL اللي بتستخدمه شبكة التعديل
+   * (اللي بيتعمل لها revoke لما الملف يتشال).
+   */
+  blob?: Blob;
 }
 
 const EDIT_ATTACHMENT_MIME_TYPES = [
@@ -145,17 +154,28 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   /**
    * ✅ تغيير حالة الطلب متاح لكل الأدوار، بس بخيارات مختلفة:
    *    - admin / supervisor : كل الحالات
-   *    - judge (محكّم)      : بس under_review و evaluated
-   *      (دورته الأساسية: يبدأ المراجعة ← ينهي التقييم)
+   *    - judge (محكّم)      : under_review / evaluated / pending
+   *      (دورته الأساسية: يبدأ المراجعة ← ينهي التقييم أو يعلّقه)
    */
   get canChangeApplicationStatus(): boolean {
     return true;
   }
 
-  /** الحالات المسموح للمحكّم يحوّل الطلب ليها */
+  /**
+   * الحالات المسموح للمحكّم يحوّل الطلب ليها.
+   *
+   * ⚠️ `pending` مسموحة لأن جدول الانتقالات في الباك
+   *    (`STATUS_TRANSITIONS`) بيسمح بيها من `under_review` و`evaluated`:
+   *      under_review → [pending, evaluated, rejected]
+   *      evaluated    → [under_review, accepted, rejected]
+   *
+   * (المحكّم مش بيقدر يعتمد — دي إدارية — و`rejected` مش مطلوبة
+   * في دورته، فبقت `pending` بدالها.)
+   */
   readonly reviewerAllowedStatuses: ApplicationStatus[] = [
     'under_review',
     'evaluated',
+    'pending',
   ];
 
   /** قائمة الحالات المتاحة في مودال تغيير الحالة (حسب الدور) */
@@ -238,7 +258,6 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   // ============ PDF Report ============
   reportLoading = false;
   reportViewLoading = false;
-  private reportViewWindow: Window | null = null;
 
   // ============ ✅ Edit Modal (شامل) ============
   showEditModal = false;
@@ -295,7 +314,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     private fileService: FileService,
     private cdr: ChangeDetectorRef,
     private fb: FormBuilder,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private notificationService: NotificationService,
+    private previewService: AttachmentPreviewService
   ) {
     this.initEditForm();
   }
@@ -836,6 +857,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // ✅ سبب الرفض اختياري — طلب المستخدم إنه يفضل اختياري
     this.savingStatus = true;
 
     this.service
@@ -1041,123 +1063,41 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     this.attachmentError = null;
     this.cdr.markForCheck();
 
-    // ✅ افتح التبويب فورًا قبل الطلب عشان المتصفح ميحجبوش
-    const newWindow = window.open('', '_blank');
-    this.reportViewWindow = newWindow;
-
-    // لو المتصفح حجب الـ popup، نعرض رسالة
-    if (!newWindow) {
-      this.reportViewLoading = false;
-      this.attachmentError =
-        'من فضلك اسمح بالنوافذ المنبثقة (popups) لعرض التقرير.';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    // اعرض رسالة تحميل مؤقتة في التبويب الجديد
-    newWindow.document.write(`
-      <html dir="rtl" lang="ar">
-        <head>
-          <meta charset="utf-8" />
-          <title>جارٍ تحميل التقرير...</title>
-          <style>
-            body {
-              font-family: 'Segoe UI', Tahoma, sans-serif;
-              display: flex;
-              align-items: center;
-              justify-content: center;
-              height: 100vh;
-              margin: 0;
-              background: #f5f6fa;
-              color: #555;
-            }
-            .box { text-align: center; }
-            .spinner {
-              width: 42px;
-              height: 42px;
-              border: 4px solid #e0e0e0;
-              border-top-color: #3b82f6;
-              border-radius: 50%;
-              animation: spin 0.9s linear infinite;
-              margin: 0 auto 16px;
-            }
-            @keyframes spin { to { transform: rotate(360deg); } }
-          </style>
-        </head>
-        <body>
-          <div class="box">
-            <div class="spinner"></div>
-            <p>جارٍ تحميل التقرير...</p>
-          </div>
-        </body>
-      </html>
-    `);
-
+    // ✅ بنحمّل التقرير الأول، وبعدين نعرضه في الـpreview Modal
+    //    جوّه الصفحة.
+    //
+    // ❌ Flow القديم كان بيفتح تاب فاضي بـ`window.open`، يكتب فيه
+    //    صفحة "جارٍ تحميل التقرير..." بـspinner، وبعدين يحاول
+    //    `newWindow.location.href = objectUrl`.
+    //    كروم **بيتجاهل** التعيين ده بصمت (اتأكدت: رجع "ok"
+    //    والـhref فضل `about:blank`) — فالمستخدم بيفضل قاعد
+    //    على **spinner مش بيتحرك للأبد** في تاب مش بيتقفل.
     this.service
       .generateApplicationReportPDF(this.applicationId)
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
           this.reportViewLoading = false;
-          this.reportViewWindow = null;
           this.cdr.markForCheck();
         })
       )
       .subscribe({
         next: (blob: Blob) => {
-          const objectUrl = URL.createObjectURL(blob);
-
-          if (newWindow && !newWindow.closed) {
-            newWindow.location.href = objectUrl;
-          } else {
-            // لو المستخدم قفل التبويب، افتح واحد جديد
-            window.open(objectUrl, '_blank');
-          }
-
-          // ✅ نظّف بعد فترة (خلي الملف متاح للعرض)
-          setTimeout(() => URL.revokeObjectURL(objectUrl), 120_000);
-
+          // ✅ نعرضه في نفس الـModal بتاع معاينة المرفقات
+          this.previewService.open(blob, this.buildReportFileName());
           this.cdr.markForCheck();
         },
         error: async (err) => {
           if (isErrorPresentedGlobally(err)) {
-            if (newWindow && !newWindow.closed) newWindow.close();
             this.attachmentError = null;
             this.cdr.markForCheck();
             return;
           }
 
-          const msg = await this.fileService.parseBlobError(err);
-          this.attachmentError = msg;
-
-          // اعرض رسالة الخطأ داخل التبويب
-          if (newWindow && !newWindow.closed) {
-            newWindow.document.open();
-            newWindow.document.write(`
-              <html dir="rtl" lang="ar">
-                <head><meta charset="utf-8" /><title>خطأ</title></head>
-                <body style="font-family: sans-serif; padding: 40px; color: #b91c1c; background: #fef2f2;">
-                  <h2>⚠️ فشل عرض التقرير</h2>
-                  <p>${this.escapeHtml(msg)}</p>
-                </body>
-              </html>
-            `);
-            newWindow.document.close();
-          }
-
+          this.attachmentError = await this.fileService.parseBlobError(err);
           this.cdr.markForCheck();
         },
       });
-  }
-
-  /** ✅ helper بسيط لتأمين النصوص في HTML */
-  private escapeHtml(str: string): string {
-    return String(str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
   }
 
   private buildReportFileName(): string {
@@ -1171,35 +1111,29 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   /* =========================================================
      Attachment Viewer / Downloader
   ========================================================= */
+  /**
+   * ✅ عرض المرفق في الـModal المشترك.
+   *
+   * مافيش `window.open` خالص — كان بيسيب تاب `about:blank` فاضي
+   * (بيبان كأنه ريلود) وبيتحجب من الـpopup blocker.
+   */
   viewAttachment(att: any): void {
     if (!att?._id && !att?.url) return;
 
     const key = att._id || att.url;
-
-    const newWindow = window.open('', '_blank');
+    const params = att._id ? { id: att._id } : { url: att.url };
 
     this.attachmentLoading[key] = true;
     this.attachmentError = null;
     this.cdr.markForCheck();
 
-    const params = att._id ? { id: att._id } : { url: att.url };
-
     this.fileService.fetchAttachmentViewBlob(params).subscribe({
       next: (blob) => {
-        const objectUrl = URL.createObjectURL(blob);
-
-        if (newWindow) {
-          newWindow.location.href = objectUrl;
-        } else {
-          window.open(objectUrl, '_blank');
-        }
-
-        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
         this.attachmentLoading[key] = false;
+        this.previewService.open(blob, att.originalName || att.name || att.url);
         this.cdr.markForCheck();
       },
       error: async (err) => {
-        if (newWindow) newWindow.close();
         this.attachmentLoading[key] = false;
         if (isErrorPresentedGlobally(err)) {
           this.attachmentError = null;
@@ -1871,6 +1805,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       category,
       mimeType: file.type,
       size: file.size,
+      // ✅ نخزّن الـBlob عشان المعاينة تقدر تعمل Object URL مستقل
+      blob: file,
     });
 
     input.value = '';
@@ -1916,7 +1852,20 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     if (!preview) return;
 
     if (preview.isNew) {
-      window.open(preview.url, '_blank', 'noopener');
+      // ✅ الملف لسه متاخدش من السيرفر — عارضه في الـModal زي الباقي
+      //    (كان `window.open` فبيطلع تاب فاضي/محجوب).
+      if (preview.blob) {
+        this.previewService.open(preview.blob, preview.name);
+      } else {
+        // ⛔ حالت نادرة: نعرض الـURL الموجود من غير ما ناخد ملكيتنا
+        //    (عشان شبكة التعديل هي اللي تعمله revoke).
+        this.previewService.openUrl(
+          preview.url,
+          preview.name,
+          preview.mimeType || null
+        );
+      }
+      this.cdr.markForCheck();
       return;
     }
 
@@ -2003,14 +1952,37 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     this.editErrorMessage = null;
 
     // ✅ نبني الطلب كامل معدّل
-    //    وضع التحكيم: نعدّل الأبحاث والمجلات بس، ونسيب حالة الطلب زي ما هي.
+    //
+    // ⚠️⚠️ مهم: `status` بينتبعت **بس لو اتغيّر فعلاً**.
+    //   الباك (`updateApplicationSchema`) بيقبل `status` من
+    //   `APPLICANT_STATUSES = ["draft","pending"]` بس. فلو احنا
+    //   بعتلوه حالة الطلب الحقيقية (مثلاً `under_review`) كان
+    //   الـZod بيرفض الطلب كله بـ400 — والمرفقات وكل التعديلات
+    //   بتمشي معاه. الباك نفسه بيحافظ على الحالة لما
+    //   `requestedStatus` يبقى مش مبعوت.
+    const desiredStatus = this.isReviewerMode
+      ? this.application.status
+      : v.status;
+    const statusChanged =
+      !!desiredStatus && desiredStatus !== this.application.status;
+
     const updatedApplication: any = {
       ...this.application,
       referenceCode: (v.referenceCode || '').trim() || this.application.referenceCode,
-      status: this.isReviewerMode ? this.application.status : v.status,
-      statusReason: this.isReviewerMode ? undefined : v.statusReason || undefined,
       internationalResearchEvaluation: this.buildUpdatedJournals(),
     };
+
+    if (statusChanged) {
+      updatedApplication.status = desiredStatus;
+      updatedApplication.statusReason = this.isReviewerMode
+        ? undefined
+        : v.statusReason || undefined;
+    } else {
+      // ❗ شيل الحالتين بالكامل — مش بس نسيبهم، عشان
+      //    `...this.application` بيجيبهم معانا.
+      delete updatedApplication.status;
+      delete updatedApplication.statusReason;
+    }
 
     this.service
       .updateApplication({
@@ -2030,9 +2002,21 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
         next: (result) => {
           this.application = this.normalizeApplication(result.application);
           this.closeEditModal();
+
+          // ✅ alert عصري يخبر المستخدم إن الحفظ تم — كان المودال
+          //    بيقفل بصمت ومحدشعرف التعديل اتحفظ ولا لأ.
+          this.notificationService.showSuccess(
+            statusChanged
+              ? 'تم حفظ التعديلات وتحديث حالة الطلب بنجاح'
+              : 'تم حفظ التعديلات بنجاح',
+            'تم الحفظ'
+          );
         },
         error: (err) => {
           this.handleSaveError(err);
+          this.notificationService.showError(
+            this.editErrorMessage || 'فشل حفظ التعديلات، حاول مرة أخرى'
+          );
         },
       });
   }
