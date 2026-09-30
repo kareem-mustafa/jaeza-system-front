@@ -9,8 +9,7 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole } from '../../../core/models/auth'; 
-import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
-import { parseFieldErrors } from '../../../core/utils/field-errors';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
 
@@ -27,11 +26,11 @@ isSaving = false;
 isEditing = false;
 errorMessage = '';
 // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
-serverFieldErrors: Record<string, string> = {};
+readonly serverErrors = new ServerFieldErrorState();
 successMessage = '';
-notificationsEnabled = false;
-isEnablingNotifications = false;
-isDisablingNotifications = false;
+  notificationsSupported = true;
+  notificationsEnabled = false;
+  isTogglingNotifications = false;
 
   // ===== iOS install detection =====
   isIOS = false;                 // الجهاز آيفون/آيباد؟
@@ -170,7 +169,7 @@ isDisablingNotifications = false;
     this.isEditing = true;
     this.errorMessage = '';
     this.successMessage = '';
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
 
     // صفّر حقول الباسورد عند فتح التعديل
     this.profileForm.get('password')?.reset('');
@@ -180,7 +179,7 @@ isDisablingNotifications = false;
   cancelEdit(): void {
     this.isEditing = false;
     this.errorMessage = '';
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
 
     if (this.currentUser) {
       this.profileForm.patchValue({
@@ -220,7 +219,7 @@ isDisablingNotifications = false;
     this.isSaving = true;
     this.errorMessage = '';
     this.successMessage = '';
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
 
     const v = this.profileForm.value;
 
@@ -263,22 +262,43 @@ isDisablingNotifications = false;
         },
         error: (err) => {
           this.isSaving = false;
-          const parsed = parseFieldErrors(err);
-          this.serverFieldErrors = parsed.fields;
           // أخطاء الحقول بتظهر inline تحت كل حقل، والbanner للباقي بس
-          this.errorMessage = Object.keys(parsed.fields).length
-            ? parsed.global
-            : getComponentErrorMessage(
-                err,
-                'فشل تحديث البيانات'
-              );
+          this.errorMessage = this.serverErrors.apply(err, 'فشل تحديث البيانات');
         }
       });
   }
 
-  /** رسالة خطأ الـbackend الخاصة بحقل معين (لو موجودة). */
-  serverError(field: string): string | null {
-    return this.serverFieldErrors[field] || null;
+  /**
+   * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
+   * وبعده خطأ الـclient لو الـbackend مدافيش حاجة.
+   */
+  fieldError(controlName: 'fullName' | 'username' | 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): string {
+    const serverError = this.serverErrors.message(controlName);
+    if (serverError) return serverError;
+
+    const control = this.profileForm.get(controlName);
+    if (!control?.touched) return '';
+
+    if (control.hasError('required')) return 'هذا الحقل مطلوب';
+    if (control.hasError('minlength')) {
+      return `الحد الأدنى ${control.getError('minlength').requiredLength} أحرف`;
+    }
+    if (control.hasError('maxlength')) {
+      return `الحد الأقصى ${control.getError('maxlength').requiredLength} حرف`;
+    }
+    if (control.hasError('pattern')) {
+      if (controlName === 'phoneNumber') return 'رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 010 / 011 / 012 / 015';
+      if (controlName === 'NID') return 'الرقم القومي لازم يكون 14 رقم';
+      return 'الصيغة غير صحيحة';
+    }
+    if (control.hasError('mismatch')) return 'كلمة المرور وتأكيدها مش متطابقين';
+
+    return '';
+  }
+
+  /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
+  onFieldInput(controlName: 'fullName' | 'username' | 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): void {
+    this.serverErrors.clear(controlName);
   }
 
   // =========================================================
@@ -325,51 +345,60 @@ isDisablingNotifications = false;
     return iosStandalone || displayModeStandalone;
   }
 
-  async enableNotifications(): Promise<void> {
+  /**
+   * زرار تفعيل/إيقاف الإشعارات — نفس سلوك المحكّم والمشرف والأدمن.
+   * لو الإذن اتمنح نوقّفها، ولو اترفض نفعّلها تاني.
+   */
+  async toggleNotifications(): Promise<void> {
+    if (this.isTogglingNotifications) return;
 
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    // ===== إيقاف الإشعارات =====
+    if (this.notificationsEnabled) {
+      this.isTogglingNotifications = true;
+      const success = await this.firebaseMessagingService.disableNotifications();
+      this.isTogglingNotifications = false;
+
+      if (success) {
+        this.notificationsEnabled = false;
+        this.successMessage = 'تم إيقاف الإشعارات';
+        setTimeout(() => (this.successMessage = ''), 3000);
+      } else {
+        this.errorMessage = 'حدث خطأ أثناء إيقاف الإشعارات';
+      }
+      return;
+    }
+
+    // ===== تفعيل الإشعارات =====
     // آيفون ومش installed => نوريله رسالة توجيهية بدل ما نطلب الإذن ونفشل بصمت
     if (this.isIOS && !this.isStandalone) {
       this.showIOSInstallGuide = true;
       return;
     }
 
-    this.isEnablingNotifications = true;
+    this.isTogglingNotifications = true;
+    const granted = await this.firebaseMessagingService.requestPermission();
+    this.isTogglingNotifications = false;
 
-    try {
-
-      const enabled =
-        await this.firebaseMessagingService.requestPermission();
-
-      this.notificationsEnabled = enabled;
-
-    } finally {
-
-      this.isEnablingNotifications = false;
-
+    if (granted) {
+      this.notificationsEnabled = true;
+      this.successMessage = 'تم تفعيل الإشعارات بنجاح';
+      setTimeout(() => (this.successMessage = ''), 3000);
+    } else {
+      this.errorMessage = 'لم يتم منح إذن الإشعارات. تأكد من إعدادات المتصفح.';
     }
   }
 
   private checkNotificationStatus(): void {
-    if (!('Notification' in window)) {
+    if (typeof Notification === 'undefined') {
+      this.notificationsSupported = false;
       this.notificationsEnabled = false;
       return;
     }
+    this.notificationsSupported = true;
     this.notificationsEnabled = Notification.permission === 'granted';
-  }
-
-  async disableNotifications(): Promise<void> {
-    this.isDisablingNotifications = true;
-
-    try {
-      const disabled =
-        await this.firebaseMessagingService.disableNotifications();
-
-      if (disabled) {
-        this.notificationsEnabled = false;
-      }
-    } finally {
-      this.isDisablingNotifications = false;
-    }
   }
 
   dismissIOSGuide(): void {

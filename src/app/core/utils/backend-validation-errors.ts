@@ -87,6 +87,26 @@ export function extractBackendFieldErrors(error: unknown): BackendFieldError[] {
   const body = error['error'];
   if (!isRecord(body)) return [];
 
+  /**
+   * ✅ الرد الحالي من `middleware/validate.js` بيحط المسارات في
+   *    `errorsByField` (كائن `path -> message`)، وبيحط في `errors`
+   *    بس جمل عامة زي "البحث رقم 1: ... مطلوبة" من غير أي مسار.
+   *
+   *    فلازم نقرأ `errorsByField` الأول، وإلا هنضيّع كل reasons الحقول.
+   */
+  const errorsByField = body['errorsByField'];
+  if (isRecord(errorsByField)) {
+    const fromMap = Object.keys(errorsByField)
+      .map((path) => {
+        const message = errorsByField[path];
+        return typeof message === 'string' && message.trim()
+          ? { path, message: message.trim() }
+          : null;
+      })
+      .filter((x): x is BackendFieldError => x !== null);
+    if (fromMap.length) return fromMap;
+  }
+
   const issues = body['errors'] ?? body['issues'];
 
   if (Array.isArray(issues)) {

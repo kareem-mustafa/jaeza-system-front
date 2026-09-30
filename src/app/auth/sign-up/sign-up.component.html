@@ -137,6 +137,7 @@
                 id="email"
                 type="email"
                 [(ngModel)]="email"
+                (ngModelChange)="clearEmailError()"
                 #emailCtrl="ngModel"
                 name="email"
                 placeholder="example@university.edu.eg"
@@ -144,7 +145,6 @@
                 required
                 [pattern]="emailPattern"
                 [class.input-error]="
-                  error ||
                   serverError('email') ||
                   (emailCtrl.invalid && (emailCtrl.touched || emailSubmitted))
                 "
@@ -154,7 +154,15 @@
               </span>
             </div>
             <div
-              *ngIf="emailCtrl.invalid && (emailCtrl.touched || emailSubmitted)"
+              *ngIf="serverError('email')"
+              class="validation-message"
+              role="alert"
+            >
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>{{ serverError("email") }}</span>
+            </div>
+            <div
+              *ngIf="!serverError('email') && emailCtrl.invalid && (emailCtrl.touched || emailSubmitted)"
               class="validation-message"
               role="alert"
             >
@@ -165,14 +173,6 @@
               <span *ngIf="emailCtrl.errors?.['pattern']">
                 البريد الإلكتروني يجب أن ينتهي بـ svu.edu.eg أو svnu.edu.eg
               </span>
-            </div>
-            <div
-              *ngIf="serverError('email')"
-              class="validation-message"
-              role="alert"
-            >
-              <i class="fa-solid fa-circle-exclamation"></i>
-              <span>{{ serverError("email") }}</span>
             </div>
           </div>
 
@@ -236,30 +236,22 @@
                 id="otp"
                 type="text"
                 [(ngModel)]="otp"
-                (ngModelChange)="otpError = ''"
+                (ngModelChange)="clearOtpError()"
                 name="otp"
                 maxlength="6"
                 placeholder="123456"
                 dir="ltr"
                 class="otp-input"
-                [class.input-error]="error || otpError || serverError('otp')"
+                [class.input-error]="otpError || serverError('otp')"
               />
               <span class="otp-timer" *ngIf="timer > 0">
                 <i class="fa-regular fa-clock"></i>
                 {{ timer }} ث
               </span>
             </div>
-            <div *ngIf="otpError" class="validation-message" role="alert">
+            <div *ngIf="serverError('otp') || otpError" class="validation-message" role="alert">
               <i class="fa-solid fa-circle-exclamation"></i>
-              <span>{{ otpError }}</span>
-            </div>
-            <div
-              *ngIf="serverError('otp') || serverError('userId')"
-              class="validation-message"
-              role="alert"
-            >
-              <i class="fa-solid fa-circle-exclamation"></i>
-              <span>{{ serverError("otp") || serverError("userId") }}</span>
+              <span>{{ serverError("otp") || otpError }}</span>
             </div>
             <div class="otp-help">
               <span>لم يصلك الرمز؟</span>
@@ -322,14 +314,14 @@
                   type="text"
                   formControlName="username"
                   placeholder="أدخل اسم المستخدم"
-                  [class.input-error]="username!.invalid && username!.touched"
+                  [class.input-error]="hasError('username')"
                 />
                 <span class="input-icon">
                   <i class="fa-regular fa-user"></i>
                 </span>
               </div>
               <div
-                *ngIf="username!.invalid && username!.touched"
+                *ngIf="!serverError('username') && username!.invalid && username!.touched"
                 class="validation-message"
                 role="alert"
               >
@@ -359,14 +351,14 @@
                   type="text"
                   formControlName="fullName"
                   placeholder="أدخل الاسم الكامل"
-                  [class.input-error]="fullName!.invalid && fullName!.touched"
+                  [class.input-error]="hasError('fullName')"
                 />
                 <span class="input-icon">
                   <i class="fa-regular fa-id-card"></i>
                 </span>
               </div>
               <div
-                *ngIf="fullName!.invalid && fullName!.touched"
+                *ngIf="!serverError('fullName') && fullName!.invalid && fullName!.touched"
                 class="validation-message"
                 role="alert"
               >
@@ -397,7 +389,7 @@
                   formControlName="password"
                   placeholder="كلمة المرور (6 أحرف)"
                   dir="ltr"
-                  [class.input-error]="password!.invalid && password!.touched"
+                  [class.input-error]="hasError('password')"
                 />
                 <button
                   type="button"
@@ -412,7 +404,7 @@
                 </button>
               </div>
               <div
-                *ngIf="password!.invalid && password!.touched"
+                *ngIf="!serverError('password') && password!.invalid && password!.touched"
                 class="validation-message"
                 role="alert"
               >
@@ -445,9 +437,7 @@
                   formControlName="confirmPassword"
                   placeholder="أعد إدخال كلمة المرور"
                   dir="ltr"
-                  [class.input-error]="
-                    confirmPassword!.invalid && confirmPassword!.touched
-                  "
+                  [class.input-error]="hasError('confirmPassword')"
                 />
                 <button
                   type="button"
@@ -462,7 +452,7 @@
                 </button>
               </div>
               <div
-                *ngIf="confirmPassword!.invalid && confirmPassword!.touched"
+                *ngIf="!serverError('confirmPassword') && confirmPassword!.invalid && confirmPassword!.touched"
                 class="validation-message"
                 role="alert"
               >
@@ -504,16 +494,14 @@
                   maxlength="11"
                   placeholder="أدخل رقم الهاتف"
                   dir="ltr"
-                  [class.input-error]="
-                    phoneNumber!.invalid && phoneNumber!.touched
-                  "
+                  [class.input-error]="hasError('phoneNumber')"
                 />
                 <span class="input-icon">
                   <i class="fa-solid fa-phone"></i>
                 </span>
               </div>
               <div
-                *ngIf="phoneNumber!.invalid && phoneNumber!.touched"
+                *ngIf="!serverError('phoneNumber') && phoneNumber!.invalid && phoneNumber!.touched"
                 class="validation-message"
                 role="alert"
               >
@@ -546,14 +534,14 @@
                   placeholder="14 رقم"
                   dir="ltr"
                   maxlength="14"
-                  [class.input-error]="NID!.invalid && NID!.touched"
+                  [class.input-error]="hasError('NID')"
                 />
                 <span class="input-icon">
                   <i class="fa-regular fa-id-card"></i>
                 </span>
               </div>
               <div
-                *ngIf="NID!.invalid && NID!.touched"
+                *ngIf="!serverError('NID') && NID!.invalid && NID!.touched"
                 class="validation-message"
                 role="alert"
               >
@@ -586,14 +574,14 @@
                   type="text"
                   formControlName="college"
                   placeholder="أدخل اسم الكلية"
-                  [class.input-error]="college!.invalid && college!.touched"
+                  [class.input-error]="hasError('college')"
                 />
                 <span class="input-icon">
                   <i class="fa-solid fa-university"></i>
                 </span>
               </div>
               <div
-                *ngIf="college!.invalid && college!.touched"
+                *ngIf="!serverError('college') && college!.invalid && college!.touched"
                 class="validation-message"
                 role="alert"
               >
@@ -618,16 +606,14 @@
                   type="text"
                   formControlName="department"
                   placeholder="أدخل اسم القسم"
-                  [class.input-error]="
-                    department!.invalid && department!.touched
-                  "
+                  [class.input-error]="hasError('department')"
                 />
                 <span class="input-icon">
                   <i class="fa-solid fa-building"></i>
                 </span>
               </div>
               <div
-                *ngIf="department!.invalid && department!.touched"
+                *ngIf="!serverError('department') && department!.invalid && department!.touched"
                 class="validation-message"
                 role="alert"
               >

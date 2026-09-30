@@ -9,8 +9,7 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole, UpdateUserRequest } from '../../../core/models/auth';
-import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
-import { parseFieldErrors } from '../../../core/utils/field-errors';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
 // ⚠️ عدّل المسار ده لو مكان الملف عندك مختلف
@@ -29,7 +28,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   isEditing = false;
   errorMessage = '';
   // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
-  serverFieldErrors: Record<string, string> = {};
+  readonly serverErrors = new ServerFieldErrorState();
   successMessage = '';
 
   // Password visibility toggles
@@ -166,7 +165,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
     this.isEditing = true;
     this.errorMessage = '';
     this.successMessage = '';
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
 
     // صفّر حقول الباسورد عند فتح التعديل
     this.profileForm.get('password')?.reset('');
@@ -176,7 +175,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   cancelEdit(): void {
     this.isEditing = false;
     this.errorMessage = '';
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
 
     if (this.currentUser) {
       this.profileForm.patchValue({
@@ -214,7 +213,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
     this.isSaving = true;
     this.errorMessage = '';
     this.successMessage = '';
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
 
     const v = this.profileForm.value;
 
@@ -255,22 +254,43 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          const parsed = parseFieldErrors(err);
-          this.serverFieldErrors = parsed.fields;
           // أخطاء الحقول بتظهر inline تحت كل حقل، والbanner للباقي بس
-          this.errorMessage = Object.keys(parsed.fields).length
-            ? parsed.global
-            : getComponentErrorMessage(
-                err,
-                'فشل تحديث البيانات'
-              );
+          this.errorMessage = this.serverErrors.apply(err, 'فشل تحديث البيانات');
         }
       });
   }
 
-  /** رسالة خطأ الـbackend الخاصة بحقل معين (لو موجودة). */
-  serverError(field: string): string | null {
-    return this.serverFieldErrors[field] || null;
+  /**
+   * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
+   * وبعده خطأ الـclient لو الـbackend مدافيش حاجة.
+   */
+  fieldError(controlName: 'fullName' | 'username' | 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): string {
+    const serverError = this.serverErrors.message(controlName);
+    if (serverError) return serverError;
+
+    const control = this.profileForm.get(controlName);
+    if (!control?.touched) return '';
+
+    if (control.hasError('required')) return 'هذا الحقل مطلوب';
+    if (control.hasError('minlength')) {
+      return `الحد الأدنى ${control.getError('minlength').requiredLength} أحرف`;
+    }
+    if (control.hasError('maxlength')) {
+      return `الحد الأقصى ${control.getError('maxlength').requiredLength} حرف`;
+    }
+    if (control.hasError('pattern')) {
+      if (controlName === 'phoneNumber') return 'رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 010 / 011 / 012 / 015';
+      if (controlName === 'NID') return 'الرقم القومي لازم يكون 14 رقم';
+      return 'الصيغة غير صحيحة';
+    }
+    if (control.hasError('mismatch')) return 'كلمة المرور وتأكيدها مش متطابقين';
+
+    return '';
+  }
+
+  /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
+  onFieldInput(controlName: 'fullName' | 'username' | 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): void {
+    this.serverErrors.clear(controlName);
   }
 
   // =========================================================

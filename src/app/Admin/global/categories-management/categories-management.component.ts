@@ -6,6 +6,7 @@ import { PrizeService } from '../../../core/services/prize.service';
 import { Category, CategoryTitle, CATEGORY_TITLES } from '../../../core/models/category';
 import { Prize } from '../../../core/models/prize';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 
 @Component({
   selector: 'app-categories-management',
@@ -44,6 +45,9 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
 
   // Form
   categoryForm!: FormGroup;
+
+  // أخطاء الحقول الراجعة من الـbackend (اسم الفئة / الجائزة)
+  readonly serverErrors = new ServerFieldErrorState();
 
   // Filters
   searchTerm = '';
@@ -206,6 +210,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   openAddModal(): void {
     this.modalErrorMessage = '';
     this.errorMessage = '';
+    this.serverErrors.clearAll();
 
     if (this.prizes.length === 0) {
       this.errorMessage = 'لازم تضيف جائزة واحدة على الأقل الأول';
@@ -224,6 +229,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
 
   openEditModal(category: Category): void {
     this.modalErrorMessage = '';
+    this.serverErrors.clearAll();
     this.modalMode = 'edit';
     this.editingCategory = category;
     this.categoryForm.reset({
@@ -237,7 +243,33 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
     this.showModal = false;
     this.editingCategory = null;
     this.modalErrorMessage = '';
+    this.serverErrors.clearAll();
     this.categoryForm.reset({ title: '', type: '' });
+  }
+
+  // =========================================================
+  // Field errors
+  // =========================================================
+
+  /**
+   * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
+   * وبعده خطأ الـclient لو الـbackend مدافيش حاجة.
+   */
+  fieldError(controlName: 'title' | 'type'): string {
+    const serverError = this.serverErrors.message(controlName);
+    if (serverError) return serverError;
+
+    const control = this.categoryForm.get(controlName);
+    if (control?.touched && control.hasError('required')) {
+      return controlName === 'title' ? 'اسم الفئة مطلوب' : 'الجائزة مطلوبة';
+    }
+
+    return '';
+  }
+
+  /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
+  onFieldInput(controlName: 'title' | 'type'): void {
+    this.serverErrors.clear(controlName);
   }
 
   // =========================================================
@@ -285,10 +317,9 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.modalErrorMessage = getComponentErrorMessage(
-            err,
-            'فشل حفظ الفئة'
-          );
+          // أخطاء الحقول بتظهر تحت كل حقل، والـbanner بياخد الباقي بس
+          // (بيبقى فاضي لو كل الخطأ راح على حقول عشان ما نكررش الكلام).
+          this.modalErrorMessage = this.serverErrors.apply(err, 'فشل حفظ الفئة');
         }
       });
   }
@@ -327,10 +358,8 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.modalDeleteError = getComponentErrorMessage(
-            err,
-            'فشل حذف الفئة'
-          );
+          // مفيش form هنا، فالكل بيروح للـbanner
+          this.modalDeleteError = this.serverErrors.apply(err, 'فشل حذف الفئة');
         }
       });
   }

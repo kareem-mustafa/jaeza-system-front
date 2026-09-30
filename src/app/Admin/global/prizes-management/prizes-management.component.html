@@ -158,7 +158,9 @@
                 *ngIf="modalMode === 'add'; else editSelect"
                 id="title"
                 class="form-control"
-                formControlName="title">
+                [class.input-error]="fieldError('title')"
+                formControlName="title"
+                (change)="onFieldInput('title')">
                 <option value="" disabled>— اختر الجائزة —</option>
                 <option *ngFor="let t of availableTitlesForAdd" [value]="t">
                   {{ t }}
@@ -170,7 +172,9 @@
                 <select
                   id="title"
                   class="form-control"
-                  formControlName="title">
+                  [class.input-error]="fieldError('title')"
+                  formControlName="title"
+                  (change)="onFieldInput('title')">
                   <option *ngFor="let t of prizeTitles" [value]="t">
                     {{ t }}
                   </option>
@@ -178,12 +182,9 @@
               </ng-template>
             </div>
 
-            <div class="field-error"
-                 *ngIf="titleControl?.touched && titleControl?.errors">
+            <div class="field-error" *ngIf="fieldError('title')">
               <i class="fa-solid fa-circle-exclamation"></i>
-              <span *ngIf="titleControl?.errors?.['required']">
-                اسم الجائزة مطلوب
-              </span>
+              {{ fieldError('title') }}
             </div>
           </div>
         </div>

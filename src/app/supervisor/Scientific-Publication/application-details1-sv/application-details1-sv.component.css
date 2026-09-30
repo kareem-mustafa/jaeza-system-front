@@ -3219,3 +3219,27 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============ أخطاء الحقول من الـbackend ============ */
+.app-details .form-input.is-invalid,
+.app-details .form-select.is-invalid,
+.app-details .form-textarea.is-invalid {
+  border-color: var(--danger) !important;
+  background: #fffafa;
+
+  &:focus {
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.09) !important;
+  }
+}
+
+.app-details .field-error {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 600;
+
+  i { font-size: 10px; flex-shrink: 0; }
+}

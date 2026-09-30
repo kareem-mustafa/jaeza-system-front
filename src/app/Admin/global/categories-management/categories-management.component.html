@@ -178,16 +178,17 @@
               <select
                 id="cat-title"
                 class="form-control"
-                formControlName="title">
+                [class.input-error]="fieldError('title')"
+                formControlName="title"
+                (change)="onFieldInput('title')">
                 <option value="">— اختر اسم الفئة —</option>
                 <option *ngFor="let t of allowedTitles" [value]="t">{{ t }}</option>
               </select>
             </div>
 
-            <div class="field-error"
-                 *ngIf="titleControl?.touched && titleControl?.errors?.['required']">
+            <div class="field-error" *ngIf="fieldError('title')">
               <i class="fa-solid fa-circle-exclamation"></i>
-              اسم الفئة مطلوب
+              {{ fieldError('title') }}
             </div>
           </div>
 
@@ -202,16 +203,17 @@
               <select
                 id="cat-type"
                 class="form-control"
-                formControlName="type">
+                [class.input-error]="fieldError('type')"
+                formControlName="type"
+                (change)="onFieldInput('type')">
                 <option value="">— اختر الجائزة —</option>
                 <option *ngFor="let p of prizes" [value]="p._id">{{ p.title }}</option>
               </select>
             </div>
 
-            <div class="field-error"
-                 *ngIf="typeControl?.touched && typeControl?.errors?.['required']">
+            <div class="field-error" *ngIf="fieldError('type')">
               <i class="fa-solid fa-circle-exclamation"></i>
-              الجائزة مطلوبة
+              {{ fieldError('type') }}
             </div>
           </div>
 

@@ -4,6 +4,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { PrizeService } from '../../../core/services/prize.service';
 import { Prize, PrizeTitle, PRIZE_TITLES } from '../../../core/models/prize';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 
 @Component({
   selector: 'app-prizes-management',
@@ -37,6 +38,9 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
 
   // ========== Form ==========
   prizeForm!: FormGroup;
+
+  // أخطاء الحقول الراجعة من الـbackend (اسم الجائزة)
+  readonly serverErrors = new ServerFieldErrorState();
 
   // ========== Search ==========
   searchTerm = '';
@@ -143,6 +147,7 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
   openAddModal(): void {
     this.modalErrorMessage = '';
     this.errorMessage = '';
+    this.serverErrors.clearAll();
 
     // ✅ منع الإضافة إذا كانت كل الجوائز مضافة مسبقاً
     if (this.availableTitlesForAdd.length === 0) {
@@ -163,6 +168,7 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
 
   openEditModal(prize: Prize): void {
     this.modalErrorMessage = '';
+    this.serverErrors.clearAll();
     this.modalMode = 'edit';
     this.editingPrize = prize;
     this.prizeForm.reset({ title: prize.title });
@@ -173,7 +179,33 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
     this.showModal = false;
     this.editingPrize = null;
     this.modalErrorMessage = '';
+    this.serverErrors.clearAll();
     this.prizeForm.reset({ title: '' });
+  }
+
+  // =========================================================
+  // Field errors
+  // =========================================================
+
+  /**
+   * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
+   * وبعده خطأ الـclient لو الـbackend مدافيش حاجة.
+   */
+  fieldError(controlName: 'title'): string {
+    const serverError = this.serverErrors.message(controlName);
+    if (serverError) return serverError;
+
+    const control = this.prizeForm.get(controlName);
+    if (control?.touched && control.hasError('required')) {
+      return 'اسم الجائزة مطلوب';
+    }
+
+    return '';
+  }
+
+  /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
+  onFieldInput(controlName: 'title'): void {
+    this.serverErrors.clear(controlName);
   }
 
   // =========================================================
@@ -213,11 +245,8 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          // ✨ الخطأ يظهر داخل المودال
-          this.modalErrorMessage = getComponentErrorMessage(
-            err,
-            'فشل حفظ الجائزة'
-          );
+          // أخطاء الحقول بتظهر تحت كل حقل، والـbanner بياخد الباقي بس.
+          this.modalErrorMessage = this.serverErrors.apply(err, 'فشل حفظ الجائزة');
         }
       });
   }
@@ -256,11 +285,8 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          // ✨ الخطأ يظهر داخل مودال الحذف — لا نغلق المودال
-          this.modalDeleteError = getComponentErrorMessage(
-            err,
-            'فشل حذف الجائزة'
-          );
+          // مفيش form هنا، فالكل بيروح للـbanner
+          this.modalDeleteError = this.serverErrors.apply(err, 'فشل حذف الجائزة');
         }
       });
   }

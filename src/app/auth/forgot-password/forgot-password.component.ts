@@ -2,7 +2,13 @@
 
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  Validators,
+} from '@angular/forms';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { universityEmailValidator } from '../../core/utils/email-pattern';
 import { isValidOtp, OTP_ERROR } from '../../core/utils/otp-pattern';
@@ -10,7 +16,16 @@ import {
   getUserErrorMessage,
   isExpiredError,
 } from '../../core/utils/user-error-message';
-import { getSplitErrorMessage } from '../../core/utils/field-errors';
+import { parseAuthFieldErrors } from '../../core/utils/auth-field-errors';
+
+/**
+ * حقول كل خطوة. الـbackend مابيحققش `confirmPassword` (مش في الـrequest)،
+ * والتحقق منه محلي بس.
+ */
+const EMAIL_FIELDS = ['email'] as const;
+const OTP_FIELDS = ['otp'] as const;
+const PASSWORD_FIELDS = ['newPassword', 'confirmPassword'] as const;
+
 
 @Component({
   selector: 'app-forgot-password',
@@ -51,6 +66,8 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
   emailForm: FormGroup;
 
+  private subscriptions = new Subscription();
+
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
@@ -80,14 +97,45 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
     return this.fieldErrors[field] || null;
   }
 
+  /** الفيلد عليه خطأ؟ (من الـbackend أو من الفاليديشن المحلي). */
+  hasError(field: string, control?: AbstractControl | null): boolean {
+    return Boolean(this.serverError(field))
+      || Boolean(control?.invalid && control?.touched);
+  }
+
   /**
    * بيفكّك الخطأ: أخطاء الحقول بتتخزن في fieldErrors (تظهر inline)،
    * والرسالة العامة بتظهر في الـbanner بس لو مفيش خطأ حقل.
    */
-  private applyError(error: unknown, fallback: string): void {
-    const split = getSplitErrorMessage(error, fallback, getUserErrorMessage);
+  private applyError(
+    error: unknown,
+    fields: readonly string[],
+    fallback: string
+  ): void {
+    const split = parseAuthFieldErrors(error, {
+      fields,
+      fallback,
+      toMessage: getUserErrorMessage
+    });
     this.fieldErrors = split.fields;
     this.error = split.message;
+  }
+
+  /** أول ما المستخدم يعدّل فيلد، الخطأ القديم بتاعه يروح فورًا. */
+  private clearFieldError(field: string): void {
+    if (!this.fieldErrors[field]) return;
+    delete this.fieldErrors[field];
+  }
+
+  /** أول ما المستخدم يعدّل الرمز، خطأ الرمز القديم يروح فورًا. */
+  clearOtpError(): void {
+    this.otpError = '';
+    this.clearFieldError('otp');
+  }
+
+  /** أول ما المستخدم يعدّل كلمة المرور، الخطأ القديم بتاعها يروح فورًا. */
+  clearPasswordFieldError(field: 'newPassword' | 'confirmPassword'): void {
+    this.clearFieldError(field);
   }
 
   // =========================================================
@@ -96,6 +144,12 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.restoreResetSession();
+
+    this.subscriptions.add(
+      this.emailControl?.valueChanges.subscribe(() => {
+        this.clearFieldError('email');
+      }) ?? new Subscription()
+    );
   }
 
   // =========================================================
@@ -237,6 +291,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
         this.applyError(
           error,
+          EMAIL_FIELDS,
           'تعذّر إرسال رمز التحقق إلى بريدك. تأكد من صحة البريد ثم حاول مرة أخرى.'
         );
 
@@ -328,6 +383,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
           this.applyError(
             error,
+            OTP_FIELDS,
             'رمز التحقق غير صحيح أو منتهي الصلاحية. اطلب رمزًا جديدًا وحاول مرة أخرى.'
           );
 
@@ -416,6 +472,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
           this.applyError(
             error,
+            EMAIL_FIELDS,
             'تعذّر إعادة إرسال رمز التحقق. انتظر قليلًا ثم حاول مرة أخرى.'
           );
 
@@ -436,12 +493,14 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
     this.error = '';
     this.success = '';
+    this.fieldErrors = {};
 
-    // Check password
+    // التحقق المحلي بيظهر inline تحت الفيلد نفسه، مش في الـbanner.
     if (!this.newPassword) {
 
-      this.error =
-        'يرجى إدخال كلمة المرور الجديدة';
+      this.fieldErrors = {
+        newPassword: 'يرجى إدخال كلمة المرور الجديدة'
+      };
 
       return;
     }
@@ -449,8 +508,9 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
     // Minimum password length
     if (this.newPassword.length < 6) {
 
-      this.error =
-        'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+      this.fieldErrors = {
+        newPassword: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
+      };
 
       return;
     }
@@ -458,8 +518,9 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
     // Confirm password
     if (this.newPassword !== this.confirmPassword) {
 
-      this.error =
-        'كلمة المرور غير متطابقة';
+      this.fieldErrors = {
+        confirmPassword: 'كلمة المرور غير متطابقة'
+      };
 
       return;
     }
@@ -519,14 +580,18 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
           this.applyError(
             error,
+            PASSWORD_FIELDS,
             'تعذّر تغيير كلمة المرور. تأكد من الرمز وكلمة المرور الجديدة ثم حاول مرة أخرى.'
           );
 
           /*
-           * لو الـ resetToken انتهت صلاحيته
+           * لو الـ resetToken انتهت صلاحيته نرجع لخطوة الرمز.
+           * بس لو الخطأ خطأ في الفيلد نفسه (زي كلمة مرور قصيرة)
+           * ما نرجعش — المستخدم لازم يظبط كلمة المرور الأول.
            */
 
           if (
+            !Object.keys(this.fieldErrors).length &&
             this.isResetTokenExpired(error)
           ) {
 
@@ -604,6 +669,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
     this.error = '';
     this.success = '';
     this.otpError = '';
+    this.fieldErrors = {};
 
     /*
      * Going back to Email
@@ -692,6 +758,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
     this.otp = '';
     this.otpError = '';
+    this.fieldErrors = {};
   }
 
   // =========================================================
@@ -707,6 +774,8 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   // =========================================================
 
   ngOnDestroy(): void {
+
+    this.subscriptions.unsubscribe();
 
     this.stopTimer();
   }

@@ -124,15 +124,17 @@
                   <i class="fa-regular fa-id-card"></i>
                 </div>
                 <input id="fullName" type="text" class="form-control" formControlName="fullName"
-                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="مثال: أحمد محمد" />
+                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="مثال: أحمد محمد"
+  [class.input-error]="fieldError('fullName')"
+  (input)="onFieldInput('fullName')" />
               </div>
-              <div class="field-error" *ngIf="isEditing && (fullName?.touched && fullName?.errors || serverError('fullName'))">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="serverError('fullName')">{{ serverError('fullName') }}</span>
-                <span *ngIf="!serverError('fullName') && fullName?.errors?.['required']">الاسم مطلوب</span>
-                <span *ngIf="!serverError('fullName') && fullName?.errors?.['minlength']">الاسم قصير جداً</span>
-                <span *ngIf="!serverError('fullName') && fullName?.errors?.['maxlength']">الاسم طويل جداً</span>
-              </div>
+              <div class="field-error" *ngIf="isEditing && fieldError('fullName')">
+
+  <i class="fa-solid fa-circle-exclamation"></i>
+
+  <span>{{ fieldError('fullName') }}</span>
+
+</div>
             </div>
 
             <div class="form-group">
@@ -144,14 +146,17 @@
                   <i class="fa-solid fa-at"></i>
                 </div>
                 <input id="username" type="text" class="form-control" formControlName="username"
-                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="username" />
+                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="username"
+  [class.input-error]="fieldError('username')"
+  (input)="onFieldInput('username')" />
               </div>
-              <div class="field-error" *ngIf="isEditing && (username?.touched && username?.errors || serverError('username'))">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="serverError('username')">{{ serverError('username') }}</span>
-                <span *ngIf="!serverError('username') && username?.errors?.['required']">اسم المستخدم مطلوب</span>
-                <span *ngIf="!serverError('username') && username?.errors?.['minlength']">اسم المستخدم قصير جداً</span>
-              </div>
+              <div class="field-error" *ngIf="isEditing && fieldError('username')">
+
+  <i class="fa-solid fa-circle-exclamation"></i>
+
+  <span>{{ fieldError('username') }}</span>
+
+</div>
             </div>
 
           </div>
@@ -167,13 +172,17 @@
                   <i class="fa-solid fa-phone"></i>
                 </div>
                 <input id="phoneNumber" type="tel" class="form-control" formControlName="phoneNumber"
-                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="01xxxxxxxxx" maxlength="11" />
+                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="01xxxxxxxxx" maxlength="11"
+  [class.input-error]="fieldError('phoneNumber')"
+  (input)="onFieldInput('phoneNumber')" />
               </div>
-              <div class="field-error" *ngIf="isEditing && (phoneNumber?.touched && phoneNumber?.errors?.['pattern'] || serverError('phoneNumber'))">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="serverError('phoneNumber')">{{ serverError('phoneNumber') }}</span>
-                <span *ngIf="!serverError('phoneNumber')">رقم الهاتف غير صحيح</span>
-              </div>
+              <div class="field-error" *ngIf="isEditing && fieldError('phoneNumber')">
+
+  <i class="fa-solid fa-circle-exclamation"></i>
+
+  <span>{{ fieldError('phoneNumber') }}</span>
+
+</div>
             </div>
 
             <div class="form-group">
@@ -183,13 +192,17 @@
                   <i class="fa-solid fa-fingerprint"></i>
                 </div>
                 <input id="nid" type="text" class="form-control" formControlName="NID" [class.readonly]="!isEditing"
-                  [readonly]="!isEditing" placeholder="14 رقم" maxlength="14" />
+                  [readonly]="!isEditing" placeholder="14 رقم" maxlength="14"
+  [class.input-error]="fieldError('NID')"
+  (input)="onFieldInput('NID')" />
               </div>
-              <div class="field-error" *ngIf="isEditing && (nid?.touched && nid?.errors?.['pattern'] || serverError('NID'))">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="serverError('NID')">{{ serverError('NID') }}</span>
-                <span *ngIf="!serverError('NID')">الرقم القومي يجب أن يتكون من 14 رقم</span>
-              </div>
+              <div class="field-error" *ngIf="isEditing && fieldError('NID')">
+
+  <i class="fa-solid fa-circle-exclamation"></i>
+
+  <span>{{ fieldError('NID') }}</span>
+
+</div>
             </div>
 
           </div>
@@ -208,17 +221,21 @@
                   <i class="fa-solid fa-lock"></i>
                 </div>
                 <input id="password" [type]="showPassword ? 'text' : 'password'" class="form-control"
-                  formControlName="password" placeholder="••••••••" autocomplete="new-password" />
+                  formControlName="password" placeholder="••••••••" autocomplete="new-password"
+  [class.input-error]="fieldError('password')"
+  (input)="onFieldInput('password')" />
                 <button type="button" class="toggle-password" (click)="showPassword = !showPassword"
                   [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
                   <i class="fa-solid" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
                 </button>
               </div>
-              <div class="field-error" *ngIf="password?.touched && (password?.errors || serverError('password'))">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="serverError('password')">{{ serverError('password') }}</span>
-                <span *ngIf="!serverError('password') && password?.errors?.['minlength']">كلمة المرور لازم تكون 6 أحرف على الأقل</span>
-              </div>
+              <div class="field-error" *ngIf="password?.touched && fieldError('password')">
+
+  <i class="fa-solid fa-circle-exclamation"></i>
+
+  <span>{{ fieldError('password') }}</span>
+
+</div>
             </div>
 
             <div class="form-group">
@@ -228,17 +245,21 @@
                   <i class="fa-solid fa-lock"></i>
                 </div>
                 <input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
-                  formControlName="confirmPassword" placeholder="••••••••" autocomplete="new-password" />
+                  formControlName="confirmPassword" placeholder="••••••••" autocomplete="new-password"
+  [class.input-error]="fieldError('confirmPassword')"
+  (input)="onFieldInput('confirmPassword')" />
                 <button type="button" class="toggle-password" (click)="showConfirmPassword = !showConfirmPassword"
                   [attr.aria-label]="showConfirmPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
                   <i class="fa-solid" [class.fa-eye]="!showConfirmPassword" [class.fa-eye-slash]="showConfirmPassword"></i>
                 </button>
               </div>
-              <div class="field-error" *ngIf="confirmPassword?.touched && (confirmPassword?.errors?.['mismatch'] || serverError('confirmPassword'))">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="serverError('confirmPassword')">{{ serverError('confirmPassword') }}</span>
-                <span *ngIf="!serverError('confirmPassword')">كلمتا المرور غير متطابقتين</span>
-              </div>
+              <div class="field-error" *ngIf="confirmPassword?.touched && fieldError('confirmPassword')">
+
+  <i class="fa-solid fa-circle-exclamation"></i>
+
+  <span>{{ fieldError('confirmPassword') }}</span>
+
+</div>
             </div>
 
           </div>
@@ -338,8 +359,8 @@
 
       </section>
 
-      <!-- ==================== Notifications (مُضافة) ==================== -->
-      <section class="card notification-settings-card">
+      <!-- ==================== Notifications ==================== -->
+      <section class="card" *ngIf="notificationsSupported">
 
         <div class="card-header">
           <div class="card-title-wrapper">
@@ -349,79 +370,54 @@
             </div>
 
             <div>
-              <h2>إشعارات الموقع</h2>
-              <p class="card-subtitle">تحكم في استقبال التنبيهات</p>
+              <h2>الإشعارات</h2>
+              <p class="card-subtitle">تنبيهات فورية بتحديثات طلباتك</p>
             </div>
 
           </div>
         </div>
 
-        <div class="card-body notification-body">
+        <div class="card-body status-body">
 
-          <div class="notification-info">
+          <!-- Status row -->
+          <div class="info-row">
 
-            <div class="notification-icon">
-              <i class="fa-solid fa-bell"></i>
+            <div class="info-label-wrapper">
+
+              <div class="small-info-icon">
+                <i class="fa-solid" [class.fa-bell]="notificationsEnabled" [class.fa-bell-slash]="!notificationsEnabled"></i>
+              </div>
+
+              <span class="info-label">حالة الإشعارات</span>
+
             </div>
 
-            <div class="notification-text">
-              <strong>
-                {{ notificationsEnabled ? 'الإشعارات مفعّلة' : 'الإشعارات غير مفعّلة' }}
-              </strong>
-
-              <span>
-                {{
-                  notificationsEnabled
-                    ? 'ستصلك تنبيهات الموقع عند وجود إشعارات جديدة.'
-                    : 'فعّل الإشعارات لتصلك التنبيهات حتى عند عدم فتح الموقع.'
-                }}
-              </span>
-            </div>
+            <span class="status-pill" [class.active]="notificationsEnabled" [class.inactive]="!notificationsEnabled">
+              <span class="status-dot"></span>
+              {{ notificationsEnabled ? 'مفعّلة' : 'موقوفة' }}
+            </span>
 
           </div>
 
-          <button
-            *ngIf="!notificationsEnabled"
-            type="button"
-            class="btn btn-primary notification-enable-btn"
-            (click)="enableNotifications()"
-            [disabled]="isEnablingNotifications">
+          <!-- Toggle button -->
+          <button type="button" class="btn"
+            [class.btn-primary]="!notificationsEnabled"
+            [class.btn-outline]="notificationsEnabled"
+            [disabled]="isTogglingNotifications"
+            (click)="toggleNotifications()"
+            style="width: 100%; margin-top: 12px;">
 
-            <ng-container *ngIf="!isEnablingNotifications">
-              <i class="fa-solid fa-bell"></i>
-              تفعيل الإشعارات
+            <ng-container *ngIf="!isTogglingNotifications">
+              <i class="fa-solid" [class.fa-bell]="!notificationsEnabled" [class.fa-bell-slash]="notificationsEnabled"></i>
+              {{ notificationsEnabled ? 'إيقاف الإشعارات' : 'تفعيل الإشعارات' }}
             </ng-container>
 
-            <ng-container *ngIf="isEnablingNotifications">
+            <ng-container *ngIf="isTogglingNotifications">
               <i class="fa-solid fa-spinner fa-spin"></i>
-              جارٍ التفعيل...
+              جارٍ التنفيذ...
             </ng-container>
 
           </button>
-
-          <button
-            *ngIf="notificationsEnabled"
-            type="button"
-            class="btn btn-danger notification-enable-btn"
-            (click)="disableNotifications()"
-            [disabled]="isDisablingNotifications">
-
-            <ng-container *ngIf="!isDisablingNotifications">
-              <i class="fa-solid fa-bell-slash"></i>
-              إيقاف الإشعارات
-            </ng-container>
-
-            <ng-container *ngIf="isDisablingNotifications">
-              <i class="fa-solid fa-spinner fa-spin"></i>
-              جارٍ الإيقاف...
-            </ng-container>
-
-          </button>
-
-          <div class="notification-enabled" *ngIf="notificationsEnabled">
-            <i class="fa-solid fa-circle-check"></i>
-            <span>تم تفعيل الإشعارات بنجاح</span>
-          </div>
 
           <!-- ===== iOS "install first" guidance ===== -->
           <div *ngIf="showIOSInstallGuide"

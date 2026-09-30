@@ -448,7 +448,8 @@
                 <i class="fa-solid fa-folder-open input-icon"></i>
                 <select class="form-control"
                         formControlName="category"
-                        [class.is-invalid]="hasFieldError('category')">
+                        [class.is-invalid]="hasFieldError('category')"
+                  (change)="onFieldInput('category')">
                   <option value="">— بدون فئة —</option>
                   <option *ngFor="let c of availableCategories" [value]="c._id">
                     {{ c.title }}
@@ -481,7 +482,8 @@
                      formControlName="title"
                      maxlength="200"
                      placeholder="مثال: جائزة أفضل بحث علمي 2026"
-                     [class.is-invalid]="hasFieldError('title')" />
+                     [class.is-invalid]="hasFieldError('title')"
+                  (input)="onFieldInput('title')" />
             </div>
 
             <div class="field-error" *ngIf="hasFieldError('title')">
@@ -505,7 +507,8 @@
                       formControlName="description"
                       maxlength="2000"
                       placeholder="وصف مختصر للجائزة وشروطها..."
-                      [class.is-invalid]="hasFieldError('description')">
+                      [class.is-invalid]="hasFieldError('description')"
+                  (input)="onFieldInput('description')">
             </textarea>
 
             <div class="field-error" *ngIf="hasFieldError('description')">
@@ -531,7 +534,8 @@
                 <input type="date"
                        class="form-control"
                        formControlName="startDate"
-                       [class.is-invalid]="hasFieldError('startDate')" />
+                       [class.is-invalid]="hasFieldError('startDate')"
+                  (input)="onFieldInput('startDate')" />
               </div>
 
               <div class="field-error" *ngIf="hasFieldError('startDate')">
@@ -550,7 +554,8 @@
                 <input type="date"
                        class="form-control"
                        formControlName="endDate"
-                       [class.is-invalid]="hasFieldError('endDate') || !!dateRangeError" />
+                       [class.is-invalid]="hasFieldError('endDate') || !!dateRangeError"
+                  (input)="onFieldInput('endDate')" />
               </div>
 
               <div class="field-error" *ngIf="hasFieldError('endDate')">
@@ -573,7 +578,8 @@
             </label>
             <div class="input-icon-wrapper">
               <i class="fa-solid fa-flag input-icon"></i>
-              <select class="form-control" formControlName="status">
+              <select class="form-control" formControlName="status"
+                  (change)="onFieldInput('status')">
                 <option *ngFor="let s of statusList" [value]="s.value">
                   {{ s.label }}
                 </option>

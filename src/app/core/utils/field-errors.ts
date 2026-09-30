@@ -1,25 +1,117 @@
 /**
  * بيفكّك أخطاء الـbackend المرتبطة بحقول معينة ويربطها بالـform controls.
  *
- * الشكل المتوقع من الـbackend (validate.js):
- *   { success: false, message: '...', errors: ['[email]: رسالة', ...] }
- * وكمان بيدعم:
- *   - errors كـ object: { email: 'رسالة' }
- *   - errors كـ Mongoose array: [{ path: 'email', message: 'رسالة' }]
+ * الباك بيبعت كذا شكل، والـparser ده بيلفّهم كلهم:
  *
- * الرسائل اللي ملهاش حقل بتروح `global` (تظهر في الـbanner العام بس).
+ * 1) `errorsByField` (الشكل الأفضل، من `middleware/validate.js`):
+ *    { success: false, message: 'بيانات غير صالحة',
+ *      errorsByField: { email: 'البريد الإلكتروني مطلوب',
+ *                       'internationalResearchEvaluation.0.journalTitle': '...' } }
+ *
+ * 2) `errors` — مصفوفة نصوص بالشكل ده:
+ *    ['[email]: البريد الإلكتروني مطلوب', ...]
+ *
+ * 3) أخطاء Mongoose كمصفوفة كائنات:
+ *    [{ path: 'email', message: '...' }]
+ *
+ * 4) خريطة حقل/رسالة عادية:
+ *    { email: '...' } | { email: ['...'] } | { email: { message: '...' } }
+ *
+ * 5) `global` — رسايل على مستوى الـroot (مالهاش حقل)، بتظهر في الـbanner.
+ *
+ * كل مفتاح بيرجع **المسار كامل** مش أول جزء بس، عشان الـforms اللي فيها
+ * `FormArray` يقدروا يوصلوا للبحث الصحيح جوّه المصفوفة.
+ * يعني `internationalResearchEvaluation.0.journalTitle` بيفضل زي ما هو.
+ * الحقول المسطّحة (زي `email`) بتفضل `email` زي ما هي.
+ *
+ * ملاحظة: صفحات الـauth بتستخدم `parseAuthFieldErrors` من
+ * `auth-field-errors.ts` فوق الـparser ده، عشان تربط المسارات
+ * بأسماء الـcontrols وتعرف الرسالة العامة بتخص فيلد ولا لأ.
  */
 
 export interface ParsedFieldErrors {
+  /** المفتاح = مسار الحقل من الـbackend (زى `internationalResearchEvaluation.0.journalTitle`). */
   fields: Record<string, string>;
+  /** رسايل مالها حقل بتتكلم عنه، بتظهر في الـbanner. */
   global: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, any> =>
   typeof value === 'object' && value !== null;
 
-/** شكل zod/validate: "[email]: الرسالة" */
-const FIELD_ITEM_PATTERN = /^\[([^\]]+)\]\s*:\s*(.+)$/;
+/** شكل zod/validate القديم: "[email]: الرسالة" */
+const FIELD_ITEM_PATTERN = /^\[([^\]]+)\]\s*:\s*(.+)$/s;
+
+/* ------------------------------------------------------------------ */
+/* ترجمة رسائل Zod v4 (الإنجليزية) للعربي                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * الباك كان شغال على Zod v3 syntax والـmessages المكتوبة بالعربي كانت
+ * بتتجاهل تمامًا في v4، فكان بيرجع `Invalid input: expected string…`.
+ * لو أي فيلد لسه بيرجع إنجليزي (Enum مثلاً، أو باك قديم منتشر)،
+ * بنترجمه هنا عشان المستخدم ميشوفش إنجليزي.
+ */
+const TYPE_LABELS: Record<string, string> = {
+  string: 'نص',
+  number: 'رقم',
+  boolean: 'قيمة صحيحة أو خاطئة',
+  array: 'قائمة',
+  object: 'مجموعة بيانات',
+  date: 'تاريخ',
+  record: 'مجموعة بيانات',
+  url: 'رابط',
+  email: 'بريد إلكتروني',
+  undefined: 'فارغ',
+  null: 'فارغ',
+};
+
+const labelOf = (raw: string): string => TYPE_LABELS[raw] ?? raw;
+
+const translateZodMessage = (message: string): string => {
+  // Invalid input: expected <type>, received <type>
+  const expected = /^Invalid input: expected ([\w.]+), received ([\w.]+)/.exec(message);
+  if (expected) {
+    const [, want, got] = expected;
+    if (got === 'undefined' || got === 'null') return 'هذه القيمة مطلوبة';
+    return `يجب أن تكون ${labelOf(want)} (المُرسَل ${labelOf(got)})`;
+  }
+
+  // Invalid option: expected one of "a"|"b"|"c"
+  const option = /^Invalid option: expected one of (.+)$/.exec(message);
+  if (option) {
+    const values = option[1]
+      .split('|')
+      .map((raw) => raw.trim().replace(/^"|"$/g, ''))
+      .filter(Boolean);
+    return `القيمة غير مسموح بها. القيم المتاحة: ${values.join('، ')}`;
+  }
+
+  // Unrecognized key(s) in object: 'x'
+  const unknownKey = /^Unrecognized key\(s\) in object: (.+)$/.exec(message);
+  if (unknownKey) {
+    const keys = unknownKey[1].split(',').map((raw) => raw.trim().replace(/^'|'$/g, ''));
+    return `حقل غير معروف: ${keys.join('، ')}`;
+  }
+
+  if (/^Invalid date$/.test(message)) return 'تاريخ غير صالح';
+  if (/^Invalid uuid$/.test(message)) return 'معرّف غير صالح';
+
+  // لو الرسالة أصلاً عربية، سايبها زي ما هي.
+  return message;
+};
+
+/* ------------------------------------------------------------------ */
+/* قراءة المصدر                                                        */
+/* ------------------------------------------------------------------ */
+
+const readRawErrorsByField = (error: unknown): unknown => {
+  if (!isRecord(error)) return null;
+  if (isRecord(error['errorsByField'])) return error['errorsByField'];
+  const body = error['error'];
+  if (isRecord(body) && isRecord(body['errorsByField'])) return body['errorsByField'];
+  return null;
+};
 
 const readRawErrors = (error: unknown): unknown => {
   if (!isRecord(error)) return null;
@@ -36,29 +128,110 @@ const readRawErrors = (error: unknown): unknown => {
   return null;
 };
 
+/**
+ * رسايل الـroot اللي بيبعتها الـbackend في `global`.
+ *
+ * الـbackend بيبعتها كنص واحد (`global: 'الرسالة'`)، بس احنا بنقبل
+ * كمان مصفوفة عشان الـcontrollers القديمة كانت ممكن تبعت كذا رسالة.
+ */
+const readRawGlobal = (error: unknown): unknown => {
+  if (!isRecord(error)) return null;
+
+  const body = error['error'];
+  const raw = isRecord(body) && body['global'] !== undefined ? body['global'] : error['global'];
+
+  if (Array.isArray(raw)) return raw;
+  // نص واحد بسطر واحد — مش مصفوفة، وبنلفّه عشان يتعامل معاه زي ما هو
+  if (typeof raw === 'string') return raw.trim() ? [raw] : null;
+  return null;
+};
+
 const readString = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
 
+/* ------------------------------------------------------------------ */
+/* تطبيع المسارات                                                      */
+/* ------------------------------------------------------------------ */
+
 /**
- * بيرجع { fields, global } من أي شكل للـerror اللى بيرميه الـHTTP.
+ * الـbackend بيبعت المسارات بنقطتين (`a.0.b`) في الـJSON، لكن الـ
+ * multipart بيبعتهم بأقواس مربّعة (`a[0][b]`). الاتنين لازم يوصلوا
+ * لنفس الـFormArray control، فبنوحّدهم.
+ *
+ * كمان بنشيل `root` و`_id` من الأول، لأنهم مش حقول form.
+ */
+export const normalizeFieldPath = (path: string): string => {
+  const unified = path
+    .trim()
+    .replace(/\[([^\]]+)\]/g, '.$1')
+    .replace(/^\./, '')
+    .replace(/\.$/, '');
+
+  return unified
+    .split('.')
+    .filter((segment) => segment !== '' && segment !== 'root')
+    .join('.');
+};
+
+/**
+ * اسم الحقل بس من غير أي مسار (أول جزء في المسار).
+ * مفيد للـforms المسطّحة.
+ */
+export const rootFieldOf = (path: string): string =>
+  normalizeFieldPath(path).split('.')[0] ?? '';
+
+/**
+ * تطبيع اسم الحقل للمقارنة: `phoneNumber` / `phone_number` / `phone-number`
+ * كلهم لازم يبقوا نفس الحقل. وبيخلّي `NID` و `nid` متساويين كمان.
+ */
+export const normalizeFieldName = (value: string): string =>
+  value.trim().toLowerCase().replace(/[\s_-]/g, '');
+
+/* ------------------------------------------------------------------ */
+/* الـparser                                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * بيرجع { fields, global } من أي شكل للـerror اللي بيرميه الـHTTP.
+ * أول رسالة لكل حقل هي اللي بتتاخد (هي الأدق والأكثر تحديدًا).
  */
 export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
   const fields: Record<string, string> = {};
   const globals: string[] = [];
-  const raw = readRawErrors(error);
 
   const pushField = (field: string, message: string): void => {
-    const key = readString(field).split('.')[0];
+    const key = normalizeFieldPath(field);
     const text = readString(message);
     if (!key || !text) return;
-    if (!fields[key]) fields[key] = text;
+    if (!fields[key]) fields[key] = translateZodMessage(text);
   };
 
-  const pushGlobal = (message: string): void => {
+  const pushGlobal = (message: unknown): void => {
+    if (Array.isArray(message)) {
+      message.forEach(pushGlobal);
+      return;
+    }
     const text = readString(message);
-    if (text) globals.push(text);
+    if (text) globals.push(translateZodMessage(text));
   };
 
+  // 1) `errorsByField` — أوضح مصدر، وبيفضل الأولوية لأنه مفهرس بالحقول.
+  const byField = readRawErrorsByField(error);
+  if (isRecord(byField)) {
+    Object.keys(byField).forEach((key) => {
+      const value = byField[key];
+      if (typeof value === 'string') {
+        pushField(key, value);
+      } else if (Array.isArray(value)) {
+        pushField(key, readString(value[0]));
+      } else if (isRecord(value)) {
+        pushField(key, readString(value['message']));
+      }
+    });
+  }
+
+  // 2) `errors` — كل الأشكال التانية.
+  const raw = readRawErrors(error);
   if (Array.isArray(raw)) {
     raw.forEach((item) => {
       if (typeof item === 'string') {
@@ -83,7 +256,7 @@ export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
         }
       }
     });
-  } else if (isRecord(raw)) {
+  } else if (isRecord(raw) && !isRecord(byField)) {
     Object.keys(raw).forEach((key) => {
       const value = raw[key];
       if (typeof value === 'string') {
@@ -96,26 +269,53 @@ export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
     });
   }
 
+  // 3) `global` من الـbackend.
+  pushGlobal(readRawGlobal(error));
+
   return { fields, global: globals.join('، ') };
 };
 
-/**
- * بيطلّع رسالة الخطأ المناسبة للمستخدم:
- * - لو فيه أخطاء حقول → الرسالة العامة (لو موجودة) بس، والحقول inline.
- * - لو مفيش → رسالة عامة واضحة من الـstatus/النوع.
- */
-export const getSplitErrorMessage = (
-  error: unknown,
-  fallback: string,
-  toMessage: (error: unknown, fallback: string) => string
-): { fields: Record<string, string>; message: string } => {
-  const parsed = parseFieldErrors(error);
-  const hasFieldErrors = Object.keys(parsed.fields).length > 0;
+/* ------------------------------------------------------------------ */
+/* مساعدات للـforms اللي فيها FormArray                                */
+/* ------------------------------------------------------------------ */
 
-  return {
-    fields: parsed.fields,
-    message: hasFieldErrors || parsed.global
-      ? parsed.global
-      : toMessage(error, fallback),
-  };
+/**
+ * لو المسار متداخل جوّه مصفوفة، بيرجّع رقم العنصر.
+ * مثال: `internationalResearchEvaluation.0.journalTitle` → `0`
+ */
+export const arrayIndexOfPath = (path: string): number | null => {
+  const segments = normalizeFieldPath(path).split('.');
+  const index = segments.findIndex((segment) => /^\d+$/.test(segment));
+  return index === -1 ? null : Number(segments[index]);
+};
+
+/**
+ * بيرجّع الحقول بس اللي بتخص عنصر معيّن من الـFormArray.
+ * مثال: `filterPathsByIndex('internationalResearchEvaluation.2.journalTitle', 2)`
+ * → `{ 'journalTitle': '...' }`
+ *
+ * لو المسار مالوش индекс (حقل ثابت زي `awardId`)، بيرجّعه زي ما هو.
+ */
+export const filterPathsByIndex = (
+  fields: Record<string, string>,
+  index: number
+): Record<string, string> => {
+  const result: Record<string, string> = {};
+
+  Object.keys(fields).forEach((path) => {
+    const pathIndex = arrayIndexOfPath(path);
+    if (pathIndex === null) {
+      result[path] = fields[path];
+      return;
+    }
+    if (pathIndex !== index) return;
+
+    const segments = normalizeFieldPath(path).split('.');
+    const at = segments.indexOf(String(pathIndex));
+    // كل اللي بعد الفهرس هو مسار جوّه عنصر واحد.
+    const rest = segments.slice(at + 1);
+    if (rest.length) result[rest.join('.')] = fields[path];
+  });
+
+  return result;
 };

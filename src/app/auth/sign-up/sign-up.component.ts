@@ -1,14 +1,31 @@
 // auth/sign-up/sign-up.component.ts
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { getUserErrorMessage } from '../../core/utils/user-error-message';
-import { getSplitErrorMessage } from '../../core/utils/field-errors';
+import { parseAuthFieldErrors } from '../../core/utils/auth-field-errors';
 import { UNI_EMAIL_PATTERN, isValidUniversityEmail } from '../../core/utils/email-pattern';
 import { EGYPT_PHONE_PATTERN } from '../../core/utils/phone-pattern';
 import { NID_PATTERN } from '../../core/utils/nid-pattern';
 import { isValidOtp, OTP_ERROR } from '../../core/utils/otp-pattern';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+
+/**
+ * حقول خطوة البيانات الشخصية. الـbackend بيبعّد أخطاء zod بالمفاتيح دي
+ * بالظبط (`username`, `fullName`, `password`, `phoneNumber`, `NID`,
+ * `college`, `department`)، فأي خطأ فيهم يظهر inline تحت الفيلد.
+ * `confirmPassword` مش من حقول الـbackend — تحققّه محلي بس.
+ */
+const PERSONAL_DATA_FIELDS = [
+  'username',
+  'fullName',
+  'password',
+  'phoneNumber',
+  'NID',
+  'college',
+  'department',
+] as const;
 
 @Component({
   selector: 'app-sign-up',
@@ -40,6 +57,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
 
   // أخطاء الـbackend المرتبطة بحقل معين (بتظهر inline تحت الحقل)
   fieldErrors: Record<string, string> = {};
+
+  private subscriptions = new Subscription();
 
   constructor(
     private fb: FormBuilder,
@@ -86,6 +105,16 @@ export class SignUpComponent implements OnInit, OnDestroy {
       this.email = sessionStorage.getItem('temp_email') || '';
       // If we have userId, user might be in middle of process
     }
+
+    // أول ما المستخدم يعدّل فيلد، الخطأ القديم بتاعه يروح فورًا
+    // عشان ميتقفلش على رسالة خطأ من محاولة سابقة.
+    Object.keys(this.personalForm.controls).forEach((field) => {
+      this.subscriptions.add(
+        this.personalForm.get(field)?.valueChanges.subscribe(() => {
+          this.clearFieldError(field);
+        }) ?? new Subscription()
+      );
+    });
   }
 
   // ============= STEP 1: Send Email =============
@@ -116,6 +145,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         this.applyError(
           error,
+          ['email'],
           'تعذّر إرسال رمز التحقق إلى بريدك الإلكتروني. تأكد من صحة البريد ثم حاول مرة أخرى.'
         );
       }
@@ -123,6 +153,17 @@ export class SignUpComponent implements OnInit, OnDestroy {
   }
 
   // ============= STEP 2: Verify OTP =============
+  /** أول ما المستخدم يعدّل البريد، خطأ البريد القديم يروح فورًا. */
+  clearEmailError(): void {
+    this.clearFieldError('email');
+  }
+
+  /** أول ما المستخدم يعدّل الرمز، خطأ الرمز القديم يروح فورًا. */
+  clearOtpError(): void {
+    this.otpError = '';
+    this.clearFieldError('otp');
+  }
+
   onVerifyOTP(): void {
     // مطابق للـbackend: 6 أرقام فقط (الحرف/الرقم العربي بيرفضوا)
     if (!isValidOtp(this.otp)) {
@@ -130,7 +171,6 @@ export class SignUpComponent implements OnInit, OnDestroy {
       this.otpError = OTP_ERROR;
       return;
     }
-
     this.otpError = '';
     this.isLoading = true;
     this.error = '';
@@ -149,6 +189,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         this.applyError(
           error,
+          ['otp'],
           'رمز التحقق غير صحيح أو انتهت صلاحيته. اطلب رمزًا جديدًا وحاول مرة أخرى.'
         );
       }
@@ -169,7 +210,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
       },
       error: (error: unknown) => {
         this.isLoading = false;
-        this.applyError(error, 'تعذّر إعادة إرسال الرمز. انتظر قليلًا ثم حاول مرة أخرى.');
+        this.applyError(error, ['otp'], 'تعذّر إعادة إرسال الرمز. انتظر قليلًا ثم حاول مرة أخرى.');
       }
     });
   }
@@ -217,6 +258,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         this.applyError(
           error,
+          PERSONAL_DATA_FIELDS,
           'تعذّر إكمال إنشاء الحساب. راجع البيانات المدخلة وحاول مرة أخرى.'
         );
       }
@@ -229,14 +271,32 @@ export class SignUpComponent implements OnInit, OnDestroy {
     return this.fieldErrors[field] || null;
   }
 
+  /** الفيلد عليه خطأ؟ (من الـbackend أو من الفاليديشن المحلي). */
+  hasError(field: string, control = this.personalForm.get(field)): boolean {
+    return Boolean(this.serverError(field)) || Boolean(control?.invalid && control?.touched);
+  }
+
   /**
    * بيفكّك الخطأ: أخطاء الحقول بتتخزن في fieldErrors (تظهر inline)،
    * والرسالة العامة بتظهر في الـbanner بس لو مفيش خطأ حقل.
    */
-  private applyError(error: unknown, fallback: string): void {
-    const split = getSplitErrorMessage(error, fallback, getUserErrorMessage);
+  private applyError(
+    error: unknown,
+    fields: readonly string[],
+    fallback: string
+  ): void {
+    const split = parseAuthFieldErrors(error, {
+      fields,
+      fallback,
+      toMessage: getUserErrorMessage
+    });
     this.fieldErrors = split.fields;
     this.error = split.message;
+  }
+
+  private clearFieldError(field: string): void {
+    if (!this.fieldErrors[field]) return;
+    delete this.fieldErrors[field];
   }
 
   startTimer(): void {
@@ -272,6 +332,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
     }

@@ -782,6 +782,16 @@ select.form-control {
 
 .modal-body .field-error i { font-size: 11px; }
 
+/* حقل عليه خطأ من الـbackend أو من الـclient */
+.modal-body .form-control.input-error {
+  border-color: var(--danger);
+  background-color: rgba(220, 53, 69, 0.04);
+}
+
+.modal-body .form-control.input-error:focus {
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15);
+}
+
 .modal-body .confirm-text {
   font-size: 15px;
   color: var(--gray-700);

@@ -9,6 +9,7 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 import {
   Application,
   JournalEntry,
@@ -28,6 +29,54 @@ interface AwardItem {
   description: string;
   icon: string;
   isOpen: boolean;
+}
+
+
+/** أسماء الحقول بالعربي، علشان كل سبب يوصل للمستخدم بجملة مفهومة. */
+const FIELD_LABELS: Record<string, string> = {
+  awardId: 'الجائزة',
+  internationalResearchEvaluation: 'الأبحاث الدولية',
+  journalTitle: 'عنوان المجلة',
+  researchTitle: 'عنوان البحث',
+  researchAuthors: 'المؤلفون',
+  'financialDetails.isPaidByApplicant': 'بيان الجهة المتحملة لرسوم النشر',
+  'attachments.declarationFile': 'ملف الإقرار',
+  'financialDetails.payment.valueNumber': 'قيمة الدفع (رقم)',
+  'financialDetails.payment.valueWords': 'قيمة الدفع بالحروف',
+  'financialDetails.payment.currency': 'العملة',
+  'financialDetails.payment.method': 'طريقة الدفع',
+  'financialDetails.payment.date': 'تاريخ الدفع',
+  'financialDetails.payment.name': 'اسم المستلم',
+  'financialDetails.payment.receiptNumber': 'رقم الإيصال',
+};
+
+const ENTRY_PREFIX = 'internationalResearchEvaluation';
+
+/**
+ * يحوّل أي مفتاح لاسم عربي مقروء.
+ * بنقبل تلات أشكال: مفاتيح الـclient بالشرطة `entry-0-journalTitle`
+ * (اللي `errorFor()` بيقراها)، والنسخة القديمة بالشرطة السفلية
+ * `entry_0_journalTitle`، ومسارات الباك مثل
+ * `internationalResearchEvaluation.0.journalTitle`.
+ */
+function describeField(path: string): string {
+  const client = path.match(/^entry[-_](\d+)[-_](.+)$/);
+  if (client) {
+    const label = FIELD_LABELS[client[2]] || client[2];
+    return `البحث رقم ${Number(client[1]) + 1} — ${label}`;
+  }
+
+  if (path.startsWith(ENTRY_PREFIX + '.')) {
+    const rest = path.slice(ENTRY_PREFIX.length + 1);
+    const dot = rest.indexOf('.');
+    if (dot === -1) return FIELD_LABELS[rest] || rest;
+    const index = rest.slice(0, dot);
+    const field = rest.slice(dot + 1);
+    const label = FIELD_LABELS[field] || field;
+    return `البحث رقم ${Number(index) + 1} — ${label}`;
+  }
+
+  return FIELD_LABELS[path] || path;
 }
 
 @Component({
@@ -51,6 +100,9 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   error = '';
   successMessage = '';
   errors: Record<string, string> = {};
+
+  /** أخطاء الحقول من الباك — مفيش فورم هنا، فبتتعرض كقائمة */
+  readonly serverErrors = new ServerFieldErrorState();
 
   userName = 'مرحباً بك';
   isSubmitted = false;
@@ -309,6 +361,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
 
     this.isSaving = true;
     this.errors = {};
+    this.serverErrors.clearAll();
     this.successMessage = '';
 
     const payload: Application = {
@@ -332,8 +385,10 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
-        this.errors['_form'] =
-          getComponentErrorMessage(err, 'فشل حفظ المسودة');
+        this.handleSaveError(
+        err,
+        'فشل حفظ المسودة'
+      );
       },
     });
   }
@@ -355,6 +410,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
 
     this.isSaving = true;
     this.errors = {};
+    this.serverErrors.clearAll();
     this.successMessage = '';
 
     const payload: Application = {
@@ -379,8 +435,10 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
-        this.errors['_form'] =
-          getComponentErrorMessage(err, 'فشل تقديم الطلب');
+        this.handleSaveError(
+        err,
+        'فشل تقديم الطلب'
+      );
       },
     });
   }
@@ -418,8 +476,10 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.errors['_form'] =
-            getComponentErrorMessage(err, 'فشل حذف الطلب');
+          this.handleSaveError(
+        err,
+        'فشل حذف الطلب'
+      );
         },
       });
   }
@@ -460,8 +520,10 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         .subscribe({
           next: (app) => (this.application = app),
           error: (err) => {
-            this.errors['_form'] =
-              getComponentErrorMessage(err, 'فشل حذف البحث');
+            this.handleSaveError(
+        err,
+        'فشل حذف البحث'
+      );
           },
         });
     } else {
@@ -515,5 +577,59 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       month: 'numeric',
       day: 'numeric',
     });
+  }
+
+  /* ============================================================
+     أخطاء الحقول — صفحة عرض، فمافيش input نربط الخطأ بيه
+     ============================================================ */
+
+  /**
+   * كل أسباب الـvalidation في قائمة واحدة: من الـclient (validateApplication)
+   * ومن الباك (serverErrors).
+   *
+   * قبل كده الـHTML كان بيعرض errors['_form'] بس، فأي سبب تاني
+   * كان بيتمسح في الصمت والمستخدم مش شايف ولا واحد.
+   */
+  get fieldErrorList(): string[] {
+    const out: string[] = [];
+    const seen = new Set<string>();
+
+    const push = (path: string, message: string) => {
+      const line = `${describeField(path)}: ${message}`;
+      if (seen.has(line)) return;
+      seen.add(line);
+      out.push(line);
+    };
+
+    for (const [path, message] of Object.entries(this.errors)) {
+      if (path === '_form' || !message) continue;
+      push(path, message);
+    }
+
+    for (const [path, message] of Object.entries(this.serverErrors.snapshot())) {
+      push(path, message);
+    }
+
+    return out;
+  }
+
+  /** رسالة الـalert العامة، وأول سبب مفصّل لو مفيش عامة */
+  get alertMessage(): string {
+    if (this.errors['_form']) return this.errors['_form'];
+    if (this.error) return this.error;
+    return this.fieldErrorList[0] || '';
+  }
+
+  get hasFieldErrors(): boolean {
+    return this.fieldErrorList.length > 0;
+  }
+
+  /**
+   * يوزّع خطأ الحفظ: الرسالة العامة في errors['_form']، وأسباب الحقول
+   * بتتحفظ في serverErrors عشان تبان في القائمة.
+   */
+  private handleSaveError(err: unknown, fallback: string): void {
+    const banner = this.serverErrors.apply(err, fallback);
+    this.errors = { _form: banner };
   }
 }

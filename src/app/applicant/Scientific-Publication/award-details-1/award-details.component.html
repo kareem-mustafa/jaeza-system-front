@@ -57,8 +57,11 @@
     <div *ngIf="successMessage" class="alert alert-success">
       <i class="fa-solid fa-circle-check"></i> {{ successMessage }}
     </div>
-    <div *ngIf="errors['_form']" class="alert alert-error">
-      <i class="fa-solid fa-circle-exclamation"></i> {{ errors['_form'] }}
+    <div *ngIf="alertMessage" class="alert alert-error" [class.has-list]="hasFieldErrors">
+      <i class="fa-solid fa-circle-exclamation"></i> {{ alertMessage }}
+      <ul class="field-error-list" *ngIf="hasFieldErrors">
+        <li *ngFor="let item of fieldErrorList">{{ item }}</li>
+      </ul>
     </div>
 
     <!-- ============================================================

@@ -303,10 +303,11 @@
                 <label>عنوان البحث <span class="required">*</span></label>
                 <input type="text" formControlName="researchTitle"
                   class="form-control"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-researchTitle')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-researchTitle')">
+                  (input)="onEntryFieldInput(i, 'researchTitle')"
+                  [class.is-invalid]="!!entryError(i, 'researchTitle', 'researchTitle')" />
+                <span class="field-error" *ngIf="entryError(i, 'researchTitle', 'researchTitle')">
                   <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-researchTitle') }}
+                  {{ entryError(i, 'researchTitle', 'researchTitle') }}
                 </span>
               </div>
               <div class="form-group">
@@ -382,10 +383,11 @@
               <div class="form-group">
                 <label>عنوان المجلة <span class="required">*</span></label>
                 <input type="text" formControlName="journalTitle" class="form-control"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-journalTitle')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-journalTitle')">
+                  (input)="onEntryFieldInput(i, 'journalTitle')"
+                  [class.is-invalid]="!!entryError(i, 'journalTitle', 'journalTitle')" />
+                <span class="field-error" *ngIf="entryError(i, 'journalTitle', 'journalTitle')">
                   <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-journalTitle') }}
+                  {{ entryError(i, 'journalTitle', 'journalTitle') }}
                 </span>
               </div>
               <div class="form-group">
@@ -465,8 +467,14 @@
 
             <div class="form-check">
               <input type="checkbox" [id]="'paid_' + i"
-                formControlName="isPaidByApplicant" />
+                formControlName="isPaidByApplicant"
+                (change)="onEntryFieldInput(i, 'financialDetails.isPaidByApplicant')"
+                [class.is-invalid]="!!entryError(i, 'financialDetails.isPaidByApplicant')" />
               <label [for]="'paid_' + i">تم الدفع بواسطة مقدم الطلب</label>
+              <span class="field-error" *ngIf="entryError(i, 'financialDetails.isPaidByApplicant')">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                {{ entryError(i, 'financialDetails.isPaidByApplicant') }}
+              </span>
             </div>
 
             <div class="grid-3" formGroupName="payment">
@@ -476,35 +484,77 @@
                   <span class="required"
                     *ngIf="!isPaidByApplicant(i)">*</span>
                 </label>
-                <input type="number" formControlName="valueNumber" class="form-control" />
+                <input type="number" formControlName="valueNumber" class="form-control"
+                  (input)="onEntryFieldInput(i, 'financialDetails.payment.valueNumber')"
+                  [class.is-invalid]="!!entryError(i, 'financialDetails.payment.valueNumber')" />
+                <span class="field-error" *ngIf="entryError(i, 'financialDetails.payment.valueNumber')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ entryError(i, 'financialDetails.payment.valueNumber') }}
+                </span>
               </div>
               <div class="form-group">
                 <label>المبلغ (كتابة)</label>
-                <input type="text" formControlName="valueWords" class="form-control" />
+                <input type="text" formControlName="valueWords" class="form-control"
+                  (input)="onEntryFieldInput(i, 'financialDetails.payment.valueWords')"
+                  [class.is-invalid]="!!entryError(i, 'financialDetails.payment.valueWords')" />
+                <span class="field-error" *ngIf="entryError(i, 'financialDetails.payment.valueWords')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ entryError(i, 'financialDetails.payment.valueWords') }}
+                </span>
               </div>
               <div class="form-group">
                 <label>العملة</label>
-                <select formControlName="currency" class="form-control">
+                <select formControlName="currency" class="form-control"
+                  (change)="onEntryFieldInput(i, 'financialDetails.payment.currency')"
+                  [class.is-invalid]="!!entryError(i, 'financialDetails.payment.currency')">
                   <option *ngFor="let c of CURRENCIES" [value]="c">{{ c }}</option>
                 </select>
+                <span class="field-error" *ngIf="entryError(i, 'financialDetails.payment.currency')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ entryError(i, 'financialDetails.payment.currency') }}
+                </span>
               </div>
               <div class="form-group">
                 <label>تاريخ الدفع</label>
-                <input type="date" formControlName="date" class="form-control" />
+                <input type="date" formControlName="date" class="form-control"
+                  (change)="onEntryFieldInput(i, 'financialDetails.payment.date')"
+                  [class.is-invalid]="!!entryError(i, 'financialDetails.payment.date')" />
+                <span class="field-error" *ngIf="entryError(i, 'financialDetails.payment.date')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ entryError(i, 'financialDetails.payment.date') }}
+                </span>
               </div>
               <div class="form-group">
                 <label>اسم الدافع</label>
-                <input type="text" formControlName="name" class="form-control" />
+                <input type="text" formControlName="name" class="form-control"
+                  (input)="onEntryFieldInput(i, 'financialDetails.payment.name')"
+                  [class.is-invalid]="!!entryError(i, 'financialDetails.payment.name')" />
+                <span class="field-error" *ngIf="entryError(i, 'financialDetails.payment.name')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ entryError(i, 'financialDetails.payment.name') }}
+                </span>
               </div>
               <div class="form-group">
                 <label>رقم الإيصال</label>
-                <input type="text" formControlName="receiptNumber" class="form-control" />
+                <input type="text" formControlName="receiptNumber" class="form-control"
+                  (input)="onEntryFieldInput(i, 'financialDetails.payment.receiptNumber')"
+                  [class.is-invalid]="!!entryError(i, 'financialDetails.payment.receiptNumber')" />
+                <span class="field-error" *ngIf="entryError(i, 'financialDetails.payment.receiptNumber')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ entryError(i, 'financialDetails.payment.receiptNumber') }}
+                </span>
               </div>
               <div class="form-group">
                 <label>طريقة الدفع</label>
-                <select formControlName="method" class="form-control">
+                <select formControlName="method" class="form-control"
+                  (change)="onEntryFieldInput(i, 'financialDetails.payment.method')"
+                  [class.is-invalid]="!!entryError(i, 'financialDetails.payment.method')">
                   <option *ngFor="let m of PAYMENT_METHODS" [value]="m">{{ m }}</option>
                 </select>
+                <span class="field-error" *ngIf="entryError(i, 'financialDetails.payment.method')">
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ entryError(i, 'financialDetails.payment.method') }}
+                </span>
               </div>
             </div>
           </section>
@@ -528,7 +578,7 @@
 
                 <div class="attachment-card"
                   *ngIf="cat !== 'declarationFile' || isDeclarationRequired(i)"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-' + cat)">
+                  [class.is-invalid]="!!(errorFor('entry-' + i + '-' + cat) || attachmentError(i, cat))">
                   <div class="att-header">
                     <label class="att-label">
                       <i [ngClass]="FINANCIAL_CATEGORY_ICONS[cat]"></i>
@@ -564,8 +614,8 @@
                   <div *ngIf="hasFinancialFile(i, cat)" class="file-preview-large">
                     <i class="fa-solid fa-file-circle-check"></i>
                     <span class="file-name"
-                      [title]="getFinancialFilePreview(i, cat)?.name">
-                      {{ getFinancialFilePreview(i, cat)?.name }}
+                      [title]="getFinancialFilePreview(i, cat).name">
+                      {{ getFinancialFilePreview(i, cat).name }}
                     </span>
 
                     <button type="button" class="btn-icon-danger"
@@ -585,9 +635,12 @@
                     <p>اختر ملف</p>
                   </label>
 
-                  <span class="field-error" *ngIf="errorFor('entry-' + i + '-' + cat)">
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-' + cat) || attachmentError(i, cat)"
+                  >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    {{ errorFor('entry-' + i + '-' + cat) }}
+                    {{ errorFor('entry-' + i + '-' + cat) || attachmentError(i, cat) }}
                   </span>
                 </div>
 

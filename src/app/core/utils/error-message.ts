@@ -99,6 +99,19 @@ export const extractBackendMessage = (error: unknown): string => {
 };
 
 /**
+ * A domain that directly follows `@` is part of an email address, not a link.
+ * The backend's own university-email rule says:
+ *   "البريد الإلكتروني يجب أن ينتهي بـ @svu.edu.eg أو @svnu.edu.eg"
+ * and stripping that text would leave the user with "... ينتهي بـ @ أو @".
+ */
+const isEmailDomain = (value: string, offset: number): boolean => {
+  if (offset <= 0) return false;
+
+  const previous = value[offset - 1];
+  return previous === '@' || previous === '.' || /[\w]/.test(previous);
+};
+
+/**
  * Removes URLs and technical wrappers before an error is shown to a user.
  */
 export const sanitizeErrorMessage = (value: unknown): string => {
@@ -112,7 +125,11 @@ export const sanitizeErrorMessage = (value: unknown): string => {
       .find(Boolean) || '';
 
   const message = firstLine
-    .replace(URL_PATTERN, ' ')
+    .replace(URL_PATTERN, (match: string, ...rest: unknown[]) => {
+      // The last two replacer arguments are the offset and the whole string.
+      const offset = rest[rest.length - 2] as number;
+      return isEmailDomain(firstLine, offset) ? match : ' ';
+    })
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^[\s:;,.-]+|[\s:;,.-]+$/g, '')

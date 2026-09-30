@@ -422,16 +422,14 @@
               <div class="form-group">
                 <label><i class="fas fa-envelope"></i> البريد الإلكتروني *</label>
                 <input type="email" class="form-control" formControlName="email"
-                       [class.is-invalid]="isFieldRequired('email') || isFieldFormatInvalid('email')" />
-                <small class="error-text" *ngIf="isFieldRequired('email')">
-                  <i class="fas fa-exclamation-circle"></i> البريد الإلكتروني مطلوب
+                       [class.is-invalid]="isFieldInvalid('email')"
+                       (input)="onFieldInput('email')" />
+
+                <small class="error-text" *ngIf="fieldError('email')">
+                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('email') }}
                 </small>
-                <small class="error-text" *ngIf="userForm.get('email')?.hasError('email') && userForm.get('email')?.touched">
-                  <i class="fas fa-exclamation-circle"></i> بريد إلكتروني غير صحيح
-                </small>
-                <small class="error-text" *ngIf="isUniversityEmailInvalid('email')">
-                  <i class="fas fa-exclamation-circle"></i> يجب أن ينتهي البريد بـ &#64;svu.edu.eg أو &#64;svnu.edu.eg
-                </small>
+
+
               </div>
 
               <div class="form-group">
@@ -446,7 +444,8 @@
                     [type]="showPassword ? 'text' : 'password'"
                     class="form-control"
                     formControlName="password"
-                    [class.is-invalid]="isFieldRequired('password') || isFieldFormatInvalid('password')" />
+                    [class.is-invalid]="isFieldInvalid('password')"
+                       (input)="onFieldInput('password')" />
 
                   <button type="button"
                           class="toggle-password-btn"
@@ -455,12 +454,11 @@
                   </button>
                 </div>
 
-                <small class="error-text" *ngIf="isFieldRequired('password')">
-                  <i class="fas fa-exclamation-circle"></i> كلمة المرور مطلوبة
+
+                <small class="error-text" *ngIf="fieldError('password')">
+                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('password') }}
                 </small>
-                <small class="error-text" *ngIf="userForm.get('password')?.hasError('minlength') && userForm.get('password')?.touched">
-                  <i class="fas fa-exclamation-circle"></i> كلمة المرور 6 أحرف على الأقل
-                </small>
+
               </div>
             </div>
 
@@ -468,18 +466,22 @@
               <div class="form-group">
                 <label><i class="fas fa-user"></i> الاسم الكامل <span>*</span></label>
                 <input type="text" class="form-control" formControlName="fullName"
-                       [class.is-invalid]="isFieldRequired('fullName')" />
-                <small class="error-text" *ngIf="isFieldRequired('fullName')">
-                  <i class="fas fa-exclamation-circle"></i> الاسم الكامل مطلوب
+                       [class.is-invalid]="isFieldInvalid('fullName')"
+                       (input)="onFieldInput('fullName')" />
+
+                <small class="error-text" *ngIf="fieldError('fullName')">
+                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('fullName') }}
                 </small>
               </div>
 
               <div class="form-group">
                 <label><i class="fas fa-at"></i> اسم المستخدم <span>*</span></label>
                 <input type="text" class="form-control" formControlName="username"
-                       [class.is-invalid]="isFieldRequired('username')" />
-                <small class="error-text" *ngIf="isFieldRequired('username')">
-                  <i class="fas fa-exclamation-circle"></i> اسم المستخدم مطلوب
+                       [class.is-invalid]="isFieldInvalid('username')"
+                       (input)="onFieldInput('username')" />
+
+                <small class="error-text" *ngIf="fieldError('username')">
+                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('username') }}
                 </small>
               </div>
             </div>
@@ -489,28 +491,26 @@
                 <label><i class="fas fa-phone"></i> رقم الهاتف <span>*</span></label>
                 <input type="tel" class="form-control" formControlName="phoneNumber"
                        maxlength="11" inputmode="numeric" placeholder="01xxxxxxxxx"
-                       [class.is-invalid]="isFieldRequired('phoneNumber') || isFieldFormatInvalid('phoneNumber')" />
-                <small class="error-text" *ngIf="isFieldRequired('phoneNumber')">
-                  <i class="fas fa-exclamation-circle"></i> رقم الهاتف مطلوب
+                       [class.is-invalid]="isFieldInvalid('phoneNumber')"
+                       (input)="onFieldInput('phoneNumber')" />
+
+                <small class="error-text" *ngIf="fieldError('phoneNumber')">
+                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('phoneNumber') }}
                 </small>
-                <small class="error-text" *ngIf="userForm.get('phoneNumber')?.hasError('pattern') && userForm.get('phoneNumber')?.touched">
-                  <i class="fas fa-exclamation-circle"></i>
-                  رقم الهاتف يجب أن يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015
-                </small>
+
               </div>
 
               <div class="form-group">
                 <label><i class="fas fa-id-card"></i> الرقم القومي <span>*</span></label>
                 <input type="text" class="form-control" formControlName="NID"
                        maxlength="14" inputmode="numeric" placeholder="14 رقم"
-                       [class.is-invalid]="isFieldRequired('NID') || isFieldFormatInvalid('NID')" />
-                <small class="error-text" *ngIf="isFieldRequired('NID')">
-                  <i class="fas fa-exclamation-circle"></i> الرقم القومي مطلوب
+                       [class.is-invalid]="isFieldInvalid('NID')"
+                       (input)="onFieldInput('NID')" />
+
+                <small class="error-text" *ngIf="fieldError('NID')">
+                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('NID') }}
                 </small>
-                <small class="error-text" *ngIf="userForm.get('NID')?.hasError('pattern') && userForm.get('NID')?.touched">
-                  <i class="fas fa-exclamation-circle"></i>
-                  الرقم القومي يجب أن يكون 14 رقم بالضبط
-                </small>
+
               </div>
             </div>
 
@@ -518,18 +518,22 @@
               <div class="form-group">
                 <label><i class="fas fa-building"></i> الكلية <span>*</span></label>
                 <input type="text" class="form-control" formControlName="college"
-                       [class.is-invalid]="isFieldRequired('college')" />
-                <small class="error-text" *ngIf="isFieldRequired('college')">
-                  <i class="fas fa-exclamation-circle"></i> الكلية مطلوبة
+                       [class.is-invalid]="isFieldInvalid('college')"
+                       (input)="onFieldInput('college')" />
+
+                <small class="error-text" *ngIf="fieldError('college')">
+                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('college') }}
                 </small>
               </div>
 
               <div class="form-group">
                 <label><i class="fas fa-sitemap"></i> القسم <span>*</span></label>
                 <input type="text" class="form-control" formControlName="department"
-                       [class.is-invalid]="isFieldRequired('department')" />
-                <small class="error-text" *ngIf="isFieldRequired('department')">
-                  <i class="fas fa-exclamation-circle"></i> القسم مطلوب
+                       [class.is-invalid]="isFieldInvalid('department')"
+                       (input)="onFieldInput('department')" />
+
+                <small class="error-text" *ngIf="fieldError('department')">
+                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('department') }}
                 </small>
               </div>
             </div>

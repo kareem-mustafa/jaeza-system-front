@@ -512,6 +512,18 @@
 .field-error i { font-size: 10px; }
 
 /* =========================================================
+   Input Error — when the backend returns an error for this field
+   ========================================================= */
+.form-control.input-error {
+  border-color: var(--danger);
+  background-color: rgba(220, 53, 69, 0.04);
+}
+
+.form-control.input-error:focus {
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15);
+}
+
+/* =========================================================
    Form Actions
    ========================================================= */
 .form-actions {
@@ -721,48 +733,14 @@
  Notifications
  ============================================
 */
-  .notification-body {
+/* =========================================================
+   Notifications — ديزاين موحّد مع المحكّم والمشرف والأدمن
+   (صف حالة + زرار واحد يبدّل الحالة)
+   ========================================================= */
+.notification-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.notification-info {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.notification-icon {
-  width: 42px;
-  height: 42px;
-  min-width: 42px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border-radius: 12px;
-}
-
-.notification-text {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.notification-text strong {
-  font-size: 15px;
-}
-
-.notification-text span {
-  font-size: 13px;
-  line-height: 1.7;
-  opacity: 0.75;
-}
-
-.notification-enable-btn {
-  width: 100%;
 }
 
 .notification-enabled {

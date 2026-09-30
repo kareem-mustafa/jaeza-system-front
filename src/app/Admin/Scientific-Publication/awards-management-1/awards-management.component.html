@@ -347,7 +347,8 @@
                      formControlName="title"
                      maxlength="200"
                      placeholder="مثال: جائزة أفضل بحث علمي 2026"
-                     [class.is-invalid]="hasFieldError('title')" />
+                     [class.is-invalid]="hasFieldError('title')"
+                  (input)="onFieldInput('title')" />
             </div>
 
             <div class="field-error" *ngIf="hasFieldError('title')">
@@ -371,7 +372,8 @@
                       formControlName="description"
                       maxlength="2000"
                       placeholder="وصف مختصر للجائزة وشروطها..."
-                      [class.is-invalid]="hasFieldError('description')">
+                      [class.is-invalid]="hasFieldError('description')"
+                  (input)="onFieldInput('description')">
             </textarea>
 
             <div class="field-error" *ngIf="hasFieldError('description')">
@@ -397,7 +399,8 @@
                 <input type="date"
                        class="form-control"
                        formControlName="startDate"
-                       [class.is-invalid]="hasFieldError('startDate')" />
+                       [class.is-invalid]="hasFieldError('startDate')"
+                  (input)="onFieldInput('startDate')" />
               </div>
 
               <div class="field-error" *ngIf="hasFieldError('startDate')">
@@ -416,7 +419,8 @@
                 <input type="date"
                        class="form-control"
                        formControlName="endDate"
-                       [class.is-invalid]="hasFieldError('endDate') || !!dateRangeError" />
+                       [class.is-invalid]="hasFieldError('endDate') || !!dateRangeError"
+                  (input)="onFieldInput('endDate')" />
               </div>
 
               <div class="field-error" *ngIf="hasFieldError('endDate')">
@@ -439,7 +443,8 @@
             </label>
             <div class="input-icon-wrapper">
               <i class="fa-solid fa-flag input-icon"></i>
-              <select class="form-control" formControlName="status">
+              <select class="form-control" formControlName="status"
+                  (change)="onFieldInput('status')">
                 <option *ngFor="let s of statusList" [value]="s.value">
                   {{ s.label }}
                 </option>
@@ -483,7 +488,7 @@
             <i class="fa-solid fa-award"></i>
           </div>
           <div class="view-header-text">
-            <h2>{{ viewingAward?.title }}</h2>
+            <h2>{{ viewingAward.title }}</h2>
             <div class="view-sub">
               <i class="fa-solid fa-trophy"></i>
               {{ fixedPrizeTitle }}
@@ -556,8 +561,8 @@
               </div>
               <div class="view-date-body">
                 <span class="view-date-label">تاريخ البداية</span>
-                <span class="view-date-value">{{ formatDateLong(viewingAward?.startDate) }}</span>
-                <span class="view-date-time">{{ formatTime(viewingAward?.startDate) }}</span>
+                <span class="view-date-value">{{ formatDateLong(viewingAward.startDate) }}</span>
+                <span class="view-date-time">{{ formatTime(viewingAward.startDate) }}</span>
               </div>
             </div>
             <div class="view-date-card end">
@@ -566,8 +571,8 @@
               </div>
               <div class="view-date-body">
                 <span class="view-date-label">تاريخ النهاية</span>
-                <span class="view-date-value">{{ formatDateLong(viewingAward?.endDate) }}</span>
-                <span class="view-date-time">{{ formatTime(viewingAward?.endDate) }}</span>
+                <span class="view-date-value">{{ formatDateLong(viewingAward.endDate) }}</span>
+                <span class="view-date-time">{{ formatTime(viewingAward.endDate) }}</span>
               </div>
             </div>
           </div>
@@ -580,7 +585,7 @@
             الوصف
           </div>
           <div class="view-description">
-            {{ viewingAward?.description || 'لا يوجد وصف' }}
+            {{ viewingAward.description || 'لا يوجد وصف' }}
           </div>
         </div>
 
@@ -597,7 +602,7 @@
                 تاريخ الإنشاء
               </span>
               <span class="view-meta-value">
-                {{ formatDateLong(viewingAward?.createdAt) }}
+                {{ formatDateLong(viewingAward.createdAt) }}
               </span>
             </div>
             <div class="view-meta-item" *ngIf="viewingAward?.updatedAt">
@@ -606,7 +611,7 @@
                 آخر تعديل
               </span>
               <span class="view-meta-value">
-                {{ formatDateLong(viewingAward?.updatedAt) }}
+                {{ formatDateLong(viewingAward.updatedAt) }}
               </span>
             </div>
           </div>

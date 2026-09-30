@@ -515,6 +515,18 @@
 }
 
 /* =========================================================
+   Input Error — when the backend returns an error for this field
+   ========================================================= */
+.form-control.input-error {
+  border-color: var(--danger);
+  background-color: rgba(220, 53, 69, 0.04);
+}
+
+.form-control.input-error:focus {
+  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15);
+}
+
+/* =========================================================
    Form Actions
    ========================================================= */
 .form-actions {

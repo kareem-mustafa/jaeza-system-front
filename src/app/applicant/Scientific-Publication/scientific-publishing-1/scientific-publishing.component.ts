@@ -90,8 +90,21 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   missingFields: string[] = [];
   private missingLabels = new Map<string, string>();
 
+  /**
+   * نفس مفاتيح `missingLabels` بس بالاسم اللي بيتعرض في الـbanner.
+   * لازم نحتفظ بيه عشان نقدر نبني `missingFields` تاني بعد ما
+   * المستخدم يعدّل حقل واحد، من غير أسماء قديمة في القائمة.
+   */
+  private missingFieldLabels = new Map<string, string>();
+
+  /**
+   * أخطاء الباك اللي مالها حقل معروف (مالها مفتاح ينضف أول ما
+   * المستخدم يعدّل حاجة)، فبتفضل في الـbanner لحد الـdismiss.
+   */
+  private unmappedLabels: string[] = [];
+
   // ====== طيّ/فتح كروت الأبحاث ======
-  /** indices，目前已 مفتوحة — أول بحث مفتوح تلقائيًا */
+  /** فهارس الكروت المفتوحة — أول بحث مفتوح تلقائيًا */
   private openEntries = new Set<number>([0]);
 
   // ====== Read-only lock ======
@@ -363,12 +376,42 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     return !this.isPaidByApplicant(entryIdx);
   }
 
+  /**
+   * ⭐ المرفق المطلوب في الحالة دي (نفس منطق الـBackend):
+   *   - المتقدم دافع بنفسه   → الفاتورة + تأكيد الفاتورة
+   *   - الجهة المتحملة دافعت  → الإقرار
+   * مستخدم في الـcollectMissing (عشان نجمع الناقص) وفي الـHTML
+   * (عشان نعرض نجمة الـ* الصح على كل حالة).
+   */
   isFinancialCategoryRequired(
     entryIdx: number,
     cat: FinancialCategory
   ): boolean {
     if (cat === 'declarationFile') return this.isDeclarationRequired(entryIdx);
-    return true;
+    return this.isPaidByApplicant(entryIdx);
+  }
+
+  /**
+   * ⭐ هل المفتاح ده (زي `entry-0-journalTitle`) عنده control حقيقي
+   *    في الـform؟ لو أيوه يقدر يتعلّم بالأحمر، ولو لأ يفضل في
+   *    الـbanner بس (مفيش حقل يتعلّم).
+   *
+   *   - `awardId`            → control على مستوى الطلب
+   *   - `personal-<field>`   → جوه personalData
+   *   - `entry-<i>-<field>`  → جوه البحث رقم i
+   */
+  hasFieldControl(key: string): boolean {
+    if (key === 'awardId') return !!this.form.get('awardId');
+
+    if (key.startsWith('personal-')) {
+      return !!this.personalDataGroup.get(key.slice('personal-'.length));
+    }
+
+    const entry = /^entry-(\d+)-(.+)$/.exec(key);
+    if (!entry) return false;
+
+    const [, index, control] = entry;
+    return !!this.entries.at(Number(index))?.get(control);
   }
 
   hasFinancialFile(entryIdx: number, cat: FinancialCategory): boolean {
@@ -498,18 +541,21 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   private showMissingFields(steps: number[]): boolean {
     const report: { key: string; label: string; inline: string }[] = [];
     const labels = new Map<string, string>();
+    const bannerLabels = new Map<string, string>();
 
     for (const step of steps) {
       for (const item of this.collectMissing(step)) {
         labels.set(item.key, item.inline);
-        report.push(
-          steps.length > 1 ? { ...item, label: `الخطوة ${step} — ${item.label}` } : item
-        );
+        const bannerLabel = steps.length > 1 ? `الخطوة ${step} — ${item.label}` : item.label;
+        bannerLabels.set(item.key, bannerLabel);
+        report.push({ ...item, label: bannerLabel });
       }
     }
 
     this.missingFields = report.map((i) => i.label);
     this.missingLabels = labels;
+    this.missingFieldLabels = bannerLabels;
+    this.unmappedLabels = [];
 
     if (!report.length) return false;
 
@@ -550,7 +596,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       const invalid = (ctrl: string) => !!pd.get(ctrl)?.invalid;
 
       if (!this.form.get('awardId')?.value) {
-        add('awardId', 'الجائزة المختارة', 'مش مت确定为 الجائزة');
+        add('awardId', 'الجائزة المختارة', 'مطلوب: تحديد الجائزة');
       }
       if (invalid('fullName')) {
         add('personal-fullName', 'الاسم الكامل', 'مطلوب: الاسم الكامل');
@@ -664,9 +710,13 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         }
 
         // ====== 3) بيانات الدعم المالى المطلوب ======
-        // نفس منطق الـ`*` الموجود أصلاً على "المبلغ (رقم)":
-        // لو مقدم الطلب هو اللي دفع، بيانات الدفع مش مطلوبة.
-        if (!this.isPaidByApplicant(i)) {
+        // ⭐ بيانات الدفع مطلوبة **دايمًا** عند التقديم، سواء دفع
+        // المتقدم الرسوم بنفسه أو الجهة المتحملة — في الحالتين لازم
+        // نعرف قيمة الرسوم ومصدرها. ده نفس اللي
+        // `validatePendingApplicationData` في الباك بيعمله.
+        // الفرق الوحيد هو ملف الإقرار (تحت)، اللي مطلوب بس لمّا
+        // ما يكونش المتقدم هو الدافع.
+        {
           const payment = j?.financialDetails?.payment || {};
           if (empty(payment.valueNumber)) {
             add(
@@ -689,8 +739,16 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         }
 
         // ====== 4) المرفقات ======
-        (['invoiceFile', 'confirmationFile'] as FinancialCategory[]).forEach((cat) => {
-          if (!this.hasFinancialFile(i, cat)) {
+        // ⭐ نفس شرط الـBackend بالظبط (`validatePendingApplicationData`):
+        //   - المتقدم هو الدافع → الفاتورة + تأكيدها مطلوبين (إثبات الدفع)
+        //   - الجهة هي الدافع   → الإقرار مطلوب (توقيع المتقدم)
+        // الاختيار بين التنين بيمشي على `isFinancialCategoryRequired`
+        // عشان نجوم الـ* في الـHTML تتبدّل مع الـcheckbox.
+        FINANCIAL_CATEGORIES.forEach((cat) => {
+          if (
+            this.isFinancialCategoryRequired(i, cat) &&
+            !this.hasFinancialFile(i, cat)
+          ) {
             add(
               `entry-${i}-${cat}`,
               `${prefix}${FINANCIAL_CATEGORY_LABELS[cat]}`,
@@ -698,14 +756,6 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
             );
           }
         });
-
-        if (this.isDeclarationRequired(i) && !this.hasFinancialFile(i, 'declarationFile')) {
-          add(
-            `entry-${i}-declarationFile`,
-            `${prefix}${FINANCIAL_CATEGORY_LABELS['declarationFile']}`,
-            `مطلوب: ${FINANCIAL_CATEGORY_LABELS['declarationFile']}`
-          );
-        }
       });
     }
 
@@ -717,10 +767,40 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
    * بترجع فاضي قبل أول محاولة إرسال، وبتختفي أوتوماتيك لحظة ما الفيلد يبقى صحيح.
    */
   errorFor(key: string): string {
-    if (!this.missingLabels.has(key)) return '';
-    const step = key.startsWith('entry-') ? 2 : 1;
-    const current = this.collectMissing(step).find((i) => i.key === key);
-    return current ? current.inline : '';
+    return this.missingLabels.get(key) || '';
+  }
+
+  /**
+   * أول ما المستخدم يعدّل الحقل، الخطأ اللي عليه بيقعد عايز إعادة
+   * محاولة — فنمسحه عشان الحقل يرجع شكله النضيف.
+   *
+   * لو مسحنا آخر خطأ، الـbanner كله بيتشال؛ ولو في غيره، القائمة
+   * بتتبني تاني من اللي فاضل عشان مايفضلش فيها اسم قديم.
+   */
+  clearFieldError(key: string): void {
+    if (!this.missingLabels.has(key)) return;
+
+    this.missingLabels.delete(key);
+    this.missingFieldLabels.delete(key);
+    this.missingFields = [
+      ...this.unmappedLabels,
+      ...this.missingFieldLabels.values(),
+    ];
+
+    if (!this.missingFields.length) {
+      this.errorMessage = '';
+      return;
+    }
+
+    this.errorMessage =
+      this.missingFields.length === 1
+        ? 'في بيان واحد ناقص، اتحدد بالأحمر:'
+        : `في ${this.missingFields.length} بيانات ناقصة، اتحددوا بالأحمر:`;
+  }
+
+  /** مسح خطأ واحد جوه البحث رقم `i` (الاسم هو مفتاح `errorFor`) */
+  clearEntryError(i: number, control: string): void {
+    this.clearFieldError(`entry-${i}-${control}`);
   }
 
   /** إغلاق رسالة الخطأ مع مسح تحديد الحقول */
@@ -728,6 +808,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.missingFields = [];
     this.missingLabels.clear();
+    this.missingFieldLabels.clear();
+    this.unmappedLabels = [];
   }
 
   // ====== مساعدات صفحة المراجعة ======
@@ -828,6 +910,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     } else {
       this.pendingAwardId = awardId;
     }
+    // اختيار الجائزة بينضّي أي خطأ سابق عليها فورًا.
+    this.clearFieldError('awardId');
   }
 
   private loadApplication(id: string): void {
@@ -1176,9 +1260,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     });
 
     if (!valid) {
-      this.validationErrors = errors;
-      this.errorMessage =
-        'فيه بيانات ناقصة أو غير مكتملة — راجع الحقول المعلَّمة بالأحمر وبعدها أعد المحاولة.';
+      this.applyLocalValidationErrors(errors);
       this.scrollToTop();
       return;
     }
@@ -1219,11 +1301,15 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       );
       this.missingFields = [];
       this.missingLabels.clear();
+      this.missingFieldLabels.clear();
+      this.unmappedLabels = [];
       return;
     }
 
     const labels: string[] = [];
     const mapped: Record<string, string> = {};
+    const bannerByKey = new Map<string, string>();
+    const unmapped: string[] = [];
 
     for (const { path, message } of fieldErrors) {
       // ✅ نحوّل رسالة Zod التقنية ("Invalid input: expected number,
@@ -1232,12 +1318,16 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
       const entry = this.toEntryKey(path);
       if (!entry) {
-        // سبب مش مربوط بحقل معروف — بنعرضه بس في القائمة
+        // سبب مش مربوط بحقل معروف — بنعرضه بس في القائمة، ويفضل
+        // لحد ما المستخدم يعمل dismiss (مالوش حقل ينضف أول ما يعدّله).
         labels.push(human);
+        unmapped.push(human);
         continue;
       }
 
-      labels.push(formatValidationMessage(entry.label, message));
+      const banner = formatValidationMessage(entry.label, message);
+      labels.push(banner);
+      bannerByKey.set(entry.key, banner);
 
       // أول سبب لكل حقل هو اللي يظهر inline
       if (!mapped[entry.key]) mapped[entry.key] = human;
@@ -1249,10 +1339,53 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     for (const [key, message] of Object.entries(mapped)) {
       this.missingLabels.set(key, message);
     }
-
+    this.missingFieldLabels = bannerByKey;
+    this.unmappedLabels = unmapped;
     this.errorMessage =
       labels.length > 1
         ? `في ${labels.length} بيانات محتاجة تصحيح — اتحدّدوا بالأحمر:`
+        : 'في بيان واحد محتاج تصحيح — اتحدّد بالأحمر:';
+  }
+
+  /**
+   * أخطاء `validateApplication` (فحص محلي قبل ما نكلّم الباك).
+   *
+   * المفاتيح دلوقتي **بنفس صيغة** `errorFor()` (`entry-0-journalTitle`)
+   * فبتتحدد بالأحمر زي أخطاء الباك بالظبط. أي مفتاح مالوش control
+   * حقيقي (زي `internationalResearchEvaluation`) بيظهر في الـbanner بس.
+   */
+  private applyLocalValidationErrors(errors: Record<string, string>): void {
+    // المفتاح بيتحدد بالأحمر بس لو **فيه control فعلي** بيقابله.
+    // بنفحص وجود الـcontrol نفسه (مش هو ناقص دلوقتي ولا لأ)، عشان
+    // مفتاح لحقل متعبّى يفضل قابل للعرض لو الفحص المحلي قال عليه.
+    const known = new Set<string>();
+    for (const key of Object.keys(errors)) {
+      if (this.hasFieldControl(key)) known.add(key);
+    }
+
+    const bannerByKey = new Map<string, string>();
+    const unmapped: string[] = [];
+
+    for (const [key, message] of Object.entries(errors)) {
+      if (known.has(key)) {
+        bannerByKey.set(key, message);
+      } else {
+        unmapped.push(message);
+      }
+    }
+
+    this.validationErrors = errors;
+    this.missingLabels.clear();
+    this.missingFieldLabels = bannerByKey;
+    this.unmappedLabels = unmapped;
+    for (const [key, message] of Object.entries(errors)) {
+      if (known.has(key)) this.missingLabels.set(key, message);
+    }
+
+    this.missingFields = [...unmapped, ...bannerByKey.values()];
+    this.errorMessage =
+      this.missingFields.length > 1
+        ? `في ${this.missingFields.length} بيانات محتاجة تصحيح — اتحدّدوا بالأحمر:`
         : 'في بيان واحد محتاج تصحيح — اتحدّد بالأحمر:';
   }
 
@@ -1267,6 +1400,16 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
    */
   private toEntryKey(path: string): { key: string; label: string } | null {
     const parts = path.split('.').filter(Boolean);
+
+    // حقول على مستوى الطلب نفسه (مش جوّه بحث). `awardId` مربوط
+    // بـ`applyAwardId` فبيتنضّف أول ما المستخدم يختار الجائزة.
+    const TOP_LEVEL: Record<string, { key: string; label: string }> = {
+      awardId: { key: 'awardId', label: 'الجائزة المختارة' },
+      status: { key: 'status', label: 'حالة الطلب' },
+    };
+    const top = TOP_LEVEL[path];
+    if (top) return top;
+
     if (parts[0] !== 'internationalResearchEvaluation') return null;
 
     const index = parts[1];
@@ -1278,7 +1421,11 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     const prefix = `البحث رقم ${Number(index) + 1} — `;
     const key = `entry-${index}-`;
 
-    // أسماء الحقول في الباك ≠ أسماء الـformControl عندنا
+    // أسماء الحقول في الباك ≠ أسماء الـformControl عندنا.
+    // ⭐ لازم تغطي **كل** المسارات اللي الباك بيرجّعها، وإلا الخطأ
+    // هيفضل في الـbanner من غير تحديد للحقل. المسارات مرجعية من:
+    //   - validators/scientificPublishing/applicationValidators.js (Zod)
+    //   - validatePendingApplicationData في controller/.../application.js
     const FIELD_MAP: Record<string, { control: string; label: string }> = {
       impactFactor: { control: 'impactFactor', label: 'معامل التأثير' },
       journalTitle: { control: 'journalTitle', label: 'عنوان المجلة' },
@@ -1292,6 +1439,35 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       pageCountFrom: { control: 'pageCountFrom', label: 'عدد الصفحات من' },
       pageCountTo: { control: 'pageCountTo', label: 'عدد الصفحات إلى' },
       DOIFactor: { control: 'DOIFactor', label: 'DOI Factor' },
+
+      // ---- التصنيفات (الباك: wosClassification.wosQuartile) ----
+      'wosClassification.wosQuartile': {
+        control: 'wosQuartile',
+        label: 'WOS Quartile',
+      },
+      'scopusClassification.scopusQuartile': {
+        control: 'scopusQuartile',
+        label: 'Scopus Quartile',
+      },
+
+      // ---- الجهة المتحملة لرسوم النشر ----
+      'financialDetails.isPaidByApplicant': {
+        control: 'isPaidByApplicant',
+        label: 'الجهة المتحملة لرسوم النشر',
+      },
+
+      // ---- المرفقات: الباك paths هما attachments.<category>،
+      //      والـHTML بيستخدم نفس اسم الـcategory في المفتاح ----
+      'attachments.invoiceFile': { control: 'invoiceFile', label: 'الفاتورة' },
+      'attachments.confirmationFile': {
+        control: 'confirmationFile',
+        label: 'تأكيد الفاتورة',
+      },
+      'attachments.declarationFile': {
+        control: 'declarationFile',
+        label: 'الإقرار',
+      },
+
       // financialDetails.payment.* → أسماء مختلفة عندنا
       'financialDetails.payment.valueNumber': {
         control: 'valueNumber',
@@ -1323,9 +1499,18 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       },
     };
 
-    // نجرّب المسار كامل الأول (payment) وبعدين الحقل لوحده
+    // نجرّب المسار كامل الأول (payment / attachments / quartile) وبعدين
+    // الحقل لوحده. التاني مهم ل paths زي `researchAuthors.0` →
+    // نفس الحقل بتاع `researchAuthors`.
     const joined = rest.join('.');
-    const matched = FIELD_MAP[joined] ?? FIELD_MAP[rest[rest.length - 1]];
+    const last = rest[rest.length - 1];
+    const matched =
+      FIELD_MAP[joined] ??
+      // المؤلفون بتيجي index-based: `researchAuthors.0` أو `.2`
+      (rest[0] === 'researchAuthors'
+        ? FIELD_MAP['researchAuthors']
+        : undefined) ??
+      FIELD_MAP[last];
 
     if (!matched) return null;
 

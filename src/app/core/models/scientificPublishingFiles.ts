@@ -582,12 +582,15 @@ export const validateApplication = (
 
   if (requireComplete) {
     journals.forEach((j, idx) => {
+      // ⭐ المفتاح لازم يكون `entry-<i>-<field>` بالشرطة، عشان يطابق
+      // اللي `errorFor()` في الـHTML بيقراه. كان `entry_<i>_<field>`
+      // فالمخططات دي مكانتش بتتعرض خالص.
       if (!j.journalTitle)
-        errors[`entry_${idx}_journalTitle`] = "عنوان المجلة مطلوب";
+        errors[`entry-${idx}-journalTitle`] = "عنوان المجلة مطلوب";
       if (!j.researchTitle)
-        errors[`entry_${idx}_researchTitle`] = "عنوان البحث مطلوب";
+        errors[`entry-${idx}-researchTitle`] = "عنوان البحث مطلوب";
       if (!j.researchAuthors?.filter(Boolean).length)
-        errors[`entry_${idx}_researchAuthors`] =
+        errors[`entry-${idx}-researchAuthors`] =
           "يجب إضافة مؤلف واحد على الأقل";
     });
   }

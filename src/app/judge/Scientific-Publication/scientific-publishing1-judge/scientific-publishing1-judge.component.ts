@@ -1,6 +1,7 @@
 // scientific-publishing1-judge.component.ts
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import {
+  AbstractControl,
   FormBuilder,
   FormGroup,
   FormArray,
@@ -14,6 +15,7 @@ import { AwardService } from '../../../core/services/award.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 
 import {
   Application,
@@ -44,6 +46,34 @@ import {
   canEdit,
   getStatusLabel,
 } from '../../../core/models/scientificPublishingFiles';
+
+/**
+ * الباك بيرجّع أخطاء البحث تحت المسار ده:
+ *   `internationalResearchEvaluation.<index>.<field>`
+ *
+ * والفورم عندنا formArray جواه formGroups متداخلة، فأسماء الـcontrols
+ * في نسخة الـjudge مطابقة لأسماء الباك حرفيًا — فباقي بنستخدم نفس
+ * الـsuffix كمسار جوّه الـentry group.
+ *
+ * المفتاح `attachments.declarationFile` (وأي مرفق تاني) مالوش
+ * formControl لأن المرفات بتتحفظ خارج الفورم، فبيروح للـbanner.
+ */
+const ENTRY_PATH_PREFIX = 'internationalResearchEvaluation';
+
+/** أسماء عربية للـbanner — الباك بيرجّع الرسالة بنفسه، دي للتجميع. */
+const ENTRY_FIELD_LABELS: Record<string, string> = {
+  journalTitle: 'عنوان المجلة',
+  researchTitle: 'عنوان البحث',
+  'financialDetails.isPaidByApplicant': 'بيان الجهة المتحملة لرسوم النشر',
+  'attachments.declarationFile': 'ملف الإقرار',
+  'financialDetails.payment.valueNumber': 'قيمة الدفع (رقم)',
+  'financialDetails.payment.valueWords': 'قيمة الدفع بالحروف',
+  'financialDetails.payment.currency': 'العملة',
+  'financialDetails.payment.method': 'طريقة الدفع',
+  'financialDetails.payment.date': 'تاريخ الدفع',
+  'financialDetails.payment.name': 'اسم المستلم',
+  'financialDetails.payment.receiptNumber': 'رقم الإيصال',
+};
 
 @Component({
   selector: 'app-scientific-publishing1-judge',
@@ -80,8 +110,15 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   missingFields: string[] = [];
   private missingLabels = new Map<string, string>();
 
+  /**
+   * أخطاء الحقول اللي رجعت من الباك.
+   * دي بتتشغّل قبل `missingLabels` لأن الأخص: رسالة الباك هي الأصح،
+   * ورسائل `collectMissing` محلية وتقدر تكون ناقصة.
+   */
+  readonly serverErrors = new ServerFieldErrorState();
+
   // ====== طيّ/فتح كروت الأبحاث ======
-  /** indices，目前已 مفتوحة — أول بحث مفتوح تلقائيًا */
+  /** فهارس الكروت المفتوحة — أول بحث مفتوح تلقائياً */
   private openEntries = new Set<number>([0]);
 
   // ====== Read-only lock ======
@@ -477,7 +514,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       const invalid = (ctrl: string) => !!pd.get(ctrl)?.invalid;
 
       if (!this.form.get('awardId')?.value) {
-        add('awardId', 'الجائزة المختارة', 'مش مت确定为 الجائزة');
+        add('awardId', 'الجائزة المختارة', 'مطلوب: تحديد الجائزة');
       }
       if (invalid('fullName')) {
         add('personal-fullName', 'الاسم الكامل', 'مطلوب: الاسم الكامل');
@@ -560,11 +597,156 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     return current ? current.inline : '';
   }
 
+  // ============================================================
+  //   أخطاء الحقول اللي رجعت من الباك
+  // ============================================================
+
+  /** مسار الباك الكامل لحقل جوه البحث رقم `index` */
+  private entryErrorPath(index: number, controlPath: string): string {
+    return `${ENTRY_PATH_PREFIX}.${index}.${controlPath}`;
+  }
+
+  /**
+   * الـcontrol اللي بيقابل مسار خطأ من الباك.
+   *
+   * بيرجّع `null` لو المسار مالوش input في الفورم (المرفات مثلًا) أو
+   * الـcontrol مقفول — والحالات دي بتتعرض في الـbanner مش inline.
+   */
+  private controlForServerPath(path: string): AbstractControl | null {
+    if (!path.startsWith(ENTRY_PATH_PREFIX + '.')) return null;
+
+    const rest = path.slice(ENTRY_PATH_PREFIX.length + 1);
+    const dot = rest.indexOf('.');
+    if (dot === -1) return null;
+
+    const index = Number(rest.slice(0, dot));
+    if (!Number.isInteger(index)) return null;
+
+    const control = (this.getEntryGroup(index) as FormGroup | null)?.get(
+      rest.slice(dot + 1)
+    );
+    return control && control.enabled ? control : null;
+  }
+
+  /**
+   * رسالة الخطأ اللي بتتعرض جنب الفيلد جوه البحث رقم `index`.
+   *
+   * الأولوية: خطأ الباك → رسالة الفحص المحلي المخصّص (`collectMissing`)
+   * → رسالة عامة من الـvalidators اللي على الـcontrol نفسه.
+   */
+  entryError(index: number, controlPath: string, clientKey?: string): string {
+    const server = this.serverErrors.message(
+      this.entryErrorPath(index, controlPath)
+    );
+    if (server) return server;
+
+    if (clientKey) {
+      const key = `entry-${index}-${clientKey}`;
+      if (this.missingLabels.has(key)) {
+        const hit = this.collectMissing(2).find((item) => item.key === key);
+        if (hit) return hit.inline;
+      }
+    }
+
+    const control = this.getEntryGroup(index)?.get(controlPath);
+    if (!control || !control.touched || !control.errors) return '';
+    if (control.errors['required']) return 'هذا الحقل مطلوب';
+    return control.invalid ? 'القيمة المدخلة غير صحيحة' : '';
+  }
+
+  /** هل للحقل خطأ يتعرض؟ (للـclass `is-invalid`) */
+  hasEntryError(index: number, controlPath: string, clientKey?: string): boolean {
+    return !!this.entryError(index, controlPath, clientKey);
+  }
+
+  /**
+   * أول ما المستخدم يعدّل الحقل، الخطأ اللي-specialized عليه الباك
+   * يقعد عايز إعادة محاولة — فنمسحه عشان يبقى bentukه نضيف تاني.
+   */
+  onEntryFieldInput(index: number, controlPath: string): void {
+    this.serverErrors.clear(this.entryErrorPath(index, controlPath));
+  }
+
+  /** خطأ مرفق (مالوش formControl) — بيتعرض في كارت المرفق نفسه */
+  attachmentError(index: number, category: string): string {
+    return this.serverErrors.message(
+      this.entryErrorPath(index, `attachments.${category}`)
+    );
+  }
+
+  /**
+   * أخطاء الباك اللي مالها input في الفورم (المرفات غالبًا).
+   * مفيش مكان نعرضها inline، فبنبعتها للـbanner عشان ماتضيعش.
+   */
+  private unmappedServerErrorMessages(): string[] {
+    return Object.entries(this.serverErrors.snapshot())
+      .filter(([path]) => !this.controlForServerPath(path))
+      .map(([, message]) => message);
+  }
+
+  /** نلمس الفيلدات اللي عليها أخطاء عشان رسايل الـclient تظهر */
+  private markServerErrorsTouched(): void {
+    Object.keys(this.serverErrors.snapshot()).forEach((path) => {
+      const control = this.controlForServerPath(path);
+      control?.markAsTouched();
+    });
+  }
+
+  /**
+   * يوزّع أخطاء الحفظ على الحقول.
+   *
+   * كل خطأ معروف بيتربط بحقله (أحمر + رسالة جنبه)، وما مالوش حقل
+   * بيتجمّع في الـbanner. لو مفيش أي خطأ حقل، بن fallback على الرسالة
+   * العامة زي الأول.
+   */
+  private handleSaveValidationError(err: unknown): void {
+    const banner = this.serverErrors.apply(
+      err,
+      'حدث خطأ أثناء الحفظ، حاول مرة أخرى'
+    );
+    const unmapped = this.unmappedServerErrorMessages();
+    const bannerMessage = [banner, ...unmapped].filter(Boolean).join('، ');
+
+    if (!this.serverErrors.hasAny) {
+      this.errorMessage = bannerMessage;
+      this.missingFields = [];
+      this.missingLabels.clear();
+      this.scrollToTop();
+      return;
+    }
+
+    // قائمة مختصرة في الـbanner: "البحث رقم 2 — قيمة الدفع مطلوب"
+    const summary: string[] = Object.entries(this.serverErrors.snapshot()).map(
+      ([path, message]) => {
+        const rest = path.startsWith(ENTRY_PATH_PREFIX + '.')
+          ? path.slice(ENTRY_PATH_PREFIX.length + 1)
+          : path;
+        const dot = rest.indexOf('.');
+        const index = dot === -1 ? '' : rest.slice(0, dot);
+        const field = dot === -1 ? rest : rest.slice(dot + 1);
+        const label = ENTRY_FIELD_LABELS[field] || field;
+        return index === ''
+          ? `${label}: ${message}`
+          : `البحث رقم ${Number(index) + 1} — ${label}: ${message}`;
+      }
+    );
+
+    this.missingFields = summary;
+    this.errorMessage =
+      summary.length > 1
+        ? `في ${summary.length} بيانات محتاجة تصحيح — اتحدّدوا بالأحمر:`
+        : 'في بيان واحد محتاج تصحيح — اتحدّد بالأحمر:';
+
+    this.markServerErrorsTouched();
+    this.scrollToTop();
+  }
+
   /** إغلاق رسالة الخطأ مع مسح تحديد الحقول */
   dismissError(): void {
     this.errorMessage = '';
     this.missingFields = [];
     this.missingLabels.clear();
+    this.serverErrors.clearAll();
   }
 
   // ====== مساعدات صفحة المراجعة ======
@@ -1091,9 +1273,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
           );
         },
         error: (err) => {
-          this.errorMessage =
-            getComponentErrorMessage(err, 'حدث خطأ أثناء الحفظ، حاول مرة أخرى');
-          this.scrollToTop();
+          this.handleSaveValidationError(err);
         },
       });
   }

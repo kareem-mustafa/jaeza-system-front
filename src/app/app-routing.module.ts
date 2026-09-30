@@ -88,7 +88,7 @@ const routes: Routes = [
   // ==================== Applicant ====================
   {
     path: 'applicant',
-    canActivate: [AuthGuard],
+    canActivate: [AuthGuard, RoleGuard],
     data: { roles: ['applicant'] },
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },

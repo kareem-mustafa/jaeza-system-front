@@ -607,6 +607,16 @@
   box-shadow: 0 0 0 4px var(--rose-100);
 }
 
+/* الـcheckbox مش `.form-control`، فبنلوّنه بإطار */
+.form-check input[type="checkbox"].is-invalid {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+}
+
+.form-check .field-error {
+  margin-inline-start: 8px;
+}
+
 /* ============================================================
    تقرير البيانات الناقصة: قائمة الأسماء + تحديد الحقول
    ============================================================ */

@@ -16,7 +16,7 @@ import { Category } from '../../../core/models/category';
 import { Prize } from '../../../core/models/prize';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
-import { getSafeErrorMessage } from '../../../core/utils/error-message';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 
 // 🔒 عنوان الجائزة الثابتة للمكون ده
 const FIXED_PRIZE_TITLE = 'جائزة الجامعة التشجيعية';
@@ -91,7 +91,7 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
   // Server-side field errors
   // =========================================================
 
-  serverFieldErrors: { [key: string]: string } = {};
+  readonly serverErrors = new ServerFieldErrorState();
 
   // =========================================================
   // Filters
@@ -214,8 +214,9 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
   // =========================================================
 
   getFieldError(field: string): string | null {
-    if (this.serverFieldErrors[field]) {
-      return this.serverFieldErrors[field];
+    const serverError = this.serverErrors.message(field);
+    if (serverError) {
+      return serverError;
     }
 
     const control = this.awardForm.get(field);
@@ -232,6 +233,11 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
 
   hasFieldError(field: string): boolean {
     return !!this.getFieldError(field);
+  }
+
+  /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
+  onFieldInput(field: string): void {
+    this.serverErrors.clear(field);
   }
 
   get dateRangeError(): string | null {
@@ -596,24 +602,7 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
   }
 
   private handleStatusError(err: any): void {
-    const errorBody = err?.error;
-
-    if (Array.isArray(errorBody?.errors)) {
-      errorBody.errors.forEach((issue: any) => {
-        const field = Array.isArray(issue.path) ? issue.path[0] : issue.path;
-        if (field) {
-          this.serverFieldErrors[field] = getSafeErrorMessage(
-            issue,
-            'قيمة غير صالحة'
-          );
-        }
-      });
-    }
-
-    this.errorMessage = getComponentErrorMessage(
-      err,
-      'فشل تحديث حالة الجائزة'
-    );
+    this.errorMessage = this.serverErrors.apply(err, 'فشل تحديث حالة الجائزة');
   }
 
   // =========================================================
@@ -628,7 +617,7 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
 
     this.modalMode = 'add';
     this.editingAward = null;
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
     this.errorMessage = '';
     this.modalErrorMessage = '';
 
@@ -657,7 +646,7 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
 
     this.modalMode = 'edit';
     this.editingAward = award;
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
     this.errorMessage = '';
     this.modalErrorMessage = '';
 
@@ -690,7 +679,7 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
   closeModal(): void {
     this.showModal = false;
     this.editingAward = null;
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
     this.errorMessage = '';
     this.modalErrorMessage = '';
     this.awardForm.reset();
@@ -720,7 +709,7 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
     this.isSaving = true;
     this.errorMessage = '';
     this.modalErrorMessage = '';
-    this.serverFieldErrors = {};
+    this.serverErrors.clearAll();
 
     const request$ =
       this.modalMode === 'add'
@@ -781,48 +770,36 @@ export class AwardsManagement3Component implements OnInit, OnDestroy {
   }
 
   private handleServerErrors(err: any): void {
-    this.serverFieldErrors = {};
+    const banner = this.serverErrors.apply(err, 'فشل حفظ الجائزة');
 
-    const errorBody = err?.error;
+    // بعض الأخطاء بتيجي على حقول مالها input ظاهر في الـmodal
+    // (زي prize اللي بيتقبل برمجيًا وبيتقفل). لازم تطلع في الـbanner،
+    // وإلا الـapply هيحط الرسالة في حالة ونمسيح الـbanner فتبضيع من المستخدم.
+    const bannerMessage = [banner, ...this.orphanServerErrorMessages()]
+      .filter(Boolean)
+      .join('، ');
 
-    if (Array.isArray(errorBody?.errors)) {
-      errorBody.errors.forEach((issue: any) => {
-        const field = Array.isArray(issue.path) ? issue.path[0] : issue.path;
-        if (field) {
-          this.serverFieldErrors[field] = getSafeErrorMessage(
-            issue,
-            'قيمة غير صالحة'
-          );
-        }
-      });
-    }
-    else if (errorBody?.errors && typeof errorBody.errors === 'object') {
-      Object.keys(errorBody.errors).forEach((key) => {
-        const val = errorBody.errors[key];
-        this.serverFieldErrors[key] = getSafeErrorMessage(
-          val,
-          'قيمة غير صالحة'
-        );
-      });
-    }
+    this.modalErrorMessage = bannerMessage;
+    this.applyServerErrorsToForm();
+  }
 
-    if (Object.keys(this.serverFieldErrors).length > 0) {
-      this.applyServerErrorsToForm();
-      this.modalErrorMessage = '';
-    } else {
-      this.modalErrorMessage = getComponentErrorMessage(
-        err,
-        'فشل حفظ الجائزة'
-      );
-    }
+  /**
+   * رسائل أخطاء الحقول اللي مالها control في الـform — مفيش مكان
+   * نعرضها فيه inline، فبنبعتها للـbanner عشان ماتضيعش.
+   */
+  private orphanServerErrorMessages(): string[] {
+    return Object.entries(this.serverErrors.snapshot())
+      .filter(([field]) => {
+        const control = this.awardForm.get(field);
+        return !control || control.disabled;
+      })
+      .map(([, message]) => message);
   }
 
   private applyServerErrorsToForm(): void {
-    Object.keys(this.serverFieldErrors).forEach((field) => {
-      const control = this.awardForm.get(field);
-      if (control) {
-        control.markAsTouched();
-      }
+    // نلمس الحقول اللي عليها أخطاء عشان رسائل الـclient تظهر على طول
+    Object.keys(this.serverErrors.snapshot()).forEach((field) => {
+      this.awardForm.get(field)?.markAsTouched();
     });
   }
 

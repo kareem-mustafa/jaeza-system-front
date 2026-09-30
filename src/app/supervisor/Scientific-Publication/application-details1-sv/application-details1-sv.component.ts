@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import {
   FormBuilder,
+  AbstractControl,
   FormGroup,
   FormArray,
   Validators,
@@ -31,6 +32,37 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
 import { getComponentErrorMessage, isErrorPresentedGlobally } from '../../../core/utils/error-presentation';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+
+/**
+ * الـbackend بيرجّع مسارات متداخلة على شكل
+ * `internationalResearchEvaluation.<i>.financialDetails.payment.valueNumber`،
+ * بس الـFormArray عندنا بيسمي الـcontrols بشكل مسطح (`paymentValueNumber`).
+ * الخريطة دي بتوصّل بين الاسمين.
+ */
+const JOURNAL_ERROR_PATHS: Record<string, string> = {
+  researchTitle: 'researchTitle',
+  journalTitle: 'journalTitle',
+  isPaidByApplicant: 'financialDetails.isPaidByApplicant',
+  declarationFile: 'attachments.declarationFile',
+  paymentValueNumber: 'financialDetails.payment.valueNumber',
+  paymentValueWords: 'financialDetails.payment.valueWords',
+  paymentCurrency: 'financialDetails.payment.currency',
+  paymentMethod: 'financialDetails.payment.method',
+  paymentDate: 'financialDetails.payment.date',
+  paymentName: 'financialDetails.payment.name',
+  paymentReceiptNumber: 'financialDetails.payment.receiptNumber',
+};
+
+/** نفس الخريطة معكوسة: مسار الـbackend → اسم الـcontrol */
+const JOURNAL_CONTROL_BY_PATH: Record<string, string> = Object.entries(
+  JOURNAL_ERROR_PATHS
+).reduce(
+  (acc, [control, path]) => ({ ...acc, [path]: control }),
+  {} as Record<string, string>
+);
+
+const JOURNAL_PATH_PREFIX = 'internationalResearchEvaluation';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 
 type PageMode = 'view' | 'judges' | 'status';
@@ -142,6 +174,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   editForm!: FormGroup;
   savingEdit = false;
   editErrorMessage: string | null = null;
+
+  readonly serverErrors = new ServerFieldErrorState();
   expandedJournalIndex: number | null = 0;
 
   // ============ Editable Attachments ============
@@ -1369,6 +1403,74 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     return this.editForm.get('journals') as FormArray;
   }
 
+  private journalErrorPath(index: number, controlName: string): string | null {
+    const suffix = JOURNAL_ERROR_PATHS[controlName];
+    if (!suffix) return null;
+    return `${JOURNAL_PATH_PREFIX}.${index}.${suffix}`;
+  }
+
+  /** رسالة خطأ الـbackend لحقل جوا بحث معيّن */
+  journalFieldError(index: number, controlName: string): string | null {
+    const path = this.journalErrorPath(index, controlName);
+    return path ? this.serverErrors.message(path) : null;
+  }
+
+  hasJournalFieldError(index: number, controlName: string): boolean {
+    return !!this.journalFieldError(index, controlName);
+  }
+
+  /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
+  onJournalFieldInput(index: number, controlName: string): void {
+    const path = this.journalErrorPath(index, controlName);
+    if (path) this.serverErrors.clear(path);
+  }
+
+  /**
+   * الـcontrol اللي بيقابل مسار خطأ معيّن، أو null لو المسار مالوش
+   * input في الفورم (زي المرفقات).
+   */
+  private controlForServerPath(path: string): AbstractControl | null {
+    if (!path.startsWith(JOURNAL_PATH_PREFIX + '.')) {
+      return this.editForm.get(path);
+    }
+
+    const rest = path.slice(JOURNAL_PATH_PREFIX.length + 1);
+    const dot = rest.indexOf('.');
+    if (dot === -1) return null;
+
+    const index = Number(rest.slice(0, dot));
+    const controlName = JOURNAL_CONTROL_BY_PATH[rest.slice(dot + 1)];
+    if (!controlName) return null;
+
+    const group = this.journalsFormArray.at(index) as FormGroup | null;
+    return group?.get(controlName) ?? null;
+  }
+
+  /**
+   * أخطاء الـbackend على حقول مالها control في الفورم (زي المرفقات)
+   * مفيش مكان نعرضها فيه inline، فبنبعتها للـbanner عشان ماتضيعش.
+   */
+  private unmappedServerErrorMessages(): string[] {
+    return Object.entries(this.serverErrors.snapshot())
+      .filter(([path]) => !this.controlForServerPath(path))
+      .map(([, message]) => message);
+  }
+
+  /** نلمس الـcontrols اللي عليها أخطاء عشان رسائل الـclient تظهر */
+  private markServerErrorsTouched(): void {
+    Object.keys(this.serverErrors.snapshot()).forEach((path) => {
+      this.controlForServerPath(path)?.markAsTouched();
+    });
+  }
+
+  private handleSaveError(err: any): void {
+    const banner = this.serverErrors.apply(err, 'فشل حفظ التعديلات');
+    this.editErrorMessage = [banner, ...this.unmappedServerErrorMessages()]
+      .filter(Boolean)
+      .join('، ');
+    this.markServerErrorsTouched();
+  }
+
   asFormGroup(ctrl: any): FormGroup {
     return ctrl as FormGroup;
   }
@@ -1439,6 +1541,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   openEditModal(): void {
     if (!this.application) return;
 
+    this.serverErrors.clearAll();
+
     while (this.journalsFormArray.length !== 0) {
       this.journalsFormArray.removeAt(0);
     }
@@ -1463,6 +1567,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   closeEditModal(): void {
+    this.serverErrors.clearAll();
     this.showEditModal = false;
     this.savingEdit = false;
     this.editErrorMessage = null;
@@ -1798,10 +1903,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.closeEditModal();
         },
         error: (err) => {
-          this.editErrorMessage = getComponentErrorMessage(
-            err,
-            'فشل حفظ التعديلات'
-          );
+          this.handleSaveError(err);
         },
       });
   }

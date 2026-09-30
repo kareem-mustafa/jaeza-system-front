@@ -142,29 +142,19 @@
                 </div>
 
                 <input id="fullName" type="text" class="form-control" formControlName="fullName"
-                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="مثال: أحمد محمد" />
+                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="مثال: أحمد محمد"
+  [class.input-error]="fieldError('fullName')"
+  (input)="onFieldInput('fullName')" />
 
               </div>
 
-              <div class="field-error" *ngIf="isEditing && (fullName?.touched && fullName?.errors || serverError('fullName'))">
+              <div class="field-error" *ngIf="isEditing && fieldError('fullName')">
 
-                <i class="fa-solid fa-circle-exclamation"></i>
+  <i class="fa-solid fa-circle-exclamation"></i>
 
-                <span *ngIf="serverError('fullName')">{{ serverError('fullName') }}</span>
+  <span>{{ fieldError('fullName') }}</span>
 
-                <span *ngIf="fullName?.errors?.['required']">
-                  الاسم مطلوب
-                </span>
-
-                <span *ngIf="fullName?.errors?.['minlength']">
-                  الاسم قصير جداً
-                </span>
-
-                <span *ngIf="fullName?.errors?.['maxlength']">
-                  الاسم طويل جداً
-                </span>
-
-              </div>
+</div>
 
             </div>
 
@@ -184,25 +174,19 @@
                 </div>
 
                 <input id="username" type="text" class="form-control" formControlName="username"
-                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="username" />
+                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="username"
+  [class.input-error]="fieldError('username')"
+  (input)="onFieldInput('username')" />
 
               </div>
 
-              <div class="field-error" *ngIf="isEditing && (username?.touched && username?.errors || serverError('username'))">
+              <div class="field-error" *ngIf="isEditing && fieldError('username')">
 
-                <i class="fa-solid fa-circle-exclamation"></i>
+  <i class="fa-solid fa-circle-exclamation"></i>
 
-                <span *ngIf="serverError('username')">{{ serverError('username') }}</span>
+  <span>{{ fieldError('username') }}</span>
 
-                <span *ngIf="username?.errors?.['required']">
-                  اسم المستخدم مطلوب
-                </span>
-
-                <span *ngIf="username?.errors?.['minlength']">
-                  اسم المستخدم قصير جداً
-                </span>
-
-              </div>
+</div>
 
             </div>
 
@@ -226,19 +210,19 @@
                 </div>
 
                 <input id="phoneNumber" type="tel" class="form-control" formControlName="phoneNumber"
-                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="01xxxxxxxxx" maxlength="11" />
+                  [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="01xxxxxxxxx" maxlength="11"
+  [class.input-error]="fieldError('phoneNumber')"
+  (input)="onFieldInput('phoneNumber')" />
 
               </div>
 
-              <div class="field-error" *ngIf="isEditing && (phoneNumber?.touched && phoneNumber?.errors?.['pattern'] || serverError('phoneNumber'))">
+              <div class="field-error" *ngIf="isEditing && fieldError('phoneNumber')">
 
-                <i class="fa-solid fa-circle-exclamation"></i>
+  <i class="fa-solid fa-circle-exclamation"></i>
 
-                <span *ngIf="serverError('phoneNumber')">{{ serverError('phoneNumber') }}</span>
+  <span>{{ fieldError('phoneNumber') }}</span>
 
-                رقم الهاتف غير صحيح
-
-              </div>
+</div>
 
             </div>
 
@@ -257,19 +241,19 @@
                 </div>
 
                 <input id="nid" type="text" class="form-control" formControlName="NID" [class.readonly]="!isEditing"
-                  [readonly]="!isEditing" placeholder="14 رقم" maxlength="14" />
+                  [readonly]="!isEditing" placeholder="14 رقم" maxlength="14"
+  [class.input-error]="fieldError('NID')"
+  (input)="onFieldInput('NID')" />
 
               </div>
 
-              <div class="field-error" *ngIf="isEditing && (nid?.touched && nid?.errors?.['pattern'] || serverError('NID'))">
+              <div class="field-error" *ngIf="isEditing && fieldError('NID')">
 
-                <i class="fa-solid fa-circle-exclamation"></i>
+  <i class="fa-solid fa-circle-exclamation"></i>
 
-                <span *ngIf="serverError('NID')">{{ serverError('NID') }}</span>
+  <span>{{ fieldError('NID') }}</span>
 
-                الرقم القومي يجب أن يتكون من 14 رقم
-
-              </div>
+</div>
 
             </div>
 
@@ -294,7 +278,9 @@
                 </div>
 
                 <input id="password" [type]="showPassword ? 'text' : 'password'" class="form-control"
-                  formControlName="password" placeholder="••••••••" autocomplete="new-password" />
+                  formControlName="password" placeholder="••••••••" autocomplete="new-password"
+  [class.input-error]="fieldError('password')"
+  (input)="onFieldInput('password')" />
 
                 <button type="button" class="toggle-password" (click)="showPassword = !showPassword"
                   [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
@@ -305,17 +291,13 @@
 
               </div>
 
-              <div class="field-error" *ngIf="password?.touched && (password?.errors || serverError('password'))">
+              <div class="field-error" *ngIf="password?.touched && fieldError('password')">
 
-                <i class="fa-solid fa-circle-exclamation"></i>
+  <i class="fa-solid fa-circle-exclamation"></i>
 
-                <span *ngIf="serverError('password')">{{ serverError('password') }}</span>
+  <span>{{ fieldError('password') }}</span>
 
-                <span *ngIf="password?.errors?.['minlength']">
-                  كلمة المرور لازم تكون 6 أحرف على الأقل
-                </span>
-
-              </div>
+</div>
 
             </div>
 
@@ -334,7 +316,9 @@
                 </div>
 
                 <input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
-                  formControlName="confirmPassword" placeholder="••••••••" autocomplete="new-password" />
+                  formControlName="confirmPassword" placeholder="••••••••" autocomplete="new-password"
+  [class.input-error]="fieldError('confirmPassword')"
+  (input)="onFieldInput('confirmPassword')" />
 
                 <button type="button" class="toggle-password" (click)="showConfirmPassword = !showConfirmPassword"
                   [attr.aria-label]="showConfirmPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
@@ -346,15 +330,13 @@
 
               </div>
 
-              <div class="field-error" *ngIf="confirmPassword?.touched && (confirmPassword?.errors?.['mismatch'] || serverError('confirmPassword'))">
+              <div class="field-error" *ngIf="confirmPassword?.touched && fieldError('confirmPassword')">
 
-                <i class="fa-solid fa-circle-exclamation"></i>
+  <i class="fa-solid fa-circle-exclamation"></i>
 
-                <span *ngIf="serverError('confirmPassword')">{{ serverError('confirmPassword') }}</span>
+  <span>{{ fieldError('confirmPassword') }}</span>
 
-                كلمتا المرور غير متطابقتين
-
-              </div>
+</div>
 
             </div>
 

@@ -1,6 +1,7 @@
 import {
   getSafeErrorMessage,
   normalizeHttpError,
+  sanitizeErrorMessage,
 } from './error-message';
 
 describe('error-message utilities', () => {
@@ -12,6 +13,33 @@ describe('error-message utilities', () => {
     };
 
     expect(getSafeErrorMessage(error)).toBe('تعذر حفظ البيانات');
+  });
+
+  it('keeps the university domain inside a backend email rule', () => {
+    // الرسالة دي جاية حرفيًا من `validators/authValidators.js`.
+    // لو شُيل النطاق بتاع الجامعة، المستخدم مش هيعرف المطلوب منّه.
+    const rule =
+      'البريد الإلكتروني يجب أن ينتهي بـ @svu.edu.eg أو @svnu.edu.eg';
+
+    expect(sanitizeErrorMessage(rule)).toBe(rule);
+  });
+
+  it('keeps the university domain inside field validation errors', () => {
+    const error = {
+      status: 400,
+      error: {
+        message: 'بيانات غير صالحة',
+        errors: [
+          '[email]: البريد الإلكتروني يجب أن ينتهي بـ @svu.edu.eg أو @svnu.edu.eg',
+        ],
+      },
+    };
+
+    const normalized: any = normalizeHttpError(error);
+
+    expect(normalized.error.errors[0]).toBe(
+      '[email]: البريد الإلكتروني يجب أن ينتهي بـ @svu.edu.eg أو @svnu.edu.eg'
+    );
   });
 
   it('redacts non-http URL schemes as well', () => {

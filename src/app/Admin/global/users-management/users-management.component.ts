@@ -5,6 +5,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { User, UserRole, UserStats } from '../../../core/models/auth';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 
@@ -78,6 +79,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   selectedUser: User | null = null;
   userForm!: FormGroup;
   modalErrorMessage = '';
+  /** أخطاء الـbackend على الحقول — بتظهر inline تحت كل حقل */
+  readonly serverErrors = new ServerFieldErrorState();
 
   // ============ Role Selection ============
   selectedRole: UserRole = 'applicant';
@@ -223,6 +226,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   selectRole(role: UserRole): void {
     this.selectedRole = role;
     this.roleSelected = true;
+    // تبديل الدور بيمسح الـform، فأي خطأ باقٍ من الدور القديم مالوش معنى
+    this.serverErrors.clearAll();
 
     this.userForm.reset({
       email: '', username: '', fullName: '', password: '',
@@ -238,6 +243,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.roleSelected = false;
     this.selectedRole = 'applicant';
     this.showPassword = false;
+    this.serverErrors.clearAll();
     this.userForm.reset({
       email: '', username: '', fullName: '', password: '',
       phoneNumber: '', NID: '', college: '', department: '',
@@ -507,6 +513,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.modalTitle = 'إضافة مستخدم جديد';
     this.selectedUser = null;
     this.modalErrorMessage = '';
+    this.serverErrors.clearAll();
     this.roleSelected = false;
     this.selectedRole = 'applicant';
     this.showPassword = false;
@@ -525,6 +532,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.modalTitle = 'تعديل بيانات المستخدم';
     this.selectedUser = user;
     this.modalErrorMessage = '';
+    this.serverErrors.clearAll();
     this.roleSelected = true;
     this.selectedRole = user.role;
     this.showPassword = false;
@@ -552,6 +560,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.modalTitle = 'عرض بيانات المستخدم';
     this.selectedUser = user;
     this.modalErrorMessage = '';
+    this.serverErrors.clearAll();
     this.showPassword = false;
 
     this.userForm.reset({
@@ -571,6 +580,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.modalMode = null;
     this.selectedUser = null;
     this.modalErrorMessage = '';
+    this.serverErrors.clearAll();
     this.isSaving = false;
     this.roleSelected = false;
     this.showPassword = false;
@@ -640,7 +650,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
-        this.modalErrorMessage = getComponentErrorMessage(err, 'فشل إضافة المستخدم');
+        this.modalErrorMessage = this.serverErrors.apply(err, 'فشل إضافة المستخدم');
       }
     });
   }
@@ -671,7 +681,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.modalErrorMessage = getComponentErrorMessage(err, 'فشل تعديل المستخدم');
+          this.modalErrorMessage = this.serverErrors.apply(err, 'فشل تعديل المستخدم');
         }
       });
   }
@@ -812,35 +822,86 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     return `role-${role}`;
   }
 
-  isFieldRequired(field: string): boolean {
-    const ctrl = this.userForm.get(field);
-    if (!ctrl || !ctrl.touched) return false;
-    return ctrl.hasError('required');
-  }
-
-  isFieldFormatInvalid(field: string): boolean {
-    const ctrl = this.userForm.get(field);
-    if (!ctrl || !ctrl.touched) return false;
-
-    const value = ctrl.value;
-    if (value === null || value === undefined || value === '') return false;
-
-    return ctrl.hasError('pattern')
-        || ctrl.hasError('email')
-        || ctrl.hasError('invalidUniversityEmail')
-        || ctrl.hasError('minlength')
-        || ctrl.hasError('maxlength');
-  }
-
-  isUniversityEmailInvalid(field: string): boolean {
-    const ctrl = this.userForm.get(field);
-    if (!ctrl || !ctrl.touched) return false;
-    return ctrl.hasError('invalidUniversityEmail');
-  }
-
   isFieldRequiredByRole(field: string): boolean {
     const ctrl = this.userForm.get(field);
     return ctrl?.hasError('required') ?? false;
+  }
+
+  // =========================================================
+  // Field errors — رسالة واحدة لكل حقل
+  // =========================================================
+
+  /** أسماء الحقول اللي بيقبلها الـ`fieldError` — بيحمي الـtemplate من typos. */
+  private static readonly FIELD_NAMES = [
+    'email',
+    'username',
+    'fullName',
+    'password',
+    'phoneNumber',
+    'NID',
+    'college',
+    'department',
+    'role',
+  ] as const;
+
+  private static readonly CLIENT_MESSAGES: Record<string, Partial<Record<string, string>>> = {
+    email: {
+      required: 'البريد الإلكتروني مطلوب',
+      email: 'بريد إلكتروني غير صحيح',
+      invalidUniversityEmail: 'يجب أن ينتهي البريد بـ @svu.edu.eg أو @svnu.edu.eg',
+    },
+    password: {
+      required: 'كلمة المرور مطلوبة',
+      minlength: 'كلمة المرور 6 أحرف على الأقل',
+    },
+    username: { required: 'اسم المستخدم مطلوب' },
+    fullName: { required: 'الاسم الكامل مطلوب' },
+    phoneNumber: {
+      required: 'رقم الهاتف مطلوب',
+      pattern: 'رقم الهاتف يجب أن يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015',
+    },
+    NID: {
+      required: 'الرقم القومي مطلوب',
+      pattern: 'الرقم القومي يجب أن يكون 14 رقم بالضبط',
+    },
+    college: { required: 'الكلية مطلوبة' },
+    department: { required: 'القسم مطلوب' },
+    role: { required: 'الدور مطلوب' },
+  };
+
+  /**
+   * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
+   * وبعده خطأ الـclient لو الـbackend مدافيش حاجة.
+   *
+   * كمان بنستخدمها للـred border عشان يبقى لكل حقل رسالة واحدة
+   * بدل عدة عناصر `<small>` شرطية متلخبطة.
+   */
+  fieldError(field: string): string {
+    const serverError = this.serverErrors.message(field);
+    if (serverError) return serverError;
+
+    const ctrl = this.userForm.get(field);
+    if (!ctrl || !ctrl.touched) return '';
+
+    const messages = UsersManagementComponent.CLIENT_MESSAGES[field];
+    if (!messages) return '';
+
+    // ترتيب الثبات: required الأول، بعدين أي error تاني معروف
+    const keys = Object.keys(messages);
+    for (const key of keys) {
+      if (ctrl.hasError(key)) return messages[key]!;
+    }
+    return '';
+  }
+
+  /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
+  onFieldInput(field: string): void {
+    this.serverErrors.clear(field);
+  }
+
+  /** الحقل عنده خطأ معروض (باك اند أو client) → يستخدم للـred border */
+  isFieldInvalid(field: string): boolean {
+    return !!this.fieldError(field);
   }
 
   /** ✅ إظهار الكلية والقسم في وضع العرض فقط لغير الإدمن */

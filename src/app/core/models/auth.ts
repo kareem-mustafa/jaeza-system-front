@@ -176,7 +176,8 @@ export interface UpdateUserRequest {
 export interface UpdateUserResponse {
   success: boolean;
   message: string;
-  token: string;
+  /** Only returned when the user updates their own active account. */
+  token?: string;
   user: User;
 }
 
@@ -313,10 +314,34 @@ export interface UserStatsResponse {
 
 /* ----------------------------- API Error ----------------------------- */
 
+/**
+ * شكل عنصر واحد في `errors` لما الـbackend يبعتّه كـarray of objects
+ * (نفس شكل أخطاء Mongoose).
+ */
+export interface AuthFieldErrorItem {
+  field?: string;
+  path?: string;
+  name?: string;
+  param?: string;
+  message?: string;
+  msg?: string;
+}
+
+/**
+ * كل الأشكال اللي بيحوّلها `parseFieldErrors` لحقول: أخطاء zod جاية
+ * كـarray of strings ('[email]: رسالة')، أخطاء Mongoose كـarray of objects،
+ * أو object عادي { email: 'رسالة' }.
+ * `parseAuthFieldErrors` في `core/utils/auth-field-errors.ts` هو اللي بيقراها.
+ */
+export type AuthErrorsPayload =
+  | string[]
+  | AuthFieldErrorItem[]
+  | Record<string, string | string[] | { message?: string }>;
+
 export interface AuthError {
   message: string;
   error?: string;
   status?: number;
   /** أخطاء الـbackend المرتبطة بحقل معين، عشان تظهر inline تحت الحقل. */
-  errors?: unknown;
+  errors?: AuthErrorsPayload;
 }
