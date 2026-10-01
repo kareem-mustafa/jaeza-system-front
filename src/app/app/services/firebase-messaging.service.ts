@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-import { Router } from '@angular/router';
 
 import { initializeApp } from 'firebase/app';
 
@@ -16,6 +15,8 @@ import { HttpClient } from '@angular/common/http';
 
 import { environment } from '../../environments/environment';
 import { firebaseConfig, firebaseVapidKey } from 'src/app/config/firebase.config';
+import { InAppNotificationStore } from '../../core/services/in-app-notification.store';
+import { NotificationNavigationService } from '../../core/services/notification-navigation.service';
 
 @Injectable({
   providedIn: 'root',
@@ -25,7 +26,8 @@ export class FirebaseMessagingService {
 
   constructor(
     private http: HttpClient,
-    private router: Router,
+    private notificationStore: InAppNotificationStore,
+    private notificationNavigation: NotificationNavigationService
   ) {
     this.initialize();
   }
@@ -80,18 +82,57 @@ export class FirebaseMessagingService {
       const notif = payload.notification;
       const data = payload.data || {};
 
-      if (!notif) return;
+      // ✅ ─────────────────────────────────────────────────────────────
+      // 🎯 الربط بين Firebase و In-App Notifications
+      //
+      // الباك بيعمل `Notification.create()` في MongoDB **قبل** ما يبعت
+      // الـpush، فإحنا هنا مش بنعمل أي Notification — بنطلب من الـstore
+      // يعمل refresh ويجيب البيانات تاني من الباك.
+      //
+      // الـstore هو المصدر الوحيد المسؤول: بيعمل request واحد للـ
+      // unread-count + الـlist، ويحدّث الـbadge والـdropdown.
+      // مافيش أي component بيعمل HTTP من عنده.
+      // ─────────────────────────────────────────────────────────────
+      this.notificationStore.notifyPushReceived();
 
-      const notification = new Notification(notif.title || 'إشعار جديد', {
-      body: notif.body || '',
-      icon: 'assets/img/logo-1024.png',
-    });
+      /**
+       * ⚠️ الـBach بقى بيبعت `data` **فقط** (من غير حقل `notification`)،
+       *    فالمتصفح مش بيعرض حاجة لوحده في الـforeground — إحنا اللي
+       *    بنعرض. وده مقصود: جهة واحدة مسؤولة عن كل حالة.
+       *
+       *    `title`/`body` جايين من `data` دلوقتي.
+       */
+      const title = data['title'] || notif?.title || 'إشعار جديد';
+      const body = data['body'] || notif?.body || '';
+
+      const notification = new Notification(title, {
+        body,
+        icon: 'assets/img/logo-1024.png',
+        // ⚠️ نفس `tag` بتاع الـSW — لو رجع نفس الإشعار
+        //    متحدثش مرتين جنب بعض
+        tag: data['notificationId'] ? `notif-${data['notificationId']}` : undefined,
+      });
 
       notification.onclick = () => {
         window.focus();
+
+        /**
+         * ⚠️⚠️ كان فيه bug هنا: `router.navigateByUrl(data['link'])`
+         * والـlinks في الداتابيز **من غير** slash في الأول
+         * (مثال: `applicant/my-applications`).
+         * `navigateByUrl` بتتوقع URL مطلق، فكانت بترجع promise
+         * مرفوضة والـresult كان متجاهل → **الضغط مبيعملش حاجة**
+         * من غير أي error ظاهر للمستخدم.
+         *
+         * ✅ بقى بنستخدم نفس `NotificationNavigationService` بتاع
+         *    الـdropdown وصفحة الإشعارات، وهو بيعمل normalization
+         *    + بيتعامل مع الرفض (guard / مافيش route) بوضوح.
+         *    يعني مصدر واحد للـnavigate في كل الحالات.
+         */
         if (data['link']) {
-          this.router.navigateByUrl(data['link']);
+          this.notificationNavigation.open(data['link']);
         }
+
         notification.close();
       };
     });

@@ -74,11 +74,18 @@ export class NotificationsComponent implements OnInit, OnDestroy {
     // ✅ الصفحة تجيب الكل بالـpagination — مش آخر 5 زي الـdropdown
     this.store.load({ page: 1, limit: this.pageSize });
     this.store.refreshUnreadCount();
-    this.store.startPolling();
+
+    // ⚠️ ملاحظة: `refresh()` بتخلي الصفحة دي تتحدث لوحدها — هي
+    //    متظمة على `store.notifications$`، والـstore بيجيب الـlist
+    //    من جديد مع الحفاظ على الـpagination (بيستخدم
+    //    `currentLoadedLimit`). فمافيش أي subscribe إضافي هنا.
   }
 
   ngOnDestroy(): void {
-    this.store.stopPolling();
+    // ✅ بنمشي بدون `stopPolling()` عن قصد:
+    //    الـpolling بقى ملك الـstore (root) وبيشتغل مع `enableLiveUpdates()`.
+    //    لو وقفناه هنا، المستخدم كان هيرجع من صفحة الإشعارات يلاقي
+    //    الـbadge مابيتحدّثش تاني لحد ما يعمل reload.
     this.destroy$.next();
     this.destroy$.complete();
   }

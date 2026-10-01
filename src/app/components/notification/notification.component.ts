@@ -68,13 +68,31 @@ export class NotificationComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe((count) => (this.unreadCount = count));
 
+    /**
+     * ✅ الـdropdown مفتوح + وصل إشعار جديد → القائمة تتحدث فورًا
+     * من غير ما المستخدم يقفل ويفتح تاني.
+     *
+     * ⚠️ الـdropdown list محلية (آخر 5) ومش هي الـstore paginated
+     *    list، فبنستمع للحدث ونعمل reload للقائمة المحلية بس
+     *    **لما تكون معروضة**.
+     *    لو مقفول → الـbadge بس اللي بيتحدث، والـ`toggle()`
+     *    بيعمل reload عند الفتح.
+     */
+    this.store.refreshCompleted$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        if (!this.isOpen) return;
+        this.loadDropdown();
+      });
+
     // ✅ أول تحميل: آخر 5 للـdropdown + العدد الحقيقي للـbadge
     this.loadDropdown();
     this.store.refreshUnreadCount();
-    this.store.startPolling();
 
-    // ❌ بنلغّي الـpolling هنا — المكوّن بيتولّد/يموت مع التنقل
-    //    والـstore root بيفضل شغّال للصفحة لوحدها.
+    // ✅ تشغيل التحديث التلقائي (Firebase + رجوع الـtab).
+    //    الـstore بيتكفّل بالباقي ومابيدمجش مع المكوّن — فبيفضل
+    //    شغّال طول ما الـnavbar موجودة.
+    this.store.enableLiveUpdates();
   }
 
   /**

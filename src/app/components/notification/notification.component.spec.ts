@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { of } from 'rxjs';
+import { EMPTY, of, Subject } from 'rxjs';
 
 import { NotificationComponent } from './notification.component';
 import { InAppNotificationStore } from '../../core/services/in-app-notification.store';
@@ -15,34 +15,57 @@ describe('NotificationComponent', () => {
   let component: NotificationComponent;
   let fixture: ComponentFixture<NotificationComponent>;
 
-  const serviceStub = {
-    getNotifications: jasmine
-      .createSpy('getNotifications')
-      .and.returnValue(
-        of({ success: true, data: [], total: 0, page: 1, pages: 1 })
-      ),
-  };
+  /**
+   * ✅ الـstubs بتتبني **من جديد** في كل `beforeEach`.
+   *
+   * ⚠️ ليه؟ Jasmine بيشغّل الـspecs بترتيب عشوائي (مافيش
+   *    karma.conf.js فالـCLI بيرتّب `random: true`). لو الـspies
+   *    كانت معرّفة مرة واحدة بره، نداءات=test بتتسرب بينهم —
+   *    يعني `expect(navigateByUrl).not.toHaveBeenCalled()` بيفشل
+   *    حسب الترتيب. rebuilding بيعزل كل test عن التاني.
+   */
+  let serviceStub: any;
+  let storeStub: any;
+  let routerStub: any;
+  let navigationStub: any;
 
-  const storeStub = {
-    unreadCount$: of(0),
-    load: jasmine.createSpy('load'),
-    loadMore: jasmine.createSpy('loadMore'),
-    refreshUnreadCount: jasmine.createSpy('refreshUnreadCount'),
-    startPolling: jasmine.createSpy('startPolling'),
-    stopPolling: jasmine.createSpy('stopPolling'),
-    markAsSeen: jasmine.createSpy('markAsSeen'),
-    markAllAsSeen: jasmine.createSpy('markAllAsSeen'),
-  };
+  const buildStubs = () => {
+    serviceStub = {
+      getNotifications: jasmine
+        .createSpy('getNotifications')
+        .and.returnValue(
+          of({ success: true, data: [], total: 0, page: 1, pages: 1 })
+        ),
+    };
 
-  const routerStub = {
-    navigateByUrl: jasmine.createSpy('navigateByUrl'),
-  };
+    storeStub = {
+      unreadCount$: of(0),
+      // ✅ حدث "البيانات اتحدّثت" — الـdropdown بيحدّث نفسه بيه وهو مفتوح
+      refreshCompleted$: new Subject<void>(),
+      load: jasmine.createSpy('load'),
+      loadMore: jasmine.createSpy('loadMore'),
+      refresh: jasmine.createSpy('refresh'),
+      refreshUnreadCount: jasmine.createSpy('refreshUnreadCount'),
+      startPolling: jasmine.createSpy('startPolling'),
+      stopPolling: jasmine.createSpy('stopPolling'),
+      enableLiveUpdates: jasmine.createSpy('enableLiveUpdates'),
+      markAsSeen: jasmine.createSpy('markAsSeen'),
+      markAllAsSeen: jasmine.createSpy('markAllAsSeen'),
+    };
 
-  const navigationStub = {
-    open: jasmine.createSpy('open'),
+    routerStub = {
+      navigateByUrl: jasmine.createSpy('navigateByUrl'),
+    };
+
+    navigationStub = {
+      open: jasmine.createSpy('open'),
+    };
   };
 
   beforeEach(() => {
+    buildStubs();
+
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       declarations: [NotificationComponent],
       providers: [
@@ -111,5 +134,34 @@ describe('NotificationComponent', () => {
   it('should go to /notifications from the footer button', () => {
     component.goToAll();
     expect(routerStub.navigateByUrl).toHaveBeenCalledWith('/notifications');
+  });
+
+  /* ================= Live updates ================= */
+
+  it('should enable live updates (Firebase + tab return) on init', () => {
+    expect(storeStub.enableLiveUpdates).toHaveBeenCalled();
+  });
+
+  it('should reload the open dropdown when the store signals a refresh', () => {
+    component.toggle(); // open
+    const before = serviceStub.getNotifications.calls.count();
+
+    storeStub.refreshCompleted$.next();
+
+    expect(serviceStub.getNotifications.calls.count()).toBe(before + 1);
+  });
+
+  it('should NOT reload the dropdown when it is closed', () => {
+    const before = serviceStub.getNotifications.calls.count();
+
+    storeStub.refreshCompleted$.next();
+
+    // ✅ الـbadge بس اللي بيتحدث — مافيش طلب زيادة والـdropdown مقفول
+    expect(serviceStub.getNotifications.calls.count()).toBe(before);
+  });
+
+  it('should not re-request on destroy (store owns the polling)', () => {
+    fixture.destroy();
+    expect(storeStub.stopPolling).not.toHaveBeenCalled();
   });
 });
