@@ -1,6 +1,5 @@
 <!-- my-applications1-judge.component.html -->
 <div class="my-applications" dir="rtl">
-
   <!-- ============================================================
        Page Header
   ============================================================ -->
@@ -113,12 +112,16 @@
        Content
   ============================================================ -->
   <ng-container *ngIf="!isLoading && !error">
-
+    <!-- ============ Delete Error ============ -->
+    <div *ngIf="actionError" class="action-error" role="alert">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      <span>{{ actionError }}</span>
+      <button type="button" class="link-btn" (click)="actionError = ''">
+        إغلاق
+      </button>
+    </div>
     <!-- ============ Empty State ============ -->
-    <section
-      *ngIf="filteredApplications.length === 0"
-      class="empty-state"
-    >
+    <section *ngIf="filteredApplications.length === 0" class="empty-state">
       <div class="empty-icon">
         <i class="fa-regular fa-file-lines"></i>
       </div>
@@ -133,10 +136,7 @@
     </section>
 
     <!-- ============ Applications List ============ -->
-    <section
-      *ngIf="filteredApplications.length > 0"
-      class="applications-list"
-    >
+    <section *ngIf="filteredApplications.length > 0" class="applications-list">
       <div
         *ngFor="let app of filteredApplications; trackBy: trackById"
         class="application-card"
@@ -145,7 +145,7 @@
         <div class="app-card-header">
           <div class="app-code">
             <i class="fa-solid fa-hashtag"></i>
-            <span>{{ app.referenceCode || 'بدون رقم' }}</span>
+            <span>{{ app.referenceCode || "بدون رقم" }}</span>
           </div>
 
           <span
@@ -154,6 +154,18 @@
           >
             {{ getStatusLabel(app.status) }}
           </span>
+        </div>
+        <!-- سبب تغيير الحالة — يظهر بس لو موجود -->
+        <div
+          *ngIf="getStatusReason(app) as reason"
+          class="status-reason"
+          [ngClass]="'reason-' + getStatusColor(app.status)"
+        >
+          <i class="fa-solid fa-circle-info reason-icon"></i>
+          <div class="reason-content">
+            <span class="reason-label">سبب تغيير الحالة</span>
+            <p class="reason-text" [title]="reason">{{ reason }}</p>
+          </div>
         </div>
 
         <h3 class="app-title">{{ getAwardTitle(app) }}</h3>
@@ -172,6 +184,23 @@
         </div>
 
         <div class="app-card-footer">
+          <!-- ✅ حذف المسودة — متاح بس طول ما الطلب draft -->
+          <button
+            *ngIf="canDelete(app)"
+            type="button"
+            class="btn-delete"
+            [disabled]="deletingId === app._id"
+            (click)="$event.stopPropagation(); deleteApplication(app)"
+          >
+            <i
+              class="fa-solid"
+              [ngClass]="
+                deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'
+              "
+            ></i>
+            {{ deletingId === app._id ? "جاري الحذف..." : "حذف المسودة" }}
+          </button>
+
           <span class="view-details">
             عرض التفاصيل
             <i class="fa-solid fa-chevron-left"></i>
@@ -181,12 +210,8 @@
     </section>
 
     <!-- ============ Results Count ============ -->
-    <div
-      *ngIf="filteredApplications.length > 0"
-      class="results-count"
-    >
-      عرض {{ filteredApplications.length }} من أصل
-      {{ applications.length }} طلب
+    <div *ngIf="filteredApplications.length > 0" class="results-count">
+      عرض {{ filteredApplications.length }} من أصل {{ applications.length }} طلب
       <button
         *ngIf="
           searchTerm ||
@@ -200,7 +225,5 @@
         مسح الفلاتر
       </button>
     </div>
-
   </ng-container>
-
 </div>

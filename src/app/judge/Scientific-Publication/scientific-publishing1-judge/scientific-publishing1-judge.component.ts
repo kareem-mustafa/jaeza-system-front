@@ -138,8 +138,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
   readonly TOTAL_STEPS = 3;
   readonly STEPS = [
-    { num: 1, label: 'بيانات المتقدم',    icon: 'fa-solid fa-user' },
-    { num: 2, label: 'الأقسام التخصصية',  icon: 'fa-solid fa-book-open' },
+    { num: 1, label: 'بيانات المتقدم', icon: 'fa-solid fa-user' },
+    { num: 2, label: 'الأقسام التخصصية', icon: 'fa-solid fa-book-open' },
     { num: 3, label: 'المراجعة والإرسال', icon: 'fa-solid fa-paper-plane' },
   ];
 
@@ -159,6 +159,19 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   readonly FINANCIAL_CATEGORY_ICONS = FINANCIAL_CATEGORY_ICONS;
   readonly DECLARATION_TEMPLATE_URL = DECLARATION_TEMPLATE_URL;
 
+  // ✅ حالة البحث (بيحددها المراجع/الأدمن على السيرفر — قراءة بس هنا)
+  readonly ENTRY_STATUS_LABELS: Record<string, string> = {
+    pending: 'معلّق',
+    approved: 'مقبول',
+    rejected: 'مرفوض',
+  };
+
+  /** نفس ألوان `.entry-status-*` في الـCSS */
+  readonly ENTRY_STATUS_COLORS: Record<string, string> = {
+    pending: 'yellow',
+    approved: 'green',
+    rejected: 'red',
+  };
   // ====== Award ======
   private readonly SCIENTIFIC_PUBLISHING_TYPE_ID = '6aa204e7e33a70ce12fe093e';
   currentAward: { _id: string; title: string } | null = null;
@@ -168,10 +181,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // ====== Files ======
   newFiles: NewFilesMap = {};
   removedAttachments: RemovedAttachmentsMap = {};
-  filePreviews: Record<
-    number,
-    Record<string, { url: string; name: string }>
-  > = {};
+  filePreviews: Record<number, Record<string, { url: string; name: string }>> =
+    {};
 
   validationErrors: Record<string, string> = {};
 
@@ -215,7 +226,11 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // ============================================================
   private prefillUserData(): void {
     this.authService.currentUser$
-      .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
+      .pipe(
+        filter((u) => !!u),
+        take(1),
+        takeUntil(this.destroy$),
+      )
       .subscribe((user: any) => {
         this.personalDataGroup.patchValue(
           {
@@ -226,7 +241,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
             college: user.college || '',
             department: user.department || '',
           },
-          { emitEvent: false }
+          { emitEvent: false },
         );
       });
   }
@@ -256,6 +271,9 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
     return this.fb.group({
       _id: [e._id || null],
+      //    buildApplicationFromForm لأنها بتبني الـpayload حقل حقل.
+      status: [(e as any).status ?? null],
+      rejectionReason: [(e as any).rejectionReason ?? null],
       journalTitle: [e.journalTitle || '', Validators.required],
       journalUrl: [e.journalUrl || ''],
       isDrafted: [!!e.isDrafted],
@@ -273,8 +291,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       researchUrl: [e.researchUrl || ''],
       researchAuthors: this.fb.array(
         (e.researchAuthors?.length ? e.researchAuthors : ['']).map((a) =>
-          this.fb.control(a || '')
-        )
+          this.fb.control(a || ''),
+        ),
       ),
       publishDate: [e.publishDate || null],
       journalId: [e.journalId || ''],
@@ -310,6 +328,31 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
+  // حالة البحث + سبب الرفض
+  // ============================================================
+
+  /** حالة البحث — null للبحث الجديد اللي لسه ما اتحفظش */
+  getEntryStatus(i: number): string | null {
+    return this.getEntryGroup(i).get('status')?.value ?? null;
+  }
+
+  getEntryStatusLabel(i: number): string {
+    const status = this.getEntryStatus(i);
+    return status ? (this.ENTRY_STATUS_LABELS[status] ?? status) : '';
+  }
+
+  getEntryStatusColor(i: number): string {
+    const status = this.getEntryStatus(i);
+    return status ? (this.ENTRY_STATUS_COLORS[status] ?? 'gray') : 'gray';
+  }
+
+  /** سبب الرفض — بيرجع قيمة بس لو البحث مرفوض وفيه سبب فعلاً */
+  getEntryRejectionReason(i: number): string | null {
+    if (this.getEntryStatus(i) !== 'rejected') return null;
+    const reason = this.getEntryGroup(i).get('rejectionReason')?.value;
+    return String(reason ?? '').trim() || null;
+  }
+  // ============================================================
   // طيّ / فتح كروت الأبحاث
   // ============================================================
   isEntryOpen(i: number): boolean {
@@ -335,7 +378,9 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   }
 
   get allEntriesOpen(): boolean {
-    return this.entries.length > 0 && this.openEntries.size === this.entries.length;
+    return (
+      this.entries.length > 0 && this.openEntries.size === this.entries.length
+    );
   }
 
   focusEntry(i: number): void {
@@ -385,7 +430,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
   isFinancialCategoryRequired(
     entryIdx: number,
-    cat: FinancialCategory
+    cat: FinancialCategory,
   ): boolean {
     if (cat === 'declarationFile') return this.isDeclarationRequired(entryIdx);
     return true;
@@ -402,7 +447,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   onFinancialFileSelected(
     event: Event,
     entryIdx: number,
-    cat: FinancialCategory
+    cat: FinancialCategory,
   ): void {
     this.onFileSelected(event, entryIdx, cat);
   }
@@ -477,7 +522,9 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       for (const item of this.collectMissing(step)) {
         labels.set(item.key, item.inline);
         report.push(
-          steps.length > 1 ? { ...item, label: `الخطوة ${step} — ${item.label}` } : item
+          steps.length > 1
+            ? { ...item, label: `الخطوة ${step} — ${item.label}` }
+            : item,
         );
       }
     }
@@ -487,7 +534,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
     if (!report.length) return false;
 
-    const firstStep = steps.find((s) => this.collectMissing(s).length) ?? steps[0];
+    const firstStep =
+      steps.find((s) => this.collectMissing(s).length) ?? steps[0];
     this.currentStep = firstStep;
     this.errorMessage =
       report.length === 1
@@ -502,7 +550,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
    * inline: الرسالة اللي بتظهر جنب الفيلد نفسه.
    */
   private collectMissing(
-    step: number
+    step: number,
   ): { key: string; label: string; inline: string }[] {
     const out: { key: string; label: string; inline: string }[] = [];
     const add = (key: string, label: string, inline: string) =>
@@ -522,13 +570,16 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       if (invalid('email')) {
         add(
           'personal-email',
-          text('email') ? 'البريد الإلكتروني (صيغته غير صحيحة)' : 'البريد الإلكتروني',
+          text('email')
+            ? 'البريد الإلكتروني (صيغته غير صحيحة)'
+            : 'البريد الإلكتروني',
           text('email')
             ? 'صيغة البريد الإلكتروني غير صحيحة'
-            : 'مطلوب: البريد الإلكتروني'
+            : 'مطلوب: البريد الإلكتروني',
         );
       }
-      if (invalid('NID')) add('personal-NID', 'الرقم القومي', 'مطلوب: الرقم القومي');
+      if (invalid('NID'))
+        add('personal-NID', 'الرقم القومي', 'مطلوب: الرقم القومي');
       if (invalid('phoneNumber')) {
         add('personal-phoneNumber', 'رقم الهاتف', 'مطلوب: رقم الهاتف');
       }
@@ -545,39 +596,44 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
           add(
             `entry-${i}-researchTitle`,
             `${prefix}عنوان البحث`,
-            'مطلوب: عنوان البحث'
+            'مطلوب: عنوان البحث',
           );
         }
         if (!String(j?.journalTitle ?? '').trim()) {
           add(
             `entry-${i}-journalTitle`,
             `${prefix}عنوان المجلة`,
-            'مطلوب: عنوان المجلة'
+            'مطلوب: عنوان المجلة',
           );
         }
         if (!this.getEntryAuthors(i).length) {
           add(
             `entry-${i}-researchAuthors`,
             `${prefix}اسم مؤلف واحد على الأقل`,
-            'لازم تدخل اسم مؤلف واحد على الأقل'
+            'لازم تدخل اسم مؤلف واحد على الأقل',
           );
         }
 
-        (['invoiceFile', 'confirmationFile'] as FinancialCategory[]).forEach((cat) => {
-          if (!this.hasFinancialFile(i, cat)) {
-            add(
-              `entry-${i}-${cat}`,
-              `${prefix}${FINANCIAL_CATEGORY_LABELS[cat]}`,
-              `مطلوب: ${FINANCIAL_CATEGORY_LABELS[cat]}`
-            );
-          }
-        });
+        (['invoiceFile', 'confirmationFile'] as FinancialCategory[]).forEach(
+          (cat) => {
+            if (!this.hasFinancialFile(i, cat)) {
+              add(
+                `entry-${i}-${cat}`,
+                `${prefix}${FINANCIAL_CATEGORY_LABELS[cat]}`,
+                `مطلوب: ${FINANCIAL_CATEGORY_LABELS[cat]}`,
+              );
+            }
+          },
+        );
 
-        if (this.isDeclarationRequired(i) && !this.hasFinancialFile(i, 'declarationFile')) {
+        if (
+          this.isDeclarationRequired(i) &&
+          !this.hasFinancialFile(i, 'declarationFile')
+        ) {
           add(
             `entry-${i}-declarationFile`,
             `${prefix}${FINANCIAL_CATEGORY_LABELS['declarationFile']}`,
-            `مطلوب: ${FINANCIAL_CATEGORY_LABELS['declarationFile']}`
+            `مطلوب: ${FINANCIAL_CATEGORY_LABELS['declarationFile']}`,
           );
         }
       });
@@ -623,7 +679,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     if (!Number.isInteger(index)) return null;
 
     const control = (this.getEntryGroup(index) as FormGroup | null)?.get(
-      rest.slice(dot + 1)
+      rest.slice(dot + 1),
     );
     return control && control.enabled ? control : null;
   }
@@ -636,7 +692,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
    */
   entryError(index: number, controlPath: string, clientKey?: string): string {
     const server = this.serverErrors.message(
-      this.entryErrorPath(index, controlPath)
+      this.entryErrorPath(index, controlPath),
     );
     if (server) return server;
 
@@ -655,7 +711,11 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   }
 
   /** هل للحقل خطأ يتعرض؟ (للـclass `is-invalid`) */
-  hasEntryError(index: number, controlPath: string, clientKey?: string): boolean {
+  hasEntryError(
+    index: number,
+    controlPath: string,
+    clientKey?: string,
+  ): boolean {
     return !!this.entryError(index, controlPath, clientKey);
   }
 
@@ -670,7 +730,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   /** خطأ مرفق (مالوش formControl) — بيتعرض في كارت المرفق نفسه */
   attachmentError(index: number, category: string): string {
     return this.serverErrors.message(
-      this.entryErrorPath(index, `attachments.${category}`)
+      this.entryErrorPath(index, `attachments.${category}`),
     );
   }
 
@@ -702,7 +762,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   private handleSaveValidationError(err: unknown): void {
     const banner = this.serverErrors.apply(
       err,
-      'حدث خطأ أثناء الحفظ، حاول مرة أخرى'
+      'حدث خطأ أثناء الحفظ، حاول مرة أخرى',
     );
     const unmapped = this.unmappedServerErrorMessages();
     const bannerMessage = [banner, ...unmapped].filter(Boolean).join('، ');
@@ -728,7 +788,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         return index === ''
           ? `${label}: ${message}`
           : `البحث رقم ${Number(index) + 1} — ${label}: ${message}`;
-      }
+      },
     );
 
     this.missingFields = summary;
@@ -760,85 +820,87 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   }
 
   getEntryAttachmentsCount(i: number): number {
-    return Object.values(this.filePreviews[i] || {}).filter(
-      (p: any) => !!p
-    ).length;
+    return Object.values(this.filePreviews[i] || {}).filter((p: any) => !!p)
+      .length;
   }
 
   // ============================================================
   // Load Award
   // ============================================================
   private loadAward(): void {
-    this.awardService.getAwards().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (res: any) => {
-        const list =
-          res?.data?.awards ||
-          res?.data ||
-          res?.awards ||
-          (Array.isArray(res) ? res : []);
+    this.awardService
+      .getAwards()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const list =
+            res?.data?.awards ||
+            res?.data ||
+            res?.awards ||
+            (Array.isArray(res) ? res : []);
 
-        const sameType = list.filter((a: any) => {
-          const typeId = typeof a.type === 'object' ? a.type?._id : a.type;
-          return String(typeId) === this.SCIENTIFIC_PUBLISHING_TYPE_ID;
-        });
+          const sameType = list.filter((a: any) => {
+            const typeId = typeof a.type === 'object' ? a.type?._id : a.type;
+            return String(typeId) === this.SCIENTIFIC_PUBLISHING_TYPE_ID;
+          });
 
-        const activeOnes = sameType.filter((a: any) => {
-          const status = (a.status || '').toLowerCase();
-          return (
-            a.isActive !== false &&
-            status !== 'closed' &&
-            status !== 'completed'
+          const activeOnes = sameType.filter((a: any) => {
+            const status = (a.status || '').toLowerCase();
+            return (
+              a.isActive !== false &&
+              status !== 'closed' &&
+              status !== 'completed'
+            );
+          });
+
+          const pool = activeOnes.length > 0 ? activeOnes : sameType;
+
+          const sorted = [...pool].sort((a: any, b: any) => {
+            const da = new Date(a.createdAt || 0).getTime();
+            const db = new Date(b.createdAt || 0).getTime();
+            return db - da;
+          });
+
+          const matched = sorted[0];
+
+          if (matched) {
+            this.currentAward = {
+              _id: matched._id,
+              title:
+                matched.title ||
+                matched.name ||
+                'جائزة مساهمة تكليف النشر العلمى',
+            };
+
+            if (!this.isEditMode) {
+              this.form.patchValue(
+                { awardId: matched._id },
+                { emitEvent: false },
+              );
+            }
+
+            if (this.pendingAwardId) {
+              this.form.patchValue(
+                { awardId: this.pendingAwardId },
+                { emitEvent: false },
+              );
+              this.pendingAwardId = null;
+            }
+          } else {
+            this.errorMessage =
+              'لم يتم العثور على جائزة مساهمة تكليف النشر العلمى. تواصل مع الإدارة.';
+          }
+
+          this.awardsLoaded = true;
+        },
+        error: (err) => {
+          this.awardsLoaded = true;
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل بيانات الجائزة.',
           );
-        });
-
-        const pool = activeOnes.length > 0 ? activeOnes : sameType;
-
-        const sorted = [...pool].sort((a: any, b: any) => {
-          const da = new Date(a.createdAt || 0).getTime();
-          const db = new Date(b.createdAt || 0).getTime();
-          return db - da;
-        });
-
-        const matched = sorted[0];
-
-        if (matched) {
-          this.currentAward = {
-            _id: matched._id,
-            title:
-              matched.title ||
-              matched.name ||
-              'جائزة مساهمة تكليف النشر العلمى',
-          };
-
-          if (!this.isEditMode) {
-            this.form.patchValue(
-              { awardId: matched._id },
-              { emitEvent: false }
-            );
-          }
-
-          if (this.pendingAwardId) {
-            this.form.patchValue(
-              { awardId: this.pendingAwardId },
-              { emitEvent: false }
-            );
-            this.pendingAwardId = null;
-          }
-        } else {
-          this.errorMessage =
-            'لم يتم العثور على جائزة مساهمة تكليف النشر العلمى. تواصل مع الإدارة.';
-        }
-
-        this.awardsLoaded = true;
-      },
-      error: (err) => {
-        this.awardsLoaded = true;
-        this.errorMessage = getComponentErrorMessage(
-          err,
-          'فشل تحميل بيانات الجائزة.'
-        );
-      },
-    });
+        },
+      });
   }
 
   private applyAwardId(awardId: string): void {
@@ -853,11 +915,17 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.service
       .getApplication(id)
-      .pipe(takeUntil(this.destroy$), finalize(() => (this.loading = false)))
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => (this.loading = false)),
+      )
       .subscribe({
         next: (app) => this.patchApplication(app),
         error: (err) =>
-          (this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل الطلب')),
+          (this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل الطلب',
+          )),
       });
   }
 
@@ -887,11 +955,11 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     const evalData: any = app.internationalResearchEvaluation;
     const journals: JournalEntry[] = Array.isArray(evalData)
       ? evalData
-      : (evalData?.journals || []);
+      : evalData?.journals || [];
 
     this.entries.clear();
     journals.forEach((j: JournalEntry) =>
-      this.entries.push(this.createEntryGroup(j))
+      this.entries.push(this.createEntryGroup(j)),
     );
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
 
@@ -962,7 +1030,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   async removeEntry(index: number): Promise<void> {
     if (!this.guardEditable()) return;
     if (this.entries.length <= 1) {
-      this.errorMessage = 'لازم يفضل في بحث واحد على الأقل — مش ممكن تحذف آخر بحث';
+      this.errorMessage =
+        'لازم يفضل في بحث واحد على الأقل — مش ممكن تحذف آخر بحث';
       return;
     }
     const confirmed = await this.confirmationService.confirm(
@@ -971,7 +1040,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         title: 'تأكيد حذف البحث',
         confirmText: 'نعم، احذف',
         tone: 'danger',
-      }
+      },
     );
     if (!confirmed) return;
     this.revokeEntryPreviews(index);
@@ -980,7 +1049,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     // ✅ صلح حالة الطيّ بعد الحذف
     this.openEntries.clear();
-    if (this.entries.length) this.openEntries.add(Math.min(index, this.entries.length - 1));
+    if (this.entries.length)
+      this.openEntries.add(Math.min(index, this.entries.length - 1));
   }
 
   addAuthor(entryIdx: number): void {
@@ -1140,7 +1210,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         researchTitle: e.researchTitle || '',
         researchUrl: e.researchUrl || '',
         researchAuthors: (e.researchAuthors || []).filter(
-          (a: string) => !!a?.trim()
+          (a: string) => !!a?.trim(),
         ),
         publishDate: e.publishDate || null,
         journalId: e.journalId || '',
@@ -1205,7 +1275,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         title: 'تأكيد تقديم الطلب',
         confirmText: 'تقديم الطلب',
         tone: 'primary',
-      }
+      },
     );
     if (!confirmed) return;
 
@@ -1241,36 +1311,24 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.saving = false;
           this.submitting = false;
-        })
+        }),
       )
       .subscribe({
         next: (result) => {
-          const saved = result.application;
           this.successMessage =
             result.message ||
             (status === APPLICATION_STATUS.PENDING
               ? 'تم تقديم الطلب بنجاح'
               : 'تم حفظ المسودة بنجاح');
 
-          const wasCreate = !this.isEditMode;
-          if (wasCreate && saved._id) {
-            this.applicationId = saved._id;
-            this.isEditMode = true;
-            this.router.navigate(
-              ['/judge/scientific-publishing', saved._id, 'edit'],
-              { replaceUrl: true }
-            );
-          }
-
-          this.patchApplication(saved);
           this.newFiles = {};
           this.removedAttachments = {};
+          this.scrollToTop(); // عشان الرسالة تبان لو الصفحة منزلة لتحت
 
-          setTimeout(
-            () =>
-              this.router.navigate(['/judge/scientific-publishing']),
-            1200
-          );
+          // يستنى الرسالة تظهر وبعدها ينقل
+          setTimeout(() => {
+            this.router.navigate(['/judge/my-applications']);
+          }, 1500);
         },
         error: (err) => {
           this.handleSaveValidationError(err);
@@ -1291,32 +1349,17 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
 
   async cancel(): Promise<void> {
     const confirmed = await this.confirmationService.confirm(
-      'هل تريد إلغاء التعديلات والعودة لصفحة الجائزة؟',
+      'هل تريد إلغاء التعديلات والعودة لصفحة طلباتي؟',
       {
         title: 'إلغاء التعديلات',
         confirmText: 'العودة',
         tone: 'warning',
-      }
+      },
     );
     if (!confirmed) return;
 
     this.revokeAllPreviews();
-
-    // الرجوع لنفس صفحة الجائزة اللي اتقدم منها الطلب
-    const awardId = this.form?.get('awardId')?.value;
-    if (!awardId) {
-      this.router.navigate(['/judge/scientific-publishing']);
-      return;
-    }
-
-    const qp = this.route.snapshot.queryParamMap;
-    this.router.navigate(['/judge/award-details'], {
-      queryParams: {
-        awardId,
-        prizeId: qp.get('prizeId') || undefined,
-        categoryId: qp.get('categoryId') || undefined,
-      },
-    });
+    this.router.navigate(['/judge/my-applications']);
   }
 
   // ============================================================

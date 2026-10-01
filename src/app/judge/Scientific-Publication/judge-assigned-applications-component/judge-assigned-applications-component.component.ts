@@ -371,6 +371,10 @@ export class JudgeAssignedApplicationsComponentComponent
   /**
    * ✅ التحكيم المباشر: يغيّر الحالة لـ under_review ثم يفتح صفحة التحكيم
    */
+  /**
+   * ✅ بدء التحكيم: يغيّر الحالة لـ under_review فقط لو كانت pending،
+   * أي حالة تانية تتساب زي ما هي ويفتح صفحة التحكيم مباشرة
+   */
   judgeApplication(app: Application): void {
     if (!app._id || this.updatingStatusId === app._id) return;
 
@@ -380,8 +384,8 @@ export class JudgeAssignedApplicationsComponentComponent
       });
     };
 
-    // لو الحالة under_review بالفعل → روح مباشرة
-    if (app.status === APPLICATION_STATUS.UNDER_REVIEW) {
+    // لو الحالة مش pending → ما نغيّرش حاجة، روح مباشرة
+    if (app.status !== APPLICATION_STATUS.PENDING) {
       navigate();
       return;
     }
@@ -391,7 +395,7 @@ export class JudgeAssignedApplicationsComponentComponent
 
     this.service
       .updateApplicationStatus({
-        applicationId: app._id!,
+        applicationId: app._id,
         status: APPLICATION_STATUS.UNDER_REVIEW,
       })
       .pipe(

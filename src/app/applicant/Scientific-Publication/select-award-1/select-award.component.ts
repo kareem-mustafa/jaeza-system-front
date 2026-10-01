@@ -74,6 +74,13 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
+     ✅ الـ prefix حسب الصفحة الحالية (judge / applicant)
+  ============================================================ */
+  private get basePath(): string {
+    return this.router.url.startsWith('/judge') ? '/judge' : '/applicant';
+  }
+
+  /* ============================================================
      ✅ التحقق من أن الجائزة هي "النشر العلمي"
   ============================================================ */
   private validateAndLoad(): void {
@@ -170,7 +177,7 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   enterAward(awardId: string): void {
     if (!awardId) return;
 
-    this.router.navigate(['/applicant/award-details'], {
+    this.router.navigate([`${this.basePath}/award-details`], {
       queryParams: {
         awardId,
         prizeId: this.prizeId,
@@ -181,7 +188,7 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
 
   viewResults(awardId: string): void {
     if (!awardId) return;
-    this.router.navigate(['/applicant/results'], {
+    this.router.navigate([`${this.basePath}/results`], {
       queryParams: { awardId },
     });
   }

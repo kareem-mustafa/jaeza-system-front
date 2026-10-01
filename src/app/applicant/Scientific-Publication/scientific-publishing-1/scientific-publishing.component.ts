@@ -1,11 +1,6 @@
 // scientific-publishing.component.ts
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import {
-  FormBuilder,
-  FormGroup,
-  FormArray,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, FormGroup, FormArray, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil, finalize, filter, take } from 'rxjs';
 
@@ -65,8 +60,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   private service = inject(ScientificPublishingService);
   private awardService = inject(AwardService);
   private authService = inject(AuthService);
-  private fileService = inject(FileService);  // ✅ لعرض المرفقات
-  private previewService = inject(AttachmentPreviewService);  // ✅ Modal المعاينة المشترك
+  private fileService = inject(FileService); // ✅ لعرض المرفقات
+  private previewService = inject(AttachmentPreviewService); // ✅ Modal المعاينة المشترك
   private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -126,9 +121,9 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
   readonly TOTAL_STEPS = 3;
   readonly STEPS = [
-    { num: 1, label: 'بيانات المتقدم',      icon: 'fa-solid fa-user' },
-    { num: 2, label: 'الأقسام التخصصية',    icon: 'fa-solid fa-book-open' },
-    { num: 3, label: 'المراجعة والإرسال',   icon: 'fa-solid fa-paper-plane' },
+    { num: 1, label: 'بيانات المتقدم', icon: 'fa-solid fa-user' },
+    { num: 2, label: 'الأقسام التخصصية', icon: 'fa-solid fa-book-open' },
+    { num: 3, label: 'المراجعة والإرسال', icon: 'fa-solid fa-paper-plane' },
   ];
 
   // ====== Constants ======
@@ -147,6 +142,20 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   readonly FINANCIAL_CATEGORY_ICONS = FINANCIAL_CATEGORY_ICONS;
   readonly DECLARATION_TEMPLATE_URL = DECLARATION_TEMPLATE_URL;
 
+  // ✅ حالة البحث (بيحددها المراجع/الأدمن على السيرفر — قراءة بس هنا)
+  readonly ENTRY_STATUS_LABELS: Record<string, string> = {
+    pending: 'معلّق',
+    approved: 'مقبول',
+    rejected: 'مرفوض',
+  };
+
+  /** نفس ألوان `.entry-status-*` في الـCSS */
+  readonly ENTRY_STATUS_COLORS: Record<string, string> = {
+    pending: 'yellow',
+    approved: 'green',
+    rejected: 'red',
+  };
+
   // ====== Award ======
   private readonly SCIENTIFIC_PUBLISHING_TYPE_ID = '6aa204e7e33a70ce12fe093e';
   currentAward: { _id: string; title: string } | null = null;
@@ -156,10 +165,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   // ====== Files ======
   newFiles: NewFilesMap = {};
   removedAttachments: RemovedAttachmentsMap = {};
-  filePreviews: Record<
-    number,
-    Record<string, { url: string; name: string }>
-  > = {};
+  filePreviews: Record<number, Record<string, { url: string; name: string }>> =
+    {};
 
   validationErrors: Record<string, string> = {};
 
@@ -203,7 +210,11 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   private prefillUserData(): void {
     this.authService.currentUser$
-      .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
+      .pipe(
+        filter((u) => !!u),
+        take(1),
+        takeUntil(this.destroy$),
+      )
       .subscribe((user: any) => {
         this.personalDataGroup.patchValue(
           {
@@ -214,7 +225,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
             college: user.college || '',
             department: user.department || '',
           },
-          { emitEvent: false }
+          { emitEvent: false },
         );
       });
   }
@@ -244,6 +255,10 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
     return this.fb.group({
       _id: [e._id || null],
+      // ✅ السيرفر هو اللي بيتحكم فيهم (قراءة بس) — مش بيتبعتوا في
+      //    buildApplicationFromForm لأنها بتبني الـpayload حقل حقل.
+      status: [(e as any).status ?? null],
+      rejectionReason: [(e as any).rejectionReason ?? null],
       journalTitle: [e.journalTitle || '', Validators.required],
       journalUrl: [e.journalUrl || '', Validators.required],
       isDrafted: [!!e.isDrafted],
@@ -267,8 +282,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       researchUrl: [e.researchUrl || '', Validators.required],
       researchAuthors: this.fb.array(
         (e.researchAuthors?.length ? e.researchAuthors : ['']).map((a) =>
-          this.fb.control(a || '', Validators.required)
-        )
+          this.fb.control(a || '', Validators.required),
+        ),
       ),
       publishDate: [e.publishDate || null, Validators.required],
       journalId: [e.journalId || '', Validators.required],
@@ -304,6 +319,32 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ============================================================
+  // حالة البحث + سبب الرفض
+  // ============================================================
+
+  /** حالة البحث — null للبحث الجديد اللي لسه ما اتحفظش */
+  getEntryStatus(i: number): string | null {
+    return this.getEntryGroup(i).get('status')?.value ?? null;
+  }
+
+  getEntryStatusLabel(i: number): string {
+    const status = this.getEntryStatus(i);
+    return status ? (this.ENTRY_STATUS_LABELS[status] ?? status) : '';
+  }
+
+  getEntryStatusColor(i: number): string {
+    const status = this.getEntryStatus(i);
+    return status ? (this.ENTRY_STATUS_COLORS[status] ?? 'gray') : 'gray';
+  }
+
+  /** سبب الرفض — بيرجع قيمة بس لو البحث مرفوض وفيه سبب فعلاً */
+  getEntryRejectionReason(i: number): string | null {
+    if (this.getEntryStatus(i) !== 'rejected') return null;
+    const reason = this.getEntryGroup(i).get('rejectionReason')?.value;
+    return String(reason ?? '').trim() || null;
+  }
+
+  // ============================================================
   // طيّ / فتح كروت الأبحاث
   // ============================================================
   isEntryOpen(i: number): boolean {
@@ -329,7 +370,9 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   get allEntriesOpen(): boolean {
-    return this.entries.length > 0 && this.openEntries.size === this.entries.length;
+    return (
+      this.entries.length > 0 && this.openEntries.size === this.entries.length
+    );
   }
 
   /** الانتقال لبحث معيّن وفتحه (من خطوة المراجعة) */
@@ -392,7 +435,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
    */
   isFinancialCategoryRequired(
     entryIdx: number,
-    cat: FinancialCategory
+    cat: FinancialCategory,
   ): boolean {
     // الفاتورة وتأكيدها: دايماً
     if (cat === 'invoiceFile' || cat === 'confirmationFile') return true;
@@ -435,7 +478,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   onFinancialFileSelected(
     event: Event,
     entryIdx: number,
-    cat: FinancialCategory
+    cat: FinancialCategory,
   ): void {
     this.onFileSelected(event, entryIdx, cat);
   }
@@ -458,7 +501,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       // ✅ نعرضه في الـModal المشترك بدل نافذة جديدة
       this.previewService.openUrl(
         preview.url,
-        preview.name || preview.url.split('/').pop() || 'attachment'
+        preview.name || preview.url.split('/').pop() || 'attachment',
       );
       return;
     }
@@ -552,7 +595,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     for (const step of steps) {
       for (const item of this.collectMissing(step)) {
         labels.set(item.key, item.inline);
-        const bannerLabel = steps.length > 1 ? `الخطوة ${step} — ${item.label}` : item.label;
+        const bannerLabel =
+          steps.length > 1 ? `الخطوة ${step} — ${item.label}` : item.label;
         bannerLabels.set(item.key, bannerLabel);
         report.push({ ...item, label: bannerLabel });
       }
@@ -565,7 +609,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
     if (!report.length) return false;
 
-    const firstStep = steps.find((s) => this.collectMissing(s).length) ?? steps[0];
+    const firstStep =
+      steps.find((s) => this.collectMissing(s).length) ?? steps[0];
     this.currentStep = firstStep;
     this.errorMessage =
       report.length === 1
@@ -582,7 +627,9 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
    * بيستخدم `entries.value` (plain objects) مش الـFormGroup.
    */
   private get(source: any, path: string): any {
-    return path.split('.').reduce((acc, key) => (acc == null ? acc : acc[key]), source);
+    return path
+      .split('.')
+      .reduce((acc, key) => (acc == null ? acc : acc[key]), source);
   }
 
   /**
@@ -590,7 +637,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
    * inline: الرسالة اللي بتظهر جنب الفيلد نفسه.
    */
   private collectMissing(
-    step: number
+    step: number,
   ): { key: string; label: string; inline: string }[] {
     const out: { key: string; label: string; inline: string }[] = [];
     const add = (key: string, label: string, inline: string) =>
@@ -610,13 +657,16 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       if (invalid('email')) {
         add(
           'personal-email',
-          text('email') ? 'البريد الإلكتروني (صيغته غير صحيحة)' : 'البريد الإلكتروني',
+          text('email')
+            ? 'البريد الإلكتروني (صيغته غير صحيحة)'
+            : 'البريد الإلكتروني',
           text('email')
             ? 'صيغة البريد الإلكتروني غير صحيحة'
-            : 'مطلوب: البريد الإلكتروني'
+            : 'مطلوب: البريد الإلكتروني',
         );
       }
-      if (invalid('NID')) add('personal-NID', 'الرقم القومي', 'مطلوب: الرقم القومي');
+      if (invalid('NID'))
+        add('personal-NID', 'الرقم القومي', 'مطلوب: الرقم القومي');
       if (invalid('phoneNumber')) {
         add('personal-phoneNumber', 'رقم الهاتف', 'مطلوب: رقم الهاتف');
       }
@@ -629,8 +679,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       journals.forEach((j, i) => {
         const prefix = journals.length > 1 ? `البحث رقم ${i + 1}: ` : '';
         const text = (v: unknown) => String(v ?? '').trim();
-        const empty = (v: unknown) =>
-          v === null || v === undefined || v === '';
+        const empty = (v: unknown) => v === null || v === undefined || v === '';
 
         // ✅ فحص فاضي على مستوى القيمة — عشان الحقول اللي ليها default
         //    (impactFactor = 0، currency = EGP) ماتحسبش ناقصة غصب عننا.
@@ -656,7 +705,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
           add(
             `entry-${i}-researchAuthors`,
             `${prefix}اسم مؤلف واحد على الأقل`,
-            'لازم تدخل اسم مؤلف واحد على الأقل'
+            'لازم تدخل اسم مؤلف واحد على الأقل',
           );
         } else {
           authors.forEach((a, aIdx) => {
@@ -664,7 +713,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
               add(
                 `entry-${i}-researchAuthors`,
                 `${prefix}اسم المؤلف رقم ${aIdx + 1}`,
-                `مطلوب: اسم المؤلف رقم ${aIdx + 1}`
+                `مطلوب: اسم المؤلف رقم ${aIdx + 1}`,
               );
             }
           });
@@ -679,7 +728,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
           add(
             `entry-${i}-impactFactor`,
             `${prefix}معامل التأثير`,
-            'مطلوب: معامل التأثير'
+            'مطلوب: معامل التأثير',
           );
         } else {
           // ✅ نفس حدود الباك (Zod) عشان نوقفه قبل الرحلة
@@ -689,13 +738,13 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
               add(
                 `entry-${i}-impactFactor`,
                 `${prefix}معامل التأثير`,
-                'معامل التأثير لا يمكن أن يكون سالباً'
+                'معامل التأثير لا يمكن أن يكون سالباً',
               );
             } else if (impact > 100) {
               add(
                 `entry-${i}-impactFactor`,
                 `${prefix}معامل التأثير`,
-                'معامل التأثير لا يمكن أن يتجاوز 100'
+                'معامل التأثير لا يمكن أن يتجاوز 100',
               );
             }
           }
@@ -705,13 +754,17 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         // والتصنيف ده مفعّل. شرطين مش واحد، عشان من نجبّرش حد
         // يدخل رتبة لـتصنيف مش مستخدم أصلاً.
         if (j?.isDrafted && j?.wosClassification?.active) {
-          requireText('wosClassification.wosQuartile', 'WOS Quartile', 'wosQuartile');
+          requireText(
+            'wosClassification.wosQuartile',
+            'WOS Quartile',
+            'wosQuartile',
+          );
         }
         if (j?.isDrafted && j?.scopusClassification?.active) {
           requireText(
             'scopusClassification.scopusQuartile',
             'Scopus Quartile',
-            'scopusQuartile'
+            'scopusQuartile',
           );
         }
 
@@ -728,7 +781,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
             add(
               `entry-${i}-valueNumber`,
               `${prefix}المبلغ (رقم)`,
-              'مطلوب: المبلغ (رقم)'
+              'مطلوب: المبلغ (رقم)',
             );
           }
           const requirePay = (ctrl: string, label: string, key: string) => {
@@ -758,7 +811,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
             add(
               `entry-${i}-${cat}`,
               `${prefix}${FINANCIAL_CATEGORY_LABELS[cat]}`,
-              `مطلوب: ${FINANCIAL_CATEGORY_LABELS[cat]}`
+              `مطلوب: ${FINANCIAL_CATEGORY_LABELS[cat]}`,
             );
           }
         });
@@ -829,85 +882,87 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   getEntryAttachmentsCount(i: number): number {
-    return Object.values(this.filePreviews[i] || {}).filter(
-      (p: any) => !!p
-    ).length;
+    return Object.values(this.filePreviews[i] || {}).filter((p: any) => !!p)
+      .length;
   }
 
   // ============================================================
   // Load Award
   // ============================================================
   private loadAward(): void {
-    this.awardService.getAwards().pipe(takeUntil(this.destroy$)).subscribe({
-      next: (res: any) => {
-        const list =
-          res?.data?.awards ||
-          res?.data ||
-          res?.awards ||
-          (Array.isArray(res) ? res : []);
+    this.awardService
+      .getAwards()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: any) => {
+          const list =
+            res?.data?.awards ||
+            res?.data ||
+            res?.awards ||
+            (Array.isArray(res) ? res : []);
 
-        const sameType = list.filter((a: any) => {
-          const typeId = typeof a.type === 'object' ? a.type?._id : a.type;
-          return String(typeId) === this.SCIENTIFIC_PUBLISHING_TYPE_ID;
-        });
+          const sameType = list.filter((a: any) => {
+            const typeId = typeof a.type === 'object' ? a.type?._id : a.type;
+            return String(typeId) === this.SCIENTIFIC_PUBLISHING_TYPE_ID;
+          });
 
-        const activeOnes = sameType.filter((a: any) => {
-          const status = (a.status || '').toLowerCase();
-          return (
-            a.isActive !== false &&
-            status !== 'closed' &&
-            status !== 'completed'
+          const activeOnes = sameType.filter((a: any) => {
+            const status = (a.status || '').toLowerCase();
+            return (
+              a.isActive !== false &&
+              status !== 'closed' &&
+              status !== 'completed'
+            );
+          });
+
+          const pool = activeOnes.length > 0 ? activeOnes : sameType;
+
+          const sorted = [...pool].sort((a: any, b: any) => {
+            const da = new Date(a.createdAt || 0).getTime();
+            const db = new Date(b.createdAt || 0).getTime();
+            return db - da;
+          });
+
+          const matched = sorted[0];
+
+          if (matched) {
+            this.currentAward = {
+              _id: matched._id,
+              title:
+                matched.title ||
+                matched.name ||
+                'جائزة مساهمة تكليف النشر العلمى',
+            };
+
+            if (!this.isEditMode) {
+              this.form.patchValue(
+                { awardId: matched._id },
+                { emitEvent: false },
+              );
+            }
+
+            if (this.pendingAwardId) {
+              this.form.patchValue(
+                { awardId: this.pendingAwardId },
+                { emitEvent: false },
+              );
+              this.pendingAwardId = null;
+            }
+          } else {
+            this.errorMessage =
+              'لم يتم العثور على جائزة مساهمة تكليف النشر العلمى. تواصل مع الإدارة.';
+          }
+
+          this.awardsLoaded = true;
+        },
+        error: (err) => {
+          this.awardsLoaded = true;
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل بيانات الجائزة.',
           );
-        });
-
-        const pool = activeOnes.length > 0 ? activeOnes : sameType;
-
-        const sorted = [...pool].sort((a: any, b: any) => {
-          const da = new Date(a.createdAt || 0).getTime();
-          const db = new Date(b.createdAt || 0).getTime();
-          return db - da;
-        });
-
-        const matched = sorted[0];
-
-        if (matched) {
-          this.currentAward = {
-            _id: matched._id,
-            title:
-              matched.title ||
-              matched.name ||
-              'جائزة مساهمة تكليف النشر العلمى',
-          };
-
-          if (!this.isEditMode) {
-            this.form.patchValue(
-              { awardId: matched._id },
-              { emitEvent: false }
-            );
-          }
-
-          if (this.pendingAwardId) {
-            this.form.patchValue(
-              { awardId: this.pendingAwardId },
-              { emitEvent: false }
-            );
-            this.pendingAwardId = null;
-          }
-        } else {
-          this.errorMessage =
-            'لم يتم العثور على جائزة مساهمة تكليف النشر العلمى. تواصل مع الإدارة.';
-        }
-
-        this.awardsLoaded = true;
-      },
-      error: (err) => {
-        this.awardsLoaded = true;
-        this.errorMessage = getComponentErrorMessage(
-          err,
-          'فشل تحميل بيانات الجائزة.'
-        );
-      },
-    });
+        },
+      });
   }
 
   private applyAwardId(awardId: string): void {
@@ -924,11 +979,17 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     this.loading = true;
     this.service
       .getApplication(id)
-      .pipe(takeUntil(this.destroy$), finalize(() => (this.loading = false)))
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => (this.loading = false)),
+      )
       .subscribe({
         next: (app) => this.patchApplication(app),
         error: (err) =>
-          (this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل الطلب')),
+          (this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل الطلب',
+          )),
       });
   }
 
@@ -958,11 +1019,11 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     const evalData: any = app.internationalResearchEvaluation;
     const journals: JournalEntry[] = Array.isArray(evalData)
       ? evalData
-      : (evalData?.journals || []);
+      : evalData?.journals || [];
 
     this.entries.clear();
     journals.forEach((j: JournalEntry) =>
-      this.entries.push(this.createEntryGroup(j))
+      this.entries.push(this.createEntryGroup(j)),
     );
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
 
@@ -1045,7 +1106,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         title: 'تأكيد حذف البحث',
         confirmText: 'نعم، احذف',
         tone: 'danger',
-      }
+      },
     );
     if (!confirmed) return;
     this.revokeEntryPreviews(index);
@@ -1054,7 +1115,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     // ✅ صلح حالة الطيّ بعد الحذف
     this.openEntries.clear();
-    if (this.entries.length) this.openEntries.add(Math.min(index, this.entries.length - 1));
+    if (this.entries.length)
+      this.openEntries.add(Math.min(index, this.entries.length - 1));
   }
 
   addAuthor(entryIdx: number): void {
@@ -1193,6 +1255,8 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       const fdRaw = e.financialDetails || {};
       const pRaw = fdRaw.payment || {};
 
+      // ℹ️ `status` و`rejectionReason` موجودين في الفورم للعرض بس،
+      //    ومقصود إنهم **مش** بيتبعتوا هنا (السيرفر هو اللي بيتحكم فيهم).
       return {
         _id: e._id || undefined,
         journalTitle: e.journalTitle || '',
@@ -1215,7 +1279,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         researchTitle: e.researchTitle || '',
         researchUrl: e.researchUrl || '',
         researchAuthors: (e.researchAuthors || []).filter(
-          (a: string) => !!a?.trim()
+          (a: string) => !!a?.trim(),
         ),
         publishDate: e.publishDate || null,
         journalId: e.journalId || '',
@@ -1277,7 +1341,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         title: 'تأكيد تقديم الطلب',
         confirmText: 'تقديم الطلب',
         tone: 'primary',
-      }
+      },
     );
     if (!confirmed) return;
 
@@ -1303,7 +1367,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
     if (!fieldErrors.length) {
       this.errorMessage = getComponentErrorMessage(
         err,
-        'حدث خطأ أثناء الحفظ، حاول مرة أخرى'
+        'حدث خطأ أثناء الحفظ، حاول مرة أخرى',
       );
       this.missingFields = [];
       this.missingLabels.clear();
@@ -1520,7 +1584,10 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
     if (!matched) return null;
 
-    return { key: `${key}${matched.control}`, label: `${prefix}${matched.label}` };
+    return {
+      key: `${key}${matched.control}`,
+      label: `${prefix}${matched.label}`,
+    };
   }
 
   private save(status: Application['status']): void {
@@ -1550,36 +1617,24 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.saving = false;
           this.submitting = false;
-        })
+        }),
       )
       .subscribe({
         next: (result) => {
-          const saved = result.application;
           this.successMessage =
             result.message ||
             (status === APPLICATION_STATUS.PENDING
               ? 'تم تقديم الطلب بنجاح'
               : 'تم حفظ المسودة بنجاح');
 
-          const wasCreate = !this.isEditMode;
-          if (wasCreate && saved._id) {
-            this.applicationId = saved._id;
-            this.isEditMode = true;
-            this.router.navigate(
-              ['/applicant/scientific-publishing', saved._id, 'edit'],
-              { replaceUrl: true }
-            );
-          }
-
-          this.patchApplication(saved);
           this.newFiles = {};
           this.removedAttachments = {};
+          this.scrollToTop(); // عشان الرسالة تبان لو الصفحة منزلة لتحت
 
-          setTimeout(
-            () =>
-              this.router.navigate(['/applicant/scientific-publishing']),
-            1200
-          );
+          // يستنى الرسالة تظهر وبعدها ينقل
+          setTimeout(() => {
+            this.router.navigate(['/applicant/my-applications']);
+          }, 1500);
         },
         error: (err) => {
           this.applyBackendValidationErrors(err);
@@ -1605,32 +1660,17 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
 
   async cancel(): Promise<void> {
     const confirmed = await this.confirmationService.confirm(
-      'هل تريد إلغاء التعديلات والعودة لصفحة الجائزة؟',
+      'هل تريد إلغاء التعديلات والعودة لصفحة طلباتي؟',
       {
         title: 'إلغاء التعديلات',
         confirmText: 'العودة',
         tone: 'warning',
-      }
+      },
     );
     if (!confirmed) return;
 
     this.revokeAllPreviews();
-
-    // الرجوع لنفس صفحة الجيزة اللي اتقدم منها الطلب
-    const awardId = this.form?.get('awardId')?.value;
-    if (!awardId) {
-      this.router.navigate(['/applicant/scientific-publishing']);
-      return;
-    }
-
-    const qp = this.route.snapshot.queryParamMap;
-    this.router.navigate(['/applicant/award-details'], {
-      queryParams: {
-        awardId,
-        prizeId: qp.get('prizeId') || undefined,
-        categoryId: qp.get('categoryId') || undefined,
-      },
-    });
+    this.router.navigate(['/applicant/my-applications']);
   }
 
   // ============================================================

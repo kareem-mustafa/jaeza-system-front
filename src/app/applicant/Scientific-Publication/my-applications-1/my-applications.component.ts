@@ -2,17 +2,27 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, of } from 'rxjs';
-import { switchMap, catchError, filter, take } from 'rxjs/operators';
+import {
+  switchMap,
+  catchError,
+  filter,
+  take,
+  finalize,
+} from 'rxjs/operators';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
 import {
   Application,
   APPLICATION_STATUS,
   getStatusLabel,
   getStatusColor,
 } from '../../../core/models/scientificPublishingFiles';
-import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import {
+  getComponentErrorMessage,
+  isErrorPresentedGlobally,
+} from '../../../core/utils/error-presentation';
 
 interface StatCard {
   key: string;
@@ -41,6 +51,12 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
   error = '';
 
   userId = '';
+
+  /* -------------------- Delete (draft only) -------------------- */
+  /** id الطلب اللي بيتحذف دلوقتي (يمنع الضغط المزدوج) */
+  deletingId: string | null = null;
+  /** رسالة خطأ الحذف (منفصلة عن `error` بتاع التحميل) */
+  actionError = '';
 
   /* -------------------- Filters -------------------- */
   searchTerm = '';
@@ -73,7 +89,8 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
   constructor(
     private router: Router,
     private authService: AuthService,
-    private spService: ScientificPublishingService
+    private spService: ScientificPublishingService,
+    private confirmationService: ConfirmationService
   ) {}
 
   ngOnInit(): void {
@@ -334,6 +351,57 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
+     ✅ حذف المسودة
+     - متاح للمتقدم بس طول ما الطلب draft
+     - الباك بيرفض أي حالة تانية بـ403، فده تحسين UX مش الحماية
+  ============================================================ */
+  canDelete(app: Application): boolean {
+    return app?.status === APPLICATION_STATUS.DRAFT;
+  }
+
+  async deleteApplication(app: Application): Promise<void> {
+    if (!app._id || !this.canDelete(app) || this.deletingId) return;
+
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف هذه المسودة؟ هيتمسح الطلب بكل بياناته ومرفقاته ولا يمكن التراجع.',
+      {
+        title: 'حذف المسودة',
+        confirmText: 'نعم، احذف',
+        tone: 'danger',
+      }
+    );
+    if (!confirmed) return;
+
+    const id = app._id;
+    this.actionError = '';
+    this.deletingId = id;
+
+    this.spService
+      .deleteApplication(id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => (this.deletingId = null))
+      )
+      .subscribe({
+        next: () => {
+          this.applications = this.applications.filter((a) => a._id !== id);
+          // نعيد حساب كل حاجة معتمدة على القائمة
+          this.buildFilterOptions();
+          this.computeStats();
+          this.applyFilters();
+        },
+        error: (err) => {
+          if (!isErrorPresentedGlobally(err)) {
+            this.actionError = getComponentErrorMessage(
+              err,
+              'فشل حذف المسودة، حاول مرة أخرى'
+            );
+          }
+        },
+      });
+  }
+
+  /* ============================================================
      Helpers
   ============================================================ */
   getJournalsCount(app: Application): number {
@@ -342,6 +410,15 @@ export class MyApplicationsComponent implements OnInit, OnDestroy {
     if (Array.isArray(evalData)) return evalData.length;
 
     return evalData?.journals?.length || 0;
+  }
+
+  /**
+   * ✅ سبب الحالة (بيظهر تحت الـbadge) — الحقل في الباك اسمه `statusReason`.
+   * بيرجع null لو مفيش سبب، فالبلوك مش بيظهر.
+   */
+  getStatusReason(app: Application): string | null {
+    const reason = (app as any)?.statusReason;
+    return typeof reason === 'string' ? reason.trim() || null : null;
   }
 
   formatDate(

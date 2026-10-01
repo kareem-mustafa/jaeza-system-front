@@ -27,12 +27,19 @@ import {
   APPLICATION_STATUS_LABELS,
   ALLOWED_CATEGORIES,
   validateFile,
+  WOS_QUARTILES,
+  SCOPUS_QUARTILES,
+  PAYMENT_METHODS,
 } from '../../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
 import { getComponentErrorMessage, isErrorPresentedGlobally } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { UserRole } from '../../../core/models/auth';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
 
 /**
  * الـbackend بيرجّع مسارات متداخلة على شكل
@@ -63,10 +70,6 @@ const JOURNAL_CONTROL_BY_PATH: Record<string, string> = Object.entries(
 );
 
 const JOURNAL_PATH_PREFIX = 'internationalResearchEvaluation';
-import { UserRole } from '../../../core/models/auth';
-import { ConfirmationService } from '../../../core/services/confirmation.service';
-import { NotificationService } from '../../../core/services/notification.service';
-import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
 
 type PageMode = 'view' | 'judges' | 'status';
 
@@ -290,6 +293,16 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     { value: 'pending', label: 'معلّق' },
     { value: 'approved', label: 'مقبول' },
     { value: 'rejected', label: 'مرفوض' },
+  ];
+
+  // ✅ Dropdown options لمودال التعديل
+  readonly wosQuartiles = WOS_QUARTILES;
+  readonly scopusQuartiles = SCOPUS_QUARTILES;
+  readonly paymentMethods = PAYMENT_METHODS;
+  readonly journalRoleOptions: readonly string[] = [
+    'باحث اول',
+    'باحث مراسل',
+    'غير ذلك',
   ];
 
   readonly editAttachmentCategories = ALLOWED_CATEGORIES;
@@ -832,7 +845,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
     const current = this.application?.status || 'pending';
 
-    // ✅ لو الحالة الحالية مش من الحالات المسموحة (زي pending للمكم)
+    // ✅ لو الحالة الحالية مش من الحالات المسموحة (زي pending للمحكّم)
     //    نبدأ من أول حالة مسموحة بدل ما الـselect يبقى فاضي.
     this.newStatus = this.isStatusChangeAllowed(current)
       ? current
@@ -1450,8 +1463,6 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   private initEditForm(): void {
     this.editForm = this.fb.group({
       referenceCode: [''],
-      status: ['pending', Validators.required],
-      statusReason: [''],
       journals: this.fb.array([]),
     });
   }
@@ -1533,6 +1544,19 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     return ctrl as FormGroup;
   }
 
+  /**
+   * ✅ هل القيمة الحالية للـcontrol مش من قائمة الاختيارات؟
+   * (قيمة قديمة متسجلة كنص حر) — بنعرضها كـoption إضافي عشان ماتضيعش.
+   */
+  isLegacyOption(
+    group: AbstractControl,
+    controlName: string,
+    options: readonly string[]
+  ): boolean {
+    const value = group.get(controlName)?.value;
+    return !!value && !options.includes(value);
+  }
+
   private toDateInputValue(date?: string | null): string {
     if (!date) return '';
     try {
@@ -1588,11 +1612,6 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       paymentReceiptNumber: [p.receiptNumber || ''],
       paymentDate: [this.toDateInputValue(p.date)],
       isPaidByApplicant: [!!fd.isPaidByApplicant],
-
-      journalStatus: [(j as any).status || 'pending'],
-      journalRejectionReason: [
-        (j as any).rejectionReason || (j as any).reviewReason || '',
-      ],
     });
   }
 
@@ -1616,8 +1635,6 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
     this.editForm.patchValue({
       referenceCode: this.application.referenceCode || '',
-      status: this.application.status || 'pending',
-      statusReason: this.application.statusReason || '',
     });
 
     this.editErrorMessage = null;
@@ -1647,7 +1664,6 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-
   private initializeEditAttachments(): void {
     this.clearEditAttachments();
 
@@ -1675,7 +1691,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       });
     });
 
-    // دعم الشكل القديم gdzie attachments محفوظة داخل كل journal
+    // دعم الشكل القديم اللي كانت فيه المرفقات محفوظة داخل كل journal
     this.getJournals().forEach((journal, entryIndex) => {
       this.getEntryAttachments(journal).forEach((att) => {
         if (!att?.url || this.editFilePreviews[entryIndex]?.[att.category]) {
@@ -1857,7 +1873,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       if (preview.blob) {
         this.previewService.open(preview.blob, preview.name);
       } else {
-        // ⛔ حالت نادرة: نعرض الـURL الموجود من غير ما ناخد ملكيتنا
+        // ⛔ حالة نادرة: نعرض الـURL الموجود من غير ما ناخد ملكيته
         //    (عشان شبكة التعديل هي اللي تعمله revoke).
         this.previewService.openUrl(
           preview.url,
@@ -1914,6 +1930,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ حفظ التعديلات: نبني الطلب المحدّث ونستخدم updateApplication
+   *
+   * تغيير حالة الطلب/البحث مش جزء من مودال التعديل — بيتم من
+   * مودالات الحالة المنفصلة.
    */
   saveEdit(): void {
     if (!this.applicationId || !this.editForm || !this.application) return;
@@ -1925,64 +1944,23 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
     const v = this.editForm.value;
 
-    // ✅ التحقق من سبب رفض الطلب (المحكّم مش بيغيّر حالة الطلب)
-    if (
-      !this.isReviewerMode &&
-      v.status === 'rejected' &&
-      !String(v.statusReason || '').trim()
-    ) {
-      this.editErrorMessage = 'يجب إدخال سبب رفض الطلب';
-      return;
-    }
-
-    // ✅ التحقق من سبب رفض كل بحث
-    for (let i = 0; i < this.journalsFormArray.length; i++) {
-      const jg = this.journalsFormArray.at(i) as FormGroup;
-      if (
-        jg.get('journalStatus')?.value === 'rejected' &&
-        !String(jg.get('journalRejectionReason')?.value || '').trim()
-      ) {
-        this.editErrorMessage = `يجب إدخال سبب رفض البحث رقم ${i + 1}`;
-        this.expandedJournalIndex = i;
-        return;
-      }
-    }
-
     this.savingEdit = true;
     this.editErrorMessage = null;
 
-    // ✅ نبني الطلب كامل معدّل
-    //
-    // ⚠️⚠️ مهم: `status` بينتبعت **بس لو اتغيّر فعلاً**.
-    //   الباك (`updateApplicationSchema`) بيقبل `status` من
-    //   `APPLICANT_STATUSES = ["draft","pending"]` بس. فلو احنا
-    //   بعتلوه حالة الطلب الحقيقية (مثلاً `under_review`) كان
-    //   الـZod بيرفض الطلب كله بـ400 — والمرفقات وكل التعديلات
-    //   بتمشي معاه. الباك نفسه بيحافظ على الحالة لما
-    //   `requestedStatus` يبقى مش مبعوت.
-    const desiredStatus = this.isReviewerMode
-      ? this.application.status
-      : v.status;
-    const statusChanged =
-      !!desiredStatus && desiredStatus !== this.application.status;
-
     const updatedApplication: any = {
       ...this.application,
-      referenceCode: (v.referenceCode || '').trim() || this.application.referenceCode,
+      referenceCode:
+        (v.referenceCode || '').trim() || this.application.referenceCode,
       internationalResearchEvaluation: this.buildUpdatedJournals(),
     };
 
-    if (statusChanged) {
-      updatedApplication.status = desiredStatus;
-      updatedApplication.statusReason = this.isReviewerMode
-        ? undefined
-        : v.statusReason || undefined;
-    } else {
-      // ❗ شيل الحالتين بالكامل — مش بس نسيبهم، عشان
-      //    `...this.application` بيجيبهم معانا.
-      delete updatedApplication.status;
-      delete updatedApplication.statusReason;
-    }
+    // ⚠️ الباك (`updateApplicationSchema`) بيقبل `status` من
+    //   draft/pending بس، فلو بعتنا حالة الطلب الحقيقية
+    //   (مثلاً under_review) الـZod بيرفض الطلب كله بـ400.
+    //   وبما إن التعديل مبقاش بيغيّر الحالة، بنشيلها بالكامل
+    //   (`...this.application` بيجيبها معانا).
+    delete updatedApplication.status;
+    delete updatedApplication.statusReason;
 
     this.service
       .updateApplication({
@@ -2003,12 +1981,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
           this.application = this.normalizeApplication(result.application);
           this.closeEditModal();
 
-          // ✅ alert عصري يخبر المستخدم إن الحفظ تم — كان المودال
-          //    بيقفل بصمت ومحدشعرف التعديل اتحفظ ولا لأ.
           this.notificationService.showSuccess(
-            statusChanged
-              ? 'تم حفظ التعديلات وتحديث حالة الطلب بنجاح'
-              : 'تم حفظ التعديلات بنجاح',
+            'تم حفظ التعديلات بنجاح',
             'تم الحفظ'
           );
         },
@@ -2023,6 +1997,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ نبني الأبحاث المحدّثة من الـ FormArray
+   * (حالة البحث وسبب الرفض بيتحافظ عليهم من `...original`)
    */
   private buildUpdatedJournals(): any[] {
     const originalJournals = this.getJournals();
@@ -2062,20 +2037,19 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
             : Number(val.pageCountTo),
         researchAuthors: authors,
 
+        // التصنيف بيتحفظ بس لو المجلة مصنفة
         wosClassification: {
-          active: !!val.wosActive,
-          wosQuartile: val.wosQuartile || '',
+          active: !!val.isDrafted && !!val.wosActive,
+          wosQuartile:
+            val.isDrafted && val.wosActive ? val.wosQuartile || null : null,
         },
         scopusClassification: {
-          active: !!val.scopusActive,
-          scopusQuartile: val.scopusQuartile || '',
+          active: !!val.isDrafted && !!val.scopusActive,
+          scopusQuartile:
+            val.isDrafted && val.scopusActive
+              ? val.scopusQuartile || null
+              : null,
         },
-
-        status: val.journalStatus || 'pending',
-        rejectionReason:
-          val.journalStatus === 'rejected'
-            ? val.journalRejectionReason?.trim() || ''
-            : undefined,
 
         financialDetails: {
           isPaidByApplicant: !!val.isPaidByApplicant,

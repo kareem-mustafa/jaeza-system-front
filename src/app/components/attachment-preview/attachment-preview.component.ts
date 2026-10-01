@@ -51,18 +51,23 @@ export class AttachmentPreviewComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef
   ) {}
 
-  ngOnInit(): void {
-    this.sub = this.previewService.preview$.subscribe((state) => {
-      this.state = state;
-      this.imageSrc = state.url
-        ? this.sanitizer.bypassSecurityTrustUrl(state.url)
-        : null;
-      this.frameSrc = state.url
-        ? this.sanitizer.bypassSecurityTrustResourceUrl(state.url)
-        : null;
-      this.cdr.markForCheck();
-    });
-  }
+ngOnInit(): void {
+  this.sub = this.previewService.preview$.subscribe((state) => {
+    this.state = state;
+    this.imageSrc = state.url
+      ? this.sanitizer.bypassSecurityTrustUrl(state.url)
+      : null;
+
+    // ✅ الـPDF viewer بيقرا الـfragment (#zoom=100) ويفتح على 100%
+    this.frameSrc = state.url
+  ? this.sanitizer.bypassSecurityTrustResourceUrl(
+      `${state.url}#zoom=100&navpanes=0`
+    )
+  : null;
+
+    this.cdr.markForCheck();
+  });
+}
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();

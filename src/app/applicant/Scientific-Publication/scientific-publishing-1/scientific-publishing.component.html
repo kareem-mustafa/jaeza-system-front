@@ -1,12 +1,17 @@
 <div class="app-form-container" dir="rtl">
-
   <!-- ============================================================
        Header
   ============================================================ -->
   <div class="page-header">
     <h1>
       <i class="fa-solid fa-file-signature"></i>
-      {{ isReadOnly ? 'عرض طلب النشر العلمي' : (isEditMode ? 'تعديل طلب النشر العلمي' : 'تقديم طلب نشر علمي') }}
+      {{
+        isReadOnly
+          ? "عرض طلب النشر العلمي"
+          : isEditMode
+            ? "تعديل طلب النشر العلمي"
+            : "تقديم طلب نشر علمي"
+      }}
     </h1>
     <p class="subtitle">يرجى إدخال بيانات الأبحاث الدولية والدفع والمرفقات</p>
   </div>
@@ -14,12 +19,7 @@
   <!-- ============================================================
        Read-only lock — الطلب مقفول للعرض فقط
   ============================================================ -->
-  <div
-    *ngIf="isReadOnly"
-    class="lock-banner"
-    role="status"
-    aria-live="polite"
-  >
+  <div *ngIf="isReadOnly" class="lock-banner" role="status" aria-live="polite">
     <i class="fa-solid fa-lock"></i>
     <div class="lock-content">
       <strong>الطلب للعرض فقط</strong>
@@ -97,11 +97,14 @@
   </div>
 
   <form [formGroup]="form" *ngIf="!loading" (ngSubmit)="submitApplication()">
-
     <!-- ============================================================
          STEP 1: بيانات المتقدم
     ============================================================ -->
-    <section class="card" *ngIf="currentStep === 1" formGroupName="personalData">
+    <section
+      class="card"
+      *ngIf="currentStep === 1"
+      formGroupName="personalData"
+    >
       <div class="card-header">
         <h2 class="card-title">
           <i class="fa-solid fa-user"></i>
@@ -116,44 +119,63 @@
       <div class="grid-2">
         <div class="form-group">
           <label>الاسم الكامل <span class="required">*</span></label>
-          <input type="text" formControlName="fullName" class="form-control"
+          <input
+            type="text"
+            formControlName="fullName"
+            class="form-control"
             (input)="clearFieldError('personal-fullName')"
-                  [class.is-invalid]="!!errorFor('personal-fullName')" />
+            [class.is-invalid]="!!errorFor('personal-fullName')"
+          />
           <span class="field-error" *ngIf="errorFor('personal-fullName')">
             <i class="fa-solid fa-circle-exclamation"></i>
-            {{ errorFor('personal-fullName') }}
+            {{ errorFor("personal-fullName") }}
           </span>
         </div>
         <div class="form-group">
           <label>البريد الإلكتروني <span class="required">*</span></label>
-          <input type="email" formControlName="email" class="form-control" dir="ltr"
+          <input
+            type="email"
+            formControlName="email"
+            class="form-control"
+            dir="ltr"
             (input)="clearFieldError('personal-email')"
-                  [class.is-invalid]="!!errorFor('personal-email')" />
+            [class.is-invalid]="!!errorFor('personal-email')"
+          />
           <span class="field-error" *ngIf="errorFor('personal-email')">
             <i class="fa-solid fa-circle-exclamation"></i>
-            {{ errorFor('personal-email') }}
+            {{ errorFor("personal-email") }}
           </span>
         </div>
         <div class="form-group">
           <label>الرقم القومي <span class="required">*</span></label>
-          <input type="text" formControlName="NID" class="form-control"
+          <input
+            type="text"
+            formControlName="NID"
+            class="form-control"
             (input)="clearFieldError('personal-NID')"
-                  [class.is-invalid]="!!errorFor('personal-NID')"
-            dir="ltr" placeholder="14 رقم" />
+            [class.is-invalid]="!!errorFor('personal-NID')"
+            dir="ltr"
+            placeholder="14 رقم"
+          />
           <span class="field-error" *ngIf="errorFor('personal-NID')">
             <i class="fa-solid fa-circle-exclamation"></i>
-            {{ errorFor('personal-NID') }}
+            {{ errorFor("personal-NID") }}
           </span>
         </div>
         <div class="form-group">
           <label>رقم الهاتف <span class="required">*</span></label>
-          <input type="tel" formControlName="phoneNumber" class="form-control"
+          <input
+            type="tel"
+            formControlName="phoneNumber"
+            class="form-control"
             (input)="clearFieldError('personal-phoneNumber')"
-                  [class.is-invalid]="!!errorFor('personal-phoneNumber')"
-            dir="ltr" placeholder="01xxxxxxxxx" />
+            [class.is-invalid]="!!errorFor('personal-phoneNumber')"
+            dir="ltr"
+            placeholder="01xxxxxxxxx"
+          />
           <span class="field-error" *ngIf="errorFor('personal-phoneNumber')">
             <i class="fa-solid fa-circle-exclamation"></i>
-            {{ errorFor('personal-phoneNumber') }}
+            {{ errorFor("personal-phoneNumber") }}
           </span>
         </div>
         <div class="form-group">
@@ -162,7 +184,11 @@
         </div>
         <div class="form-group">
           <label>القسم</label>
-          <input type="text" formControlName="department" class="form-control" />
+          <input
+            type="text"
+            formControlName="department"
+            class="form-control"
+          />
         </div>
       </div>
     </section>
@@ -196,12 +222,22 @@
 
       <!-- مفيش جائزة متختارة: رسالة واضحة + زرار للرجوع للاختيار -->
       <div class="alert alert-error" *ngIf="!loading && !currentAward">
-        <i class="fa-solid fa-triangle-exclamation alert-icon" aria-hidden="true"></i>
+        <i
+          class="fa-solid fa-triangle-exclamation alert-icon"
+          aria-hidden="true"
+        ></i>
         <div class="alert-content">
           <strong>مش متحدد أي جائزة</strong>
-          <span>مش هتقدر تقدّم الطلب قبل ما تختار الجائزة — اضغط "اختر الجائزة" وارجع تاني.</span>
+          <span
+            >مش هتقدر تقدّم الطلب قبل ما تختار الجائزة — اضغط "اختر الجائزة"
+            وارجع تاني.</span
+          >
         </div>
-        <button type="button" class="btn btn-outline btn-sm" (click)="goSelectAward()">
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          (click)="goSelectAward()"
+        >
           <i class="fa-solid fa-arrow-right"></i>
           اختر الجائزة
         </button>
@@ -211,7 +247,6 @@
 
       <!-- Journals -->
       <div formArrayName="entries" class="journals-section">
-
         <!-- شريط إضافة + عدد -->
         <div class="section-header">
           <div class="section-header-title">
@@ -220,9 +255,12 @@
               {{ entries.length }} / {{ MAX_JOURNAL_ENTRIES }} بحث
             </span>
           </div>
-          <button type="button" class="btn btn-outline btn-sm"
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
             (click)="addEntry()"
-            [disabled]="isReadOnly || entries.length >= MAX_JOURNAL_ENTRIES">
+            [disabled]="isReadOnly || entries.length >= MAX_JOURNAL_ENTRIES"
+          >
             <i class="fa-solid fa-plus"></i>
             إضافة بحث
           </button>
@@ -231,500 +269,796 @@
         <!-- ============================================================
              كل بحث في كارت مستقل بلون مختلف + 4 أقسام واضحة
         ============================================================ -->
-        <div class="research-card" *ngFor="let entry of entries.controls; let i = index; trackBy: trackByIndex"
+        <div
+          class="research-card"
+          *ngFor="
+            let entry of entries.controls;
+            let i = index;
+            trackBy: trackByIndex
+          "
           [formGroupName]="i"
           [ngClass]="'tone-' + (i % 3)"
           [class.is-collapsed]="!isEntryOpen(i)"
-          [id]="'entry-card-' + i">
-
+          [id]="'entry-card-' + i"
+        >
           <!-- ====== Header الكارت (قابل للطي) ====== -->
-          <header class="research-card-head"
+          <header
+            class="research-card-head"
             role="button"
             tabindex="0"
             [attr.aria-expanded]="isEntryOpen(i)"
             [attr.aria-label]="'البحث رقم ' + (i + 1)"
             (click)="toggleEntry(i)"
             (keydown.enter)="toggleEntry(i)"
-            (keydown.space)="toggleEntry(i); $event.preventDefault()">
-
+            (keydown.space)="toggleEntry(i); $event.preventDefault()"
+          >
             <div class="rc-badge">
               <span class="rc-badge-num">{{ i + 1 }}</span>
               <div class="rc-badge-text">
-                <strong>البحث رقم {{ i + 1 }}</strong>
+                <div class="rc-title-row">
+                  <strong>البحث رقم {{ i + 1 }}</strong>
+                  <!-- حالة البحث — مش بتظهر للبحث الجديد اللي لسه ما اتحفظش -->
+                  <span
+                    *ngIf="getEntryStatus(i)"
+                    class="entry-status-badge"
+                    [ngClass]="'entry-status-' + getEntryStatusColor(i)"
+                  >
+                    {{ getEntryStatusLabel(i) }}
+                  </span>
+                </div>
                 <small>{{ getEntrySummary(i) }}</small>
               </div>
             </div>
 
             <div class="rc-head-actions">
-              <button type="button" class="btn btn-danger btn-sm"
+              <button
+                type="button"
+                class="btn btn-danger btn-sm"
                 (click)="$event.stopPropagation(); removeEntry(i)"
                 [disabled]="isReadOnly || entries.length <= 1"
-                [title]="'حذف البحث رقم ' + (i + 1)">
+                [title]="'حذف البحث رقم ' + (i + 1)"
+              >
                 <i class="fa-solid fa-trash"></i>
                 حذف
               </button>
 
-              <i class="fa-solid rc-chevron"
-                [ngClass]="isEntryOpen(i) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+              <i
+                class="fa-solid rc-chevron"
+                [ngClass]="isEntryOpen(i) ? 'fa-chevron-up' : 'fa-chevron-down'"
+              ></i>
             </div>
           </header>
 
+          <!-- ====== سبب رفض البحث — يظهر حتى لو الكارت مطوي ====== -->
+          <div *ngIf="getEntryRejectionReason(i) as reason" class="entry-reason">
+            <i class="fa-solid fa-circle-exclamation entry-reason-icon"></i>
+            <div class="entry-reason-content">
+              <span class="entry-reason-label">سبب رفض هذا البحث</span>
+              <p class="entry-reason-text">{{ reason }}</p>
+            </div>
+          </div>
+
           <!-- ====== محتوى الكارت (يتطوى) ====== -->
           <div class="research-card-body" *ngIf="isEntryOpen(i)">
+            <!-- ====== شريط الأقسام (4 categories) ====== -->
+            <nav class="rc-cats">
+              <span class="rc-cat rc-cat-1">
+                <i class="fa-solid fa-file-lines"></i>
+                <b>1</b> بيانات البحث الأساسية
+              </span>
+              <span class="rc-cat rc-cat-2">
+                <i class="fa-solid fa-book"></i>
+                <b>2</b> بيانات المجلة العلمية
+              </span>
+              <span class="rc-cat rc-cat-3">
+                <i class="fa-solid fa-sack-dollar"></i>
+                <b>3</b> بيانات الدعم المالى المطلوب
+              </span>
+              <span class="rc-cat rc-cat-4">
+                <i class="fa-solid fa-paperclip"></i>
+                <b>4</b> المرفقات
+              </span>
+            </nav>
 
-          <!-- ====== شريط الأقسام (4 categories) ====== -->
-          <nav class="rc-cats">
-            <span class="rc-cat rc-cat-1">
-              <i class="fa-solid fa-file-lines"></i>
-              <b>1</b> بيانات البحث الأساسية
-            </span>
-            <span class="rc-cat rc-cat-2">
-              <i class="fa-solid fa-book"></i>
-              <b>2</b> بيانات المجلة العلمية
-            </span>
-            <span class="rc-cat rc-cat-3">
-              <i class="fa-solid fa-sack-dollar"></i>
-              <b>3</b> بيانات الدعم المالى المطلوب
-            </span>
-            <span class="rc-cat rc-cat-4">
-              <i class="fa-solid fa-paperclip"></i>
-              <b>4</b> المرفقات
-            </span>
-          </nav>
-
-          <!-- ============================================================
+            <!-- ============================================================
                CATEGORY 1: بيانات البحث الأساسية
           ============================================================ -->
-          <section class="cat-block cat-block-1">
-            <h4 class="cat-head">
-              <span class="cat-num">1</span>
-              <i class="fa-solid fa-file-lines"></i>
-              بيانات البحث الأساسية
-            </h4>
+            <section class="cat-block cat-block-1">
+              <h4 class="cat-head">
+                <span class="cat-num">1</span>
+                <i class="fa-solid fa-file-lines"></i>
+                بيانات البحث الأساسية
+              </h4>
 
-            <div class="grid-2">
-              <div class="form-group">
-                <label>عنوان البحث <span class="required">*</span></label>
-                <input type="text" formControlName="researchTitle"
-                  class="form-control"
-                  (input)="clearEntryError(i, 'researchTitle')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-researchTitle')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-researchTitle')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-researchTitle') }}
-                </span>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>عنوان البحث <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="researchTitle"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'researchTitle')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-researchTitle')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-researchTitle')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-researchTitle") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>رابط البحث <span class="required">*</span></label>
+                  <input
+                    type="url"
+                    formControlName="researchUrl"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'researchUrl')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-researchUrl')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-researchUrl')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-researchUrl") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>تاريخ النشر <span class="required">*</span></label>
+                  <input
+                    type="date"
+                    formControlName="publishDate"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'publishDate')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-publishDate')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-publishDate')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-publishDate") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>DOI Factor <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="DOIFactor"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'DOIFactor')"
+                    [class.is-invalid]="!!errorFor('entry-' + i + '-DOIFactor')"
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-DOIFactor')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-DOIFactor") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>عدد الصفحات من <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="pageCountFrom"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'pageCountFrom')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-pageCountFrom')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-pageCountFrom')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-pageCountFrom") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>عدد الصفحات إلى <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="pageCountTo"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'pageCountTo')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-pageCountTo')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-pageCountTo')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-pageCountTo") }}
+                  </span>
+                </div>
               </div>
-              <div class="form-group">
-                <label>رابط البحث <span class="required">*</span></label>
-                <input type="url" formControlName="researchUrl" class="form-control"
-                  (input)="clearEntryError(i, 'researchUrl')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-researchUrl')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-researchUrl')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-researchUrl') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>تاريخ النشر <span class="required">*</span></label>
-                <input type="date" formControlName="publishDate" class="form-control"
-                  (input)="clearEntryError(i, 'publishDate')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-publishDate')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-publishDate')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-publishDate') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>DOI Factor <span class="required">*</span></label>
-                <input type="text" formControlName="DOIFactor" class="form-control"
-                  (input)="clearEntryError(i, 'DOIFactor')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-DOIFactor')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-DOIFactor')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-DOIFactor') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>عدد الصفحات من <span class="required">*</span></label>
-                <input type="text" formControlName="pageCountFrom" class="form-control"
-                  (input)="clearEntryError(i, 'pageCountFrom')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-pageCountFrom')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-pageCountFrom')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-pageCountFrom') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>عدد الصفحات إلى <span class="required">*</span></label>
-                <input type="text" formControlName="pageCountTo" class="form-control"
-                  (input)="clearEntryError(i, 'pageCountTo')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-pageCountTo')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-pageCountTo')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-pageCountTo') }}
-                </span>
-              </div>
-            </div>
 
-            <!-- المؤلفون -->
-            <div class="sub-block" formArrayName="researchAuthors"
-              (input)="clearEntryError(i, 'researchAuthors')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-researchAuthors')">
-              <div class="sub-block-head">
-                <h5>
-                  <i class="fa-solid fa-users"></i>
-                  المؤلفون
-                  <span class="required">*</span>
-                </h5>
-                <button type="button" class="btn btn-outline btn-sm"
-                  [disabled]="isReadOnly"
-                  (click)="addAuthor(i)">
-                  <i class="fa-solid fa-plus"></i>
-                  إضافة مؤلف
-                </button>
+              <!-- المؤلفون -->
+              <div
+                class="sub-block"
+                formArrayName="researchAuthors"
+                (input)="clearEntryError(i, 'researchAuthors')"
+                [class.is-invalid]="
+                  !!errorFor('entry-' + i + '-researchAuthors')
+                "
+              >
+                <div class="sub-block-head">
+                  <h5>
+                    <i class="fa-solid fa-users"></i>
+                    المؤلفون
+                    <span class="required">*</span>
+                  </h5>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    [disabled]="isReadOnly"
+                    (click)="addAuthor(i)"
+                  >
+                    <i class="fa-solid fa-plus"></i>
+                    إضافة مؤلف
+                  </button>
+                </div>
+
+                <div
+                  *ngFor="
+                    let author of getAuthorsArray(i).controls;
+                    let aIdx = index
+                  "
+                  class="author-row"
+                >
+                  <span class="author-index">{{ aIdx + 1 }}</span>
+                  <input
+                    type="text"
+                    [formControlName]="aIdx"
+                    class="form-control"
+                    [placeholder]="'اسم المؤلف ' + (aIdx + 1)"
+                  />
+                  <button
+                    type="button"
+                    class="btn-icon-danger"
+                    (click)="removeAuthor(i, aIdx)"
+                    [disabled]="isReadOnly || getAuthorsArray(i).length <= 1"
+                    title="حذف المؤلف"
+                  >
+                    <i class="fa-solid fa-xmark"></i>
+                  </button>
+                </div>
+
+                <span
+                  class="field-error"
+                  *ngIf="errorFor('entry-' + i + '-researchAuthors')"
+                >
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  {{ errorFor("entry-" + i + "-researchAuthors") }}
+                </span>
               </div>
+            </section>
 
-              <div *ngFor="let author of getAuthorsArray(i).controls; let aIdx = index"
-                class="author-row">
-                <span class="author-index">{{ aIdx + 1 }}</span>
-                <input type="text" [formControlName]="aIdx" class="form-control"
-                  [placeholder]="'اسم المؤلف ' + (aIdx + 1)" />
-                <button type="button" class="btn-icon-danger"
-                  (click)="removeAuthor(i, aIdx)"
-                  [disabled]="isReadOnly || getAuthorsArray(i).length <= 1"
-                  title="حذف المؤلف">
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
-              </div>
-
-              <span class="field-error" *ngIf="errorFor('entry-' + i + '-researchAuthors')">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                {{ errorFor('entry-' + i + '-researchAuthors') }}
-              </span>
-            </div>
-          </section>
-
-          <!-- ============================================================
+            <!-- ============================================================
                CATEGORY 2: بيانات المجلة العلمية
           ============================================================ -->
-          <section class="cat-block cat-block-2">
-            <h4 class="cat-head">
-              <span class="cat-num">2</span>
-              <i class="fa-solid fa-book"></i>
-              بيانات المجلة العلمية
-            </h4>
+            <section class="cat-block cat-block-2">
+              <h4 class="cat-head">
+                <span class="cat-num">2</span>
+                <i class="fa-solid fa-book"></i>
+                بيانات المجلة العلمية
+              </h4>
 
-            <div class="grid-2">
-              <div class="form-group">
-                <label>عنوان المجلة <span class="required">*</span></label>
-                <input type="text" formControlName="journalTitle" class="form-control"
-                  (input)="clearEntryError(i, 'journalTitle')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-journalTitle')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-journalTitle')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-journalTitle') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>رابط المجلة <span class="required">*</span></label>
-                <input type="url" formControlName="journalUrl" class="form-control"
-                  (input)="clearEntryError(i, 'journalUrl')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-journalUrl')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-journalUrl')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-journalUrl') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>Journal ID <span class="required">*</span></label>
-                <input type="text" formControlName="journalId" class="form-control"
-                  (input)="clearEntryError(i, 'journalId')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-journalId')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-journalId')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-journalId') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>دور الباحث <span class="required">*</span></label>
-                <select formControlName="journalRole" class="form-control"
-                  (change)="clearEntryError(i, 'journalRole')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-journalRole')">
-                  <option value="">— اختر —</option>
-                  <option *ngFor="let r of JOURNAL_ROLES" [value]="r">{{ r }}</option>
-                </select>
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-journalRole')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-journalRole') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>معامل التأثير <span class="required">*</span></label>
-                <input type="number" step="0.1" formControlName="impactFactor"
-                  class="form-control"
-                  (input)="clearEntryError(i, 'impactFactor')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-impactFactor')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-impactFactor')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-impactFactor') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>حالة التصنيف</label>
-                <div class="form-check">
-                  <input type="checkbox" [id]="'isDrafted_' + i"
-                    formControlName="isDrafted" />
-                  <label [for]="'isDrafted_' + i">المجلة مصنفة</label>
-                </div>
-              </div>
-            </div>
-
-            <!-- WOS / Scopus -->
-            <div class="grid-2 sub-block" *ngIf="entry.get('isDrafted')?.value">
-              <div formGroupName="wosClassification" class="sub-block-flat">
-                <div class="form-check">
-                  <input type="checkbox" [id]="'wosActive_' + i"
-                    formControlName="active" />
-                  <label [for]="'wosActive_' + i">مصنف WOS</label>
-                </div>
-                <div class="form-group"
-                  *ngIf="entry.get('wosClassification.active')?.value">
-                  <label>WOS Quartile <span class="required">*</span></label>
-                  <select formControlName="wosQuartile" class="form-control"
-                    (change)="clearEntryError(i, 'wosQuartile')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-wosQuartile')">
-                    <option [ngValue]="null">— اختر —</option>
-                    <option *ngFor="let q of WOS_QUARTILES" [value]="q">{{ q }}</option>
-                  </select>
-                  <span class="field-error" *ngIf="errorFor('entry-' + i + '-wosQuartile')">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label>عنوان المجلة <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="journalTitle"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'journalTitle')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-journalTitle')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-journalTitle')"
+                  >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    {{ errorFor('entry-' + i + '-wosQuartile') }}
+                    {{ errorFor("entry-" + i + "-journalTitle") }}
                   </span>
                 </div>
-              </div>
-              <div formGroupName="scopusClassification" class="sub-block-flat">
-                <div class="form-check">
-                  <input type="checkbox" [id]="'scopusActive_' + i"
-                    formControlName="active" />
-                  <label [for]="'scopusActive_' + i">مصنف Scopus</label>
-                </div>
-                <div class="form-group"
-                  *ngIf="entry.get('scopusClassification.active')?.value">
-                  <label>Scopus Quartile <span class="required">*</span></label>
-                  <select formControlName="scopusQuartile" class="form-control"
-                    (change)="clearEntryError(i, 'scopusQuartile')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-scopusQuartile')">
-                    <option [ngValue]="null">— اختر —</option>
-                    <option *ngFor="let q of SCOPUS_QUARTILES" [value]="q">{{ q }}</option>
-                  </select>
-                  <span class="field-error" *ngIf="errorFor('entry-' + i + '-scopusQuartile')">
+                <div class="form-group">
+                  <label>رابط المجلة <span class="required">*</span></label>
+                  <input
+                    type="url"
+                    formControlName="journalUrl"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'journalUrl')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-journalUrl')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-journalUrl')"
+                  >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    {{ errorFor('entry-' + i + '-scopusQuartile') }}
+                    {{ errorFor("entry-" + i + "-journalUrl") }}
                   </span>
                 </div>
+                <div class="form-group">
+                  <label>Journal ID <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="journalId"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'journalId')"
+                    [class.is-invalid]="!!errorFor('entry-' + i + '-journalId')"
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-journalId')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-journalId") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>دور الباحث <span class="required">*</span></label>
+                  <select
+                    formControlName="journalRole"
+                    class="form-control"
+                    (change)="clearEntryError(i, 'journalRole')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-journalRole')
+                    "
+                  >
+                    <option value="">— اختر —</option>
+                    <option *ngFor="let r of JOURNAL_ROLES" [value]="r">
+                      {{ r }}
+                    </option>
+                  </select>
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-journalRole')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-journalRole") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>معامل التأثير <span class="required">*</span></label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    formControlName="impactFactor"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'impactFactor')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-impactFactor')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-impactFactor')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-impactFactor") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>حالة التصنيف</label>
+                  <div class="form-check">
+                    <input
+                      type="checkbox"
+                      [id]="'isDrafted_' + i"
+                      formControlName="isDrafted"
+                    />
+                    <label [for]="'isDrafted_' + i">المجلة مصنفة</label>
+                  </div>
+                </div>
               </div>
-            </div>
-          </section>
 
-          <!-- ============================================================
+              <!-- WOS / Scopus -->
+              <div
+                class="grid-2 sub-block"
+                *ngIf="entry.get('isDrafted')?.value"
+              >
+                <div formGroupName="wosClassification" class="sub-block-flat">
+                  <div class="form-check">
+                    <input
+                      type="checkbox"
+                      [id]="'wosActive_' + i"
+                      formControlName="active"
+                    />
+                    <label [for]="'wosActive_' + i">مصنف WOS</label>
+                  </div>
+                  <div
+                    class="form-group"
+                    *ngIf="entry.get('wosClassification.active')?.value"
+                  >
+                    <label>WOS Quartile <span class="required">*</span></label>
+                    <select
+                      formControlName="wosQuartile"
+                      class="form-control"
+                      (change)="clearEntryError(i, 'wosQuartile')"
+                      [class.is-invalid]="
+                        !!errorFor('entry-' + i + '-wosQuartile')
+                      "
+                    >
+                      <option [ngValue]="null">— اختر —</option>
+                      <option *ngFor="let q of WOS_QUARTILES" [value]="q">
+                        {{ q }}
+                      </option>
+                    </select>
+                    <span
+                      class="field-error"
+                      *ngIf="errorFor('entry-' + i + '-wosQuartile')"
+                    >
+                      <i class="fa-solid fa-circle-exclamation"></i>
+                      {{ errorFor("entry-" + i + "-wosQuartile") }}
+                    </span>
+                  </div>
+                </div>
+                <div
+                  formGroupName="scopusClassification"
+                  class="sub-block-flat"
+                >
+                  <div class="form-check">
+                    <input
+                      type="checkbox"
+                      [id]="'scopusActive_' + i"
+                      formControlName="active"
+                    />
+                    <label [for]="'scopusActive_' + i">مصنف Scopus</label>
+                  </div>
+                  <div
+                    class="form-group"
+                    *ngIf="entry.get('scopusClassification.active')?.value"
+                  >
+                    <label
+                      >Scopus Quartile <span class="required">*</span></label
+                    >
+                    <select
+                      formControlName="scopusQuartile"
+                      class="form-control"
+                      (change)="clearEntryError(i, 'scopusQuartile')"
+                      [class.is-invalid]="
+                        !!errorFor('entry-' + i + '-scopusQuartile')
+                      "
+                    >
+                      <option [ngValue]="null">— اختر —</option>
+                      <option *ngFor="let q of SCOPUS_QUARTILES" [value]="q">
+                        {{ q }}
+                      </option>
+                    </select>
+                    <span
+                      class="field-error"
+                      *ngIf="errorFor('entry-' + i + '-scopusQuartile')"
+                    >
+                      <i class="fa-solid fa-circle-exclamation"></i>
+                      {{ errorFor("entry-" + i + "-scopusQuartile") }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- ============================================================
                CATEGORY 3: بيانات الدعم المالى المطلوب
           ============================================================ -->
-          <section class="cat-block cat-block-3" formGroupName="financialDetails">
-            <h4 class="cat-head">
-              <span class="cat-num">3</span>
-              <i class="fa-solid fa-sack-dollar"></i>
-              بيانات الدعم المالى المطلوب
-            </h4>
+            <section
+              class="cat-block cat-block-3"
+              formGroupName="financialDetails"
+            >
+              <h4 class="cat-head">
+                <span class="cat-num">3</span>
+                <i class="fa-solid fa-sack-dollar"></i>
+                بيانات الدعم المالى المطلوب
+              </h4>
 
-            <div class="form-check">
-              <input type="checkbox" [id]="'paid_' + i"
-                formControlName="isPaidByApplicant"
-                (change)="clearEntryError(i, 'isPaidByApplicant')"
-                [class.is-invalid]="!!errorFor('entry-' + i + '-isPaidByApplicant')" />
-              <label [for]="'paid_' + i">تم الدفع بواسطة مقدم الطلب</label>
-            </div>
+              <div class="form-check">
+                <input
+                  type="checkbox"
+                  [id]="'paid_' + i"
+                  formControlName="isPaidByApplicant"
+                  (change)="clearEntryError(i, 'isPaidByApplicant')"
+                  [class.is-invalid]="
+                    !!errorFor('entry-' + i + '-isPaidByApplicant')
+                  "
+                />
+                <label [for]="'paid_' + i">تم الدفع بواسطة مقدم الطلب</label>
+              </div>
 
-            <!-- الباك بيرفض الحقل ده لو مبعوتش كـboolean (خطأ نادر،
+              <!-- الباك بيرفض الحقل ده لو مبعوتش كـboolean (خطأ نادر،
                  بس لازم يوصل للحقل الصح مش يفضل في الـbanner بس) -->
-            <span class="field-error"
-              *ngIf="errorFor('entry-' + i + '-isPaidByApplicant')">
-              <i class="fa-solid fa-circle-exclamation"></i>
-              {{ errorFor('entry-' + i + '-isPaidByApplicant') }}
-            </span>
+              <span
+                class="field-error"
+                *ngIf="errorFor('entry-' + i + '-isPaidByApplicant')"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                {{ errorFor("entry-" + i + "-isPaidByApplicant") }}
+              </span>
 
-            <div class="grid-3" formGroupName="payment">
-              <div class="form-group">
-                <label>
-                  المبلغ (رقم)
-                  <span class="required">*</span>
-                </label>
-                <input type="number" formControlName="valueNumber" class="form-control"
-                  (input)="clearEntryError(i, 'valueNumber')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-valueNumber')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-valueNumber')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-valueNumber') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>المبلغ (كتابة) <span class="required">*</span></label>
-                <input type="text" formControlName="valueWords" class="form-control"
-                  (input)="clearEntryError(i, 'valueWords')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-valueWords')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-valueWords')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-valueWords') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>العملة <span class="required">*</span></label>
-                <select formControlName="currency" class="form-control"
-                  (change)="clearEntryError(i, 'currency')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-currency')">
-                  <option *ngFor="let c of CURRENCIES" [value]="c">{{ c }}</option>
-                </select>
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-currency')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-currency') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>تاريخ الدفع <span class="required">*</span></label>
-                <input type="date" formControlName="date" class="form-control"
-                  (input)="clearEntryError(i, 'paymentDate')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-paymentDate')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-paymentDate')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-paymentDate') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>اسم الدافع <span class="required">*</span></label>
-                <input type="text" formControlName="name" class="form-control"
-                  (input)="clearEntryError(i, 'payerName')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-payerName')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-payerName')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-payerName') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>رقم الإيصال <span class="required">*</span></label>
-                <input type="text" formControlName="receiptNumber" class="form-control"
-                  (input)="clearEntryError(i, 'receiptNumber')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-receiptNumber')" />
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-receiptNumber')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-receiptNumber') }}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>طريقة الدفع <span class="required">*</span></label>
-                <select formControlName="method" class="form-control"
-                  (change)="clearEntryError(i, 'paymentMethod')"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-paymentMethod')">
-                  <option *ngFor="let m of PAYMENT_METHODS" [value]="m">{{ m }}</option>
-                </select>
-                <span class="field-error" *ngIf="errorFor('entry-' + i + '-paymentMethod')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor('entry-' + i + '-paymentMethod') }}
-                </span>
-              </div>
-            </div>
-          </section>
-
-          <!-- ============================================================
-               CATEGORY 4: المرفقات
-          ============================================================ -->
-          <section class="cat-block cat-block-4">
-            <h4 class="cat-head">
-              <span class="cat-num">4</span>
-              <i class="fa-solid fa-paperclip"></i>
-              المرفقات
-            </h4>
-            <p class="hint small">
-              <i class="fa-solid fa-circle-info"></i>
-              صيغ مدعومة: PDF, JPG, PNG — حد أقصى {{ MAX_FILE_SIZE_MB }}MB لكل ملف
-            </p>
-
-            <div class="attachments-grid small">
-              <ng-container *ngFor="let cat of FINANCIAL_CATEGORIES">
-
-                <div class="attachment-card"
-                  *ngIf="cat !== 'declarationFile' || isDeclarationRequired(i)"
-                  [class.is-invalid]="!!errorFor('entry-' + i + '-' + cat)">
-                  <div class="att-header">
-                    <label class="att-label">
-                      <i [ngClass]="FINANCIAL_CATEGORY_ICONS[cat]"></i>
-                      {{ FINANCIAL_CATEGORY_LABELS[cat] }}
-                      <span class="required"
-                        *ngIf="isFinancialCategoryRequired(i, cat)">*</span>
-                    </label>
-                    <span class="att-status"
-                      [class.uploaded]="hasFinancialFile(i, cat)"
-                      [class.required-badge]="isFinancialCategoryRequired(i, cat) && !hasFinancialFile(i, cat)"
-                    >
-                      {{
-                        hasFinancialFile(i, cat)
-                          ? 'تم الرفع'
-                          : (isFinancialCategoryRequired(i, cat) ? 'مطلوب' : 'اختياري')
-                      }}
-                    </span>
-                  </div>
-
-                  <div class="declaration-download-hint"
-                    *ngIf="cat === 'declarationFile' && !hasFinancialFile(i, cat)"
-                  >
-                    <i class="fa-solid fa-circle-down"></i>
-                    <span>حمّل النموذج، املأه بخط يدك، ثم ارفعه:</span>
-                    <button type="button" class="btn btn-outline btn-sm"
-                      [disabled]="isReadOnly"
-                      (click)="downloadDeclarationTemplate()">
-                      <i class="fa-solid fa-download"></i>
-                      تحميل النموذج
-                    </button>
-                  </div>
-
-                  <div *ngIf="hasFinancialFile(i, cat)" class="file-preview-large">
-                    <i class="fa-solid fa-file-circle-check"></i>
-                    <span class="file-name"
-                      [title]="getFinancialFilePreview(i, cat).name">
-                      {{ getFinancialFilePreview(i, cat).name }}
-                    </span>
-
-                    <button type="button" class="btn-icon-view"
-                      (click)="viewFinancialFile(i, cat)"
-                      title="عرض الملف">
-                      <i class="fa-solid fa-eye"></i>
-                    </button>
-
-                    <button type="button" class="btn-icon-danger"
-                      [disabled]="isReadOnly"
-                      (click)="removeFinancialFile(i, cat)"
-                      title="حذف">
-                      <i class="fa-solid fa-trash"></i>
-                    </button>
-                  </div>
-
-                  <label class="file-drop" *ngIf="!hasFinancialFile(i, cat)">
-                    <input type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      (change)="clearEntryError(i, cat); onFinancialFileSelected($event, i, cat)"
-                      hidden />
-                    <i class="fa-solid fa-cloud-arrow-up"></i>
-                    <p>اختر ملف</p>
+              <div class="grid-3" formGroupName="payment">
+                <div class="form-group">
+                  <label>
+                    المبلغ (رقم)
+                    <span class="required">*</span>
                   </label>
-
-                  <span class="field-error" *ngIf="errorFor('entry-' + i + '-' + cat)">
+                  <input
+                    type="number"
+                    formControlName="valueNumber"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'valueNumber')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-valueNumber')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-valueNumber')"
+                  >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    {{ errorFor('entry-' + i + '-' + cat) }}
+                    {{ errorFor("entry-" + i + "-valueNumber") }}
                   </span>
                 </div>
+                <div class="form-group">
+                  <label>المبلغ (كتابة) <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="valueWords"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'valueWords')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-valueWords')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-valueWords')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-valueWords") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>العملة <span class="required">*</span></label>
+                  <select
+                    formControlName="currency"
+                    class="form-control"
+                    (change)="clearEntryError(i, 'currency')"
+                    [class.is-invalid]="!!errorFor('entry-' + i + '-currency')"
+                  >
+                    <option *ngFor="let c of CURRENCIES" [value]="c">
+                      {{ c }}
+                    </option>
+                  </select>
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-currency')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-currency") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>تاريخ الدفع <span class="required">*</span></label>
+                  <input
+                    type="date"
+                    formControlName="date"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'paymentDate')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-paymentDate')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-paymentDate')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-paymentDate") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>اسم الدافع <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="name"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'payerName')"
+                    [class.is-invalid]="!!errorFor('entry-' + i + '-payerName')"
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-payerName')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-payerName") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>رقم الإيصال <span class="required">*</span></label>
+                  <input
+                    type="text"
+                    formControlName="receiptNumber"
+                    class="form-control"
+                    (input)="clearEntryError(i, 'receiptNumber')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-receiptNumber')
+                    "
+                  />
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-receiptNumber')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-receiptNumber") }}
+                  </span>
+                </div>
+                <div class="form-group">
+                  <label>طريقة الدفع <span class="required">*</span></label>
+                  <select
+                    formControlName="method"
+                    class="form-control"
+                    (change)="clearEntryError(i, 'paymentMethod')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-paymentMethod')
+                    "
+                  >
+                    <option *ngFor="let m of PAYMENT_METHODS" [value]="m">
+                      {{ m }}
+                    </option>
+                  </select>
+                  <span
+                    class="field-error"
+                    *ngIf="errorFor('entry-' + i + '-paymentMethod')"
+                  >
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ errorFor("entry-" + i + "-paymentMethod") }}
+                  </span>
+                </div>
+              </div>
+            </section>
 
-              </ng-container>
-            </div>
-          </section>
+            <!-- ============================================================
+               CATEGORY 4: المرفقات
+          ============================================================ -->
+            <section class="cat-block cat-block-4">
+              <h4 class="cat-head">
+                <span class="cat-num">4</span>
+                <i class="fa-solid fa-paperclip"></i>
+                المرفقات
+              </h4>
+              <p class="hint small">
+                <i class="fa-solid fa-circle-info"></i>
+                صيغ مدعومة: PDF, JPG, PNG — حد أقصى {{ MAX_FILE_SIZE_MB }}MB لكل
+                ملف
+              </p>
 
+              <div class="attachments-grid small">
+                <ng-container *ngFor="let cat of FINANCIAL_CATEGORIES">
+                  <div
+                    class="attachment-card"
+                    *ngIf="
+                      cat !== 'declarationFile' || isDeclarationRequired(i)
+                    "
+                    [class.is-invalid]="!!errorFor('entry-' + i + '-' + cat)"
+                  >
+                    <div class="att-header">
+                      <label class="att-label">
+                        <i [ngClass]="FINANCIAL_CATEGORY_ICONS[cat]"></i>
+                        {{ FINANCIAL_CATEGORY_LABELS[cat] }}
+                        <span
+                          class="required"
+                          *ngIf="isFinancialCategoryRequired(i, cat)"
+                          >*</span
+                        >
+                      </label>
+                      <span
+                        class="att-status"
+                        [class.uploaded]="hasFinancialFile(i, cat)"
+                        [class.required-badge]="
+                          isFinancialCategoryRequired(i, cat) &&
+                          !hasFinancialFile(i, cat)
+                        "
+                      >
+                        {{
+                          hasFinancialFile(i, cat)
+                            ? "تم الرفع"
+                            : isFinancialCategoryRequired(i, cat)
+                              ? "مطلوب"
+                              : "اختياري"
+                        }}
+                      </span>
+                    </div>
+
+                    <div
+                      class="declaration-download-hint"
+                      *ngIf="
+                        cat === 'declarationFile' && !hasFinancialFile(i, cat)
+                      "
+                    >
+                      <i class="fa-solid fa-circle-down"></i>
+                      <span>حمّل النموذج، املأه بخط يدك، ثم ارفعه:</span>
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        [disabled]="isReadOnly"
+                        (click)="downloadDeclarationTemplate()"
+                      >
+                        <i class="fa-solid fa-download"></i>
+                        تحميل النموذج
+                      </button>
+                    </div>
+
+                    <div
+                      *ngIf="hasFinancialFile(i, cat)"
+                      class="file-preview-large"
+                    >
+                      <i class="fa-solid fa-file-circle-check"></i>
+                      <span
+                        class="file-name"
+                        [title]="getFinancialFilePreview(i, cat).name"
+                      >
+                        {{ getFinancialFilePreview(i, cat).name }}
+                      </span>
+
+                      <button
+                        type="button"
+                        class="btn-icon-view"
+                        (click)="viewFinancialFile(i, cat)"
+                        title="عرض الملف"
+                      >
+                        <i class="fa-solid fa-eye"></i>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn-icon-danger"
+                        [disabled]="isReadOnly"
+                        (click)="removeFinancialFile(i, cat)"
+                        title="حذف"
+                      >
+                        <i class="fa-solid fa-trash"></i>
+                      </button>
+                    </div>
+
+                    <label class="file-drop" *ngIf="!hasFinancialFile(i, cat)">
+                      <input
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png"
+                        (change)="
+                          clearEntryError(i, cat);
+                          onFinancialFileSelected($event, i, cat)
+                        "
+                        hidden
+                      />
+                      <i class="fa-solid fa-cloud-arrow-up"></i>
+                      <p>اختر ملف</p>
+                    </label>
+
+                    <span
+                      class="field-error"
+                      *ngIf="errorFor('entry-' + i + '-' + cat)"
+                    >
+                      <i class="fa-solid fa-circle-exclamation"></i>
+                      {{ errorFor("entry-" + i + "-" + cat) }}
+                    </span>
+                  </div>
+                </ng-container>
+              </div>
+            </section>
           </div>
           <!-- /.research-card-body -->
         </div>
@@ -743,74 +1077,165 @@
       <div class="review-section">
         <div class="review-head">
           <h3>بيانات المتقدم</h3>
-          <button type="button" class="btn btn-outline btn-sm" (click)="goToStep(1)">
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            (click)="goToStep(1)"
+          >
             <i class="fa-solid fa-pen"></i>
             تعديل
           </button>
         </div>
         <div class="review-grid">
-          <div><strong>الاسم:</strong> {{ personalDataGroup.get('fullName')?.value || '—' }}</div>
-          <div><strong>البريد:</strong> {{ personalDataGroup.get('email')?.value || '—' }}</div>
-          <div><strong>الرقم القومي:</strong> {{ personalDataGroup.get('NID')?.value || '—' }}</div>
-          <div><strong>الهاتف:</strong> {{ personalDataGroup.get('phoneNumber')?.value || '—' }}</div>
-          <div><strong>الكلية:</strong> {{ personalDataGroup.get('college')?.value || '—' }}</div>
-          <div><strong>القسم:</strong> {{ personalDataGroup.get('department')?.value || '—' }}</div>
+          <div>
+            <strong>الاسم:</strong>
+            {{ personalDataGroup.get("fullName")?.value || "—" }}
+          </div>
+          <div>
+            <strong>البريد:</strong>
+            {{ personalDataGroup.get("email")?.value || "—" }}
+          </div>
+          <div>
+            <strong>الرقم القومي:</strong>
+            {{ personalDataGroup.get("NID")?.value || "—" }}
+          </div>
+          <div>
+            <strong>الهاتف:</strong>
+            {{ personalDataGroup.get("phoneNumber")?.value || "—" }}
+          </div>
+          <div>
+            <strong>الكلية:</strong>
+            {{ personalDataGroup.get("college")?.value || "—" }}
+          </div>
+          <div>
+            <strong>القسم:</strong>
+            {{ personalDataGroup.get("department")?.value || "—" }}
+          </div>
         </div>
       </div>
 
       <div class="review-section">
         <div class="review-head">
           <h3>الأبحاث الدولية ({{ entries.length }})</h3>
-          <button type="button" class="btn btn-outline btn-sm" (click)="goToStep(2)">
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            (click)="goToStep(2)"
+          >
             <i class="fa-solid fa-pen"></i>
             تعديل
           </button>
         </div>
 
-        <div class="review-entry" *ngFor="let entry of entries.controls; let i = index">
+        <div
+          class="review-entry"
+          *ngFor="let entry of entries.controls; let i = index"
+        >
           <div class="review-entry-head">
             <span class="review-entry-num">{{ i + 1 }}</span>
             <strong>{{ getEntrySummary(i) }}</strong>
-            <button type="button" class="btn btn-outline btn-sm" (click)="focusEntry(i)">
+            <span
+              *ngIf="getEntryStatus(i)"
+              class="entry-status-badge"
+              [ngClass]="'entry-status-' + getEntryStatusColor(i)"
+            >
+              {{ getEntryStatusLabel(i) }}
+            </span>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm"
+              (click)="focusEntry(i)"
+            >
               <i class="fa-solid fa-arrow-up-right-from-square"></i>
               فتح وتعديل
             </button>
           </div>
 
+          <!-- سبب رفض البحث -->
+          <div *ngIf="getEntryRejectionReason(i) as reason" class="entry-reason">
+            <i class="fa-solid fa-circle-exclamation entry-reason-icon"></i>
+            <div class="entry-reason-content">
+              <span class="entry-reason-label">سبب رفض هذا البحث</span>
+              <p class="entry-reason-text">{{ reason }}</p>
+            </div>
+          </div>
+
           <div class="review-grid">
-            <div><strong>عنوان البحث:</strong> {{ getEntryValue(i, 'researchTitle') || '—' }}</div>
-            <div><strong>رابط البحث:</strong> {{ getEntryValue(i, 'researchUrl') || '—' }}</div>
-            <div><strong>تاريخ النشر:</strong> {{ getEntryValue(i, 'publishDate') || '—' }}</div>
-            <div><strong>DOI:</strong> {{ getEntryValue(i, 'DOIFactor') || '—' }}</div>
-            <div><strong>الصفحات:</strong>
-              {{ getEntryValue(i, 'pageCountFrom') || '—' }} —
-              {{ getEntryValue(i, 'pageCountTo') || '—' }}
+            <div>
+              <strong>عنوان البحث:</strong>
+              {{ getEntryValue(i, "researchTitle") || "—" }}
             </div>
-            <div><strong>المؤلفون ({{ getEntryAuthors(i).length }}):</strong>
-              {{ getEntryAuthors(i).join('، ') || '—' }}
+            <div>
+              <strong>رابط البحث:</strong>
+              {{ getEntryValue(i, "researchUrl") || "—" }}
+            </div>
+            <div>
+              <strong>تاريخ النشر:</strong>
+              {{ getEntryValue(i, "publishDate") || "—" }}
+            </div>
+            <div>
+              <strong>DOI:</strong> {{ getEntryValue(i, "DOIFactor") || "—" }}
+            </div>
+            <div>
+              <strong>الصفحات:</strong>
+              {{ getEntryValue(i, "pageCountFrom") || "—" }} —
+              {{ getEntryValue(i, "pageCountTo") || "—" }}
+            </div>
+            <div>
+              <strong>المؤلفون ({{ getEntryAuthors(i).length }}):</strong>
+              {{ getEntryAuthors(i).join("، ") || "—" }}
             </div>
 
-            <div><strong>عنوان المجلة:</strong> {{ getEntryValue(i, 'journalTitle') || '—' }}</div>
-            <div><strong>رابط المجلة:</strong> {{ getEntryValue(i, 'journalUrl') || '—' }}</div>
-            <div><strong>Journal ID:</strong> {{ getEntryValue(i, 'journalId') || '—' }}</div>
-            <div><strong>دور الباحث:</strong> {{ getEntryValue(i, 'journalRole') || '—' }}</div>
-            <div><strong>معامل التأثير:</strong> {{ getEntryValue(i, 'impactFactor') ?? '—' }}</div>
-            <div><strong>الحالة:</strong> {{ getEntryValue(i, 'isDrafted') ? 'مصنفة' : 'غير مصنفة' }}</div>
+            <div>
+              <strong>عنوان المجلة:</strong>
+              {{ getEntryValue(i, "journalTitle") || "—" }}
+            </div>
+            <div>
+              <strong>رابط المجلة:</strong>
+              {{ getEntryValue(i, "journalUrl") || "—" }}
+            </div>
+            <div>
+              <strong>Journal ID:</strong>
+              {{ getEntryValue(i, "journalId") || "—" }}
+            </div>
+            <div>
+              <strong>دور الباحث:</strong>
+              {{ getEntryValue(i, "journalRole") || "—" }}
+            </div>
+            <div>
+              <strong>معامل التأثير:</strong>
+              {{ getEntryValue(i, "impactFactor") ?? "—" }}
+            </div>
+            <div>
+              <strong>الحالة:</strong>
+              {{ getEntryValue(i, "isDrafted") ? "مصنفة" : "غير مصنفة" }}
+            </div>
 
-            <div><strong>الدفع من مقدم الطلب:</strong>
-              {{ isPaidByApplicant(i) ? 'نعم' : 'لا' }}
+            <div>
+              <strong>الدفع من مقدم الطلب:</strong>
+              {{ isPaidByApplicant(i) ? "نعم" : "لا" }}
             </div>
-            <div><strong>المبلغ:</strong>
-              {{ getEntryValue(i, 'financialDetails.payment.valueNumber') ?? '—' }}
-              {{ getEntryValue(i, 'financialDetails.payment.currency') || '' }}
+            <div>
+              <strong>المبلغ:</strong>
+              {{
+                getEntryValue(i, "financialDetails.payment.valueNumber") ?? "—"
+              }}
+              {{ getEntryValue(i, "financialDetails.payment.currency") || "" }}
             </div>
-            <div><strong>رقم الإيصال:</strong>
-              {{ getEntryValue(i, 'financialDetails.payment.receiptNumber') || '—' }}
+            <div>
+              <strong>رقم الإيصال:</strong>
+              {{
+                getEntryValue(i, "financialDetails.payment.receiptNumber") ||
+                  "—"
+              }}
             </div>
-            <div><strong>طريقة الدفع:</strong>
-              {{ getEntryValue(i, 'financialDetails.payment.method') || '—' }}
+            <div>
+              <strong>طريقة الدفع:</strong>
+              {{ getEntryValue(i, "financialDetails.payment.method") || "—" }}
             </div>
-            <div><strong>المرفقات:</strong> {{ getEntryAttachmentsCount(i) }} / 3</div>
+            <div>
+              <strong>المرفقات:</strong> {{ getEntryAttachmentsCount(i) }} / 3
+            </div>
           </div>
         </div>
       </div>
@@ -825,14 +1250,23 @@
          Actions
     ============================================================ -->
     <div class="form-actions">
-      <button type="button" class="btn btn-secondary"
-        (click)="prevStep()" *ngIf="currentStep > 1">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="prevStep()"
+        *ngIf="currentStep > 1"
+      >
         <i class="fa-solid fa-arrow-right"></i>
         السابق
       </button>
 
-      <button type="button" class="btn btn-secondary"
-        (click)="cancel()" [disabled]="saving" *ngIf="currentStep === 1">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="cancel()"
+        [disabled]="saving"
+        *ngIf="currentStep === 1"
+      >
         إلغاء
       </button>
 
@@ -845,24 +1279,34 @@
       </span>
 
       <ng-container *ngIf="!isReadOnly">
-        <button type="button" class="btn btn-outline" (click)="saveDraft()"
-          [disabled]="saving || submitting">
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="saveDraft()"
+          [disabled]="saving || submitting"
+        >
           <i class="fa-solid fa-floppy-disk"></i>
-          {{ saving ? 'جاري الحفظ...' : 'حفظ كمسودة' }}
+          {{ saving ? "جاري الحفظ..." : "حفظ كمسودة" }}
         </button>
 
-        <button type="button" class="btn btn-primary"
+        <button
+          type="button"
+          class="btn btn-primary"
           (click)="nextStep()"
-          *ngIf="currentStep < TOTAL_STEPS">
+          *ngIf="currentStep < TOTAL_STEPS"
+        >
           التالي
           <i class="fa-solid fa-arrow-left"></i>
         </button>
 
-        <button type="submit" class="btn btn-success"
+        <button
+          type="submit"
+          class="btn btn-success"
           *ngIf="currentStep === TOTAL_STEPS"
-          [disabled]="saving || submitting">
+          [disabled]="saving || submitting"
+        >
           <i class="fa-solid fa-paper-plane"></i>
-          {{ saving ? 'جاري التقديم...' : 'تقديم الطلب' }}
+          {{ saving ? "جاري التقديم..." : "تقديم الطلب" }}
         </button>
       </ng-container>
     </div>
