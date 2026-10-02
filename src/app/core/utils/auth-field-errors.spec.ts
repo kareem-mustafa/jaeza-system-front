@@ -29,7 +29,6 @@ describe('parseAuthFieldErrors', () => {
     };
 
     const result = parse(error, [
-      'username',
       'fullName',
       'password',
       'phoneNumber',
@@ -105,7 +104,7 @@ describe('parseAuthFieldErrors', () => {
     // controller/global/auth.js → validationMessage() بترجّع الرسالة دي
     const result = parse(
       { message: 'القيمة مسجلة بالفعل (NID)', status: 400 },
-      ['username', 'fullName', 'password', 'phoneNumber', 'NID']
+      ['fullName', 'password', 'phoneNumber', 'NID']
     );
 
     expect(result.fields['NID']).toBe('القيمة مسجلة بالفعل (NID)');

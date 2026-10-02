@@ -7,7 +7,6 @@ export type UserRole =
 export interface User {
   id: string;
   email: string;
-  username: string;
   fullName: string;
   phoneNumber: string;
   role: UserRole;
@@ -65,7 +64,6 @@ export interface VerifyEmailResponse {
 
 export interface RegisterCompleteRequest {
   userId: string;
-  username: string;
   fullName: string;
   password: string;
   phoneNumber: string;
@@ -149,7 +147,6 @@ export interface ResetPasswordResponse {
  *    (لو عايز تأمين إضافي، لازم تعديل الباك)
  */
 export interface UpdateUserRequest {
-  username?: string;
   fullName?: string;
   password?: string;
   phoneNumber?: string;
@@ -184,7 +181,6 @@ export interface UpdateUserResponse {
 /* ------------------------- Create Applicant ------------------------- */
 
 export interface CreateApplicantRequest {
-  username?: string;
   email: string;
   password: string;
   fullName?: string;
@@ -207,7 +203,6 @@ export interface CreateAdminRequest {
   email: string;
   password: string;
   /** يُولَّد تلقائياً من الإيميل إن لم يُرسل */
-  username?: string;
   fullName?: string;
   phoneNumber?: string;
   NID?: string;
@@ -226,7 +221,6 @@ export interface CreateSupervisorRequest {
   email: string;
   password: string;
   /** يُولَّد تلقائياً من الإيميل إن لم يُرسل */
-  username?: string;
   fullName?: string;
   phoneNumber?: string;
   NID?: string;
@@ -245,7 +239,6 @@ export interface CreateJudgeRequest {
   email: string;
   password: string;
   /** يُولَّد تلقائياً من الإيميل إن لم يُرسل */
-  username?: string;
   fullName?: string;
   phoneNumber?: string;
   NID?: string;

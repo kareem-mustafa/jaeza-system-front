@@ -104,7 +104,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   /** أخطاء الحقول من الباك — مفيش فورم هنا، فبتتعرض كقائمة */
   readonly serverErrors = new ServerFieldErrorState();
 
-  userName = 'مرحباً بك';
+  fullName = 'مرحباً بك';
   isSubmitted = false;
 
   /* -------------------- Awards List -------------------- */
@@ -140,7 +140,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
       .subscribe((user) => {
         this.currentUserId = String((user as any).id || (user as any)._id || '');
-        this.userName = (user as any).fullName || 'مرحباً بك';
+        this.fullName = (user as any).fullName || 'مرحباً بك';
 
         // بعد ما نعرف الـ user، نحمّل الطلبات
         this.loadApplication();

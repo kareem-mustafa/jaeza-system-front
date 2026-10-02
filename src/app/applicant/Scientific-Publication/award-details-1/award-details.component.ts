@@ -112,7 +112,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
   /** أخطاء الحقول من الباك — مفيش فورم هنا، فبتتعرض كقائمة */
   readonly serverErrors = new ServerFieldErrorState();
 
-  userName = 'مرحباً بك';
+  fullName = 'مرحباً بك';
   isSubmitted = false;
 
   /* -------------------- Awards List -------------------- */
@@ -159,7 +159,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
       .subscribe((user: any) => {
         this.currentUserId = String(user?.id || user?._id || '');
-        this.userName = user?.fullName || 'مرحباً بك';
+        this.fullName = user?.fullName || 'مرحباً بك';
 
         // بعد ما نعرف الـ user، نحمّل الطلبات
         if (this.awardId) this.loadApplication();

@@ -23,7 +23,6 @@ import {
   ApplicationStatus,
   JournalEntry,
   APPLICATION_STATUS,
-  APPLICATION_STATUS_LABELS,
   getStatusLabel,
 } from '../../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
@@ -76,7 +75,6 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
 
   // ============ Filters ============
   searchControl = new FormControl('');
-  selectedStatus: ApplicationStatus | 'all' = 'all';
 
   // ============ Pagination ============
   currentPage = 1;
@@ -97,16 +95,6 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
   savingJudges = false;
 
   // ============ Status Options ============
-  readonly statusOptions: Array<{ value: ApplicationStatus | 'all'; label: string }> = [
-    { value: 'all', label: 'جميع الحالات' },
-    { value: APPLICATION_STATUS.DRAFT, label: APPLICATION_STATUS_LABELS.draft },
-    { value: APPLICATION_STATUS.PENDING, label: APPLICATION_STATUS_LABELS.pending },
-    { value: APPLICATION_STATUS.UNDER_REVIEW, label: APPLICATION_STATUS_LABELS.under_review },
-    { value: APPLICATION_STATUS.EVALUATED, label: APPLICATION_STATUS_LABELS.evaluated },
-    { value: APPLICATION_STATUS.REJECTED, label: APPLICATION_STATUS_LABELS.rejected },
-    { value: APPLICATION_STATUS.ACCEPTED, label: APPLICATION_STATUS_LABELS.accepted },
-  ];
-
   constructor(
     private service: ScientificPublishingService,
     private auth: AuthService,
@@ -203,10 +191,6 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     const term = (this.searchControl.value || '').trim().toLowerCase();
 
     this.filteredApplications = this.applications.filter((app) => {
-      if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
-        return false;
-      }
-
       if (term) {
         const applicant: any = this.getApplicantObj(app);
 
@@ -219,7 +203,6 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
         const haystack = [
           app.referenceCode,
           applicant?.fullName,
-          applicant?.username,
           applicant?.email,
           applicant?.NID,
           applicant?.phoneNumber,
@@ -243,19 +226,13 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  onStatusChange(): void {
-    this.currentPage = 1;
-    this.applyFilters();
-  }
-
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
-    this.selectedStatus = 'all';
     this.applyFilters();
   }
 
   get hasActiveFilters(): boolean {
-    return !!this.searchControl.value || this.selectedStatus !== 'all';
+    return !!this.searchControl.value;
   }
 
   /* ============================================================
@@ -359,7 +336,6 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     const applicant = this.getApplicantObj(app);
     const name =
       applicant?.fullName ||
-      applicant?.username ||
       applicant?.email;
 
     return name || 'غير معروف';
@@ -473,7 +449,7 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
         next: (res: any) => {
           this.judgesList = (res?.users || []).map((u: any) => ({
             _id: u.id || u._id,
-            fullName: u.fullName || u.username || 'بدون اسم',
+            fullName: u.fullName || 'بدون اسم',
             email: u.email,
             college: u.college,
             department: u.department,

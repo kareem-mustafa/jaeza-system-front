@@ -205,18 +205,6 @@
   flex-wrap: wrap;
 }
 
-.username {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--gray-500);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.username i {
-  color: var(--gray-400);
-}
 
 .meta-divider {
   width: 4px;

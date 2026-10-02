@@ -109,7 +109,6 @@ export interface EnrichedApplicant {
   _id?: string;
   fullName?: string;
   email?: string;
-  username?: string;
   phoneNumber?: string;
   nationalId?: string;
   college?: string;
@@ -149,9 +148,12 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.currentRole === 'admin' || this.currentRole === 'supervisor';
   }
 
-  /** التقارير الإدارية (عرض التقرير / تقرير PDF) — للمدير والمشرف فقط */
+  /**
+   * ✅ التقارير (عرض التقرير / إنشاء تقرير PDF) — متاحة لكل الأدوار
+   *    اللي بتشتغل على الطلب (الأدمن والمشرف والمحكّم).
+   */
   get canViewReports(): boolean {
-    return !this.isReviewerMode;
+    return true;
   }
 
   /**
@@ -198,12 +200,26 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.reviewerAllowedStatuses.includes(status as ApplicationStatus);
   }
 
-  /** إجراءات إدارية على الطلب نفسه (تقرير / PDF / حذف) */
+  /** التقارير (عرض التقرير / إنشاء تقرير PDF) — لكل الأدوار */
   get canManageApplication(): boolean {
-    return !this.isReviewerMode;
+    return true;
   }
 
+  /** ✅ تعديل الطلب — المحكّم فقط (الأدمن والمشرف مالهميش تعديل) */
+  get canEditApplication(): boolean {
+    return this.isReviewerMode;
+  }
+
+  /** ✅ حذف الطلب — لكل الأدوار */
   get canDeleteApplication(): boolean {
+    return true;
+  }
+
+  /**
+   * ✅ حذف بحث من داخل الطلب — إداري بس
+   *    (المحكّم يعدّل البحث ويغيّر حالته، بس ما بيحذفش).
+   */
+  get canDeleteJournal(): boolean {
     return !this.isReviewerMode;
   }
 
@@ -467,7 +483,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
           ? {
               _id: app.applicantId._id,
               email: app.applicantId.email,
-              fullName: app.applicantId.fullName || app.applicantId.username,
+              fullName: app.applicantId.fullName,
               phoneNumber: app.applicantId.phoneNumber,
               NID: app.applicantId.NID,
               college: app.applicantId.college,
@@ -504,8 +520,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       this.enrichedApplicant = {
         _id: applicantAny._id,
         email: applicantAny.email,
-        fullName: applicantAny.fullName || applicantAny.username,
-        username: applicantAny.username,
+        fullName: applicantAny.fullName,
         phoneNumber: applicantAny.phoneNumber,
         nationalId:
           applicantAny.NID ||
@@ -557,9 +572,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
             email: user.email || this.enrichedApplicant?.email,
             fullName:
               user.fullName ||
-              user.username ||
               this.enrichedApplicant?.fullName,
-            username: user.username,
             phoneNumber:
               user.phoneNumber || this.enrichedApplicant?.phoneNumber,
             nationalId:
@@ -608,7 +621,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
         next: (res: any) => {
           this.judgesList = (res.users || []).map((u: any) => ({
             _id: u.id || u._id,
-            fullName: u.fullName || u.username || 'بدون اسم',
+            fullName: u.fullName || 'بدون اسم',
             email: u.email,
             college: u.college,
             department: u.department,
@@ -903,7 +916,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   ========================================================= */
   openJournalStatusModal(entry: JournalEntry): void {
     if (!entry._id) return;
-
+    if (!this.isReviewerMode) return;
+ 
     this.journalStatusTarget = entry;
     this.journalNewStatus =
       (entry.status as JournalEntryStatus) || 'pending';
@@ -922,10 +936,12 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  saveJournalStatus(): void {
+saveJournalStatus(): void {
+    if (!this.isReviewerMode) return;
+ 
     const target = this.journalStatusTarget;
     if (!this.applicationId || !target?._id) return;
-
+ 
     if (
       this.journalNewStatus === 'rejected' &&
       !this.journalStatusReason.trim()
@@ -933,9 +949,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       this.error = 'يجب إدخال سبب الرفض';
       return;
     }
-
+ 
     this.savingJournalStatus = true;
-
+ 
     this.service
       .updateJournalEntryStatus({
         applicationId: this.applicationId,
@@ -966,12 +982,13 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       });
   }
 
+
   /* =========================================================
      Delete Journal Modal
   ========================================================= */
   openDeleteJournalConfirm(entry: JournalEntry): void {
     // ✅ حذف بحث إجراء إداري — المحكّم يعدّل ويغيّر الحالة بس
-    if (!entry._id || !this.canDeleteApplication) return;
+    if (!entry._id || !this.canDeleteJournal) return;
 
     this.journalDeleteTarget = entry;
     this.showDeleteJournalConfirm = true;
@@ -987,7 +1004,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   executeDeleteJournal(): void {
     const target = this.journalDeleteTarget;
-    if (!this.applicationId || !target?._id || !this.canDeleteApplication) return;
+    if (!this.applicationId || !target?._id || !this.canDeleteJournal) return;
 
     this.deletingJournal = true;
 
@@ -1238,8 +1255,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.enrichedApplicant?.department || '—';
   }
 
-  getApplicantUsername(): string {
-    return this.enrichedApplicant?.username || '—';
+  getApplicantfullname(): string {
+    return this.enrichedApplicant?.fullName || '—';
   }
 
   getApplicantInitial(): string {

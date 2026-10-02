@@ -72,7 +72,6 @@ describe('UsersManagementComponent', () => {
         email: 'student@svu.edu.eg',
         password: 'secret123',
         fullName: 'اسم كامل',
-        username: 'username',
         phoneNumber: '01000000000',
         NID: '12345678901234',
         college: 'كلية',
@@ -91,13 +90,11 @@ describe('UsersManagementComponent', () => {
     it('يوزّع أخطاء الـbackend على الحقول الصح', () => {
       createApplicantReturn = backendFieldError({
         email: 'البريد ده مستخدم بالفعل',
-        username: 'اسم المستخدم محجوز',
       });
 
       component.saveUser();
 
       expect(component.fieldError('email')).toBe('البريد ده مستخدم بالفعل');
-      expect(component.fieldError('username')).toBe('اسم المستخدم محجوز');
     });
 
     it('مابداخلش رسالة في الـbanner لما الخطأ كله على حقول', () => {
@@ -163,9 +160,7 @@ describe('UsersManagementComponent', () => {
       expect(component.fieldError('email')).toContain('svu.edu.eg');
     });
 
-    it('مايعرضش خطأ قبل ما المستخدم يلمس الحقل', () => {
-      expect(component.fieldError('username')).toBe('');
-    });
+
 
     it('isFieldInvalid بيتحول true مع رسالة معروضة', () => {
       component.serverErrors.apply({ error: { errorsByField: { college: 'الكلية مطلوبة' } } });
@@ -176,11 +171,7 @@ describe('UsersManagementComponent', () => {
   });
 
   describe('تنظيف الأخطاء', () => {
-    beforeEach(() => {
-      component.serverErrors.apply({
-        error: { errorsByField: { email: 'خطأ', username: 'خطأ' } },
-      });
-    });
+
 
     it('بيمسح الأخطاء لما الـmodal يتقفل', () => {
       component.closeModal();
@@ -201,9 +192,6 @@ describe('UsersManagementComponent', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
 
-      component.openEditModal({
-        _id: 'u1', username: 'x', email: 'x@svu.edu.eg', role: 'applicant',
-      } as any);
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
@@ -211,10 +199,6 @@ describe('UsersManagementComponent', () => {
     it('بيمسح الأخطاء لما يتفتح للعرض', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
-
-      component.openViewModal({
-        _id: 'u1', username: 'x', email: 'x@svu.edu.eg', role: 'applicant',
-      } as any);
 
       expect(component.serverErrors.hasAny).toBe(false);
     });

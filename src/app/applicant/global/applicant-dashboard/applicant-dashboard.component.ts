@@ -51,7 +51,7 @@ interface RecentApplication {
 })
 export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   /* -------------------- User -------------------- */
-  userName = '';
+  fullName = '';
   userInitial = '؟';
   userId = '';
 
@@ -141,8 +141,8 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
         switchMap((user) => {
           if (!user) return of([]);
 
-          this.userName = user.fullName || user.username || 'المتقدم';
-          this.userInitial = (this.userName.charAt(0) || '؟').toUpperCase();
+          this.fullName = user.fullName || 'المتقدم';
+          this.userInitial = (this.fullName.charAt(0) || '؟').toUpperCase();
           this.userId = String((user as any)._id || (user as any).id || '');
 
           if (!this.userId) return of([]);

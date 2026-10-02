@@ -13,12 +13,11 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
 /**
  * حقول خطوة البيانات الشخصية. الـbackend بيبعّد أخطاء zod بالمفاتيح دي
- * بالظبط (`username`, `fullName`, `password`, `phoneNumber`, `NID`,
+ * بالظبط (``, `fullName`, `password`, `phoneNumber`, `NID`,
  * `college`, `department`)، فأي خطأ فيهم يظهر inline تحت الفيلد.
  * `confirmPassword` مش من حقول الـbackend — تحققّه محلي بس.
  */
 const PERSONAL_DATA_FIELDS = [
-  'username',
   'fullName',
   'password',
   'phoneNumber',
@@ -66,7 +65,6 @@ export class SignUpComponent implements OnInit, OnDestroy {
     private router: Router
   ) {
     this.personalForm = this.fb.group({
-      username: ['', [Validators.required, Validators.minLength(3)]],
       fullName: ['', [Validators.required]],
       // ✅ الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
       password: ['', [Validators.required, Validators.minLength(6)]],
@@ -88,7 +86,6 @@ export class SignUpComponent implements OnInit, OnDestroy {
   }
 
   // Getters for form controls
-  get username() { return this.personalForm.get('username'); }
   get fullName() { return this.personalForm.get('fullName'); }
   get password() { return this.personalForm.get('password'); }
   get confirmPassword() { return this.personalForm.get('confirmPassword'); }
@@ -234,7 +231,6 @@ export class SignUpComponent implements OnInit, OnDestroy {
 
     this.authService.registerComplete({
       userId: this.userId,
-      username: formData.username,
       fullName: formData.fullName,
       password: formData.password,
       phoneNumber: formData.phoneNumber,

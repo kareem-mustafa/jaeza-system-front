@@ -13,7 +13,6 @@ describe('AdminProfileComponent', () => {
     currentUser$: observableOf({
       _id: 'u1',
       fullName: 'مدير النظام',
-      username: 'admin',
       email: 'admin@svu.edu.eg',
       role: 'admin',
     }),

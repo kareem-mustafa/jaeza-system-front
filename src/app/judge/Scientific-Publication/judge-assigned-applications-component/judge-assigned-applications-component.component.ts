@@ -312,7 +312,6 @@ export class JudgeAssignedApplicationsComponentComponent
     const applicant: any = app.applicant;
     return (
       applicant?.fullName ||
-      applicant?.username ||
       applicant?.email ||
       'غير معروف'
     );

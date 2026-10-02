@@ -298,11 +298,13 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   getUserDisplayName(user: User | null): string {
     if (!user) return 'محكّم';
     if (user.fullName?.trim()) return user.fullName.trim();
-    if (user.username?.trim()) return user.username.trim();
     if (user.email) return user.email.split('@')[0];
     return 'محكّم';
   }
-
+  getUserInitial(user: User | null): string {
+    const name = this.getUserDisplayName(user);
+    return (name.charAt(0) || '?').toUpperCase();
+  }
   get greeting(): string {
     const hour = new Date().getHours();
     if (hour < 12) return 'صباح الخير';

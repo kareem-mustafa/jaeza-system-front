@@ -97,7 +97,6 @@ export interface EnrichedApplicant {
   _id?: string;
   fullName?: string;
   email?: string;
-  username?: string;
   phoneNumber?: string;
   nationalId?: string;
   college?: string;
@@ -343,7 +342,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           ? {
               _id: app.applicantId._id,
               email: app.applicantId.email,
-              fullName: app.applicantId.fullName || app.applicantId.username,
+              fullName: app.applicantId.fullName,
               phoneNumber: app.applicantId.phoneNumber,
               NID: app.applicantId.NID,
               college: app.applicantId.college,
@@ -380,8 +379,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       this.enrichedApplicant = {
         _id: applicantAny._id,
         email: applicantAny.email,
-        fullName: applicantAny.fullName || applicantAny.username,
-        username: applicantAny.username,
+        fullName: applicantAny.fullName,
         phoneNumber: applicantAny.phoneNumber,
         nationalId:
           applicantAny.NID ||
@@ -435,9 +433,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
             email: user.email || this.enrichedApplicant?.email,
             fullName:
               user.fullName ||
-              user.username ||
               this.enrichedApplicant?.fullName,
-            username: user.username,
             phoneNumber:
               user.phoneNumber || this.enrichedApplicant?.phoneNumber,
             nationalId:
@@ -483,7 +479,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         next: (res: any) => {
           this.judgesList = (res.users || []).map((u: any) => ({
             _id: u.id || u._id,
-            fullName: u.fullName || u.username || 'بدون اسم',
+            fullName: u.fullName || 'بدون اسم',
             email: u.email,
             college: u.college,
             department: u.department,
@@ -1087,8 +1083,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     return this.enrichedApplicant?.specialization || '—';
   }
 
-  getApplicantUsername(): string {
-    return this.enrichedApplicant?.username || '—';
+  getApplicantfullname(): string {
+    return this.enrichedApplicant?.fullName || '—';
   }
 
   getApplicantInitial(): string {

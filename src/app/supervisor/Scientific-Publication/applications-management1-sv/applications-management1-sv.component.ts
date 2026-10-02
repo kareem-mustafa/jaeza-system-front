@@ -219,7 +219,6 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
         const haystack = [
           app.referenceCode,
           applicant?.fullName,
-          applicant?.username,
           applicant?.email,
           applicant?.NID,
           applicant?.phoneNumber,
@@ -359,7 +358,6 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
     const applicant = this.getApplicantObj(app);
     const name =
       applicant?.fullName ||
-      applicant?.username ||
       applicant?.email;
 
     return name || 'غير معروف';
@@ -473,7 +471,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
         next: (res: any) => {
           this.judgesList = (res?.users || []).map((u: any) => ({
             _id: u.id || u._id,
-            fullName: u.fullName || u.username || 'بدون اسم',
+            fullName: u.fullName || 'بدون اسم',
             email: u.email,
             college: u.college,
             department: u.department,

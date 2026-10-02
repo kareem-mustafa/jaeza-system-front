@@ -304,45 +304,9 @@
         </div>
 
         <form [formGroup]="personalForm" (ngSubmit)="onSubmitPersonalData()">
-          <!-- ===== ROW 1: Username + Full Name ===== -->
-          <div class="form-row">
-            <div class="form-group">
-              <label for="username">اسم المستخدم <span>*</span></label>
-              <div class="input-container">
-                <input
-                  id="username"
-                  type="text"
-                  formControlName="username"
-                  placeholder="أدخل اسم المستخدم"
-                  [class.input-error]="hasError('username')"
-                />
-                <span class="input-icon">
-                  <i class="fa-regular fa-user"></i>
-                </span>
-              </div>
-              <div
-                *ngIf="!serverError('username') && username!.invalid && username!.touched"
-                class="validation-message"
-                role="alert"
-              >
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="username!.errors?.['required']"
-                  >اسم المستخدم مطلوب</span
-                >
-                <span *ngIf="username!.errors?.['minlength']"
-                  >3 أحرف على الأقل</span
-                >
-              </div>
-              <div
-                *ngIf="serverError('username')"
-                class="validation-message"
-                role="alert"
-              >
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span>{{ serverError("username") }}</span>
-              </div>
-            </div>
+          <!-- ===== ROW 1:  Full Name ===== -->
 
+          <div class="form-row">
             <div class="form-group">
               <label for="fullName">الاسم الكامل <span>*</span></label>
               <div class="input-container">

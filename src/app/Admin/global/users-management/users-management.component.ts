@@ -209,7 +209,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   private initUserForm(): void {
     this.userForm = this.fb.group({
       email:       [''],
-      username:    [''],
       fullName:    [''],
       password:    [''],
       phoneNumber: [''],
@@ -230,7 +229,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.serverErrors.clearAll();
 
     this.userForm.reset({
-      email: '', username: '', fullName: '', password: '',
+      email: '',fullName: '', password: '',
       phoneNumber: '', NID: '', college: '', department: '',
       role: role
     });
@@ -245,7 +244,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.showPassword = false;
     this.serverErrors.clearAll();
     this.userForm.reset({
-      email: '', username: '', fullName: '', password: '',
+      email: '', fullName: '', password: '',
       phoneNumber: '', NID: '', college: '', department: '',
       role: 'applicant'
     });
@@ -265,7 +264,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
    */
   private applyRoleValidators(role: UserRole): void {
     const emailCtrl      = this.userForm.get('email');
-    const usernameCtrl   = this.userForm.get('username');
     const fullNameCtrl   = this.userForm.get('fullName');
     const passwordCtrl   = this.userForm.get('password');
     const phoneCtrl      = this.userForm.get('phoneNumber');
@@ -274,7 +272,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     const departmentCtrl = this.userForm.get('department');
 
     emailCtrl?.clearValidators();
-    usernameCtrl?.clearValidators();
     fullNameCtrl?.clearValidators();
     passwordCtrl?.clearValidators();
     phoneCtrl?.clearValidators();
@@ -304,7 +301,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         break;
 
       case 'judge':
-        usernameCtrl?.setValidators([Validators.required]);
         fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators([
           Validators.required,
@@ -320,7 +316,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
       case 'applicant':
       default:
-        usernameCtrl?.setValidators([Validators.required]);
         fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators([
           Validators.required,
@@ -427,7 +422,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
       if (search && search.trim()) {
         const term = search.trim().toLowerCase();
-        const haystack = [user.fullName, user.username, user.email]
+        const haystack = [user.fullName, user.email]
           .filter(Boolean)
           .join(' ')
           .toLowerCase();
@@ -519,7 +514,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.showPassword = false;
 
     this.userForm.reset({
-      email: '', username: '', fullName: '', password: '',
+      email: '', fullName: '', password: '',
       phoneNumber: '', NID: '', college: '', department: '',
       role: 'applicant'
     });
@@ -539,7 +534,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
     this.userForm.reset({
       email:       user.email || '',
-      username:    user.username || '',
       fullName:    user.fullName || '',
       password:    '',
       phoneNumber: user.phoneNumber || '',
@@ -565,7 +559,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
     this.userForm.reset({
       email:       user.email || '',
-      username:    user.username || '',
       fullName:    user.fullName || '',
       password:    '',
       phoneNumber: user.phoneNumber || '',
@@ -611,7 +604,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
   private createUserByRole(v: any): void {
     const base: any = {
-      username: v.username?.trim() || v.email.split('@')[0],
       email:    v.email.trim(),
       password: v.password
     };
@@ -658,7 +650,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   private updateUser(userId: string, v: any): void {
     const payload: any = { role: v.role };
 
-    if (v.username?.trim())    payload.username    = v.username.trim();
     if (v.fullName?.trim())    payload.fullName    = v.fullName.trim();
     if (v.phoneNumber?.trim()) payload.phoneNumber = v.phoneNumber.trim();
     if (v.NID?.trim())         payload.NID         = v.NID.trim();
@@ -700,7 +691,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
   // ✅ دالة حذف المستخدم
   deleteUser(user: User): void {
-    const name = user.fullName || user.username || user.email;
+    const name = user.fullName || user.email;
 
     this.openConfirm({
       title: 'حذف المستخدم',
@@ -731,7 +722,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   }
 
   toggleUserStatus(user: User): void {
-    const name = user.fullName || user.username || user.email;
+    const name = user.fullName || user.email;
     const newStatus = !user.isActive;
     const actionText = newStatus ? 'تفعيل' : 'تعطيل';
 
@@ -834,7 +825,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   /** أسماء الحقول اللي بيقبلها الـ`fieldError` — بيحمي الـtemplate من typos. */
   private static readonly FIELD_NAMES = [
     'email',
-    'username',
     'fullName',
     'password',
     'phoneNumber',
@@ -854,7 +844,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       required: 'كلمة المرور مطلوبة',
       minlength: 'كلمة المرور 6 أحرف على الأقل',
     },
-    username: { required: 'اسم المستخدم مطلوب' },
     fullName: { required: 'الاسم الكامل مطلوب' },
     phoneNumber: {
       required: 'رقم الهاتف مطلوب',

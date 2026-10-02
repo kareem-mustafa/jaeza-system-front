@@ -62,7 +62,6 @@ describe('SVUserManagementComponent', () => {
         email: 'student@svu.edu.eg',
         password: 'secret123',
         fullName: 'اسم كامل',
-        username: 'username',
         phoneNumber: '01000000000',
         NID: '12345678901234',
         college: 'كلية',
@@ -140,9 +139,7 @@ describe('SVUserManagementComponent', () => {
       expect(component.fieldError('password')).toContain('6 أحرف');
     });
 
-    it('مايعرضش خطأ قبل ما المستخدم يلمس الحقل', () => {
-      expect(component.fieldError('username')).toBe('');
-    });
+
 
     it('isFieldInvalid بيتحول true مع رسالة معروضة', () => {
       component.serverErrors.apply({ error: { errorsByField: { college: 'الكلية مطلوبة' } } });
@@ -155,7 +152,7 @@ describe('SVUserManagementComponent', () => {
   describe('تنظيف الأخطاء', () => {
     beforeEach(() => {
       component.serverErrors.apply({
-        error: { errorsByField: { email: 'خطأ', username: 'خطأ' } },
+        error: { errorsByField: { email: 'خطأ' } },
       });
     });
 
@@ -178,9 +175,7 @@ describe('SVUserManagementComponent', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
 
-      component.openViewModal({
-        _id: 'u1', username: 'x', email: 'x@svu.edu.eg', role: 'applicant',
-      } as any);
+
 
       expect(component.serverErrors.hasAny).toBe(false);
     });

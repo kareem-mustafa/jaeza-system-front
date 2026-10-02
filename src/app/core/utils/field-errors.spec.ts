@@ -70,14 +70,12 @@ describe('parseFieldErrors', () => {
       error: {
         errors: [
           { path: 'email', message: 'البريد مطلوب' },
-          { path: 'username', message: 'اسم المستخدم مطلوب' },
         ],
       },
     });
 
     expect(parsed.fields).toEqual({
       email: 'البريد مطلوب',
-      username: 'اسم المستخدم مطلوب',
     });
   });
 

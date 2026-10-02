@@ -189,9 +189,9 @@
           <td class="cell-name" data-label="الاسم">
             <div class="user-name">
               <span class="avatar">
-                {{ (user.fullName || user.username || '?').charAt(0) }}
+                {{ (user.fullName || '?').charAt(0) }}
               </span>
-              <span class="name-text">{{ user.fullName || user.username || '-' }}</span>
+              <span class="name-text">{{ user.fullName || '-' }}</span>
             </div>
           </td>
 
@@ -319,10 +319,10 @@
 
           <div class="view-header">
             <div class="view-avatar">
-              {{ (selectedUser.fullName || selectedUser.username || '?').charAt(0) }}
+              {{ (selectedUser.fullName || '?').charAt(0) }}
             </div>
             <div class="view-header-info">
-              <h3>{{ selectedUser.fullName || selectedUser.username || '-' }}</h3>
+              <h3>{{ selectedUser.fullName || '-' }}</h3>
               <span class="badge" [ngClass]="getRoleClass(selectedUser.role)">
                 {{ getRoleLabel(selectedUser.role) }}
               </span>
@@ -333,10 +333,6 @@
             <div class="view-row">
               <span class="view-label"><i class="fas fa-user"></i> الاسم الكامل</span>
               <span class="view-value">{{ selectedUser.fullName || '-' }}</span>
-            </div>
-            <div class="view-row">
-              <span class="view-label"><i class="fas fa-at"></i> اسم المستخدم</span>
-              <span class="view-value">{{ selectedUser.username || '-' }}</span>
             </div>
             <div class="view-row">
               <span class="view-label"><i class="fas fa-envelope"></i> البريد الإلكتروني</span>
@@ -513,20 +509,6 @@
 
                 <small class="error-text" *ngIf="fieldError('fullName')">
                   <i class="fas fa-exclamation-circle"></i> {{ fieldError('fullName') }}
-                </small>
-              </div>
-
-              <div class="form-group">
-                <label>
-                  <i class="fas fa-at"></i> اسم المستخدم
-                  <span *ngIf="isFieldRequiredByRole('username')">*</span>
-                </label>
-                <input type="text" class="form-control" formControlName="username"
-                       [class.is-invalid]="isFieldInvalid('username')"
-                       (input)="onFieldInput('username')" />
-
-                <small class="error-text" *ngIf="fieldError('username')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('username') }}
                 </small>
               </div>
             </div>

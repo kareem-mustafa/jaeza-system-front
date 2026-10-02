@@ -3,16 +3,22 @@
   <main class="dashboard-content">
     <div class="dashboard-page">
 
-      <!-- Welcome Banner -->
-      <div class="welcome-banner">
+      <!-- Welcome Header -->
+      <header class="welcome-header">
         <div class="welcome-content">
-          <h1>{{ greeting }}، {{ getUserDisplayName(currentUser) }}</h1>
-          <p><i class="fas fa-chart-line"></i> متابعة المتقدمين والمحكّمين والطلبات</p>
+          <div class="welcome-avatar">
+            <span>{{ getUserInitial(currentUser) }}</span>
+            <span class="online-dot"></span>
+          </div>
+          <div class="welcome-text">
+            <h1>
+              {{ greeting }}،
+              <span class="user-name">{{ getUserDisplayName(currentUser) }}</span>
+            </h1>
+            <p>متابعة المتقدمين والمحكّمين والطلبات</p>
+          </div>
         </div>
-        <div class="welcome-icon">
-          <i class="fas fa-users-viewfinder"></i>
-        </div>
-      </div>
+      </header>
 
       <!-- Error -->
       <div class="alert alert-danger" *ngIf="errorMessage">

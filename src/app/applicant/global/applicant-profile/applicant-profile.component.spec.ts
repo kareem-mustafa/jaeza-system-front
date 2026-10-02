@@ -13,7 +13,6 @@ describe('ApplicantProfileComponent', () => {
     currentUser$: observableOf({
       _id: 'u1',
       fullName: 'مقدم طلب',
-      username: 'applicant',
       email: 'student@svu.edu.eg',
       role: 'applicant',
     }),

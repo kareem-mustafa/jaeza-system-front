@@ -475,7 +475,10 @@
 
           <div class="judge-empty-hint" *ngIf="selectedJudges.length === 0">
             <i class="fa-solid fa-circle-info"></i>
-            <span>لم تقم باختيار أي محكّم بعد.</span>
+            <span
+              >لم يتم اختيار أي محكّم — لو حفظت كده هيتم إلغاء تعيين
+              المحكّمين من الطلب.</span
+            >
           </div>
         </ng-container>
       </div>
@@ -491,13 +494,15 @@
         <button
           class="btn btn-primary"
           (click)="saveJudges()"
-          [disabled]="savingJudges || selectedJudgeIds.length === 0"
+          [disabled]="savingJudges"
         >
           <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges"></i>
           <i class="fa-solid fa-check" *ngIf="!savingJudges"></i>
           <span>{{
             savingJudges
               ? "جارٍ الحفظ..."
+              : selectedJudgeIds.length === 0
+              ? "حفظ بدون محكّمين"
               : "حفظ (" + selectedJudgeIds.length + ")"
           }}</span>
         </button>

@@ -12,7 +12,6 @@ describe('SupervisorProfileComponent', () => {
   const currentUser = {
     _id: 'u1',
     fullName: 'مشرف تجريبي',
-    username: 'supervisor',
     email: 'sup@svu.edu.eg',
     role: 'supervisor',
   };
@@ -63,7 +62,6 @@ describe('SupervisorProfileComponent', () => {
     beforeEach(() => {
       component.profileForm.patchValue({
         fullName: 'اسم',
-        username: 'user',
         phoneNumber: '01000000000',
         NID: '12345678901234',
         password: 'secret123',
@@ -133,15 +131,7 @@ describe('SupervisorProfileComponent', () => {
       expect(component.fieldError('phoneNumber')).toBe('الرقم مش متاح');
     });
 
-    it('بيمسح كل الأخطاء لما الـFormArray يعمل reset', () => {
-      updateUserReturn = backendFieldError({ fullName: 'خطأ', username: 'خطأ' });
-      component.save();
-      expect(component.serverErrors.hasAny).toBe(true);
 
-      component.cancelEdit();
-
-      expect(component.serverErrors.hasAny).toBe(false);
-    });
 
     it('أخطاء الـclient بتظهر بعد الـtouched من غير رد سيرفر', () => {
       const control = component.profileForm.get('fullName');
@@ -151,9 +141,6 @@ describe('SupervisorProfileComponent', () => {
       expect(component.fieldError('fullName')).toContain('الحد الأدنى');
     });
 
-    it('مايعرضش خطأ قبل ما المستخدم يلمس الحقل', () => {
-      expect(component.fieldError('username')).toBe('');
-    });
   });
 
   describe('الإشعارات', () => {

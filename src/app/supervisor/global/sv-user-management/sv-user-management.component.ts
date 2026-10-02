@@ -230,7 +230,6 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   private initUserForm(): void {
     this.userForm = this.fb.group({
       email:       [''],
-      username:    [''],
       fullName:    [''],
       password:    [''],
       phoneNumber: [''],
@@ -253,7 +252,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     this.serverErrors.clearAll();
 
     this.userForm.reset({
-      email: '', username: '', fullName: '', password: '',
+      email: '', fullName: '', password: '',
       phoneNumber: '', NID: '', college: '', department: '',
       role
     });
@@ -268,7 +267,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     this.showPassword = false;
     this.serverErrors.clearAll();
     this.userForm.reset({
-      email: '', username: '', fullName: '', password: '',
+      email: '', fullName: '', password: '',
       phoneNumber: '', NID: '', college: '', department: '',
       role: 'applicant'
     });
@@ -285,7 +284,6 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
    */
   private applyRoleValidators(role: UserRole): void {
     const emailCtrl      = this.userForm.get('email');
-    const usernameCtrl   = this.userForm.get('username');
     const fullNameCtrl   = this.userForm.get('fullName');
     const passwordCtrl   = this.userForm.get('password');
     const phoneCtrl      = this.userForm.get('phoneNumber');
@@ -293,7 +291,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     const collegeCtrl    = this.userForm.get('college');
     const departmentCtrl = this.userForm.get('department');
 
-    [emailCtrl, usernameCtrl, fullNameCtrl, passwordCtrl, phoneCtrl,
+    [emailCtrl, fullNameCtrl, passwordCtrl, phoneCtrl,
      nidCtrl, collegeCtrl, departmentCtrl].forEach(c => c?.clearValidators());
 
     emailCtrl?.setValidators([
@@ -305,7 +303,6 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       Validators.required,
       Validators.minLength(6)
     ]);
-    usernameCtrl?.setValidators([Validators.required]);
     fullNameCtrl?.setValidators([Validators.required]);
     phoneCtrl?.setValidators([
       Validators.required,
@@ -456,7 +453,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       // فلترة بالبحث
       if (search && search.trim()) {
         const term = search.trim().toLowerCase();
-        const haystack = [user.fullName, user.username, user.email]
+        const haystack = [user.fullName, user.email]
           .filter(Boolean).join(' ').toLowerCase();
         if (!haystack.includes(term)) return false;
       }
@@ -539,7 +536,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     this.showPassword = false;
 
     this.userForm.reset({
-      email: '', username: '', fullName: '', password: '',
+      email: '', fullName: '', password: '',
       phoneNumber: '', NID: '', college: '', department: '',
       role: 'applicant'
     });
@@ -564,7 +561,6 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
     this.userForm.reset({
       email:       user.email || '',
-      username:    user.username || '',
       fullName:    user.fullName || '',
       password:    '',
       phoneNumber: user.phoneNumber || '',
@@ -593,7 +589,6 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
     this.userForm.reset({
       email:       user.email || '',
-      username:    user.username || '',
       fullName:    user.fullName || '',
       password:    '',
       phoneNumber: user.phoneNumber || '',
@@ -644,7 +639,6 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     }
 
     const base: any = {
-      username: v.username?.trim() || v.email.split('@')[0],
       email:    v.email.trim(),
       password: v.password
     };
@@ -692,7 +686,6 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
     const payload: any = { role: v.role };
 
-    if (v.username?.trim())    payload.username    = v.username.trim();
     if (v.fullName?.trim())    payload.fullName    = v.fullName.trim();
     if (v.phoneNumber?.trim()) payload.phoneNumber = v.phoneNumber.trim();
     if (v.NID?.trim())         payload.NID         = v.NID.trim();
@@ -740,7 +733,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const name = user.fullName || user.username || user.email;
+    const name = user.fullName || user.email;
 
     this.openConfirm({
       title: 'حذف المستخدم',
@@ -782,7 +775,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const name = user.fullName || user.username || user.email;
+    const name = user.fullName || user.email;
     const newStatus = !user.isActive;
     const actionText = newStatus ? 'تفعيل' : 'تعطيل';
 
@@ -911,7 +904,6 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       required: 'كلمة المرور مطلوبة',
       minlength: 'كلمة المرور 6 أحرف على الأقل',
     },
-    username: { required: 'اسم المستخدم مطلوب' },
     fullName: { required: 'الاسم الكامل مطلوب' },
     phoneNumber: {
       required: 'رقم الهاتف مطلوب',

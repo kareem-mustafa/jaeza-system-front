@@ -12,7 +12,6 @@ describe('JudgeProfileComponent', () => {
   const currentUser = {
     _id: 'u1',
     fullName: 'محكم تجريبي',
-    username: 'judge',
     email: 'judge@svu.edu.eg',
     role: 'judge',
   };
@@ -62,7 +61,6 @@ describe('JudgeProfileComponent', () => {
     beforeEach(() => {
       component.profileForm.patchValue({
         fullName: 'اسم',
-        username: 'user',
         phoneNumber: '01000000000',
         NID: '12345678901234',
         password: 'secret123',
@@ -131,7 +129,7 @@ describe('JudgeProfileComponent', () => {
     });
 
     it('بيمسح كل الأخطاء لما المستخدم يلغي التعديل', () => {
-      updateUserReturn = backendFieldError({ fullName: 'خطأ', username: 'خطأ' });
+      updateUserReturn = backendFieldError({ fullName: 'خطأ' });
       component.save();
       expect(component.serverErrors.hasAny).toBe(true);
 
@@ -146,10 +144,6 @@ describe('JudgeProfileComponent', () => {
       control!.markAsTouched();
 
       expect(component.fieldError('fullName')).toContain('الحد الأدنى');
-    });
-
-    it('مايعرضش خطأ قبل ما المستخدم يلمس الحقل', () => {
-      expect(component.fieldError('username')).toBe('');
     });
 
     it('رسالة الـfallback بتظهر لو السيرفر رجّع حاجة غامضة', () => {

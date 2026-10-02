@@ -699,7 +699,6 @@ export class JuReportsComponent implements OnInit, OnDestroy {
     return (
       a.fullName ||
       a.name ||
-      a.username ||
       a.fullNameAr ||
       a.email ||
       '—'

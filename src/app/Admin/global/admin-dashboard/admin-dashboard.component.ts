@@ -306,7 +306,6 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     if (!user) return 'مستخدم';
 
     if (user.fullName && user.fullName.trim()) return user.fullName.trim();
-    if (user.username && user.username.trim()) return user.username.trim();
 
     if (user.email) {
       const prefix = user.email.split('@')[0];

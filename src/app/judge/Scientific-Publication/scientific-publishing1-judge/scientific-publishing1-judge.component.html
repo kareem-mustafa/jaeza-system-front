@@ -785,9 +785,11 @@
           *ngIf="currentStep === TOTAL_STEPS"
           [disabled]="saving || submitting">
           <i class="fa-solid fa-paper-plane"></i>
-          {{ saving ? 'جاري التقديم...' : 'تقديم الطلب' }}
+          {{ submitting ? 'جارٍ الإرسال...' : 'إرسال التقييم' }}
         </button>
       </ng-container>
+
+      
     </div>
   </form>
 </div>

@@ -218,7 +218,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       .subscribe((user: any) => {
         this.personalDataGroup.patchValue(
           {
-            fullName: user.fullName || user.userName || '',
+            fullName: user.fullName || '',
             email: user.email || '',
             NID: user.NID || '',
             phoneNumber: user.phoneNumber || '',

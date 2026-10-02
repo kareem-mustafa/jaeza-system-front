@@ -55,7 +55,7 @@
       </div>
 
       <div class="header-actions">
-        <!-- ✅ زر عرض التقرير — إداري (hidden for reviewer) -->
+        <!-- ✅ زر عرض التقرير — لكل الأدوار (منهم المحكّم) -->
         <button
           class="btn btn-outline btn-report-view"
           *ngIf="canManageApplication"
@@ -72,7 +72,7 @@
           }}</span>
         </button>
 
-        <!-- ✅ زر إنشاء تقرير PDF — إداري (hidden for reviewer) -->
+        <!-- ✅ زر إنشاء تقرير PDF — لكل الأدوار (منهم المحكّم) -->
         <button
           class="btn btn-outline btn-report-pdf"
           *ngIf="canManageApplication"
@@ -98,23 +98,13 @@
         </button>
 
         <!-- ✅ تغيير حالة الطلب — متاح لكل الأدوار (المحكّم بحالات محدودة) -->
-        <button
-          class="btn btn-outline"
-          *ngIf="canChangeApplicationStatus"
-          (click)="openStatusModal()"
-        >
-          <i class="fa-solid fa-arrows-rotate"></i>
-          <span>{{
-            isReviewerMode ? "تحديث حالة التحكيم" : "تغيير الحالة"
-          }}</span>
-        </button>
 
-        <!-- ✅ تعديل الأبحاث والمجلات — لكل الأدوار.
+        <!-- ✅ تعديل الأبحاث والمجلات — المحكّم بس (الأدمن مالوش تعديل).
              في وضع التحكيم المودال بيعرض الأبحاث والمجلات بس
              (قسم "بيانات الطلب" مخفي). -->
         <button
           class="btn btn-primary"
-          *ngIf="!!application"
+          *ngIf="canEditApplication"
           (click)="editApplication()"
           [title]="
             isReviewerMode
@@ -123,12 +113,10 @@
           "
         >
           <i class="fa-solid fa-pen"></i>
-          <span>{{
-            isReviewerMode ? "تعديل الأبحاث والمجلات" : "تعديل"
-          }}</span>
+          <span>{{ isReviewerMode ? "تعديل الأبحاث والمجلات" : "تعديل" }}</span>
         </button>
 
-        <!-- ✅ حذف الطلب — إداري (hidden for reviewer) -->
+        <!-- ✅ حذف الطلب — لكل الأدوار (منهم المحكّم) -->
         <button
           class="btn btn-danger-ghost"
           *ngIf="canDeleteApplication"
@@ -461,27 +449,21 @@
             </div>
 
             <div class="journal-header-actions">
-              <!-- ✅ تغيير حالة البحث — الدور الأساسي للمحكّم -->
+              <!-- ✅ تغيير حالة البحث — المحكّم فقط -->
               <button
-                class="btn btn-sm journal-status-btn"
-                [class.journal-status-btn-reviewer]="isReviewerMode"
+                class="btn btn-sm journal-status-btn journal-status-btn-reviewer"
+                *ngIf="isReviewerMode"
                 (click)="openJournalStatusModal(journal)"
-                [title]="
-                  isReviewerMode
-                    ? 'تغيير حالة البحث (معلّق / مقبول / مرفوض)'
-                    : 'تغيير حالة البحث'
-                "
+                title="تغيير حالة البحث (معلّق / مقبول / مرفوض)"
               >
                 <i class="fa-solid fa-arrows-rotate"></i>
-                <span>{{
-                  isReviewerMode ? "تحكيم البحث" : "تغيير الحالة"
-                }}</span>
+                <span>تحكيم البحث</span>
               </button>
 
-              <!-- ✅ حذف البحث — إداري (hidden for reviewer) -->
+              <!-- ✅ حذف البحث — إداري بس (hidden for reviewer) -->
               <button
                 class="btn-icon-action btn-icon-danger"
-                *ngIf="canDeleteApplication"
+                *ngIf="canDeleteJournal"
                 (click)="openDeleteJournalConfirm(journal)"
                 title="حذف البحث"
               >
@@ -1077,7 +1059,10 @@
 
           <div class="judge-empty-hint" *ngIf="selectedJudges.length === 0">
             <i class="fa-solid fa-circle-info"></i>
-            <span>لم تقم باختيار أي محكّم بعد.</span>
+            <span
+              >لم يتم اختيار أي محكّم — لو حفظت كده هيتم إلغاء تعيين المحكّمين
+              من الطلب.</span
+            >
           </div>
         </ng-container>
       </div>
@@ -1093,14 +1078,16 @@
         <button
           class="btn btn-primary"
           (click)="saveJudges()"
-          [disabled]="savingJudges || selectedJudgeIds.length === 0"
+          [disabled]="savingJudges"
         >
           <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges"></i>
           <i class="fa-solid fa-check" *ngIf="!savingJudges"></i>
           <span>{{
             savingJudges
               ? "جارٍ الحفظ..."
-              : "حفظ (" + selectedJudgeIds.length + ")"
+              : selectedJudgeIds.length === 0
+                ? "حفظ بدون محكّمين"
+                : "حفظ (" + selectedJudgeIds.length + ")"
           }}</span>
         </button>
       </div>
@@ -1127,7 +1114,10 @@
         <!-- ✅ تنبيه: المحكّم بيحدّث حالة التحكيم فقط -->
         <div class="alert-info small" *ngIf="isReviewerMode">
           <i class="fa-solid fa-circle-info"></i>
-          <span>يمكنك نقل الطلب إلى "تحت المراجعة" أو "تم التقييم" أو "معلّق".</span>
+          <span
+            >يمكنك نقل الطلب إلى "تحت المراجعة" أو "تم التقييم" أو
+            "معلّق".</span
+          >
         </div>
 
         <label class="form-label">الحالة الجديدة</label>
@@ -1170,94 +1160,94 @@
     </div>
   </div>
 
-  <!-- ============ Journal Status Modal ============ -->
-  <div
-    class="modal-backdrop"
-    *ngIf="showJournalStatusModal"
-    (click)="closeJournalStatusModal()"
-  >
-    <div class="modal" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div class="modal-icon modal-icon-blue">
-          <i class="fa-solid fa-arrows-rotate"></i>
-        </div>
-        <h3>تغيير حالة البحث</h3>
-        <button
-          class="icon-btn"
-          (click)="closeJournalStatusModal()"
-          aria-label="إغلاق"
-        >
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+<!-- ============ Journal Status Modal ============ -->
+<div
+  class="modal-backdrop"
+  *ngIf="showJournalStatusModal && isReviewerMode"
+  (click)="closeJournalStatusModal()"
+>
+  <div class="modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-icon modal-icon-blue">
+        <i class="fa-solid fa-arrows-rotate"></i>
+      </div>
+      <h3>تغيير حالة البحث</h3>
+      <button
+        class="icon-btn"
+        (click)="closeJournalStatusModal()"
+        aria-label="إغلاق"
+      >
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="modal-info-row" *ngIf="journalStatusTarget">
+        <span class="modal-info-label">البحث:</span>
+        <span class="modal-info-value">
+          {{ journalStatusTarget.researchTitle || "بدون عنوان" }}
+        </span>
       </div>
 
-      <div class="modal-body">
-        <div class="modal-info-row" *ngIf="journalStatusTarget">
-          <span class="modal-info-label">البحث:</span>
-          <span class="modal-info-value">
-            {{ journalStatusTarget.researchTitle || "بدون عنوان" }}
-          </span>
-        </div>
-
-        <label class="form-label">الحالة الجديدة</label>
-        <select class="form-input" [(ngModel)]="journalNewStatus">
-          <option
-            *ngFor="let opt of journalStatusOptions"
-            [ngValue]="opt.value"
-          >
-            {{ opt.label }}
-          </option>
-        </select>
-
-        <label class="form-label mt-16">
-          السبب
-          <span *ngIf="journalNewStatus === 'rejected'" class="required-star"
-            >*</span
-          >
-          <span *ngIf="journalNewStatus !== 'rejected'" class="text-muted"
-            >(اختياري)</span
-          >
-        </label>
-        <textarea
-          class="form-input"
-          rows="3"
-          [(ngModel)]="journalStatusReason"
-          [placeholder]="
-            journalNewStatus === 'rejected'
-              ? 'يجب إدخال سبب الرفض...'
-              : 'اكتب ملاحظات إن وُجدت...'
-          "
-        ></textarea>
-      </div>
-
-      <div class="modal-footer">
-        <button
-          class="btn btn-ghost"
-          (click)="closeJournalStatusModal()"
-          [disabled]="savingJournalStatus"
+      <label class="form-label">الحالة الجديدة</label>
+      <select class="form-input" [(ngModel)]="journalNewStatus">
+        <option
+          *ngFor="let opt of journalStatusOptions"
+          [ngValue]="opt.value"
         >
-          إلغاء
-        </button>
-        <button
-          class="btn btn-primary"
-          (click)="saveJournalStatus()"
-          [disabled]="savingJournalStatus"
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <label class="form-label mt-16">
+        السبب
+        <span *ngIf="journalNewStatus === 'rejected'" class="required-star"
+          >*</span
         >
-          <i
-            class="fa-solid fa-spinner fa-spin"
-            *ngIf="savingJournalStatus"
-          ></i>
-          <i class="fa-solid fa-check" *ngIf="!savingJournalStatus"></i>
-          <span>{{ savingJournalStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
-        </button>
-      </div>
+        <span *ngIf="journalNewStatus !== 'rejected'" class="text-muted"
+          >(اختياري)</span
+        >
+      </label>
+      <textarea
+        class="form-input"
+        rows="3"
+        [(ngModel)]="journalStatusReason"
+        [placeholder]="
+          journalNewStatus === 'rejected'
+            ? 'يجب إدخال سبب الرفض...'
+            : 'اكتب ملاحظات إن وُجدت...'
+        "
+      ></textarea>
+    </div>
+
+    <div class="modal-footer">
+      <button
+        class="btn btn-ghost"
+        (click)="closeJournalStatusModal()"
+        [disabled]="savingJournalStatus"
+      >
+        إلغاء
+      </button>
+      <button
+        class="btn btn-primary"
+        (click)="saveJournalStatus()"
+        [disabled]="savingJournalStatus"
+      >
+        <i
+          class="fa-solid fa-spinner fa-spin"
+          *ngIf="savingJournalStatus"
+        ></i>
+        <i class="fa-solid fa-check" *ngIf="!savingJournalStatus"></i>
+        <span>{{ savingJournalStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
+      </button>
     </div>
   </div>
+</div>
 
   <!-- ============ Delete Journal Modal ============ -->
   <div
     class="modal-backdrop"
-    *ngIf="showDeleteJournalConfirm && canDeleteApplication"
+    *ngIf="showDeleteJournalConfirm && canDeleteJournal"
     (click)="cancelDeleteJournal()"
   >
     <div class="modal" (click)="$event.stopPropagation()">
@@ -1362,7 +1352,7 @@
         </button>
       </div>
 
-<div class="modal-body edit-modal-body" [formGroup]="editForm">
+      <div class="modal-body edit-modal-body" [formGroup]="editForm">
         <div class="alert-error small" *ngIf="editErrorMessage">
           <i class="fa-solid fa-triangle-exclamation"></i>
           <span>{{ editErrorMessage }}</span>
@@ -1441,11 +1431,15 @@
                   class="form-input"
                   [class.is-invalid]="hasJournalFieldError(i, 'researchTitle')"
                   formControlName="researchTitle"
-                  (input)="onJournalFieldInput(i, 'researchTitle')" />
+                  (input)="onJournalFieldInput(i, 'researchTitle')"
+                />
 
-                <div class="field-error" *ngIf="hasJournalFieldError(i, 'researchTitle')">
+                <div
+                  class="field-error"
+                  *ngIf="hasJournalFieldError(i, 'researchTitle')"
+                >
                   <i class="fa-solid fa-circle-exclamation"></i>
-                  <span>{{ journalFieldError(i, 'researchTitle') }}</span>
+                  <span>{{ journalFieldError(i, "researchTitle") }}</span>
                 </div>
               </div>
 
@@ -1459,10 +1453,12 @@
                   </option>
                   <!-- قيمة قديمة متسجلة مش من القائمة: نعرضها عشان ماتضيعش -->
                   <option
-                    *ngIf="isLegacyOption(jg, 'journalRole', journalRoleOptions)"
+                    *ngIf="
+                      isLegacyOption(jg, 'journalRole', journalRoleOptions)
+                    "
                     [ngValue]="asFormGroup(jg).get('journalRole')?.value"
                   >
-                    {{ asFormGroup(jg).get('journalRole')?.value }}
+                    {{ asFormGroup(jg).get("journalRole")?.value }}
                   </option>
                 </select>
               </div>
@@ -1476,11 +1472,15 @@
                     class="form-input"
                     [class.is-invalid]="hasJournalFieldError(i, 'journalTitle')"
                     formControlName="journalTitle"
-                    (input)="onJournalFieldInput(i, 'journalTitle')" />
+                    (input)="onJournalFieldInput(i, 'journalTitle')"
+                  />
 
-                  <div class="field-error" *ngIf="hasJournalFieldError(i, 'journalTitle')">
+                  <div
+                    class="field-error"
+                    *ngIf="hasJournalFieldError(i, 'journalTitle')"
+                  >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    <span>{{ journalFieldError(i, 'journalTitle') }}</span>
+                    <span>{{ journalFieldError(i, "journalTitle") }}</span>
                   </div>
                 </div>
                 <div class="form-col">
@@ -1650,16 +1650,25 @@
 
                 <div class="form-col mt-8">
                   <div class="checkbox-wrapper">
-                    <input [class.is-invalid]="hasJournalFieldError(i, 'isPaidByApplicant')"
+                    <input
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'isPaidByApplicant')
+                      "
                       type="checkbox"
                       formControlName="isPaidByApplicant"
                       id="paid-{{ i }}"
-                      (change)="onJournalFieldInput(i, 'isPaidByApplicant')" />
+                      (change)="onJournalFieldInput(i, 'isPaidByApplicant')"
+                    />
                     <label for="paid-{{ i }}">مدفوع من المتقدم</label>
 
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'isPaidByApplicant')">
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'isPaidByApplicant')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'isPaidByApplicant') }}</span>
+                      <span>{{
+                        journalFieldError(i, "isPaidByApplicant")
+                      }}</span>
                     </div>
                   </div>
                 </div>
@@ -1670,32 +1679,46 @@
                     <input
                       type="number"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentValueNumber')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentValueNumber')
+                      "
                       formControlName="paymentValueNumber"
                       step="0.01"
-                      (input)="onJournalFieldInput(i, 'paymentValueNumber')" />
+                      (input)="onJournalFieldInput(i, 'paymentValueNumber')"
+                    />
 
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentValueNumber')">
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentValueNumber')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentValueNumber') }}</span>
+                      <span>{{
+                        journalFieldError(i, "paymentValueNumber")
+                      }}</span>
                     </div>
                   </div>
                   <div class="form-col">
                     <label class="form-label">العملة</label>
                     <select
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentCurrency')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentCurrency')
+                      "
                       formControlName="paymentCurrency"
-                      (change)="onJournalFieldInput(i, 'paymentCurrency')">
+                      (change)="onJournalFieldInput(i, 'paymentCurrency')"
+                    >
                       <option [ngValue]="'EGP'">جنيه مصري</option>
                       <option [ngValue]="'USD'">دولار أمريكي</option>
                       <option [ngValue]="'EUR'">يورو</option>
                       <option [ngValue]="'SAR'">ريال سعودي</option>
                     </select>
 
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentCurrency')">
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentCurrency')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentCurrency') }}</span>
+                      <span>{{ journalFieldError(i, "paymentCurrency") }}</span>
                     </div>
                   </div>
                 </div>
@@ -1705,13 +1728,19 @@
                   <input
                     type="text"
                     class="form-input"
-                    [class.is-invalid]="hasJournalFieldError(i, 'paymentValueWords')"
+                    [class.is-invalid]="
+                      hasJournalFieldError(i, 'paymentValueWords')
+                    "
                     formControlName="paymentValueWords"
-                    (input)="onJournalFieldInput(i, 'paymentValueWords')" />
+                    (input)="onJournalFieldInput(i, 'paymentValueWords')"
+                  />
 
-                  <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentValueWords')">
+                  <div
+                    class="field-error"
+                    *ngIf="hasJournalFieldError(i, 'paymentValueWords')"
+                  >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    <span>{{ journalFieldError(i, 'paymentValueWords') }}</span>
+                    <span>{{ journalFieldError(i, "paymentValueWords") }}</span>
                   </div>
                 </div>
 
@@ -1721,37 +1750,51 @@
                     <input
                       type="text"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentName')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentName')
+                      "
                       formControlName="paymentName"
-                      (input)="onJournalFieldInput(i, 'paymentName')" />
+                      (input)="onJournalFieldInput(i, 'paymentName')"
+                    />
 
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentName')">
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentName')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentName') }}</span>
+                      <span>{{ journalFieldError(i, "paymentName") }}</span>
                     </div>
                   </div>
                   <div class="form-col">
                     <label class="form-label">طريقة الدفع</label>
                     <select
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentMethod')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentMethod')
+                      "
                       formControlName="paymentMethod"
-                      (change)="onJournalFieldInput(i, 'paymentMethod')">
+                      (change)="onJournalFieldInput(i, 'paymentMethod')"
+                    >
                       <option [ngValue]="''">— اختر —</option>
                       <option *ngFor="let m of paymentMethods" [ngValue]="m">
                         {{ m }}
                       </option>
                       <option
-                        *ngIf="isLegacyOption(jg, 'paymentMethod', paymentMethods)"
+                        *ngIf="
+                          isLegacyOption(jg, 'paymentMethod', paymentMethods)
+                        "
                         [ngValue]="asFormGroup(jg).get('paymentMethod')?.value"
                       >
-                        {{ asFormGroup(jg).get('paymentMethod')?.value }}
+                        {{ asFormGroup(jg).get("paymentMethod")?.value }}
                       </option>
                     </select>
 
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentMethod')">
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentMethod')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentMethod') }}</span>
+                      <span>{{ journalFieldError(i, "paymentMethod") }}</span>
                     </div>
                   </div>
                 </div>
@@ -1762,13 +1805,21 @@
                     <input
                       type="text"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentReceiptNumber')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentReceiptNumber')
+                      "
                       formControlName="paymentReceiptNumber"
-                      (input)="onJournalFieldInput(i, 'paymentReceiptNumber')" />
+                      (input)="onJournalFieldInput(i, 'paymentReceiptNumber')"
+                    />
 
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentReceiptNumber')">
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentReceiptNumber')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentReceiptNumber') }}</span>
+                      <span>{{
+                        journalFieldError(i, "paymentReceiptNumber")
+                      }}</span>
                     </div>
                   </div>
                   <div class="form-col">
@@ -1776,13 +1827,19 @@
                     <input
                       type="date"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentDate')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentDate')
+                      "
                       formControlName="paymentDate"
-                      (input)="onJournalFieldInput(i, 'paymentDate')" />
+                      (input)="onJournalFieldInput(i, 'paymentDate')"
+                    />
 
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentDate')">
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentDate')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentDate') }}</span>
+                      <span>{{ journalFieldError(i, "paymentDate") }}</span>
                     </div>
                   </div>
                 </div>

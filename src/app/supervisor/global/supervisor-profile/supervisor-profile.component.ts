@@ -78,7 +78,6 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   private initForm(): void {
     this.profileForm = this.fb.group({
       fullName:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
-      username:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(30)]],
       phoneNumber: ['', [Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]],
       NID:         ['', [Validators.pattern(/^\d{14}$/)]],
 
@@ -138,7 +137,6 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
         if (user) {
           this.profileForm.patchValue({
             fullName:    user.fullName    || '',
-            username:    user.username    || '',
             phoneNumber: user.phoneNumber || '',
             NID:         user.NID         || ''
           });
@@ -151,7 +149,6 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   // =========================================================
 
   get fullName()        { return this.profileForm.get('fullName'); }
-  get username()        { return this.profileForm.get('username'); }
   get phoneNumber()     { return this.profileForm.get('phoneNumber'); }
   get nid()             { return this.profileForm.get('NID'); }
   get password()        { return this.profileForm.get('password'); }
@@ -180,7 +177,6 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
     if (this.currentUser) {
       this.profileForm.patchValue({
         fullName:    this.currentUser.fullName    || '',
-        username:    this.currentUser.username    || '',
         phoneNumber: this.currentUser.phoneNumber || '',
         NID:         this.currentUser.NID         || ''
       });
@@ -220,7 +216,6 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
     // ===== بناء الـ payload =====
     const updateData: UpdateUserRequest = {
       fullName:    v.fullName?.trim(),
-      username:    v.username?.trim(),
       phoneNumber: v.phoneNumber?.trim() || undefined,
       NID:         v.NID?.trim()         || undefined
     };
@@ -264,7 +259,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
    * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
    * وبعده خطأ الـclient لو الـbackend مدافيش حاجة.
    */
-  fieldError(controlName: 'fullName' | 'username' | 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): string {
+  fieldError(controlName: 'fullName' | 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): string {
     const serverError = this.serverErrors.message(controlName);
     if (serverError) return serverError;
 
@@ -289,7 +284,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   }
 
   /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
-  onFieldInput(controlName: 'fullName' | 'username' | 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): void {
+  onFieldInput(controlName: 'fullName'  | 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): void {
     this.serverErrors.clear(controlName);
   }
 
@@ -396,7 +391,7 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   }
 
   getUserInitial(): string {
-    const name = this.currentUser?.fullName || this.currentUser?.username || '?';
+    const name = this.currentUser?.fullName || '?';
     return name.charAt(0).toUpperCase();
   }
 

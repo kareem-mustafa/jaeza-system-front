@@ -56,7 +56,6 @@ const FIELD_ALIASES: Record<string, string[]> = {
   nid: ['nationalid', 'nationalnumber'],
   fullname: ['name'],
   phonenumber: ['phone', 'mobile'],
-  username: ['user_name', 'login'],
   email: ['emailaddress', 'mail'],
   otp: ['code', 'verificationcode'],
 };

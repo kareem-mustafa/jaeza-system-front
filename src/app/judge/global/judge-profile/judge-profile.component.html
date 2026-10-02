@@ -33,7 +33,7 @@
 
         <div class="identity-name-row">
           <h1 class="identity-name">
-            {{ currentUser?.fullName || currentUser?.username || 'بدون اسم' }}
+            {{ currentUser?.fullName || 'بدون اسم' }}
           </h1>
 
           <span class="verified-icon" *ngIf="currentUser?.isVerified" title="حساب موثّق">
@@ -124,7 +124,7 @@
 
         <form [formGroup]="profileForm" (ngSubmit)="save()" autocomplete="off">
 
-          <!-- Full Name + Username -->
+          <!-- Full Name  -->
           <div class="form-row">
 
             <!-- Full Name -->
@@ -157,36 +157,7 @@
 
             </div>
 
-
-            <!-- Username -->
-            <div class="form-group">
-
-              <label for="username">
-                اسم المستخدم
-                <span class="required">*</span>
-              </label>
-
-              <div class="input-wrapper">
-
-                <div class="input-icon">
-                  <i class="fa-solid fa-at"></i>
-                </div>
-
-                <input id="username" type="text" class="form-control" formControlName="username"
-                  [class.readonly]="!isEditing" [class.input-error]="fieldError('username')"
-                  [readonly]="!isEditing" placeholder="username" (input)="onFieldInput('username')" />
-
-              </div>
-
-              <div class="field-error" *ngIf="isEditing && fieldError('username')">
-
-                <i class="fa-solid fa-circle-exclamation"></i>
-
-                <span>{{ fieldError('username') }}</span>
-
-              </div>
-
-            </div>
+            
 
           </div>
 

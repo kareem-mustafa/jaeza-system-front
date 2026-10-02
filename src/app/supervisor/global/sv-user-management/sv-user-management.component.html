@@ -1,5 +1,4 @@
 <div class="users-page" dir="rtl">
-
   <!-- Header -->
   <div class="page-header">
     <div class="header-text">
@@ -31,7 +30,6 @@
 
   <!-- Stats: الإجمالي + متقدمون + محكّمون + حالات -->
   <div class="stats-grid" *ngIf="stats">
-
     <!-- ✅ كارت الإجمالي -->
     <div class="stat-card stat-total clickable" (click)="showAllAllowed()">
       <div class="stat-icon"><i class="fas fa-users"></i></div>
@@ -41,7 +39,10 @@
       </div>
     </div>
 
-    <div class="stat-card stat-applicant clickable" (click)="filterByRole('applicant')">
+    <div
+      class="stat-card stat-applicant clickable"
+      (click)="filterByRole('applicant')"
+    >
       <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
       <div class="stat-info">
         <span class="stat-label">المتقدمون</span>
@@ -57,7 +58,10 @@
       </div>
     </div>
 
-    <div class="stat-card stat-active clickable" (click)="filterByStatus('active')">
+    <div
+      class="stat-card stat-active clickable"
+      (click)="filterByStatus('active')"
+    >
       <div class="stat-icon"><i class="fas fa-user-check"></i></div>
       <div class="stat-info">
         <span class="stat-label">نشط</span>
@@ -65,31 +69,32 @@
       </div>
     </div>
 
-    <div class="stat-card stat-inactive clickable" (click)="filterByStatus('inactive')">
+    <div
+      class="stat-card stat-inactive clickable"
+      (click)="filterByStatus('inactive')"
+    >
       <div class="stat-icon"><i class="fas fa-user-slash"></i></div>
       <div class="stat-info">
         <span class="stat-label">غير نشط</span>
         <span class="stat-value">{{ stats.usersByStatus.inactive }}</span>
       </div>
     </div>
-
   </div>
 
   <!-- Tabs -->
   <div class="tabs-wrapper">
-
     <div class="tabs-group tabs-roles">
       <span class="tabs-group-label">
         <i class="fas fa-user-tag"></i> الدور
       </span>
       <div class="tabs-list">
-
         <!-- ✅ زر الإجمالي (Default) -->
         <button
           type="button"
           class="role-tab tab-all"
           [class.active]="activeTab === 'all'"
-          (click)="showAllAllowed()">
+          (click)="showAllAllowed()"
+        >
           <i class="fas fa-users"></i>
           <span class="tab-label">الإجمالي</span>
           <span class="tab-count">{{ totalAllowedUsers }}</span>
@@ -101,7 +106,8 @@
           class="role-tab"
           [class.active]="activeTab === tab.value"
           [ngClass]="'tab-' + tab.value"
-          (click)="switchTab(tab.value)">
+          (click)="switchTab(tab.value)"
+        >
           <i class="fas" [ngClass]="tab.icon"></i>
           <span class="tab-label">{{ tab.label }}</span>
           <span class="tab-count">{{ tab.count }}</span>
@@ -122,14 +128,14 @@
           class="status-tab"
           [class.active]="activeTab === tab.value"
           [ngClass]="'tab-' + tab.value"
-          (click)="switchTab(tab.value)">
+          (click)="switchTab(tab.value)"
+        >
           <i class="fas" [ngClass]="tab.icon"></i>
           <span class="tab-label">{{ tab.label }}</span>
           <span class="tab-count">{{ tab.count }}</span>
         </button>
       </div>
     </div>
-
   </div>
 
   <!-- Filters -->
@@ -141,7 +147,8 @@
           class="form-control"
           placeholder="الاسم أو البريد الإلكتروني..."
           [value]="filterForm.value.search"
-          (input)="onSearchInput($event)" />
+          (input)="onSearchInput($event)"
+        />
       </div>
     </div>
 
@@ -172,9 +179,11 @@
           <td class="cell-name" data-label="الاسم">
             <div class="user-name">
               <span class="avatar">
-                {{ (user.fullName || user.username || '?').charAt(0) }}
+                {{ (user.fullName || "?").charAt(0) }}
               </span>
-              <span class="name-text">{{ user.fullName || user.username || '-' }}</span>
+              <span class="name-text">{{
+                user.fullName || "-"
+              }}</span>
             </div>
           </td>
 
@@ -187,59 +196,81 @@
 
           <td data-label="الدور">
             <span class="badge" [ngClass]="getRoleClass(user.role)">
-              <i class="fas" [ngClass]="{
-                'fa-user-graduate': user.role === 'applicant',
-                'fa-gavel': user.role === 'judge',
-                'fa-chalkboard-teacher': user.role === 'supervisor',
-                'fa-user-shield': user.role === 'admin'
-              }"></i>
+              <i
+                class="fas"
+                [ngClass]="{
+                  'fa-user-graduate': user.role === 'applicant',
+                  'fa-gavel': user.role === 'judge',
+                  'fa-chalkboard-teacher': user.role === 'supervisor',
+                  'fa-user-shield': user.role === 'admin',
+                }"
+              ></i>
               {{ getRoleLabel(user.role) }}
             </span>
           </td>
 
           <td data-label="الحالة">
-            <span class="status-badge"
-                  [class.active]="user.isActive"
-                  [class.inactive]="!user.isActive">
-              <i class="fas" [ngClass]="user.isActive ? 'fa-check-circle' : 'fa-times-circle'"></i>
-              {{ user.isActive ? 'نشط' : 'غير نشط' }}
+            <span
+              class="status-badge"
+              [class.active]="user.isActive"
+              [class.inactive]="!user.isActive"
+            >
+              <i
+                class="fas"
+                [ngClass]="
+                  user.isActive ? 'fa-check-circle' : 'fa-times-circle'
+                "
+              ></i>
+              {{ user.isActive ? "نشط" : "غير نشط" }}
             </span>
           </td>
 
           <td class="cell-actions" data-label="الإجراءات">
-            <button class="btn btn-sm btn-outline action-btn" (click)="viewUser(user)" title="عرض">
+            <button
+              class="btn btn-sm btn-outline action-btn"
+              (click)="viewUser(user)"
+              title="عرض"
+            >
               <i class="fas fa-eye"></i>
               <span>عرض</span>
             </button>
 
-            <button class="btn btn-sm btn-outline action-btn"
-                    *ngIf="canEditUser(user)"
-                    (click)="editUser(user)"
-                    title="تعديل">
+            <button
+              class="btn btn-sm btn-outline action-btn"
+              *ngIf="canEditUser(user)"
+              (click)="editUser(user)"
+              title="تعديل"
+            >
               <i class="fas fa-edit"></i>
               <span>تعديل</span>
             </button>
 
-            <button class="btn btn-sm btn-danger action-btn"
-                    *ngIf="user.isActive && canToggleUser(user)"
-                    (click)="toggleUserStatus(user)"
-                    title="تعطيل">
+            <button
+              class="btn btn-sm btn-danger action-btn"
+              *ngIf="user.isActive && canToggleUser(user)"
+              (click)="toggleUserStatus(user)"
+              title="تعطيل"
+            >
               <i class="fas fa-user-slash"></i>
               <span>تعطيل</span>
             </button>
 
-            <button class="btn btn-sm btn-success action-btn"
-                    *ngIf="!user.isActive && canToggleUser(user)"
-                    (click)="toggleUserStatus(user)"
-                    title="تفعيل">
+            <button
+              class="btn btn-sm btn-success action-btn"
+              *ngIf="!user.isActive && canToggleUser(user)"
+              (click)="toggleUserStatus(user)"
+              title="تفعيل"
+            >
               <i class="fas fa-user-check"></i>
               <span>تفعيل</span>
             </button>
 
-            <button class="btn btn-sm btn-danger action-btn delete-btn"
-                    *ngIf="canDeleteUser(user)"
-                    (click)="deleteUser(user)"
-                    title="حذف">
+            <button
+              class="btn btn-sm btn-danger action-btn delete-btn"
+              *ngIf="canDeleteUser(user)"
+              (click)="deleteUser(user)"
+              title="حذف"
+            >
               <i class="fas fa-trash-alt"></i>
               <span>حذف</span>
             </button>
@@ -262,10 +293,12 @@
       <i class="fas fa-chevron-right"></i>
       <span>السابق</span>
     </button>
-    <button *ngFor="let p of pagesArray"
-            class="page-btn"
-            [class.active]="p === page"
-            (click)="goToPage(p)">
+    <button
+      *ngFor="let p of pagesArray"
+      class="page-btn"
+      [class.active]="p === page"
+      (click)="goToPage(p)"
+    >
       {{ p }}
     </button>
     <button class="page-btn" [disabled]="page === pages" (click)="nextPage()">
@@ -277,15 +310,17 @@
   <!-- ================= Modal ================= -->
   <div class="modal-backdrop" *ngIf="modalMode" (click)="closeModal()">
     <div class="modal" (click)="$event.stopPropagation()">
-
       <div class="modal-header">
         <div class="modal-title-wrapper">
           <div class="modal-icon">
-            <i class="fas" [ngClass]="{
-              'fa-user-plus': modalMode === 'create',
-              'fa-user-edit': modalMode === 'edit',
-              'fa-user-circle': modalMode === 'view'
-            }"></i>
+            <i
+              class="fas"
+              [ngClass]="{
+                'fa-user-plus': modalMode === 'create',
+                'fa-user-edit': modalMode === 'edit',
+                'fa-user-circle': modalMode === 'view',
+              }"
+            ></i>
           </div>
           <h2>{{ modalTitle }}</h2>
         </div>
@@ -295,7 +330,6 @@
       </div>
 
       <div class="modal-body">
-
         <div class="alert alert-danger" *ngIf="modalErrorMessage">
           <i class="fas fa-exclamation-triangle"></i>
           <span>{{ modalErrorMessage }}</span>
@@ -305,10 +339,16 @@
         <div *ngIf="modalMode === 'view' && selectedUser" class="view-mode">
           <div class="view-header">
             <div class="view-avatar">
-              {{ (selectedUser.fullName || selectedUser.username || '?').charAt(0) }}
+              {{
+                (selectedUser.fullName || "?").charAt(
+                  0
+                )
+              }}
             </div>
             <div class="view-header-info">
-              <h3>{{ selectedUser.fullName || selectedUser.username || '-' }}</h3>
+              <h3>
+                {{ selectedUser.fullName  || "-" }}
+              </h3>
               <span class="badge" [ngClass]="getRoleClass(selectedUser.role)">
                 {{ getRoleLabel(selectedUser.role) }}
               </span>
@@ -317,53 +357,84 @@
 
           <div class="view-grid">
             <div class="view-row">
-              <span class="view-label"><i class="fas fa-user"></i> الاسم الكامل</span>
-              <span class="view-value">{{ selectedUser.fullName || '-' }}</span>
+              <span class="view-label"
+                ><i class="fas fa-user"></i> الاسم الكامل</span
+              >
+              <span class="view-value">{{ selectedUser.fullName || "-" }}</span>
             </div>
+
             <div class="view-row">
-              <span class="view-label"><i class="fas fa-at"></i> اسم المستخدم</span>
-              <span class="view-value">{{ selectedUser.username || '-' }}</span>
-            </div>
-            <div class="view-row">
-              <span class="view-label"><i class="fas fa-envelope"></i> البريد الإلكتروني</span>
+              <span class="view-label"
+                ><i class="fas fa-envelope"></i> البريد الإلكتروني</span
+              >
               <span class="view-value">{{ selectedUser.email }}</span>
             </div>
             <div class="view-row">
-              <span class="view-label"><i class="fas fa-phone"></i> رقم الهاتف</span>
-              <span class="view-value">{{ selectedUser.phoneNumber || '-' }}</span>
+              <span class="view-label"
+                ><i class="fas fa-phone"></i> رقم الهاتف</span
+              >
+              <span class="view-value">{{
+                selectedUser.phoneNumber || "-"
+              }}</span>
             </div>
             <div class="view-row">
-              <span class="view-label"><i class="fas fa-id-card"></i> الرقم القومي</span>
-              <span class="view-value">{{ selectedUser.NID || '-' }}</span>
+              <span class="view-label"
+                ><i class="fas fa-id-card"></i> الرقم القومي</span
+              >
+              <span class="view-value">{{ selectedUser.NID || "-" }}</span>
             </div>
 
             <ng-container *ngIf="shouldShowCollegeAndDepartment()">
               <div class="view-row">
-                <span class="view-label"><i class="fas fa-building"></i> الكلية</span>
-                <span class="view-value">{{ selectedUser.college || '-' }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-building"></i> الكلية</span
+                >
+                <span class="view-value">{{
+                  selectedUser.college || "-"
+                }}</span>
               </div>
               <div class="view-row">
-                <span class="view-label"><i class="fas fa-sitemap"></i> القسم</span>
-                <span class="view-value">{{ selectedUser.department || '-' }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-sitemap"></i> القسم</span
+                >
+                <span class="view-value">{{
+                  selectedUser.department || "-"
+                }}</span>
               </div>
             </ng-container>
 
             <div class="view-row">
-              <span class="view-label"><i class="fas fa-toggle-on"></i> الحالة</span>
+              <span class="view-label"
+                ><i class="fas fa-toggle-on"></i> الحالة</span
+              >
               <span class="view-value">
-                <span class="status-badge"
-                      [class.active]="selectedUser.isActive"
-                      [class.inactive]="!selectedUser.isActive">
-                  {{ selectedUser.isActive ? 'نشط' : 'غير نشط' }}
+                <span
+                  class="status-badge"
+                  [class.active]="selectedUser.isActive"
+                  [class.inactive]="!selectedUser.isActive"
+                >
+                  {{ selectedUser.isActive ? "نشط" : "غير نشط" }}
                 </span>
               </span>
             </div>
             <div class="view-row">
-              <span class="view-label"><i class="fas fa-check-double"></i> موثّق</span>
+              <span class="view-label"
+                ><i class="fas fa-check-double"></i> موثّق</span
+              >
               <span class="view-value">
-                <span class="verified-badge" [class.verified]="selectedUser.isVerified">
-                  <i class="fas" [ngClass]="selectedUser.isVerified ? 'fa-check-circle' : 'fa-times-circle'"></i>
-                  {{ selectedUser.isVerified ? 'نعم' : 'لا' }}
+                <span
+                  class="verified-badge"
+                  [class.verified]="selectedUser.isVerified"
+                >
+                  <i
+                    class="fas"
+                    [ngClass]="
+                      selectedUser.isVerified
+                        ? 'fa-check-circle'
+                        : 'fa-times-circle'
+                    "
+                  ></i>
+                  {{ selectedUser.isVerified ? "نعم" : "لا" }}
                 </span>
               </span>
             </div>
@@ -372,19 +443,23 @@
 
         <!-- CREATE / EDIT -->
         <div *ngIf="modalMode !== 'view'" class="user-form">
-
           <!-- Role selection: applicant + judge فقط -->
-          <div *ngIf="modalMode === 'create' && !roleSelected" class="role-selection">
+          <div
+            *ngIf="modalMode === 'create' && !roleSelected"
+            class="role-selection"
+          >
             <p class="role-selection-title">
               <i class="fas fa-hand-pointer"></i>
               اختر دور المستخدم أولاً
             </p>
 
             <div class="role-cards">
-              <div *ngFor="let r of createRoles"
-                   class="role-card"
-                   [ngClass]="'role-' + r.value"
-                   (click)="selectRole(r.value)">
+              <div
+                *ngFor="let r of createRoles"
+                class="role-card"
+                [ngClass]="'role-' + r.value"
+                (click)="selectRole(r.value)"
+              >
                 <div class="role-card-icon">
                   <i class="fas" [ngClass]="r.icon"></i>
                 </div>
@@ -394,25 +469,34 @@
             </div>
           </div>
 
-          <form *ngIf="modalMode === 'edit' || roleSelected"
-                [formGroup]="userForm"
-                class="user-form-fields">
-
+          <form
+            *ngIf="modalMode === 'edit' || roleSelected"
+            [formGroup]="userForm"
+            class="user-form-fields"
+          >
             <div class="selected-role-bar" [ngClass]="'role-' + selectedRole">
               <div class="selected-role-info">
-                <i class="fas" [ngClass]="{
-                  'fa-user-graduate': selectedRole === 'applicant',
-                  'fa-gavel': selectedRole === 'judge',
-                  'fa-chalkboard-teacher': selectedRole === 'supervisor',
-                  'fa-user-shield': selectedRole === 'admin'
-                }"></i>
-                <span>الدور: <strong>{{ getRoleLabel(selectedRole) }}</strong></span>
+                <i
+                  class="fas"
+                  [ngClass]="{
+                    'fa-user-graduate': selectedRole === 'applicant',
+                    'fa-gavel': selectedRole === 'judge',
+                    'fa-chalkboard-teacher': selectedRole === 'supervisor',
+                    'fa-user-shield': selectedRole === 'admin',
+                  }"
+                ></i>
+                <span
+                  >الدور:
+                  <strong>{{ getRoleLabel(selectedRole) }}</strong></span
+                >
               </div>
 
-              <button *ngIf="modalMode === 'create'"
-                      type="button"
-                      class="btn-change-role"
-                      (click)="changeRole()">
+              <button
+                *ngIf="modalMode === 'create'"
+                type="button"
+                class="btn-change-role"
+                (click)="changeRole()"
+              >
                 <i class="fas fa-exchange-alt"></i>
                 تغيير الدور
               </button>
@@ -420,23 +504,30 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label><i class="fas fa-envelope"></i> البريد الإلكتروني *</label>
-                <input type="email" class="form-control" formControlName="email"
-                       [class.is-invalid]="isFieldInvalid('email')"
-                       (input)="onFieldInput('email')" />
+                <label
+                  ><i class="fas fa-envelope"></i> البريد الإلكتروني *</label
+                >
+                <input
+                  type="email"
+                  class="form-control"
+                  formControlName="email"
+                  [class.is-invalid]="isFieldInvalid('email')"
+                  (input)="onFieldInput('email')"
+                />
 
                 <small class="error-text" *ngIf="fieldError('email')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('email') }}
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("email") }}
                 </small>
-
-
               </div>
 
               <div class="form-group">
                 <label>
                   <i class="fas fa-lock"></i> كلمة المرور
                   <span *ngIf="modalMode === 'create'">*</span>
-                  <span *ngIf="modalMode === 'edit'" class="hint">(اتركها فارغة لعدم التغيير)</span>
+                  <span *ngIf="modalMode === 'edit'" class="hint"
+                    >(اتركها فارغة لعدم التغيير)</span
+                  >
                 </label>
 
                 <div class="password-wrapper">
@@ -445,126 +536,170 @@
                     class="form-control"
                     formControlName="password"
                     [class.is-invalid]="isFieldInvalid('password')"
-                       (input)="onFieldInput('password')" />
+                    (input)="onFieldInput('password')"
+                  />
 
-                  <button type="button"
-                          class="toggle-password-btn"
-                          (click)="togglePasswordVisibility()">
-                    <i class="fas" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                  <button
+                    type="button"
+                    class="toggle-password-btn"
+                    (click)="togglePasswordVisibility()"
+                  >
+                    <i
+                      class="fas"
+                      [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"
+                    ></i>
                   </button>
                 </div>
 
-
                 <small class="error-text" *ngIf="fieldError('password')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('password') }}
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("password") }}
                 </small>
-
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label><i class="fas fa-user"></i> الاسم الكامل <span>*</span></label>
-                <input type="text" class="form-control" formControlName="fullName"
-                       [class.is-invalid]="isFieldInvalid('fullName')"
-                       (input)="onFieldInput('fullName')" />
+                <label
+                  ><i class="fas fa-user"></i> الاسم الكامل
+                  <span>*</span></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="fullName"
+                  [class.is-invalid]="isFieldInvalid('fullName')"
+                  (input)="onFieldInput('fullName')"
+                />
 
                 <small class="error-text" *ngIf="fieldError('fullName')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('fullName') }}
-                </small>
-              </div>
-
-              <div class="form-group">
-                <label><i class="fas fa-at"></i> اسم المستخدم <span>*</span></label>
-                <input type="text" class="form-control" formControlName="username"
-                       [class.is-invalid]="isFieldInvalid('username')"
-                       (input)="onFieldInput('username')" />
-
-                <small class="error-text" *ngIf="fieldError('username')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('username') }}
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("fullName") }}
                 </small>
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label><i class="fas fa-phone"></i> رقم الهاتف <span>*</span></label>
-                <input type="tel" class="form-control" formControlName="phoneNumber"
-                       maxlength="11" inputmode="numeric" placeholder="01xxxxxxxxx"
-                       [class.is-invalid]="isFieldInvalid('phoneNumber')"
-                       (input)="onFieldInput('phoneNumber')" />
+                <label
+                  ><i class="fas fa-phone"></i> رقم الهاتف <span>*</span></label
+                >
+                <input
+                  type="tel"
+                  class="form-control"
+                  formControlName="phoneNumber"
+                  maxlength="11"
+                  inputmode="numeric"
+                  placeholder="01xxxxxxxxx"
+                  [class.is-invalid]="isFieldInvalid('phoneNumber')"
+                  (input)="onFieldInput('phoneNumber')"
+                />
 
                 <small class="error-text" *ngIf="fieldError('phoneNumber')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('phoneNumber') }}
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("phoneNumber") }}
                 </small>
-
               </div>
 
               <div class="form-group">
-                <label><i class="fas fa-id-card"></i> الرقم القومي <span>*</span></label>
-                <input type="text" class="form-control" formControlName="NID"
-                       maxlength="14" inputmode="numeric" placeholder="14 رقم"
-                       [class.is-invalid]="isFieldInvalid('NID')"
-                       (input)="onFieldInput('NID')" />
+                <label
+                  ><i class="fas fa-id-card"></i> الرقم القومي
+                  <span>*</span></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="NID"
+                  maxlength="14"
+                  inputmode="numeric"
+                  placeholder="14 رقم"
+                  [class.is-invalid]="isFieldInvalid('NID')"
+                  (input)="onFieldInput('NID')"
+                />
 
                 <small class="error-text" *ngIf="fieldError('NID')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('NID') }}
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("NID") }}
                 </small>
-
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label><i class="fas fa-building"></i> الكلية <span>*</span></label>
-                <input type="text" class="form-control" formControlName="college"
-                       [class.is-invalid]="isFieldInvalid('college')"
-                       (input)="onFieldInput('college')" />
+                <label
+                  ><i class="fas fa-building"></i> الكلية <span>*</span></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="college"
+                  [class.is-invalid]="isFieldInvalid('college')"
+                  (input)="onFieldInput('college')"
+                />
 
                 <small class="error-text" *ngIf="fieldError('college')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('college') }}
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("college") }}
                 </small>
               </div>
 
               <div class="form-group">
-                <label><i class="fas fa-sitemap"></i> القسم <span>*</span></label>
-                <input type="text" class="form-control" formControlName="department"
-                       [class.is-invalid]="isFieldInvalid('department')"
-                       (input)="onFieldInput('department')" />
+                <label
+                  ><i class="fas fa-sitemap"></i> القسم <span>*</span></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="department"
+                  [class.is-invalid]="isFieldInvalid('department')"
+                  (input)="onFieldInput('department')"
+                />
 
                 <small class="error-text" *ngIf="fieldError('department')">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('department') }}
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("department") }}
                 </small>
               </div>
             </div>
-
           </form>
         </div>
-
       </div>
 
       <div class="modal-footer">
         <button class="btn btn-outline" (click)="closeModal()">
           <i class="fas fa-times"></i>
-          <span>{{ modalMode === 'view' ? 'إغلاق' : 'إلغاء' }}</span>
+          <span>{{ modalMode === "view" ? "إغلاق" : "إلغاء" }}</span>
         </button>
 
-        <button *ngIf="modalMode !== 'view'"
-                class="btn btn-primary"
-                [disabled]="isSaving || userForm.invalid"
-                (click)="saveUser()">
-          <i class="fas" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-save'"></i>
-          <span>{{ isSaving ? 'جارٍ الحفظ...' : (modalMode === 'create' ? 'إضافة' : 'حفظ التعديلات') }}</span>
+        <button
+          *ngIf="modalMode !== 'view'"
+          class="btn btn-primary"
+          [disabled]="isSaving || userForm.invalid"
+          (click)="saveUser()"
+        >
+          <i
+            class="fas"
+            [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-save'"
+          ></i>
+          <span>{{
+            isSaving
+              ? "جارٍ الحفظ..."
+              : modalMode === "create"
+                ? "إضافة"
+                : "حفظ التعديلات"
+          }}</span>
         </button>
       </div>
-
     </div>
   </div>
 
   <!-- Confirm Modal -->
-  <div class="modal-backdrop" *ngIf="confirmState.visible" (click)="cancelConfirm()">
+  <div
+    class="modal-backdrop"
+    *ngIf="confirmState.visible"
+    (click)="cancelConfirm()"
+  >
     <div class="modal confirm-modal" (click)="$event.stopPropagation()">
-
       <div class="modal-header">
         <div class="modal-title-wrapper">
           <div class="modal-icon">
@@ -580,27 +715,45 @@
       <div class="modal-body">
         <div class="confirm-content">
           <div class="confirm-icon" [ngClass]="confirmState.type">
-            <i class="fas" [ngClass]="confirmState.type === 'danger' ? 'fa-exclamation-triangle' : 'fa-check-circle'"></i>
+            <i
+              class="fas"
+              [ngClass]="
+                confirmState.type === 'danger'
+                  ? 'fa-exclamation-triangle'
+                  : 'fa-check-circle'
+              "
+            ></i>
           </div>
           <p class="confirm-message">{{ confirmState.message }}</p>
         </div>
       </div>
 
       <div class="modal-footer">
-        <button class="btn btn-outline" (click)="cancelConfirm()" [disabled]="confirmState.loading">
+        <button
+          class="btn btn-outline"
+          (click)="cancelConfirm()"
+          [disabled]="confirmState.loading"
+        >
           <i class="fas fa-times"></i>
           <span>إلغاء</span>
         </button>
-        <button class="btn"
-                [ngClass]="confirmState.type === 'danger' ? 'btn-danger' : 'btn-success'"
-                (click)="confirmState.onConfirm && confirmState.onConfirm()"
-                [disabled]="confirmState.loading">
-          <i class="fas" [ngClass]="confirmState.loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
-          <span>{{ confirmState.loading ? 'جارٍ التنفيذ...' : confirmState.confirmText }}</span>
+        <button
+          class="btn"
+          [ngClass]="
+            confirmState.type === 'danger' ? 'btn-danger' : 'btn-success'
+          "
+          (click)="confirmState.onConfirm && confirmState.onConfirm()"
+          [disabled]="confirmState.loading"
+        >
+          <i
+            class="fas"
+            [ngClass]="confirmState.loading ? 'fa-spinner fa-spin' : 'fa-check'"
+          ></i>
+          <span>{{
+            confirmState.loading ? "جارٍ التنفيذ..." : confirmState.confirmText
+          }}</span>
         </button>
       </div>
-
     </div>
   </div>
-
 </div>

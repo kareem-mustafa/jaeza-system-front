@@ -334,7 +334,6 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
   getUserDisplayName(user: User | null): string {
     if (!user) return 'مستخدم';
     if (user.fullName && user.fullName.trim()) return user.fullName.trim();
-    if (user.username && user.username.trim()) return user.username.trim();
     if (user.email) return user.email.split('@')[0] || user.email;
     return 'مستخدم';
   }

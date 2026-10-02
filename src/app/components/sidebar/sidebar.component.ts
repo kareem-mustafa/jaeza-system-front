@@ -380,7 +380,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   getUserInitial(): string {
-    const name = this.currentUser?.fullName || this.currentUser?.username || '?';
+    const name = this.currentUser?.fullName  || '?';
     return name.charAt(0).toUpperCase();
   }
 

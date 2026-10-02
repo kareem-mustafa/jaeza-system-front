@@ -49,7 +49,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
   // =========================================================
   // Helpers
   // =========================================================
-  getUserName(): string {
-    return this.currentUser?.fullName || this.currentUser?.username || '';
+  getfullName(): string {
+    return this.currentUser?.fullName || '';
   }
 }
