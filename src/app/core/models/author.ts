@@ -4,7 +4,7 @@
  *
  * المؤلف مربوط بـ`owner` (صاحب التطبيق)، والبيانات الأكاديمية
  * نص حر (university/college/department) لأن المؤلف ممكن يكون من
- * خارج جامعة جنوب الوادي (belongsToQU = false).
+ * خارج جامعة قنا (belongsToQU = false).
  */
 export interface Author {
   _id: string;

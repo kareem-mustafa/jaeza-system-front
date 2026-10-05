@@ -28,7 +28,7 @@ type ModalMode = 'create' | 'edit' | 'view';
  *    متاحة لدور: المتقدم + المحكّم (اللي بيبعتوا تطبيقات ويحتاجوا مؤلفين)
  *
  *    الانتساب مشروط:
- *    - من جامعة جنوب الوادي: الكلية والقسم dropdowns (قيمها الـtitle)
+ *    - من جامعة قنا: الكلية والقسم dropdowns (قيمها الـtitle)
  *      من `GET /colleges/with-departments`، ومافيش حقل الجامعة أصلاً
  *      (الجامعة محسومة من الـflag).
  *    - خارج الجامعة: university/college/department نص حر اختياري.
@@ -170,14 +170,16 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
     this.form
       .get('belongsToQU')!
       .valueChanges.pipe(takeUntil(this.destroy$))
-      .subscribe((belongs: boolean) => this.updateAffiliationValidators(belongs));
+      .subscribe((belongs: boolean) =>
+        this.updateAffiliationValidators(belongs),
+      );
 
     this.updateAffiliationValidators(true);
   }
 
   /**
    * قواعد الانتساب مشروطة بالـflag:
-   * - تبع جامعة جنوب الوادي: الكلية والقسم (dropdowns) والرقم القومي
+   * - تبع جامعة قنا: الكلية والقسم (dropdowns) والرقم القومي
    *   إجباريين، ومافيش حقل الجامعة أصلاً (محسومة من الـflag).
    * - خارج الجامعة: university/college/department نص حر اختياري،
    *   والرقم القومي اختياري (بس لازم 14 رقم لو اتملى).
@@ -221,7 +223,7 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
     if (!errors) return 'قيمة غير صالحة';
     if (errors['required']) {
       if (name === 'nationalId')
-        return 'الرقم القومي مطلوب إذا كان المؤلف من جامعة جنوب الوادي';
+        return 'الرقم القومي مطلوب إذا كان المؤلف من جامعة قنا';
       return 'هذا الحقل مطلوب';
     }
     if (errors['email']) return 'بريد إلكتروني غير صالح';
@@ -279,8 +281,7 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
   }
 
   onBelongsFilterChange(value: string): void {
-    this.belongsToQUFilter =
-      value === 'all' ? null : value === 'true';
+    this.belongsToQUFilter = value === 'all' ? null : value === 'true';
     this.page = 1;
     this.loadAuthors();
   }
@@ -472,10 +473,7 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
           this.loadAuthors();
         },
         error: (err) => {
-          this.errorMessage = getComponentErrorMessage(
-            err,
-            'تعذّر حذف المؤلف',
-          );
+          this.errorMessage = getComponentErrorMessage(err, 'تعذّر حذف المؤلف');
         },
       });
   }
@@ -488,7 +486,7 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
       .map((part) => (part || '').trim())
       .filter(Boolean);
     if (parts.length) return parts.join(' — ');
-    return author.belongsToQU ? 'جامعة جنوب الوادي' : 'خارج الجامعة';
+    return author.belongsToQU ? 'جامعة قنا' : 'خارج الجامعة';
   }
 
   trackByAuthorId(_: number, author: Author): string {

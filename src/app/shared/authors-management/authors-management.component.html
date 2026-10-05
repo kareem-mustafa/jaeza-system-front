@@ -1,5 +1,4 @@
 <div class="authors-page" dir="rtl">
-
   <!-- ================= Header ================= -->
   <div class="page-header">
     <div class="header-text">
@@ -42,7 +41,8 @@
           class="form-control"
           placeholder="بحث بالاسم أو البريد الإلكتروني أو الرقم القومي..."
           [value]="searchTerm"
-          (input)="onSearchInput($event)" />
+          (input)="onSearchInput($event)"
+        />
       </div>
     </div>
 
@@ -52,10 +52,17 @@
       </label>
       <select
         class="form-control"
-        [value]="belongsToQUFilter === null ? 'all' : (belongsToQUFilter ? 'true' : 'false')"
-        (change)="onBelongsFilterChange($any($event.target).value)">
+        [value]="
+          belongsToQUFilter === null
+            ? 'all'
+            : belongsToQUFilter
+              ? 'true'
+              : 'false'
+        "
+        (change)="onBelongsFilterChange($any($event.target).value)"
+      >
         <option value="all">الكل</option>
-        <option value="true">من جامعة جنوب الوادي</option>
+        <option value="true">من جامعة قنا</option>
         <option value="false">خارج الجامعة</option>
       </select>
     </div>
@@ -88,7 +95,7 @@
         <tr *ngFor="let author of authors; trackBy: trackByAuthorId">
           <td class="cell-name" data-label="الاسم بالعربية">
             <div class="author-name">
-              <span class="avatar">{{ (author.nameAr || '?').charAt(0) }}</span>
+              <span class="avatar">{{ (author.nameAr || "?").charAt(0) }}</span>
               <span class="name-text">{{ author.nameAr }}</span>
             </div>
           </td>
@@ -104,7 +111,7 @@
             </span>
           </td>
 
-          <td data-label="الوظيفة">{{ author.job || '—' }}</td>
+          <td data-label="الوظيفة">{{ author.job || "—" }}</td>
 
           <td data-label="الدرجة العلمية">
             <span class="degree-badge">{{ author.academicDegree }}</span>
@@ -114,8 +121,14 @@
             <span
               class="affiliation-badge"
               [class.external]="!author.belongsToQU"
-              [class.internal]="author.belongsToQU">
-              <i class="fas" [ngClass]="author.belongsToQU ? 'fa-building' : 'fa-earth-africa'"></i>
+              [class.internal]="author.belongsToQU"
+            >
+              <i
+                class="fas"
+                [ngClass]="
+                  author.belongsToQU ? 'fa-building' : 'fa-earth-africa'
+                "
+              ></i>
               {{ affiliationLabel(author) }}
             </span>
           </td>
@@ -124,21 +137,24 @@
             <button
               class="btn btn-sm btn-outline action-btn"
               (click)="viewAuthor(author)"
-              title="عرض">
+              title="عرض"
+            >
               <i class="fas fa-eye"></i>
               <span>عرض</span>
             </button>
             <button
               class="btn btn-sm btn-outline action-btn"
               (click)="editAuthor(author)"
-              title="تعديل">
+              title="تعديل"
+            >
               <i class="fas fa-edit"></i>
               <span>تعديل</span>
             </button>
             <button
               class="btn btn-sm btn-danger action-btn delete-btn"
               (click)="deleteAuthor(author)"
-              title="حذف">
+              title="حذف"
+            >
               <i class="fas fa-trash-alt"></i>
               <span>حذف</span>
             </button>
@@ -165,7 +181,8 @@
       *ngFor="let p of pagesArray()"
       class="page-btn"
       [class.active]="p === page"
-      (click)="goToPage(p)">
+      (click)="goToPage(p)"
+    >
       {{ p }}
     </button>
     <button class="page-btn" [disabled]="page === pages" (click)="nextPage()">
@@ -177,18 +194,28 @@
   <!-- ================= Modal (Create / Edit / View) ================= -->
   <div class="modal-backdrop" *ngIf="modalMode" (click)="closeModal()">
     <div class="modal" (click)="$event.stopPropagation()">
-
       <!-- Header -->
       <div class="modal-header">
         <div class="modal-title-wrapper">
           <div class="modal-icon">
-            <i class="fas" [ngClass]="{
-              'fa-feather-pointed': modalMode === 'create',
-              'fa-user-edit': modalMode === 'edit',
-              'fa-address-card': modalMode === 'view'
-            }"></i>
+            <i
+              class="fas"
+              [ngClass]="{
+                'fa-feather-pointed': modalMode === 'create',
+                'fa-user-edit': modalMode === 'edit',
+                'fa-address-card': modalMode === 'view',
+              }"
+            ></i>
           </div>
-          <h2>{{ modalMode === 'create' ? 'إضافة مؤلف جديد' : (modalMode === 'edit' ? 'تعديل بيانات المؤلف' : 'بيانات المؤلف') }}</h2>
+          <h2>
+            {{
+              modalMode === "create"
+                ? "إضافة مؤلف جديد"
+                : modalMode === "edit"
+                  ? "تعديل بيانات المؤلف"
+                  : "بيانات المؤلف"
+            }}
+          </h2>
         </div>
         <button class="modal-close" (click)="closeModal()">
           <i class="fas fa-times"></i>
@@ -197,11 +224,12 @@
 
       <!-- Body -->
       <div class="modal-body">
-
         <!-- ===== View mode ===== -->
         <div *ngIf="modalMode === 'view' && selectedAuthor" class="view-mode">
           <div class="view-header">
-            <div class="view-avatar">{{ (selectedAuthor.nameAr || '?').charAt(0) }}</div>
+            <div class="view-avatar">
+              {{ (selectedAuthor.nameAr || "?").charAt(0) }}
+            </div>
             <div class="view-header-info">
               <h3>{{ selectedAuthor.nameAr }}</h3>
               <p dir="ltr">{{ selectedAuthor.email }}</p>
@@ -215,49 +243,81 @@
             </h4>
             <div class="view-grid">
               <div class="view-item">
-                <span class="view-label"><i class="fas fa-user"></i> الاسم بالعربية</span>
-                <span class="view-value">{{ selectedAuthor.nameAr || '—' }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-user"></i> الاسم بالعربية</span
+                >
+                <span class="view-value">{{
+                  selectedAuthor.nameAr || "—"
+                }}</span>
               </div>
               <div class="view-item">
-                <span class="view-label"><i class="fas fa-user"></i> الاسم بالإنجليزية</span>
-                <span class="view-value" dir="ltr">{{ selectedAuthor.nameEn || '—' }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-user"></i> الاسم بالإنجليزية</span
+                >
+                <span class="view-value" dir="ltr">{{
+                  selectedAuthor.nameEn || "—"
+                }}</span>
               </div>
               <div class="view-item">
-                <span class="view-label"><i class="fas fa-envelope"></i> البريد الإلكتروني</span>
-                <span class="view-value" dir="ltr">{{ selectedAuthor.email }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-envelope"></i> البريد الإلكتروني</span
+                >
+                <span class="view-value" dir="ltr">{{
+                  selectedAuthor.email
+                }}</span>
               </div>
               <div class="view-item">
-                <span class="view-label"><i class="fas fa-id-card"></i> الرقم القومي</span>
-                <span class="view-value" dir="ltr">{{ selectedAuthor.nationalId || '—' }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-id-card"></i> الرقم القومي</span
+                >
+                <span class="view-value" dir="ltr">{{
+                  selectedAuthor.nationalId || "—"
+                }}</span>
               </div>
             </div>
           </section>
 
           <section class="view-section">
             <h4 class="view-section-title">
-              <span class="section-icon"><i class="fas fa-graduation-cap"></i></span>
+              <span class="section-icon"
+                ><i class="fas fa-graduation-cap"></i
+              ></span>
               البيانات الأكاديمية
             </h4>
             <div class="view-grid">
               <div class="view-item">
-                <span class="view-label"><i class="fas fa-briefcase"></i> الوظيفة</span>
-                <span class="view-value">{{ selectedAuthor.job || '—' }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-briefcase"></i> الوظيفة</span
+                >
+                <span class="view-value">{{ selectedAuthor.job || "—" }}</span>
               </div>
               <div class="view-item">
-                <span class="view-label"><i class="fas fa-award"></i> الدرجة العلمية</span>
-                <span class="view-value">{{ selectedAuthor.academicDegree || '—' }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-award"></i> الدرجة العلمية</span
+                >
+                <span class="view-value">{{
+                  selectedAuthor.academicDegree || "—"
+                }}</span>
               </div>
               <div class="view-item span-2">
-                <span class="view-label"><i class="fas fa-building-columns"></i> الانتساب</span>
-                <span class="view-value">{{ affiliationLabel(selectedAuthor) }}</span>
+                <span class="view-label"
+                  ><i class="fas fa-building-columns"></i> الانتساب</span
+                >
+                <span class="view-value">{{
+                  affiliationLabel(selectedAuthor)
+                }}</span>
               </div>
             </div>
           </section>
         </div>
 
         <!-- ===== Create / Edit form ===== -->
-        <form *ngIf="modalMode !== 'view'" [formGroup]="form" class="author-form" (ngSubmit)="saveAuthor()">
-
+        <form
+          *ngIf="modalMode !== 'view'"
+          [formGroup]="form"
+          class="author-form"
+          (ngSubmit)="saveAuthor()"
+        >
           <div class="alert alert-danger" *ngIf="errorMessage">
             <i class="fas fa-exclamation-triangle"></i>
             <span>{{ errorMessage }}</span>
@@ -266,18 +326,28 @@
           <!-- Section: الانتساب -->
           <section class="form-section">
             <h4 class="form-section-title">
-              <span class="section-icon"><i class="fas fa-building-columns"></i></span>
+              <span class="section-icon"
+                ><i class="fas fa-building-columns"></i
+              ></span>
               الانتساب
             </h4>
 
             <div class="segment">
               <label [class.active]="form.value.belongsToQU === true">
-                <input type="radio" formControlName="belongsToQU" [value]="true" />
+                <input
+                  type="radio"
+                  formControlName="belongsToQU"
+                  [value]="true"
+                />
                 <i class="fas fa-building"></i>
-                من جامعة جنوب الوادي
+                من جامعة قنا
               </label>
               <label [class.active]="form.value.belongsToQU === false">
-                <input type="radio" formControlName="belongsToQU" [value]="false" />
+                <input
+                  type="radio"
+                  formControlName="belongsToQU"
+                  [value]="false"
+                />
                 <i class="fas fa-earth-africa"></i>
                 من خارج الجامعة
               </label>
@@ -286,29 +356,52 @@
             <!-- تبع الجامعة: dropdowns (الكلية → القسم) -->
             <div class="form-row" *ngIf="form.value.belongsToQU === true">
               <div class="form-group">
-                <label><i class="fas fa-building"></i> الكلية <span class="req">*</span></label>
-                <select class="form-control" formControlName="college" (change)="onCollegeChange()">
+                <label
+                  ><i class="fas fa-building"></i> الكلية
+                  <span class="req">*</span></label
+                >
+                <select
+                  class="form-control"
+                  formControlName="college"
+                  (change)="onCollegeChange()"
+                >
                   <option value="" disabled>— اختر الكلية —</option>
-                  <option *ngFor="let c of collegeOptions()" [value]="c">{{ c }}</option>
+                  <option *ngFor="let c of collegeOptions()" [value]="c">
+                    {{ c }}
+                  </option>
                 </select>
-                <small class="error-text" *ngIf="f('college')?.touched && f('college')?.invalid">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('college') || invalidHint('college') }}
+                <small
+                  class="error-text"
+                  *ngIf="f('college')?.touched && f('college')?.invalid"
+                >
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("college") || invalidHint("college") }}
                 </small>
                 <small class="tree-hint" *ngIf="collegeTreeLoading">
                   <i class="fas fa-spinner fa-spin"></i> جارٍ تحميل الكليات...
                 </small>
                 <small class="error-text" *ngIf="collegeTreeError">
-                  <i class="fas fa-exclamation-triangle"></i> {{ collegeTreeError }}
+                  <i class="fas fa-exclamation-triangle"></i>
+                  {{ collegeTreeError }}
                 </small>
               </div>
               <div class="form-group">
-                <label><i class="fas fa-sitemap"></i> القسم <span class="req">*</span></label>
+                <label
+                  ><i class="fas fa-sitemap"></i> القسم
+                  <span class="req">*</span></label
+                >
                 <select class="form-control" formControlName="department">
                   <option value="" disabled>— اختر القسم —</option>
-                  <option *ngFor="let d of departmentOptions()" [value]="d">{{ d }}</option>
+                  <option *ngFor="let d of departmentOptions()" [value]="d">
+                    {{ d }}
+                  </option>
                 </select>
-                <small class="error-text" *ngIf="f('department')?.touched && f('department')?.invalid">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('department') || invalidHint('department') }}
+                <small
+                  class="error-text"
+                  *ngIf="f('department')?.touched && f('department')?.invalid"
+                >
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("department") || invalidHint("department") }}
                 </small>
               </div>
             </div>
@@ -316,31 +409,43 @@
             <!-- خارج الجامعة: نص حر اختياري -->
             <div class="form-row" *ngIf="form.value.belongsToQU === false">
               <div class="form-group">
-                <label><i class="fas fa-landmark"></i> الجامعة <span class="hint">(اختياري)</span></label>
+                <label
+                  ><i class="fas fa-landmark"></i> الجامعة
+                  <span class="hint">(اختياري)</span></label
+                >
                 <input
                   type="text"
                   class="form-control"
                   formControlName="university"
-                  placeholder="مثال: جامعة القاهرة" />
+                  placeholder="مثال: جامعة القاهرة"
+                />
               </div>
               <div class="form-group">
-                <label><i class="fas fa-building"></i> الكلية <span class="hint">(اختياري)</span></label>
+                <label
+                  ><i class="fas fa-building"></i> الكلية
+                  <span class="hint">(اختياري)</span></label
+                >
                 <input
                   type="text"
                   class="form-control"
                   formControlName="college"
-                  placeholder="مثال: كلية العلوم" />
+                  placeholder="مثال: كلية العلوم"
+                />
               </div>
             </div>
 
             <div class="form-row" *ngIf="form.value.belongsToQU === false">
               <div class="form-group">
-                <label><i class="fas fa-sitemap"></i> القسم <span class="hint">(اختياري)</span></label>
+                <label
+                  ><i class="fas fa-sitemap"></i> القسم
+                  <span class="hint">(اختياري)</span></label
+                >
                 <input
                   type="text"
                   class="form-control"
                   formControlName="department"
-                  placeholder="مثال: قسم الفيزياء" />
+                  placeholder="مثال: قسم الفيزياء"
+                />
               </div>
             </div>
           </section>
@@ -354,38 +459,91 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label><i class="fas fa-user"></i> الاسم بالعربية <span class="req">*</span></label>
-                <input type="text" class="form-control" formControlName="nameAr" placeholder="الاسم بالعربية" />
-                <small class="error-text" *ngIf="f('nameAr')?.touched && f('nameAr')?.invalid">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('nameAr') || invalidHint('nameAr') }}
+                <label
+                  ><i class="fas fa-user"></i> الاسم بالعربية
+                  <span class="req">*</span></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="nameAr"
+                  placeholder="الاسم بالعربية"
+                />
+                <small
+                  class="error-text"
+                  *ngIf="f('nameAr')?.touched && f('nameAr')?.invalid"
+                >
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("nameAr") || invalidHint("nameAr") }}
                 </small>
               </div>
               <div class="form-group">
-                <label><i class="fas fa-user"></i> الاسم بالإنجليزية <span class="req">*</span></label>
-                <input type="text" class="form-control" formControlName="nameEn" dir="ltr" placeholder="Full name (English)" />
-                <small class="error-text" *ngIf="f('nameEn')?.touched && f('nameEn')?.invalid">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('nameEn') || invalidHint('nameEn') }}
+                <label
+                  ><i class="fas fa-user"></i> الاسم بالإنجليزية
+                  <span class="req">*</span></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="nameEn"
+                  dir="ltr"
+                  placeholder="Full name (English)"
+                />
+                <small
+                  class="error-text"
+                  *ngIf="f('nameEn')?.touched && f('nameEn')?.invalid"
+                >
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("nameEn") || invalidHint("nameEn") }}
                 </small>
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label><i class="fas fa-envelope"></i> البريد الإلكتروني <span class="req">*</span></label>
-                <input type="email" class="form-control" formControlName="email" dir="ltr" placeholder="author@example.com" />
-                <small class="error-text" *ngIf="f('email')?.touched && f('email')?.invalid">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('email') || invalidHint('email') }}
+                <label
+                  ><i class="fas fa-envelope"></i> البريد الإلكتروني
+                  <span class="req">*</span></label
+                >
+                <input
+                  type="email"
+                  class="form-control"
+                  formControlName="email"
+                  dir="ltr"
+                  placeholder="author@example.com"
+                />
+                <small
+                  class="error-text"
+                  *ngIf="f('email')?.touched && f('email')?.invalid"
+                >
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("email") || invalidHint("email") }}
                 </small>
               </div>
               <div class="form-group">
                 <label>
                   <i class="fas fa-id-card"></i> الرقم القومي
-                  <span class="req" *ngIf="form.value.belongsToQU === true">*</span>
-                  <span class="hint" *ngIf="form.value.belongsToQU === false">(اختياري)</span>
+                  <span class="req" *ngIf="form.value.belongsToQU === true"
+                    >*</span
+                  >
+                  <span class="hint" *ngIf="form.value.belongsToQU === false"
+                    >(اختياري)</span
+                  >
                 </label>
-                <input type="text" class="form-control" formControlName="nationalId" dir="ltr" maxlength="14" placeholder="14 رقم" />
-                <small class="error-text" *ngIf="f('nationalId')?.touched && f('nationalId')?.invalid">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('nationalId') || invalidHint('nationalId') }}
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="nationalId"
+                  dir="ltr"
+                  maxlength="14"
+                  placeholder="14 رقم"
+                />
+                <small
+                  class="error-text"
+                  *ngIf="f('nationalId')?.touched && f('nationalId')?.invalid"
+                >
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("nationalId") || invalidHint("nationalId") }}
                 </small>
               </div>
             </div>
@@ -400,20 +558,46 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label><i class="fas fa-briefcase"></i> الوظيفة <span class="req">*</span></label>
-                <input type="text" class="form-control" formControlName="job" placeholder="مثال: أستاذ مساعد" />
-                <small class="error-text" *ngIf="f('job')?.touched && f('job')?.invalid">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('job') || invalidHint('job') }}
+                <label
+                  ><i class="fas fa-briefcase"></i> الوظيفة
+                  <span class="req">*</span></label
+                >
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="job"
+                  placeholder="مثال: أستاذ مساعد"
+                />
+                <small
+                  class="error-text"
+                  *ngIf="f('job')?.touched && f('job')?.invalid"
+                >
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{ fieldError("job") || invalidHint("job") }}
                 </small>
               </div>
               <div class="form-group">
-                <label><i class="fas fa-graduation-cap"></i> الدرجة العلمية <span class="req">*</span></label>
+                <label
+                  ><i class="fas fa-graduation-cap"></i> الدرجة العلمية
+                  <span class="req">*</span></label
+                >
                 <select class="form-control" formControlName="academicDegree">
                   <option value="" disabled>اختر الدرجة العلمية</option>
-                  <option *ngFor="let d of ACADEMIC_DEGREE_OPTIONS" [value]="d">{{ d }}</option>
+                  <option *ngFor="let d of ACADEMIC_DEGREE_OPTIONS" [value]="d">
+                    {{ d }}
+                  </option>
                 </select>
-                <small class="error-text" *ngIf="f('academicDegree')?.touched && f('academicDegree')?.invalid">
-                  <i class="fas fa-exclamation-circle"></i> {{ fieldError('academicDegree') || invalidHint('academicDegree') }}
+                <small
+                  class="error-text"
+                  *ngIf="
+                    f('academicDegree')?.touched && f('academicDegree')?.invalid
+                  "
+                >
+                  <i class="fas fa-exclamation-circle"></i>
+                  {{
+                    fieldError("academicDegree") ||
+                      invalidHint("academicDegree")
+                  }}
                 </small>
               </div>
             </div>
@@ -430,20 +614,28 @@
         <div class="footer-actions">
           <button class="btn btn-outline" (click)="closeModal()">
             <i class="fas fa-times"></i>
-            <span>{{ modalMode === 'view' ? 'إغلاق' : 'إلغاء' }}</span>
+            <span>{{ modalMode === "view" ? "إغلاق" : "إلغاء" }}</span>
           </button>
           <button
             *ngIf="modalMode !== 'view'"
             class="btn btn-primary"
             [disabled]="saving"
-            (click)="saveAuthor()">
-            <i class="fas" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-save'"></i>
-            <span>{{ saving ? 'جارٍ الحفظ...' : (modalMode === 'create' ? 'إضافة المؤلف' : 'حفظ التعديلات') }}</span>
+            (click)="saveAuthor()"
+          >
+            <i
+              class="fas"
+              [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-save'"
+            ></i>
+            <span>{{
+              saving
+                ? "جارٍ الحفظ..."
+                : modalMode === "create"
+                  ? "إضافة المؤلف"
+                  : "حفظ التعديلات"
+            }}</span>
           </button>
         </div>
       </div>
-
     </div>
   </div>
-
 </div>

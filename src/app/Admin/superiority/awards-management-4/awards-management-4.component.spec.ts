@@ -14,7 +14,7 @@ describe('AwardsManagement4Component', () => {
 
   // `loadData` بتعمل `forkJoin` على الـprizes/الـcategories/الـawards وبتقرا
   // `.data` من كل واحدة، فالـstub لازم يرجّع الشكل الكامل وإلا وقع الـcomponent.
-  const fixedPrize = { _id: 'p1', title: 'جائزة جامعة جنوب الوادي' };
+  const fixedPrize = { _id: 'p1', title: 'جائزة جامعة قنا' };
 
   let saveReturn: any = observableOf({ message: 'تم' });
   let awardsReturn: any = observableOf({ data: [] });
@@ -53,7 +53,9 @@ describe('AwardsManagement4Component', () => {
         { provide: ConfirmationService, useValue: confirmationStub },
       ],
     })
-      .overrideComponent(AwardsManagement4Component, { set: { template: '', styles: [] } })
+      .overrideComponent(AwardsManagement4Component, {
+        set: { template: '', styles: [] },
+      })
       .compileComponents();
 
     const fixture = TestBed.createComponent(AwardsManagement4Component);
@@ -82,8 +84,13 @@ describe('AwardsManagement4Component', () => {
   };
 
   describe('أخطاء الحقول من الـbackend', () => {
-    const backendFieldError = (errorsByField: Record<string, string>, global?: string) =>
-      throwError(() => ({ error: { errorsByField, global: global || undefined } }));
+    const backendFieldError = (
+      errorsByField: Record<string, string>,
+      global?: string,
+    ) =>
+      throwError(() => ({
+        error: { errorsByField, global: global || undefined },
+      }));
 
     beforeEach(() => openAddWithValidForm());
 
@@ -108,7 +115,10 @@ describe('AwardsManagement4Component', () => {
     });
 
     it('يطلع رسالة الـgeneral في الـbanner مع أخطاء الحقول', () => {
-      saveReturn = backendFieldError({ title: 'العنوان مطلوب' }, 'فيه جائزة مسجلة بالفعل');
+      saveReturn = backendFieldError(
+        { title: 'العنوان مطلوب' },
+        'فيه جائزة مسجلة بالفعل',
+      );
 
       component.saveAward();
 
@@ -120,7 +130,9 @@ describe('AwardsManagement4Component', () => {
 
       component.saveAward();
 
-      expect(component.getFieldError('startDate')).toBe('تاريخ البداية غير صالح');
+      expect(component.getFieldError('startDate')).toBe(
+        'تاريخ البداية غير صالح',
+      );
     });
 
     it('يمسح خطأ الحقل لما المستخدم يعدّله', () => {
@@ -143,7 +155,9 @@ describe('AwardsManagement4Component', () => {
         error: { errorsByField: { title: 'العنوان محجوز من جائزة تانية' } },
       });
 
-      expect(component.getFieldError('title')).toBe('العنوان محجوز من جائزة تانية');
+      expect(component.getFieldError('title')).toBe(
+        'العنوان محجوز من جائزة تانية',
+      );
     });
 
     it('رسائل الـclient بتظهر بعد الـtouched', () => {
@@ -187,9 +201,15 @@ describe('AwardsManagement4Component', () => {
 
     it('بيمسح الأخطاء لما الـmodal يتفتح للتعديل', () => {
       component.closeModal();
-      component.serverErrors.apply({ error: { errorsByField: { title: 'خطأ' } } });
+      component.serverErrors.apply({
+        error: { errorsByField: { title: 'خطأ' } },
+      });
 
-      component.openEditModal({ _id: 'a1', title: 'عنوان', description: 'وصف' } as any);
+      component.openEditModal({
+        _id: 'a1',
+        title: 'عنوان',
+        description: 'وصف',
+      } as any);
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
@@ -211,7 +231,9 @@ describe('AwardsManagement4Component', () => {
 
     it('بيمسح الأخطاء لما الـmodal يتفتح للإضافة', () => {
       component.closeModal();
-      component.serverErrors.apply({ error: { errorsByField: { title: 'خطأ' } } });
+      component.serverErrors.apply({
+        error: { errorsByField: { title: 'خطأ' } },
+      });
 
       component.openAddModal();
 
