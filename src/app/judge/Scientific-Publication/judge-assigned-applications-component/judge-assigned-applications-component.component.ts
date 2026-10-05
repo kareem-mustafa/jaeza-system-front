@@ -30,6 +30,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { User } from '../../../core/models/auth';
 import { Prize } from '../../../core/models/prize';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { academicTitle } from '../../../core/models/college-department';
 
 @Component({
   selector: 'app-judge-assigned-applications-component',
@@ -201,8 +202,8 @@ export class JudgeAssignedApplicationsComponentComponent
           app.referenceCode,
           applicant?.fullName,
           applicant?.email,
-          applicant?.college,
-          applicant?.department,
+          academicTitle(applicant?.college),
+          academicTitle(applicant?.department),
           ...entries.map((j) => j.researchTitle),
           ...entries.map((j) => j.journalTitle),
         ]

@@ -8,14 +8,17 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { Subject, takeUntil, finalize, filter, take } from 'rxjs';
+import { Subject, takeUntil, finalize, filter, take, forkJoin } from 'rxjs';
 
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AwardService } from '../../../core/services/award.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { AuthorService } from '../../../core/services/author.service';
+import { Author } from '../../../core/models/author';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { academicTitle } from '../../../core/models/college-department';
 
 import {
   Application,
@@ -85,6 +88,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   private service = inject(ScientificPublishingService);
   private awardService = inject(AwardService);
   private authService = inject(AuthService);
+  private authorService = inject(AuthorService);
   private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -124,6 +128,11 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // ====== Read-only lock ======
   /** حالة الطلب المحمّل — null لو طلب جديد */
   currentStatus: Application['status'] | null = null;
+
+  // ====== قائمة المؤلفين (لـ dropdown) ======
+  /** مؤلفات المحكّم الحالية — بتتحمّل من /api/authors */
+  authorsList: Author[] = [];
+  authorsLoading = false;
 
   /** الطلب مقفول للعرض فقط (مش DRAFT / PENDING) */
   get isReadOnly(): boolean {
@@ -192,6 +201,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.buildForm();
     this.loadAward();
+    this.loadAuthors();
     this.prefillUserData();
 
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -238,8 +248,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
             email: user.email || '',
             NID: user.NID || '',
             phoneNumber: user.phoneNumber || '',
-            college: user.college || '',
-            department: user.department || '',
+            college: academicTitle(user.college),
+            department: academicTitle(user.department),
           },
           { emitEvent: false },
         );
@@ -290,9 +300,12 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       researchTitle: [e.researchTitle || '', Validators.required],
       researchUrl: [e.researchUrl || ''],
       researchAuthors: this.fb.array(
-        (e.researchAuthors?.length ? e.researchAuthors : ['']).map((a) =>
-          this.fb.control(a || ''),
-        ),
+        (e.researchAuthors?.length ? e.researchAuthors : ['']).map((a) => {
+          // الباك بيبعت أحياناً objects معبّأة (populate) بدل الـid
+          const val =
+            a && typeof a === 'object' ? String((a as any)._id || '') : a;
+          return this.fb.control(val || '');
+        }),
       ),
       publishDate: [e.publishDate || null],
       journalId: [e.journalId || ''],
@@ -812,7 +825,9 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   // ====== مساعدات صفحة المراجعة ======
   getEntryAuthors(i: number): string[] {
     const arr = (this.getAuthorsArray(i).value || []) as string[];
-    return arr.filter((a) => !!String(a || '').trim());
+    return arr
+      .map((a) => this.authorNameById(a))
+      .filter((a) => !!String(a || '').trim());
   }
 
   getEntryValue(i: number, path: string): any {
@@ -911,6 +926,73 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ============================================================
+  // Load Authors (dropdown بتاع المؤلفين)
+  // ============================================================
+  private loadAuthors(): void {
+    this.authorsLoading = true;
+    // الباك بيحد الـlimit بـ100 — نجيب كل الصفحات لحد 1000 مؤلف
+    const LIMIT = 100;
+    const MAX_PAGES = 10;
+    this.authorService
+      .getAuthors({ limit: LIMIT, page: 1 })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          const first = Array.isArray(res?.data) ? res.data : [];
+          const totalPages = Math.min(
+            res?.pagination?.pages || 1,
+            MAX_PAGES,
+          );
+          this.authorsList = first;
+
+          if (totalPages <= 1) {
+            this.authorsLoading = false;
+            return;
+          }
+
+          const rest$ = Array.from({ length: totalPages - 1 }, (_, k) =>
+            this.authorService.getAuthors({ limit: LIMIT, page: k + 2 }),
+          );
+          forkJoin(rest$)
+            .pipe(
+              takeUntil(this.destroy$),
+              finalize(() => (this.authorsLoading = false)),
+            )
+            .subscribe({
+              next: (pages) => {
+                pages.forEach((p) => {
+                  if (Array.isArray(p?.data)) this.authorsList.push(...p.data);
+                });
+              },
+              error: () => {
+                // نكمل بالصفحة الأولى بس
+              },
+            });
+        },
+        error: () => {
+          // فشل التحميل مش بيقف الفورم — المستخدم يقدر يفتح صفحة إدارة المؤلفين
+          this.authorsList = [];
+          this.authorsLoading = false;
+        },
+      });
+  }
+
+  /** اسم المؤلف للمراجعة — من الـid اللي في الـform */
+  authorNameById(id: string): string {
+    const v = String(id || '').trim();
+    if (!v) return '';
+    const found = this.authorsList.find((a) => a._id === v);
+    return found ? found.nameAr || found.nameEn || v : v;
+  }
+
+  /** هل القيمة المختارة موجودة فعلاً في قائمة المؤلفين؟ */
+  isKnownAuthor(id: string): boolean {
+    const v = String(id || '').trim();
+    if (!v) return false;
+    return this.authorsList.some((a) => a._id === v);
+  }
+
   private loadApplication(id: string): void {
     this.loading = true;
     this.service
@@ -946,8 +1028,8 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         email: applicant.email || '',
         NID: applicant.NID || '',
         phoneNumber: applicant.phoneNumber || '',
-        college: applicant.college || '',
-        department: applicant.department || '',
+        college: academicTitle(applicant.college),
+        department: academicTitle(applicant.department),
       });
     }
 

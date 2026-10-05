@@ -85,7 +85,11 @@
           <span>المحكّمون ({{ getJudgesCount() }})</span>
         </button>
 
-        <button class="btn btn-outline" (click)="openStatusModal()">
+        <button
+          class="btn btn-outline"
+          *ngIf="canChangeApplicationStatus"
+          (click)="openStatusModal()"
+        >
           <i class="fa-solid fa-arrows-rotate"></i>
           <span>تغيير الحالة</span>
         </button>
@@ -953,9 +957,11 @@
                       class="option-meta"
                       *ngIf="judge.college || judge.department"
                     >
-                      {{ judge.college
-                      }}<span *ngIf="judge.department">
-                        — {{ judge.department }}</span
+                      {{ academicTitle(judge.college)
+                      }}<span *ngIf="judge.department && judge.college">
+                        — {{ academicTitle(judge.department) }}</span
+                      ><span *ngIf="judge.department && !judge.college">
+                        {{ academicTitle(judge.department) }}</span
                       >
                     </span>
                   </div>
@@ -1052,9 +1058,22 @@
       </div>
 
       <div class="modal-body">
+        <!-- ✅ التنبيه: الحالات المتاحة من الحالة الحالية (جدول الانتقالات
+             بتاع الباك) — نفس القواعد لكل الأدوار -->
+        <div class="alert-info small">
+          <i class="fa-solid fa-circle-info"></i>
+          <span
+            >الانتقالات المتاحة من الحالة الحالية:
+            {{ availableStatusLabelsText }}.</span
+          >
+        </div>
+
         <label class="form-label">الحالة الجديدة</label>
         <select class="form-input" [(ngModel)]="newStatus">
-          <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+          <option
+            *ngFor="let opt of availableStatusOptions"
+            [ngValue]="opt.value"
+          >
             {{ opt.label }}
           </option>
         </select>
@@ -1079,7 +1098,7 @@
         <button
           class="btn btn-primary"
           (click)="saveStatus()"
-          [disabled]="savingStatus"
+          [disabled]="savingStatus || !isStatusChangeAllowed(newStatus)"
         >
           <i class="fa-solid fa-spinner fa-spin" *ngIf="savingStatus"></i>
           <i class="fa-solid fa-check" *ngIf="!savingStatus"></i>
@@ -1305,7 +1324,10 @@
             <div class="form-col">
               <label class="form-label">حالة الطلب</label>
               <select class="form-input" formControlName="status">
-                <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+                <option
+                  *ngFor="let opt of editStatusOptions"
+                  [ngValue]="opt.value"
+                >
                   {{ opt.label }}
                 </option>
               </select>

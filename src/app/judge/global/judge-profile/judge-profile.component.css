@@ -1,24 +1,24 @@
 /* =========================================================
-   Judge Profile Page — نفس نظام ألوان Admin/Supervisor
+   Judge Profile Page â€” Ù†ÙØ³ Ù†Ø¸Ø§Ù… Ø£Ù„ÙˆØ§Ù† Admin/Supervisor
    ========================================================= */
 
 :host {
   /* ===== Primary Navy Palette ===== */
-  --primary:        #1f4168;
-  --primary-dark:   #163350;
+  --primary: #1f4168;
+  --primary-dark: #163350;
   --primary-darker: #142f4c;
-  --primary-light:  #2a527f;
-  --primary-soft:   rgba(31, 65, 104, 0.08);
+  --primary-light: #2a527f;
+  --primary-soft: rgba(31, 65, 104, 0.08);
   --primary-soft-2: rgba(31, 65, 104, 0.15);
 
   /* ===== Accent ===== */
-  --gold:      #d4a72c;
+  --gold: #d4a72c;
   --gold-soft: rgba(212, 167, 44, 0.12);
 
-  --cyan:      #0891b2;
+  --cyan: #0891b2;
   --cyan-soft: #e0f2fe;
 
-  --teal:      #0d9488;
+  --teal: #0d9488;
   --teal-soft: #ccfbf1;
 
   /* ===== Neutrals ===== */
@@ -26,7 +26,7 @@
   --navy-800: #1e293b;
   --navy-700: #334155;
 
-  --gray-50:  #f8fafc;
+  --gray-50: #f8fafc;
   --gray-100: #f1f5f9;
   --gray-200: #e2e8f0;
   --gray-300: #cbd5e1;
@@ -35,20 +35,23 @@
   --gray-600: #475569;
 
   /* ===== Status ===== */
-  --success:      #10b981;
+  --success: #10b981;
   --success-dark: #059669;
-  --success-bg:   #d1fae5;
+  --success-bg: #d1fae5;
 
-  --warning:      #d97706;
-  --warning-bg:   #fef3c7;
+  --warning: #d97706;
+  --warning-bg: #fef3c7;
 
-  --danger:      #dc2626;
-  --danger-bg:   #fee2e2;
+  --danger: #dc2626;
+  --danger-bg: #fee2e2;
 
   /* ===== Shadows ===== */
-  --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(31, 65, 104, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 12px 32px rgba(31, 65, 104, 0.12), 0 4px 8px rgba(15, 23, 42, 0.04);
+  --shadow-sm:
+    0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md:
+    0 4px 12px rgba(31, 65, 104, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-lg:
+    0 12px 32px rgba(31, 65, 104, 0.12), 0 4px 8px rgba(15, 23, 42, 0.04);
 
   /* ===== Radius ===== */
   --radius-sm: 8px;
@@ -66,10 +69,18 @@
 .profile-page {
   min-height: 100vh;
   padding: 24px 24px 50px;
-  font-family: 'Cairo', 'Tahoma', sans-serif;
+  font-family: "Cairo", "Tahoma", sans-serif;
   background:
-    radial-gradient(circle at 100% 0%, rgba(31, 65, 104, 0.04) 0%, transparent 45%),
-    radial-gradient(circle at 0% 100%, rgba(31, 65, 104, 0.03) 0%, transparent 45%),
+    radial-gradient(
+      circle at 100% 0%,
+      rgba(31, 65, 104, 0.04) 0%,
+      transparent 45%
+    ),
+    radial-gradient(
+      circle at 0% 100%,
+      rgba(31, 65, 104, 0.03) 0%,
+      transparent 45%
+    ),
     var(--gray-50);
   color: var(--navy-900);
 }
@@ -94,7 +105,12 @@
   position: relative;
   height: 145px;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--primary-darker) 0%, var(--primary) 55%, var(--primary-light) 120%);
+  background: linear-gradient(
+    135deg,
+    var(--primary-darker) 0%,
+    var(--primary) 55%,
+    var(--primary-light) 120%
+  );
 }
 
 .cover-pattern {
@@ -102,13 +118,21 @@
   inset: 0;
   opacity: 0.6;
   background:
-    radial-gradient(circle at 15% 90%, rgba(255, 255, 255, 0.15) 0, transparent 28%),
-    radial-gradient(circle at 85% 10%, rgba(212, 167, 44, 0.18) 0, transparent 30%);
+    radial-gradient(
+      circle at 15% 90%,
+      rgba(255, 255, 255, 0.15) 0,
+      transparent 28%
+    ),
+    radial-gradient(
+      circle at 85% 10%,
+      rgba(212, 167, 44, 0.18) 0,
+      transparent 30%
+    );
 }
 
 .cover-pattern::before,
 .cover-pattern::after {
-  content: '';
+  content: "";
   position: absolute;
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 50%;
@@ -135,7 +159,7 @@
 .profile-identity {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 20px;
   padding: 0 30px 24px;
   margin-top: -55px;
@@ -186,6 +210,7 @@
 .identity-info {
   flex: 1;
   min-width: 200px;
+  padding-top: 65px;
   padding-bottom: 8px;
 }
 
@@ -193,6 +218,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .identity-name {
@@ -201,9 +227,9 @@
   font-size: 25px;
   font-weight: 800;
   line-height: 1.4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .verified-icon {
@@ -265,7 +291,9 @@
   border-radius: 8px;
 }
 
-.alert-content { flex: 1; }
+.alert-content {
+  flex: 1;
+}
 
 .alert-close {
   width: 30px;
@@ -281,7 +309,9 @@
   transition: background var(--transition-fast);
 }
 
-.alert-close:hover { background: rgba(0, 0, 0, 0.05); }
+.alert-close:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
 
 .alert-success {
   background: #f0fdf4;
@@ -401,7 +431,9 @@
 /* =========================================================
    Card Body
    ========================================================= */
-.card-body { padding: 22px; }
+.card-body {
+  padding: 22px;
+}
 
 /* =========================================================
    Form
@@ -425,7 +457,9 @@
   font-weight: 700;
 }
 
-.required { color: var(--primary); }
+.required {
+  color: var(--primary);
+}
 
 /* =========================================================
    Input
@@ -461,10 +495,14 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
-.form-control::placeholder { color: var(--gray-400); }
+.form-control::placeholder {
+  color: var(--gray-400);
+}
 
 .form-control:focus {
   border-color: var(--primary);
@@ -472,7 +510,9 @@
   background: #fff;
 }
 
-.form-control:focus + .input-icon { color: var(--primary); }
+.input-wrapper:focus-within .input-icon {
+  color: var(--primary);
+}
 
 .form-control.readonly,
 .form-control[readonly] {
@@ -483,7 +523,7 @@
 }
 
 /* =========================================================
-   Field Hint (نص تحت الحقل)
+   Field Hint (Ù†Øµ ØªØ­Øª Ø§Ù„Ø­Ù‚Ù„)
    ========================================================= */
 .field-hint {
   color: var(--gray-400);
@@ -507,10 +547,12 @@
   font-weight: 600;
 }
 
-.field-error i { font-size: 10px; }
+.field-error i {
+  font-size: 10px;
+}
 
 /* =========================================================
-   Input Error — لما الـbackend يرجّع خطأ على الحقل ده
+   Input Error â€” Ù„Ù…Ø§ Ø§Ù„Ù€backend ÙŠØ±Ø¬Ù‘Ø¹ Ø®Ø·Ø£ Ø¹Ù„Ù‰ Ø§Ù„Ø­Ù‚Ù„ Ø¯Ù‡
    ========================================================= */
 .form-control.input-error {
   border-color: var(--danger);
@@ -551,9 +593,14 @@
   transition: all var(--transition-fast);
 }
 
-.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
 
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
 
 .btn-primary {
   background: var(--primary);
@@ -619,7 +666,9 @@
   border-bottom: 1px solid var(--gray-100);
 }
 
-.info-row:last-child { border-bottom: none; }
+.info-row:last-child {
+  border-bottom: none;
+}
 
 .info-label-wrapper {
   display: flex;
@@ -664,14 +713,18 @@
   color: #065f46;
 }
 
-.status-pill.active .status-dot { background: var(--success); }
+.status-pill.active .status-dot {
+  background: var(--success);
+}
 
 .status-pill.inactive {
   background: var(--gray-100);
   color: var(--gray-600);
 }
 
-.status-pill.inactive .status-dot { background: var(--gray-400); }
+.status-pill.inactive .status-dot {
+  background: var(--gray-400);
+}
 
 .status-dot {
   width: 6px;
@@ -683,15 +736,23 @@
    Animation
    ========================================================= */
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-5px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* =========================================================
    Responsive
    ========================================================= */
 @media (max-width: 1100px) {
-  .profile-body { grid-template-columns: 1fr; }
+  .profile-body {
+    grid-template-columns: 1fr;
+  }
 
   .side-cards {
     display: grid;
@@ -700,9 +761,13 @@
 }
 
 @media (max-width: 768px) {
-  .profile-page { padding: 16px 14px 35px; }
+  .profile-page {
+    padding: 16px 14px 35px;
+  }
 
-  .cover-gradient { height: 120px; }
+  .cover-gradient {
+    height: 120px;
+  }
 
   .profile-identity {
     flex-direction: column;
@@ -712,16 +777,24 @@
     margin-top: -50px;
   }
 
-  .identity-info { width: 100%; }
+  .identity-info {
+    min-width: 0;
+    width: 100%;
+    padding-top: 0;
+  }
 
-  .identity-name-row { justify-content: center; }
+  .identity-name-row {
+    justify-content: center;
+  }
 
   .identity-name {
     max-width: 100%;
     font-size: 21px;
   }
 
-  .identity-meta { justify-content: center; }
+  .identity-meta {
+    justify-content: center;
+  }
 
   .edit-top-btn {
     position: static;
@@ -739,13 +812,19 @@
     margin-bottom: 16px;
   }
 
-  .side-cards { grid-template-columns: 1fr; }
+  .side-cards {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 480px) {
-  .profile-page { padding-inline: 10px; }
+  .profile-page {
+    padding-inline: 10px;
+  }
 
-  .profile-header { border-radius: var(--radius-md); }
+  .profile-header {
+    border-radius: var(--radius-md);
+  }
 
   .avatar-large {
     width: 92px;
@@ -753,26 +832,42 @@
     font-size: 32px;
   }
 
-  .identity-name { font-size: 19px; }
+  .identity-name {
+    font-size: 19px;
+  }
 
-  .card-header { padding: 15px; }
+  .card-header {
+    padding: 15px;
+  }
 
-  .card-body { padding: 16px; }
+  .card-body {
+    padding: 16px;
+  }
 
   .card-icon {
     width: 36px;
     height: 36px;
   }
 
-  .card-header h2 { font-size: 14px; }
+  .card-header h2 {
+    font-size: 14px;
+  }
 
-  .card-subtitle { font-size: 10px; }
+  .card-subtitle {
+    font-size: 10px;
+  }
 
-  .form-actions { flex-direction: column; }
+  .form-actions {
+    flex-direction: column;
+  }
 
-  .form-actions .btn { width: 100%; }
+  .form-actions .btn {
+    width: 100%;
+  }
 
-  .info-row { min-height: 52px; }
+  .info-row {
+    min-height: 52px;
+  }
 }
 
 /* =========================================================
@@ -823,7 +918,9 @@
    Reduced Motion
    ========================================================= */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -847,4 +944,131 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+
+/* =========================================================
+   Select Fields (college / department) - edit mode
+   The component .form-control background/padding overrides
+   the global select arrow, so re-declare it here.
+   ========================================================= */
+.input-wrapper select.form-control {
+  cursor: pointer;
+  padding-left: 40px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+}
+
+.input-wrapper select.form-control:focus {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%231f4168' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+}
+
+.input-wrapper select.form-control:disabled {
+  cursor: not-allowed;
+  background-color: var(--gray-50);
+}
+
+/* =========================================================
+   Identity Meta Chips (role / email / status)
+   ========================================================= */
+.identity-meta .meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--gray-100);
+  border: 1px solid var(--gray-200);
+  color: var(--gray-600);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.identity-meta .meta-chip i {
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.identity-meta .meta-email {
+  direction: ltr;
+}
+
+.identity-meta .meta-email span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.identity-meta .meta-role {
+  background: var(--primary-soft);
+  border-color: rgba(31, 65, 104, 0.16);
+  color: var(--primary);
+}
+
+.identity-meta .meta-status {
+  background: var(--success-bg);
+  border-color: rgba(16, 185, 129, 0.3);
+  color: var(--success-dark);
+}
+
+.identity-meta .meta-status.inactive {
+  background: var(--danger-bg);
+  border-color: rgba(220, 38, 38, 0.3);
+  color: var(--danger);
+}
+
+/* password text stays clear of the eye icon */
+.input-wrapper:has(.toggle-password) .form-control {
+  padding-left: 44px;
+}
+
+/* rows that hold a single field span the full width */
+.form-row > .form-group:only-child {
+  grid-column: 1 / -1;
+}
+/* =========================================================
+   Role accent (cover / avatar / role chip)
+   ========================================================= */
+.role-judge {
+  --role-accent: var(--gold);
+  --role-accent-dark: #b45309;
+  --role-accent-soft: var(--gold-soft);
+}
+
+.role-supervisor {
+  --role-accent: var(--teal);
+  --role-accent-dark: #0f766e;
+  --role-accent-soft: var(--teal-soft);
+}
+
+.role-judge .cover-gradient,
+.role-supervisor .cover-gradient {
+  background: linear-gradient(
+    135deg,
+    var(--primary-darker) 0%,
+    var(--role-accent-dark) 65%,
+    var(--role-accent) 100%
+  );
+}
+
+.role-judge .avatar-large,
+.role-supervisor .avatar-large {
+  background: linear-gradient(
+    145deg,
+    var(--role-accent-dark),
+    var(--primary-darker)
+  );
+}
+
+.role-judge .identity-meta .meta-role,
+.role-supervisor .identity-meta .meta-role {
+  background: var(--role-accent-soft);
+  border-color: var(--role-accent);
+  color: var(--role-accent-dark);
 }

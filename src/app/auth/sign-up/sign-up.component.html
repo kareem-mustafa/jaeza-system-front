@@ -108,6 +108,26 @@
   <!-- ===== LEFT SIDE - FORM ===== -->
   <section class="form-section">
     <div class="form-container">
+      <!-- ===== Compact step progress (visible on top of the card) ===== -->
+      <div class="card-progress" *ngIf="currentStep < 4">
+        <div class="card-progress-label">
+          <span class="card-step-label">
+            <i class="fa-solid fa-list-ol"></i>
+            الخطوة {{ currentStep }} من 4
+          </span>
+          <span class="card-progress-percent">{{ stepProgress }}%</span>
+        </div>
+        <div
+          class="card-progress-track"
+          role="progressbar"
+          [attr.aria-valuenow]="stepProgress"
+          aria-valuemin="0"
+          aria-valuemax="100"
+        >
+          <div class="card-progress-bar" [style.width.%]="stepProgress"></div>
+        </div>
+      </div>
+
       <!-- ===== STEP 1: EMAIL ===== -->
       <div *ngIf="currentStep === 1" class="step-content">
         <div class="form-header">
@@ -528,18 +548,92 @@
             </div>
           </div>
 
-          <!-- ===== ROW 4: College + Department ===== -->
+          <!-- ===== ROW 4: University + Scientific Degree ===== -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="university">الجامعة <span>*</span></label>
+              <div class="input-container">
+                <select
+                  id="university"
+                  formControlName="university"
+                  [class.input-error]="hasError('university')"
+                >
+                  <option value="" disabled>— اختر الجامعة —</option>
+                  <option
+                    *ngFor="let u of universities; trackBy: trackByUniversityId"
+                    [value]="u._id"
+                  >
+                    {{ u.title }}
+                  </option>
+                </select>
+                <span class="input-icon">
+                  <i class="fa-solid fa-landmark"></i>
+                </span>
+              </div>
+              <div
+                *ngIf="!serverError('university') && university!.invalid && university!.touched"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span *ngIf="university!.errors?.['required']">الجامعة مطلوبة</span>
+              </div>
+              <div
+                *ngIf="serverError('university')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("university") }}</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="scientificDegree">الدرجة العلمية</label>
+              <div class="input-container">
+                <select
+                  id="scientificDegree"
+                  formControlName="scientificDegree"
+                  [class.input-error]="hasError('scientificDegree')"
+                >
+                  <option value="">— اختر الدرجة —</option>
+                  <option *ngFor="let degree of scientificDegrees" [value]="degree">
+                    {{ degree }}
+                  </option>
+                </select>
+                <span class="input-icon">
+                  <i class="fa-solid fa-graduation-cap"></i>
+                </span>
+              </div>
+              <div
+                *ngIf="serverError('scientificDegree')"
+                class="validation-message"
+                role="alert"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>{{ serverError("scientificDegree") }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ===== ROW 5: College + Department ===== -->
           <div class="form-row">
             <div class="form-group">
               <label for="college">الكلية <span>*</span></label>
               <div class="input-container">
-                <input
+                <select
                   id="college"
-                  type="text"
                   formControlName="college"
-                  placeholder="أدخل اسم الكلية"
                   [class.input-error]="hasError('college')"
-                />
+                >
+                  <option value="" disabled>— اختر الكلية —</option>
+                  <option
+                    *ngFor="let c of availableColleges; trackBy: trackByCollegeId"
+                    [value]="c._id"
+                  >
+                    {{ c.title }}
+                  </option>
+                </select>
                 <span class="input-icon">
                   <i class="fa-solid fa-university"></i>
                 </span>
@@ -565,13 +659,19 @@
             <div class="form-group">
               <label for="department">القسم <span>*</span></label>
               <div class="input-container">
-                <input
+                <select
                   id="department"
-                  type="text"
                   formControlName="department"
-                  placeholder="أدخل اسم القسم"
                   [class.input-error]="hasError('department')"
-                />
+                >
+                  <option value="" disabled>— اختر القسم —</option>
+                  <option
+                    *ngFor="let d of availableDepartments; trackBy: trackByDepartmentId"
+                    [value]="d._id"
+                  >
+                    {{ d.title }}
+                  </option>
+                </select>
                 <span class="input-icon">
                   <i class="fa-solid fa-building"></i>
                 </span>

@@ -9,8 +9,62 @@
   gap: 0 18px;
 }
 
+/* row with a single field spans the full width */
+.form-row > .form-group:only-child {
+  grid-column: 1 / -1;
+}
+
 .submit-button {
   margin-top: 8px;
+}
+
+/* ===== Compact step progress above the form card ===== */
+.card-progress {
+  margin-bottom: 22px;
+}
+
+.card-progress-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.card-step-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--primary, #1f4168);
+}
+
+.card-step-label i {
+  font-size: 11px;
+}
+
+.card-progress-percent {
+  color: #64748b;
+  direction: ltr;
+}
+
+.card-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.card-progress-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--primary, #1f4168),
+    var(--accent, #d4a72c)
+  );
+  transition: width 0.4s ease;
 }
 
 @media (max-width: 600px) {

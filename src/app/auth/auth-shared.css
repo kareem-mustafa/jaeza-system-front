@@ -386,14 +386,36 @@
   max-height: 100vh;
 }
 
-.form-container {
-  width: 100%;
-  max-width: 520px;
-}
+  .form-container {
+    width: 100%;
+    max-width: 520px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 22px;
+    padding: clamp(22px, 4vw, 34px);
+    box-shadow: 0 24px 60px rgba(31, 65, 104, 0.1);
+    position: relative;
+    overflow: hidden;
+  }
 
-.step-content {
-  animation: fadeIn 0.4s ease;
-}
+  /* accent bar on top of the form card */
+  .form-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 4px;
+    background: linear-gradient(
+      90deg,
+      var(--primary, #1f4168),
+      var(--accent, #d4a72c)
+    );
+  }
+
+  .step-content {
+    animation: fadeIn 0.4s ease;
+  }
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
@@ -471,10 +493,21 @@
 }
 
 /* الحقول اللي قيمها لاتينية (إيميل / رقم قومي / كود تحقق) */
-.input-container input[dir='ltr'] {
-  direction: ltr;
-  text-align: left;
-}
+  .input-container input[dir='ltr'] {
+    direction: ltr;
+    text-align: left;
+  }
+
+  /* selects (college / department) match the input height */
+  .input-container select {
+    height: var(--input-h);
+    line-height: var(--input-h);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+    text-align: right;
+    text-align-last: right;
+  }
 
 /* الأيقونة جوّه الفيلد: رمادية محايدة، وبتتحول للون الموقع وهو في وضع التركيز */
 .input-icon {

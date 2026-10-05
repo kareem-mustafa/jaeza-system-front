@@ -2,7 +2,15 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { Subject, takeUntil, forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
-import { User, UserRole, UserStats } from '../../../core/models/auth';
+import { CollegeDepartmentService } from '../../../core/services/college-department.service';
+import { User, UserRole, UserStats, SCIENTIFIC_DEGREES } from '../../../core/models/auth';
+import {
+  CollegeWithDepartments,
+  Department,
+  University,
+  academicId,
+  academicTitle,
+} from '../../../core/models/college-department';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 
@@ -12,7 +20,9 @@ type TabValue = 'all' | 'applicant' | 'judge' | 'active' | 'inactive';
 interface ConfirmState {
   visible: boolean;
   title: string;
+  subtitle: string;
   message: string;
+  targetName?: string;
   confirmText: string;
   type: 'danger' | 'success';
   loading: boolean;
@@ -97,6 +107,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   confirmState: ConfirmState = {
     visible: false,
     title: '',
+    subtitle: '',
     message: '',
     confirmText: 'تأكيد',
     type: 'danger',
@@ -114,7 +125,8 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
   constructor(
     private authService: AuthService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private cdService: CollegeDepartmentService
   ) {}
 
   ngOnInit(): void {
@@ -129,6 +141,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       .subscribe(() => this.applyClientFilters());
 
     this.initUserForm();
+    this.loadColleges();
     this.loadStats();
     this.loadAllAllowedUsers();   // ✅ يبدأ بتحميل الإجمالي
   }
@@ -229,18 +242,85 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
   private initUserForm(): void {
     this.userForm = this.fb.group({
-      email:       [''],
-      fullName:    [''],
-      password:    [''],
-      phoneNumber: [''],
-      NID:         [''],
-      college:     [''],
-      department:  [''],
-      role:        ['applicant' as UserRole, Validators.required]
+      email:           [''],
+      fullName:        [''],
+      password:        [''],
+      phoneNumber:     [''],
+      NID:             [''],
+      university:      [''],
+      scientificDegree: [''],
+      college:         [''],
+      department:      [''],
+      role:            ['applicant' as UserRole, Validators.required]
     });
 
     this.applyRoleValidators('applicant');
     this.setupInputSanitizers();
+
+    // تغيير الجامعة بيمسح الكلية والقسم (الكليات بتختلف من جامعة للتانية)
+    // الأكاديمي معرّف قبل الكلية/القسم في الفورم — عشان أثناء reset()
+    // الفتح، الـhandler يشغّل الأول وبعدين reset يعيد تعيين قيم المستخدم.
+    this.userForm.get('university')!.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.userForm.get('college')?.setValue('', { emitEvent: false });
+        this.userForm.get('department')?.setValue('', { emitEvent: false });
+        this.serverErrors.clear('college');
+        this.serverErrors.clear('department');
+      });
+
+    // اختيار كلية جديدة بيمسح القسم المختار (الأقسام بتختلف من كلية للتانية)
+    this.userForm.get('college')!.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.userForm.get('department')?.setValue('', { emitEvent: false });
+        this.serverErrors.clear('department');
+      });
+  }
+
+  // =========================================================
+  // College / Department dropdowns
+  // =========================================================
+
+  /** شجرة الكليات وأقسامها — `GET /colleges/with-departments` */
+  colleges: CollegeWithDepartments[] = [];
+  /** قائمة الجامعات — `universities` في نفس الـresponse */
+  universities: University[] = [];
+  /** الدرجات العلمية المعتمدة — نفس قائمة الباك اند */
+  readonly scientificDegrees = SCIENTIFIC_DEGREES;
+  /** استخراج الاسم من أي شكل (populate أو خام) — للعرض في وضع view */
+  readonly academicTitle = academicTitle;
+
+  private loadColleges(): void {
+    this.cdService
+      .getCollegeDepartmentTree()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.colleges = res.data || [];
+          this.universities = res.universities || [];
+        },
+        // فشل التحميل بيسيب الـdropdown فاضي — الخطأ بيظهر عند الحفظ
+        error: () => {
+          this.colleges = [];
+          this.universities = [];
+        },
+      });
+  }
+
+  /** كليات الجامعة المختارة حاليًا في الفورم (القديمة بلا جامعة بتظهر كمان). */
+  get availableColleges(): CollegeWithDepartments[] {
+    const universityId = this.userForm.get('university')?.value;
+    if (!universityId) return this.colleges;
+    return this.colleges.filter((c) => c.university === universityId || !c.university);
+  }
+
+  /** أقسام الكلية المختارة حاليًا في الفورم. */
+  get availableDepartments(): Department[] {
+    const collegeId = this.userForm.get('college')?.value;
+    if (!collegeId) return [];
+    const college = this.colleges.find((c) => c._id === collegeId);
+    return (college?.departments || []) as Department[];
   }
 
   selectRole(role: UserRole): void {
@@ -253,7 +333,8 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
     this.userForm.reset({
       email: '', fullName: '', password: '',
-      phoneNumber: '', NID: '', college: '', department: '',
+      phoneNumber: '', NID: '', university: '', scientificDegree: '',
+      college: '', department: '',
       role
     });
 
@@ -268,7 +349,8 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     this.serverErrors.clearAll();
     this.userForm.reset({
       email: '', fullName: '', password: '',
-      phoneNumber: '', NID: '', college: '', department: '',
+      phoneNumber: '', NID: '', university: '', scientificDegree: '',
+      college: '', department: '',
       role: 'applicant'
     });
     this.applyRoleValidators('applicant');
@@ -288,11 +370,14 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     const passwordCtrl   = this.userForm.get('password');
     const phoneCtrl      = this.userForm.get('phoneNumber');
     const nidCtrl        = this.userForm.get('NID');
+    const universityCtrl = this.userForm.get('university');
+    const degreeCtrl     = this.userForm.get('scientificDegree');
     const collegeCtrl    = this.userForm.get('college');
     const departmentCtrl = this.userForm.get('department');
 
-    [emailCtrl, fullNameCtrl, passwordCtrl, phoneCtrl,
-     nidCtrl, collegeCtrl, departmentCtrl].forEach(c => c?.clearValidators());
+    [emailCtrl, fullNameCtrl, passwordCtrl, phoneCtrl, nidCtrl,
+     universityCtrl, degreeCtrl, collegeCtrl, departmentCtrl]
+      .forEach(c => c?.clearValidators());
 
     emailCtrl?.setValidators([
       Validators.required,
@@ -312,6 +397,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       Validators.required,
       Validators.pattern(/^\d{14}$/)
     ]);
+    universityCtrl?.setValidators([Validators.required]);
     collegeCtrl?.setValidators([Validators.required]);
     departmentCtrl?.setValidators([Validators.required]);
 
@@ -324,7 +410,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     return (control: AbstractControl): { [key: string]: any } | null => {
       if (!control.value) return null;
       const email = control.value.toLowerCase();
-      const ok = email.endsWith('@svu.edu.eg') || email.endsWith('@svnu.edu.eg');
+      const ok = email.endsWith('svu.edu.eg') || email.endsWith('svnu.edu.eg');
       return ok ? null : { invalidUniversityEmail: true };
     };
   }
@@ -537,7 +623,8 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
     this.userForm.reset({
       email: '', fullName: '', password: '',
-      phoneNumber: '', NID: '', college: '', department: '',
+      phoneNumber: '', NID: '', university: '', scientificDegree: '',
+      college: '', department: '',
       role: 'applicant'
     });
 
@@ -565,8 +652,10 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       password:    '',
       phoneNumber: user.phoneNumber || '',
       NID:         user.NID || '',
-      college:     user.college || '',
-      department:  user.department || '',
+      university:      this.universityIdForUser(user),
+      scientificDegree: user.scientificDegree || '',
+      college:     academicId(user.college),
+      department:  academicId(user.department),
       role:        user.role
     });
 
@@ -593,8 +682,10 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       password:    '',
       phoneNumber: user.phoneNumber || '',
       NID:         user.NID || '',
-      college:     user.college || '',
-      department:  user.department || '',
+      university:      this.universityIdForUser(user),
+      scientificDegree: user.scientificDegree || '',
+      college:     academicId(user.college),
+      department:  academicId(user.department),
       role:        user.role
     });
   }
@@ -646,6 +737,8 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     if (v.fullName?.trim())    base.fullName    = v.fullName.trim();
     if (v.phoneNumber?.trim()) base.phoneNumber = v.phoneNumber.trim();
     if (v.NID?.trim())         base.NID         = v.NID.trim();
+    if (v.university?.trim())  base.university  = v.university.trim();
+    if (v.scientificDegree?.trim()) base.scientificDegree = v.scientificDegree.trim();
     if (v.college?.trim())     base.college     = v.college.trim();
     if (v.department?.trim())  base.department  = v.department.trim();
 
@@ -689,6 +782,8 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     if (v.fullName?.trim())    payload.fullName    = v.fullName.trim();
     if (v.phoneNumber?.trim()) payload.phoneNumber = v.phoneNumber.trim();
     if (v.NID?.trim())         payload.NID         = v.NID.trim();
+    if (v.university?.trim())  payload.university  = v.university.trim();
+    if (v.scientificDegree?.trim()) payload.scientificDegree = v.scientificDegree.trim();
     if (v.college?.trim())     payload.college     = v.college.trim();
     if (v.department?.trim())  payload.department  = v.department.trim();
 
@@ -737,8 +832,10 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
     this.openConfirm({
       title: 'حذف المستخدم',
-      message: `هل أنت متأكد من حذف المستخدم "${name}"؟ لا يمكن التراجع عن هذا الإجراء.`,
-      confirmText: 'حذف',
+      targetName: user.fullName || user.email,
+      subtitle: user.email,
+      message: `سيتم حذف حساب "${name}" نهائيًا مع كل بياناته داخل النظام.`,
+      confirmText: 'حذف نهائي',
       type: 'danger',
       onConfirm: () => this.executeDeleteUser(user)
     });
@@ -775,13 +872,14 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const name = user.fullName || user.email;
     const newStatus = !user.isActive;
     const actionText = newStatus ? 'تفعيل' : 'تعطيل';
 
     this.openConfirm({
       title: `${actionText} المستخدم`,
-      message: `هل أنت متأكد من ${actionText} المستخدم "${name}"؟`,
+      targetName: user.fullName || user.email,
+      subtitle: user.email,
+      message: `هل أنت متأكد من ${actionText} هذا الحساب؟`,
       confirmText: actionText,
       type: newStatus ? 'success' : 'danger',
       onConfirm: () => this.executeToggleStatus(user, newStatus, actionText)
@@ -833,6 +931,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     this.confirmState = {
       visible: true,
       title: 'تأكيد الإجراء',
+      subtitle: '',
       message: '',
       confirmText: 'تأكيد',
       type: 'danger',
@@ -846,12 +945,16 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     if (this.confirmState.loading) return;
     this.confirmState.visible = false;
     this.confirmState.onConfirm = null;
+    this.confirmState.subtitle = '';
+    this.confirmState.targetName = undefined;
   }
 
   private closeConfirm(): void {
     this.confirmState.visible = false;
     this.confirmState.loading = false;
     this.confirmState.onConfirm = null;
+    this.confirmState.subtitle = '';
+    this.confirmState.targetName = undefined;
   }
 
   // =========================================================
@@ -898,7 +1001,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     email: {
       required: 'البريد الإلكتروني مطلوب',
       email: 'بريد إلكتروني غير صحيح',
-      invalidUniversityEmail: 'يجب أن ينتهي البريد بـ @svu.edu.eg أو @svnu.edu.eg',
+      invalidUniversityEmail: 'يجب أن ينتهي البريد بـ svu.edu.eg أو svnu.edu.eg',
     },
     password: {
       required: 'كلمة المرور مطلوبة',
@@ -913,6 +1016,7 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
       required: 'الرقم القومي مطلوب',
       pattern: 'الرقم القومي يجب أن يكون 14 رقم بالضبط',
     },
+    university: { required: 'الجامعة مطلوبة' },
     college: { required: 'الكلية مطلوبة' },
     department: { required: 'القسم مطلوب' },
     role: { required: 'الدور مطلوب' },
@@ -956,6 +1060,18 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
     return this.selectedUser.role !== 'admin';
   }
 
+  /**
+   * معرف الجامعة بتاع المستخدم: من حقل `university` مباشرة،
+   * وإلا مستخرج من كليته (للمستخدمين اللي اتسجلوا قبل إضافة خاصية الجامعة).
+   */
+  private universityIdForUser(user: User): string {
+    const direct = academicId(user.university);
+    if (direct) return direct;
+    const collegeId = academicId(user.college);
+    if (!collegeId) return '';
+    return this.colleges.find((c) => c._id === collegeId)?.university || '';
+  }
+
   private showSuccess(message: string): void {
     this.successMessage = message;
     setTimeout(() => (this.successMessage = ''), 3000);
@@ -963,5 +1079,17 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
 
   trackByUserId(_: number, user: User): string {
     return user.id;
+  }
+
+  trackByUniversityId(_: number, university: University): string {
+    return university._id;
+  }
+
+  trackByCollegeId(_: number, college: CollegeWithDepartments): string {
+    return college._id;
+  }
+
+  trackByDepartmentId(_: number, department: Department): string {
+    return department._id;
   }
 }

@@ -8,7 +8,15 @@ import {
 } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
-import { User, UserRole } from '../../../core/models/auth'; 
+import { CollegeDepartmentService } from '../../../core/services/college-department.service';
+import { User, UserRole, SCIENTIFIC_DEGREES } from '../../../core/models/auth';
+import {
+  CollegeWithDepartments,
+  Department,
+  University,
+  academicId,
+  academicTitle,
+} from '../../../core/models/college-department';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
@@ -43,17 +51,29 @@ successMessage = '';
 
   profileForm!: FormGroup;
 
+  /** شجرة الكليات وأقسامها — `GET /colleges/with-departments` */
+  colleges: CollegeWithDepartments[] = [];
+  /** قائمة الجامعات — `universities` في نفس الـresponse */
+  universities: University[] = [];
+  /** الدرجات العلمية المعتمدة — نفس قائمة الباك اند */
+  readonly scientificDegrees = SCIENTIFIC_DEGREES;
+
+  /** لعرض عنوان الكلية/القسم (وضع العرض قبل الضغط على "تعديل") */
+  readonly academicTitle = academicTitle;
+
   private destroy$ = new Subject<void>();
 
   constructor(
     private authService: AuthService,
     private fb: FormBuilder,
+    private cdService: CollegeDepartmentService,
     private firebaseMessagingService: FirebaseMessagingService
   ) {}
 
   ngOnInit(): void {
     this.initForm();
     this.loadUser();
+    this.loadColleges();
 
     this.isIOS = this.detectIOS();
     this.isStandalone = this.detectStandalone();
@@ -75,6 +95,8 @@ successMessage = '';
       email:       [{ value: '', disabled: true }],
       phoneNumber: ['', [Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]],
       NID:         ['', [Validators.pattern(/^\d{14}$/)]],
+      university:  [''],
+      scientificDegree: [''],
       college:     [''],
       department:  [''],
 
@@ -138,11 +160,89 @@ successMessage = '';
             email:       user.email       || '',
             phoneNumber: user.phoneNumber || '',
             NID:         user.NID         || '',
-            college:     user.college     || '',
-            department:  user.department  || ''
+            university:  this.universityIdForUser(user),
+            scientificDegree: user.scientificDegree || '',
+            college:     academicId(user.college)     || '',
+            department:  academicId(user.department)  || ''
           });
         }
       });
+  }
+
+  private loadColleges(): void {
+    this.cdService.getCollegeDepartmentTree()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.colleges = res.data || [];
+          this.universities = res.universities || [];
+
+          // لو المستخدم القديم مالوش حقل university صريح، نستخرجه من كلية
+          // بعد تحميل الشجرة (emitEvent: false عشان مانمسحش الكلية المختارة)
+          if (this.currentUser && !this.university?.value) {
+            const derived = this.universityIdForUser(this.currentUser);
+            if (derived) this.university?.setValue(derived, { emitEvent: false });
+          }
+        },
+        error: () => {
+          this.colleges = [];
+          this.universities = [];
+        },
+      });
+
+    // تغيير الجامعة بيمسح الكلية والقسم (الكليات بتختلف من جامعة للتانية)
+    this.profileForm.get('university')!.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.profileForm.get('college')?.setValue('', { emitEvent: false });
+        this.profileForm.get('department')?.setValue('', { emitEvent: false });
+      });
+
+    // اختيار كلية جديدة بيمسح القسم (الأقسام بتختلف من كلية للتانية)
+    this.profileForm.get('college')!.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.profileForm.get('department')?.setValue('', { emitEvent: false });
+      });
+  }
+
+  /** كليات الجامعة المختارة حاليًا (القديمة بلا جامعة بتظهر كمان). */
+  get availableColleges(): CollegeWithDepartments[] {
+    const universityId = this.university?.value;
+    if (!universityId) return this.colleges;
+    return this.colleges.filter((c) => c.university === universityId || !c.university);
+  }
+
+  /** أقسام الكلية المختارة حاليًا. */
+  get availableDepartments(): Department[] {
+    const collegeId = this.college?.value;
+    if (!collegeId) return [];
+    const college = this.colleges.find((c) => c._id === collegeId);
+    return (college?.departments || []) as Department[];
+  }
+
+  /**
+   * معرف الجامعة بتاع المستخدم: من حقل `university` مباشرة،
+   * وإلا مستخرج من كليته (للمستخدمين اللي اتسجلوا قبل إضافة خاصية الجامعة).
+   */
+  private universityIdForUser(user: User): string {
+    const direct = academicId(user.university);
+    if (direct) return direct;
+    const collegeId = academicId(user.college);
+    if (!collegeId) return '';
+    return this.colleges.find((c) => c._id === collegeId)?.university || '';
+  }
+
+  trackByCollegeId(_: number, college: CollegeWithDepartments): string {
+    return college._id;
+  }
+
+  trackByUniversityId(_: number, university: University): string {
+    return university._id;
+  }
+
+  trackByDepartmentId(_: number, department: Department): string {
+    return department._id;
   }
 
   // =========================================================
@@ -153,6 +253,8 @@ successMessage = '';
   get email()           { return this.profileForm.get('email'); }
   get phoneNumber()     { return this.profileForm.get('phoneNumber'); }
   get nid()             { return this.profileForm.get('NID'); }
+  get university()      { return this.profileForm.get('university'); }
+  get scientificDegree() { return this.profileForm.get('scientificDegree'); }
   get college()         { return this.profileForm.get('college'); }
   get department()      { return this.profileForm.get('department'); }
   get password()        { return this.profileForm.get('password'); }
@@ -183,8 +285,10 @@ successMessage = '';
         fullName:    this.currentUser.fullName    || '',
         phoneNumber: this.currentUser.phoneNumber || '',
         NID:         this.currentUser.NID         || '',
-        college:     this.currentUser.college     || '',
-        department:  this.currentUser.department  || ''
+        university:  this.universityIdForUser(this.currentUser),
+        scientificDegree: this.currentUser.scientificDegree || '',
+        college:     academicId(this.currentUser.college)     || '',
+        department:  academicId(this.currentUser.department)  || ''
       });
     }
 
@@ -224,8 +328,10 @@ successMessage = '';
       fullName:    v.fullName?.trim(),
       phoneNumber: v.phoneNumber?.trim() || undefined,
       NID:         v.NID?.trim()         || undefined,
-      college:     v.college?.trim()     || undefined,
-      department:  v.department?.trim()  || undefined
+      university:  v.university          || undefined,
+      scientificDegree: v.scientificDegree || undefined,
+      college:     v.college             || undefined,
+      department:  v.department          || undefined
     };
 
     // ===== ضيف الباسورد بس لو المستخدم كتبه =====

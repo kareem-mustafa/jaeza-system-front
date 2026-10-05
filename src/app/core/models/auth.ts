@@ -1,8 +1,24 @@
+import { AcademicRef } from './college-department';
+
 export type UserRole =
   | 'applicant'
   | 'judge'
   | 'admin'
   | 'supervisor';
+
+/**
+ * ✅ الدرجات العلمية المسموح بها — مطابقة لـ `SCIENTIFIC_DEGREES`
+ * في `validators/authValidators.js` بالباك.
+ */
+export const SCIENTIFIC_DEGREES = [
+  'معيد',
+  'مدرس مساعد',
+  'مدرس',
+  'استاذ مساعد',
+  'استاذ',
+] as const;
+
+export type ScientificDegree = (typeof SCIENTIFIC_DEGREES)[number];
 
 export interface User {
   id: string;
@@ -11,8 +27,16 @@ export interface User {
   phoneNumber: string;
   role: UserRole;
   NID: string;
-  college: string;
-  department: string;
+  /** الدرجة العلمية (معيد/مدرس/…) — `null` لو مفيش. */
+  scientificDegree: string | null;
+  /**
+   * ✅ ObjectId معبّأ من الباك (academicRef) → `{ _id, title }` أو `null`.
+   * استخدم `academicTitle()` / `academicId()` من core/models/college-department
+   * لو محتاج النص أو الـid بس.
+   */
+  university: AcademicRef | null;
+  college: AcademicRef | null;
+  department: AcademicRef | null;
   isActive: boolean;
   isVerified: boolean;
   createdAt?: string;
@@ -68,8 +92,10 @@ export interface RegisterCompleteRequest {
   password: string;
   phoneNumber: string;
   NID: string;
+  university: string;
   college: string;
   department: string;
+  scientificDegree?: string;
 }
 
 export interface RegisterCompleteResponse {
@@ -151,8 +177,10 @@ export interface UpdateUserRequest {
   password?: string;
   phoneNumber?: string;
   NID?: string;
+  university?: string;
   college?: string;
   department?: string;
+  scientificDegree?: string;
 
   /** ⚠️ للأدمن/المشرف فقط */
   role?: UserRole;
@@ -186,8 +214,11 @@ export interface CreateApplicantRequest {
   fullName?: string;
   phoneNumber?: string;
   NID?: string;
+  /** مطلوب من الباك للمتقدم/المحكّم */
+  university?: string;
   college?: string;
   department?: string;
+  scientificDegree?: string;
 }
 
 export interface CreateApplicantResponse {
@@ -206,6 +237,9 @@ export interface CreateAdminRequest {
   fullName?: string;
   phoneNumber?: string;
   NID?: string;
+  /** اختياري للأدمن/المشرف */
+  university?: string;
+  scientificDegree?: string;
 }
 
 export interface CreateAdminResponse {
@@ -224,6 +258,9 @@ export interface CreateSupervisorRequest {
   fullName?: string;
   phoneNumber?: string;
   NID?: string;
+  /** اختياري للأدمن/المشرف */
+  university?: string;
+  scientificDegree?: string;
 }
 
 export interface CreateSupervisorResponse {
@@ -242,8 +279,11 @@ export interface CreateJudgeRequest {
   fullName?: string;
   phoneNumber?: string;
   NID?: string;
+  /** مطلوب من الباك للمتقدم/المحكّم */
+  university?: string;
   college?: string;
   department?: string;
+  scientificDegree?: string;
 }
 
 export interface CreateJudgeResponse {

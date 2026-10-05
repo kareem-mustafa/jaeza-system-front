@@ -1,0 +1,204 @@
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+import { environment } from '../../environments/environment';
+import {
+  College,
+  CollegeResponse,
+  CollegesResponse,
+  CollegeTreeResponse,
+  Department,
+  DepartmentResponse,
+  DepartmentsResponse,
+  DeleteCollegeDepartmentResponse,
+  University,
+  UniversitiesResponse,
+  UniversityResponse,
+  UniversityTreeResponse,
+} from '../models/college-department';
+
+/**
+ * ✅ CollegeDepartmentService
+ * مطابق تماماً لـ:
+ *   - controller/global/collegeDepartment.js
+ *   - routes/global/collegeDepartment.js   (/api/universities + /api/colleges + /api/departments)
+ *
+ * الصلاحيات (من الباك):
+ *  - الكتابة (POST/PUT/DELETE): admin | supervisor
+ *  - القراءة (GET):            أي مستخدم مسجّل
+ *  - استثناء: `GET /colleges/with-departments` عامة (مطلوبة في التسجيل قبل الدخول)
+ */
+@Injectable({ providedIn: 'root' })
+export class CollegeDepartmentService {
+
+  private readonly universitiesUrl = `${environment.apiUrl}/universities`;
+  private readonly collegesUrl = `${environment.apiUrl}/colleges`;
+  private readonly departmentsUrl = `${environment.apiUrl}/departments`;
+
+  constructor(private http: HttpClient) {}
+
+  /* ----------------------------- Universities ----------------------------- */
+
+  /**
+   * GET /universities
+   * Response: { success, data: University[] }
+   */
+  getUniversities(): Observable<UniversitiesResponse> {
+    return this.http.get<UniversitiesResponse>(this.universitiesUrl);
+  }
+
+  /**
+   * GET /universities/tree
+   * Response: { success, data: UniversityWithColleges[] }  (جامعة → كليات → أقسام)
+   */
+  getUniversityTree(): Observable<UniversityTreeResponse> {
+    return this.http.get<UniversityTreeResponse>(`${this.universitiesUrl}/tree`);
+  }
+
+  /**
+   * POST /universities     (admin | supervisor)
+   * Body:     { title }
+   * Response: { success, message, data: University }
+   */
+  addUniversity(title: string): Observable<UniversityResponse> {
+    return this.http.post<UniversityResponse>(this.universitiesUrl, {
+      title,
+    });
+  }
+
+  /**
+   * PUT /universities/:id   (admin | supervisor)
+   * Body:     { title }
+   */
+  updateUniversity(id: string, title: string): Observable<UniversityResponse> {
+    return this.http.put<UniversityResponse>(`${this.universitiesUrl}/${id}`, {
+      title,
+    });
+  }
+
+  /**
+   * DELETE /universities/:id  (409 لو الجامعة ليها كليات أو مستخدمين)
+   */
+  deleteUniversity(id: string): Observable<DeleteCollegeDepartmentResponse> {
+    return this.http.delete<DeleteCollegeDepartmentResponse>(`${this.universitiesUrl}/${id}`);
+  }
+
+  /* ------------------------------ Colleges ------------------------------ */
+
+  /**
+   * POST /colleges
+   * Body:     { university, title }
+   * Response: { success, message, data: College }
+   */
+  addCollege(university: string, title: string): Observable<CollegeResponse> {
+    return this.http.post<CollegeResponse>(this.collegesUrl, { university, title });
+  }
+
+  /**
+   * PUT /colleges/:id
+   * Body:     { university, title }
+   * Response: { success, message, data: College }
+   */
+  updateCollege(id: string, university: string, title: string): Observable<CollegeResponse> {
+    return this.http.put<CollegeResponse>(`${this.collegesUrl}/${id}`, { university, title });
+  }
+
+  /**
+   * DELETE /colleges/:id
+   * Response: { success, message }
+   */
+  deleteCollege(id: string): Observable<DeleteCollegeDepartmentResponse> {
+    return this.http.delete<DeleteCollegeDepartmentResponse>(`${this.collegesUrl}/${id}`);
+  }
+
+  /**
+   * GET /colleges
+   * Response: { success, data: College[] }
+   */
+  getColleges(): Observable<CollegesResponse> {
+    return this.http.get<CollegesResponse>(this.collegesUrl);
+  }
+
+  /**
+   * GET /colleges/:id
+   * Response: { success, data: College }
+   */
+  getCollegeById(id: string): Observable<CollegeResponse> {
+    return this.http.get<CollegeResponse>(`${this.collegesUrl}/${id}`);
+  }
+
+  /**
+   * GET /colleges/with-departments
+   * Response: { success, data: CollegeWithDepartments[] }
+   * Auth:     عام (بيشتغل في صفحة التسجيل قبل تسجيل الدخول)
+   *
+   * ⭐ ده الـendpoint اللي الـdropdowns (كلية → قسم) محتاجاه.
+   */
+  getCollegeDepartmentTree(): Observable<CollegeTreeResponse> {
+    return this.http.get<CollegeTreeResponse>(`${this.collegesUrl}/with-departments`);
+  }
+
+  /**
+   * GET /colleges/:collegeId/departments
+   * Response: { success, data: Department[] }  (college مش معبّأ هنا)
+   */
+  getDepartmentsByCollege(collegeId: string): Observable<DepartmentsResponse> {
+    return this.http.get<DepartmentsResponse>(
+      `${this.collegesUrl}/${collegeId}/departments`
+    );
+  }
+
+  /* ----------------------------- Departments ---------------------------- */
+
+  /**
+   * POST /departments
+   * Body:     { college, title }
+   * Response: { success, message, data: Department }  (college = { _id, title })
+   */
+  addDepartment(college: string, title: string): Observable<DepartmentResponse> {
+    return this.http.post<DepartmentResponse>(this.departmentsUrl, { college, title });
+  }
+
+  /**
+   * PUT /departments/:id
+   * Body:     { college, title }
+   * Response: { success, message, data: Department }
+   */
+  updateDepartment(
+    id: string,
+    college: string,
+    title: string
+  ): Observable<DepartmentResponse> {
+    return this.http.put<DepartmentResponse>(`${this.departmentsUrl}/${id}`, {
+      college,
+      title,
+    });
+  }
+
+  /**
+   * DELETE /departments/:id
+   * Response: { success, message }   (409 لو القسم لسه مستخدم)
+   */
+  deleteDepartment(id: string): Observable<DeleteCollegeDepartmentResponse> {
+    return this.http.delete<DeleteCollegeDepartmentResponse>(`${this.departmentsUrl}/${id}`);
+  }
+
+  /**
+   * GET /departments?collegeId=...
+   * Response: { success, data: Department[] }  (college معبّأ { _id, title })
+   */
+  getDepartments(collegeId?: string): Observable<DepartmentsResponse> {
+    return this.http.get<DepartmentsResponse>(this.departmentsUrl, {
+      params: collegeId ? { collegeId } : {},
+    });
+  }
+
+  /**
+   * GET /departments/:id
+   * Response: { success, data: Department }
+   */
+  getDepartmentById(id: string): Observable<DepartmentResponse> {
+    return this.http.get<DepartmentResponse>(`${this.departmentsUrl}/${id}`);
+  }
+}

@@ -189,6 +189,34 @@ export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
   accepted: "green",
 };
 
+/**
+ * ✅ مطابق لجدول `STATUS_TRANSITIONS` في
+ *    `back-end .../controller/scientificPublishing/application.js`
+ *    — الباك بيرفض أي انتقال مش موجود هنا، والفورنت لازم يعرض نفس الخيارات.
+ */
+export const APPLICATION_STATUS_TRANSITIONS: Record<
+  ApplicationStatus,
+  ApplicationStatus[]
+> = {
+  draft: [],
+  pending: ["under_review", "rejected"],
+  under_review: ["pending", "evaluated", "rejected"],
+  evaluated: ["under_review", "accepted", "rejected"],
+  accepted: ["evaluated"],
+  rejected: ["under_review"],
+};
+
+/**
+ * الحالات المسموحة نقل الطلب ليها من `from`.
+ * لو الطلب لسه مسودة (أو الحالة مجهولة) → [] (مفيش تغيير حالة مسموح).
+ */
+export function allowedStatusTransitionsFrom(
+  from: ApplicationStatus | null | undefined
+): ApplicationStatus[] {
+  if (!from) return [];
+  return APPLICATION_STATUS_TRANSITIONS[from] ?? [];
+}
+
 export const JOURNAL_ENTRY_STATUS_LABELS: Record<JournalEntryStatus, string> = {
   pending: "معلّق",
   approved: "مقبول",

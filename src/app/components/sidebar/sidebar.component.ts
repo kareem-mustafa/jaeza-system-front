@@ -59,11 +59,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
 { label: 'تقارير المحكّم',      icon: 'fa-solid fa-file-pdf',       route: '/judge/reports',         roles: ['judge'] },
 // ✅ جديد: تقاريرى (My Reports)
 { label: 'تقاريرى',             icon: 'fa-solid fa-chart-bar',      route: '/judge/my-reports',      roles: ['judge'] },
+{ label: 'إدارة المؤلفين',      icon: 'fa-solid fa-feather-pointed', route: '/judge/authors',         roles: ['judge'] },
 { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/judge/profile',         roles: ['judge'] },
 
     // ============ Applicant ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-simple',   route: '/applicant/dashboard',   roles: ['applicant'] },
     { label: 'تقاريري',             icon: 'fa-solid fa-file-pdf',       route: '/applicant/reports',     roles: ['applicant'] },
+    { label: 'إدارة المؤلفين',      icon: 'fa-solid fa-feather-pointed', route: '/applicant/authors',    roles: ['applicant'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/applicant/profile',     roles: ['applicant'] },
   ];
 
@@ -99,6 +101,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
       label: 'إدارة الفئات',
       icon: 'fa-solid fa-folder-tree',
       route: '/admin/categories',
+      roles: ['admin', 'supervisor'],
+    },
+    {
+      label: 'الهيكل الأكاديمي',
+      icon: 'fa-solid fa-sitemap',
+      route: '/admin/college-department',
       roles: ['admin', 'supervisor'],
     },
   ];
@@ -269,10 +277,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
     if (!route) return route;
 
     if (role === 'supervisor') {
-      if (route === '/admin/reports')    return '/supervisor/reports';
-      if (route === '/admin/prizes')     return '/supervisor/prizes';
-      if (route === '/admin/categories') return '/supervisor/categories';
-      if (route === '/admin/profile')    return '/supervisor/profile';
+      if (route === '/admin/reports')          return '/supervisor/reports';
+      if (route === '/admin/prizes')           return '/supervisor/prizes';
+      if (route === '/admin/categories')       return '/supervisor/categories';
+      if (route === '/admin/college-department') return '/supervisor/college-department';
+      if (route === '/admin/profile')          return '/supervisor/profile';
     }
     return route;
   }

@@ -25,6 +25,7 @@ import {
   RemovedAttachmentsMap,
   getStatusLabel,
   APPLICATION_STATUS_LABELS,
+  allowedStatusTransitionsFrom,
   ALLOWED_CATEGORIES,
   validateFile,
   WOS_QUARTILES,
@@ -40,6 +41,10 @@ import { UserRole } from '../../../core/models/auth';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
+import {
+  AcademicRefLike,
+  academicTitle,
+} from '../../../core/models/college-department';
 
 /**
  * الـbackend بيرجّع مسارات متداخلة على شكل
@@ -77,8 +82,8 @@ export interface JudgeOption {
   _id: string;
   fullName: string;
   email: string;
-  college?: string;
-  department?: string;
+  college?: AcademicRefLike;
+  department?: AcademicRefLike;
   isUnknown?: boolean;
 }
 
@@ -111,8 +116,8 @@ export interface EnrichedApplicant {
   email?: string;
   phoneNumber?: string;
   nationalId?: string;
-  college?: string;
-  department?: string;
+  college?: AcademicRefLike;
+  department?: AcademicRefLike;
 }
 
 export type JournalEntryStatus = 'pending' | 'approved' | 'rejected';
@@ -125,6 +130,9 @@ export type JournalEntryStatus = 'pending' | 'approved' | 'rejected';
 })
 export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+
+  /** يتحطّ في الـtemplate لعرض عنوان الكلية/القسم من الـref */
+  readonly academicTitle = academicTitle;
 
   // ============ Data ============
   application: Application | null = null;
@@ -157,47 +165,43 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ✅ تغيير حالة الطلب متاح لكل الأدوار، بس بخيارات مختلفة:
-   *    - admin / supervisor : كل الحالات
-   *    - judge (محكّم)      : under_review / evaluated / pending
-   *      (دورته الأساسية: يبدأ المراجعة ← ينهي التقييم أو يعلّقه)
+   * ✅ تغيير حالة الطلب متاح لكل الأدوار (admin / supervisor / judge)
+   *    بشرط الانتقال الصح — نفس قاعدة الباك `STATUS_TRANSITIONS`:
+   *    يعني من "معلّق" تقدر تروح لـ "تحت المراجعة" أو "مرفوض" بس،
+   *    ومافيش انتقال من/إلى "مسودة" خالص.
+   *    (لسه بنحمّل → نسمح بالفتح والمودال بيتملى بعد التحميل.)
    */
   get canChangeApplicationStatus(): boolean {
-    return true;
+    if (!this.application) return true;
+    return this.availableStatusOptions.length > 0;
   }
 
   /**
-   * الحالات المسموح للمحكّم يحوّل الطلب ليها.
-   *
-   * ⚠️ `pending` مسموحة لأن جدول الانتقالات في الباك
-   *    (`STATUS_TRANSITIONS`) بيسمح بيها من `under_review` و`evaluated`:
-   *      under_review → [pending, evaluated, rejected]
-   *      evaluated    → [under_review, accepted, rejected]
-   *
-   * (المحكّم مش بيقدر يعتمد — دي إدارية — و`rejected` مش مطلوبة
-   * في دورته، فبقت `pending` بدالها.)
+   * الحالات المسموحة نقل الطلب ليها من الحالة الحالية
+   * (مطابقة لجدول `STATUS_TRANSITIONS` في الباك).
    */
-  readonly reviewerAllowedStatuses: ApplicationStatus[] = [
-    'under_review',
-    'evaluated',
-    'pending',
-  ];
+  private get allowedTargets(): ApplicationStatus[] {
+    return allowedStatusTransitionsFrom(this.application?.status);
+  }
 
-  /** قائمة الحالات المتاحة في مودال تغيير الحالة (حسب الدور) */
+  /** قائمة الحالات المتاحة في مودال تغيير الحالة (انتقالات من الحالة الحالية) */
   get availableStatusOptions(): Array<{
     value: ApplicationStatus;
     label: string;
   }> {
-    if (!this.isReviewerMode) return this.statusOptions;
-    return this.statusOptions.filter((o) =>
-      this.reviewerAllowedStatuses.includes(o.value)
-    );
+    const allowed = this.allowedTargets;
+    return this.statusOptions.filter((o) => allowed.includes(o.value));
   }
 
-  /** ✅ تحقق: هل مسموح بالدور ده يحوّل الطلب للحالة دي؟ */
+  /** ✅ تحقق: هل الانتقال ده مسموح من الحالة الحالية؟ */
   isStatusChangeAllowed(status: string): boolean {
-    if (!this.isReviewerMode) return true;
-    return this.reviewerAllowedStatuses.includes(status as ApplicationStatus);
+    return this.allowedTargets.includes(status as ApplicationStatus);
+  }
+
+  /** نص تنبيه المودال: الحالات المتاحة مفصولة بفاصلة */
+  get availableStatusLabelsText(): string {
+    const labels = this.availableStatusOptions.map((o) => o.label);
+    return labels.length ? labels.join('، ') : 'لا يوجد';
   }
 
   /** التقارير (عرض التقرير / إنشاء تقرير PDF) — لكل الأدوار */
@@ -454,7 +458,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
             this.reconcileSelectedJudges();
           }
           if (this.showStatusModal) {
-            this.newStatus = app.status || 'pending';
+            // ✅ الحالة الحالية مش هدف انتقال — نبدأ من أول خيار مسموح
+            this.newStatus = this.availableStatusOptions[0]?.value ?? 'pending';
             this.statusReason = app.statusReason || '';
           }
 
@@ -767,7 +772,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     const filteredKnown = term
       ? known.filter((j) => {
           const hay =
-            `${j.fullName} ${j.email} ${j.college || ''} ${j.department || ''}`.toLowerCase();
+            `${j.fullName} ${j.email} ${academicTitle(j.college)} ${academicTitle(j.department)}`.toLowerCase();
           return hay.includes(term);
         })
       : known;
@@ -856,13 +861,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   private openStatusModalInternal(): void {
     if (!this.canChangeApplicationStatus) return;
 
-    const current = this.application?.status || 'pending';
-
-    // ✅ لو الحالة الحالية مش من الحالات المسموحة (زي pending للمحكّم)
-    //    نبدأ من أول حالة مسموحة بدل ما الـselect يبقى فاضي.
-    this.newStatus = this.isStatusChangeAllowed(current)
-      ? current
-      : this.availableStatusOptions[0]?.value ?? current;
+    // ✅ نبدأ من أول حالة مسموحة (الحالة الحالية نفسها عمرها ما هدف انتقال)
+    this.newStatus = this.availableStatusOptions[0]?.value ?? 'pending';
 
     this.statusReason = this.application?.statusReason || '';
     this.showStatusModal = true;
@@ -875,11 +875,12 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   saveStatus(): void {
-    if (!this.applicationId || !this.canChangeApplicationStatus) return;
+    if (!this.applicationId || !this.application) return;
+    if (!this.canChangeApplicationStatus) return;
 
-    // ✅ المحكّم ما يقدرش يحوّل الطلب لحالة مش من صلاحياته
+    // ✅ اللازم يبقى انتقال مسموح من الحالة الحالية (نفس قاعدة الباك)
     if (!this.isStatusChangeAllowed(this.newStatus)) {
-      this.error = 'ليست لديك صلاحية تحويل الطلب لهذه الحالة';
+      this.error = 'لا يمكن نقل الطلب إلى هذه الحالة من حالتها الحالية';
       return;
     }
 
@@ -1248,11 +1249,11 @@ saveJournalStatus(): void {
   }
 
   getApplicantCollege(): string {
-    return this.enrichedApplicant?.college || '—';
+    return academicTitle(this.enrichedApplicant?.college) || '—';
   }
 
   getApplicantDepartment(): string {
-    return this.enrichedApplicant?.department || '—';
+    return academicTitle(this.enrichedApplicant?.department) || '—';
   }
 
   getApplicantfullname(): string {

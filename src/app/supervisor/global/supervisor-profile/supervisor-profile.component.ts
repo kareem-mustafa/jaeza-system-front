@@ -8,7 +8,14 @@ import {
 } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
-import { User, UserRole, UpdateUserRequest } from '../../../core/models/auth';
+import { CollegeDepartmentService } from '../../../core/services/college-department.service';
+import {
+  User,
+  UserRole,
+  UpdateUserRequest,
+  SCIENTIFIC_DEGREES
+} from '../../../core/models/auth';
+import { University, academicId, academicTitle } from '../../../core/models/college-department';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
@@ -49,17 +56,26 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   // Form
   profileForm!: FormGroup;
 
+  /** قائمة الجامعات — `GET /colleges/with-departments` (`universities`) */
+  universities: University[] = [];
+  /** الدرجات العلمية المعتمدة — نفس قائمة الباك اند */
+  readonly scientificDegrees = SCIENTIFIC_DEGREES;
+  /** لعرض عنوان الجامعة (وضع العرض قبل الضغط على "تعديل") */
+  readonly academicTitle = academicTitle;
+
   private destroy$ = new Subject<void>();
 
   constructor(
     private authService: AuthService,
     private fb: FormBuilder,
+    private cdService: CollegeDepartmentService,
     private firebaseMessaging: FirebaseMessagingService
   ) {}
 
   ngOnInit(): void {
     this.initForm();
     this.loadUser();
+    this.loadUniversities();
 
     this.isIOS = this.detectIOS();
     this.isStandalone = this.detectStandalone();
@@ -80,6 +96,8 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
       fullName:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
       phoneNumber: ['', [Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]],
       NID:         ['', [Validators.pattern(/^\d{14}$/)]],
+      university:  [''],
+      scientificDegree: [''],
 
       // ===== Password fields =====
       password:        ['', [
@@ -138,9 +156,21 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
           this.profileForm.patchValue({
             fullName:    user.fullName    || '',
             phoneNumber: user.phoneNumber || '',
-            NID:         user.NID         || ''
+            NID:         user.NID         || '',
+            university:  academicId(user.university),
+            scientificDegree: user.scientificDegree || ''
           });
         }
+      });
+  }
+
+  /** تحميل قائمة الجامعات للـdropdown (الدرجة العلمية ثابتة من SCIENTIFIC_DEGREES) */
+  private loadUniversities(): void {
+    this.cdService.getUniversities()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => (this.universities = res.data || []),
+        error: () => (this.universities = []),
       });
   }
 
@@ -151,6 +181,8 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   get fullName()        { return this.profileForm.get('fullName'); }
   get phoneNumber()     { return this.profileForm.get('phoneNumber'); }
   get nid()             { return this.profileForm.get('NID'); }
+  get university()      { return this.profileForm.get('university'); }
+  get scientificDegree() { return this.profileForm.get('scientificDegree'); }
   get password()        { return this.profileForm.get('password'); }
   get confirmPassword() { return this.profileForm.get('confirmPassword'); }
 
@@ -178,7 +210,9 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
       this.profileForm.patchValue({
         fullName:    this.currentUser.fullName    || '',
         phoneNumber: this.currentUser.phoneNumber || '',
-        NID:         this.currentUser.NID         || ''
+        NID:         this.currentUser.NID         || '',
+        university:  academicId(this.currentUser.university),
+        scientificDegree: this.currentUser.scientificDegree || ''
       });
     }
 
@@ -217,7 +251,9 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
     const updateData: UpdateUserRequest = {
       fullName:    v.fullName?.trim(),
       phoneNumber: v.phoneNumber?.trim() || undefined,
-      NID:         v.NID?.trim()         || undefined
+      NID:         v.NID?.trim()         || undefined,
+      university:  v.university          || undefined,
+      scientificDegree: v.scientificDegree || undefined
     };
 
     // ===== ضيف الباسورد بس لو المستخدم كتبه =====

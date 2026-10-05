@@ -31,6 +31,10 @@ import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/models/auth';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
+import {
+  AcademicRefLike,
+  academicTitle,
+} from '../../../core/models/college-department';
 
 /**
  * ✅ ID النوع الخاص بجائزة "مساهمة تكليف النشر العلمى"
@@ -47,8 +51,8 @@ export interface JudgeOption {
   _id: string;
   fullName: string;
   email: string;
-  college?: string;
-  department?: string;
+  college?: AcademicRefLike;
+  department?: AcademicRefLike;
   isUnknown?: boolean;
 }
 
@@ -60,6 +64,9 @@ export interface JudgeOption {
 })
 export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+
+  /** يتحطّ في الـtemplate لعرض عنوان الكلية/القسم من الـref */
+  readonly academicTitle = academicTitle;
 
   /** عنوان الجائزة للعرض */
   readonly targetAwardTitle = TARGET_AWARD_TITLE;
@@ -222,8 +229,8 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
           applicant?.email,
           applicant?.NID,
           applicant?.phoneNumber,
-          applicant?.college,
-          applicant?.department,
+          academicTitle(applicant?.college),
+          academicTitle(applicant?.department),
           ...entries.map((j) => j.researchTitle),
           ...entries.map((j) => j.journalTitle),
         ]
@@ -573,7 +580,7 @@ export class ApplicationsManagement1SVComponent implements OnInit, OnDestroy {
     const filteredKnown = term
       ? known.filter((j) => {
           const hay =
-            `${j.fullName} ${j.email} ${j.college || ''} ${j.department || ''}`.toLowerCase();
+            `${j.fullName} ${j.email} ${academicTitle(j.college)} ${academicTitle(j.department)}`.toLowerCase();
           return hay.includes(term);
         })
       : known;

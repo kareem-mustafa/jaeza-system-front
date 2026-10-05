@@ -407,9 +407,11 @@
                       class="option-meta"
                       *ngIf="judge.college || judge.department"
                     >
-                      {{ judge.college
-                      }}<span *ngIf="judge.department">
-                        — {{ judge.department }}</span
+                      {{ academicTitle(judge.college)
+                      }}<span *ngIf="judge.department && judge.college">
+                        — {{ academicTitle(judge.department) }}</span
+                      ><span *ngIf="judge.department && !judge.college">
+                        {{ academicTitle(judge.department) }}</span
                       >
                     </span>
                   </div>

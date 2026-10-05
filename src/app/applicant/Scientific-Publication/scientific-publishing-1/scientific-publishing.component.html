@@ -519,12 +519,30 @@
                   class="author-row"
                 >
                   <span class="author-index">{{ aIdx + 1 }}</span>
-                  <input
-                    type="text"
+                  <select
                     [formControlName]="aIdx"
-                    class="form-control"
-                    [placeholder]="'اسم المؤلف ' + (aIdx + 1)"
-                  />
+                    class="form-control author-select"
+                    [class.placeholder-selected]="!author.value"
+                    (change)="clearEntryError(i, 'researchAuthors')"
+                  >
+                    <option value="" disabled>
+                      {{
+                        authorsLoading
+                          ? 'جارٍ تحميل المؤلفين…'
+                          : 'اختر المؤلف من القائمة'
+                      }}
+                    </option>
+                    <option *ngFor="let au of authorsList" [value]="au._id">
+                      {{ au.nameAr || au.nameEn }}
+                    </option>
+                    <!-- قيمة محفوظة مش موجودة في القائمة (مؤلف اتحذف / بيانات قديمة) -->
+                    <option
+                      *ngIf="author.value && !isKnownAuthor(author.value)"
+                      [value]="author.value"
+                    >
+                      {{ authorNameById(author.value) }}
+                    </option>
+                  </select>
                   <button
                     type="button"
                     class="btn-icon-danger"
@@ -535,6 +553,12 @@
                     <i class="fa-solid fa-xmark"></i>
                   </button>
                 </div>
+
+                <span class="authors-hint" *ngIf="!authorsLoading && !authorsList.length">
+                  <i class="fa-solid fa-circle-info"></i>
+                  مفيش مؤلفين محفوظين لسه —
+                  <a routerLink="/applicant/authors">أضف مؤلفين من هنا</a>
+                </span>
 
                 <span
                   class="field-error"

@@ -3,6 +3,13 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { CollegeDepartmentService } from '../../core/services/college-department.service';
+import {
+  CollegeWithDepartments,
+  Department,
+  University,
+} from '../../core/models/college-department';
+import { SCIENTIFIC_DEGREES } from '../../core/models/auth';
 import { getUserErrorMessage } from '../../core/utils/user-error-message';
 import { parseAuthFieldErrors } from '../../core/utils/auth-field-errors';
 import { UNI_EMAIL_PATTERN, isValidUniversityEmail } from '../../core/utils/email-pattern';
@@ -13,8 +20,9 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 
 /**
  * حقول خطوة البيانات الشخصية. الـbackend بيبعّد أخطاء zod بالمفاتيح دي
- * بالظبط (``, `fullName`, `password`, `phoneNumber`, `NID`,
- * `college`, `department`)، فأي خطأ فيهم يظهر inline تحت الفيلد.
+ * بالظبط (`fullName`, `password`, `phoneNumber`, `NID`,
+ * `scientificDegree`, `university`, `college`, `department`)، فأي خطأ
+ * فيهم يظهر inline تحت الفيلد.
  * `confirmPassword` مش من حقول الـbackend — تحققّه محلي بس.
  */
 const PERSONAL_DATA_FIELDS = [
@@ -22,6 +30,8 @@ const PERSONAL_DATA_FIELDS = [
   'password',
   'phoneNumber',
   'NID',
+  'scientificDegree',
+  'university',
   'college',
   'department',
 ] as const;
@@ -57,11 +67,24 @@ export class SignUpComponent implements OnInit, OnDestroy {
   // أخطاء الـbackend المرتبطة بحقل معين (بتظهر inline تحت الحقل)
   fieldErrors: Record<string, string> = {};
 
+  /**
+   * شجرة الكليات وأقسامها (GET /colleges/with-departments — عامة،
+   * عشان تتقرأ قبل تسجيل الدخول). الفورم بيبعت الـids زي ما هي.
+   */
+  colleges: CollegeWithDepartments[] = [];
+
+  /** كل الجامعات — بتطلع مع نفس الشجرة (`universities`). */
+  universities: University[] = [];
+
+  /** الدرجات العلمية المسموح بها (مطابقة للباك). */
+  readonly scientificDegrees = SCIENTIFIC_DEGREES;
+
   private subscriptions = new Subscription();
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
+    private cdService: CollegeDepartmentService,
     private router: Router
   ) {
     this.personalForm = this.fb.group({
@@ -71,6 +94,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
       confirmPassword: ['', [Validators.required]],
       phoneNumber: ['', [Validators.required, Validators.pattern(EGYPT_PHONE_PATTERN)]],
       NID: ['', [Validators.required, Validators.pattern(NID_PATTERN)]],
+      scientificDegree: [''],
+      university: ['', [Validators.required]],
       college: ['', [Validators.required]],
       department: ['', [Validators.required]]
     }, {
@@ -91,8 +116,47 @@ export class SignUpComponent implements OnInit, OnDestroy {
   get confirmPassword() { return this.personalForm.get('confirmPassword'); }
   get phoneNumber() { return this.personalForm.get('phoneNumber'); }
   get NID() { return this.personalForm.get('NID'); }
+  get scientificDegree() { return this.personalForm.get('scientificDegree'); }
+  get university() { return this.personalForm.get('university'); }
   get college() { return this.personalForm.get('college'); }
   get department() { return this.personalForm.get('department'); }
+
+  /**
+   * كليات الجامعة المختارة (وبرجّع كمان الكليات القديمة اللي لسه ملهاش
+   * `university` عشان القائمة متقفلش قبل عمل backfill للبيانات القديمة).
+   */
+  get availableColleges(): CollegeWithDepartments[] {
+    const universityId = this.university?.value;
+    if (!universityId) return [];
+    return this.colleges.filter(
+      (c) => !c.university || c.university === universityId
+    );
+  }
+
+  /** أقسام الكلية المختارة حاليًا. */
+  get availableDepartments(): Department[] {
+    const collegeId = this.college?.value;
+    if (!collegeId) return [];
+    const college = this.colleges.find((c) => c._id === collegeId);
+    return (college?.departments || []) as Department[];
+  }
+
+  /** نسبة إتمام خطوات التسجيل — شريط التقدم أعلى بطاقة النموذج. */
+  get stepProgress(): number {
+    return Math.round((this.currentStep / 4) * 100);
+  }
+
+  trackByCollegeId(_: number, college: CollegeWithDepartments): string {
+    return college._id;
+  }
+
+  trackByUniversityId(_: number, university: University): string {
+    return university._id;
+  }
+
+  trackByDepartmentId(_: number, department: Department): string {
+    return department._id;
+  }
 
   ngOnInit(): void {
     // Check if there's a stored userId from previous attempt
@@ -112,6 +176,42 @@ export class SignUpComponent implements OnInit, OnDestroy {
         }) ?? new Subscription()
       );
     });
+
+    // اختيار جامعة جديدة بيمسح الكلية والقسم (الكليات بتختلف من جامعة للتانية)
+    this.subscriptions.add(
+      this.personalForm.get('university')!.valueChanges.subscribe(() => {
+        this.personalForm.get('college')?.setValue('', { emitEvent: false });
+        this.personalForm.get('department')?.setValue('', { emitEvent: false });
+        this.clearFieldError('college');
+        this.clearFieldError('department');
+      })
+    );
+
+    // اختيار كلية جديدة بيمسح القسم (الأقسام بتختلف من كلية للتانية)
+    this.subscriptions.add(
+      this.personalForm.get('college')!.valueChanges.subscribe(() => {
+        this.personalForm.get('department')?.setValue('', { emitEvent: false });
+        this.clearFieldError('department');
+      })
+    );
+
+    this.loadColleges();
+  }
+
+  private loadColleges(): void {
+    this.subscriptions.add(
+      this.cdService.getCollegeDepartmentTree().subscribe({
+        next: (res) => {
+          this.colleges = res.data || [];
+          this.universities = res.universities || [];
+        },
+        // فشل التحميل بيسيب القائمة فاضي — الخطأ بيظهر عند الإرسال
+        error: () => {
+          this.colleges = [];
+          this.universities = [];
+        },
+      })
+    );
   }
 
   // ============= STEP 1: Send Email =============
@@ -235,6 +335,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
       password: formData.password,
       phoneNumber: formData.phoneNumber,
       NID: formData.NID,
+      scientificDegree: formData.scientificDegree || undefined,
+      university: formData.university,
       college: formData.college,
       department: formData.department
     }).subscribe({

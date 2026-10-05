@@ -46,7 +46,30 @@
           </span>
         </div>
 
-        <div class="identity-meta"></div>
+        <div class="identity-meta">
+          <span class="meta-chip meta-role">
+            <i class="fa-solid fa-shield-halved"></i>
+            {{ getRoleLabel() }}
+          </span>
+
+          <span class="meta-chip meta-email" *ngIf="currentUser?.email">
+            <i class="fa-solid fa-envelope"></i>
+            <span dir="ltr">{{ currentUser?.email }}</span>
+          </span>
+
+          <span
+            class="meta-chip meta-status"
+            [class.inactive]="!currentUser?.isActive"
+          >
+            <i
+              class="fa-solid"
+              [ngClass]="
+                currentUser?.isActive ? 'fa-circle-check' : 'fa-circle-xmark'
+              "
+            ></i>
+            {{ currentUser?.isActive ? "نشط" : "غير نشط" }}
+          </span>
+        </div>
       </div>
     </div>
   </section>
@@ -62,7 +85,7 @@
       {{ successMessage }}
     </div>
 
-    <button type="button" class="alert-close">
+    <button type="button" class="alert-close" (click)="successMessage = ''">
       <i class="fa-solid fa-xmark"></i>
     </button>
   </div>
@@ -76,7 +99,7 @@
       {{ errorMessage }}
     </div>
 
-    <button type="button" class="alert-close">
+    <button type="button" class="alert-close" (click)="errorMessage = ''">
       <i class="fa-solid fa-xmark"></i>
     </button>
   </div>
@@ -214,6 +237,84 @@
                 <i class="fa-solid fa-circle-exclamation"></i>
 
                 <span>{{ fieldError("NID") }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- University + Scientific Degree -->
+          <div class="form-row">
+            <div class="form-group">
+              <label for="university">الجامعة</label>
+
+              <!-- وضع العرض: نص ثابت فقط -->
+              <div class="input-wrapper" *ngIf="!isEditing">
+                <div class="input-icon">
+                  <i class="fa-solid fa-landmark"></i>
+                </div>
+                <input
+                  id="university"
+                  type="text"
+                  class="form-control readonly"
+                  readonly
+                  [value]="academicTitle(currentUser?.university)"
+                  placeholder="—"
+                />
+              </div>
+
+              <!-- وضع التعديل: قائمة منسدلة بالجامعات -->
+              <div class="input-wrapper" *ngIf="isEditing">
+                <div class="input-icon">
+                  <i class="fa-solid fa-landmark"></i>
+                </div>
+                <select
+                  id="university"
+                  class="form-control"
+                  formControlName="university"
+                >
+                  <option value="">— اختر الجامعة —</option>
+                  <option
+                    *ngFor="let u of universities"
+                    [value]="u._id"
+                  >
+                    {{ u.title }}
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="scientificDegree">الدرجة العلمية</label>
+
+              <!-- وضع العرض: نص ثابت فقط -->
+              <div class="input-wrapper" *ngIf="!isEditing">
+                <div class="input-icon">
+                  <i class="fa-solid fa-user-graduate"></i>
+                </div>
+                <input
+                  id="scientificDegree"
+                  type="text"
+                  class="form-control readonly"
+                  readonly
+                  [value]="currentUser?.scientificDegree || ''"
+                  placeholder="—"
+                />
+              </div>
+
+              <!-- وضع التعديل: قائمة منسدلة بالدرجات العلمية -->
+              <div class="input-wrapper" *ngIf="isEditing">
+                <div class="input-icon">
+                  <i class="fa-solid fa-user-graduate"></i>
+                </div>
+                <select
+                  id="scientificDegree"
+                  class="form-control"
+                  formControlName="scientificDegree"
+                >
+                  <option value="">— اختر الدرجة —</option>
+                  <option *ngFor="let d of scientificDegrees" [value]="d">
+                    {{ d }}
+                  </option>
+                </select>
               </div>
             </div>
           </div>

@@ -780,7 +780,8 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   margin-bottom: 8px;
 }
 
-.author-row input {
+.author-row input,
+.author-row select {
   flex: 1;
 }
 
@@ -1121,8 +1122,45 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   font-weight: 900;
 }
 
-.author-row input {
+.author-row input,
+.author-row select {
   flex: 1;
+}
+
+.author-row select {
+  cursor: pointer;
+}
+
+.author-row select:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.author-row select.placeholder-selected {
+  color: var(--muted, #94a3b8);
+}
+
+.author-row select option {
+  color: var(--ink, #0f172a);
+  font-weight: 600;
+}
+
+.authors-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted, #64748b);
+}
+
+.authors-hint a {
+  color: var(--rc-hue-dark, #1f4168);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .cat-block-4 .hint.small {

@@ -352,8 +352,20 @@
               <div *ngFor="let author of getAuthorsArray(i).controls; let aIdx = index"
                 class="author-row">
                 <span class="author-index">{{ aIdx + 1 }}</span>
-                <input type="text" [formControlName]="aIdx" class="form-control"
-                  [placeholder]="'اسم المؤلف ' + (aIdx + 1)" />
+                <select [formControlName]="aIdx" class="form-control author-select"
+                  [class.placeholder-selected]="!author.value"
+                  [disabled]="isReadOnly">
+                  <option value="" disabled>
+                    {{ authorsLoading ? 'جارٍ تحميل المؤلفين…' : 'اختر المؤلف من القائمة' }}
+                  </option>
+                  <option *ngFor="let au of authorsList" [value]="au._id">
+                    {{ au.nameAr || au.nameEn }}
+                  </option>
+                  <!-- قيمة محفوظة مش موجودة في القائمة (مؤلف اتحذف / بيانات قديمة) -->
+                  <option *ngIf="author.value && !isKnownAuthor(author.value)" [value]="author.value">
+                    {{ authorNameById(author.value) }}
+                  </option>
+                </select>
                 <button type="button" class="btn-icon-danger"
                   (click)="removeAuthor(i, aIdx)"
                   [disabled]="isReadOnly || getAuthorsArray(i).length <= 1"
@@ -361,6 +373,12 @@
                   <i class="fa-solid fa-xmark"></i>
                 </button>
               </div>
+
+              <span class="authors-hint" *ngIf="!authorsLoading && !authorsList.length">
+                <i class="fa-solid fa-circle-info"></i>
+                مفيش مؤلفين محفوظين لسه —
+                <a routerLink="/judge/authors">أضف مؤلفين من هنا</a>
+              </span>
 
               <span class="field-error" *ngIf="errorFor('entry-' + i + '-researchAuthors')">
                 <i class="fa-solid fa-circle-exclamation"></i>

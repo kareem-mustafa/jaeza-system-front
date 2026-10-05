@@ -17,6 +17,7 @@ import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-a
 import { NotificationsComponent } from './shared/notifications/notifications.component';
 import { ScientificPublishingComponent } from './applicant/Scientific-Publication/scientific-publishing-1/scientific-publishing.component';
 import { APReportsComponent } from './applicant/global/ap-reports/ap-reports.component';
+import { AuthorsManagementComponent } from './shared/authors-management/authors-management.component';
 
 // Admin - Global
 import { SettingsComponent } from './Admin/global/settings/settings.component';
@@ -24,6 +25,7 @@ import { AdminDashboardComponent } from './Admin/global/admin-dashboard/admin-da
 import { UsersManagementComponent } from './Admin/global/users-management/users-management.component';
 import { PrizesManagementComponent } from './Admin/global/prizes-management/prizes-management.component';
 import { CategoriesManagementComponent } from './Admin/global/categories-management/categories-management.component';
+import { CollegeDepartmentManagementComponent } from './Admin/global/college-department-management/college-department-management.component';
 import { AdminProfileComponent } from './Admin/global/admin-profile/admin-profile.component';
 import { AdminReportsComponent } from './Admin/global/admin-reports/admin-reports.component';
 
@@ -98,6 +100,7 @@ const routes: Routes = [
       { path: 'award-details', component: AwardDetailsComponent },
 
       { path: 'reports', component: APReportsComponent },
+      { path: 'authors', component: AuthorsManagementComponent },
 
       {
         path: 'scientific-publishing',
@@ -127,6 +130,7 @@ const routes: Routes = [
       { path: 'users', component: UsersManagementComponent },
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
+      { path: 'college-department', component: CollegeDepartmentManagementComponent },
       { path: 'profile', component: AdminProfileComponent },
       { path: 'settings', component: SettingsComponent },
       { path: 'reports', component: AdminReportsComponent },
@@ -195,6 +199,7 @@ const routes: Routes = [
 
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
+      { path: 'college-department', component: CollegeDepartmentManagementComponent },
 
       {
         path: 'awards',
@@ -258,6 +263,7 @@ const routes: Routes = [
       // ✅ جديد: تقارير المحكّم
       { path: 'reports', component: JuReportsComponent },
     { path: 'my-reports', component: MyReportsComponent },
+      { path: 'authors', component: AuthorsManagementComponent },
 
       { path: 'assigned-applications', component: JudgeAssignedApplicationsComponentComponent },
 

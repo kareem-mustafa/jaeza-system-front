@@ -97,7 +97,17 @@
           <span>المحكّمون ({{ getJudgesCount() }})</span>
         </button>
 
-        <!-- ✅ تغيير حالة الطلب — متاح لكل الأدوار (المحكّم بحالات محدودة) -->
+        <!-- ✅ تغيير حالة الطلب — متاح لكل الأدوار (نفس قواعد الانتقال
+             بتاعة الباك؛ بيختفي لو مافيش انتقال مسموح من الحالة الحالية) -->
+        <button
+          class="btn btn-outline"
+          *ngIf="canChangeApplicationStatus"
+          (click)="openStatusModal()"
+          title="تغيير حالة الطلب"
+        >
+          <i class="fa-solid fa-arrows-rotate"></i>
+          <span>تغيير الحالة</span>
+        </button>
 
         <!-- ✅ تعديل الأبحاث والمجلات — المحكّم بس (الأدمن مالوش تعديل).
              في وضع التحكيم المودال بيعرض الأبحاث والمجلات بس
@@ -1010,9 +1020,11 @@
                       class="option-meta"
                       *ngIf="judge.college || judge.department"
                     >
-                      {{ judge.college
-                      }}<span *ngIf="judge.department">
-                        — {{ judge.department }}</span
+                      {{ academicTitle(judge.college)
+                      }}<span *ngIf="judge.department && judge.college">
+                        — {{ academicTitle(judge.department) }}</span
+                      ><span *ngIf="judge.department && !judge.college">
+                        {{ academicTitle(judge.department) }}</span
                       >
                     </span>
                   </div>
@@ -1111,12 +1123,13 @@
       </div>
 
       <div class="modal-body">
-        <!-- ✅ تنبيه: المحكّم بيحدّث حالة التحكيم فقط -->
-        <div class="alert-info small" *ngIf="isReviewerMode">
+        <!-- ✅ تنبيه: الحالات المتاحة بتتحسب من الحالة الحالية (نفس جدول
+             الانتقالات في الباك) — نفس القواعد لكل الأدوار -->
+        <div class="alert-info small">
           <i class="fa-solid fa-circle-info"></i>
           <span
-            >يمكنك نقل الطلب إلى "تحت المراجعة" أو "تم التقييم" أو
-            "معلّق".</span
+            >الانتقالات المتاحة من الحالة الحالية:
+            {{ availableStatusLabelsText }}.</span
           >
         </div>
 
@@ -1150,7 +1163,7 @@
         <button
           class="btn btn-primary"
           (click)="saveStatus()"
-          [disabled]="savingStatus"
+          [disabled]="savingStatus || !isStatusChangeAllowed(newStatus)"
         >
           <i class="fa-solid fa-spinner fa-spin" *ngIf="savingStatus"></i>
           <i class="fa-solid fa-check" *ngIf="!savingStatus"></i>

@@ -25,6 +25,7 @@ import {
   RemovedAttachmentsMap,
   getStatusLabel,
   APPLICATION_STATUS_LABELS,
+  allowedStatusTransitionsFrom,
   ALLOWED_CATEGORIES,
   validateFile,
 } from '../../../core/models/scientificPublishingFiles';
@@ -34,6 +35,10 @@ import { FileService } from '../../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
 import { getComponentErrorMessage, isErrorPresentedGlobally } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import {
+  AcademicRefLike,
+  academicTitle,
+} from '../../../core/models/college-department';
 
 /**
  * الـbackend بيرجّع مسارات متداخلة على شكل
@@ -72,8 +77,8 @@ export interface JudgeOption {
   _id: string;
   fullName: string;
   email: string;
-  college?: string;
-  department?: string;
+  college?: AcademicRefLike;
+  department?: AcademicRefLike;
   isUnknown?: boolean;
 }
 
@@ -99,8 +104,8 @@ export interface EnrichedApplicant {
   email?: string;
   phoneNumber?: string;
   nationalId?: string;
-  college?: string;
-  department?: string;
+  college?: AcademicRefLike;
+  department?: AcademicRefLike;
   academicRank?: string;
   specialization?: string;
 }
@@ -115,6 +120,9 @@ export type JournalEntryStatus = 'pending' | 'approved' | 'rejected';
 })
 export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+
+  /** يتحطّ في الـtemplate لعرض عنوان الكلية/القسم من الـref */
+  readonly academicTitle = academicTitle;
 
   // ============ Data ============
   application: Application | null = null;
@@ -200,6 +208,53 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     { value: 'approved', label: 'مقبول' },
     { value: 'rejected', label: 'مرفوض' },
   ];
+
+  /**
+   * ✅ الحالات المتاحة في مودال تغيير الحالة — انتقالات من الحالة الحالية
+   *    (نفس جدول `STATUS_TRANSITIONS` في الباك، لكل الأدوار).
+   */
+  get availableStatusOptions(): Array<{
+    value: ApplicationStatus;
+    label: string;
+  }> {
+    const allowed = allowedStatusTransitionsFrom(this.application?.status);
+    return this.statusOptions.filter((o) => allowed.includes(o.value));
+  }
+
+  /** مافيش انتقال مسموح (زي "مسودة") → نخفي تغيير الحالة */
+  get canChangeApplicationStatus(): boolean {
+    if (!this.application) return true;
+    return this.availableStatusOptions.length > 0;
+  }
+
+  /** نص تنبيه المودال: الحالات المتاحة مفصولة بفاصلة */
+  get availableStatusLabelsText(): string {
+    const labels = this.availableStatusOptions.map((o) => o.label);
+    return labels.length ? labels.join('، ') : 'لا يوجد';
+  }
+
+  isStatusChangeAllowed(status: string): boolean {
+    const allowed = allowedStatusTransitionsFrom(this.application?.status);
+    return allowed.includes(status as ApplicationStatus);
+  }
+
+  /**
+   * ✅ خيارات الحالة داخل مودال *التعديل* — مسار الباك مختلف:
+   *    `updateApplication` (PUT) بيقبل تغيير الحالة بس من "مسودة" إلى
+   *    "معلق" (الإرسال)، غير كده الحالة بتفضل زي ما هي ومافيش تغيير.
+   */
+  get editStatusOptions(): Array<{
+    value: ApplicationStatus;
+    label: string;
+  }> {
+    const current = this.application?.status;
+    if (current === 'draft') {
+      return this.statusOptions.filter(
+        (o) => o.value === 'draft' || o.value === 'pending'
+      );
+    }
+    return this.statusOptions.filter((o) => o.value === current);
+  }
 
   readonly editAttachmentCategories = ALLOWED_CATEGORIES;
 
@@ -313,7 +368,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
             this.reconcileSelectedJudges();
           }
           if (this.showStatusModal) {
-            this.newStatus = app.status || 'pending';
+            // ✅ الحالة الحالية مش هدف انتقال — نبدأ من أول خيار مسموح
+            this.newStatus = this.availableStatusOptions[0]?.value ?? 'pending';
             this.statusReason = app.statusReason || '';
           }
 
@@ -620,7 +676,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     const filteredKnown = term
       ? known.filter((j) => {
           const hay =
-            `${j.fullName} ${j.email} ${j.college || ''} ${j.department || ''}`.toLowerCase();
+            `${j.fullName} ${j.email} ${academicTitle(j.college)} ${academicTitle(j.department)}`.toLowerCase();
           return hay.includes(term);
         })
       : known;
@@ -694,6 +750,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
      Status Modal
   ========================================================= */
   openStatusModal(): void {
+    if (!this.canChangeApplicationStatus) return;
+
     this.openStatusModalInternal();
     this.router.navigate([], {
       relativeTo: this.route,
@@ -703,7 +761,10 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   private openStatusModalInternal(): void {
-    this.newStatus = this.application?.status || 'pending';
+    if (!this.canChangeApplicationStatus) return;
+
+    // ✅ نبدأ من أول حالة مسموحة (الحالة الحالية نفسها عمرها ما هدف انتقال)
+    this.newStatus = this.availableStatusOptions[0]?.value ?? 'pending';
     this.statusReason = this.application?.statusReason || '';
     this.showStatusModal = true;
   }
@@ -715,7 +776,14 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   saveStatus(): void {
-    if (!this.applicationId) return;
+    if (!this.applicationId || !this.application) return;
+    if (!this.canChangeApplicationStatus) return;
+
+    // ✅ اللازم يبقى انتقال مسموح من الحالة الحالية (نفس قاعدة الباك)
+    if (!this.isStatusChangeAllowed(this.newStatus)) {
+      this.error = 'لا يمكن نقل الطلب إلى هذه الحالة من حالتها الحالية';
+      return;
+    }
 
     this.savingStatus = true;
 
@@ -1068,11 +1136,11 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   getApplicantCollege(): string {
-    return this.enrichedApplicant?.college || '—';
+    return academicTitle(this.enrichedApplicant?.college) || '—';
   }
 
   getApplicantDepartment(): string {
-    return this.enrichedApplicant?.department || '—';
+    return academicTitle(this.enrichedApplicant?.department) || '—';
   }
 
   getApplicantAcademicRank(): string {

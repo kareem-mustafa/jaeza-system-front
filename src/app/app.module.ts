@@ -29,6 +29,7 @@ import { SidebarComponent } from './components/sidebar/sidebar.component';
 import { UsersManagementComponent } from './Admin/global/users-management/users-management.component';
 import { PrizesManagementComponent } from './Admin/global/prizes-management/prizes-management.component';
 import { CategoriesManagementComponent } from './Admin/global/categories-management/categories-management.component';
+import { CollegeDepartmentManagementComponent } from './Admin/global/college-department-management/college-department-management.component';
 import { AwardsManagementComponent } from './Admin/Scientific-Publication/awards-management-1/awards-management.component';
 import { AdminDashboardComponent } from './Admin/global/admin-dashboard/admin-dashboard.component';
 import { SupervisorDashboardComponent } from './supervisor/global/supervisor-dashboard/supervisor-dashboard.component';
@@ -43,6 +44,7 @@ import { NotificationComponent } from './components/notification/notification.co
 import { PwaInstallComponent } from './components/pwa-install/pwa-install.component';
 import { AttachmentPreviewComponent } from './components/attachment-preview/attachment-preview.component';
 import { NotificationsComponent } from './shared/notifications/notifications.component';
+import { AuthorsManagementComponent } from './shared/authors-management/authors-management.component';
 import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-applications-1/my-applications.component';
 import { AwardDetailsComponent } from './applicant/Scientific-Publication/award-details-1/award-details.component';
 import { ScientificPublishingComponent } from './applicant/Scientific-Publication/scientific-publishing-1/scientific-publishing.component';
@@ -90,6 +92,7 @@ import { MyReportsComponent } from './judge/global/my-reports/my-reports.compone
     UsersManagementComponent,
     PrizesManagementComponent,
     CategoriesManagementComponent,
+    CollegeDepartmentManagementComponent,
     AwardsManagementComponent,
     AdminDashboardComponent,
     SupervisorDashboardComponent,
@@ -134,6 +137,7 @@ import { MyReportsComponent } from './judge/global/my-reports/my-reports.compone
     MyReportsComponent,
     // ✅ صفحة الإشعارات (مشتركة لكل الأدوار)
     NotificationsComponent,
+    AuthorsManagementComponent,
   ],
   imports: [
     BrowserModule,
