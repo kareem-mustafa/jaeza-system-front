@@ -31,7 +31,6 @@ interface AwardItem {
   isOpen: boolean;
 }
 
-
 /** أسماء الحقول بالعربي، علشان كل سبب يوصل للمستخدم بجملة مفهومة. */
 const FIELD_LABELS: Record<string, string> = {
   awardId: 'الجائزة',
@@ -128,7 +127,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
     private awardService: AwardService,
     private spService: ScientificPublishingService,
     private authService: AuthService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
   ) {}
 
   /* ============================================================
@@ -137,9 +136,15 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // ✅ الحصول على المستخدم من AuthService
     this.authService.currentUser$
-      .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
+      .pipe(
+        filter((u) => !!u),
+        take(1),
+        takeUntil(this.destroy$),
+      )
       .subscribe((user) => {
-        this.currentUserId = String((user as any).id || (user as any)._id || '');
+        this.currentUserId = String(
+          (user as any).id || (user as any)._id || '',
+        );
         this.fullName = (user as any).fullName || 'مرحباً بك';
 
         // بعد ما نعرف الـ user، نحمّل الطلبات
@@ -193,7 +198,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
           this.isLoading = false;
           this.error = getComponentErrorMessage(
             err,
-            'حدث خطأ أثناء تحميل بيانات الجائزة'
+            'حدث خطأ أثناء تحميل بيانات الجائزة',
           );
         },
       });
@@ -385,10 +390,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
-        this.handleSaveError(
-        err,
-        'فشل حفظ المسودة'
-      );
+        this.handleSaveError(err, 'فشل حفظ المسودة');
       },
     });
   }
@@ -435,10 +437,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
-        this.handleSaveError(
-        err,
-        'فشل تقديم الطلب'
-      );
+        this.handleSaveError(err, 'فشل تقديم الطلب');
       },
     });
   }
@@ -454,7 +453,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         title: 'تأكيد حذف الطلب',
         confirmText: 'حذف الطلب',
         tone: 'danger',
-      }
+      },
     );
     if (!confirmed) return;
 
@@ -476,10 +475,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.handleSaveError(
-        err,
-        'فشل حذف الطلب'
-      );
+          this.handleSaveError(err, 'فشل حذف الطلب');
         },
       });
   }
@@ -494,7 +490,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
     const evalData: any = this.application.internationalResearchEvaluation;
     const journals: JournalEntry[] = Array.isArray(evalData)
       ? evalData
-      : (evalData?.journals || []);
+      : evalData?.journals || [];
 
     if (!journals[idx]) return;
 
@@ -506,7 +502,7 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
         title: 'تأكيد حذف البحث',
         confirmText: 'حذف',
         tone: 'danger',
-      }
+      },
     );
     if (!confirmed) return;
 
@@ -514,16 +510,13 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       this.spService
         .deleteJournalEntry({
           applicationId: this.application._id,
-          journalId: entry._id,
+          journal_ISSN: entry._id,
         })
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (app) => (this.application = app),
           error: (err) => {
-            this.handleSaveError(
-        err,
-        'فشل حذف البحث'
-      );
+            this.handleSaveError(err, 'فشل حذف البحث');
           },
         });
     } else {
@@ -606,7 +599,9 @@ export class AwardDetails1JudgeComponent implements OnInit, OnDestroy {
       push(path, message);
     }
 
-    for (const [path, message] of Object.entries(this.serverErrors.snapshot())) {
+    for (const [path, message] of Object.entries(
+      this.serverErrors.snapshot(),
+    )) {
       push(path, message);
     }
 

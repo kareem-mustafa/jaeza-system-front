@@ -7,34 +7,30 @@
 ============================================================ */
 
 export type ApplicationStatus =
-  | "draft"
-  | "pending"
-  | "under_review"
-  | "evaluated"
-  | "rejected"
-  | "accepted";
+  | 'draft'
+  | 'pending'
+  | 'under_review'
+  | 'evaluated'
+  | 'rejected'
+  | 'accepted';
 
-export type JournalEntryStatus = "pending" | "approved" | "rejected";
+export type JournalEntryStatus = 'pending' | 'approved' | 'rejected';
 
-export type WosQuartile = "q1" | "q2" | "q3" | "q4";
-export type ScopusQuartile = "q1" | "q2" | "q3" | "q4";
+export type WosQuartile = 'q1' | 'q2' | 'q3' | 'q4';
+export type ScopusQuartile = 'q1' | 'q2' | 'q3' | 'q4';
 
-export type JournalRole =
-  | "باحث اول"
-  | "باحث مراسل"
-  | "باحث مشارك"
-  | "غير ذلك";
+export type JournalRole = 'باحث اول' | 'باحث مراسل' | 'باحث مشارك' | 'غير ذلك';
 
 /**
  * ✅ مطابق لـ ALLOWED_CATEGORIES في Attachment model في الباك
  */
 export type AttachmentCategory =
-  | "invoiceFile"
-  | "confirmationFile"
-  | "declarationFile"
+  | 'invoiceFile'
+  | 'confirmationFile'
+  | 'declarationFile';
 
-export type Currency = "USD" | "EUR" | "CHF" | "GBP" | "JPY" | "EGP" | "SAR";
-export type PaymentMethod = "نقدي" | "تحويل من حساب" | "فيزا";
+export type Currency = 'USD' | 'EUR' | 'CHF' | 'GBP' | 'JPY' | 'EGP' | 'SAR';
+export type PaymentMethod = 'نقدي' | 'تحويل من حساب' | 'فيزا';
 
 /* ============================================================
    Interfaces
@@ -72,13 +68,13 @@ export interface JournalEntry {
   isDrafted: boolean;
   wosClassification: WosClassification;
   scopusClassification: ScopusClassification;
-  journalRole: JournalRole | "";
+  journalRole: JournalRole | '';
   impactFactor: number | null;
   researchTitle: string;
   researchUrl: string;
   researchAuthors: string[];
   publishDate: string | null;
-  journalId: string;
+  journal_ISSN: string;
   status?: JournalEntryStatus | string;
   reviewReason?: string;
   rejectionReason?: string | null;
@@ -163,30 +159,30 @@ export interface ValidationResult {
 ============================================================ */
 
 export const APPLICATION_STATUS = {
-  DRAFT: "draft" as ApplicationStatus,
-  PENDING: "pending" as ApplicationStatus,
-  UNDER_REVIEW: "under_review" as ApplicationStatus,
-  EVALUATED: "evaluated" as ApplicationStatus,
-  REJECTED: "rejected" as ApplicationStatus,
-  ACCEPTED: "accepted" as ApplicationStatus,
+  DRAFT: 'draft' as ApplicationStatus,
+  PENDING: 'pending' as ApplicationStatus,
+  UNDER_REVIEW: 'under_review' as ApplicationStatus,
+  EVALUATED: 'evaluated' as ApplicationStatus,
+  REJECTED: 'rejected' as ApplicationStatus,
+  ACCEPTED: 'accepted' as ApplicationStatus,
 };
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
-  draft: "مسودة",
-  pending: "معلّق",
-  under_review: "تحت المراجعة",
-  evaluated: "تم التقييم",
-  rejected: "مرفوض",
-  accepted: "مقبول",
+  draft: 'مسودة',
+  pending: 'معلّق',
+  under_review: 'تحت المراجعة',
+  evaluated: 'تم التقييم',
+  rejected: 'مرفوض',
+  accepted: 'مقبول',
 };
 
 export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
-  draft: "gray",
-  pending: "yellow",
-  under_review: "blue",
-  evaluated: "purple",
-  rejected: "red",
-  accepted: "green",
+  draft: 'gray',
+  pending: 'yellow',
+  under_review: 'blue',
+  evaluated: 'purple',
+  rejected: 'red',
+  accepted: 'green',
 };
 
 /**
@@ -199,11 +195,11 @@ export const APPLICATION_STATUS_TRANSITIONS: Record<
   ApplicationStatus[]
 > = {
   draft: [],
-  pending: ["under_review", "rejected"],
-  under_review: ["pending", "evaluated", "rejected"],
-  evaluated: ["under_review", "accepted", "rejected"],
-  accepted: ["evaluated"],
-  rejected: ["under_review"],
+  pending: ['under_review', 'rejected'],
+  under_review: ['pending', 'evaluated', 'rejected'],
+  evaluated: ['under_review', 'accepted', 'rejected'],
+  accepted: ['evaluated'],
+  rejected: ['under_review'],
 };
 
 /**
@@ -211,16 +207,16 @@ export const APPLICATION_STATUS_TRANSITIONS: Record<
  * لو الطلب لسه مسودة (أو الحالة مجهولة) → [] (مفيش تغيير حالة مسموح).
  */
 export function allowedStatusTransitionsFrom(
-  from: ApplicationStatus | null | undefined
+  from: ApplicationStatus | null | undefined,
 ): ApplicationStatus[] {
   if (!from) return [];
   return APPLICATION_STATUS_TRANSITIONS[from] ?? [];
 }
 
 export const JOURNAL_ENTRY_STATUS_LABELS: Record<JournalEntryStatus, string> = {
-  pending: "معلّق",
-  approved: "مقبول",
-  rejected: "مرفوض",
+  pending: 'معلّق',
+  approved: 'مقبول',
+  rejected: 'مرفوض',
 };
 
 /* ============================================================
@@ -228,26 +224,26 @@ export const JOURNAL_ENTRY_STATUS_LABELS: Record<JournalEntryStatus, string> = {
 ============================================================ */
 
 export const FINANCIAL_CATEGORIES = [
-  "invoiceFile",
-  "confirmationFile",
-  "declarationFile",
+  'invoiceFile',
+  'confirmationFile',
+  'declarationFile',
 ] as const;
 
-export type FinancialCategory = typeof FINANCIAL_CATEGORIES[number];
+export type FinancialCategory = (typeof FINANCIAL_CATEGORIES)[number];
 
 export const FINANCIAL_CATEGORY_LABELS: Record<FinancialCategory, string> = {
-  invoiceFile: "الفاتورة",
-  confirmationFile: "تأكيد الفاتورة",
-  declarationFile: "الإقرار",
+  invoiceFile: 'الفاتورة',
+  confirmationFile: 'تأكيد الفاتورة',
+  declarationFile: 'الإقرار',
 };
 
 export const FINANCIAL_CATEGORY_ICONS: Record<FinancialCategory, string> = {
-  invoiceFile: "fa-solid fa-file-invoice-dollar",
-  confirmationFile: "fa-solid fa-file-circle-check",
-  declarationFile: "fa-solid fa-file-signature",
+  invoiceFile: 'fa-solid fa-file-invoice-dollar',
+  confirmationFile: 'fa-solid fa-file-circle-check',
+  declarationFile: 'fa-solid fa-file-signature',
 };
 
-export const DECLARATION_TEMPLATE_URL = "assets/قرار_عدم_السداد.pdf";
+export const DECLARATION_TEMPLATE_URL = 'assets/قرار_عدم_السداد.pdf';
 
 export const isFinancialCategory = (cat: string): boolean =>
   FINANCIAL_CATEGORIES.includes(cat as FinancialCategory);
@@ -256,37 +252,49 @@ export const isFinancialCategory = (cat: string): boolean =>
  * ✅ مطابق لـ ALLOWED_CATEGORIES في Attachment model
  */
 export const ALLOWED_CATEGORIES: AttachmentCategory[] = [
-  "invoiceFile",
-  "confirmationFile",
-  "declarationFile",
+  'invoiceFile',
+  'confirmationFile',
+  'declarationFile',
 ];
 
 export const CATEGORY_LABELS: Record<string, string> = {
-  invoiceFile: "فاتورة",
-  confirmationFile: "إيصال تأكيد",
-  declarationFile: "إقرار",
+  invoiceFile: 'فاتورة',
+  confirmationFile: 'إيصال تأكيد',
+  declarationFile: 'إقرار',
 };
 
-export const CURRENCIES: Currency[] = ["USD", "EUR", "CHF", "GBP", "JPY", "EGP", "SAR"];
-export const PAYMENT_METHODS: PaymentMethod[] = ["نقدي", "تحويل من حساب", "فيزا"];
+export const CURRENCIES: Currency[] = [
+  'USD',
+  'EUR',
+  'CHF',
+  'GBP',
+  'JPY',
+  'EGP',
+  'SAR',
+];
+export const PAYMENT_METHODS: PaymentMethod[] = [
+  'نقدي',
+  'تحويل من حساب',
+  'فيزا',
+];
 
-export const WOS_QUARTILES: WosQuartile[] = ["q1", "q2", "q3", "q4"];
-export const SCOPUS_QUARTILES: ScopusQuartile[] = ["q1", "q2", "q3", "q4"];
+export const WOS_QUARTILES: WosQuartile[] = ['q1', 'q2', 'q3', 'q4'];
+export const SCOPUS_QUARTILES: ScopusQuartile[] = ['q1', 'q2', 'q3', 'q4'];
 
 export const JOURNAL_ROLES: JournalRole[] = [
-  "باحث اول",
-  "باحث مراسل",
-  "غير ذلك",
+  'باحث اول',
+  'باحث مراسل',
+  'غير ذلك',
 ];
 
 export const MAX_JOURNAL_ENTRIES = 3;
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const ALLOWED_MIME_TYPES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 ];
 
 /* ============================================================
@@ -295,12 +303,12 @@ export const ALLOWED_MIME_TYPES = [
 
 export const createBlankPayment = (): Payment => ({
   valueNumber: null,
-  valueWords: "",
-  currency: "EGP",
+  valueWords: '',
+  currency: 'EGP',
   date: null,
-  name: "",
-  receiptNumber: "",
-  method: "نقدي",
+  name: '',
+  receiptNumber: '',
+  method: 'نقدي',
 });
 
 export const createBlankFinancialDetails = (): FinancialDetails => ({
@@ -310,21 +318,21 @@ export const createBlankFinancialDetails = (): FinancialDetails => ({
 
 export const createBlankJournalEntry = (): JournalEntry => ({
   _id: undefined,
-  journalTitle: "",
-  journalUrl: "",
+  journalTitle: '',
+  journalUrl: '',
   isDrafted: false,
   wosClassification: { active: false, wosQuartile: null },
   scopusClassification: { active: false, scopusQuartile: null },
-  journalRole: "",
+  journalRole: '',
   impactFactor: null,
-  researchTitle: "",
-  researchUrl: "",
-  researchAuthors: [""],
+  researchTitle: '',
+  researchUrl: '',
+  researchAuthors: [''],
   publishDate: null,
-  journalId: "",
-  pageCountFrom: "",
-  pageCountTo: "",
-  DOIFactor: "",
+  journal_ISSN: '',
+  pageCountFrom: '',
+  pageCountTo: '',
+  DOIFactor: '',
   financialDetails: createBlankFinancialDetails(),
 });
 
@@ -352,12 +360,12 @@ export const normalizeFinancialDetails = (raw: any = {}): FinancialDetails => ({
   isPaidByApplicant: !!raw.isPaidByApplicant,
   payment: {
     valueNumber: raw.payment?.valueNumber ?? null,
-    valueWords: raw.payment?.valueWords || "",
-    currency: raw.payment?.currency || "EGP",
+    valueWords: raw.payment?.valueWords || '',
+    currency: raw.payment?.currency || 'EGP',
     date: raw.payment?.date || null,
-    name: raw.payment?.name || "",
-    receiptNumber: raw.payment?.receiptNumber || "",
-    method: raw.payment?.method || "نقدي",
+    name: raw.payment?.name || '',
+    receiptNumber: raw.payment?.receiptNumber || '',
+    method: raw.payment?.method || 'نقدي',
   },
 });
 
@@ -365,7 +373,10 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
   let authors: string[] = [];
   if (Array.isArray(raw.researchAuthors)) {
     authors = raw.researchAuthors.filter(Boolean);
-  } else if (typeof raw.researchAuthors === "string" && raw.researchAuthors.trim()) {
+  } else if (
+    typeof raw.researchAuthors === 'string' &&
+    raw.researchAuthors.trim()
+  ) {
     authors = [raw.researchAuthors];
   }
 
@@ -375,7 +386,7 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
     attObj = Object.fromEntries(raw.attachments);
   } else if (
     raw.attachments &&
-    typeof raw.attachments === "object" &&
+    typeof raw.attachments === 'object' &&
     !Array.isArray(raw.attachments)
   ) {
     attObj = { ...raw.attachments };
@@ -383,8 +394,8 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
 
   return {
     _id: raw._id,
-    journalTitle: raw.journalTitle || "",
-    journalUrl: raw.journalUrl || "",
+    journalTitle: raw.journalTitle || '',
+    journalUrl: raw.journalUrl || '',
     isDrafted: !!raw.isDrafted,
     wosClassification: {
       active: !!raw.wosClassification?.active,
@@ -394,19 +405,19 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
       active: !!raw.scopusClassification?.active,
       scopusQuartile: raw.scopusClassification?.scopusQuartile || null,
     },
-    journalRole: raw.journalRole || "",
+    journalRole: raw.journalRole || '',
     impactFactor: raw.impactFactor ?? null,
-    researchTitle: raw.researchTitle || "",
-    researchUrl: raw.researchUrl || "",
-    researchAuthors: authors.length ? authors : [""],
+    researchTitle: raw.researchTitle || '',
+    researchUrl: raw.researchUrl || '',
+    researchAuthors: authors.length ? authors : [''],
     publishDate: raw.publishDate || null,
-    journalId: raw.journalId || "",
-    status: raw.status || "pending",
-    reviewReason: raw.rejectionReason || raw.reviewReason || "",
+    journal_ISSN: raw.journal_ISSN || '',
+    status: raw.status || 'pending',
+    reviewReason: raw.rejectionReason || raw.reviewReason || '',
     rejectionReason: raw.rejectionReason || null,
-    pageCountFrom: raw.pageCountFrom ?? "",
-    pageCountTo: raw.pageCountTo ?? "",
-    DOIFactor: raw.DOIFactor || "",
+    pageCountFrom: raw.pageCountFrom ?? '',
+    pageCountTo: raw.pageCountTo ?? '',
+    DOIFactor: raw.DOIFactor || '',
     financialDetails: normalizeFinancialDetails(raw.financialDetails),
     attachments: attObj,
   };
@@ -416,7 +427,7 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
  * ✅ الباك بيرجع array مباشرة في internationalResearchEvaluation
  */
 export const normalizeEvaluation = (
-  raw: any
+  raw: any,
 ): InternationalResearchEvaluation => {
   if (Array.isArray(raw)) {
     return raw.map(normalizeJournalEntry);
@@ -431,15 +442,15 @@ export const normalizeEvaluation = (
 export const normalizeApplication = (raw: any = {}): Application => ({
   _id: raw._id,
   awardId: raw.awardId?._id || raw.awardId || null,
-  award: typeof raw.awardId === "object" ? raw.awardId : null,
+  award: typeof raw.awardId === 'object' ? raw.awardId : null,
   applicantId: raw.applicantId?._id || raw.applicantId || null,
-  applicant: typeof raw.applicantId === "object" ? raw.applicantId : null,
+  applicant: typeof raw.applicantId === 'object' ? raw.applicantId : null,
   judgmentIds: (raw.judgmentIds || []).map((j: any) => j?._id || j),
   referenceCode: raw.referenceCode || null,
   status: raw.status || APPLICATION_STATUS.DRAFT,
   statusReason: raw.statusReason || null,
   internationalResearchEvaluation: normalizeEvaluation(
-    raw.internationalResearchEvaluation
+    raw.internationalResearchEvaluation,
   ),
   attachments: raw.attachments || [],
   createdAt: raw.createdAt,
@@ -455,20 +466,16 @@ export const buildApplicationFormData = (params: {
   newFiles?: NewFilesMap;
   removedAttachments?: RemovedAttachmentsMap;
 }): FormData => {
-  const {
-    application,
-    newFiles = {},
-    removedAttachments = {},
-  } = params;
+  const { application, newFiles = {}, removedAttachments = {} } = params;
 
   const fd = new FormData();
 
   if (application.awardId) {
-    fd.append("awardId", application.awardId);
+    fd.append('awardId', application.awardId);
   }
 
   if (application.status) {
-    fd.append("status", application.status);
+    fd.append('status', application.status);
   }
 
   // ✅ الباك بيتوقع internationalResearchEvaluation كـ array
@@ -477,24 +484,24 @@ export const buildApplicationFormData = (params: {
   journals.forEach((j, idx) => {
     const p = `internationalResearchEvaluation[${idx}]`;
 
-    fd.append(`${p}[journalTitle]`, j.journalTitle ?? "");
-    fd.append(`${p}[journalUrl]`, j.journalUrl ?? "");
+    fd.append(`${p}[journalTitle]`, j.journalTitle ?? '');
+    fd.append(`${p}[journalUrl]`, j.journalUrl ?? '');
     fd.append(`${p}[isDrafted]`, String(!!j.isDrafted));
 
     fd.append(
       `${p}[wosClassification][active]`,
-      String(!!j.wosClassification?.active)
+      String(!!j.wosClassification?.active),
     );
     if (j.wosClassification?.active && j.wosClassification.wosQuartile) {
       fd.append(
         `${p}[wosClassification][wosQuartile]`,
-        j.wosClassification.wosQuartile
+        j.wosClassification.wosQuartile,
       );
     }
 
     fd.append(
       `${p}[scopusClassification][active]`,
-      String(!!j.scopusClassification?.active)
+      String(!!j.scopusClassification?.active),
     );
     if (
       j.scopusClassification?.active &&
@@ -502,7 +509,7 @@ export const buildApplicationFormData = (params: {
     ) {
       fd.append(
         `${p}[scopusClassification][scopusQuartile]`,
-        j.scopusClassification.scopusQuartile
+        j.scopusClassification.scopusQuartile,
       );
     }
 
@@ -511,20 +518,20 @@ export const buildApplicationFormData = (params: {
       fd.append(`${p}[impactFactor]`, String(j.impactFactor));
     }
 
-    fd.append(`${p}[researchTitle]`, j.researchTitle ?? "");
-    fd.append(`${p}[researchUrl]`, j.researchUrl ?? "");
+    fd.append(`${p}[researchTitle]`, j.researchTitle ?? '');
+    fd.append(`${p}[researchUrl]`, j.researchUrl ?? '');
 
     (j.researchAuthors || []).forEach((a, ai) => {
       if (a) fd.append(`${p}[researchAuthors][${ai}]`, a);
     });
 
     if (j.publishDate) fd.append(`${p}[publishDate]`, j.publishDate);
-    if (j.journalId) fd.append(`${p}[journalId]`, j.journalId);
+    if (j.journal_ISSN) fd.append(`${p}[journal_ISSN]`, j.journal_ISSN);
 
-    if (j.pageCountFrom !== "") {
+    if (j.pageCountFrom !== '') {
       fd.append(`${p}[pageCountFrom]`, String(j.pageCountFrom));
     }
-    if (j.pageCountTo !== "") {
+    if (j.pageCountTo !== '') {
       fd.append(`${p}[pageCountTo]`, String(j.pageCountTo));
     }
     if (j.DOIFactor) fd.append(`${p}[DOIFactor]`, j.DOIFactor);
@@ -536,7 +543,7 @@ export const buildApplicationFormData = (params: {
 
     fd.append(
       `${p}[financialDetails][isPaidByApplicant]`,
-      String(!!f.isPaidByApplicant)
+      String(!!f.isPaidByApplicant),
     );
 
     // ✅ نبعت payment دايمًا (مش مشروط بـ isPaidByApplicant)
@@ -582,7 +589,7 @@ export const buildApplicationFormData = (params: {
     (categories || []).forEach((category: string) => {
       fd.append(
         `internationalResearchEvaluation[${entryIdx}][attachments][${category}]`,
-        "remove"
+        'remove',
       );
     });
   });
@@ -596,16 +603,16 @@ export const buildApplicationFormData = (params: {
 
 export const validateApplication = (
   application: Application,
-  options: { requireComplete?: boolean } = {}
+  options: { requireComplete?: boolean } = {},
 ): ValidationResult => {
   const { requireComplete = false } = options;
   const errors: Record<string, string> = {};
 
-  if (!application.awardId) errors["awardId"] = "يجب اختيار الجائزة";
+  if (!application.awardId) errors['awardId'] = 'يجب اختيار الجائزة';
 
   const journals = application.internationalResearchEvaluation || [];
   if (journals.length === 0) {
-    errors["internationalResearchEvaluation"] = "يجب إضافة بحث واحد على الأقل";
+    errors['internationalResearchEvaluation'] = 'يجب إضافة بحث واحد على الأقل';
   }
 
   if (requireComplete) {
@@ -614,12 +621,12 @@ export const validateApplication = (
       // اللي `errorFor()` في الـHTML بيقراه. كان `entry_<i>_<field>`
       // فالمخططات دي مكانتش بتتعرض خالص.
       if (!j.journalTitle)
-        errors[`entry-${idx}-journalTitle`] = "عنوان المجلة مطلوب";
+        errors[`entry-${idx}-journalTitle`] = 'عنوان المجلة مطلوب';
       if (!j.researchTitle)
-        errors[`entry-${idx}-researchTitle`] = "عنوان البحث مطلوب";
+        errors[`entry-${idx}-researchTitle`] = 'عنوان البحث مطلوب';
       if (!j.researchAuthors?.filter(Boolean).length)
         errors[`entry-${idx}-researchAuthors`] =
-          "يجب إضافة مؤلف واحد على الأقل";
+          'يجب إضافة مؤلف واحد على الأقل';
     });
   }
 
@@ -627,9 +634,9 @@ export const validateApplication = (
 };
 
 export const validateFile = (
-  file: File | null
+  file: File | null,
 ): { valid: boolean; error?: string } => {
-  if (!file) return { valid: false, error: "لم يتم اختيار ملف" };
+  if (!file) return { valid: false, error: 'لم يتم اختيار ملف' };
   if (file.size > MAX_FILE_SIZE) {
     return {
       valid: false,
@@ -637,7 +644,7 @@ export const validateFile = (
     };
   }
   if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-    return { valid: false, error: "نوع الملف غير مدعوم" };
+    return { valid: false, error: 'نوع الملف غير مدعوم' };
   }
   return { valid: true };
 };
@@ -650,15 +657,15 @@ export const getStatusLabel = (s: ApplicationStatus): string =>
   APPLICATION_STATUS_LABELS[s] || s;
 
 export const getStatusColor = (s: ApplicationStatus): string =>
-  APPLICATION_STATUS_COLORS[s] || "gray";
+  APPLICATION_STATUS_COLORS[s] || 'gray';
 
 export const getCategoryLabel = (cat: string): string =>
   CATEGORY_LABELS[cat] || cat;
 
 export const getJournalStatusLabel = (s?: string): string => {
-  if (s === "approved") return "مقبول";
-  if (s === "rejected") return "مرفوض";
-  return "معلّق";
+  if (s === 'approved') return 'مقبول';
+  if (s === 'rejected') return 'مرفوض';
+  return 'معلّق';
 };
 
 export const canEdit = (app?: Application | null): boolean =>

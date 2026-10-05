@@ -299,7 +299,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         }),
       ),
       publishDate: [e.publishDate || null, Validators.required],
-      journalId: [e.journalId || '', Validators.required],
+      journal_ISSN: [e.journal_ISSN || '', Validators.required],
       pageCountFrom: [e.pageCountFrom || '', Validators.required],
       pageCountTo: [e.pageCountTo || '', Validators.required],
       DOIFactor: [e.DOIFactor || '', Validators.required],
@@ -735,7 +735,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
         // ====== 2) بيانات المجلة العلمية ======
         requireText('journalTitle', 'عنوان المجلة');
         requireText('journalUrl', 'رابط المجلة');
-        requireText('journalId', 'Journal ID');
+        requireText('journal_ISSN', 'journal_ISSN');
         requireText('journalRole', 'دور الباحث');
         if (empty(j?.impactFactor)) {
           add(
@@ -1004,10 +1004,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           const first = Array.isArray(res?.data) ? res.data : [];
-          const totalPages = Math.min(
-            res?.pagination?.pages || 1,
-            MAX_PAGES,
-          );
+          const totalPages = Math.min(res?.pagination?.pages || 1, MAX_PAGES);
           this.authorsList = first;
 
           if (totalPages <= 1) {
@@ -1364,7 +1361,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
           (a: string) => !!a?.trim(),
         ),
         publishDate: e.publishDate || null,
-        journalId: e.journalId || '',
+        journal_ISSN: e.journal_ISSN || '',
         pageCountFrom: e.pageCountFrom ?? '',
         pageCountTo: e.pageCountTo ?? '',
         DOIFactor: e.DOIFactor || '',
@@ -1587,7 +1584,7 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       researchUrl: { control: 'researchUrl', label: 'رابط البحث' },
       researchAuthors: { control: 'researchAuthors', label: 'المؤلفون' },
       publishDate: { control: 'publishDate', label: 'تاريخ النشر' },
-      journalId: { control: 'journalId', label: 'Journal ID' },
+      journal_ISSN: { control: 'journal_ISSN', label: 'journal_ISSN' },
       pageCountFrom: { control: 'pageCountFrom', label: 'عدد الصفحات من' },
       pageCountTo: { control: 'pageCountTo', label: 'عدد الصفحات إلى' },
       DOIFactor: { control: 'DOIFactor', label: 'DOI Factor' },

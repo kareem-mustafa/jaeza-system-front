@@ -308,7 +308,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
         }),
       ),
       publishDate: [e.publishDate || null],
-      journalId: [e.journalId || ''],
+      journal_ISSN: [e.journal_ISSN || ''],
       pageCountFrom: [e.pageCountFrom || ''],
       pageCountTo: [e.pageCountTo || ''],
       DOIFactor: [e.DOIFactor || ''],
@@ -940,10 +940,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           const first = Array.isArray(res?.data) ? res.data : [];
-          const totalPages = Math.min(
-            res?.pagination?.pages || 1,
-            MAX_PAGES,
-          );
+          const totalPages = Math.min(res?.pagination?.pages || 1, MAX_PAGES);
           this.authorsList = first;
 
           if (totalPages <= 1) {
@@ -1295,7 +1292,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
           (a: string) => !!a?.trim(),
         ),
         publishDate: e.publishDate || null,
-        journalId: e.journalId || '',
+        journal_ISSN: e.journal_ISSN || '',
         pageCountFrom: e.pageCountFrom ?? '',
         pageCountTo: e.pageCountTo ?? '',
         DOIFactor: e.DOIFactor || '',

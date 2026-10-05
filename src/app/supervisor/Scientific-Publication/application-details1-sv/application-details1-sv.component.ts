@@ -33,7 +33,10 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../../core/services/attachment-preview.service';
-import { getComponentErrorMessage, isErrorPresentedGlobally } from '../../../core/utils/error-presentation';
+import {
+  getComponentErrorMessage,
+  isErrorPresentedGlobally,
+} from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
 import {
   AcademicRefLike,
@@ -62,10 +65,10 @@ const JOURNAL_ERROR_PATHS: Record<string, string> = {
 
 /** نفس الخريطة معكوسة: مسار الـbackend → اسم الـcontrol */
 const JOURNAL_CONTROL_BY_PATH: Record<string, string> = Object.entries(
-  JOURNAL_ERROR_PATHS
+  JOURNAL_ERROR_PATHS,
 ).reduce(
   (acc, [control, path]) => ({ ...acc, [path]: control }),
-  {} as Record<string, string>
+  {} as Record<string, string>,
 );
 
 const JOURNAL_PATH_PREFIX = 'internationalResearchEvaluation';
@@ -250,7 +253,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     const current = this.application?.status;
     if (current === 'draft') {
       return this.statusOptions.filter(
-        (o) => o.value === 'draft' || o.value === 'pending'
+        (o) => o.value === 'draft' || o.value === 'pending',
       );
     }
     return this.statusOptions.filter((o) => o.value === current);
@@ -267,7 +270,11 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   readonly tabs = [
     { key: 'overview', label: 'نظرة عامة', icon: 'fa-solid fa-chart-pie' },
     { key: 'personal', label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
-    { key: 'journals', label: 'الأبحاث والمجلات', icon: 'fa-solid fa-book-open' },
+    {
+      key: 'journals',
+      label: 'الأبحاث والمجلات',
+      icon: 'fa-solid fa-book-open',
+    },
   ] as const;
 
   constructor(
@@ -279,7 +286,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private fb: FormBuilder,
     private confirmationService: ConfirmationService,
-    private previewService: AttachmentPreviewService
+    private previewService: AttachmentPreviewService,
   ) {
     this.initEditForm();
   }
@@ -356,7 +363,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.loading = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (app: any) => {
@@ -376,10 +383,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: (err) => {
-          this.error = getComponentErrorMessage(
-            err,
-            'فشل تحميل تفاصيل الطلب'
-          );
+          this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
         },
       });
   }
@@ -477,7 +481,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.applicantLoading = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (res: any) => {
@@ -487,9 +491,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.enrichedApplicant = {
             _id: user._id || user.id || applicantId,
             email: user.email || this.enrichedApplicant?.email,
-            fullName:
-              user.fullName ||
-              this.enrichedApplicant?.fullName,
+            fullName: user.fullName || this.enrichedApplicant?.fullName,
             phoneNumber:
               user.phoneNumber || this.enrichedApplicant?.phoneNumber,
             nationalId:
@@ -529,7 +531,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.judgesLoading = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (res: any) => {
@@ -603,9 +605,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   private openJudgeModalInternal(): void {
-    this.selectedJudgeIds = this.extractJudgeIds(
-      this.application?.judgmentIds
-    );
+    this.selectedJudgeIds = this.extractJudgeIds(this.application?.judgmentIds);
     this.judgeSearchTerm = '';
     this.judgeAssignmentError = null;
     this.judgeDropdownOpen = false;
@@ -647,7 +647,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     const idx = this.selectedJudgeIds.indexOf(judge._id);
     if (idx >= 0) {
       this.selectedJudgeIds = this.selectedJudgeIds.filter(
-        (id) => id !== judge._id
+        (id) => id !== judge._id,
       );
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judge._id];
@@ -662,7 +662,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   removeJudge(judgeId: string, event?: Event): void {
     if (event) event.stopPropagation();
     this.selectedJudgeIds = this.selectedJudgeIds.filter(
-      (id) => id !== judgeId
+      (id) => id !== judgeId,
     );
     this.cdr.markForCheck();
   }
@@ -713,7 +713,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           title: 'تأكيد تعيين المحكّمين',
           confirmText: 'متابعة',
           tone: 'warning',
-        }
+        },
       );
       if (!confirmed) return;
     }
@@ -731,7 +731,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.savingJudges = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (result) => {
@@ -798,7 +798,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.savingStatus = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (app) => {
@@ -819,8 +819,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     if (!entry._id) return;
 
     this.journalStatusTarget = entry;
-    this.journalNewStatus =
-      (entry.status as JournalEntryStatus) || 'pending';
+    this.journalNewStatus = (entry.status as JournalEntryStatus) || 'pending';
     this.journalStatusReason =
       entry.rejectionReason || entry.reviewReason || '';
     this.showJournalStatusModal = true;
@@ -853,7 +852,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     this.service
       .updateJournalEntryStatus({
         applicationId: this.applicationId,
-        journalId: target._id,
+        journal_ISSN: target._id,
         status: this.journalNewStatus,
         reason: this.journalStatusReason.trim() || undefined,
       })
@@ -862,7 +861,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.savingJournalStatus = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (app) => {
@@ -870,10 +869,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           this.closeJournalStatusModal();
         },
         error: (err) => {
-          this.error = getComponentErrorMessage(
-            err,
-            'فشل تحديث حالة البحث'
-          );
+          this.error = getComponentErrorMessage(err, 'فشل تحديث حالة البحث');
           this.savingJournalStatus = false;
           this.cdr.markForCheck();
         },
@@ -907,14 +903,14 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     this.service
       .deleteJournalEntry({
         applicationId: this.applicationId,
-        journalId: target._id,
+        journal_ISSN: target._id,
       })
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
           this.deletingJournal = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (app) => {
@@ -946,7 +942,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.reportLoading = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (blob: Blob) => {
@@ -997,7 +993,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.reportViewLoading = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (blob: Blob) => {
@@ -1019,9 +1015,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   private buildReportFileName(): string {
     const code =
-      this.application?.referenceCode ||
-      this.applicationId ||
-      'application';
+      this.application?.referenceCode || this.applicationId || 'application';
     return `application-${code}.pdf`;
   }
 
@@ -1045,10 +1039,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         //    `window.open` + `newWindow.location.href` كان كروم
         //    بيتجاهله بصمت → تاب فاضي/ريلود + spinner مش بيقف.
         this.attachmentLoading[key] = false;
-        this.previewService.open(
-          blob,
-          att.originalName || att.name || att.url
-        );
+        this.previewService.open(blob, att.originalName || att.name || att.url);
         this.cdr.markForCheck();
       },
       error: async (err) => {
@@ -1224,12 +1215,12 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   getAttachmentsForEntry(entryIndex: number): any[] {
     return this.getAttachments().filter(
-      (a: any) => Number(a.entryIndex ?? 0) === entryIndex
+      (a: any) => Number(a.entryIndex ?? 0) === entryIndex,
     );
   }
 
   getEntryAttachments(
-    entry: JournalEntry
+    entry: JournalEntry,
   ): Array<{ category: string; url: string }> {
     const att = (entry as any)?.attachments;
     if (!att || typeof att !== 'object') return [];
@@ -1334,7 +1325,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   formatCurrency(
     value: number | null | undefined,
-    currency?: string | null
+    currency?: string | null,
   ): string {
     if (value == null) return '—';
     return `${value.toLocaleString('ar-EG')} ${currency || ''}`.trim();
@@ -1482,7 +1473,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       journalTitle: [(j as any).journalTitle || ''],
       journalUrl: [(j as any).journalUrl || ''],
       researchUrl: [(j as any).researchUrl || ''],
-      journalId: [(j as any).journalId || ''],
+      journal_ISSN: [(j as any).journal_ISSN || ''],
       DOIFactor: [(j as any).DOIFactor || ''],
       impactFactor: [(j as any).impactFactor ?? null],
       isDrafted: [!!(j as any).isDrafted],
@@ -1633,10 +1624,9 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   private setEditFilePreview(
     entryIndex: number,
     category: string,
-    preview: EditFilePreview
+    preview: EditFilePreview,
   ): void {
-    this.editFilePreviews[entryIndex] =
-      this.editFilePreviews[entryIndex] || {};
+    this.editFilePreviews[entryIndex] = this.editFilePreviews[entryIndex] || {};
     this.editFilePreviews[entryIndex][category] = preview;
   }
 
@@ -1644,7 +1634,9 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     const categories = new Set<string>(this.editAttachmentCategories);
 
     Object.keys(this.editFilePreviews[entryIndex] || {}).forEach((category) => {
-      if (this.editAttachmentCategories.some((allowed) => allowed === category)) {
+      if (
+        this.editAttachmentCategories.some((allowed) => allowed === category)
+      ) {
         categories.add(category);
       }
     });
@@ -1654,14 +1646,14 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   getEditFilePreview(
     entryIndex: number,
-    category: string
+    category: string,
   ): EditFilePreview | null {
     return this.editFilePreviews[entryIndex]?.[category] || null;
   }
 
   isEditAttachmentMarkedForRemoval(
     entryIndex: number,
-    category: string
+    category: string,
   ): boolean {
     return !!this.editRemovedAttachments[entryIndex]?.includes(category);
   }
@@ -1672,7 +1664,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   private markEditAttachmentForRemoval(
     entryIndex: number,
-    category: string
+    category: string,
   ): void {
     this.editRemovedAttachments[entryIndex] =
       this.editRemovedAttachments[entryIndex] || [];
@@ -1682,11 +1674,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     }
   }
 
-  onEditFileSelected(
-    event: Event,
-    entryIndex: number,
-    category: string
-  ): void {
+  onEditFileSelected(event: Event, entryIndex: number, category: string): void {
     if (this.savingEdit) return;
 
     const input = event.target as HTMLInputElement;
@@ -1778,13 +1766,13 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       this.previewService.openUrl(
         preview.url,
         preview.name,
-        preview.mimeType || null
+        preview.mimeType || null,
       );
       return;
     }
 
     const attachment = this.getAttachmentsForEntry(entryIndex).find(
-      (att: any) => att?.category === category
+      (att: any) => att?.category === category,
     );
 
     this.viewAttachment(
@@ -1794,7 +1782,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         originalName: preview.name,
         category,
         mimeType: preview.mimeType,
-      }
+      },
     );
   }
 
@@ -1813,7 +1801,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     }
 
     const attachment = this.getAttachmentsForEntry(entryIndex).find(
-      (att: any) => att?.category === category
+      (att: any) => att?.category === category,
     );
 
     this.downloadAttachment(
@@ -1822,7 +1810,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         url: preview.url,
         originalName: preview.name,
         category,
-      }
+      },
     );
   }
 
@@ -1836,10 +1824,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
     const v = this.editForm.value;
 
-    if (
-      v.status === 'rejected' &&
-      !String(v.statusReason || '').trim()
-    ) {
+    if (v.status === 'rejected' && !String(v.statusReason || '').trim()) {
       this.editErrorMessage = 'يجب إدخال سبب رفض الطلب';
       return;
     }
@@ -1880,7 +1865,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.savingEdit = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: (result) => {
@@ -1913,7 +1898,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         journalTitle: val.journalTitle?.trim() || '',
         journalUrl: val.journalUrl?.trim() || '',
         researchUrl: val.researchUrl?.trim() || '',
-        journalId: val.journalId?.trim() || '',
+        journal_ISSN: val.journal_ISSN?.trim() || '',
         DOIFactor: val.DOIFactor?.trim() || '',
         impactFactor:
           val.impactFactor === '' || val.impactFactor == null
@@ -1950,8 +1935,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
           isPaidByApplicant: !!val.isPaidByApplicant,
           payment: {
             valueNumber:
-              val.paymentValueNumber === '' ||
-              val.paymentValueNumber == null
+              val.paymentValueNumber === '' || val.paymentValueNumber == null
                 ? null
                 : Number(val.paymentValueNumber),
             valueWords: val.paymentValueWords || '',
@@ -1991,7 +1975,7 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
         finalize(() => {
           this.deleting = false;
           this.cdr.markForCheck();
-        })
+        }),
       )
       .subscribe({
         next: () => {
@@ -2011,8 +1995,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     return index;
   }
 
-  trackByJournalId(_: number, j: JournalEntry): string {
-    return j._id || j.journalId || String(_);
+  trackByjournal_ISSN(_: number, j: JournalEntry): string {
+    return j._id || j.journal_ISSN || String(_);
   }
 
   trackByFileId(_: number, f: any): string {

@@ -415,7 +415,7 @@
           *ngFor="
             let journal of getJournals();
             let i = index;
-            trackBy: trackByJournalId
+            trackBy: trackByjournal_ISSN
           "
         >
           <!-- ===== Research Header ===== -->
@@ -582,8 +582,10 @@
                   </span>
                 </div>
                 <div class="data-item">
-                  <span class="data-label">رقم المجلة (Journal ID)</span>
-                  <span class="data-value">{{ journal.journalId || "—" }}</span>
+                  <span class="data-label">رقم المجلة (journal_ISSN)</span>
+                  <span class="data-value">{{
+                    journal.journal_ISSN || "—"
+                  }}</span>
                 </div>
                 <div class="data-item">
                   <span class="data-label">دور الباحث</span>
@@ -1173,89 +1175,89 @@
     </div>
   </div>
 
-<!-- ============ Journal Status Modal ============ -->
-<div
-  class="modal-backdrop"
-  *ngIf="showJournalStatusModal && isReviewerMode"
-  (click)="closeJournalStatusModal()"
->
-  <div class="modal" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div class="modal-icon modal-icon-blue">
-        <i class="fa-solid fa-arrows-rotate"></i>
-      </div>
-      <h3>تغيير حالة البحث</h3>
-      <button
-        class="icon-btn"
-        (click)="closeJournalStatusModal()"
-        aria-label="إغلاق"
-      >
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="modal-info-row" *ngIf="journalStatusTarget">
-        <span class="modal-info-label">البحث:</span>
-        <span class="modal-info-value">
-          {{ journalStatusTarget.researchTitle || "بدون عنوان" }}
-        </span>
+  <!-- ============ Journal Status Modal ============ -->
+  <div
+    class="modal-backdrop"
+    *ngIf="showJournalStatusModal && isReviewerMode"
+    (click)="closeJournalStatusModal()"
+  >
+    <div class="modal" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-icon modal-icon-blue">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </div>
+        <h3>تغيير حالة البحث</h3>
+        <button
+          class="icon-btn"
+          (click)="closeJournalStatusModal()"
+          aria-label="إغلاق"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
 
-      <label class="form-label">الحالة الجديدة</label>
-      <select class="form-input" [(ngModel)]="journalNewStatus">
-        <option
-          *ngFor="let opt of journalStatusOptions"
-          [ngValue]="opt.value"
-        >
-          {{ opt.label }}
-        </option>
-      </select>
+      <div class="modal-body">
+        <div class="modal-info-row" *ngIf="journalStatusTarget">
+          <span class="modal-info-label">البحث:</span>
+          <span class="modal-info-value">
+            {{ journalStatusTarget.researchTitle || "بدون عنوان" }}
+          </span>
+        </div>
 
-      <label class="form-label mt-16">
-        السبب
-        <span *ngIf="journalNewStatus === 'rejected'" class="required-star"
-          >*</span
-        >
-        <span *ngIf="journalNewStatus !== 'rejected'" class="text-muted"
-          >(اختياري)</span
-        >
-      </label>
-      <textarea
-        class="form-input"
-        rows="3"
-        [(ngModel)]="journalStatusReason"
-        [placeholder]="
-          journalNewStatus === 'rejected'
-            ? 'يجب إدخال سبب الرفض...'
-            : 'اكتب ملاحظات إن وُجدت...'
-        "
-      ></textarea>
-    </div>
+        <label class="form-label">الحالة الجديدة</label>
+        <select class="form-input" [(ngModel)]="journalNewStatus">
+          <option
+            *ngFor="let opt of journalStatusOptions"
+            [ngValue]="opt.value"
+          >
+            {{ opt.label }}
+          </option>
+        </select>
 
-    <div class="modal-footer">
-      <button
-        class="btn btn-ghost"
-        (click)="closeJournalStatusModal()"
-        [disabled]="savingJournalStatus"
-      >
-        إلغاء
-      </button>
-      <button
-        class="btn btn-primary"
-        (click)="saveJournalStatus()"
-        [disabled]="savingJournalStatus"
-      >
-        <i
-          class="fa-solid fa-spinner fa-spin"
-          *ngIf="savingJournalStatus"
-        ></i>
-        <i class="fa-solid fa-check" *ngIf="!savingJournalStatus"></i>
-        <span>{{ savingJournalStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
-      </button>
+        <label class="form-label mt-16">
+          السبب
+          <span *ngIf="journalNewStatus === 'rejected'" class="required-star"
+            >*</span
+          >
+          <span *ngIf="journalNewStatus !== 'rejected'" class="text-muted"
+            >(اختياري)</span
+          >
+        </label>
+        <textarea
+          class="form-input"
+          rows="3"
+          [(ngModel)]="journalStatusReason"
+          [placeholder]="
+            journalNewStatus === 'rejected'
+              ? 'يجب إدخال سبب الرفض...'
+              : 'اكتب ملاحظات إن وُجدت...'
+          "
+        ></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          class="btn btn-ghost"
+          (click)="closeJournalStatusModal()"
+          [disabled]="savingJournalStatus"
+        >
+          إلغاء
+        </button>
+        <button
+          class="btn btn-primary"
+          (click)="saveJournalStatus()"
+          [disabled]="savingJournalStatus"
+        >
+          <i
+            class="fa-solid fa-spinner fa-spin"
+            *ngIf="savingJournalStatus"
+          ></i>
+          <i class="fa-solid fa-check" *ngIf="!savingJournalStatus"></i>
+          <span>{{ savingJournalStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
+        </button>
+      </div>
     </div>
   </div>
-</div>
 
   <!-- ============ Delete Journal Modal ============ -->
   <div
@@ -1501,7 +1503,7 @@
                   <input
                     type="text"
                     class="form-input"
-                    formControlName="journalId"
+                    formControlName="journal_ISSN"
                   />
                 </div>
               </div>

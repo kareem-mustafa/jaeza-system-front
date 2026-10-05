@@ -357,7 +357,7 @@
           *ngFor="
             let journal of getJournals();
             let i = index;
-            trackBy: trackByJournalId
+            trackBy: trackByjournal_ISSN
           "
         >
           <!-- ===== Research Header ===== -->
@@ -519,8 +519,10 @@
                   </span>
                 </div>
                 <div class="data-item">
-                  <span class="data-label">رقم المجلة (Journal ID)</span>
-                  <span class="data-value">{{ journal.journalId || "—" }}</span>
+                  <span class="data-label">رقم المجلة (journal_ISSN)</span>
+                  <span class="data-value">{{
+                    journal.journal_ISSN || "—"
+                  }}</span>
                 </div>
                 <div class="data-item">
                   <span class="data-label">دور الباحث</span>
@@ -1009,8 +1011,8 @@
           <div class="judge-empty-hint" *ngIf="selectedJudges.length === 0">
             <i class="fa-solid fa-circle-info"></i>
             <span
-              >لم يتم اختيار أي محكّم — لو حفظت كده هيتم إلغاء تعيين
-              المحكّمين من الطلب.</span
+              >لم يتم اختيار أي محكّم — لو حفظت كده هيتم إلغاء تعيين المحكّمين
+              من الطلب.</span
             >
           </div>
         </ng-container>
@@ -1035,8 +1037,8 @@
             savingJudges
               ? "جارٍ الحفظ..."
               : selectedJudgeIds.length === 0
-              ? "حفظ بدون محكّمين"
-              : "حفظ (" + selectedJudgeIds.length + ")"
+                ? "حفظ بدون محكّمين"
+                : "حفظ (" + selectedJudgeIds.length + ")"
           }}</span>
         </button>
       </div>
@@ -1408,11 +1410,15 @@
                   class="form-input"
                   [class.is-invalid]="hasJournalFieldError(i, 'researchTitle')"
                   formControlName="researchTitle"
-                  (input)="onJournalFieldInput(i, 'researchTitle')" />
-              
-                <div class="field-error" *ngIf="hasJournalFieldError(i, 'researchTitle')">
+                  (input)="onJournalFieldInput(i, 'researchTitle')"
+                />
+
+                <div
+                  class="field-error"
+                  *ngIf="hasJournalFieldError(i, 'researchTitle')"
+                >
                   <i class="fa-solid fa-circle-exclamation"></i>
-                  <span>{{ journalFieldError(i, 'researchTitle') }}</span>
+                  <span>{{ journalFieldError(i, "researchTitle") }}</span>
                 </div>
               </div>
 
@@ -1434,11 +1440,15 @@
                     class="form-input"
                     [class.is-invalid]="hasJournalFieldError(i, 'journalTitle')"
                     formControlName="journalTitle"
-                    (input)="onJournalFieldInput(i, 'journalTitle')" />
-                
-                  <div class="field-error" *ngIf="hasJournalFieldError(i, 'journalTitle')">
+                    (input)="onJournalFieldInput(i, 'journalTitle')"
+                  />
+
+                  <div
+                    class="field-error"
+                    *ngIf="hasJournalFieldError(i, 'journalTitle')"
+                  >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    <span>{{ journalFieldError(i, 'journalTitle') }}</span>
+                    <span>{{ journalFieldError(i, "journalTitle") }}</span>
                   </div>
                 </div>
                 <div class="form-col">
@@ -1446,7 +1456,7 @@
                   <input
                     type="text"
                     class="form-input"
-                    formControlName="journalId"
+                    formControlName="journal_ISSN"
                   />
                 </div>
               </div>
@@ -1631,16 +1641,25 @@
 
                 <div class="form-col mt-8">
                   <div class="checkbox-wrapper">
-                    <input [class.is-invalid]="hasJournalFieldError(i, 'isPaidByApplicant')"
+                    <input
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'isPaidByApplicant')
+                      "
                       type="checkbox"
                       formControlName="isPaidByApplicant"
                       id="paid-{{ i }}"
-                      (change)="onJournalFieldInput(i, 'isPaidByApplicant')" />
+                      (change)="onJournalFieldInput(i, 'isPaidByApplicant')"
+                    />
                     <label for="paid-{{ i }}">مدفوع من المتقدم</label>
-                  
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'isPaidByApplicant')">
+
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'isPaidByApplicant')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'isPaidByApplicant') }}</span>
+                      <span>{{
+                        journalFieldError(i, "isPaidByApplicant")
+                      }}</span>
                     </div>
                   </div>
                 </div>
@@ -1651,32 +1670,46 @@
                     <input
                       type="number"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentValueNumber')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentValueNumber')
+                      "
                       formControlName="paymentValueNumber"
                       step="0.01"
-                      (input)="onJournalFieldInput(i, 'paymentValueNumber')" />
-                  
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentValueNumber')">
+                      (input)="onJournalFieldInput(i, 'paymentValueNumber')"
+                    />
+
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentValueNumber')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentValueNumber') }}</span>
+                      <span>{{
+                        journalFieldError(i, "paymentValueNumber")
+                      }}</span>
                     </div>
                   </div>
                   <div class="form-col">
                     <label class="form-label">العملة</label>
                     <select
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentCurrency')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentCurrency')
+                      "
                       formControlName="paymentCurrency"
-                      (change)="onJournalFieldInput(i, 'paymentCurrency')">
+                      (change)="onJournalFieldInput(i, 'paymentCurrency')"
+                    >
                       <option value="EGP">جنيه مصري</option>
                       <option value="USD">دولار أمريكي</option>
                       <option value="EUR">يورو</option>
                       <option value="SAR">ريال سعودي</option>
                     </select>
-                  
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentCurrency')">
+
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentCurrency')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentCurrency') }}</span>
+                      <span>{{ journalFieldError(i, "paymentCurrency") }}</span>
                     </div>
                   </div>
                 </div>
@@ -1686,13 +1719,19 @@
                   <input
                     type="text"
                     class="form-input"
-                    [class.is-invalid]="hasJournalFieldError(i, 'paymentValueWords')"
+                    [class.is-invalid]="
+                      hasJournalFieldError(i, 'paymentValueWords')
+                    "
                     formControlName="paymentValueWords"
-                    (input)="onJournalFieldInput(i, 'paymentValueWords')" />
-                
-                  <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentValueWords')">
+                    (input)="onJournalFieldInput(i, 'paymentValueWords')"
+                  />
+
+                  <div
+                    class="field-error"
+                    *ngIf="hasJournalFieldError(i, 'paymentValueWords')"
+                  >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    <span>{{ journalFieldError(i, 'paymentValueWords') }}</span>
+                    <span>{{ journalFieldError(i, "paymentValueWords") }}</span>
                   </div>
                 </div>
 
@@ -1702,13 +1741,19 @@
                     <input
                       type="text"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentName')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentName')
+                      "
                       formControlName="paymentName"
-                      (input)="onJournalFieldInput(i, 'paymentName')" />
-                  
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentName')">
+                      (input)="onJournalFieldInput(i, 'paymentName')"
+                    />
+
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentName')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentName') }}</span>
+                      <span>{{ journalFieldError(i, "paymentName") }}</span>
                     </div>
                   </div>
                   <div class="form-col">
@@ -1716,14 +1761,20 @@
                     <input
                       type="text"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentMethod')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentMethod')
+                      "
                       formControlName="paymentMethod"
                       placeholder="تحويل بنكي، نقدًا..."
-                      (input)="onJournalFieldInput(i, 'paymentMethod')" />
-                  
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentMethod')">
+                      (input)="onJournalFieldInput(i, 'paymentMethod')"
+                    />
+
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentMethod')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentMethod') }}</span>
+                      <span>{{ journalFieldError(i, "paymentMethod") }}</span>
                     </div>
                   </div>
                 </div>
@@ -1734,13 +1785,21 @@
                     <input
                       type="text"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentReceiptNumber')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentReceiptNumber')
+                      "
                       formControlName="paymentReceiptNumber"
-                      (input)="onJournalFieldInput(i, 'paymentReceiptNumber')" />
-                  
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentReceiptNumber')">
+                      (input)="onJournalFieldInput(i, 'paymentReceiptNumber')"
+                    />
+
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentReceiptNumber')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentReceiptNumber') }}</span>
+                      <span>{{
+                        journalFieldError(i, "paymentReceiptNumber")
+                      }}</span>
                     </div>
                   </div>
                   <div class="form-col">
@@ -1748,13 +1807,19 @@
                     <input
                       type="date"
                       class="form-input"
-                      [class.is-invalid]="hasJournalFieldError(i, 'paymentDate')"
+                      [class.is-invalid]="
+                        hasJournalFieldError(i, 'paymentDate')
+                      "
                       formControlName="paymentDate"
-                      (input)="onJournalFieldInput(i, 'paymentDate')" />
-                  
-                    <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentDate')">
+                      (input)="onJournalFieldInput(i, 'paymentDate')"
+                    />
+
+                    <div
+                      class="field-error"
+                      *ngIf="hasJournalFieldError(i, 'paymentDate')"
+                    >
                       <i class="fa-solid fa-circle-exclamation"></i>
-                      <span>{{ journalFieldError(i, 'paymentDate') }}</span>
+                      <span>{{ journalFieldError(i, "paymentDate") }}</span>
                     </div>
                   </div>
                 </div>

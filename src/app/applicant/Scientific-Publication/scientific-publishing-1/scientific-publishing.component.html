@@ -330,7 +330,10 @@
           </header>
 
           <!-- ====== سبب رفض البحث — يظهر حتى لو الكارت مطوي ====== -->
-          <div *ngIf="getEntryRejectionReason(i) as reason" class="entry-reason">
+          <div
+            *ngIf="getEntryRejectionReason(i) as reason"
+            class="entry-reason"
+          >
             <i class="fa-solid fa-circle-exclamation entry-reason-icon"></i>
             <div class="entry-reason-content">
               <span class="entry-reason-label">سبب رفض هذا البحث</span>
@@ -528,8 +531,8 @@
                     <option value="" disabled>
                       {{
                         authorsLoading
-                          ? 'جارٍ تحميل المؤلفين…'
-                          : 'اختر المؤلف من القائمة'
+                          ? "جارٍ تحميل المؤلفين…"
+                          : "اختر المؤلف من القائمة"
                       }}
                     </option>
                     <option *ngFor="let au of authorsList" [value]="au._id">
@@ -554,7 +557,10 @@
                   </button>
                 </div>
 
-                <span class="authors-hint" *ngIf="!authorsLoading && !authorsList.length">
+                <span
+                  class="authors-hint"
+                  *ngIf="!authorsLoading && !authorsList.length"
+                >
                   <i class="fa-solid fa-circle-info"></i>
                   مفيش مؤلفين محفوظين لسه —
                   <a routerLink="/applicant/authors">أضف مؤلفين من هنا</a>
@@ -620,20 +626,22 @@
                   </span>
                 </div>
                 <div class="form-group">
-                  <label>Journal ID <span class="required">*</span></label>
+                  <label>journal_ISSN <span class="required">*</span></label>
                   <input
                     type="text"
-                    formControlName="journalId"
+                    formControlName="journal_ISSN"
                     class="form-control"
-                    (input)="clearEntryError(i, 'journalId')"
-                    [class.is-invalid]="!!errorFor('entry-' + i + '-journalId')"
+                    (input)="clearEntryError(i, 'journal_ISSN')"
+                    [class.is-invalid]="
+                      !!errorFor('entry-' + i + '-journal_ISSN')
+                    "
                   />
                   <span
                     class="field-error"
-                    *ngIf="errorFor('entry-' + i + '-journalId')"
+                    *ngIf="errorFor('entry-' + i + '-journal_ISSN')"
                   >
                     <i class="fa-solid fa-circle-exclamation"></i>
-                    {{ errorFor("entry-" + i + "-journalId") }}
+                    {{ errorFor("entry-" + i + "-journal_ISSN") }}
                   </span>
                 </div>
                 <div class="form-group">
@@ -1176,7 +1184,10 @@
           </div>
 
           <!-- سبب رفض البحث -->
-          <div *ngIf="getEntryRejectionReason(i) as reason" class="entry-reason">
+          <div
+            *ngIf="getEntryRejectionReason(i) as reason"
+            class="entry-reason"
+          >
             <i class="fa-solid fa-circle-exclamation entry-reason-icon"></i>
             <div class="entry-reason-content">
               <span class="entry-reason-label">سبب رفض هذا البحث</span>
@@ -1219,8 +1230,8 @@
               {{ getEntryValue(i, "journalUrl") || "—" }}
             </div>
             <div>
-              <strong>Journal ID:</strong>
-              {{ getEntryValue(i, "journalId") || "—" }}
+              <strong>journal_ISSN:</strong>
+              {{ getEntryValue(i, "journal_ISSN") || "—" }}
             </div>
             <div>
               <strong>دور الباحث:</strong>

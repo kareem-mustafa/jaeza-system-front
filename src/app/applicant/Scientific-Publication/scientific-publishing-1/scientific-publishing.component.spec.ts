@@ -1,4 +1,9 @@
-import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import {
+  ComponentFixture,
+  TestBed,
+  fakeAsync,
+  tick,
+} from '@angular/core/testing';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, ParamMap } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
@@ -38,7 +43,7 @@ describe('ScientificPublishingComponent - server field errors', () => {
         journalRole: 'author',
         impactFactor: 10,
         publishDate: '2026-01-01',
-        journalId: 'J-1',
+        journal_ISSN: 'J-1',
         pageCountFrom: '1',
         pageCountTo: '10',
         DOIFactor: '2',
@@ -58,7 +63,10 @@ describe('ScientificPublishingComponent - server field errors', () => {
     ],
   };
 
-  const errWith = (errorsByField: Record<string, string>, message = 'بيانات ناقصة') => ({
+  const errWith = (
+    errorsByField: Record<string, string>,
+    message = 'بيانات ناقصة',
+  ) => ({
     error: { message, errors: Object.values(errorsByField), errorsByField },
   });
 
@@ -76,7 +84,10 @@ describe('ScientificPublishingComponent - server field errors', () => {
           provide: AwardService,
           useValue: { getAwards: () => of({ data: { awards: [] } }) },
         },
-        { provide: AuthService, useValue: { currentUser$: new Subject<any>() } },
+        {
+          provide: AuthService,
+          useValue: { currentUser$: new Subject<any>() },
+        },
         { provide: FileService, useValue: { upload: () => of({}) } },
         { provide: ConfirmationService, useValue: { confirm: () => of(true) } },
         {
@@ -87,7 +98,10 @@ describe('ScientificPublishingComponent - server field errors', () => {
             snapshot: { paramMap: null, queryParamMap: null },
           },
         },
-        { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
+        {
+          provide: Router,
+          useValue: { navigate: () => Promise.resolve(true) },
+        },
       ],
     });
 
@@ -106,7 +120,10 @@ describe('ScientificPublishingComponent - server field errors', () => {
     (component as any).patchApplication(BASE as any);
   }
 
-  function failWith(errorsByField: Record<string, string>, message?: string): void {
+  function failWith(
+    errorsByField: Record<string, string>,
+    message?: string,
+  ): void {
     updateReturn = throwError(() => errWith(errorsByField, message));
     (component as any).save('pending');
     tick();
@@ -163,9 +180,12 @@ describe('ScientificPublishingComponent - server field errors', () => {
     failWith({
       'internationalResearchEvaluation.0.financialDetails.payment.valueNumber':
         'قيمة الدفع مطلوب',
-      'internationalResearchEvaluation.0.financialDetails.payment.currency': 'العملة مطلوبة',
-      'internationalResearchEvaluation.0.financialDetails.payment.name': 'اسم المستلم مطلوب',
-      'internationalResearchEvaluation.0.financialDetails.payment.date': 'تاريخ الدفع مطلوب',
+      'internationalResearchEvaluation.0.financialDetails.payment.currency':
+        'العملة مطلوبة',
+      'internationalResearchEvaluation.0.financialDetails.payment.name':
+        'اسم المستلم مطلوب',
+      'internationalResearchEvaluation.0.financialDetails.payment.date':
+        'تاريخ الدفع مطلوب',
     });
 
     expect(component.errorFor('entry-0-valueNumber')).toBeTruthy();
@@ -268,7 +288,10 @@ describe('ScientificPublishingComponent - server field errors', () => {
     component.dismissError();
     // نحقن خطأ على بيانات شخصية عن طريق نفس الـbanner
     (component as any).applyBackendValidationErrors({
-      error: { message: 'خطأ', errorsByField: { 'personalData.fullName': 'مطلوب' } },
+      error: {
+        message: 'خطأ',
+        errorsByField: { 'personalData.fullName': 'مطلوب' },
+      },
     });
     // مسار personalData مش موجود في FIELD_MAP، فبيوصل القائمة بس
     expect(component.missingFields.length).toBe(1);
@@ -285,7 +308,7 @@ describe('ScientificPublishingComponent - server field errors', () => {
       error: {
         message: 'خطأ',
         errors: ['سبب عام'],
-        errorsByField: { 'someUnknownField': 'سبب مش معروف' },
+        errorsByField: { someUnknownField: 'سبب مش معروف' },
       },
     });
 
@@ -350,7 +373,7 @@ describe('ScientificPublishingComponent - server field errors', () => {
     expect(component.errorFor('entry-0-scopusQuartile')).toBeTruthy();
     // كل واحد في مفتاحه، مش تicles على نفس الحقل
     expect(component.errorFor('entry-0-wosQuartile')).not.toBe(
-      component.errorFor('entry-0-scopusQuartile')
+      component.errorFor('entry-0-scopusQuartile'),
     );
   }));
 
@@ -369,10 +392,12 @@ describe('ScientificPublishingComponent - server field errors', () => {
   it('maps the three attachment paths to the file inputs', fakeAsync(() => {
     openApp();
     failWith({
-      'internationalResearchEvaluation.0.attachments.invoiceFile': 'الفاتورة مطلوبة',
+      'internationalResearchEvaluation.0.attachments.invoiceFile':
+        'الفاتورة مطلوبة',
       'internationalResearchEvaluation.0.attachments.confirmationFile':
         'تأكيد الفاتورة مطلوب',
-      'internationalResearchEvaluation.0.attachments.declarationFile': 'الإقرار مطلوب',
+      'internationalResearchEvaluation.0.attachments.declarationFile':
+        'الإقرار مطلوب',
     });
 
     expect(component.errorFor('entry-0-invoiceFile')).toBeTruthy();
@@ -484,25 +509,25 @@ describe('ScientificPublishingComponent - server field errors', () => {
     // الفاتورة وتأكيدها مطلوبين دايماً، الـcheckbox مالهمش لازمة
     expect(component.isFinancialCategoryRequired(0, 'invoiceFile')).toBe(true);
     expect(component.isFinancialCategoryRequired(0, 'confirmationFile')).toBe(
-      true
+      true,
     );
 
     setPaidByApplicant(entry, false);
     expect(component.isFinancialCategoryRequired(0, 'invoiceFile')).toBe(true);
     expect(component.isFinancialCategoryRequired(0, 'confirmationFile')).toBe(
-      true
+      true,
     );
     expect(component.isFinancialCategoryRequired(0, 'declarationFile')).toBe(
-      true
+      true,
     );
 
     setPaidByApplicant(entry, true);
     expect(component.isFinancialCategoryRequired(0, 'invoiceFile')).toBe(true);
     expect(component.isFinancialCategoryRequired(0, 'confirmationFile')).toBe(
-      true
+      true,
     );
     expect(component.isFinancialCategoryRequired(0, 'declarationFile')).toBe(
-      false
+      false,
     );
   }));
 

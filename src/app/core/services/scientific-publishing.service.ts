@@ -1,7 +1,7 @@
-import { Injectable } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { Observable, map } from "rxjs";
-import { environment } from "../../environments/environment";
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { environment } from '../../environments/environment';
 
 import {
   Application,
@@ -9,7 +9,7 @@ import {
   RemovedAttachmentsMap,
   buildApplicationFormData,
   normalizeApplication,
-} from "../models/scientificPublishingFiles";
+} from '../models/scientificPublishingFiles';
 
 /* ---------------------- ApiResponse Wrapper ---------------------- */
 
@@ -31,10 +31,9 @@ export interface ApplicationResult {
 }
 
 @Injectable({
-  providedIn: "root",
+  providedIn: 'root',
 })
 export class ScientificPublishingService {
-
   /**
    * ⚠️ مهم: تأكد إن المسار ده مطابق للـ Backend mount path في app.js
    * الأمثلة المحتملة:
@@ -43,8 +42,7 @@ export class ScientificPublishingService {
    *
    * لو المسار غلط، كل الطلبات هترجع 404
    */
-  private readonly BASE =
-    `${environment.apiUrl}/scientific-publishing/applications`;
+  private readonly BASE = `${environment.apiUrl}/scientific-publishing/applications`;
 
   constructor(private http: HttpClient) {}
 
@@ -69,14 +67,12 @@ export class ScientificPublishingService {
       newFiles: params.newFiles,
     });
 
-    return this.http
-      .post<ApiResponse<any>>(this.BASE, fd)
-      .pipe(
-        map((res) => ({
-          application: normalizeApplication(res.data),
-          message: res.message,
-        })),
-      );
+    return this.http.post<ApiResponse<any>>(this.BASE, fd).pipe(
+      map((res) => ({
+        application: normalizeApplication(res.data),
+        message: res.message,
+      })),
+    );
   }
 
   /**
@@ -119,18 +115,18 @@ export class ScientificPublishingService {
   }
 
   /**
-   * DELETE /:id/journals/:journalId
+   * DELETE /:id/journals/:journal_ISSN
    * Response: { success, message, data: Application }
    * ⚠️ متاح لـ applicant/admin/supervisor (الباك بيرفض judge)
    */
   deleteJournalEntry(params: {
     applicationId: string;
-    journalId: string;
+    journal_ISSN: string;
   }): Observable<Application> {
     return this.http
-      .delete<ApiResponse<any>>(
-        `${this.BASE}/${params.applicationId}/journals/${params.journalId}`
-      )
+      .delete<
+        ApiResponse<any>
+      >(`${this.BASE}/${params.applicationId}/journals/${params.journal_ISSN}`)
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
@@ -211,10 +207,9 @@ export class ScientificPublishingService {
     judgeIds: string[];
   }): Observable<ApplicationResult> {
     return this.http
-      .patch<ApiResponse<any>>(
-        `${this.BASE}/${params.applicationId}/judges`,
-        { judgeIds: params.judgeIds }
-      )
+      .patch<
+        ApiResponse<any>
+      >(`${this.BASE}/${params.applicationId}/judges`, { judgeIds: params.judgeIds })
       .pipe(
         map((res) => ({
           application: normalizeApplication(res.data),
@@ -224,7 +219,7 @@ export class ScientificPublishingService {
   }
 
   /**
-   * PATCH /:id/journals/:journalId/status
+   * PATCH /:id/journals/:journal_ISSN/status
    * Body: { status, reason? }
    * Response: { success, data: Application }
    * ⚠️ متاح لـ judge/admin/supervisor
@@ -234,15 +229,14 @@ export class ScientificPublishingService {
    */
   updateJournalEntryStatus(params: {
     applicationId: string;
-    journalId: string;
+    journal_ISSN: string;
     status: string;
     reason?: string;
   }): Observable<Application> {
     return this.http
-      .patch<ApiResponse<any>>(
-        `${this.BASE}/${params.applicationId}/journals/${params.journalId}/status`,
-        { status: params.status, reason: params.reason }
-      )
+      .patch<
+        ApiResponse<any>
+      >(`${this.BASE}/${params.applicationId}/journals/${params.journal_ISSN}/status`, { status: params.status, reason: params.reason })
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
@@ -258,10 +252,9 @@ export class ScientificPublishingService {
     reason?: string;
   }): Observable<Application> {
     return this.http
-      .patch<ApiResponse<any>>(
-        `${this.BASE}/${params.applicationId}/status`,
-        { status: params.status, reason: params.reason }
-      )
+      .patch<
+        ApiResponse<any>
+      >(`${this.BASE}/${params.applicationId}/status`, { status: params.status, reason: params.reason })
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
@@ -274,12 +267,9 @@ export class ScientificPublishingService {
    * Response: PDF binary (Blob)
    * ⚠️ متاح لـ admin/supervisor/judge
    */
-  generateApplicationReportPDF(
-    applicationId: string
-  ): Observable<Blob> {
-    return this.http.get(
-      `${this.BASE}/${applicationId}/report`,
-      { responseType: "blob" }
-    );
+  generateApplicationReportPDF(applicationId: string): Observable<Blob> {
+    return this.http.get(`${this.BASE}/${applicationId}/report`, {
+      responseType: 'blob',
+    });
   }
 }

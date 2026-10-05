@@ -39,7 +39,6 @@ interface AwardItem {
   isOpen: boolean;
 }
 
-
 /** أسماء الحقول بالعربي، علشان كل سبب يوصل للمستخدم بجملة مفهومة. */
 const FIELD_LABELS: Record<string, string> = {
   awardId: 'الجائزة',
@@ -147,7 +146,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
     private spService: ScientificPublishingService,
     private authService: AuthService,
     private confirmationService: ConfirmationService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
   ) {}
 
   /* ============================================================
@@ -156,7 +155,11 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     // ✅ الحصول على المستخدم من AuthService
     this.authService.currentUser$
-      .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
+      .pipe(
+        filter((u) => !!u),
+        take(1),
+        takeUntil(this.destroy$),
+      )
       .subscribe((user: any) => {
         this.currentUserId = String(user?.id || user?._id || '');
         this.fullName = user?.fullName || 'مرحباً بك';
@@ -287,7 +290,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
           this.isLoading = false;
           this.error = getComponentErrorMessage(
             err,
-            'حدث خطأ أثناء تحميل بيانات الجائزة'
+            'حدث خطأ أثناء تحميل بيانات الجائزة',
           );
         },
       });
@@ -496,10 +499,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
-        this.handleSaveError(
-        err,
-        'فشل حفظ المسودة'
-      );
+        this.handleSaveError(err, 'فشل حفظ المسودة');
       },
     });
   }
@@ -546,10 +546,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isSaving = false;
-        this.handleSaveError(
-        err,
-        'فشل تقديم الطلب'
-      );
+        this.handleSaveError(err, 'فشل تقديم الطلب');
       },
     });
   }
@@ -565,7 +562,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
         title: 'تأكيد حذف الطلب',
         confirmText: 'حذف الطلب',
         tone: 'danger',
-      }
+      },
     );
     if (!confirmed) return;
 
@@ -587,10 +584,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isSaving = false;
-          this.handleSaveError(
-        err,
-        'فشل حذف الطلب'
-      );
+          this.handleSaveError(err, 'فشل حذف الطلب');
         },
       });
   }
@@ -605,7 +599,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
     const evalData: any = this.application.internationalResearchEvaluation;
     const journals: JournalEntry[] = Array.isArray(evalData)
       ? evalData
-      : (evalData?.journals || []);
+      : evalData?.journals || [];
 
     if (!journals[idx]) return;
 
@@ -617,7 +611,7 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
         title: 'تأكيد حذف البحث',
         confirmText: 'حذف',
         tone: 'danger',
-      }
+      },
     );
     if (!confirmed) return;
 
@@ -625,16 +619,13 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       this.spService
         .deleteJournalEntry({
           applicationId: this.application._id,
-          journalId: entry._id,
+          journal_ISSN: entry._id,
         })
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (app) => (this.application = app),
           error: (err) => {
-            this.handleSaveError(
-        err,
-        'فشل حذف البحث'
-      );
+            this.handleSaveError(err, 'فشل حذف البحث');
           },
         });
     } else {
@@ -717,7 +708,9 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
       push(path, message);
     }
 
-    for (const [path, message] of Object.entries(this.serverErrors.snapshot())) {
+    for (const [path, message] of Object.entries(
+      this.serverErrors.snapshot(),
+    )) {
       push(path, message);
     }
 
