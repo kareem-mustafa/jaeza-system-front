@@ -1202,7 +1202,7 @@
             </div>
             <div>
               <strong>رابط البحث:</strong>
-              {{ getEntryValue(i, "researchUrl") || "—" }}
+              {{ displayUrl(getEntryValue(i, "researchUrl")) || "—" }}
             </div>
             <div>
               <strong>تاريخ النشر:</strong>
@@ -1227,7 +1227,7 @@
             </div>
             <div>
               <strong>رابط المجلة:</strong>
-              {{ getEntryValue(i, "journalUrl") || "—" }}
+              {{ displayUrl(getEntryValue(i, "journalUrl")) || "—" }}
             </div>
             <div>
               <strong>journal_ISSN:</strong>

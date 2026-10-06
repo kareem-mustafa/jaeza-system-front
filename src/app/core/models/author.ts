@@ -37,10 +37,17 @@ export interface AuthorPayload {
   academicDegree: string;
 }
 
-/** GET /api/authors?search=&belongsToQU=&page=&limit= */
+/**
+ * GET /api/authors?search=&belongsToQU=&owner=&page=&limit=
+ *
+ * `owner` = جلب مؤلفات مستخدم تاني (صاحب الطلب اللي براجعه).
+ *   مسموح للأدوار: judge / admin / supervisor، وأي دور تاني
+ *   الباك بيرجّع "مؤلفاتي" بدل ما يرفض.
+ */
 export interface AuthorListParams {
   search?: string;
   belongsToQU?: boolean;
+  owner?: string;
   page?: number;
   limit?: number;
 }

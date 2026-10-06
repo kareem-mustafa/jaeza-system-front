@@ -16,6 +16,11 @@ import {
   getComponentErrorMessage,
   isErrorPresentedGlobally,
 } from '../../../core/utils/error-presentation';
+import { authorLabel as displayAuthorLabel } from '../../../core/utils/author-display';
+import {
+  displayUrl as toDisplayUrl,
+  externalHref as toExternalHref,
+} from '../../../core/utils/url-display';
 import {
   extractBackendFieldErrors,
   humanizeValidationMessage,
@@ -70,6 +75,10 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroy$ = new Subject<void>();
+
+  /** عرض الروابط (رابط البحث/المجلة) بالعربي زي ما هي */
+  readonly displayUrl = toDisplayUrl;
+  readonly externalHref = toExternalHref;
 
   // ====== State ======
   form!: FormGroup;
@@ -1039,12 +1048,9 @@ export class ScientificPublishingComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** اسم المؤلف للمراجعة — من الـid اللي في الـform */
+  /** اسم المؤلف للمراجعة — من الـid اللي في الـform (أبداً مش بنعرض الـid) */
   authorNameById(id: string): string {
-    const v = String(id || '').trim();
-    if (!v) return '';
-    const found = this.authorsList.find((a) => a._id === v);
-    return found ? found.nameAr || found.nameEn || v : v;
+    return displayAuthorLabel(id, this.authorsList);
   }
 
   /** هل القيمة المختارة موجودة فعلاً في قائمة المؤلفين؟ */

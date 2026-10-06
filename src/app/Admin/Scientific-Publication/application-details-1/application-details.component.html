@@ -505,11 +505,11 @@
                   <span class="data-value">
                     <a
                       *ngIf="journal.researchUrl"
-                      [href]="journal.researchUrl"
+                      [href]="externalHref(journal.researchUrl)"
                       target="_blank"
                       rel="noopener"
                     >
-                      {{ journal.researchUrl }}
+                      {{ displayUrl(journal.researchUrl) }}
                     </a>
                     <span *ngIf="!journal.researchUrl">—</span>
                   </span>
@@ -546,7 +546,8 @@
                     class="author-chip"
                     *ngFor="let author of journal.researchAuthors"
                   >
-                    <i class="fa-solid fa-user"></i> {{ author }}
+                    <i class="fa-solid fa-user"></i>
+                    {{ authorLabel(author) }}
                   </span>
                 </div>
               </div>
@@ -572,11 +573,11 @@
                   <span class="data-value">
                     <a
                       *ngIf="journal.journalUrl"
-                      [href]="journal.journalUrl"
+                      [href]="externalHref(journal.journalUrl)"
                       target="_blank"
                       rel="noopener"
                     >
-                      {{ journal.journalUrl }}
+                      {{ displayUrl(journal.journalUrl) }}
                     </a>
                     <span *ngIf="!journal.journalUrl">—</span>
                   </span>
@@ -1574,18 +1575,85 @@
                 </div>
               </div>
 
-              <!-- المؤلفون -->
+              <!-- المؤلفون — dropdown من /api/authors -->
               <div class="form-col mt-12">
-                <label class="form-label">
-                  المؤلفون
-                  <span class="text-muted">(افصل بينهم بفاصلة ,)</span>
-                </label>
-                <input
-                  type="text"
-                  class="form-input"
-                  formControlName="researchAuthorsText"
-                  placeholder="أحمد محمد, محمد علي, سارة أحمد"
-                />
+                <div class="authors-edit-head">
+                  <label class="form-label">المؤلفون</label>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm authors-add-btn"
+                    (click)="addAuthor(i)"
+                  >
+                    <i class="fa-solid fa-plus"></i> إضافة مؤلف
+                  </button>
+                </div>
+
+                <div
+                  class="authors-edit-list"
+                  formArrayName="researchAuthors"
+                  [class.is-invalid]="hasJournalFieldError(i, 'researchAuthors')"
+                >
+                  <div
+                    *ngFor="
+                      let ac of getAuthorsArray(i).controls;
+                      let aIdx = index
+                    "
+                    class="author-edit-row"
+                  >
+                    <span class="author-edit-index">{{ aIdx + 1 }}</span>
+
+                    <select
+                      class="form-input author-edit-select"
+                      [formControlName]="aIdx"
+                      [class.placeholder-selected]="!ac.value"
+                      (change)="onJournalFieldInput(i, 'researchAuthors')"
+                    >
+                      <option value="" disabled>
+                        {{
+                          authorsLoading
+                            ? "جارٍ تحميل المؤلفين…"
+                            : "اختر المؤلف من القائمة"
+                        }}
+                      </option>
+                      <option *ngFor="let au of authorsList" [value]="au._id">
+                        {{ au.nameAr || au.nameEn }}
+                      </option>
+                      <!-- قيمة محفوظة مش موجودة في القائمة (بيانات قديمة) -->
+                      <option
+                        *ngIf="ac.value && !isKnownAuthor(ac.value)"
+                        [value]="ac.value"
+                      >
+                        {{ authorLabel(ac.value) }}
+                      </option>
+                    </select>
+
+                    <button
+                      type="button"
+                      class="btn-icon-action btn-icon-danger"
+                      (click)="removeAuthor(i, aIdx)"
+                      [disabled]="getAuthorsArray(i).length <= 1"
+                      title="حذف المؤلف"
+                    >
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  class="field-error"
+                  *ngIf="hasJournalFieldError(i, 'researchAuthors')"
+                >
+                  <i class="fa-solid fa-circle-exclamation"></i>
+                  <span>{{ journalFieldError(i, "researchAuthors") }}</span>
+                </div>
+
+                <span
+                  class="authors-edit-hint"
+                  *ngIf="!authorsLoading && !authorsList.length"
+                >
+                  <i class="fa-solid fa-circle-info"></i>
+                  مفيش مؤلفين مسجّلين في القائمة حالياً.
+                </span>
               </div>
 
               <!-- الصفحات -->

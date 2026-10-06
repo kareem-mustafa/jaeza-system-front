@@ -42,6 +42,7 @@ export class AuthorService {
     if (params.belongsToQU !== undefined) {
       httpParams = httpParams.set('belongsToQU', String(params.belongsToQU));
     }
+    if (params.owner) httpParams = httpParams.set('owner', params.owner);
     if (params.page) httpParams = httpParams.set('page', String(params.page));
     if (params.limit) httpParams = httpParams.set('limit', String(params.limit));
 

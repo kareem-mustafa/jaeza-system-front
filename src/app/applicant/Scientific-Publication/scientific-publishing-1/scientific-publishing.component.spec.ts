@@ -12,6 +12,7 @@ import { ScientificPublishingComponent } from './scientific-publishing.component
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AwardService } from '../../../core/services/award.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { AuthorService } from '../../../core/services/author.service';
 import { FileService } from '../../../core/services/attachment.service';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 
@@ -87,6 +88,13 @@ describe('ScientificPublishingComponent - server field errors', () => {
         {
           provide: AuthService,
           useValue: { currentUser$: new Subject<any>() },
+        },
+        {
+          provide: AuthorService,
+          useValue: {
+            getAuthors: () =>
+              of({ success: true, data: [], pagination: { pages: 1 } }),
+          },
         },
         { provide: FileService, useValue: { upload: () => of({}) } },
         { provide: ConfirmationService, useValue: { confirm: () => of(true) } },

@@ -8,6 +8,7 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { AuthorService } from '../../../core/services/author.service';
 
 describe('ApplicationDetails1SVComponent', () => {
   let component: ApplicationDetails1SVComponent;
@@ -44,6 +45,11 @@ describe('ApplicationDetails1SVComponent', () => {
     confirm: () => new Subject<boolean>(),
   };
 
+  const authorStub = {
+    getAuthors: () =>
+      observableOf({ success: true, data: [], pagination: { pages: 1 } }),
+  };
+
   // `ngOnInit` بيقرأ `combineLatest([paramMap, queryParamMap])`، فمحتاجين
   // streams مش مجرد snapshot.
   const paramMap$ = new Subject<ParamMap>();
@@ -60,6 +66,7 @@ describe('ApplicationDetails1SVComponent', () => {
         { provide: AuthService, useValue: authStub },
         { provide: FileService, useValue: fileStub },
         { provide: ConfirmationService, useValue: confirmationStub },
+        { provide: AuthorService, useValue: authorStub },
         {
           provide: ActivatedRoute,
           useValue: {

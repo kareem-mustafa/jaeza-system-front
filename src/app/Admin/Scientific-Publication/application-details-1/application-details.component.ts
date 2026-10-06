@@ -14,7 +14,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, finalize, combineLatest, of } from 'rxjs';
+import { Subject, takeUntil, finalize, combineLatest, of, forkJoin } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import {
@@ -35,11 +35,18 @@ import {
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
+import { AuthorService } from '../../../core/services/author.service';
+import { Author } from '../../../core/models/author';
+import {
+  displayUrl as toDisplayUrl,
+  externalHref as toExternalHref,
+} from '../../../core/utils/url-display';
 import {
   getComponentErrorMessage,
   isErrorPresentedGlobally,
 } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { authorLabel as displayAuthorLabel } from '../../../core/utils/author-display';
 import { UserRole } from '../../../core/models/auth';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import { NotificationService } from '../../../core/services/notification.service';
@@ -57,6 +64,7 @@ import {
  */
 const JOURNAL_ERROR_PATHS: Record<string, string> = {
   researchTitle: 'researchTitle',
+  researchAuthors: 'researchAuthors',
   journalTitle: 'journalTitle',
   isPaidByApplicant: 'financialDetails.isPaidByApplicant',
   declarationFile: 'attachments.declarationFile',
@@ -137,6 +145,10 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   /** يتحطّ في الـtemplate لعرض عنوان الكلية/القسم من الـref */
   readonly academicTitle = academicTitle;
 
+  /** عرض الروابط (رابط البحث/المجلة) بالعربي زي ما هي */
+  readonly displayUrl = toDisplayUrl;
+  readonly externalHref = toExternalHref;
+
   // ============ Data ============
   application: Application | null = null;
   applicationId: string | null = null;
@@ -169,9 +181,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ تغيير حالة الطلب متاح لكل الأدوار (admin / supervisor / judge)
-   *    بشرط الانتقال الصح — نفس قاعدة الباك `STATUS_TRANSITIONS`:
-   *    يعني من "معلّق" تقدر تروح لـ "تحت المراجعة" أو "مرفوض" بس،
-   *    ومافيش انتقال من/إلى "مسودة" خالص.
+   *    للمحكّمين والمشرفين والأدمن: كل الحالات ما عدا "مسودة"
+   *    للأدوار التانية: بشرط الانتقال الصح — نفس قاعدة الباك `STATUS_TRANSITIONS`
    *    (لسه بنحمّل → نسمح بالفتح والمودال بيتملى بعد التحميل.)
    */
   get canChangeApplicationStatus(): boolean {
@@ -182,8 +193,16 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   /**
    * الحالات المسموحة نقل الطلب ليها من الحالة الحالية
    * (مطابقة لجدول `STATUS_TRANSITIONS` في الباك).
+   * ✅ للمحكّمين والمشرفين والأدمن: يسمح بكل الحالات ما عدا "مسودة"
    */
   private get allowedTargets(): ApplicationStatus[] {
+    // للمحكّمين والمشرفين والأدمن: كل الحالات ما عدا مسودة
+    if (this.currentRole === 'admin' || this.currentRole === 'supervisor' || this.currentRole === 'judge') {
+      return this.statusOptions
+        .map((o) => o.value)
+        .filter((status) => status !== 'draft');
+    }
+    // للأدوار التانية: يطبق قواعد الانتقالات من الباك
     return allowedStatusTransitionsFrom(this.application?.status);
   }
 
@@ -299,6 +318,15 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   editRemovedAttachments: RemovedAttachmentsMap = {};
   editFilePreviews: Record<number, Record<string, EditFilePreview>> = {};
 
+  // ============ Authors dropdown (للمؤلفين في مودال التعديل) ============
+  /** مؤلفات المتقدّم صاحب الطلب — بتتحمّل من GET /api/authors?owner= */
+  authorsList: Author[] = [];
+  authorsLoading = false;
+  /** اتحمّلت لـصاحب الطلب ده قبل كده؟ (عشان مانعيدش الجلب) */
+  private authorsRequestedFor: string | null = null;
+  /** توكن عشان الرد القديم ما يبقاش يكتب فوق قائمة جديدة */
+  private authorsToken = 0;
+
   // ============ Options ============
   readonly statusOptions: Array<{ value: ApplicationStatus; label: string }> = [
     { value: 'draft', label: APPLICATION_STATUS_LABELS.draft },
@@ -357,6 +385,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     private confirmationService: ConfirmationService,
     private notificationService: NotificationService,
     private previewService: AttachmentPreviewService,
+    private authorService: AuthorService,
   ) {
     this.initEditForm();
   }
@@ -369,6 +398,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       this.currentRole = user?.role ?? null;
       this.cdr.markForCheck();
     });
+
+    // قائمة المؤلفين (بتوع المتقدّم) بتتحمّل بعد ما نجيب الطلب
+    // → شوف `loadApplication`
 
     combineLatest([this.route.paramMap, this.route.queryParamMap])
       .pipe(takeUntil(this.destroy$))
@@ -457,6 +489,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
         next: (app: any) => {
           this.application = this.normalizeApplication(app);
           this.extractEnrichedApplicant(app);
+
+          // ✅ مؤلفات صاحب الطلب (لعرض الأسماء بدل الـid + dropdown)
+          this.loadAuthors();
 
           if (this.showJudgeModal) {
             this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
@@ -876,7 +911,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     if (!this.applicationId || !this.application) return;
     if (!this.canChangeApplicationStatus) return;
 
-    // ✅ اللازم يبقى انتقال مسموح من الحالة الحالية (نفس قاعدة الباك)
+    // ✅ للمحكّمين والمشرفين والأدمن: كل الحالات ما عدا مسودة
+    // ✅ للأدوار التانية: اللازم يبقى انتقال مسموح من الحالة الحالية (نفس قاعدة الباك)
     if (!this.isStatusChangeAllowed(this.newStatus)) {
       this.error = 'لا يمكن نقل الطلب إلى هذه الحالة من حالتها الحالية';
       return;
@@ -1493,7 +1529,18 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   /** رسالة خطأ الـbackend لحقل جوا بحث معيّن */
   journalFieldError(index: number, controlName: string): string | null {
     const path = this.journalErrorPath(index, controlName);
-    return path ? this.serverErrors.message(path) : null;
+    if (!path) return null;
+
+    const exact = this.serverErrors.message(path);
+    if (exact) return exact;
+
+    // مسارات متداخلة جوّه الـFormArray (زي `researchAuthors.2`)
+    const snapshot = this.serverErrors.snapshot();
+    const prefix = `${path.toLowerCase()}.`;
+    const key = Object.keys(snapshot).find((k) =>
+      k.toLowerCase().startsWith(prefix),
+    );
+    return key ? snapshot[key] : '';
   }
 
   hasJournalFieldError(index: number, controlName: string): boolean {
@@ -1503,7 +1550,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */
   onJournalFieldInput(index: number, controlName: string): void {
     const path = this.journalErrorPath(index, controlName);
-    if (path) this.serverErrors.clear(path);
+    if (path) this.serverErrors.clearByPrefix(path);
   }
 
   /**
@@ -1520,7 +1567,13 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     if (dot === -1) return null;
 
     const index = Number(rest.slice(0, dot));
-    const controlName = JOURNAL_CONTROL_BY_PATH[rest.slice(dot + 1)];
+    const fieldPath = rest.slice(dot + 1);
+    const controlName =
+      JOURNAL_CONTROL_BY_PATH[fieldPath] ??
+      // مسارات متداخلة جوّه FormArray (زي `researchAuthors.2`)
+      (fieldPath.includes('.')
+        ? JOURNAL_CONTROL_BY_PATH[fieldPath.slice(0, fieldPath.lastIndexOf('.'))]
+        : undefined);
     if (!controlName) return null;
 
     const group = this.journalsFormArray.at(index) as FormGroup | null;
@@ -1584,6 +1637,142 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     }
   }
 
+  /* =========================================================
+     ✅ Authors dropdown — GET /api/authors
+  ========================================================= */
+  /**
+   * الباك بيحد الـlimit بـ100، فبنجيب كل الصفحات لحد 1000 مؤلف.
+   * الفشل ما بيقفش المودال — القيم المحفوظة بتفضل ظاهرة كخيار محجوز.
+   *
+   * ✅ `owner` = المتقدّم صاحب الطلب — القايمة لازم تكون بتوعه هو
+   *    (مش بتوع المحكّم/المشرف)، والأسماء بتظهر بدل الـid.
+   */
+  private loadAuthors(): void {
+    const owner = this.applicantOwnerId();
+    if (!owner) return;
+    if (this.authorsRequestedFor === owner) return;
+
+    this.authorsRequestedFor = owner;
+    const token = ++this.authorsToken;
+    this.authorsList = [];
+    this.authorsLoading = true;
+    const LIMIT = 100;
+    const MAX_PAGES = 10;
+    const params = { limit: LIMIT, page: 1, owner };
+
+    this.authorService
+      .getAuthors(params)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (token !== this.authorsToken) return;
+          const first = Array.isArray(res?.data) ? res.data : [];
+          const totalPages = Math.min(res?.pagination?.pages || 1, MAX_PAGES);
+          this.authorsList = first;
+
+          if (totalPages <= 1) {
+            this.authorsLoading = false;
+            return;
+          }
+
+          const rest$ = Array.from({ length: totalPages - 1 }, (_, k) =>
+            this.authorService.getAuthors({
+              limit: LIMIT,
+              page: k + 2,
+              owner,
+            }),
+          );
+          forkJoin(rest$)
+            .pipe(
+              takeUntil(this.destroy$),
+              finalize(() => {
+                if (token === this.authorsToken) this.authorsLoading = false;
+              }),
+            )
+            .subscribe({
+              next: (pages) => {
+                if (token !== this.authorsToken) return;
+                pages.forEach((p) => {
+                  if (Array.isArray(p?.data)) this.authorsList.push(...p.data);
+                });
+              },
+              error: () => {
+                // نكمل بالصفحة الأولى بس
+              },
+            });
+        },
+        error: () => {
+          if (token !== this.authorsToken) return;
+          this.authorsList = [];
+          this.authorsLoading = false;
+          this.authorsRequestedFor = null;
+        },
+      });
+  }
+
+  /** معرّف المتقدّم (صاحب الطلب) — مؤلفاته هي اللي بتتحمّل */
+  private applicantOwnerId(): string {
+    const app: any = this.application as any;
+    const raw = app?.applicantId ?? app?.applicant?._id;
+    if (raw && typeof raw === 'object') return String(raw._id || '');
+    return raw ? String(raw) : '';
+  }
+
+  /**
+   * عرض قيمة مؤلف كاسم — أبداً ما نعرض الـid.
+   * لو الـid مش موجود في القائمة (مؤلف اتحذف/بيانات قديمة)
+   * بنعرض وصف واضح بدل معرّف طويل.
+   */
+  authorLabel(value: any): string {
+    return displayAuthorLabel(value, this.authorsList);
+  }
+
+  /** هل القيمة المختارة فعلاً من قائمة المؤلفين؟ */
+  isKnownAuthor(value: any): boolean {
+    const v = String(value ?? '').trim();
+    return !!v && this.authorsList.some((a) => a._id === v);
+  }
+
+  /**
+   * قيم الـFormArray بتاعت المؤلفين من بيانات البحث:
+   * array of ids / نصوص قديمة مفصولة بفاصلة / objects الباك عملها populate.
+   */
+  private authorsInitialValues(raw: any): string[] {
+    const list: any[] = Array.isArray(raw)
+      ? raw
+      : typeof raw === 'string' && raw.trim()
+        ? raw.split(',')
+        : [];
+
+    const values = list
+      .map((a) =>
+        a && typeof a === 'object' ? String(a._id || '') : String(a ?? ''),
+      )
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+
+    return values.length ? values : [''];
+  }
+
+  getAuthorsArray(index: number): FormArray {
+    const group = this.journalsFormArray.at(index) as FormGroup | null;
+    return group?.get('researchAuthors') as FormArray;
+  }
+
+  addAuthor(index: number): void {
+    const arr = this.getAuthorsArray(index);
+    if (!arr) return;
+    arr.push(this.fb.control(''));
+    this.cdr.markForCheck();
+  }
+
+  removeAuthor(index: number, authorIndex: number): void {
+    const arr = this.getAuthorsArray(index);
+    if (!arr || arr.length <= 1) return;
+    arr.removeAt(authorIndex);
+    this.cdr.markForCheck();
+  }
+
   private createJournalGroup(j: JournalEntry): FormGroup {
     const fd: any = (j as any)?.financialDetails || {};
     const p: any = fd?.payment || {};
@@ -1605,11 +1794,11 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       pageCountFrom: [(j as any).pageCountFrom ?? null],
       pageCountTo: [(j as any).pageCountTo ?? null],
 
-      researchAuthorsText: [
-        Array.isArray((j as any).researchAuthors)
-          ? (j as any).researchAuthors.join(', ')
-          : '',
-      ],
+      researchAuthors: this.fb.array(
+        this.authorsInitialValues((j as any).researchAuthors).map((v) =>
+          this.fb.control(v),
+        ),
+      ),
 
       wosActive: [!!wos.active],
       wosQuartile: [wos.wosQuartile || ''],
@@ -2016,10 +2205,12 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
       const val = (ctrl as FormGroup).value;
       const original: any = originalJournals[idx] || {};
 
-      const authors = String(val.researchAuthorsText || '')
-        .split(',')
-        .map((s) => s.trim())
-        .filter((s) => s.length > 0);
+      const authors = (Array.isArray(val.researchAuthors)
+        ? val.researchAuthors
+        : []
+      )
+        .map((a: any) => String(a ?? '').trim())
+        .filter((a: string) => a.length > 0);
 
       return {
         ...original,

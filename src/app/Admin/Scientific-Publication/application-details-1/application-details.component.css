@@ -1115,6 +1115,80 @@
 }
 
 /* ============================================================
+   Authors — Edit Modal (dropdown من /api/authors)
+   ============================================================ */
+.app-details .authors-edit-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.app-details .authors-edit-head .form-label {
+  margin-bottom: 0;
+}
+
+.app-details .authors-add-btn {
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  border-radius: 8px;
+}
+
+.app-details .authors-edit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.app-details .author-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-details .author-edit-index {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--gray-100);
+  border: 1px solid var(--gray-200);
+  color: var(--gray-600);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.app-details .author-edit-select {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.app-details .author-edit-select.placeholder-selected {
+  color: var(--gray-500);
+}
+
+.app-details .author-edit-row .btn-icon-action:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  background: #fff;
+}
+
+.app-details .authors-edit-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--gray-500);
+}
+
+/* ============================================================
    Classifications
    ============================================================ */
 .app-details .classifications {
@@ -3380,4 +3454,10 @@
   font-weight: 600;
 
   i { font-size: 10px; flex-shrink: 0; }
+}
+
+/* أخطاء قوائم المؤلفين (FormArray كامل) */
+.app-details .authors-edit-list.is-invalid .author-edit-select {
+  border-color: var(--danger) !important;
+  background: #fffafa;
 }

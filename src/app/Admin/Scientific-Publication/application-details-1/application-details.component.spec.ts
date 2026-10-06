@@ -8,6 +8,8 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 import { AuthService } from '../../../core/services/auth.service';
 import { FileService } from '../../../core/services/attachment.service';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { NotificationService } from '../../../core/services/notification.service';
+import { AuthorService } from '../../../core/services/author.service';
 
 describe('ApplicationDetailsComponent', () => {
   let component: ApplicationDetailsComponent;
@@ -44,6 +46,20 @@ describe('ApplicationDetailsComponent', () => {
     confirm: () => new Subject<boolean>(),
   };
 
+  const authorStub = {
+    getAuthors: () =>
+      observableOf({ success: true, data: [], pagination: { pages: 1 } }),
+  };
+
+  // `NotificationService` بيجيب `ToastrService` اللي محتاج `TOAST_CONFIG`،
+  // فالـspec بنوفّره stub بدل ما نستورد ToastrModule.
+  const notificationStub = {
+    showError: () => true,
+    showSuccess: () => true,
+    showWarning: () => true,
+    showHttpError: () => true,
+  };
+
   // `ngOnInit` بيقرأ `combineLatest([paramMap, queryParamMap])`، فمحتاجين
   // streams مش مجرد snapshot.
   const paramMap$ = new Subject<ParamMap>();
@@ -60,6 +76,8 @@ describe('ApplicationDetailsComponent', () => {
         { provide: AuthService, useValue: authStub },
         { provide: FileService, useValue: fileStub },
         { provide: ConfirmationService, useValue: confirmationStub },
+        { provide: NotificationService, useValue: notificationStub },
+        { provide: AuthorService, useValue: authorStub },
         {
           provide: ActivatedRoute,
           useValue: {
