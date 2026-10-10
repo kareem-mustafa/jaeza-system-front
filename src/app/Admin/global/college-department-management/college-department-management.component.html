@@ -37,16 +37,6 @@
     </div>
   </div>
 
-  <!-- ================= Alerts ================= -->
-  <div class="alert alert-success" *ngIf="successMessage">
-    <i class="fa-solid fa-circle-check"></i>
-    <span>{{ successMessage }}</span>
-  </div>
-  <div class="alert alert-danger" *ngIf="errorMessage">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <span>{{ errorMessage }}</span>
-  </div>
-
   <!-- ================= Filters ================= -->
   <div class="filters-bar">
     <div class="filter-group search-group">
@@ -74,10 +64,7 @@
 
   <!-- ================= Hierarchy ================= -->
   <div class="hierarchy">
-    <div class="loading-overlay" *ngIf="isLoading">
-      <div class="spinner"></div>
-      <p class="loading-text">جارٍ تحميل البيانات...</p>
-    </div>
+    <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
 
     <!-- ============ جامعة ============ -->
     <div
@@ -267,55 +254,13 @@
   </div>
 
   <!-- ================= Add/Edit Modal ================= -->
-  <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon" [class.icon-edit]="modalMode === 'edit'">
-            <i
-              class="fa-solid"
-              [ngClass]="
-                modalKind === 'university'
-                  ? modalMode === 'add'
-                    ? 'fa-landmark'
-                    : 'fa-pen-to-square'
-                  : modalKind === 'college'
-                    ? modalMode === 'add'
-                      ? 'fa-building-columns'
-                      : 'fa-pen-to-square'
-                    : modalMode === 'add'
-                      ? 'fa-sitemap'
-                      : 'fa-pen-to-square'
-              "
-            ></i>
-          </div>
-          <h2>
-            {{
-              modalKind === "university"
-                ? modalMode === "add"
-                  ? "إضافة جامعة جديدة"
-                  : "تعديل الجامعة"
-                : modalKind === "college"
-                  ? modalMode === "add"
-                    ? "إضافة كلية جديدة"
-                    : "تعديل الكلية"
-                  : modalMode === "add"
-                    ? "إضافة قسم جديد"
-                    : "تعديل القسم"
-            }}
-          </h2>
-        </div>
-        <button class="close-btn" (click)="closeModal()" title="إغلاق">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="modal-alert alert-danger" *ngIf="modalErrorMessage">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <span>{{ modalErrorMessage }}</span>
-      </div>
-
-      <form [formGroup]="activeForm" (ngSubmit)="save()">
+  <app-modal
+    [visible]="showModal"
+    [title]="modalTitle"
+    [icon]="modalIcon"
+    [editIcon]="modalMode === 'edit'"
+    (close)="closeModal()">
+    <form [formGroup]="activeForm" (ngSubmit)="save()">
         <div class="modal-body">
           <!-- الجامعة (في فورم الكلية) -->
           <div class="form-group" *ngIf="modalKind === 'college'">
@@ -488,68 +433,17 @@
           </button>
         </div>
       </form>
-    </div>
-  </div>
+  </app-modal>
 
   <!-- ================= Delete Confirm ================= -->
-  <div
-    class="modal-backdrop"
-    *ngIf="showDeleteConfirm"
-    (click)="cancelDelete()"
-  >
-    <div class="modal modal-sm" (click)="$event.stopPropagation()">
-      <div class="modal-header modal-header-danger">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon icon-danger">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-          </div>
-          <h2>تأكيد الحذف</h2>
-        </div>
-        <button class="close-btn" (click)="cancelDelete()" title="إغلاق">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <p class="confirm-text">
-          هل أنت متأكد من حذف
-          <strong>{{ deleteTargetLabel }} "{{ deleteTarget?.title }}"</strong>؟
-        </p>
-        <div class="confirm-warning-box">
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span>{{ deleteTargetWarning }}</span>
-        </div>
-
-        <div class="modal-alert alert-danger" *ngIf="modalDeleteError">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>{{ modalDeleteError }}</span>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button
-          type="button"
-          class="btn btn-outline"
-          (click)="cancelDelete()"
-          [disabled]="isSaving"
-        >
-          <i class="fa-solid fa-ban"></i>
-          <span>إلغاء</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-danger"
-          (click)="deleteTargetConfirmed()"
-          [disabled]="isSaving"
-        >
-          <i
-            class="fa-solid"
-            [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-trash-can'"
-          ></i>
-          <span *ngIf="!isSaving">نعم، احذف</span>
-          <span *ngIf="isSaving">جارٍ الحذف...</span>
-        </button>
-      </div>
-    </div>
-  </div>
+  <app-confirm-dialog
+    [visible]="showDeleteConfirm"
+    message="هل أنت متأكد من حذف"
+    [label]="deleteTargetLabel"
+    [targetName]="deleteTarget?.title"
+    [warningText]="deleteTargetWarning"
+    [busy]="isSaving"
+    (confirm)="deleteTargetConfirmed()"
+    (cancel)="cancelDelete()">
+  </app-confirm-dialog>
 </div>

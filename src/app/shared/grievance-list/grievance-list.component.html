@@ -1,0 +1,176 @@
+<!-- grievance-list.component.html -->
+<div class="grievance-page" dir="rtl">
+  <!-- ============ Header ============ -->
+  <header class="page-header">
+    <div class="header-info">
+      <h1>
+        <i class="fa-solid fa-scale-balanced"></i>
+        <span>التظلمات</span>
+      </h1>
+      <p class="subtitle">
+        متابعة التظلمات المقدَّمة على نتائج الطلبات المعتمدة
+      </p>
+    </div>
+  </header>
+
+  <!-- ============ Stats ============ -->
+  <section class="stats">
+    <div class="stat-card stat-total">
+      <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.total }}</strong>
+        <span>إجمالي التظلمات</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Filters ============ -->
+  <section class="filters">
+    <div class="search-input">
+      <i class="fa-solid fa-search"></i>
+      <input
+        type="text"
+        placeholder="ابحث بالكود، اسم المتقدم، الجائزة، أو سبب الاعتراض..."
+        [formControl]="searchControl"
+      />
+    </div>
+
+    <!-- ✅ فلتر الجائزة -->
+    <div class="award-filter">
+      <i class="fa-solid fa-award"></i>
+      <select
+        [(ngModel)]="selectedAwardId"
+        (change)="onAwardFilterChange()"
+        [disabled]="awardsLoading"
+      >
+        <option value="">كل الجوائز</option>
+        <option *ngFor="let a of awardOptions" [value]="a.id">
+          {{ a.label }}
+        </option>
+      </select>
+    </div>
+
+    <button
+      class="btn btn-ghost"
+      *ngIf="hasActiveFilters"
+      (click)="clearFilters()"
+    >
+      <i class="fa-solid fa-xmark"></i>
+      <span>مسح الفلاتر</span>
+    </button>
+  </section>
+
+  <!-- ============ Loading ============ -->
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل التظلمات..."></app-page-spinner>
+
+  <!-- ============ Empty ============ -->
+  <app-empty-state
+    *ngIf="!loading && !error && filteredApplications.length === 0"
+    icon="fa-scale-balanced"
+    title="لا توجد تظلمات"
+    [subtitle]="
+      hasActiveFilters
+        ? 'لا نتائج مطابقة للفلاتر الحالية'
+        : 'لم يتم تسجيل أي تظلمات حتى الآن'
+    "
+  >
+    <button
+      class="btn btn-outline"
+      *ngIf="hasActiveFilters"
+      (click)="clearFilters()"
+    >
+      مسح الفلاتر
+    </button>
+  </app-empty-state>
+
+  <!-- ============ Table ============ -->
+  <div class="table-card" *ngIf="!loading && filteredApplications.length > 0">
+    <table class="grievance-table">
+      <thead>
+        <tr>
+          <th>الكود</th>
+          <th>المتقدم</th>
+          <th>الجائزة</th>
+          <th>سبب الاعتراض</th>
+          <th>الحالة قبل الاعتراض</th>
+          <th>تاريخ الاعتراض</th>
+          <th class="center" *ngIf="canViewDetails">إجراءات</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr
+          *ngFor="let app of paginatedApplications; trackBy: trackByAppId"
+          [class.clickable]="canViewDetails"
+          (click)="canViewDetails && viewDetails(app)"
+        >
+          <td>
+            <span class="ref-code">{{ app.referenceCode || '—' }}</span>
+          </td>
+
+          <td>
+            <div class="applicant">
+              <div class="avatar">{{ getApplicantInitial(app) }}</div>
+              <div class="applicant-meta">
+                <span class="name">{{ getApplicantName(app) }}</span>
+                <span class="email">{{ getApplicantEmail(app) }}</span>
+              </div>
+            </div>
+          </td>
+
+          <td>
+            <span class="award-name">{{ getAwardTitle(app) }}</span>
+          </td>
+
+          <td>
+            <span class="reason" [title]="app.grievanceReason || ''">
+              {{ app.grievanceReason || '—' }}
+            </span>
+          </td>
+
+          <td>
+            <span
+              class="status"
+              [ngClass]="
+                app.statusBeforeGrievance
+                  ? 'status-' + app.statusBeforeGrievance
+                  : ''
+              "
+            >
+              {{ getStatusBeforeLabel(app) }}
+            </span>
+          </td>
+
+          <td>
+            <span class="date">{{ formatDate(app.grievanceAt) }}</span>
+          </td>
+
+          <td
+            class="center"
+            *ngIf="canViewDetails"
+            (click)="$event.stopPropagation()"
+          >
+            <button
+              class="btn-view-details"
+              (click)="viewDetails(app)"
+              aria-label="عرض التفاصيل"
+              title="عرض التفاصيل"
+            >
+              <i class="fa-solid fa-eye"></i>
+              <span>عرض التفاصيل</span>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ============ Pagination ============ -->
+    <app-pagination
+      [page]="currentPage"
+      [pages]="totalPages"
+      [pageSize]="pageSize"
+      [total]="filteredApplications.length"
+      (pageChange)="goToPage($event)"
+    ></app-pagination>
+  </div>
+</div>

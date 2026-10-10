@@ -90,10 +90,7 @@
   <!-- ============================================================
        Loading
   ============================================================ -->
-  <div *ngIf="isLoading" class="loading">
-    <div class="spinner"></div>
-    <p>جارٍ تحميل الطلبات...</p>
-  </div>
+  <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
 
   <!-- ============================================================
        Error
@@ -202,10 +199,15 @@
             {{ deletingId === app._id ? "جاري الحذف..." : "حذف المسودة" }}
           </button>
 
-          <span class="view-details">
-            عرض التفاصيل
-            <i class="fa-solid fa-chevron-left"></i>
-          </span>
+            <app-grievance-submit
+              [application]="app"
+              [role]="'applicant'"
+            ></app-grievance-submit>
+
+            <span class="view-details">
+              عرض التفاصيل
+              <i class="fa-solid fa-chevron-left"></i>
+            </span>
         </div>
       </div>
     </section>

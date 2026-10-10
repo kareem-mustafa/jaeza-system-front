@@ -2,11 +2,11 @@
    Variables
 ============================================================ */
 :host {
-  --primary: #1e3a5f;
-  --primary-light: #2c5282;
+  --primary: #1f4168;
+  --primary-light: #2a527f;
   --accent: #c9a961;
-  --success: #16a34a;
-  --success-bg: #dcfce7;
+  --success: #4caf50;
+  --success-bg: #f0fdf4;
   --success-text: #166534;
   --info: #2563eb;
   --info-bg: #dbeafe;
@@ -16,6 +16,9 @@
   --danger-text: #991b1b;
   --warning-bg: #fef3c7;
   --warning-text: #92400e;
+  --orange: #ea580c;
+  --orange-bg: #ffedd5;
+  --orange-text: #9a3412;
   --purple-bg: #ede9fe;
   --purple-text: #6d28d9;
   --gray-50: #f8fafc;
@@ -181,6 +184,9 @@
 .icon-green { background: var(--success-bg); color: var(--success-text); }
 .icon-blue { background: var(--info-bg); color: var(--info-text); }
 .icon-red { background: var(--danger-bg); color: var(--danger-text); }
+.icon-orange { background: var(--orange-bg); color: var(--orange-text); }
+.icon-yellow { background: var(--warning-bg, #fef3c7); color: var(--warning-text, #b45309); }
+.icon-purple { background: var(--purple-bg); color: var(--purple-text); }
 
 /* ============================================================
    Filters Bar
@@ -410,6 +416,7 @@
 .status-purple { background: var(--purple-bg); color: var(--purple-text); }
 .status-red { background: var(--danger-bg); color: var(--danger-text); }
 .status-green { background: var(--success-bg); color: var(--success-text); }
+.status-orange { background: var(--orange-bg); color: var(--orange-text); }
 
 /* ============================================================
    Status Reason
@@ -493,6 +500,12 @@
   --reason-bg: var(--success-bg);
   --reason-accent: var(--success);
   --reason-text: var(--success-text);
+}
+
+.status-reason.reason-orange {
+  --reason-bg: var(--orange-bg);
+  --reason-accent: var(--orange);
+  --reason-text: var(--orange-text);
 }
 
 /* ============================================================

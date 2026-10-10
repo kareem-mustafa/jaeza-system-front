@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Subject, takeUntil, forkJoin } from 'rxjs';
 import { CategoryService } from '../../../core/services/category.service';
@@ -7,6 +7,7 @@ import { Category, CategoryTitle, CATEGORY_TITLES } from '../../../core/models/c
 import { Prize } from '../../../core/models/prize';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { NotificationService } from '../../../core/services/notification.service';
 
 @Component({
   selector: 'app-categories-management',
@@ -27,12 +28,55 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   // State
   isLoading = false;
   isSaving = false;
-  errorMessage = '';
-  successMessage = '';
+  private readonly notificationService = inject(NotificationService);
 
-  // ✨ رسائل خاصة بالمودال
-  modalErrorMessage = '';
-  modalDeleteError = '';
+  private _errorMessage = '';
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _successMessage = '';
+  get successMessage(): string {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
+
+  private _modalErrorMessage = '';
+  get modalErrorMessage(): string {
+    return this._modalErrorMessage;
+  }
+
+  set modalErrorMessage(value: string) {
+    this._modalErrorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _modalDeleteError = '';
+  get modalDeleteError(): string {
+    return this._modalDeleteError;
+  }
+
+  set modalDeleteError(value: string) {
+    this._modalDeleteError = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   // Modal state
   showModal = false;

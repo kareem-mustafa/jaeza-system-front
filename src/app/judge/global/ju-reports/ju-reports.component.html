@@ -101,39 +101,19 @@
     </div>
   </section>
 
-  <!-- Success -->
-  <div class="alert-success" *ngIf="successMessage">
-    <i class="fa-solid fa-check-circle"></i>
-    <span>{{ successMessage }}</span>
-  </div>
-
-  <!-- Error -->
-  <div class="alert-error" *ngIf="error">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <span>{{ error }}</span>
-    <button class="btn btn-ghost btn-sm" (click)="error = null">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-  </div>
-
   <!-- Loading -->
-  <div class="state-box" *ngIf="loading">
-    <div class="spinner"></div>
-    <p>جارٍ تحميل التقارير...</p>
-  </div>
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل التقارير..."></app-page-spinner>
 
   <!-- Empty -->
-  <div
-    class="state-box empty"
+  <app-empty-state
     *ngIf="!loading && !error && reports.length === 0"
-  >
-    <i class="fa-solid fa-inbox"></i>
-    <h3>لا توجد تقارير</h3>
-    <p>لم يتم إنشاء أي تقارير للطلبات المسندة إليك حتى الآن</p>
-  </div>
+    icon="fa-inbox"
+    title="لا توجد تقارير"
+    subtitle="لم يتم إنشاء أي تقارير للطلبات المسندة إليك حتى الآن"
+  ></app-empty-state>
 
-  <!-- Reports Table -->
-  <div class="table-card" *ngIf="!loading && reports.length > 0">
+  <!-- Reports Table (التقارير المولّدة) -->
+  <div class="table-card" *ngIf="!loading && generatedReports.length > 0">
     <table class="reports-table">
       <thead>
         <tr>
@@ -151,7 +131,7 @@
       </thead>
 
       <tbody>
-        <tr *ngFor="let report of reports; trackBy: trackByReportId">
+        <tr *ngFor="let report of generatedReports; trackBy: trackByReportId">
 
           <!-- ✅ المتقدم -->
           <td>
@@ -200,9 +180,9 @@
             <span class="date">{{ formatDateTime(report.createdAt) }}</span>
           </td>
 
-          <!-- ✅ إجراءات -->
+          <!-- ✅ إجراءات (بأزرار بنصوص واضحة) -->
           <td class="center">
-            <div class="row-actions">
+            <div class="row-actions row-actions-labeled">
 
               <button
                 class="action-btn action-pdf-view"
@@ -214,6 +194,7 @@
                   class="fa-solid"
                   [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-file-pdf'"
                 ></i>
+                <span>عرض</span>
               </button>
 
               <button
@@ -226,15 +207,38 @@
                   class="fa-solid"
                   [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-download'"
                 ></i>
+                <span>تحميل</span>
               </button>
+
+              <!-- ✅ رفع التقرير الموقّع (بعد الإمضاء) للطلب بتاع الصف -->
+              <app-upload-signed-report
+                variant="button"
+                label="رفع موقّع"
+                [applicationId]="getApplicationId(report)"
+                (uploaded)="loadReports()"
+              ></app-upload-signed-report>
 
               <button
                 class="action-btn action-view"
-                title="عرض الطلب"
+                title="فتح صفحة الطلب"
                 (click)="viewApplication(report)"
                 [disabled]="!getApplicationId(report)"
               >
                 <i class="fa-solid fa-eye"></i>
+                <span>فتح الطلب</span>
+              </button>
+
+              <button
+                class="action-btn action-delete"
+                title="حذف التقرير"
+                (click)="deleteReport(report)"
+                [disabled]="deletingReportId === report._id"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'"
+                ></i>
+                <span>حذف</span>
               </button>
 
             </div>
@@ -244,38 +248,155 @@
     </table>
 
     <!-- Pagination -->
-    <div class="pagination">
-      <span class="page-info">{{ paginationInfo }}</span>
-
-      <div class="page-controls">
-        <button
-          class="page-btn"
-          (click)="prevPage()"
-          [disabled]="page === 1"
-          aria-label="السابق"
-        >
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
-
-        <button
-          class="page-btn"
-          *ngFor="let p of visiblePages"
-          [class.active]="p === page"
-          (click)="goToPage(p)"
-        >
-          {{ p }}
-        </button>
-
-        <button
-          class="page-btn"
-          (click)="nextPage()"
-          [disabled]="page === pages || pages === 0"
-          aria-label="التالي"
-        >
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-      </div>
-    </div>
+    <app-pagination
+      [page]="page"
+      [pages]="pages"
+      [pageSize]="limit"
+      [total]="total"
+      (pageChange)="goToPage($event)"
+    ></app-pagination>
   </div>
+
+  <!-- ✅ ملاحظة: مفيش تقارير مولّدة -->
+  <div
+    class="no-generated-note"
+    *ngIf="!loading && reports.length > 0 && generatedReports.length === 0"
+  >
+    <i class="fa-solid fa-circle-info"></i>
+    لا توجد تقارير مولّدة حاليًا — جميع التقارير موقّعة وموضّحة في القسم أدناه
+  </div>
+
+  <!-- ============ ✅ قسم التقارير الموقّعة (بعد الإمضاء) ============ -->
+  <section class="signed-block" *ngIf="!loading && signedReports.length > 0">
+
+    <!-- فاصل بين التقارير المولّدة والموقّعة -->
+    <div class="signed-divider">
+      <span class="divider-line"></span>
+      <span class="divider-label">
+        <i class="fa-solid fa-file-signature"></i>
+        التقارير الموقّعة
+        <span class="divider-count">{{ signedReports.length }}</span>
+      </span>
+      <span class="divider-line"></span>
+    </div>
+
+    <div class="table-card signed-table-card">
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>المتقدم</th>
+            <th>الجائزة</th>
+            <th>اسم الملف</th>
+            <th>تاريخ الرفع</th>
+            <th class="center">إجراءات</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let report of signedReports; trackBy: trackByReportId">
+
+            <!-- ✅ المتقدم -->
+            <td>
+              <div class="applicant">
+                <div class="avatar">{{ getApplicantInitial(report) }}</div>
+                <div class="applicant-meta">
+                  <span class="name" [title]="getApplicantName(report)">
+                    {{ getApplicantName(report) }}
+                  </span>
+                  <span
+                    class="email"
+                    *ngIf="getApplicantEmail(report) !== '—'"
+                    [title]="getApplicantEmail(report)"
+                  >
+                    {{ getApplicantEmail(report) }}
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <!-- ✅ الجائزة -->
+            <td>
+              <span class="award-name">{{ getAwardTitle(report) }}</span>
+            </td>
+
+            <!-- ✅ اسم الملف + شارة الموقّع -->
+            <td>
+              <div class="signed-file">
+                <span class="filename" [title]="report.filename || ''">
+                  <i class="fa-solid fa-file-pdf"></i>
+                  {{ report.filename || '—' }}
+                </span>
+                <span class="signed-badge">
+                  <i class="fa-solid fa-circle-check"></i>
+                  موقّع
+                </span>
+              </div>
+            </td>
+
+            <!-- ✅ تاريخ الرفع -->
+            <td>
+              <span class="date">{{ formatDateTime(report.createdAt) }}</span>
+            </td>
+
+            <!-- ✅ إجراءات (بأزرار بنصوص واضحة) -->
+            <td class="center">
+              <div class="row-actions row-actions-labeled">
+
+                <button
+                  class="action-btn action-pdf-view"
+                  title="عرض التقرير الموقّع"
+                  (click)="viewReport(report)"
+                  [disabled]="!report.filename || isFileLoading(report)"
+                >
+                  <i
+                    class="fa-solid"
+                    [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-file-pdf'"
+                  ></i>
+                  <span>عرض</span>
+                </button>
+
+                <button
+                  class="action-btn action-pdf-download"
+                  title="تحميل التقرير الموقّع"
+                  (click)="downloadReport(report)"
+                  [disabled]="!report.filename || isFileLoading(report)"
+                >
+                  <i
+                    class="fa-solid"
+                    [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-download'"
+                  ></i>
+                  <span>تحميل</span>
+                </button>
+
+                <button
+                  class="action-btn action-view"
+                  title="فتح صفحة الطلب"
+                  (click)="viewApplication(report)"
+                  [disabled]="!getApplicationId(report)"
+                >
+                  <i class="fa-solid fa-eye"></i>
+                  <span>فتح الطلب</span>
+                </button>
+
+                <button
+                  class="action-btn action-delete"
+                  title="حذف التقرير"
+                  (click)="deleteReport(report)"
+                  [disabled]="deletingReportId === report._id"
+                >
+                  <i
+                    class="fa-solid"
+                    [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'"
+                  ></i>
+                  <span>حذف</span>
+                </button>
+
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 
 </div>

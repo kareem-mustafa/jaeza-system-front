@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -10,11 +10,12 @@ import {
 import { Subject, takeUntil, forkJoin } from 'rxjs';
 import { AwardService } from '../../../core/services/award.service';
 import { PrizeService } from '../../../core/services/prize.service';
-import { Award, AwardStatus } from '../../../core/models/award';
+import { Award, AwardStatus, AWARD_STATUS_LIST, getAwardStatusLabel, getAwardStatusClass } from '../../../core/models/award';
 import { Prize } from '../../../core/models/prize';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { NotificationService } from '../../../core/services/notification.service';
 
 // 🔒 عنوان الجائزة الثابتة للمكون ده
 const FIXED_PRIZE_TITLE = 'جائزة مساهمة تكليف النشر العلمى';
@@ -54,9 +55,43 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
   isLoading = false;
   isSaving = false;
-  errorMessage = '';
-  modalErrorMessage = '';
-  successMessage = '';
+  private readonly notificationService = inject(NotificationService);
+
+  private _errorMessage = '';
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _modalErrorMessage = '';
+  get modalErrorMessage(): string {
+    return this._modalErrorMessage;
+  }
+
+  set modalErrorMessage(value: string) {
+    this._modalErrorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _successMessage = '';
+  get successMessage(): string {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
 
   // =========================================================
   // Modal (Add / Edit)
@@ -116,15 +151,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   // Status list
   // =========================================================
 
-  statusList: { value: AwardStatus; label: string }[] = [
-    { value: 'draft',       label: 'مسودة' },
-    { value: 'open',        label: 'مفتوح' },
-    { value: 'in_progress', label: 'قيد التنفيذ' },
-    { value: 'closed',      label: 'مغلق' },
-    { value: 'completed',   label: 'مكتمل' }
-  ];
-
-  readonly Math = Math;
+  statusList: { value: AwardStatus; label: string }[] = AWARD_STATUS_LIST;
 
   private destroy$ = new Subject<void>();
 
@@ -414,9 +441,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     switch (status) {
       case 'draft':       return 'fa-pen';
       case 'open':        return 'fa-lock-open';
-      case 'in_progress': return 'fa-spinner';
+      case 'grievance':   return 'fa-gavel';
       case 'closed':      return 'fa-lock';
-      case 'completed':   return 'fa-circle-check';
+      case 'finished':    return 'fa-circle-check';
       default:            return 'fa-circle';
     }
   }
@@ -456,10 +483,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     return Math.max(1, Math.ceil(this.filteredAwards.length / this.limit));
   }
 
-  get pagesArray(): number[] {
-    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
-  }
-
   goToPage(page: number): void {
     if (page < 1 || page > this.totalPages || page === this.page) return;
     this.page = page;
@@ -488,8 +511,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   getStatusLabel(status: AwardStatus): string {
-    const found = this.statusList.find((s) => s.value === status);
-    return found?.label || status;
+    return getAwardStatusLabel(status);
   }
 
   // =========================================================
@@ -500,9 +522,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     const counts: Record<AwardStatus, number> = {
       draft: 0,
       open: 0,
-      in_progress: 0,
       closed: 0,
-      completed: 0
+      grievance: 0,
+      finished: 0
     };
 
     this.awards.forEach(award => {
@@ -942,7 +964,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   getStatusClass(status: AwardStatus): string {
-    return `status-${status}`;
+    return getAwardStatusClass(status);
   }
 
   get awardsCount(): number {

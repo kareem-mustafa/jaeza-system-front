@@ -68,18 +68,6 @@
           <p>أدخل بياناتك للوصول إلى نظام إدارة الجوائز الجامعية</p>
         </div>
 
-        <!-- Error Message -->
-        <div *ngIf="error" class="form-error" role="alert" aria-live="assertive">
-          <span class="error-icon"><i class="fa-solid fa-circle-exclamation"></i></span>
-          <span>{{ error }}</span>
-        </div>
-
-        <!-- Success Message -->
-        <div *ngIf="success" class="form-success" role="status" aria-live="polite">
-          <span class="success-icon"><i class="fa-solid fa-circle-check"></i></span>
-          <span>{{ success }}</span>
-        </div>
-
         <!-- Login Form -->
         <form (ngSubmit)="onSubmit()" [formGroup]="loginForm">
 

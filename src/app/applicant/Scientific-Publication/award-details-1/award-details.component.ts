@@ -7,6 +7,7 @@ import {
   ViewChild,
   ChangeDetectorRef,
   HostListener,
+  inject,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, filter, take } from 'rxjs';
@@ -18,6 +19,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { NotificationService } from '../../../core/services/notification.service';
 import {
   Application,
   JournalEntry,
@@ -105,7 +107,20 @@ export class AwardDetailsComponent implements OnInit, OnDestroy {
   isLoadingApplication = false;
   isSaving = false;
   error = '';
-  successMessage = '';
+  private readonly notificationService = inject(NotificationService);
+  private _successMessage = '';
+
+  get successMessage(): string {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
+
   errors: Record<string, string> = {};
 
   /** أخطاء الحقول من الباك — مفيش فورم هنا، فبتتعرض كقائمة */

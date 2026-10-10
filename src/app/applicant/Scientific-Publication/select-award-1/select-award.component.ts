@@ -5,7 +5,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { AwardService } from '../../../core/services/award.service';
 import { PrizeService } from '../../../core/services/prize.service';
 import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
-import { Award, AwardStatus } from '../../../core/models/award';
+import { Award, AwardStatus, getAwardStatusLabel, getAwardStatusClass } from '../../../core/models/award';
 import { Prize } from '../../../core/models/prize';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
@@ -196,7 +196,7 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   canEnterAward(award: Award): boolean {
     return (
       award.isActive &&
-      (award.status === 'open' || award.status === 'in_progress')
+      (award.status === 'open' || award.status === 'grievance')
     );
   }
 
@@ -223,25 +223,11 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
      Status helpers
   ============================================================ */
   getStatusLabel(status: AwardStatus): string {
-    switch (status) {
-      case 'draft':       return 'مسودة';
-      case 'open':        return 'مفتوحة للتقديم';
-      case 'in_progress': return 'جاري التقديم';
-      case 'closed':      return 'مغلقة';
-      case 'completed':   return 'مكتملة';
-      default:            return status;
-    }
+    return getAwardStatusLabel(status);
   }
 
   getStatusClass(status: AwardStatus): string {
-    switch (status) {
-      case 'open':        return 'status-open';
-      case 'in_progress': return 'status-progress';
-      case 'closed':      return 'status-closed';
-      case 'completed':   return 'status-completed';
-      case 'draft':
-      default:            return 'status-draft';
-    }
+    return getAwardStatusClass(status);
   }
 
   /* ============================================================

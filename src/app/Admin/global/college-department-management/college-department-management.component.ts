@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
@@ -12,6 +12,7 @@ import {
 } from '../../../core/models/college-department';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { NotificationService } from '../../../core/services/notification.service';
 
 type ModalKind = 'university' | 'college' | 'department';
 type ModalMode = 'add' | 'edit';
@@ -49,11 +50,55 @@ export class CollegeDepartmentManagementComponent implements OnInit, OnDestroy {
   // ========== State ==========
   isLoading = false;
   isSaving = false;
-  errorMessage = '';
-  successMessage = '';
+  private readonly notificationService = inject(NotificationService);
 
-  modalErrorMessage = '';
-  modalDeleteError = '';
+  private _errorMessage = '';
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _successMessage = '';
+  get successMessage(): string {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
+
+  private _modalErrorMessage = '';
+  get modalErrorMessage(): string {
+    return this._modalErrorMessage;
+  }
+
+  set modalErrorMessage(value: string) {
+    this._modalErrorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _modalDeleteError = '';
+  get modalDeleteError(): string {
+    return this._modalDeleteError;
+  }
+
+  set modalDeleteError(value: string) {
+    this._modalDeleteError = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   // ========== Modal state ==========
   showModal = false;
@@ -544,6 +589,23 @@ export class CollegeDepartmentManagementComponent implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  get modalTitle(): string {
+    if (this.modalKind === 'university') {
+      return this.modalMode === 'add' ? 'إضافة جامعة جديدة' : 'تعديل الجامعة';
+    }
+    if (this.modalKind === 'college') {
+      return this.modalMode === 'add' ? 'إضافة كلية جديدة' : 'تعديل الكلية';
+    }
+    return this.modalMode === 'add' ? 'إضافة قسم جديد' : 'تعديل القسم';
+  }
+
+  get modalIcon(): string {
+    if (this.modalMode === 'edit') return 'fa-pen-to-square';
+    if (this.modalKind === 'university') return 'fa-landmark';
+    if (this.modalKind === 'college') return 'fa-building-columns';
+    return 'fa-sitemap';
   }
 
   get deleteTargetLabel(): string {

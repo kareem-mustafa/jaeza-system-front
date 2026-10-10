@@ -1,0 +1,24 @@
+<button
+  type="button"
+  class="upload-report-btn"
+  [attr.title]="label"
+  [attr.aria-label]="label"
+  [disabled]="!applicationId || uploading"
+  (click)="fileInput.click()"
+>
+  <i
+    class="fa-solid"
+    [ngClass]="uploading ? 'fa-spinner fa-spin' : icon"
+  ></i>
+  <span *ngIf="variant === 'button'">{{
+    uploading ? "جارٍ الرفع..." : label
+  }}</span>
+</button>
+
+<input
+  #fileInput
+  class="upload-report-input"
+  type="file"
+  accept="application/pdf,.pdf"
+  (change)="onFileSelected($event)"
+/>

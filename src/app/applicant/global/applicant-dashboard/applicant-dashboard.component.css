@@ -38,12 +38,12 @@
   --gray-600: #475569;
 
   /* ===== Status ===== */
-  --success:      #10b981;
-  --success-dark: #059669;
-  --success-bg:   #d1fae5;
-  --success-text: #065f46;
+  --success:      #4caf50;
+  --success-dark: #388e3c;
+  --success-bg:   #f0fdf4;
+  --success-text: #166534;
 
-  --warning:      #d97706;
+  --warning:      #f59e0b;
   --warning-bg:   #fef3c7;
   --warning-text: #92400e;
 
@@ -51,7 +51,7 @@
   --danger-bg:   #fee2e2;
   --danger-text: #991b1b;
 
-  --info:      #0891b2;
+  --info:      #2563eb;
   --info-bg:   #e0f2fe;
   --info-text: #0e7490;
 
@@ -532,11 +532,29 @@
 }
 .stat-card:has(.icon-red)::before { background: var(--danger); }
 
+.icon-orange {
+  background: var(--orange-bg, #ffedd5);
+  color: var(--orange-text, #9a3412);
+}
+.stat-card:has(.icon-orange)::before { background: var(--orange, #ea580c); }
+
 .icon-gold {
   background: var(--gold-soft);
   color: var(--gold-text);
 }
 .stat-card:has(.icon-gold)::before { background: var(--gold); }
+
+.icon-yellow {
+  background: var(--warning-bg, #fef3c7);
+  color: var(--warning-text, #b45309);
+}
+.stat-card:has(.icon-yellow)::before { background: var(--yellow, #f59e0b); }
+
+.icon-purple {
+  background: var(--purple-bg, #ede9fe);
+  color: var(--purple-text, #6d28d9);
+}
+.stat-card:has(.icon-purple)::before { background: var(--purple, #7c3aed); }
 
 /* ============================================================
    Section Title
@@ -843,6 +861,11 @@
   background: var(--success-bg);
   color: var(--success-text);
   border-color: #bbf7d0;
+}
+.status-orange {
+  background: var(--orange-bg, #ffedd5);
+  color: var(--orange-text, #9a3412);
+  border-color: #fed7aa;
 }
 
 .recent-meta {

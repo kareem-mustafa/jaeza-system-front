@@ -1,0 +1,18 @@
+<div class="error-page" dir="rtl">
+  <div class="error-box">
+    <i class="fa-solid fa-circle-exclamation error-icon"></i>
+    <span class="error-code">404</span>
+    <h1>الصفحة غير موجودة</h1>
+    <p class="error-hint">ربما تم نقل الصفحة أو أن الرابط غير صحيح.</p>
+    <div class="error-actions">
+      <button type="button" class="btn-primary" (click)="goHome()">
+        <i class="fa-solid fa-house"></i>
+        العودة للرئيسية
+      </button>
+      <button type="button" class="btn-ghost" (click)="goBack()">
+        <i class="fa-solid fa-arrow-right"></i>
+        رجوع
+      </button>
+    </div>
+  </div>
+</div>

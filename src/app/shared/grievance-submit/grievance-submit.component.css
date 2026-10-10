@@ -1,0 +1,143 @@
+/* ============================================
+   grievance-submit — زر ومودال تقديم الاعتراض
+   ============================================ */
+
+.grievance-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid #fdba74;
+  border-radius: var(--radius-btn-sm, 10px);
+  background: #fff7ed;
+  color: #9a3412;
+  font-family: var(--font-arabic);
+  font-size: var(--fs-sm, 13px);
+  font-weight: var(--fw-bold, 700);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.grievance-btn:hover {
+  background: #ea580c;
+  border-color: #ea580c;
+  color: var(--text-white);
+}
+
+/* ============ Modal ============ */
+.grievance-hint {
+  margin: 0;
+  padding: 11px 13px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: var(--radius-base, 10px);
+  color: #9a3412;
+  font-size: var(--fs-sm, 13px);
+  line-height: 1.7;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: var(--fw-bold, 700);
+  color: var(--text-body);
+}
+
+.form-group .required {
+  color: var(--danger);
+}
+
+.reason-textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base, 10px);
+  background: var(--bg-white);
+  font-family: var(--font-arabic);
+  font-size: var(--fs-base, 14px);
+  line-height: 1.7;
+  color: var(--text-body);
+  resize: vertical;
+  min-height: 96px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+
+.reason-textarea:focus {
+  outline: none;
+  border-color: #ea580c;
+  box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.1);
+}
+
+.reason-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 18px;
+}
+
+.reason-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--danger);
+  font-size: var(--fs-xs, 11px);
+  font-weight: var(--fw-semibold, 600);
+}
+
+.reason-counter {
+  margin-right: auto;
+  color: var(--text-light);
+  font-size: var(--fs-xs, 11px);
+  direction: ltr;
+}
+
+/* ============ Footer Buttons ============ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: var(--radius-btn-sm, 10px);
+  font-family: var(--font-arabic);
+  font-size: var(--fs-base, 14px);
+  font-weight: var(--fw-semibold, 600);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-outline {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  color: var(--text-body);
+}
+
+.btn-outline:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-primary {
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: var(--text-white);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}

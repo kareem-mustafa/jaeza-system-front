@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { take } from 'rxjs/operators';
 
@@ -15,7 +15,20 @@ export class NotificationService {
   private readonly activeErrorKeys = new Map<string, number>();
   private nextToastId = 0;
 
-  constructor(private toastr: ToastrService) {}
+  /**
+   * ToastrService معروض من الـroot (providedIn: 'root') لكنه بيعتمد على
+   * ToastConfig اللي ممكن مايكونش موجود (زي بيئة الاختبار). لو فشل
+   * الـresolution بنرجّع null والعرض يتشال — العرض عمره ما يكسر الـDI.
+   */
+  private toastr: ToastrService | null;
+
+  constructor() {
+    try {
+      this.toastr = inject(ToastrService);
+    } catch {
+      this.toastr = null;
+    }
+  }
 
   /**
    * The only global error renderer. A key stays active until its Toastr
@@ -36,7 +49,7 @@ export class NotificationService {
     }
 
     try {
-      const toast = this.toastr.error(message, 'خطأ', {
+      const toast = this.toastr?.error(message, 'خطأ', {
         positionClass: 'toast-top-end',
         closeButton: true,
         enableHtml: false,
@@ -88,7 +101,7 @@ export class NotificationService {
     if (typeof message !== 'string' || !message.trim()) return false;
 
     try {
-      const toast = this.toastr.warning(message, title, {
+      const toast = this.toastr?.warning(message, title, {
         positionClass: 'toast-top-end',
         closeButton: true,
         enableHtml: false,
@@ -117,7 +130,7 @@ export class NotificationService {
     if (typeof message !== 'string' || !message.trim()) return false;
 
     try {
-      const toast = this.toastr.success(message, title, {
+      const toast = this.toastr?.success(message, title, {
         positionClass: 'toast-top-end',
         closeButton: true,
         enableHtml: false,

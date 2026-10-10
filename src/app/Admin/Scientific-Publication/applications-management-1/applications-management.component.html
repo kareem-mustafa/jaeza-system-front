@@ -53,19 +53,19 @@
       </div>
     </div>
 
-    <div class="stat-card stat-accepted">
-      <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
+    <div class="stat-card stat-grievance">
+      <div class="stat-icon"><i class="fa-solid fa-gavel"></i></div>
       <div class="stat-body">
-        <strong>{{ stats.accepted }}</strong>
-        <span>مقبول</span>
+        <strong>{{ stats.grievance }}</strong>
+        <span>قيد اعتراض</span>
       </div>
     </div>
 
-    <div class="stat-card stat-rejected">
-      <div class="stat-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+    <div class="stat-card stat-finished">
+      <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
       <div class="stat-body">
-        <strong>{{ stats.rejected }}</strong>
-        <span>مرفوض</span>
+        <strong>{{ stats.finished }}</strong>
+        <span>مُنجز</span>
       </div>
     </div>
   </section>
@@ -81,6 +81,16 @@
       />
     </div>
 
+    <select
+      class="filter-select"
+      [(ngModel)]="selectedStatus"
+      (ngModelChange)="onStatusChange()"
+    >
+      <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+        {{ opt.label }}
+      </option>
+    </select>
+
     <button
       class="btn btn-ghost"
       *ngIf="hasActiveFilters"
@@ -91,43 +101,16 @@
     </button>
   </section>
 
-  <!-- ============ Error ============ -->
-  <div class="alert alert-error" *ngIf="error">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <span>{{ error }}</span>
-    <button class="alert-close" (click)="error = null" aria-label="إغلاق">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-  </div>
-
-  <!-- ============ Success ============ -->
-  <div class="alert alert-success" *ngIf="successMessage">
-    <i class="fa-solid fa-check-circle"></i>
-    <span>{{ successMessage }}</span>
-    <button
-      class="alert-close"
-      (click)="successMessage = null"
-      aria-label="إغلاق"
-    >
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-  </div>
-
   <!-- ============ Loading ============ -->
-  <div class="state-box" *ngIf="loading">
-    <div class="spinner"></div>
-    <p>جارٍ تحميل الطلبات...</p>
-  </div>
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
 
   <!-- ============ Empty ============ -->
-  <div
-    class="state-box empty"
+  <app-empty-state
     *ngIf="!loading && !error && filteredApplications.length === 0"
+    icon="fa-inbox"
+    title="لا توجد طلبات"
+    [subtitle]="hasActiveFilters ? 'لا نتائج مطابقة للفلاتر الحالية' : 'لم يتم تقديم أي طلبات حتى الآن'"
   >
-    <i class="fa-solid fa-inbox"></i>
-    <h3>لا توجد طلبات</h3>
-    <p *ngIf="hasActiveFilters">لا نتائج مطابقة للفلاتر الحالية</p>
-    <p *ngIf="!hasActiveFilters">لم يتم تقديم أي طلبات حتى الآن</p>
     <button
       class="btn btn-outline"
       *ngIf="hasActiveFilters"
@@ -135,7 +118,7 @@
     >
       مسح الفلاتر
     </button>
-  </div>
+  </app-empty-state>
 
   <!-- ============ Table ============ -->
   <div class="table-card" *ngIf="!loading && filteredApplications.length > 0">
@@ -223,50 +206,24 @@
     </table>
 
     <!-- ============ Pagination ============ -->
-    <div class="pagination">
-      <span class="page-info">{{ paginationInfo }}</span>
-
-      <div class="page-controls">
-        <button
-          class="page-btn"
-          (click)="prevPage()"
-          [disabled]="currentPage === 1"
-          aria-label="السابق"
-        >
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
-
-        <button
-          class="page-btn"
-          *ngFor="let p of visiblePages"
-          [class.active]="p === currentPage"
-          (click)="goToPage(p)"
-        >
-          {{ p }}
-        </button>
-
-        <button
-          class="page-btn"
-          (click)="nextPage()"
-          [disabled]="currentPage === totalPages || totalPages === 0"
-          aria-label="التالي"
-        >
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-      </div>
-    </div>
+    <app-pagination
+      [page]="currentPage"
+      [pages]="totalPages"
+      [pageSize]="pageSize"
+      [total]="filteredApplications.length"
+      (pageChange)="goToPage($event)"
+    ></app-pagination>
   </div>
 
   <!-- ============ ✅ Judges Modal ============ -->
-  <div
-    class="modal-backdrop"
+  <app-modal
     *ngIf="showJudgeModal"
-    (click)="closeJudgeModal()"
+    [visible]="true"
+    [hideHeader]="true"
+    size="md"
+    cssClass="judge-modal"
+    (close)="closeJudgeModal()"
   >
-    <div
-      class="modal modal-md judge-modal"
-      (click)="$event.stopPropagation(); closeJudgeDropdown()"
-    >
       <div class="modal-header">
         <div class="modal-icon modal-icon-purple">
           <i class="fa-solid fa-user-tie"></i>
@@ -277,16 +234,7 @@
         </button>
       </div>
 
-      <div class="modal-body">
-        <div
-          class="alert alert-error judge-assignment-alert"
-          *ngIf="judgeAssignmentError"
-          role="alert"
-        >
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>{{ judgeAssignmentError }}</span>
-        </div>
-
+      <div class="modal-body" (click)="closeJudgeDropdown()">
         <!-- ✅ معلومات الطلب -->
         <div class="modal-info-row" *ngIf="judgeModalApp">
           <span class="modal-info-label">الطلب:</span>
@@ -491,6 +439,5 @@
           }}</span>
         </button>
       </div>
-    </div>
-  </div>
+  </app-modal>
 </div>

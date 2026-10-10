@@ -21,12 +21,12 @@
   --gray-700: #334155;
   --gray-900: #0f172a;
 
-  --success:       #10b981;
-  --success-dark:  #059669;
+  --success:       #4caf50;
+  --success-dark:  #388e3c;
   --success-light: #dcfce7;
-  --success-text:  #15803d;
+  --success-text:  #166534;
 
-  --warning:       #d97706;
+  --warning:       #f59e0b;
   --warning-light: #fef3c7;
   --warning-text:  #b45309;
 
@@ -35,7 +35,7 @@
   --danger-light: #fee2e2;
   --danger-text:  #991b1b;
 
-  --info:       #0891b2;
+  --info:       #2563eb;
   --info-light: #e0f2fe;
   --info-text:  #0369a1;
 
@@ -260,14 +260,14 @@
   color: var(--purple);
 }
 
-.admin-apps .stat-accepted .stat-icon {
+.admin-apps .stat-finished .stat-icon {
   background: var(--success-light);
   color: var(--success-text);
 }
 
-.admin-apps .stat-rejected .stat-icon {
-  background: var(--danger-light);
-  color: var(--danger);
+.admin-apps .stat-grievance .stat-icon {
+  background: var(--orange-bg, #ffedd5);
+  color: var(--orange-text, #9a3412);
 }
 
 /* ============================================================
@@ -608,14 +608,14 @@
   color: var(--purple);
 }
 
-.admin-apps .status.status-rejected {
-  background: var(--danger-light);
-  color: var(--danger);
-}
-
-.admin-apps .status.status-accepted {
+.admin-apps .status.status-finished {
   background: var(--success-light);
   color: var(--success-text);
+}
+
+.admin-apps .status.status-grievance {
+  background: var(--orange-bg, #ffedd5);
+  color: var(--orange-text, #9a3412);
 }
 
 /* ============================================================
@@ -743,141 +743,20 @@
 }
 
 /* ============================================================
-   Pagination
+   Modal (Judges Modal — عبر app-modal + hideHeader)
    ============================================================ */
-.admin-apps .pagination {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px;
-  border-top: 1px solid var(--gray-100);
-  flex-wrap: wrap;
+app-modal.judge-modal .modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
 }
 
-.admin-apps .page-size {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.85rem;
-  color: var(--gray-500);
-}
-
-.admin-apps .page-size select {
-  padding: 6px 10px;
-  border: 1px solid var(--gray-200);
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 0.85rem;
-  background: #ffffff;
-  cursor: pointer;
-  color: var(--gray-700);
-}
-
-.admin-apps .page-size select:focus {
-  outline: none;
-  border-color: var(--primary);
-}
-
-.admin-apps .page-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.admin-apps .page-btn {
-  min-width: 36px;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 8px;
-  border: 1px solid var(--gray-200);
-  background: #ffffff;
-  color: var(--gray-700);
-  font-size: 0.85rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.admin-apps .page-btn:hover:not(:disabled):not(.active) {
-  background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.admin-apps .page-btn.active {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  border-color: var(--primary);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
-}
-
-.admin-apps .page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.admin-apps .page-info {
-  color: var(--gray-500);
-  font-size: 0.85rem;
-}
-
-/* ============================================================
-   Modal (Confirm Delete)
-   ============================================================ */
-.admin-apps .modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-  animation: adminFadeIn 0.15s ease;
-}
-
-@keyframes adminFadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-.admin-apps .modal {
-  background: #ffffff;
-  border-radius: 16px;
-  max-width: 440px;
-  width: 100%;
-  box-shadow: var(--shadow-lg);
-  animation: adminSlideUp 0.2s ease;
-  overflow: hidden;
-}
-
-.admin-apps .judge-modal {
-  position: relative;
-  z-index: 1100;
-  overflow: visible;
-}
-
-.admin-apps .judge-modal .modal-body {
-  overflow: visible;
-}
-
-.admin-apps .judge-modal .judge-dropdown-menu {
+.judge-dropdown-menu {
   z-index: 1200;
 }
 
-@keyframes adminSlideUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to   { transform: translateY(0); opacity: 1; }
-}
-
 .admin-apps .modal-header {
+  position: relative;
   padding: 22px 22px 8px;
   text-align: center;
 }
@@ -976,11 +855,6 @@
   }
 
   .admin-apps .award-name { max-width: 120px; }
-
-  .admin-apps .pagination {
-    flex-direction: column;
-    gap: 12px;
-  }
 }
 
 @media (max-width: 600px) {
@@ -1051,11 +925,7 @@
 /* ============================================================
    ✅ Modal extras (Judges Modal)
    ============================================================ */
-.admin-apps .modal-md {
-  max-width: 560px;
-}
-
-.admin-apps .modal .icon-btn {
+.admin-apps .modal-header .icon-btn {
   position: absolute;
   top: 16px;
   inset-inline-start: 16px;
@@ -1073,13 +943,9 @@
   font-size: 0.9rem;
 }
 
-.admin-apps .modal .icon-btn:hover {
+.admin-apps .modal-header .icon-btn:hover {
   background: var(--gray-100);
   color: var(--primary);
-}
-
-.admin-apps .modal.modal-md .modal-header {
-  position: relative;
 }
 
 .admin-apps .modal-icon-purple {

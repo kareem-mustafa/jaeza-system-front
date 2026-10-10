@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -17,6 +17,7 @@ import {
 } from '../../../core/models/auth';
 import { University, academicId, academicTitle } from '../../../core/models/college-department';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { NotificationService } from '../../../core/services/notification.service';
 import { FirebaseMessagingService } from 'src/app/app/services/firebase-messaging.service';
 
 // ⚠️ عدّل المسار ده لو مكان الملف عندك مختلف
@@ -33,10 +34,33 @@ export class SupervisorProfileComponent implements OnInit, OnDestroy {
   // State
   isSaving = false;
   isEditing = false;
-  errorMessage = '';
+  private _errorMessage = '';
+  private readonly notificationService = inject(NotificationService);
+
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
   // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
   readonly serverErrors = new ServerFieldErrorState();
-  successMessage = '';
+  private _successMessage = '';
+
+  get successMessage(): string {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
 
   // Password visibility toggles
   showPassword = false;

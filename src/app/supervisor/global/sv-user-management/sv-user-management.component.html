@@ -21,16 +21,6 @@
     </div>
   </div>
 
-  <!-- Alerts -->
-  <div class="alert alert-success" *ngIf="successMessage">
-    <i class="fas fa-check-circle"></i>
-    <span>{{ successMessage }}</span>
-  </div>
-  <div class="alert alert-danger" *ngIf="errorMessage">
-    <i class="fas fa-exclamation-circle"></i>
-    <span>{{ errorMessage }}</span>
-  </div>
-
   <!-- Stats: الإجمالي + متقدمون + محكّمون + حالات -->
   <div class="stats-grid" *ngIf="stats">
     <!-- ✅ كارت الإجمالي -->
@@ -171,9 +161,7 @@
 
   <!-- Table -->
   <div class="table-wrapper">
-    <div class="loading-overlay" *ngIf="isLoading">
-      <div class="spinner"></div>
-    </div>
+    <app-page-spinner *ngIf="isLoading"></app-page-spinner>
 
     <table class="users-table">
       <thead>
@@ -309,52 +297,22 @@
   </div>
 
   <!-- Pagination -->
-  <div class="pagination" *ngIf="pages > 1">
-    <button class="page-btn" [disabled]="page === 1" (click)="prevPage()">
-      <i class="fas fa-chevron-right"></i>
-      <span>السابق</span>
-    </button>
-    <button
-      *ngFor="let p of pagesArray"
-      class="page-btn"
-      [class.active]="p === page"
-      (click)="goToPage(p)"
-    >
-      {{ p }}
-    </button>
-    <button class="page-btn" [disabled]="page === pages" (click)="nextPage()">
-      <span>التالي</span>
-      <i class="fas fa-chevron-left"></i>
-    </button>
-  </div>
+  <app-pagination
+    [page]="page"
+    [pages]="pages"
+    [pageSize]="limit"
+    [total]="total"
+    (pageChange)="goToPage($event)"
+  ></app-pagination>
 
   <!-- ================= Modal ================= -->
-  <div class="modal-backdrop" *ngIf="modalMode" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon">
-            <i
-              class="fas"
-              [ngClass]="{
-                'fa-user-plus': modalMode === 'create',
-                'fa-user-edit': modalMode === 'edit',
-                'fa-user-circle': modalMode === 'view',
-              }"
-            ></i>
-          </div>
-          <h2>{{ modalTitle }}</h2>
-        </div>
-        <button class="modal-close" (click)="closeModal()">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
+  <app-modal
+    [visible]="!!modalMode"
+    [title]="modalTitle"
+    [icon]="modalIcon"
+    (close)="closeModal()">
 
       <div class="modal-body">
-        <div class="alert alert-danger" *ngIf="modalErrorMessage">
-          <i class="fas fa-exclamation-triangle"></i>
-          <span>{{ modalErrorMessage }}</span>
-        </div>
 
         <!-- VIEW MODE -->
         <div *ngIf="modalMode === 'view' && selectedUser" class="view-mode">
@@ -415,7 +373,8 @@
             <div class="view-grid">
             <div class="view-item">
               <span class="view-label"
-                ><i class="fas fa-user"></i> الاسم الكامل</span
+                ><i class="fas fa-user"></i> الاسم الكامل
+                <span style="font-size: 0.78em; font-weight: 400; opacity: 0.75; white-space: nowrap;">(رباعي باللغة العربية)</span></span
               >
               <span class="view-value">{{ selectedUser.fullName || "-" }}</span>
             </div>
@@ -666,6 +625,7 @@
                 <div class="form-group">
                   <label
                     ><i class="fas fa-user"></i> الاسم الكامل
+                    <span style="font-size: 0.78em; font-weight: 400; opacity: 0.75; white-space: nowrap;">(رباعي باللغة العربية)</span>
                     <span class="req">*</span></label
                   >
                   <input
@@ -891,28 +851,15 @@
           </button>
         </div>
       </div>
-    </div>
-  </div>
+  </app-modal>
 
   <!-- Confirm Modal -->
-  <div
-    class="modal-backdrop"
-    *ngIf="confirmState.visible"
-    (click)="cancelConfirm()"
-  >
-    <div class="modal confirm-modal" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon">
-            <i class="fas fa-question-circle"></i>
-          </div>
-          <h2>{{ confirmState.title }}</h2>
-        </div>
-        <button class="modal-close" (click)="cancelConfirm()">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-
+  <app-modal
+    [visible]="confirmState.visible"
+    [title]="confirmState.title"
+    icon="fa-question-circle"
+    cssClass="confirm-modal"
+    (close)="cancelConfirm()">
       <div class="modal-body">
         <div class="confirm-content">
           <div class="confirm-icon" [ngClass]="confirmState.type">
@@ -973,6 +920,5 @@
           }}</span>
         </button>
       </div>
-    </div>
-  </div>
+  </app-modal>
 </div>

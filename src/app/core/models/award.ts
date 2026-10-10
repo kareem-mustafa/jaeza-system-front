@@ -4,9 +4,9 @@ import { Prize } from './prize';
 export type AwardStatus =
   | 'draft'
   | 'open'
-  | 'in_progress'
   | 'closed'
-  | 'completed';
+  | 'grievance'
+  | 'finished';
 
 export interface StatusHistory {
   from: AwardStatus;
@@ -74,3 +74,36 @@ export interface AwardStatsResponse {
   message?: string;
   data: AwardStats;
 }
+
+/* ============================================================
+   ثوابت حالة الجائزة — المصدر الوحيد للأسماء والألوان (توحيد)
+============================================================ */
+
+export const AWARD_STATUS_LABELS: Record<AwardStatus, string> = {
+  draft: 'مسودة',
+  open: 'مفتوحة',
+  closed: 'مغلقة',
+  grievance: 'قيد اعتراض',
+  finished: 'مُنجزة',
+};
+
+export const AWARD_STATUS_COLORS: Record<AwardStatus, string> = {
+  draft: 'gray',
+  open: 'blue',
+  closed: 'red',
+  grievance: 'orange',
+  finished: 'green',
+};
+
+export const AWARD_STATUS_LIST: { value: AwardStatus; label: string }[] = (
+  Object.keys(AWARD_STATUS_LABELS) as AwardStatus[]
+).map((value) => ({ value, label: AWARD_STATUS_LABELS[value] }));
+
+export const getAwardStatusLabel = (s: AwardStatus): string =>
+  AWARD_STATUS_LABELS[s] || s;
+
+export const getAwardStatusColor = (s: AwardStatus): string =>
+  AWARD_STATUS_COLORS[s] || 'gray';
+
+/** نفس نمط CSS القائم: `.status-badge.status-<status>` */
+export const getAwardStatusClass = (s: AwardStatus): string => `status-${s}`;

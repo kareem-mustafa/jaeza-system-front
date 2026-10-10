@@ -1,4 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { SignUpComponent } from './sign-up.component';
 
@@ -8,7 +11,9 @@ describe('SignUpComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [SignUpComponent]
+      declarations: [SignUpComponent],
+      imports: [FormsModule, ReactiveFormsModule],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
     });
     fixture = TestBed.createComponent(SignUpComponent);
     component = fixture.componentInstance;

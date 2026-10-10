@@ -125,6 +125,31 @@ export class ReportsService {
   ============================================================ */
 
   /**
+   * ✅ POST /reports/application/:applicationId
+   * رفع التقرير الموقّع (PDF) للطلب بعد الإمضاء.
+   *
+   * ⚠️ محمي بـ allowRoles("admin", "supervisor", "judge") في الباك
+   *    (المحكّم لازم يكون مسند على الطلب).
+   * ⚠️ الباك بيرفض الرفع لو التقرير الأساسي (generated) لسه ما اتولّدش — 409
+   *    "يجب توليد التقرير قبل رفع النسخة الموقّعة".
+   *
+   * الباك بيرجع:
+   *   { success: true, message: "تم رفع التقرير الموقّع بنجاح", data: Report }
+   */
+  uploadSignedReport(
+    applicationId: string,
+    file: File
+  ): Observable<ReportResponse> {
+    const formData = new FormData();
+    formData.append('file', file, file.name);
+
+    return this.http.post<ReportResponse>(
+      `${this.baseUrl}/application/${applicationId}`,
+      formData
+    );
+  }
+
+  /**
    * ✅ DELETE /reports/:id
    * حذف تقرير بالمعرّف (admin / supervisor فقط)
    *

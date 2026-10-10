@@ -9,7 +9,7 @@
   --primary-light:  #2a527f;
   --primary-soft:   rgba(31, 65, 104, 0.08);
 
-  --gold:      #b8942f;
+  --gold:      #d4a72c;
   --gold-soft: rgba(184, 148, 47, 0.12);
 
   --navy-900: #0f172a;
@@ -23,8 +23,8 @@
   --gray-400: #94a3b8;
   --gray-500: #64748b;
 
-  --success:      #10b981;
-  --success-dark: #059669;
+  --success:      #4caf50;
+  --success-dark: #388e3c;
   --danger:       #dc2626;
 
   --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
@@ -601,8 +601,10 @@
 }
 
 .pill-gray   { background: #f1f5f9; color: #475569; }
+.pill-yellow { background: #fffbeb; color: #92400e; }
 .pill-blue   { background: #e8eef7; color: #3d5f8f; }
-.pill-orange { background: #f5ebe4; color: #8f5e3d; }
+.pill-purple { background: #ede9fe; color: #6d28d9; }
+.pill-orange { background: #ffedd5; color: #9a3412; }
 .pill-red    { background: #f5e4e4; color: #9e4a4a; }
 .pill-green  { background: #e6f0ec; color: #4a7a6d; }
 

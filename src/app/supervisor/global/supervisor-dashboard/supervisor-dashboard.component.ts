@@ -4,7 +4,8 @@ import {
   OnInit,
   OnDestroy,
   ChangeDetectionStrategy,
-  ChangeDetectorRef
+  ChangeDetectorRef,
+  inject
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, forkJoin, of, catchError } from 'rxjs';
@@ -21,6 +22,7 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 import { AuthService } from '../../../core/services/auth.service';
 import { User, UserRole, UserStats } from '../../../core/models/auth';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { NotificationService } from '../../../core/services/notification.service';
 
 interface DashboardCard {
   title: string;
@@ -59,7 +61,19 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
 
   /* ============ UI State ============ */
   isLoading = false;
-  errorMessage: string | null = null;
+  private _errorMessage: string | null = null;
+  private readonly notificationService = inject(NotificationService);
+
+  get errorMessage(): string | null {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string | null) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   /* ============ Cards ============ */
   cards: DashboardCard[] = [];
@@ -70,11 +84,11 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
   /* ============ Status Colors ============ */
   private statusColors: Record<ApplicationStatus, string> = {
     draft:        'gray',
-    pending:      'gray',
+    pending:      'yellow',
     under_review: 'blue',
-    evaluated:    'orange',
-    accepted:     'green',
-    rejected:     'red',
+    evaluated:    'purple',
+    finished:     'green',
+    grievance:    'orange',
   };
 
   private destroy$ = new Subject<void>();
@@ -186,8 +200,8 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
       pending:      0,
       under_review: 0,
       evaluated:    0,
-      accepted:     0,
-      rejected:     0,
+      grievance:    0,
+      finished:     0,
     };
 
     this.applications.forEach((a) => {
@@ -196,52 +210,52 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
 
     this.applicationsByStatus = [
       {
-        status: 'draft',
+        status: APPLICATION_STATUS.DRAFT,
         label: APPLICATION_STATUS_LABELS.draft,
         count: counts.draft,
-        color: 'gray',
+        color: getStatusColor(APPLICATION_STATUS.DRAFT),
         route: '/supervisor/applications',
-        queryParams: { status: 'draft' },
+        queryParams: { status: APPLICATION_STATUS.DRAFT },
       },
       {
-        status: 'pending',
+        status: APPLICATION_STATUS.PENDING,
         label: APPLICATION_STATUS_LABELS.pending,
         count: counts.pending,
-        color: 'gray',
+        color: getStatusColor(APPLICATION_STATUS.PENDING),
         route: '/supervisor/applications',
-        queryParams: { status: 'pending' },
+        queryParams: { status: APPLICATION_STATUS.PENDING },
       },
       {
-        status: 'under_review',
+        status: APPLICATION_STATUS.UNDER_REVIEW,
         label: APPLICATION_STATUS_LABELS.under_review,
         count: counts.under_review,
-        color: 'blue',
+        color: getStatusColor(APPLICATION_STATUS.UNDER_REVIEW),
         route: '/supervisor/applications',
-        queryParams: { status: 'under_review' },
+        queryParams: { status: APPLICATION_STATUS.UNDER_REVIEW },
       },
       {
-        status: 'evaluated',
+        status: APPLICATION_STATUS.EVALUATED,
         label: APPLICATION_STATUS_LABELS.evaluated,
         count: counts.evaluated,
-        color: 'orange',
+        color: getStatusColor(APPLICATION_STATUS.EVALUATED),
         route: '/supervisor/applications',
-        queryParams: { status: 'evaluated' },
+        queryParams: { status: APPLICATION_STATUS.EVALUATED },
       },
       {
-        status: 'rejected',
-        label: APPLICATION_STATUS_LABELS.rejected,
-        count: counts.rejected,
-        color: 'red',
+        status: APPLICATION_STATUS.GRIEVANCE,
+        label: APPLICATION_STATUS_LABELS.grievance,
+        count: counts.grievance,
+        color: getStatusColor(APPLICATION_STATUS.GRIEVANCE),
         route: '/supervisor/applications',
-        queryParams: { status: 'rejected' },
+        queryParams: { status: APPLICATION_STATUS.GRIEVANCE },
       },
       {
-        status: 'accepted',
-        label: APPLICATION_STATUS_LABELS.accepted,
-        count: counts.accepted,
-        color: 'green',
+        status: APPLICATION_STATUS.FINISHED,
+        label: APPLICATION_STATUS_LABELS.finished,
+        count: counts.finished,
+        color: getStatusColor(APPLICATION_STATUS.FINISHED),
         route: '/supervisor/applications',
-        queryParams: { status: 'accepted' },
+        queryParams: { status: APPLICATION_STATUS.FINISHED },
       },
     ];
   }
@@ -291,36 +305,44 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
         route: '/supervisor/applications',
       },
       {
-        title: 'معلّقة',
+        title: APPLICATION_STATUS_LABELS.pending,
         value: count(APPLICATION_STATUS.PENDING),
         icon: 'fas fa-clock',
         color: 'orange',
         route: '/supervisor/applications',
-        queryParams: { status: 'pending' },
+        queryParams: { status: APPLICATION_STATUS.PENDING },
       },
       {
-        title: 'تحت المراجعة',
+        title: APPLICATION_STATUS_LABELS.under_review,
         value: count(APPLICATION_STATUS.UNDER_REVIEW),
         icon: 'fas fa-hourglass-half',
         color: 'cyan',
         route: '/supervisor/applications',
-        queryParams: { status: 'under_review' },
+        queryParams: { status: APPLICATION_STATUS.UNDER_REVIEW },
       },
       {
-        title: 'تم التقييم',
+        title: APPLICATION_STATUS_LABELS.evaluated,
         value: count(APPLICATION_STATUS.EVALUATED),
         icon: 'fas fa-star-half-alt',
         color: 'yellow',
         route: '/supervisor/applications',
-        queryParams: { status: 'evaluated' },
+        queryParams: { status: APPLICATION_STATUS.EVALUATED },
       },
       {
-        title: 'مقبولة',
-        value: count(APPLICATION_STATUS.ACCEPTED),
-        icon: 'fas fa-circle-check',
-        color: 'pink',
+        title: APPLICATION_STATUS_LABELS.grievance,
+        value: count(APPLICATION_STATUS.GRIEVANCE),
+        icon: 'fas fa-gavel',
+        color: 'orange',
         route: '/supervisor/applications',
-        queryParams: { status: 'accepted' },
+        queryParams: { status: APPLICATION_STATUS.GRIEVANCE },
+      },
+      {
+        title: APPLICATION_STATUS_LABELS.finished,
+        value: count(APPLICATION_STATUS.FINISHED),
+        icon: 'fas fa-circle-check',
+        color: 'green',
+        route: '/supervisor/applications',
+        queryParams: { status: APPLICATION_STATUS.FINISHED },
       },
     ];
   }

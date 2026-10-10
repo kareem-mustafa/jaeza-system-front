@@ -189,6 +189,21 @@ export class ScientificPublishingService {
       .pipe(map((res) => (res.data || []).map(normalizeApplication)));
   }
 
+  /**
+   * GET /grievance/list
+   * Response: { success, data: Application[] }
+   * ⚠️ متاح لـ applicant/judge/admin/supervisor
+   * الباك بيرجع الطلبات اللي حالتها grievance حسب الدور:
+   *    - applicant: ملفه فقط
+   *    - judge: الطلبات المسندة إليه
+   *    - admin/supervisor: الكل
+   */
+  listGrievanceApplications(): Observable<Application[]> {
+    return this.http
+      .get<ApiResponse<any[]>>(`${this.BASE}/grievance/list`)
+      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
+  }
+
   /* ============================================================
      Status Actions
   ============================================================ */
@@ -255,6 +270,25 @@ export class ScientificPublishingService {
       .patch<
         ApiResponse<any>
       >(`${this.BASE}/${params.applicationId}/status`, { status: params.status, reason: params.reason })
+      .pipe(map((res) => normalizeApplication(res.data)));
+  }
+
+  /**
+   * PATCH /:id/grievance
+   * Body: { reason: string }  (إلزامي، 10-1000 حرف)
+   * Response: { success, data: Application }
+   * ⚠️ متاح لـ applicant (مالك الطلب) / admin / supervisor
+   * شروط الباك: من evaluated فقط + فترة اعتراض الجائزة مفتوحة
+   *              + وجود تقييم مرفوض واحد على الأقل
+   */
+  submitGrievance(
+    applicationId: string,
+    reason: string
+  ): Observable<Application> {
+    return this.http
+      .patch<ApiResponse<any>>(`${this.BASE}/${applicationId}/grievance`, {
+        reason,
+      })
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 

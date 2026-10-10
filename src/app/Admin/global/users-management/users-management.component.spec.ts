@@ -1,15 +1,33 @@
 import { of as observableOf, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { UsersManagementComponent } from './users-management.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { User } from '../../../core/models/auth';
 
 describe('UsersManagementComponent', () => {
   let component: UsersManagementComponent;
 
   const emptyPage = { users: [], total: 0, pages: 0 };
+
+  const testUser: User = {
+    id: 'u1',
+    email: 'user@svu.edu.eg',
+    fullName: 'مستخدم تجريبي',
+    phoneNumber: '01000000000',
+    role: 'applicant',
+    NID: '12345678901234',
+    scientificDegree: null,
+    university: null,
+    college: null,
+    department: null,
+    isActive: true,
+    isVerified: true,
+  };
 
   // `updateTabCounts` بتقرأ `stats.usersByRole.admins` جوّه `map` من غير
   // guard، فلازم الـstub يرجّع الشكل الكامل وإلا الـtest runner بيقع.
@@ -36,6 +54,7 @@ describe('UsersManagementComponent', () => {
 
   const notificationStub = {
     showSuccess: () => {},
+    showError: () => {},
   };
 
   beforeEach(async () => {
@@ -47,6 +66,8 @@ describe('UsersManagementComponent', () => {
       providers: [
         { provide: AuthService, useValue: authServiceStub },
         { provide: NotificationService, useValue: notificationStub },
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     })
       .overrideComponent(UsersManagementComponent, {
@@ -74,6 +95,7 @@ describe('UsersManagementComponent', () => {
         fullName: 'اسم كامل',
         phoneNumber: '01000000000',
         NID: '12345678901234',
+        university: 'uni1',
         college: 'كلية',
         department: 'قسم',
         role: 'applicant',
@@ -187,11 +209,11 @@ describe('UsersManagementComponent', () => {
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
-
     it('بيمسح الأخطاء لما الـmodal يتفتح للتعديل', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
 
+      component.openEditModal(testUser);
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
@@ -199,6 +221,8 @@ describe('UsersManagementComponent', () => {
     it('بيمسح الأخطاء لما يتفتح للعرض', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
+
+      component.openViewModal(testUser);
 
       expect(component.serverErrors.hasAny).toBe(false);
     });

@@ -1,14 +1,32 @@
 import { of as observableOf, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { SVUserManagementComponent } from './sv-user-management.component';
 import { AuthService } from '../../../core/services/auth.service';
+import { User } from '../../../core/models/auth';
 
 describe('SVUserManagementComponent', () => {
   let component: SVUserManagementComponent;
 
   const emptyPage = { users: [], total: 0, pages: 0 };
+
+  const testUser: User = {
+    id: 'u1',
+    email: 'user@svu.edu.eg',
+    fullName: 'مستخدم تجريبي',
+    phoneNumber: '01000000000',
+    role: 'applicant',
+    NID: '12345678901234',
+    scientificDegree: null,
+    university: null,
+    college: null,
+    department: null,
+    isActive: true,
+    isVerified: true,
+  };
 
   // `updateTabCounts` بتقرأ `stats.usersByRole.admins` جوّه `map` من غير
   // guard، فلازم الـstub يرجّع الشكل الكامل وإلا الـtest runner بيقع.
@@ -37,7 +55,11 @@ describe('SVUserManagementComponent', () => {
     await TestBed.configureTestingModule({
       declarations: [SVUserManagementComponent],
       imports: [ReactiveFormsModule],
-      providers: [{ provide: AuthService, useValue: authServiceStub }],
+      providers: [
+        { provide: AuthService, useValue: authServiceStub },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     })
       .overrideComponent(SVUserManagementComponent, {
         set: { template: '', styles: [] },
@@ -64,6 +86,7 @@ describe('SVUserManagementComponent', () => {
         fullName: 'اسم كامل',
         phoneNumber: '01000000000',
         NID: '12345678901234',
+        university: 'uni1',
         college: 'كلية',
         department: 'قسم',
         role: 'applicant',
@@ -170,12 +193,11 @@ describe('SVUserManagementComponent', () => {
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
-
     it('بيمسح الأخطاء لما يتفتح للعرض', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
 
-
+      component.openViewModal(testUser);
 
       expect(component.serverErrors.hasAny).toBe(false);
     });

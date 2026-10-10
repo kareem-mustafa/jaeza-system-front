@@ -20,17 +20,8 @@
         </div>
       </header>
 
-      <!-- Error -->
-      <div class="alert alert-danger" *ngIf="errorMessage">
-        <i class="fas fa-exclamation-triangle"></i>
-        {{ errorMessage }}
-      </div>
-
       <!-- Loading -->
-      <div class="loading-container" *ngIf="isLoading">
-        <div class="spinner"></div>
-        <p><i class="fas fa-spinner fa-spin"></i> جارٍ تحميل البيانات...</p>
-      </div>
+      <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
 
       <!-- Content -->
       <ng-container *ngIf="!isLoading">
@@ -84,10 +75,7 @@
                 <span class="status-count">{{ item.count }}</span>
               </div>
 
-              <div class="empty-panel" *ngIf="statusBreakdown.length === 0">
-                <i class="fas fa-inbox"></i>
-                <p>لا توجد طلبات معيّنة إليك بعد</p>
-              </div>
+              <app-empty-state *ngIf="statusBreakdown.length === 0" size="sm" icon="fa-inbox" title="لا توجد طلبات معيّنة إليك بعد"></app-empty-state>
             </div>
           </div>
 
@@ -129,10 +117,7 @@
                 </button>
               </div>
 
-              <div class="empty-panel" *ngIf="recentApplications.length === 0">
-                <i class="fas fa-inbox"></i>
-                <p>لا توجد طلبات بعد</p>
-              </div>
+              <app-empty-state *ngIf="recentApplications.length === 0" size="sm" icon="fa-inbox" title="لا توجد طلبات بعد"></app-empty-state>
             </div>
           </div>
 

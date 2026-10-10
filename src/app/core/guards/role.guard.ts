@@ -45,18 +45,8 @@ export class RoleGuard implements CanActivate {
       return true;
     }
 
-    // المستخدم من دور تاني → رجّعه لصفحته
-    this.router.navigate([this.getHomeByRole(user.role)]);
+    // المستخدم من دور تاني → صفحة 403
+    this.router.navigate(['/forbidden']);
     return false;
-  }
-
-  private getHomeByRole(role: UserRole): string {
-    switch (role) {
-      case 'admin':      return '/admin/dashboard';
-      case 'supervisor': return '/supervisor/dashboard';
-      case 'judge':      return '/judge/dashboard';
-      case 'applicant':  return '/applicant/dashboard';
-      default:           return '/sign-in';
-    }
   }
 }

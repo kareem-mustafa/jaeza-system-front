@@ -5,6 +5,7 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  inject,
 } from '@angular/core';
 import {
   FormBuilder,
@@ -40,6 +41,10 @@ import {
   isErrorPresentedGlobally,
 } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import {
+  getEffectiveStatus,
+  getEffectiveRejectionReason,
+} from '../../../core/utils/effective-status';
 import {
   AcademicRefLike,
   academicTitle,
@@ -81,6 +86,7 @@ const JOURNAL_CONTROL_BY_PATH: Record<string, string> = Object.entries(
 
 const JOURNAL_PATH_PREFIX = 'internationalResearchEvaluation';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
+import { NotificationService } from '../../../core/services/notification.service';
 
 type PageMode = 'view' | 'judges' | 'status';
 
@@ -157,7 +163,19 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   selectedJudgeIds: string[] = [];
   judgesLoading = false;
   judgesError: string | null = null;
-  judgeAssignmentError: string | null = null;
+  private readonly notificationService = inject(NotificationService);
+  private _judgeAssignmentError: string | null = null;
+
+  get judgeAssignmentError(): string | null {
+    return this._judgeAssignmentError;
+  }
+
+  set judgeAssignmentError(value: string | null) {
+    this._judgeAssignmentError = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
   judgeDropdownOpen = false;
   judgeSearchTerm = '';
   savingJudges = false;
@@ -185,7 +203,18 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   // ============ Attachment Viewer ============
   attachmentLoading: Record<string, boolean> = {};
-  attachmentError: string | null = null;
+  private _attachmentError: string | null = null;
+
+  get attachmentError(): string | null {
+    return this._attachmentError;
+  }
+
+  set attachmentError(value: string | null) {
+    this._attachmentError = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   // ============ PDF Report ============
   reportLoading = false;
@@ -195,7 +224,18 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   showEditModal = false;
   editForm!: FormGroup;
   savingEdit = false;
-  editErrorMessage: string | null = null;
+  private _editErrorMessage: string | null = null;
+
+  get editErrorMessage(): string | null {
+    return this._editErrorMessage;
+  }
+
+  set editErrorMessage(value: string | null) {
+    this._editErrorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   readonly serverErrors = new ServerFieldErrorState();
   expandedJournalIndex: number | null = 0;
@@ -220,8 +260,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     { value: 'pending', label: APPLICATION_STATUS_LABELS.pending },
     { value: 'under_review', label: APPLICATION_STATUS_LABELS.under_review },
     { value: 'evaluated', label: APPLICATION_STATUS_LABELS.evaluated },
-    { value: 'rejected', label: APPLICATION_STATUS_LABELS.rejected },
-    { value: 'accepted', label: APPLICATION_STATUS_LABELS.accepted },
+    { value: 'grievance', label: APPLICATION_STATUS_LABELS.grievance },
+    { value: 'finished', label: APPLICATION_STATUS_LABELS.finished },
   ];
 
   readonly journalStatusOptions: Array<{
@@ -234,18 +274,15 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   ];
 
   /**
-   * ✅ الحالات المتاحة في مودال تغيير الحالة — انتقالات من الحالة الحالية
-   *    (نفس جدول `STATUS_TRANSITIONS` في الباك، لكل الأدوار).
-   * ✅ للمشرفين والأدمن: يسمح بكل الحالات ما عدا "مسودة"
+   * ✅ الحالات المتاحة في مودال تغيير الحالة:
+   *    من أي حالة لأي حالة — ما عدا "مسودة" والحالة الحالية
+   *    (نفس قاعدة الباك `application.js:1366-1367`).
    */
   get availableStatusOptions(): Array<{
     value: ApplicationStatus;
     label: string;
   }> {
-    // للمشرفين والأدمن: كل الحالات ما عدا مسودة
-    const allowed = this.statusOptions
-      .map((o) => o.value)
-      .filter((status) => status !== 'draft');
+    const allowed = allowedStatusTransitionsFrom(this.application?.status);
     return this.statusOptions.filter((o) => allowed.includes(o.value));
   }
 
@@ -262,9 +299,19 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
   }
 
   isStatusChangeAllowed(status: string): boolean {
-    // للمشرفين والأدمن: كل الحالات ما عدا مسودة
-    if (status === 'draft') return false;
-    return true;
+    return allowedStatusTransitionsFrom(this.application?.status).includes(
+      status as ApplicationStatus,
+    );
+  }
+
+  /**
+   * ✅ خيار غير متاح في القائمة (مسودة أو الحالة الحالية نفسها) —
+   *    بيظهر في الـ dropdown لكن معطّل (الباك بيرفضهم).
+   */
+  isStatusOptionDisabled(status: ApplicationStatus): boolean {
+    return (
+      status === 'draft' || status === this.application?.status
+    );
   }
 
   /**
@@ -852,9 +899,10 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     if (!entry._id) return;
 
     this.journalStatusTarget = entry;
-    this.journalNewStatus = (entry.status as JournalEntryStatus) || 'pending';
+    this.journalNewStatus =
+      (this.journalEffectiveStatus(entry) as JournalEntryStatus) || 'pending';
     this.journalStatusReason =
-      entry.rejectionReason || entry.reviewReason || '';
+      getEffectiveRejectionReason(entry) || entry.reviewReason || '';
     this.showJournalStatusModal = true;
     this.cdr.markForCheck();
   }
@@ -1302,9 +1350,24 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
   /* =========================================================
      Helpers — Journal Status
+     الحالة الفعّالة أثناء الاعتراض = statusAfterGrievance ?? status
+     (مطابق لـ back-end/utils/effectiveStatus.js)
   ========================================================= */
-  getJournalStatusLabel(status?: string): string {
-    switch (status) {
+  private journalEffectiveStatus(
+    entryOrStatus?: JournalEntry | string | null,
+  ): string | undefined {
+    if (!entryOrStatus) return undefined;
+    if (typeof entryOrStatus === 'string') return entryOrStatus;
+    return (
+      (getEffectiveStatus(entryOrStatus) as string | undefined) ??
+      entryOrStatus.status
+    );
+  }
+
+  getJournalStatusLabel(
+    entryOrStatus?: JournalEntry | string | null,
+  ): string {
+    switch (this.journalEffectiveStatus(entryOrStatus)) {
       case 'approved':
         return 'مقبول';
       case 'rejected':
@@ -1314,8 +1377,8 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
     }
   }
 
-  getJournalStatusColor(status?: string): string {
-    switch (status) {
+  getJournalStatusColor(entryOrStatus?: JournalEntry | string | null): string {
+    switch (this.journalEffectiveStatus(entryOrStatus)) {
       case 'approved':
         return 'approved';
       case 'rejected':
@@ -2008,11 +2071,6 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
 
     const v = this.editForm.value;
 
-    if (v.status === 'rejected' && !String(v.statusReason || '').trim()) {
-      this.editErrorMessage = 'يجب إدخال سبب رفض الطلب';
-      return;
-    }
-
     for (let i = 0; i < this.journalsFormArray.length; i++) {
       const jg = this.journalsFormArray.at(i) as FormGroup;
       if (
@@ -2032,10 +2090,22 @@ export class ApplicationDetails1SVComponent implements OnInit, OnDestroy {
       ...this.application,
       referenceCode:
         (v.referenceCode || '').trim() || this.application.referenceCode,
-      status: v.status,
-      statusReason: v.statusReason || undefined,
       internationalResearchEvaluation: this.buildUpdatedJournals(),
     };
+
+    // ⚠️ الباك (`updateApplicationSchema`) بيقبل `status` من
+    //   draft/pending/grievance بس، وتغيير الحالة من مسار التعديل
+    //   مسموح بس في الإرسال draft → pending — غير كده بنحذفها
+    //   عشان الـZod ما يرفضش التعديل كله بـ400.
+    const isSubmission =
+      this.application.status === 'draft' && v.status === 'pending';
+
+    if (isSubmission) {
+      updatedApplication.status = 'pending';
+    } else {
+      delete updatedApplication.status;
+      delete updatedApplication.statusReason;
+    }
 
     this.service
       .updateApplication({

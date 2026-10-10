@@ -2,11 +2,11 @@
    Variables
 ============================================================ */
 :host {
-  --primary: #1e3a5f;
-  --primary-light: #2c5282;
+  --primary: #1f4168;
+  --primary-light: #2a527f;
   --accent: #c9a961;
-  --success: #16a34a;
-  --success-bg: #dcfce7;
+  --success: #4caf50;
+  --success-bg: #f0fdf4;
   --success-text: #166534;
   --gray-50: #f8fafc;
   --gray-100: #f1f5f9;

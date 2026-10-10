@@ -18,9 +18,9 @@
   --gray-600: #475569;
   --gray-700: #374151;
 
-  --success: #22c55e;
-  --success-bg: #ecfdf3;
-  --success-text: #15803d;
+  --success: #4caf50;
+  --success-bg: #f0fdf4;
+  --success-text: #166534;
   --success-br: #bbf7d0;
 
   --danger: #dc2626;
@@ -250,73 +250,6 @@
 .role-badge i {
   font-size: 11px;
   color: var(--primary);
-}
-
-/* =========================================================
-   Alerts
-   ========================================================= */
-.alert {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 16px;
-  margin-bottom: 18px;
-  border-radius: var(--radius-lg);
-  font-size: 13px;
-  font-weight: 600;
-  animation: slideDown 0.25s ease;
-}
-
-.alert-icon {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: var(--radius-md);
-}
-
-.alert-content {
-  flex: 1;
-}
-
-.alert-close {
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  color: inherit;
-  border-radius: var(--radius-sm);
-  transition: 0.2s;
-}
-
-.alert-close:hover {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-.alert-success {
-  background: var(--success-bg);
-  color: var(--success-text);
-  border: 1px solid var(--success-br);
-}
-
-.alert-success .alert-icon {
-  background: #dcfce7;
-}
-
-.alert-danger {
-  background: var(--danger-bg);
-  color: var(--danger-text);
-  border: 1px solid var(--danger-br);
-}
-
-.alert-danger .alert-icon {
-  background: #fee2e2;
 }
 
 /* =========================================================
@@ -852,20 +785,6 @@
   color: var(--gray-400);
   margin-bottom: 1.25rem;
   text-align: center;
-}
-
-/* =========================================================
-   Animation
-   ========================================================= */
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
 }
 
 /* =========================================================

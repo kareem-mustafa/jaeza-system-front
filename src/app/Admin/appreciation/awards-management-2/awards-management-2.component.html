@@ -53,6 +53,29 @@
     </div>
   </div>
 
+  <!-- ✅ Draft -->
+  <div class="stat-card stat-draft">
+    <div class="stat-bg-icon">
+      <i class="fa-solid fa-pen"></i>
+    </div>
+    <div class="stat-content">
+      <div class="stat-icon">
+        <i class="fa-solid fa-pen"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">مسودة</span>
+        <h3 class="stat-value">{{ statusCounts.draft }}</h3>
+        <span class="stat-hint">
+          <i class="fa-solid fa-circle-info"></i>
+          {{ getStatusPercentage('draft') }}% من الإجمالي
+        </span>
+      </div>
+    </div>
+    <div class="stat-progress">
+      <div class="progress-bar" [style.width.%]="getStatusPercentage('draft')"></div>
+    </div>
+  </div>
+
   <!-- Open -->
   <div class="stat-card stat-open">
     <div class="stat-bg-icon">
@@ -76,76 +99,7 @@
     </div>
   </div>
 
-  <!-- In Progress -->
-  <div class="stat-card stat-progress-card">
-    <div class="stat-bg-icon">
-      <i class="fa-solid fa-spinner"></i>
-    </div>
-    <div class="stat-content">
-      <div class="stat-icon">
-        <i class="fa-solid fa-gears"></i>
-      </div>
-      <div class="stat-info">
-        <span class="stat-label">قيد التنفيذ</span>
-        <h3 class="stat-value">{{ statusCounts.in_progress }}</h3>
-        <span class="stat-hint">
-          <i class="fa-solid fa-arrow-trend-up"></i>
-          {{ getStatusPercentage('in_progress') }}% من الإجمالي
-        </span>
-      </div>
-    </div>
-    <div class="stat-progress">
-      <div class="progress-bar" [style.width.%]="getStatusPercentage('in_progress')"></div>
-    </div>
-  </div>
-
-  <!-- Completed -->
-  <div class="stat-card stat-completed">
-    <div class="stat-bg-icon">
-      <i class="fa-solid fa-circle-check"></i>
-    </div>
-    <div class="stat-content">
-      <div class="stat-icon">
-        <i class="fa-solid fa-circle-check"></i>
-      </div>
-      <div class="stat-info">
-        <span class="stat-label">مكتملة</span>
-        <h3 class="stat-value">{{ statusCounts.completed }}</h3>
-        <span class="stat-hint">
-          <i class="fa-solid fa-arrow-trend-up"></i>
-          {{ getStatusPercentage('completed') }}% من الإجمالي
-        </span>
-      </div>
-    </div>
-    <div class="stat-progress">
-      <div class="progress-bar" [style.width.%]="getStatusPercentage('completed')"></div>
-    </div>
-  </div>
-
-  <!-- ✅ Draft (فُصلت لوحدها) -->
-  <div class="stat-card stat-draft">
-    <div class="stat-bg-icon">
-      <i class="fa-solid fa-pen"></i>
-    </div>
-    <div class="stat-content">
-      <div class="stat-icon">
-        <i class="fa-solid fa-pen"></i>
-      </div>
-      <div class="stat-info">
-        <span class="stat-label">مسودة</span>
-        <h3 class="stat-value">{{ statusCounts.draft }}</h3>
-        <span class="stat-hint">
-          <i class="fa-solid fa-circle-info"></i>
-          {{ getStatusPercentage('draft') }}% من الإجمالي
-        </span>
-      </div>
-    </div>
-    <div class="stat-progress">
-      <div class="progress-bar" [style.width.%]="getStatusPercentage('draft')"></div>
-    </div>
-  </div>
-
-  <!-- ✅ Closed (فُصلت لوحدها) -->
+  <!-- ✅ Closed -->
   <div class="stat-card stat-closed">
     <div class="stat-bg-icon">
       <i class="fa-solid fa-lock"></i>
@@ -168,17 +122,53 @@
     </div>
   </div>
 
-</div>
+  <!-- Grievance -->
+  <div class="stat-card stat-grievance">
+    <div class="stat-bg-icon">
+      <i class="fa-solid fa-gavel"></i>
+    </div>
+    <div class="stat-content">
+      <div class="stat-icon">
+        <i class="fa-solid fa-gavel"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">قيد اعتراض</span>
+        <h3 class="stat-value">{{ statusCounts.grievance }}</h3>
+        <span class="stat-hint">
+          <i class="fa-solid fa-arrow-trend-up"></i>
+          {{ getStatusPercentage('grievance') }}% من الإجمالي
+        </span>
+      </div>
+    </div>
+    <div class="stat-progress">
+      <div class="progress-bar" [style.width.%]="getStatusPercentage('grievance')"></div>
+    </div>
+  </div>
 
-  <!-- ==================== Alerts ==================== -->
-  <div class="alert alert-success" *ngIf="successMessage">
-    <i class="fa-solid fa-circle-check"></i>
-    <span>{{ successMessage }}</span>
+  <!-- Finished -->
+  <div class="stat-card stat-finished">
+    <div class="stat-bg-icon">
+      <i class="fa-solid fa-circle-check"></i>
+    </div>
+    <div class="stat-content">
+      <div class="stat-icon">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">مُنجزة</span>
+        <h3 class="stat-value">{{ statusCounts.finished }}</h3>
+        <span class="stat-hint">
+          <i class="fa-solid fa-arrow-trend-up"></i>
+          {{ getStatusPercentage('finished') }}% من الإجمالي
+        </span>
+      </div>
+    </div>
+    <div class="stat-progress">
+      <div class="progress-bar" [style.width.%]="getStatusPercentage('finished')"></div>
+    </div>
   </div>
-  <div class="alert alert-danger" *ngIf="errorMessage">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <span>{{ errorMessage }}</span>
-  </div>
+
+</div>
 
   <!-- ==================== Filters ==================== -->
   <div class="filters-bar">
@@ -242,10 +232,7 @@
 
   <!-- ==================== Table ==================== -->
   <div class="table-wrapper">
-    <div class="loading-overlay" *ngIf="isLoading">
-      <div class="spinner"></div>
-      <p class="loading-text">جارٍ تحميل البيانات...</p>
-    </div>
+    <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
 
     <table class="awards-table">
       <thead>
@@ -357,64 +344,25 @@
   </div>
 
   <!-- ==================== Pagination ==================== -->
-  <div class="pagination-info" *ngIf="!isLoading && filteredAwards.length > 0">
-    <i class="fa-solid fa-list-ol"></i>
-    عرض
-    <strong>{{ (page - 1) * limit + 1 }}</strong>
-    -
-    <strong>{{ Math.min(page * limit, filteredAwards.length) }}</strong>
-    من
-    <strong>{{ filteredAwards.length }}</strong>
-  </div>
-
-  <div class="pagination" *ngIf="!isLoading && totalPages > 1">
-
-    <button class="page-btn" [disabled]="page === 1" (click)="prevPage()">
-      <i class="fa-solid fa-chevron-right"></i>
-      <span>السابق</span>
-    </button>
-
-    <button *ngFor="let p of pagesArray"
-            class="page-btn"
-            [class.active]="p === page"
-            (click)="goToPage(p)">
-      {{ p }}
-    </button>
-
-    <button class="page-btn" [disabled]="page === totalPages" (click)="nextPage()">
-      <span>التالي</span>
-      <i class="fa-solid fa-chevron-left"></i>
-    </button>
-
-  </div>
+  <app-pagination
+    *ngIf="!isLoading"
+    [page]="page"
+    [pages]="totalPages"
+    [pageSize]="limit"
+    [total]="filteredAwards.length"
+    (pageChange)="goToPage($event)"
+  ></app-pagination>
 
   <!-- ==================== Add / Edit Modal ==================== -->
-  <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
-    <div class="modal modal-lg" (click)="$event.stopPropagation()">
-
-      <div class="modal-header">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon"
-               [class.icon-edit]="modalMode === 'edit'">
-            <i class="fa-solid"
-               [ngClass]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"></i>
-          </div>
-          <h2>
-            {{ modalMode === 'add' ? 'إضافة جائزة جديدة' : 'تعديل الجائزة' }}
-          </h2>
-        </div>
-        <button class="close-btn" (click)="closeModal()" title="إغلاق">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <form [formGroup]="awardForm" (ngSubmit)="saveAward()" autocomplete="off">
+  <app-modal
+    [visible]="showModal"
+    [title]="modalMode === 'add' ? 'إضافة جائزة جديدة' : 'تعديل الجائزة'"
+    [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"
+    [editIcon]="modalMode === 'edit'"
+    size="lg"
+    (close)="closeModal()">
+    <form [formGroup]="awardForm" (ngSubmit)="saveAward()" autocomplete="off">
         <div class="modal-body">
-
-          <div class="modal-alert modal-alert-danger" *ngIf="modalErrorMessage">
-            <i class="fa-solid fa-circle-exclamation"></i>
-            <span>{{ modalErrorMessage }}</span>
-          </div>
 
           <div class="form-row">
 
@@ -607,50 +555,16 @@
           </button>
         </div>
       </form>
-
-    </div>
-  </div>
+  </app-modal>
 
   <!-- ==================== Delete Confirm ==================== -->
-  <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
-    <div class="modal modal-sm" (click)="$event.stopPropagation()">
-
-      <div class="modal-header modal-header-danger">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon icon-danger">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-          </div>
-          <h2>تأكيد الحذف</h2>
-        </div>
-        <button class="close-btn" (click)="cancelDelete()" title="إغلاق">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <p class="confirm-text">
-          هل أنت متأكد من حذف الجائزة
-          <strong>"{{ awardToDelete?.title }}"</strong>؟
-        </p>
-        <div class="confirm-warning-box">
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span>لا يمكن التراجع عن هذا الإجراء.</span>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button class="btn btn-outline" (click)="cancelDelete()" [disabled]="isSaving">
-          <i class="fa-solid fa-ban"></i>
-          <span>إلغاء</span>
-        </button>
-        <button class="btn btn-danger" (click)="deleteAward()" [disabled]="isSaving">
-          <i class="fa-solid"
-             [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-trash-can'"></i>
-          <span *ngIf="!isSaving">نعم، احذف</span>
-          <span *ngIf="isSaving">جارٍ الحذف...</span>
-        </button>
-      </div>
-    </div>
-  </div>
+  <app-confirm-dialog
+    [visible]="showDeleteConfirm"
+    message="هل أنت متأكد من حذف الجائزة"
+    [targetName]="awardToDelete?.title"
+    [busy]="isSaving"
+    (confirm)="deleteAward()"
+    (cancel)="cancelDelete()">
+  </app-confirm-dialog>
 
 </div>

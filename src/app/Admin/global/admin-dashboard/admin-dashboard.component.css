@@ -13,7 +13,7 @@
   --primary-soft-2: rgba(31, 65, 104, 0.15);
 
   /* ===== Accent ===== */
-  --gold:      #b8942f;
+  --gold:      #d4a72c;
   --gold-soft: rgba(184, 148, 47, 0.12);
 
   /* ===== Neutrals ===== */
@@ -30,11 +30,11 @@
   --gray-600: #475569;
 
   /* ===== Status ===== */
-  --success:      #10b981;
-  --success-dark: #059669;
-  --success-bg:   #d1fae5;
+  --success:      #4caf50;
+  --success-dark: #388e3c;
+  --success-bg:   #f0fdf4;
 
-  --warning:      #d97706;
+  --warning:      #f59e0b;
   --warning-bg:   #fef3c7;
 
   --danger:      #dc2626;

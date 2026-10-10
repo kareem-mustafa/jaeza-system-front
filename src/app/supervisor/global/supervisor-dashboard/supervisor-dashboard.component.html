@@ -20,17 +20,8 @@
         </div>
       </header>
 
-      <!-- Error -->
-      <div class="alert alert-danger" *ngIf="errorMessage">
-        <i class="fas fa-exclamation-triangle"></i>
-        {{ errorMessage }}
-      </div>
-
       <!-- Loading -->
-      <div class="loading-container" *ngIf="isLoading">
-        <div class="spinner"></div>
-        <p><i class="fas fa-spinner fa-spin"></i> جارٍ تحميل الإحصائيات...</p>
-      </div>
+      <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الإحصائيات..."></app-page-spinner>
 
       <!-- Content -->
       <ng-container *ngIf="!isLoading">
@@ -90,10 +81,7 @@
                 <span class="status-count">{{ item.count }}</span>
               </a>
 
-              <div class="empty-panel" *ngIf="totalApplications === 0">
-                <i class="fas fa-inbox"></i>
-                <p>لا توجد طلبات بعد</p>
-              </div>
+              <app-empty-state *ngIf="totalApplications === 0" size="sm" icon="fa-inbox" title="لا توجد طلبات بعد"></app-empty-state>
             </div>
           </div>
 
@@ -128,10 +116,7 @@
                 </div>
               </a>
 
-              <div class="empty-panel" *ngIf="applications.length === 0">
-                <i class="fas fa-inbox"></i>
-                <p>لا توجد طلبات بعد</p>
-              </div>
+              <app-empty-state *ngIf="applications.length === 0" size="sm" icon="fa-inbox" title="لا توجد طلبات بعد"></app-empty-state>
             </div>
           </div>
 
@@ -175,10 +160,7 @@
               </div>
             </div>
 
-            <div class="empty-panel" *ngIf="recentUsers.length === 0">
-              <i class="fas fa-inbox"></i>
-              <p>لا يوجد مستخدمون بعد</p>
-            </div>
+            <app-empty-state *ngIf="recentUsers.length === 0" size="sm" icon="fa-inbox" title="لا يوجد مستخدمون بعد"></app-empty-state>
           </div>
         </div>
 

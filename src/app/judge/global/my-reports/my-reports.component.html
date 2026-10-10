@@ -56,9 +56,11 @@
           >
             <option value="all">كل الحالات</option>
             <option value="draft">مسودّة</option>
-            <option value="pending">قيد المراجعة</option>
-            <option value="approved">مقبول</option>
-            <option value="rejected">مرفوض</option>
+            <option value="pending">معلّق</option>
+            <option value="under_review">قيد المراجعة</option>
+            <option value="evaluated">تم التقييم</option>
+            <option value="finished">مُنجز</option>
+            <option value="grievance">قيد اعتراض</option>
           </select>
         </div>
 
@@ -139,36 +141,16 @@
     </div>
   </section>
 
-  <!-- Success -->
-  <div class="alert-success" *ngIf="successMessage">
-    <i class="fa-solid fa-check-circle"></i>
-    <span>{{ successMessage }}</span>
-  </div>
-
-  <!-- Error -->
-  <div class="alert-error" *ngIf="error">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <span>{{ error }}</span>
-    <button class="btn btn-ghost btn-sm" (click)="error = null">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-  </div>
-
   <!-- Loading -->
-  <div class="state-box" *ngIf="loading">
-    <div class="spinner"></div>
-    <p>جارٍ تحميل التقارير...</p>
-  </div>
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل التقارير..."></app-page-spinner>
 
   <!-- Empty -->
-  <div
-    class="state-box empty"
+  <app-empty-state
     *ngIf="!loading && !error && applications.length === 0"
-  >
-    <i class="fa-solid fa-inbox"></i>
-    <h3>لا توجد تقارير</h3>
-    <p>لم تقم بتقديم أي طلبات بعد، أو لا توجد نتائج مطابقة للفلتر</p>
-  </div>
+    icon="fa-inbox"
+    title="لا توجد تقارير"
+    subtitle="لم تقم بتقديم أي طلبات بعد، أو لا توجد نتائج مطابقة للفلتر"
+  ></app-empty-state>
 
   <!-- Reports Table -->
   <div class="table-card" *ngIf="!loading && applications.length > 0">
@@ -264,38 +246,13 @@
     </table>
 
     <!-- Pagination -->
-    <div class="pagination">
-      <span class="page-info">{{ paginationInfo }}</span>
-
-      <div class="page-controls">
-        <button
-          class="page-btn"
-          (click)="prevPage()"
-          [disabled]="page === 1"
-          aria-label="السابق"
-        >
-          <i class="fa-solid fa-chevron-right"></i>
-        </button>
-
-        <button
-          class="page-btn"
-          *ngFor="let p of visiblePages"
-          [class.active]="p === page"
-          (click)="goToPage(p)"
-        >
-          {{ p }}
-        </button>
-
-        <button
-          class="page-btn"
-          (click)="nextPage()"
-          [disabled]="page === pages || pages === 0"
-          aria-label="التالي"
-        >
-          <i class="fa-solid fa-chevron-left"></i>
-        </button>
-      </div>
-    </div>
+    <app-pagination
+      [page]="page"
+      [pages]="pages"
+      [pageSize]="limit"
+      [total]="total"
+      (pageChange)="goToPage($event)"
+    ></app-pagination>
   </div>
 
 </div>

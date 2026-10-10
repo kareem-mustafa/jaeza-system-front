@@ -6,13 +6,17 @@
    Types
 ============================================================ */
 
+/**
+ * ✅ مطابق لـ `back-end/utils/applicationStatus.js` (مصدر الحقيقة الوحيد)
+ * draft | pending | under_review | evaluated | grievance | finished
+ */
 export type ApplicationStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
   | 'evaluated'
-  | 'rejected'
-  | 'accepted';
+  | 'grievance'
+  | 'finished';
 
 export type JournalEntryStatus = 'pending' | 'approved' | 'rejected';
 
@@ -78,6 +82,13 @@ export interface JournalEntry {
   status?: JournalEntryStatus | string;
   reviewReason?: string;
   rejectionReason?: string | null;
+  /**
+   * ✅ أثناء الاعتراض: النتيجة الجديدة بتتخزن هنا لحد الخروج من الاعتراض
+   * (`back-end/controller/scientificPublishing/application.js:1290-1300`)
+   * الحالة الفعّالة = statusAfterGrievance ?? status
+   */
+  statusAfterGrievance?: string | null;
+  rejectionReasonAfterGrievance?: string | null;
   pageCountFrom: string;
   pageCountTo: string;
   DOIFactor: string;
@@ -123,6 +134,12 @@ export interface Application {
   referenceCode: string | null;
   status: ApplicationStatus;
   statusReason: string | null;
+  /** أثناء الاعتراض: الحالة قبل دخوله (`back-end/models/.../Application.js:63`) */
+  statusBeforeGrievance?: ApplicationStatus | null;
+  grievanceReason?: string | null;
+  grievanceAt?: string | null;
+  /** الحالة الفعّالة كما يحسبها الباك ويرسلها في الاستجابات */
+  effectiveStatus?: ApplicationStatus;
   internationalResearchEvaluation: InternationalResearchEvaluation;
   attachments?: ServerAttachment[];
   createdAt?: string;
@@ -163,17 +180,18 @@ export const APPLICATION_STATUS = {
   PENDING: 'pending' as ApplicationStatus,
   UNDER_REVIEW: 'under_review' as ApplicationStatus,
   EVALUATED: 'evaluated' as ApplicationStatus,
-  REJECTED: 'rejected' as ApplicationStatus,
-  ACCEPTED: 'accepted' as ApplicationStatus,
+  GRIEVANCE: 'grievance' as ApplicationStatus,
+  FINISHED: 'finished' as ApplicationStatus,
 };
 
+/** ✅ مطابق لـ STATUS_LABELS في `back-end/utils/applicationStatus.js` */
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   draft: 'مسودة',
   pending: 'معلّق',
-  under_review: 'تحت المراجعة',
+  under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
-  rejected: 'مرفوض',
-  accepted: 'مقبول',
+  grievance: 'قيد اعتراض',
+  finished: 'مُنجز',
 };
 
 export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
@@ -181,36 +199,34 @@ export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
-  rejected: 'red',
-  accepted: 'green',
+  grievance: 'orange',
+  finished: 'green',
 };
 
 /**
- * ✅ مطابق لجدول `STATUS_TRANSITIONS` في
- *    `back-end .../controller/scientificPublishing/application.js`
- *    — الباك بيرفض أي انتقال مش موجود هنا، والفورنت لازم يعرض نفس الخيارات.
+ * ✅ قاعدة تغيير الحالة في الباك
+ *    (`back-end/controller/scientificPublishing/application.js:1366-1367`):
+ *    أي حد ليه صلاحية تغيير الحالة يقدر ينقل الطلب من أي حالة لأي حالة
+ *    عاديًا — ما عدا "مسودة".
+ *    القيود المطبقة فعليًا:
+ *    - الهدف "مسودة" → مرفوض (`CANNOT_SET_DRAFT`)
+ *    - المصدر "مسودة" (الطلب لسه ما اتسلّمش) → مرفوض (`CANNOT_CHANGE_UNSUBMITTED`)
+ *    - الانتقال لنفس الحالة → مرفوض
+ *    (جدول `APPLICATION_TRANSITIONS` الخطّي اتشال من الباك ومن هنا.)
  */
-export const APPLICATION_STATUS_TRANSITIONS: Record<
-  ApplicationStatus,
-  ApplicationStatus[]
-> = {
-  draft: [],
-  pending: ['under_review', 'rejected'],
-  under_review: ['pending', 'evaluated', 'rejected'],
-  evaluated: ['under_review', 'accepted', 'rejected'],
-  accepted: ['evaluated'],
-  rejected: ['under_review'],
-};
 
 /**
- * الحالات المسموحة نقل الطلب ليها من `from`.
- * لو الطلب لسه مسودة (أو الحالة مجهولة) → [] (مفيش تغيير حالة مسموح).
+ * الحالات المسموحة نقل الطلب ليها من `from` عبر `PATCH /:id/status`.
+ * - الطلب لسه مسودة (أو الحالة مجهولة) → [] (الزر بيختفي).
+ * - غير كده → كل الحالات ما عدا "مسودة" والحالة الحالية نفسها.
  */
 export function allowedStatusTransitionsFrom(
   from: ApplicationStatus | null | undefined,
 ): ApplicationStatus[] {
-  if (!from) return [];
-  return APPLICATION_STATUS_TRANSITIONS[from] ?? [];
+  if (!from || from === APPLICATION_STATUS.DRAFT) return [];
+  return (Object.values(APPLICATION_STATUS) as ApplicationStatus[]).filter(
+    (status) => status !== APPLICATION_STATUS.DRAFT && status !== from,
+  );
 }
 
 export const JOURNAL_ENTRY_STATUS_LABELS: Record<JournalEntryStatus, string> = {
@@ -415,6 +431,8 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
     status: raw.status || 'pending',
     reviewReason: raw.rejectionReason || raw.reviewReason || '',
     rejectionReason: raw.rejectionReason || null,
+    statusAfterGrievance: raw.statusAfterGrievance || null,
+    rejectionReasonAfterGrievance: raw.rejectionReasonAfterGrievance || null,
     pageCountFrom: raw.pageCountFrom ?? '',
     pageCountTo: raw.pageCountTo ?? '',
     DOIFactor: raw.DOIFactor || '',
@@ -449,6 +467,10 @@ export const normalizeApplication = (raw: any = {}): Application => ({
   referenceCode: raw.referenceCode || null,
   status: raw.status || APPLICATION_STATUS.DRAFT,
   statusReason: raw.statusReason || null,
+  statusBeforeGrievance: raw.statusBeforeGrievance || null,
+  grievanceReason: raw.grievanceReason || null,
+  grievanceAt: raw.grievanceAt || null,
+  effectiveStatus: raw.effectiveStatus || raw.status || undefined,
   internationalResearchEvaluation: normalizeEvaluation(
     raw.internationalResearchEvaluation,
   ),
@@ -659,6 +681,12 @@ export const getStatusLabel = (s: ApplicationStatus): string =>
 export const getStatusColor = (s: ApplicationStatus): string =>
   APPLICATION_STATUS_COLORS[s] || 'gray';
 
+/** نفس نمط CSS القائم: `.status-badge.status-<status>` — لحالات الطلب فقط */
+export const getApplicationStatusClass = (s?: string): string =>
+  !!s && !!APPLICATION_STATUS_LABELS[s as ApplicationStatus]
+    ? `status-${s}`
+    : '';
+
 export const getCategoryLabel = (cat: string): string =>
   CATEGORY_LABELS[cat] || cat;
 
@@ -668,13 +696,18 @@ export const getJournalStatusLabel = (s?: string): string => {
   return 'معلّق';
 };
 
+/** الحالات اللي صاحب الطلب يعدّل محتواها منها — مطابق لـ EDITABLE_STATUSES في الباك */
 export const canEdit = (app?: Application | null): boolean =>
   !!app &&
-  [APPLICATION_STATUS.DRAFT, APPLICATION_STATUS.PENDING].includes(app.status);
+  [
+    APPLICATION_STATUS.DRAFT,
+    APPLICATION_STATUS.PENDING,
+    APPLICATION_STATUS.GRIEVANCE,
+  ].includes(app.status);
 
+/** الحذف: للمالك الحالة "مسودة" فقط (الباك: application.js:1075-1086) */
 export const canDeleteApplication = (app?: Application | null): boolean =>
-  !!app &&
-  [APPLICATION_STATUS.DRAFT, APPLICATION_STATUS.REJECTED].includes(app.status);
+  !!app && [APPLICATION_STATUS.DRAFT].includes(app.status);
 
 export const canDeleteJournalEntry = (app?: Application | null): boolean =>
   canEdit(app);

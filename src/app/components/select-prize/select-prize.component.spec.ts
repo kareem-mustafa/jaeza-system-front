@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { SelectPrizeComponent } from './select-prize.component';
 
@@ -8,7 +10,8 @@ describe('SelectPrizeComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [SelectPrizeComponent]
+      declarations: [SelectPrizeComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
     });
     fixture = TestBed.createComponent(SelectPrizeComponent);
     component = fixture.componentInstance;

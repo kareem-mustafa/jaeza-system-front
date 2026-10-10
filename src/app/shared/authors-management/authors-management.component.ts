@@ -19,6 +19,7 @@ import {
   humanizeValidationMessage,
 } from '../../core/utils/backend-validation-errors';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { NotificationService } from '../../core/services/notification.service';
 
 type ModalMode = 'create' | 'edit' | 'view';
 
@@ -43,6 +44,7 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
   private authorService = inject(AuthorService);
   private cdService = inject(CollegeDepartmentService);
   private confirmationService = inject(ConfirmationService);
+  private readonly notificationService = inject(NotificationService);
   private destroy$ = new Subject<void>();
 
   private searchInput$ = new Subject<string>();
@@ -61,8 +63,29 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
   belongsToQUFilter: boolean | null = null;
 
   // ====== UI messages ======
-  errorMessage = '';
-  successMessage = '';
+  private _errorMessage = '';
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _successMessage = '';
+  get successMessage(): string {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
 
   // ====== College tree (dropdowns للانتساب التبع الجامعة) ======
   /** شجرة الكليات وأقسامها — من `GET /colleges/with-departments` (عامة). */
@@ -358,6 +381,18 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
     this.updateAffiliationValidators(!!author.belongsToQU);
   }
 
+  get modalTitle(): string {
+    if (this.modalMode === 'create') return 'إضافة مؤلف جديد';
+    if (this.modalMode === 'edit') return 'تعديل بيانات المؤلف';
+    return 'بيانات المؤلف';
+  }
+
+  get modalIcon(): string {
+    if (this.modalMode === 'create') return 'fa-feather-pointed';
+    if (this.modalMode === 'edit') return 'fa-user-edit';
+    return 'fa-address-card';
+  }
+
   closeModal(): void {
     this.modalMode = null;
     this.selectedAuthor = null;
@@ -491,9 +526,5 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
 
   trackByAuthorId(_: number, author: Author): string {
     return author._id;
-  }
-
-  pagesArray(): number[] {
-    return Array.from({ length: this.pages }, (_, i) => i + 1);
   }
 }

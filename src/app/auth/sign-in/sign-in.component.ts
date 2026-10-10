@@ -3,6 +3,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { getUserErrorMessage } from '../../core/utils/user-error-message';
 import { parseAuthFieldErrors } from '../../core/utils/auth-field-errors';
 import { universityEmailValidator } from '../../core/utils/email-pattern';
@@ -30,11 +31,33 @@ export class SignInComponent implements OnInit, OnDestroy {
 
   loginForm: FormGroup;
   isLoading = false;
-  error = '';
-  success = '';
   showPassword = false;
   // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
   fieldErrors: Record<string, string> = {};
+
+  /**
+   * الرسائل العامة (error/success) بتتحوّل للتوستات فور تعيينها —
+   * التعيين بقيمة فاضية (`''`) بس بيمسح من غير عرض.
+   */
+  private _error = '';
+  get error(): string { return this._error; }
+  set error(value: string) {
+    this._error = value;
+    if (value) this.notificationService.showError(value, value);
+  }
+
+  private _success = '';
+  get success(): string { return this._success; }
+  set success(value: string) {
+    this._success = value;
+    if (value) this.notificationService.showSuccess(value);
+  }
+
+  /**
+   * المسار المطلوب بعد الدخول (`?returnUrl=`) — الـAuthGuard/RoleGuard بيبعتوه.
+   * بيتسجّل قبل `readRedirectReason()` لأنها بتمسح الـqueryParams.
+   */
+  private returnUrl: string | null = null;
 
   private subscriptions = new Subscription();
 
@@ -42,7 +65,8 @@ export class SignInComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private authService: AuthService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private notificationService: NotificationService
   ) {
     this.loginForm = this.fb.group({
       email: ['', [Validators.required, universityEmailValidator()]],
@@ -55,6 +79,9 @@ export class SignInComponent implements OnInit, OnDestroy {
   get password() { return this.loginForm.get('password'); }
 
   ngOnInit(): void {
+    this.returnUrl = this.sanitizeReturnUrl(
+      this.route.snapshot.queryParamMap.get('returnUrl')
+    );
     this.readRedirectReason();
 
     const savedEmail = localStorage.getItem('saved_email');
@@ -95,9 +122,10 @@ export class SignInComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         this.success = response?.message || 'تم تسجيل الدخول بنجاح! جاري التحويل...';
 
-        // ✅ كل المستخدمين يوجهوا لاختيار الجائزة
+        // ✅ لو فيه مسار مطلوب (?returnUrl=) نرجّعه، وإلا كل المستخدمين
+        //    يوجهوا لاختيار الجائزة.
         setTimeout(() => {
-          this.router.navigate(['/select-prize']);
+          this.router.navigateByUrl(this.returnUrl || '/select-prize');
         }, 500);
       },
       error: (error: unknown) => {
@@ -161,6 +189,21 @@ export class SignInComponent implements OnInit, OnDestroy {
     if (!message) return;
 
     this.error = message;
-    this.router.navigate(['/sign-in'], { replaceUrl: true });
+    // نمسح `reason` بس ونحافظ على `returnUrl` لو موجود.
+    this.router.navigate(['/sign-in'], {
+      replaceUrl: true,
+      queryParams: this.returnUrl ? { returnUrl: this.returnUrl } : {},
+    });
+  }
+
+  /**
+   * يمنع التحويل لخارج التطبيق أو لصفحة الدخول نفسها:
+   * لازم يبدأ بـ`/` واحد بس (مش `//`) ومايكونش `/sign-in`.
+   */
+  private sanitizeReturnUrl(url: string | null): string | null {
+    if (!url) return null;
+    if (!url.startsWith('/') || url.startsWith('//')) return null;
+    if (url.startsWith('/sign-in')) return null;
+    return url;
   }
 }

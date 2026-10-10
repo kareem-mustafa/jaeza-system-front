@@ -1,10 +1,7 @@
 <!-- application-details1-sv.component.html -->
 <div class="app-details" dir="rtl">
   <!-- ============ Loading ============ -->
-  <div class="state-box" *ngIf="loading">
-    <div class="spinner"></div>
-    <p>جارٍ تحميل تفاصيل الطلب...</p>
-  </div>
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
 
   <!-- ============ Error ============ -->
   <div class="alert-error" *ngIf="!loading && error">
@@ -65,6 +62,12 @@
             reportViewLoading ? "جارٍ التحميل..." : "عرض التقرير"
           }}</span>
         </button>
+
+        <!-- ✅ زر رفع التقرير الموقّع (بعد الإمضاء) -->
+        <app-upload-signed-report
+          variant="button"
+          [applicationId]="application._id"
+        ></app-upload-signed-report>
 
         <!-- ✅ زر إنشاء تقرير PDF -->
         <button
@@ -253,6 +256,11 @@
                 <strong>{{ getStatusLabel(application.status) }}</strong>
               </div>
 
+              <app-grievance-submit
+                [application]="application"
+                [role]="'supervisor'"
+              ></app-grievance-submit>
+
               <div class="reason-box" *ngIf="application.statusReason">
                 <span class="reason-label">السبب:</span>
                 <p class="reason-text">{{ application.statusReason }}</p>
@@ -290,7 +298,7 @@
           <div class="card-body">
             <div class="data-grid">
               <div class="data-item">
-                <span class="data-label">الاسم الكامل</span>
+                <span class="data-label">الاسم الكامل <span style="font-size: 0.78em; font-weight: 400; opacity: 0.75; white-space: nowrap;">(رباعي باللغة العربية)</span></span>
                 <span class="data-value">{{ getApplicantName() }}</span>
               </div>
               <div class="data-item">
@@ -337,15 +345,6 @@
           </span>
         </div>
 
-        <!-- Attachment error alert -->
-        <div class="alert-error" *ngIf="attachmentError">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>{{ attachmentError }}</span>
-          <button class="btn btn-ghost sm" (click)="attachmentError = null">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
-
         <div class="empty-small" *ngIf="getJournals().length === 0">
           <i class="fa-solid fa-inbox"></i>
           <p>لا توجد أبحاث مرتبطة بهذا الطلب</p>
@@ -382,20 +381,19 @@
 
                 <span
                   class="journal-status"
-                  [ngClass]="'js-' + getJournalStatusColor(journal.status)"
+                  [ngClass]="'js-' + getJournalStatusColor(journal)"
                 >
                   <i
                     class="fa-solid"
                     [ngClass]="{
-                      'fa-clock':
-                        getJournalStatusColor(journal.status) === 'pending',
+                      'fa-clock': getJournalStatusColor(journal) === 'pending',
                       'fa-circle-check':
-                        getJournalStatusColor(journal.status) === 'approved',
+                        getJournalStatusColor(journal) === 'approved',
                       'fa-circle-xmark':
-                        getJournalStatusColor(journal.status) === 'rejected',
+                        getJournalStatusColor(journal) === 'rejected',
                     }"
                   ></i>
-                  {{ getJournalStatusLabel(journal.status) }}
+                  {{ getJournalStatusLabel(journal) }}
                 </span>
               </div>
             </div>
@@ -831,15 +829,14 @@
   </ng-container>
 
   <!-- ============ Judges Modal ============ -->
-  <div
-    class="modal-backdrop"
+  <app-modal
     *ngIf="showJudgeModal"
-    (click)="closeJudgeModal()"
+    [visible]="true"
+    [hideHeader]="true"
+    size="md"
+    cssClass="judge-modal"
+    (close)="closeJudgeModal()"
   >
-    <div
-      class="modal modal-md judge-modal"
-      (click)="$event.stopPropagation(); closeJudgeDropdown()"
-    >
       <div class="modal-header">
         <div class="modal-icon modal-icon-purple">
           <i class="fa-solid fa-user-tie"></i>
@@ -850,16 +847,7 @@
         </button>
       </div>
 
-      <div class="modal-body">
-        <div
-          class="alert-error judge-assignment-alert"
-          *ngIf="judgeAssignmentError"
-          role="alert"
-        >
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>{{ judgeAssignmentError }}</span>
-        </div>
-
+      <div class="modal-body" (click)="closeJudgeDropdown()">
         <div class="state-box small" *ngIf="judgesLoading">
           <div class="spinner"></div>
           <p>جارٍ تحميل قائمة المحكّمين...</p>
@@ -1043,16 +1031,17 @@
           }}</span>
         </button>
       </div>
-    </div>
-  </div>
+  </app-modal>
 
   <!-- ============ Status Modal ============ -->
-  <div
-    class="modal-backdrop"
+  <app-modal
     *ngIf="showStatusModal"
-    (click)="closeStatusModal()"
+    [visible]="true"
+    [hideHeader]="true"
+    cssClass="modal-480"
+    (close)="closeStatusModal()"
+    (click)="$event.stopPropagation()"
   >
-    <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-icon modal-icon-blue">
           <i class="fa-solid fa-arrows-rotate"></i>
@@ -1061,12 +1050,12 @@
       </div>
 
       <div class="modal-body">
-        <!-- ✅ التنبيه: الحالات المتاحة من الحالة الحالية (جدول الانتقالات
-             بتاع الباك) — نفس القواعد لكل الأدوار -->
+        <!-- ✅ التنبيه: الحالات المتاحة محسوبة من الحالة الحالية —
+             كل الحالات ما عدا "مسودة" والحالة الحالية نفسها (نفس قاعدة الباك) -->
         <div class="alert-info small">
           <i class="fa-solid fa-circle-info"></i>
           <span
-            >الانتقالات المتاحة من الحالة الحالية:
+            >الحالات المتاحة للنقل إليها:
             {{ availableStatusLabelsText }}.</span
           >
         </div>
@@ -1074,8 +1063,9 @@
         <label class="form-label">الحالة الجديدة</label>
         <select class="form-input" [(ngModel)]="newStatus">
           <option
-            *ngFor="let opt of availableStatusOptions"
+            *ngFor="let opt of statusOptions"
             [ngValue]="opt.value"
+            [disabled]="isStatusOptionDisabled(opt.value)"
           >
             {{ opt.label }}
           </option>
@@ -1108,16 +1098,17 @@
           <span>{{ savingStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
         </button>
       </div>
-    </div>
-  </div>
+  </app-modal>
 
   <!-- ============ Journal Status Modal ============ -->
-  <div
-    class="modal-backdrop"
+  <app-modal
     *ngIf="showJournalStatusModal"
-    (click)="closeJournalStatusModal()"
+    [visible]="true"
+    [hideHeader]="true"
+    cssClass="modal-480"
+    (close)="closeJournalStatusModal()"
+    (click)="$event.stopPropagation()"
   >
-    <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-icon modal-icon-blue">
           <i class="fa-solid fa-arrows-rotate"></i>
@@ -1192,16 +1183,17 @@
           <span>{{ savingJournalStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
         </button>
       </div>
-    </div>
-  </div>
+  </app-modal>
 
   <!-- ============ Delete Journal Modal ============ -->
-  <div
-    class="modal-backdrop"
+  <app-modal
     *ngIf="showDeleteJournalConfirm"
-    (click)="cancelDeleteJournal()"
+    [visible]="true"
+    [hideHeader]="true"
+    cssClass="modal-480"
+    (close)="cancelDeleteJournal()"
+    (click)="$event.stopPropagation()"
   >
-    <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-icon modal-icon-danger">
           <i class="fa-solid fa-triangle-exclamation"></i>
@@ -1240,16 +1232,17 @@
           <span>{{ deletingJournal ? "جارٍ الحذف..." : "حذف" }}</span>
         </button>
       </div>
-    </div>
-  </div>
+  </app-modal>
 
   <!-- ============ Delete Application Modal ============ -->
-  <div
-    class="modal-backdrop"
+  <app-modal
     *ngIf="showDeleteConfirm"
-    (click)="cancelDelete()"
+    [visible]="true"
+    [hideHeader]="true"
+    cssClass="modal-480"
+    (close)="cancelDelete()"
+    (click)="$event.stopPropagation()"
   >
-    <div class="modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-icon modal-icon-danger">
           <i class="fa-solid fa-triangle-exclamation"></i>
@@ -1284,12 +1277,18 @@
           <span>{{ deleting ? "جارٍ الحذف..." : "حذف" }}</span>
         </button>
       </div>
-    </div>
-  </div>
+  </app-modal>
 
   <!-- ============ ✅ Edit Modal (شامل) ============ -->
-  <div class="modal-backdrop" *ngIf="showEditModal" (click)="closeEditModal()">
-    <div class="modal modal-lg" (click)="$event.stopPropagation()">
+  <app-modal
+    *ngIf="showEditModal"
+    [visible]="true"
+    [hideHeader]="true"
+    size="lg"
+    cssClass="edit-modal"
+    (close)="closeEditModal()"
+    (click)="$event.stopPropagation()"
+  >
       <div class="modal-header">
         <div class="modal-icon modal-icon-blue">
           <i class="fa-solid fa-pen"></i>
@@ -1301,10 +1300,6 @@
       </div>
 
       <div class="modal-body edit-modal-body" [formGroup]="editForm">
-        <div class="alert-error small" *ngIf="editErrorMessage">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>{{ editErrorMessage }}</span>
-        </div>
 
         <!-- Section 1: بيانات الطلب -->
         <div class="edit-section">
@@ -1340,16 +1335,7 @@
           <div class="form-col mt-12">
             <label class="form-label">
               سبب تغيير حالة الطلب
-              <span
-                *ngIf="editForm.get('status')?.value === 'rejected'"
-                class="required-star"
-                >*</span
-              >
-              <span
-                *ngIf="editForm.get('status')?.value !== 'rejected'"
-                class="text-muted"
-                >(اختياري)</span
-              >
+              <span class="text-muted">(اختياري)</span>
             </label>
             <textarea
               class="form-input"
@@ -2026,6 +2012,5 @@
           <span>{{ savingEdit ? "جارٍ الحفظ..." : "حفظ كل التعديلات" }}</span>
         </button>
       </div>
-    </div>
-  </div>
+  </app-modal>
 </div>

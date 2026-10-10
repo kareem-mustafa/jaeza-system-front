@@ -10,6 +10,7 @@ import { CategoryService } from '../../../core/services/category.service';
 import {
   Application,
   APPLICATION_STATUS,
+  APPLICATION_STATUS_LABELS,
   getStatusLabel,
   getStatusColor,
 } from '../../../core/models/scientificPublishingFiles';
@@ -20,7 +21,7 @@ interface StatCard {
   label: string;
   value: number;
   icon: string;
-  color: 'gray' | 'green' | 'blue' | 'red' | 'gold';
+  color: 'gray' | 'green' | 'blue' | 'red' | 'gold' | 'orange' | 'yellow' | 'purple';
 }
 
 interface QuickAction {
@@ -225,32 +226,46 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
         color: 'gray',
       },
       {
-        key: 'draft',
-        label: 'مسودات',
+        key: APPLICATION_STATUS.DRAFT,
+        label: APPLICATION_STATUS_LABELS.draft,
         value: count(APPLICATION_STATUS.DRAFT),
         icon: 'fa-regular fa-file-lines',
         color: 'gray',
       },
       {
-        key: 'under_review',
-        label: 'تحت المراجعة',
-        value: count(APPLICATION_STATUS.UNDER_REVIEW),
+        key: APPLICATION_STATUS.PENDING,
+        label: APPLICATION_STATUS_LABELS.pending,
+        value: count(APPLICATION_STATUS.PENDING),
         icon: 'fa-regular fa-clock',
+        color: 'yellow',
+      },
+      {
+        key: APPLICATION_STATUS.UNDER_REVIEW,
+        label: APPLICATION_STATUS_LABELS.under_review,
+        value: count(APPLICATION_STATUS.UNDER_REVIEW),
+        icon: 'fa-regular fa-hourglass-half',
         color: 'blue',
       },
       {
-        key: 'accepted',
-        label: 'مقبولة',
-        value: count(APPLICATION_STATUS.ACCEPTED),
-        icon: 'fa-solid fa-circle-check',
-        color: 'green',
+        key: APPLICATION_STATUS.EVALUATED,
+        label: APPLICATION_STATUS_LABELS.evaluated,
+        value: count(APPLICATION_STATUS.EVALUATED),
+        icon: 'fa-solid fa-star-half-alt',
+        color: 'purple',
       },
       {
-        key: 'rejected',
-        label: 'مرفوضة',
-        value: count(APPLICATION_STATUS.REJECTED),
-        icon: 'fa-solid fa-circle-xmark',
-        color: 'red',
+        key: APPLICATION_STATUS.GRIEVANCE,
+        label: APPLICATION_STATUS_LABELS.grievance,
+        value: count(APPLICATION_STATUS.GRIEVANCE),
+        icon: 'fa-solid fa-gavel',
+        color: 'orange',
+      },
+      {
+        key: APPLICATION_STATUS.FINISHED,
+        label: APPLICATION_STATUS_LABELS.finished,
+        value: count(APPLICATION_STATUS.FINISHED),
+        icon: 'fa-solid fa-circle-check',
+        color: 'green',
       },
     ];
   }

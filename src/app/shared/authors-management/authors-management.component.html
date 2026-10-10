@@ -21,16 +21,6 @@
     </div>
   </div>
 
-  <!-- ================= Alerts ================= -->
-  <div class="alert alert-success" *ngIf="successMessage">
-    <i class="fas fa-check-circle"></i>
-    <span>{{ successMessage }}</span>
-  </div>
-  <div class="alert alert-danger" *ngIf="errorMessage">
-    <i class="fas fa-exclamation-circle"></i>
-    <span>{{ errorMessage }}</span>
-  </div>
-
   <!-- ================= Filters ================= -->
   <div class="filters-bar">
     <div class="filter-group search-group">
@@ -172,55 +162,20 @@
   </div>
 
   <!-- ================= Pagination ================= -->
-  <div class="pagination" *ngIf="pages > 1">
-    <button class="page-btn" [disabled]="page === 1" (click)="prevPage()">
-      <i class="fas fa-chevron-right"></i>
-      <span>السابق</span>
-    </button>
-    <button
-      *ngFor="let p of pagesArray()"
-      class="page-btn"
-      [class.active]="p === page"
-      (click)="goToPage(p)"
-    >
-      {{ p }}
-    </button>
-    <button class="page-btn" [disabled]="page === pages" (click)="nextPage()">
-      <span>التالي</span>
-      <i class="fas fa-chevron-left"></i>
-    </button>
-  </div>
+  <app-pagination
+    [page]="page"
+    [pages]="pages"
+    [pageSize]="limit"
+    [total]="total"
+    (pageChange)="goToPage($event)"
+  ></app-pagination>
 
   <!-- ================= Modal (Create / Edit / View) ================= -->
-  <div class="modal-backdrop" *ngIf="modalMode" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
-      <!-- Header -->
-      <div class="modal-header">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon">
-            <i
-              class="fas"
-              [ngClass]="{
-                'fa-feather-pointed': modalMode === 'create',
-                'fa-user-edit': modalMode === 'edit',
-                'fa-address-card': modalMode === 'view',
-              }"
-            ></i>
-          </div>
-          <h2>
-            {{
-              modalMode === "create"
-                ? "إضافة مؤلف جديد"
-                : modalMode === "edit"
-                  ? "تعديل بيانات المؤلف"
-                  : "بيانات المؤلف"
-            }}
-          </h2>
-        </div>
-        <button class="modal-close" (click)="closeModal()">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
+  <app-modal
+    [visible]="!!modalMode"
+    [title]="modalTitle"
+    [icon]="modalIcon"
+    (close)="closeModal()">
 
       <!-- Body -->
       <div class="modal-body">
@@ -318,11 +273,6 @@
           class="author-form"
           (ngSubmit)="saveAuthor()"
         >
-          <div class="alert alert-danger" *ngIf="errorMessage">
-            <i class="fas fa-exclamation-triangle"></i>
-            <span>{{ errorMessage }}</span>
-          </div>
-
           <!-- Section: الانتساب -->
           <section class="form-section">
             <h4 class="form-section-title">
@@ -636,6 +586,5 @@
           </button>
         </div>
       </div>
-    </div>
-  </div>
+  </app-modal>
 </div>

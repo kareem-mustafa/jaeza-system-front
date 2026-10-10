@@ -1,0 +1,39 @@
+<app-modal
+  [visible]="visible"
+  [title]="title"
+  icon="fa-triangle-exclamation"
+  size="sm"
+  [danger]="true"
+  (close)="cancel.emit()"
+>
+  <div class="modal-body">
+    <p class="confirm-text">
+      {{ message }}<ng-container *ngIf="targetName"> <strong><ng-container *ngIf="label">{{ label }} </ng-container>"{{ targetName }}"</strong></ng-container>؟
+    </p>
+    <div class="confirm-warning-box">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      <span>{{ warningText }}</span>
+    </div>
+  </div>
+
+  <div class="modal-footer">
+    <button
+      type="button"
+      class="btn btn-outline"
+      (click)="cancel.emit()"
+      [disabled]="busy"
+    >
+      <i class="fa-solid fa-ban"></i>
+      <span>{{ cancelText }}</span>
+    </button>
+    <button
+      type="button"
+      class="btn btn-danger"
+      (click)="confirm.emit()"
+      [disabled]="busy"
+    >
+      <i class="fa-solid" [ngClass]="busy ? 'fa-spinner fa-spin' : 'fa-trash-can'"></i>
+      <span>{{ busy ? busyText : confirmText }}</span>
+    </button>
+  </div>
+</app-modal>

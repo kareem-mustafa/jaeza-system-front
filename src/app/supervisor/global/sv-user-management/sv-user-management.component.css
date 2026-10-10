@@ -35,11 +35,11 @@
   --gray-600: #475569;
 
   /* ===== Status ===== */
-  --success:      #10b981;
-  --success-dark: #059669;
-  --success-bg:   #d1fae5;
+  --success:      #4caf50;
+  --success-dark: #388e3c;
+  --success-bg:   #f0fdf4;
 
-  --warning:      #d97706;
+  --warning:      #f59e0b;
   --warning-bg:   #fef3c7;
 
   --danger:      #dc2626;
@@ -151,60 +151,6 @@
   position: relative;
   z-index: 1;
 }
-
-/* ============================================================
-   Alerts
-   ============================================================ */
-.alert {
-  padding: 14px 18px;
-  border-radius: var(--radius-md);
-  margin-bottom: 18px;
-  font-size: 13.5px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  animation: slideDown 0.3s ease;
-}
-
-@keyframes slideDown {
-  from { transform: translateY(-10px); opacity: 0; }
-  to   { transform: translateY(0);     opacity: 1; }
-}
-
-.alert.alert-success {
-  background: #f0fdf4;
-  color: #065f46;
-  border: 1px solid #bbf7d0;
-  border-right: 4px solid var(--success);
-}
-
-.alert.alert-success i { color: var(--success-dark); font-size: 18px; }
-
-.alert.alert-danger {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  border-right: 4px solid var(--danger);
-}
-
-.alert.alert-danger i { color: var(--danger); font-size: 18px; }
-
-.alert-info {
-  background: var(--primary-soft);
-  border-right: 4px solid var(--primary);
-  color: var(--primary);
-  padding: 12px 16px;
-  border-radius: var(--radius-sm);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.alert-info i { font-size: 18px; color: var(--primary); }
 
 /* ============================================================
    Stats Grid
@@ -901,170 +847,8 @@
 }
 
 /* ============================================================
-   Pagination
-   ============================================================ */
-.pagination {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 24px;
-  flex-wrap: wrap;
-}
-
-.pagination .page-btn {
-  min-width: 40px;
-  height: 40px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--gray-200);
-  background: #fff;
-  color: var(--gray-600);
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-family: inherit;
-}
-
-.pagination .page-btn:hover:not(:disabled) {
-  background: var(--primary-soft);
-  border-color: var(--primary-soft-2);
-  color: var(--primary);
-  transform: translateY(-2px);
-}
-
-.pagination .page-btn.active {
-  background: var(--primary);
-  color: #fff;
-  border-color: var(--primary);
-  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
-}
-
-.pagination .page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* ============================================================
    Modal
    ============================================================ */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 16px;
-  animation: fadeIn 0.2s ease;
-  /* RESPONSIVE: the overlay itself scrolls, so a modal taller
-     than the viewport stays reachable instead of being clipped. */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-.modal {
-  background: #fff;
-  border-radius: var(--radius-lg);
-  width: 100%;
-  max-width: 680px;
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  box-shadow: 0 25px 60px rgba(15, 23, 42, 0.25);
-  animation: slideUp 0.25s ease;
-  overflow: hidden;
-  border: 1px solid rgba(31, 65, 104, 0.12);
-}
-
-@keyframes slideUp {
-  from { transform: translateY(30px) scale(0.98); opacity: 0; }
-  to   { transform: translateY(0) scale(1);       opacity: 1; }
-}
-
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 18px 22px;
-  background: linear-gradient(135deg, #f4f8fc 0%, #eef4fa 100%);
-  border-bottom: 1px solid var(--gray-200);
-  position: relative;
-  overflow: hidden;
-}
-
-.modal-header::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  left: 0;
-  height: 2px;
-  background: linear-gradient(90deg, var(--primary), var(--cyan));
-  opacity: 0.65;
-  pointer-events: none;
-}
-
-.modal-title-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.modal-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-md);
-  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
-}
-
-.modal-header h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--navy-800);
-}
-
-.modal-header .modal-close {
-  background: var(--gray-100);
-  border: none;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  color: var(--gray-500);
-  cursor: pointer;
-  font-size: 15px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-fast);
-}
-
-.modal-header .modal-close:hover {
-  background: var(--danger-bg);
-  color: var(--danger);
-  transform: rotate(90deg);
-}
-
 .modal-body {
   padding: 22px;
   overflow-y: auto;
@@ -1285,10 +1069,6 @@
 /* ============================================================
    Confirm Modal
    ============================================================ */
-.confirm-modal {
-  max-width: 460px;
-}
-
 .confirm-content {
   display: flex;
   flex-direction: column;
@@ -1493,83 +1273,6 @@
 }
 
 /* ============================================================
-   Simple Role Modal
-   ============================================================ */
-.modal:has(.info-box) {
-  max-width: 460px;
-}
-
-.modal:has(.info-box) .modal-header {
-  padding: 14px 18px;
-}
-
-.modal:has(.info-box) .modal-header h2 {
-  font-size: 15px;
-}
-
-.modal:has(.info-box) .modal-icon {
-  width: 36px;
-  height: 36px;
-  font-size: 15px;
-  border-radius: 10px;
-}
-
-.modal:has(.info-box) .modal-close {
-  width: 30px;
-  height: 30px;
-  font-size: 13px;
-}
-
-.modal:has(.info-box) .modal-body {
-  padding: 16px 18px;
-}
-
-.modal:has(.info-box) .modal-footer {
-  padding: 12px 18px;
-  gap: 8px;
-}
-
-.modal:has(.info-box) .modal-footer .btn {
-  padding: 8px 16px;
-  font-size: 12.5px;
-}
-
-.modal:has(.info-box) .user-form-fields .form-row {
-  grid-template-columns: 1fr;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.modal:has(.info-box) .user-form-fields .form-group {
-  gap: 6px;
-}
-
-.modal:has(.info-box) .user-form-fields .form-group label {
-  font-size: 12px;
-}
-
-.modal:has(.info-box) .user-form-fields .form-group .form-control {
-  padding: 9px 12px;
-  font-size: 13px;
-  border-radius: 8px;
-}
-
-.modal:has(.info-box) .user-form-fields .form-group .error-text {
-  font-size: 11px;
-}
-
-.modal:has(.info-box) .password-wrapper .form-control {
-  padding-left: 38px;
-}
-
-.modal:has(.info-box) .toggle-password-btn {
-  width: 28px;
-  height: 28px;
-  font-size: 12px;
-  left: 6px;
-}
-
-/* ============================================================
    Delete Button
    ============================================================ */
 .users-table .cell-actions .delete-btn {
@@ -1687,10 +1390,6 @@
 @media (max-width: 640px) {
   .user-form .form-row { grid-template-columns: 1fr; }
 
-  .modal { max-height: 95vh; border-radius: var(--radius-md); }
-
-  .modal-header h2 { font-size: 15px; }
-
   .view-mode .view-row {
     flex-direction: column;
     align-items: flex-start;
@@ -1704,9 +1403,6 @@
   .stat-card .stat-info .stat-label { font-size: 9.5px; }
   .stat-card .stat-info .stat-value { font-size: 16px; }
   .stat-card .stat-icon { width: 30px; height: 30px; font-size: 13px; }
-
-  .modal:has(.info-box) { max-width: 100%; }
-  .modal:has(.info-box) .modal-body { padding: 14px; }
 
   .info-box {
     font-size: 11.5px;

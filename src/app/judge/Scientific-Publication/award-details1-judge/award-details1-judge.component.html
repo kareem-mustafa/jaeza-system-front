@@ -38,10 +38,7 @@
   <!-- ============================================================
        Loading / Error
   ============================================================ -->
-  <div *ngIf="isLoading" class="loading">
-    <div class="spinner"></div>
-    <p>جارٍ تحميل البيانات...</p>
-  </div>
+  <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
 
   <div *ngIf="!isLoading && error" class="error-state">
     <i class="fa-solid fa-circle-exclamation"></i>
@@ -55,9 +52,6 @@
   <ng-container *ngIf="!isLoading && !error">
 
     <!-- Alerts -->
-    <div *ngIf="successMessage" class="alert alert-success">
-      <i class="fa-solid fa-circle-check"></i> {{ successMessage }}
-    </div>
     <div *ngIf="alertMessage" class="alert alert-error" [class.has-list]="hasFieldErrors">
       <i class="fa-solid fa-circle-exclamation"></i> {{ alertMessage }}
       <ul class="field-error-list" *ngIf="hasFieldErrors">

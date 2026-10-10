@@ -25,11 +25,11 @@
   --gray-900: #0f172a;
 
   /* ===== Status Colors ===== */
-  --success:       #10b981;
-  --success-dark:  #059669;
+  --success:       #4caf50;
+  --success-dark:  #388e3c;
   --success-light: #ecfdf5;
 
-  --warning:       #d97706;
+  --warning:       #f59e0b;
   --warning-dark:  #b45309;
   --warning-light: #fffbeb;
 
@@ -37,7 +37,7 @@
   --danger-dark:  #b91c1c;
   --danger-light: #fef2f2;
 
-  --info:       #0891b2;
+  --info:       #2563eb;
   --info-dark:  #0369a1;
   --info-light: #e0f2fe;
 
@@ -305,29 +305,29 @@
 .stat-card.stat-open .stat-hint i { color: var(--info); }
 
 /* In Progress — Amber */
-.stat-card.stat-progress-card .stat-icon {
+.stat-card.stat-grievance .stat-icon {
   background: linear-gradient(135deg, #f59e0b 0%, var(--warning) 100%);
   box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3);
 }
-.stat-card.stat-progress-card .stat-bg-icon { color: var(--warning); }
-.stat-card.stat-progress-card .stat-progress .progress-bar {
+.stat-card.stat-grievance .stat-bg-icon { color: var(--warning); }
+.stat-card.stat-grievance .stat-progress .progress-bar {
   background: linear-gradient(90deg, #fbbf24 0%, var(--warning) 100%);
 }
-.stat-card.stat-progress-card .stat-hint i { color: var(--warning); }
-.stat-card.stat-progress-card .stat-icon i {
+.stat-card.stat-grievance .stat-hint i { color: var(--warning); }
+.stat-card.stat-grievance .stat-icon i {
   animation: spin-slow 3s linear infinite;
 }
 
 /* Completed — Emerald */
-.stat-card.stat-completed .stat-icon {
+.stat-card.stat-finished .stat-icon {
   background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
   box-shadow: 0 6px 16px rgba(16, 185, 129, 0.3);
 }
-.stat-card.stat-completed .stat-bg-icon { color: var(--success-dark); }
-.stat-card.stat-completed .stat-progress .progress-bar {
+.stat-card.stat-finished .stat-bg-icon { color: var(--success-dark); }
+.stat-card.stat-finished .stat-progress .progress-bar {
   background: linear-gradient(90deg, #34d399 0%, var(--success-dark) 100%);
 }
-.stat-card.stat-completed .stat-hint i { color: var(--success-dark); }
+.stat-card.stat-finished .stat-hint i { color: var(--success-dark); }
 
 /* Draft — Gray */
 .stat-card.stat-draft .stat-icon {
@@ -480,39 +480,6 @@
   padding: 12px 22px;
   font-size: 15px;
 }
-
-/* =========================================================
-   Alerts
-   ========================================================= */
-.alert {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 16px;
-  font-size: 14px;
-  font-weight: 500;
-  animation: slideDown 0.3s ease-out;
-}
-
-.alert i { font-size: 18px; }
-
-.alert.alert-success {
-  background: var(--success-light);
-  color: #065f46;
-  border: 1px solid #a7f3d0;
-}
-
-.alert.alert-success i { color: var(--success); }
-
-.alert.alert-danger {
-  background: var(--danger-light);
-  color: #991b1b;
-  border: 1px solid #fecaca;
-}
-
-.alert.alert-danger i { color: var(--danger); }
 
 /* =========================================================
    Filters Bar
@@ -894,7 +861,7 @@ textarea.form-control {
   border-color: var(--primary-soft-2);
 }
 
-.status-badge.status-in_progress {
+.status-badge.status-grievance {
   background: var(--warning-light);
   color: #92400e;
   border-color: #fde68a;
@@ -906,7 +873,7 @@ textarea.form-control {
   border-color: #fecaca;
 }
 
-.status-badge.status-completed {
+.status-badge.status-finished {
   background: var(--success-light);
   color: #166534;
   border-color: #a7f3d0;
@@ -948,141 +915,9 @@ textarea.form-control {
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* =========================================================
-   Pagination Info + Controls
+   Modal (عبر app-modal + hideHeader — الهيكل من الشل
+   والهيدر/المحتوى من الصفحة)
    ========================================================= */
-.pagination-info {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  margin-top: 20px;
-  font-size: 13px;
-  color: var(--gray-500);
-  font-weight: 500;
-}
-
-.pagination-info i {
-  color: var(--primary-light);
-  font-size: 12px;
-}
-
-.pagination-info strong {
-  color: var(--primary);
-  font-weight: 700;
-  padding: 0 2px;
-}
-
-.pagination {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  flex-wrap: wrap;
-  padding: 4px;
-}
-
-.pagination .page-btn {
-  min-width: 42px;
-  height: 42px;
-  padding: 0 14px;
-  border-radius: 10px;
-  border: 1.5px solid var(--primary-soft-2);
-  background: #fff;
-  color: var(--primary);
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-family: inherit;
-  user-select: none;
-}
-
-.pagination .page-btn i {
-  font-size: 12px;
-  transition: transform 0.2s;
-}
-
-.pagination .page-btn:hover:not(:disabled):not(.active) {
-  background: var(--primary-soft);
-  border-color: var(--primary-light);
-  color: var(--primary-dark);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.15);
-}
-
-.pagination .page-btn.active {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: #fff;
-  border-color: transparent;
-  box-shadow: 0 6px 16px rgba(31, 65, 104, 0.35);
-  transform: translateY(-1px);
-  cursor: default;
-}
-
-.pagination .page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-  background: var(--gray-50);
-  color: var(--gray-400);
-  border-color: var(--gray-200);
-}
-
-/* =========================================================
-   Modal
-   ========================================================= */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 16px;
-  animation: fadeIn 0.2s ease-out;
-  /* RESPONSIVE: the overlay itself scrolls, so a modal taller
-     than the viewport stays reachable instead of being clipped. */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-
-.modal {
-  background: #fff;
-  border-radius: 18px;
-  width: 100%;
-  max-width: 520px;
-  box-shadow: var(--shadow-lg);
-  overflow: hidden;
-  animation: slideUp 0.25s ease-out;
-  box-sizing: border-box;
-  min-width: 0;
-}
-
-.modal.modal-sm { max-width: 420px; }
-
-.modal.modal-lg {
-  max-width: 720px;
-  width: 95%;
-}
-
-@media (min-width: 1200px) {
-  .modal.modal-lg { max-width: 820px; }
-}
-
-@keyframes slideUp {
-  from { transform: translateY(24px) scale(0.98); opacity: 0; }
-  to   { transform: translateY(0) scale(1); opacity: 1; }
-}
 
 /* Modal Header */
 .modal-header {
@@ -1347,10 +1182,14 @@ textarea.form-control {
 /* =========================================================
    View Modal
    ========================================================= */
-.view-modal { max-width: 720px; }
+app-modal.view-modal {
+  --app-modal-max-width: 720px;
+}
 
 @media (min-width: 1200px) {
-  .view-modal { max-width: 820px; }
+  app-modal.view-modal {
+    --app-modal-max-width: 820px;
+  }
 }
 
 .view-modal-header {
@@ -1806,20 +1645,4 @@ textarea.form-control {
   }
 
   .modal-footer .btn { width: 100%; }
-}
-
-@media (max-width: 480px) {
-  .pagination .page-btn {
-    min-width: 38px;
-    height: 38px;
-    padding: 0 10px;
-    font-size: 13px;
-  }
-
-  .pagination .page-btn span { display: none; }
-
-  .pagination .page-btn:first-child span,
-  .pagination .page-btn:last-child span { display: inline; }
-
-  .pagination-info { font-size: 12px; }
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { Subject, takeUntil, forkJoin } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -13,6 +13,7 @@ import {
 } from '../../../core/models/college-department';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import { NotificationService } from '../../../core/services/notification.service';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 type TabValue = 'all' | 'applicant' | 'judge' | 'active' | 'inactive';
@@ -68,8 +69,31 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   // State
   isLoading = false;
   isSaving = false;
-  errorMessage = '';
-  successMessage = '';
+  private readonly notificationService = inject(NotificationService);
+
+  private _errorMessage = '';
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _successMessage = '';
+  get successMessage(): string {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
 
   // Filters
   filterForm!: FormGroup;
@@ -92,7 +116,18 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   modalTitle = '';
   selectedUser: User | null = null;
   userForm!: FormGroup;
-  modalErrorMessage = '';
+  private _modalErrorMessage = '';
+
+  get modalErrorMessage(): string {
+    return this._modalErrorMessage;
+  }
+
+  set modalErrorMessage(value: string) {
+    this._modalErrorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
   /** أخطاء الـbackend على الحقول — بتظهر inline تحت كل حقل */
   readonly serverErrors = new ServerFieldErrorState();
 
@@ -603,13 +638,15 @@ export class SVUserManagementComponent implements OnInit, OnDestroy {
   nextPage(): void { this.goToPage(this.page + 1); }
   prevPage(): void { this.goToPage(this.page - 1); }
 
-  get pagesArray(): number[] {
-    return Array.from({ length: this.pages }, (_, i) => i + 1);
-  }
-
   // =========================================================
   // Modal
   // =========================================================
+
+  get modalIcon(): string {
+    if (this.modalMode === 'create') return 'fa-user-plus';
+    if (this.modalMode === 'edit') return 'fa-user-edit';
+    return 'fa-user-circle';
+  }
 
   openCreateModal(): void {
     this.modalMode = 'create';

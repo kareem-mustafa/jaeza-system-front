@@ -3,6 +3,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { CollegeDepartmentService } from '../../core/services/college-department.service';
 import {
   CollegeWithDepartments,
@@ -50,8 +51,24 @@ export class SignUpComponent implements OnInit, OnDestroy {
   timer = 60;
   timerInterval: any;
   isLoading = false;
-  error = '';
-  success = '';
+
+  /**
+   * الرسائل العامة (error/success) بتتحوّل للتوستات فور تعيينها —
+   * التعيين بقيمة فاضية (`''`) بس بيمسح من غير عرض.
+   */
+  private _error = '';
+  get error(): string { return this._error; }
+  set error(value: string) {
+    this._error = value;
+    if (value) this.notificationService.showError(value, value);
+  }
+
+  private _success = '';
+  get success(): string { return this._success; }
+  set success(value: string) {
+    this._success = value;
+    if (value) this.notificationService.showSuccess(value);
+  }
 
   // التحقق من البريد (مطابق لـ regex الـbackend: svu.edu.eg / svnu.edu.eg)
   emailPattern = UNI_EMAIL_PATTERN;
@@ -85,7 +102,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private authService: AuthService,
     private cdService: CollegeDepartmentService,
-    private router: Router
+    private router: Router,
+    private notificationService: NotificationService
   ) {
     this.personalForm = this.fb.group({
       fullName: ['', [Validators.required]],

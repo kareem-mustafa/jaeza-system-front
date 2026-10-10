@@ -46,11 +46,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
     // ============ Admin ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-pie',      route: '/admin/dashboard',       roles: ['admin'] },
     { label: 'إدارة المستخدمين',    icon: 'fa-solid fa-users-gear',     route: '/admin/users',           roles: ['admin'] },
+    { label: 'التظلمات',            icon: 'fa-solid fa-scale-balanced', route: '/admin/grievances',      roles: ['admin'] },
     // ✅ "الملف الشخصي" لل admin اتنقل تحت "إدارة الفئات" في systemSettingsItems
 
     // ============ Supervisor ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-line',     route: '/supervisor/dashboard',  roles: ['supervisor'] },
     { label: 'إدارة المستخدمين',    icon: 'fa-solid fa-users-gear',     route: '/supervisor/users',      roles: ['supervisor'] },
+    { label: 'التظلمات',            icon: 'fa-solid fa-scale-balanced', route: '/supervisor/grievances', roles: ['supervisor'] },
     // ✅ "الملف الشخصي" لل supervisor اتنقل تحت "إدارة الفئات" في systemSettingsItems
 
     // ============ Judge ============
@@ -60,11 +62,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
 // ✅ جديد: تقاريرى (My Reports)
 { label: 'تقاريرى',             icon: 'fa-solid fa-chart-bar',      route: '/judge/my-reports',      roles: ['judge'] },
 { label: 'إدارة المؤلفين',      icon: 'fa-solid fa-feather-pointed', route: '/judge/authors',         roles: ['judge'] },
+{ label: 'التظلمات',            icon: 'fa-solid fa-scale-balanced', route: '/judge/grievances',      roles: ['judge'] },
 { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/judge/profile',         roles: ['judge'] },
 
     // ============ Applicant ============
     { label: 'الصفحه الرئيسية',     icon: 'fa-solid fa-chart-simple',   route: '/applicant/dashboard',   roles: ['applicant'] },
     { label: 'تقاريري',             icon: 'fa-solid fa-file-pdf',       route: '/applicant/reports',     roles: ['applicant'] },
+    { label: 'التظلمات',            icon: 'fa-solid fa-scale-balanced', route: '/applicant/grievances',  roles: ['applicant'] },
     { label: 'إدارة المؤلفين',      icon: 'fa-solid fa-feather-pointed', route: '/applicant/authors',    roles: ['applicant'] },
     { label: 'الملف الشخصي',        icon: 'fa-solid fa-user-circle',    route: '/applicant/profile',     roles: ['applicant'] },
   ];
@@ -91,6 +95,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // ✅ عناصر مجمّعة تحت خانة "الإعدادات" القابلة للطي (admin/supervisor)
   // =========================================================
   private readonly settingsGroupItems: MenuItem[] = [
+    {
+      label: 'لوحة الإعدادات',
+      icon: 'fa-solid fa-sliders',
+      route: '/admin/settings',
+      roles: ['admin'],
+    },
     {
       label: 'إدارة أنواع الجوائز',
       icon: 'fa-solid fa-trophy',

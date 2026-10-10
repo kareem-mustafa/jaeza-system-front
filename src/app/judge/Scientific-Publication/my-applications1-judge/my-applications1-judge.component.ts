@@ -9,6 +9,7 @@ import { ScientificPublishingService } from '../../../core/services/scientific-p
 import {
   Application,
   APPLICATION_STATUS,
+  APPLICATION_STATUS_LABELS,
   getStatusLabel,
   getStatusColor,
 } from '../../../core/models/scientificPublishingFiles';
@@ -20,7 +21,7 @@ interface StatCard {
   label: string;
   value: number;
   icon: string;
-  color: 'gray' | 'green' | 'blue' | 'red';
+  color: 'gray' | 'green' | 'blue' | 'red' | 'orange' | 'yellow' | 'purple';
 }
 
 interface FilterOption {
@@ -56,12 +57,12 @@ export class MyApplications1JudgeComponent implements OnInit, OnDestroy {
 
   statusOptions: FilterOption[] = [
     { value: 'all', label: 'جميع الحالات' },
-    { value: APPLICATION_STATUS.DRAFT, label: 'مسودة' },
-    { value: APPLICATION_STATUS.PENDING, label: 'معلّق' },
-    { value: APPLICATION_STATUS.UNDER_REVIEW, label: 'تحت المراجعة' },
-    { value: APPLICATION_STATUS.EVALUATED, label: 'تم التقييم' },
-    { value: APPLICATION_STATUS.REJECTED, label: 'مرفوض' },
-    { value: APPLICATION_STATUS.ACCEPTED, label: 'مقبول' },
+    { value: APPLICATION_STATUS.DRAFT, label: APPLICATION_STATUS_LABELS.draft },
+    { value: APPLICATION_STATUS.PENDING, label: APPLICATION_STATUS_LABELS.pending },
+    { value: APPLICATION_STATUS.UNDER_REVIEW, label: APPLICATION_STATUS_LABELS.under_review },
+    { value: APPLICATION_STATUS.EVALUATED, label: APPLICATION_STATUS_LABELS.evaluated },
+    { value: APPLICATION_STATUS.GRIEVANCE, label: APPLICATION_STATUS_LABELS.grievance },
+    { value: APPLICATION_STATUS.FINISHED, label: APPLICATION_STATUS_LABELS.finished },
   ];
 
   awardOptions: FilterOption[] = [{ value: 'all', label: 'جميع الجوائز' }];
@@ -197,32 +198,46 @@ export class MyApplications1JudgeComponent implements OnInit, OnDestroy {
         color: 'gray',
       },
       {
-        key: 'draft',
-        label: 'مسودات',
+        key: APPLICATION_STATUS.DRAFT,
+        label: APPLICATION_STATUS_LABELS.draft,
         value: count(APPLICATION_STATUS.DRAFT),
         icon: 'fa-regular fa-file-lines',
         color: 'gray',
       },
       {
-        key: 'under_review',
-        label: 'تحت المراجعة',
-        value: count(APPLICATION_STATUS.UNDER_REVIEW),
+        key: APPLICATION_STATUS.PENDING,
+        label: APPLICATION_STATUS_LABELS.pending,
+        value: count(APPLICATION_STATUS.PENDING),
         icon: 'fa-regular fa-clock',
+        color: 'yellow',
+      },
+      {
+        key: APPLICATION_STATUS.UNDER_REVIEW,
+        label: APPLICATION_STATUS_LABELS.under_review,
+        value: count(APPLICATION_STATUS.UNDER_REVIEW),
+        icon: 'fa-regular fa-hourglass-half',
         color: 'blue',
       },
       {
-        key: 'accepted',
-        label: 'مقبولة',
-        value: count(APPLICATION_STATUS.ACCEPTED),
-        icon: 'fa-solid fa-circle-check',
-        color: 'green',
+        key: APPLICATION_STATUS.EVALUATED,
+        label: APPLICATION_STATUS_LABELS.evaluated,
+        value: count(APPLICATION_STATUS.EVALUATED),
+        icon: 'fa-solid fa-star-half-alt',
+        color: 'purple',
       },
       {
-        key: 'rejected',
-        label: 'مرفوضة',
-        value: count(APPLICATION_STATUS.REJECTED),
-        icon: 'fa-solid fa-chart-simple',
-        color: 'red',
+        key: APPLICATION_STATUS.GRIEVANCE,
+        label: APPLICATION_STATUS_LABELS.grievance,
+        value: count(APPLICATION_STATUS.GRIEVANCE),
+        icon: 'fa-solid fa-gavel',
+        color: 'orange',
+      },
+      {
+        key: APPLICATION_STATUS.FINISHED,
+        label: APPLICATION_STATUS_LABELS.finished,
+        value: count(APPLICATION_STATUS.FINISHED),
+        icon: 'fa-solid fa-circle-check',
+        color: 'green',
       },
     ];
   }

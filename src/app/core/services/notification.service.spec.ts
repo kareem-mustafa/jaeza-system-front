@@ -1,5 +1,18 @@
-import { NotificationService } from './notification.service';
+import { TestBed } from '@angular/core/testing';
+import { ToastrService } from 'ngx-toastr';
 import { Subject } from 'rxjs';
+
+import { NotificationService } from './notification.service';
+
+function setupService(toastr: unknown): NotificationService {
+  TestBed.configureTestingModule({
+    providers: [
+      NotificationService,
+      { provide: ToastrService, useValue: toastr },
+    ],
+  });
+  return TestBed.inject(NotificationService);
+}
 
 describe('NotificationService error deduplication', () => {
   it('shows one toast for the same active error and allows it after hiding', () => {
@@ -8,7 +21,7 @@ describe('NotificationService error deduplication', () => {
     const toastr = {
       error: jasmine.createSpy('error').and.returnValue(toast),
     };
-    const service = new NotificationService(toastr as any);
+    const service = setupService(toastr);
     const error: any = {
       status: 409,
       error: { message: 'لا يمكن تعيين المتقدم محكمًا على بحثه الخاص' },
@@ -33,7 +46,7 @@ describe('NotificationService error deduplication', () => {
     const toastr = {
       error: jasmine.createSpy('error').and.returnValue(toast),
     };
-    const service = new NotificationService(toastr as any);
+    const service = setupService(toastr);
 
     service.showHttpError(
       { status: 400, error: { message: 'الرسالة الأولى' } },

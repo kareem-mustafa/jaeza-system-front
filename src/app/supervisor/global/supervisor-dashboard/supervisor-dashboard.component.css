@@ -32,11 +32,11 @@
   --gray-500: #64748b;
   --gray-600: #475569;
 
-  --success:      #10b981;
-  --success-dark: #059669;
-  --success-bg:   #d1fae5;
+  --success:      #4caf50;
+  --success-dark: #388e3c;
+  --success-bg:   #f0fdf4;
 
-  --warning:      #d97706;
+  --warning:      #f59e0b;
   --warning-bg:   #fef3c7;
 
   --danger:      #dc2626;
@@ -638,8 +638,10 @@
 .status-pill i { font-size: 9px; }
 
 .status-pill.pill-gray   { background: var(--gray-100); color: var(--gray-600); }
+.status-pill.pill-yellow { background: var(--warning-bg, #fffbeb); color: var(--warning-text, #92400e); }
 .status-pill.pill-blue   { background: var(--primary-soft); color: var(--primary); }
-.status-pill.pill-orange { background: var(--cyan-soft); color: #0e7490; }
+.status-pill.pill-purple { background: var(--purple-bg, #ede9fe); color: var(--purple-text, #6d28d9); }
+.status-pill.pill-orange { background: var(--orange-bg, #ffedd5); color: var(--orange-text, #9a3412); }
 .status-pill.pill-red    { background: var(--danger-bg); color: #991b1b; }
 .status-pill.pill-green  { background: var(--success-bg); color: #065f46; }
 

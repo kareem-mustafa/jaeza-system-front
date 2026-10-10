@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, AbstractControl } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../core/services/auth.service';
@@ -64,7 +64,18 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   // State
   isLoading = false;
   isSaving = false;
-  errorMessage = '';
+  private _errorMessage = '';
+
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   // Filters
   filterForm!: FormGroup;
@@ -90,7 +101,18 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   modalTitle = '';
   selectedUser: User | null = null;
   userForm!: FormGroup;
-  modalErrorMessage = '';
+  private _modalErrorMessage = '';
+
+  get modalErrorMessage(): string {
+    return this._modalErrorMessage;
+  }
+
+  set modalErrorMessage(value: string) {
+    this._modalErrorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
   /** أخطاء الـbackend على الحقول — بتظهر inline تحت كل حقل */
   readonly serverErrors = new ServerFieldErrorState();
 
@@ -382,6 +404,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     switch (role) {
       case 'admin':
       case 'supervisor':
+        // الاسم الكامل إجباري للأدمن/المشرف (الباك بيرفض التسجيل بلاه)
+        fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators([
           Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)
         ]);
@@ -587,13 +611,15 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   nextPage(): void { this.goToPage(this.page + 1); }
   prevPage(): void { this.goToPage(this.page - 1); }
 
-  get pagesArray(): number[] {
-    return Array.from({ length: this.pages }, (_, i) => i + 1);
-  }
-
   // =========================================================
   // Modal: open / close
   // =========================================================
+
+  get modalIcon(): string {
+    if (this.modalMode === 'create') return 'fa-user-plus';
+    if (this.modalMode === 'edit') return 'fa-user-edit';
+    return 'fa-user-circle';
+  }
 
   openCreateModal(): void {
     this.modalMode = 'create';

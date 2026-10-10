@@ -6,6 +6,7 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize, forkJoin, of, combineLatest } from 'rxjs';
@@ -19,9 +20,11 @@ import { PrizeService } from '../../../core/services/prize.service';
 import { AwardService } from '../../../core/services/award.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
-import { Report, ReportsResponse } from '../../../core/models/reports';
+import { Report, ReportsResponse, DeleteReportResponse } from '../../../core/models/reports';
 import { Prize } from '../../../core/models/prize';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { NotificationService } from '../../../core/services/notification.service';
+import { ConfirmationService } from '../../../core/services/confirmation.service';
 
 /* ============================================================
    Filter type
@@ -71,16 +74,53 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
   private allFetchedReports: Report[] = [];
   reports: Report[] = [];
 
+  /** ✅ التقارير المولّدة آليًا — الجدول الرئيسي (بدون الموقّعة) */
+  get generatedReports(): Report[] {
+    return this.reports.filter((r) => r.fileType !== 'upload');
+  }
+
+  /** ✅ التقارير الموقّعة المرفوعة بعد الإمضاء — قسم منفصل تحت الجدول */
+  get signedReports(): Report[] {
+    return this.reports.filter((r) => r.fileType === 'upload');
+  }
+
   // ============ ✅ Selected Prize ============
   selectedPrize: Prize | null = null;
 
   // ============ UI State ============
   loading = false;
-  error: string | null = null;
-  successMessage: string | null = null;
+
+  private readonly notificationService = inject(NotificationService);
+  private _error: string | null = null;
+  private _successMessage: string | null = null;
+
+  get error(): string | null {
+    return this._error;
+  }
+
+  set error(value: string | null) {
+    this._error = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  get successMessage(): string | null {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string | null) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
 
   // ============ Report File Loading State ============
   fileLoading: Record<string, boolean> = {};
+
+  // ============ Delete State ============
+  deletingReportId: string | null = null;
 
   // ============ Pagination ============
   page = 1;
@@ -133,7 +173,8 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
     private selectedPrizeService: SelectedPrizeService,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private previewService: AttachmentPreviewService
+    private previewService: AttachmentPreviewService,
+    private confirmationService: ConfirmationService
   ) {}
 
   ngOnInit(): void {
@@ -965,29 +1006,6 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
     this.goToPage(this.page - 1);
   }
 
-  get visiblePages(): number[] {
-    const total = this.pages;
-    const current = this.page;
-    const delta = 2;
-    const range: number[] = [];
-
-    for (
-      let i = Math.max(1, current - delta);
-      i <= Math.min(total, current + delta);
-      i++
-    ) {
-      range.push(i);
-    }
-    return range;
-  }
-
-  get paginationInfo(): string {
-    if (this.total === 0) return '';
-    const start = (this.page - 1) * this.limit + 1;
-    const end = Math.min(this.page * this.limit, this.total);
-    return `عرض ${start} - ${end} من ${this.total}`;
-  }
-
   /* ============================================================
      Actions
   ============================================================ */
@@ -1006,6 +1024,47 @@ export class AdminReportsComponent implements OnInit, OnDestroy {
 
   isFileLoading(report: Report): boolean {
     return !!this.fileLoading[report._id];
+  }
+
+  deleteReport(report: Report): void {
+    if (!report?._id || this.deletingReportId) return;
+
+    this.confirmationService
+      .confirm(
+        `هل أنت متأكد من حذف التقرير "${report.filename || report._id}"؟ لا يمكن التراجع عن هذا الإجراء.`,
+        {
+          title: 'حذف التقرير',
+          confirmText: 'حذف',
+          cancelText: 'إلغاء',
+          tone: 'danger',
+        }
+      )
+      .then((confirmed) => {
+        if (!confirmed) return;
+
+        this.deletingReportId = report._id;
+        this.error = null;
+        this.cdr.markForCheck();
+
+        this.reportsService
+          .deleteReportById(report._id)
+          .pipe(
+            takeUntil(this.destroy$),
+            finalize(() => {
+              this.deletingReportId = null;
+              this.cdr.markForCheck();
+            })
+          )
+          .subscribe({
+            next: (res: DeleteReportResponse) => {
+              this.showSuccess(res.message || 'تم حذف التقرير بنجاح');
+              this.loadReports();
+            },
+            error: (err) => {
+              this.showError(getComponentErrorMessage(err, 'فشل حذف التقرير'));
+            },
+          });
+      });
   }
 
   /* ============================================================

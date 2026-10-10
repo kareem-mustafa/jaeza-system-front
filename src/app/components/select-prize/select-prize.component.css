@@ -20,12 +20,12 @@
   --gray-600: #475569;
   --gray-700: #334155;
 
-  --success:       #10b981;
-  --success-dark:  #059669;
+  --success:       #4caf50;
+  --success-dark:  #388e3c;
   --success-light: #ecfdf3;
-  --success-text:  #15803d;
+  --success-text:  #166534;
 
-  --gold:      #fbbf24;
+  --gold:      #d4a72c;
   --gold-soft: rgba(251, 191, 36, 0.15);
 }
 

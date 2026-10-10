@@ -52,12 +52,12 @@
   --gray-600: #475569;
 
   /* ===== Status ===== */
-  --success:      #10b981;
-  --success-dark: #059669;
-  --success-bg:   #d1fae5;
-  --success-text: #065f46;
+  --success:      #4caf50;
+  --success-dark: #388e3c;
+  --success-bg:   #f0fdf4;
+  --success-text: #166534;
 
-  --warning:      #d97706;
+  --warning:      #f59e0b;
   --warning-bg:   #fef3c7;
   --warning-text: #92400e;
 
@@ -554,7 +554,8 @@
   border-color: #bbf7d0;
 }
 
-.status-progress {
+.status-progress,
+.status-grievance {
   background: var(--cyan-soft);
   color: #0e7490;
   border-color: #bae6fd;
@@ -566,7 +567,7 @@
   border-color: #fecaca;
 }
 
-.status-completed {
+.status-finished {
   background: var(--primary-soft-2);
   color: var(--primary-darker);
   border-color: var(--primary-soft-2);

@@ -35,11 +35,11 @@
   --gray-600: #475569;
 
   /* ===== Status ===== */
-  --success: #10b981;
-  --success-dark: #059669;
-  --success-bg: #d1fae5;
+  --success: #4caf50;
+  --success-dark: #388e3c;
+  --success-bg: #f0fdf4;
 
-  --warning: #d97706;
+  --warning: #f59e0b;
   --warning-bg: #fef3c7;
 
   --danger: #dc2626;
@@ -266,77 +266,6 @@
 
 .role-badge i {
   font-size: 11px;
-}
-
-/* =========================================================
-   Alerts
-   ========================================================= */
-.alert {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 16px;
-  margin-bottom: 18px;
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 600;
-  animation: slideDown 0.25s ease;
-}
-
-.alert-icon {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: 8px;
-}
-
-.alert-content {
-  flex: 1;
-}
-
-.alert-close {
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  color: inherit;
-  border-radius: 7px;
-  transition: background var(--transition-fast);
-}
-
-.alert-close:hover {
-  background: rgba(0, 0, 0, 0.05);
-}
-
-.alert-success {
-  background: #f0fdf4;
-  color: #166534;
-  border: 1px solid #bbf7d0;
-  border-right: 4px solid var(--success);
-}
-
-.alert-success .alert-icon {
-  background: #dcfce7;
-  color: var(--success-dark);
-}
-
-.alert-danger {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  border-right: 4px solid var(--danger);
-}
-
-.alert-danger .alert-icon {
-  background: var(--danger-bg);
-  color: var(--danger);
 }
 
 /* =========================================================
@@ -803,20 +732,6 @@
 
   font-size: 13px;
 }
-/* =========================================================
-   Animation
-   ========================================================= */
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* =========================================================
    Responsive
    ========================================================= */

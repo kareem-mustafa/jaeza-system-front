@@ -43,6 +43,13 @@ export interface Report {
   /** اسم ملف التقرير على السيرفر */
   filename?: string;
 
+  /**
+   * نوع ملف التقرير في الباك (`models/global/Report.js`):
+   *  - "generated" → تقرير مولَّد آليًا من الطلب
+   *  - "upload"    → التقرير الموقّع (بعد الإمضاء) المرفوع يدويًا
+   */
+  fileType?: 'upload' | 'generated';
+
   createdAt?: string;
   updatedAt?: string;
 }

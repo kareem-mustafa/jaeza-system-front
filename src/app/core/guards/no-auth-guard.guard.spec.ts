@@ -21,9 +21,10 @@ describe('NoAuthGuard', () => {
   };
 
   beforeEach(() => {
-    authService = jasmine.createSpyObj<AuthService>('AuthService', []);
+    authService = jasmine.createSpyObj<AuthService>('AuthService', ['isLoggedIn']);
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
 
+    authService.isLoggedIn.and.returnValue(false);
     setAuthenticated(false);
 
     TestBed.configureTestingModule({

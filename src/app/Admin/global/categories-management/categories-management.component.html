@@ -21,16 +21,6 @@
     </button>
   </div>
 
-  <!-- ================= Alerts (Page-level) ================= -->
-  <div class="alert alert-success" *ngIf="successMessage">
-    <i class="fa-solid fa-circle-check"></i>
-    <span>{{ successMessage }}</span>
-  </div>
-  <div class="alert alert-danger" *ngIf="errorMessage">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <span>{{ errorMessage }}</span>
-  </div>
-
   <!-- ================= Filters ================= -->
   <div class="filters-bar">
     <div class="filter-group search-group">
@@ -67,10 +57,7 @@
 
   <!-- ================= Table ================= -->
   <div class="table-wrapper">
-    <div class="loading-overlay" *ngIf="isLoading">
-      <div class="spinner"></div>
-      <p class="loading-text">جارٍ تحميل البيانات...</p>
-    </div>
+    <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
 
     <table class="categories-table">
       <thead>
@@ -141,30 +128,13 @@
   </div>
 
   <!-- ================= Add/Edit Modal ================= -->
-  <div class="modal-backdrop" *ngIf="showModal" (click)="closeModal()">
-    <div class="modal" (click)="$event.stopPropagation()">
-
-      <div class="modal-header">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon" [class.icon-edit]="modalMode === 'edit'">
-            <i class="fa-solid" [ngClass]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"></i>
-          </div>
-          <h2>
-            {{ modalMode === 'add' ? 'إضافة فئة جديدة' : 'تعديل الفئة' }}
-          </h2>
-        </div>
-        <button class="close-btn" (click)="closeModal()" title="إغلاق">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <!-- ✨ تنبيه الخطأ داخل المودال -->
-      <div class="modal-alert alert-danger" *ngIf="modalErrorMessage">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <span>{{ modalErrorMessage }}</span>
-      </div>
-
-      <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+  <app-modal
+    [visible]="showModal"
+    [title]="modalMode === 'add' ? 'إضافة فئة جديدة' : 'تعديل الفئة'"
+    [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"
+    [editIcon]="modalMode === 'edit'"
+    (close)="closeModal()">
+    <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
         <div class="modal-body">
 
           <!-- اسم الفئة -->
@@ -233,54 +203,16 @@
           </button>
         </div>
       </form>
-    </div>
-  </div>
+  </app-modal>
 
   <!-- ================= Delete Confirm ================= -->
-  <div class="modal-backdrop" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
-    <div class="modal modal-sm" (click)="$event.stopPropagation()">
-
-      <div class="modal-header modal-header-danger">
-        <div class="modal-title-wrapper">
-          <div class="modal-icon icon-danger">
-            <i class="fa-solid fa-triangle-exclamation"></i>
-          </div>
-          <h2>تأكيد الحذف</h2>
-        </div>
-        <button class="close-btn" (click)="cancelDelete()" title="إغلاق">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-
-      <div class="modal-body">
-        <p class="confirm-text">
-          هل أنت متأكد من حذف الفئة
-          <strong>"{{ categoryToDelete?.title }}"</strong>؟
-        </p>
-        <div class="confirm-warning-box">
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span>لا يمكن التراجع عن هذا الإجراء.</span>
-        </div>
-
-        <!-- ✨ خطأ الحذف داخل المودال -->
-        <div class="modal-alert alert-danger" *ngIf="modalDeleteError">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span>{{ modalDeleteError }}</span>
-        </div>
-      </div>
-
-      <div class="modal-footer">
-        <button type="button" class="btn btn-outline" (click)="cancelDelete()" [disabled]="isSaving">
-          <i class="fa-solid fa-ban"></i>
-          <span>إلغاء</span>
-        </button>
-        <button type="button" class="btn btn-danger" (click)="deleteCategory()" [disabled]="isSaving">
-          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-trash-can'"></i>
-          <span *ngIf="!isSaving">نعم، احذف</span>
-          <span *ngIf="isSaving">جارٍ الحذف...</span>
-        </button>
-      </div>
-    </div>
-  </div>
+  <app-confirm-dialog
+    [visible]="showDeleteConfirm"
+    message="هل أنت متأكد من حذف الفئة"
+    [targetName]="categoryToDelete?.title"
+    [busy]="isSaving"
+    (confirm)="deleteCategory()"
+    (cancel)="cancelDelete()">
+  </app-confirm-dialog>
 
 </div>

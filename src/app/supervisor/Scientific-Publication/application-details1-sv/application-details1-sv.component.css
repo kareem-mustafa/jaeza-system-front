@@ -36,11 +36,11 @@
   --gray-600: #475569;
 
   /* ===== Status ===== */
-  --success:      #10b981;
-  --success-dark: #059669;
-  --success-bg:   #d1fae5;
+  --success:      #4caf50;
+  --success-dark: #388e3c;
+  --success-bg:   #f0fdf4;
 
-  --warning:      #d97706;
+  --warning:      #f59e0b;
   --warning-bg:   #fef3c7;
 
   --danger:      #dc2626;
@@ -328,15 +328,15 @@
   color: var(--primary-darker);
   border-color: var(--primary-soft-2);
 }
-.app-details .status-rejected {
-  background: var(--danger-bg);
-  color: #991b1b;
-  border-color: #fecaca;
-}
-.app-details .status-accepted {
+.app-details .status-finished {
   background: var(--success-bg);
   color: #065f46;
   border-color: #bbf7d0;
+}
+.app-details .status-grievance {
+  background: var(--orange-bg, #ffedd5);
+  color: var(--orange-text, #9a3412);
+  border-color: #fed7aa;
 }
 
 .app-details .subtitle {
@@ -684,15 +684,15 @@
   color: var(--primary-darker);
   border-color: var(--primary-soft-2);
 }
-.app-details .status-hero-rejected {
-  background: var(--danger-bg);
-  color: #991b1b;
-  border-color: #fecaca;
-}
-.app-details .status-hero-accepted {
+.app-details .status-hero-finished {
   background: var(--success-bg);
   color: #065f46;
   border-color: #bbf7d0;
+}
+.app-details .status-hero-grievance {
+  background: var(--orange-bg, #ffedd5);
+  color: var(--orange-text, #9a3412);
+  border-color: #fed7aa;
 }
 .app-details .status-hero-draft {
   background: var(--gray-100);
@@ -1047,59 +1047,19 @@
 }
 
 /* ============================================================
-   Modal
+   Modal (عبر app-modal + hideHeader — الهيدرات من الصفحة)
    ============================================================ */
-.app-details .modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-  animation: appDetailsFadeIn 0.2s ease;
-  /* RESPONSIVE: the overlay itself scrolls, so a modal taller
-     than the viewport stays reachable instead of being clipped. */
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+.app-details app-modal.modal-480 {
+  --app-modal-max-width: 480px;
 }
 
-@keyframes appDetailsFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.app-details app-modal.edit-modal {
+  --app-modal-max-width: 900px;
+  --app-modal-max-height: 92vh;
 }
 
-.app-details .modal {
-  background: #fff;
-  border-radius: var(--radius-lg);
-  max-width: 480px;
-  width: 100%;
-  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
-  animation: appDetailsSlideUp 0.25s ease;
-  overflow: hidden;
-}
-
-.app-details .judge-modal {
-  position: relative;
-  z-index: 1100;
-  overflow: visible;
-}
-
-.app-details .judge-modal .modal-body {
-  overflow: visible;
-}
-
-.app-details .judge-modal .judge-dropdown-menu {
+app-modal.judge-modal .judge-dropdown-menu {
   z-index: 1200;
-}
-
-@keyframes appDetailsSlideUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
 }
 
 .app-details .modal-header {
@@ -1140,6 +1100,12 @@
 
 .app-details .modal-body {
   padding: 12px 22px 20px;
+  /* محتوى المودال يتسكرول جوه الصندوق بدل ما يتقص في الـmax-height
+     بتاع الهيكل الموحّد (shell) */
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .app-details .modal-body p {
@@ -1553,11 +1519,6 @@
 /* ============================================================
    Modal helpers
    ============================================================ */
-.modal-md {
-  max-width: 560px;
-  width: 90%;
-}
-
 .state-box.small {
   padding: 24px;
 }
@@ -1984,12 +1945,7 @@
 /* ============================================================
    ✅ Edit Modal
    ============================================================ */
-.app-details .modal.modal-lg {
-  max-width: 900px;
-  max-height: 92vh;
-  display: flex;
-  flex-direction: column;
-}
+/* العرض/الارتفاع بيتداروا عبر --app-modal-max-* فوق */
 
 .app-details .edit-modal-body {
   max-height: 70vh;
@@ -2215,7 +2171,7 @@
 }
 
 /* Modal lg body scroll */
-.app-details .modal.modal-lg .modal-body {
+.app-details app-modal.edit-modal .modal-body {
   max-height: 70vh;
   overflow-y: auto;
 }

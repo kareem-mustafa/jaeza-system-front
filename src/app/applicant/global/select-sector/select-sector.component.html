@@ -1,10 +1,7 @@
 <div class="sector-container" dir="rtl">
 
   <!-- ==================== Loading ==================== -->
-  <div class="loading-container" *ngIf="isLoading">
-    <div class="spinner-ring"></div>
-    <p>جاري تحميل القطاعات...</p>
-  </div>
+  <app-page-spinner *ngIf="isLoading" text="جاري تحميل القطاعات..."></app-page-spinner>
 
   <!-- ==================== Error ==================== -->
   <div class="error-container" *ngIf="!isLoading && error">

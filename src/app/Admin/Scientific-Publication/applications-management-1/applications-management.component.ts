@@ -5,8 +5,9 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  inject,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormControl } from '@angular/forms';
 import {
   Subject,
@@ -23,12 +24,14 @@ import {
   ApplicationStatus,
   JournalEntry,
   APPLICATION_STATUS,
+  APPLICATION_STATUS_LABELS,
   getStatusLabel,
 } from '../../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserRole } from '../../../core/models/auth';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { NotificationService } from '../../../core/services/notification.service';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
 import {
   AcademicRefLike,
@@ -77,8 +80,31 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
 
   // ============ UI State ============
   loading = false;
-  error: string | null = null;
-  successMessage: string | null = null;
+  private readonly notificationService = inject(NotificationService);
+
+  private _error: string | null = null;
+  get error(): string | null {
+    return this._error;
+  }
+
+  set error(value: string | null) {
+    this._error = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  private _successMessage: string | null = null;
+  get successMessage(): string | null {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string | null) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
 
   // ============ Filters ============
   searchControl = new FormControl('');
@@ -96,24 +122,59 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
   selectedJudgeIds: string[] = [];
   judgesLoading = false;
   judgesError: string | null = null;
-  judgeAssignmentError: string | null = null;
+  private _judgeAssignmentError: string | null = null;
+
+  get judgeAssignmentError(): string | null {
+    return this._judgeAssignmentError;
+  }
+
+  set judgeAssignmentError(value: string | null) {
+    this._judgeAssignmentError = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
   judgeDropdownOpen = false;
   judgeSearchTerm = '';
   savingJudges = false;
 
   // ============ Status Options ============
+  selectedStatus: ApplicationStatus | 'all' = 'all';
+  readonly statusOptions: Array<{
+    value: ApplicationStatus | 'all';
+    label: string;
+  }> = [
+    { value: 'all', label: 'جميع الحالات' },
+    { value: APPLICATION_STATUS.DRAFT, label: APPLICATION_STATUS_LABELS.draft },
+    { value: APPLICATION_STATUS.PENDING, label: APPLICATION_STATUS_LABELS.pending },
+    { value: APPLICATION_STATUS.UNDER_REVIEW, label: APPLICATION_STATUS_LABELS.under_review },
+    { value: APPLICATION_STATUS.EVALUATED, label: APPLICATION_STATUS_LABELS.evaluated },
+    { value: APPLICATION_STATUS.GRIEVANCE, label: APPLICATION_STATUS_LABELS.grievance },
+    { value: APPLICATION_STATUS.FINISHED, label: APPLICATION_STATUS_LABELS.finished },
+  ];
+
   constructor(
     private service: ScientificPublishingService,
     private auth: AuthService,
     private router: Router,
+    private route: ActivatedRoute,
     private cdr: ChangeDetectorRef,
     private confirmationService: ConfirmationService
   ) {}
 
   ngOnInit(): void {
+    this.applyStatusFromRoute();
     this.setupSearchListener();
     this.loadApplications();
     this.loadJudgesList();
+  }
+
+  /** ✅ فلتر الحالة من query param — روابط الداشبورد (?status=...) */
+  private applyStatusFromRoute(): void {
+    const status = this.route.snapshot.queryParamMap.get('status');
+    if (status && this.statusOptions.some((o) => o.value === status)) {
+      this.selectedStatus = status as ApplicationStatus;
+    }
   }
 
   ngOnDestroy(): void {
@@ -198,6 +259,10 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     const term = (this.searchControl.value || '').trim().toLowerCase();
 
     this.filteredApplications = this.applications.filter((app) => {
+      if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
+        return false;
+      }
+
       if (term) {
         const applicant: any = this.getApplicantObj(app);
 
@@ -233,13 +298,19 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  onStatusChange(): void {
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
+    this.selectedStatus = 'all';
     this.applyFilters();
   }
 
   get hasActiveFilters(): boolean {
-    return !!this.searchControl.value;
+    return !!this.searchControl.value || this.selectedStatus !== 'all';
   }
 
   /* ============================================================
@@ -271,25 +342,6 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     this.goToPage(this.currentPage - 1);
   }
 
-  get visiblePages(): number[] {
-    const total = this.totalPages;
-    const current = this.currentPage;
-    const delta = 2;
-    const range: number[] = [];
-
-    for (let i = Math.max(1, current - delta); i <= Math.min(total, current + delta); i++) {
-      range.push(i);
-    }
-    return range;
-  }
-
-  get paginationInfo(): string {
-    if (this.filteredApplications.length === 0) return 'لا توجد نتائج';
-    const start = (this.currentPage - 1) * this.pageSize + 1;
-    const end = Math.min(this.currentPage * this.pageSize, this.filteredApplications.length);
-    return `عرض ${start} - ${end} من ${this.filteredApplications.length}`;
-  }
-
   /* ============================================================
      Stats
   ============================================================ */
@@ -299,9 +351,9 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
       draft: this.countByStatus(APPLICATION_STATUS.DRAFT),
       pending: this.countByStatus(APPLICATION_STATUS.PENDING),
       underReview: this.countByStatus(APPLICATION_STATUS.UNDER_REVIEW),
-      evaluated: this.countByStatus(APPLICATION_STATUS.EVALUATED),
-      accepted: this.countByStatus(APPLICATION_STATUS.ACCEPTED),
-      rejected: this.countByStatus(APPLICATION_STATUS.REJECTED),
+    evaluated: this.countByStatus(APPLICATION_STATUS.EVALUATED),
+    grievance: this.countByStatus(APPLICATION_STATUS.GRIEVANCE),
+    finished: this.countByStatus(APPLICATION_STATUS.FINISHED),
     };
   }
 

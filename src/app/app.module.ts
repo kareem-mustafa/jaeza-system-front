@@ -77,6 +77,16 @@ import { SVReportsComponent } from './supervisor/global/sv-reports/sv-reports.co
 import { APReportsComponent } from './applicant/global/ap-reports/ap-reports.component';
 import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.component';
 import { MyReportsComponent } from './judge/global/my-reports/my-reports.component';
+import { NotFoundComponent } from './shared/not-found/not-found.component';
+import { ForbiddenComponent } from './shared/forbidden/forbidden.component';
+import { PageSpinnerComponent } from './shared/ui/page-spinner/page-spinner.component';
+import { EmptyStateComponent } from './shared/ui/empty-state/empty-state.component';
+import { PaginationComponent } from './shared/ui/pagination/pagination.component';
+import { ModalComponent } from './shared/ui/modal/modal.component';
+import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
+import { GrievanceListComponent } from './shared/grievance-list/grievance-list.component';
+import { GrievanceSubmitComponent } from './shared/grievance-submit/grievance-submit.component';
+import { UploadSignedReportComponent } from './shared/upload-signed-report/upload-signed-report.component';
 
 
 @NgModule({
@@ -138,6 +148,20 @@ import { MyReportsComponent } from './judge/global/my-reports/my-reports.compone
     // ✅ صفحة الإشعارات (مشتركة لكل الأدوار)
     NotificationsComponent,
     AuthorsManagementComponent,
+    // ✅ صفحات الأخطاء (404 / 403)
+    NotFoundComponent,
+    ForbiddenComponent,
+    PageSpinnerComponent,
+    EmptyStateComponent,
+    PaginationComponent,
+    ModalComponent,
+    ConfirmDialogComponent,
+    // ✅ صفحة التظلمات (مشتركة لكل الأدوار)
+    GrievanceListComponent,
+    // ✅ زر/مودال تقديم الاعتراض
+    GrievanceSubmitComponent,
+    // ✅ زر رفع التقرير الموقّع (بعد الإمضاء)
+    UploadSignedReportComponent,
   ],
   imports: [
     BrowserModule,

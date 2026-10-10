@@ -137,18 +137,6 @@
           </p>
         </div>
 
-        <div
-          *ngIf="error"
-          class="form-error"
-          role="alert"
-          aria-live="assertive"
-        >
-          <span class="error-icon"
-            ><i class="fa-solid fa-circle-exclamation"></i
-          ></span>
-          <span>{{ error }}</span>
-        </div>
-
         <form (ngSubmit)="onSubmitEmail()">
           <div class="form-group">
             <label for="email">البريد الإلكتروني <span>*</span></label>
@@ -224,30 +212,6 @@
           </p>
         </div>
 
-        <div
-          *ngIf="error"
-          class="form-error"
-          role="alert"
-          aria-live="assertive"
-        >
-          <span class="error-icon"
-            ><i class="fa-solid fa-circle-exclamation"></i
-          ></span>
-          <span>{{ error }}</span>
-        </div>
-
-        <div
-          *ngIf="success"
-          class="form-success"
-          role="status"
-          aria-live="polite"
-        >
-          <span class="success-icon"
-            ><i class="fa-solid fa-check-circle"></i
-          ></span>
-          <span>{{ success }}</span>
-        </div>
-
         <form (ngSubmit)="onVerifyOTP()">
           <div class="form-group">
             <label for="otp">رمز التحقق</label>
@@ -311,24 +275,12 @@
           <p>أكمل بياناتك لإنشاء حسابك في نظام الجوائز الجامعية</p>
         </div>
 
-        <div
-          *ngIf="error"
-          class="form-error"
-          role="alert"
-          aria-live="assertive"
-        >
-          <span class="error-icon"
-            ><i class="fa-solid fa-circle-exclamation"></i
-          ></span>
-          <span>{{ error }}</span>
-        </div>
-
         <form [formGroup]="personalForm" (ngSubmit)="onSubmitPersonalData()">
           <!-- ===== ROW 1:  Full Name ===== -->
 
           <div class="form-row">
             <div class="form-group">
-              <label for="fullName">الاسم الكامل <span>*</span></label>
+              <label for="fullName">الاسم الكامل <span style="font-size: 0.78em; font-weight: 400; opacity: 0.75; white-space: nowrap;">(رباعي باللغة العربية)</span> <span>*</span></label>
               <div class="input-container">
                 <input
                   id="fullName"

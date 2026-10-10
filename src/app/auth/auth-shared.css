@@ -21,8 +21,8 @@
   --accent-2: #2a527f;
   --accent-3: #3b6491;
   --primary: #1f4168;
-  --gold: #fbbf24;
-  --success: #16a34a;
+  --gold: #d4a72c;
+  --success: #4caf50;
   --danger: #dc2626;
 
   --text-on-nav: #e2e8f0;
@@ -672,40 +672,6 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-
-/* ---- Banners ---- */
-.form-error,
-.form-success {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  margin-bottom: 16px;
-  font-size: 13px;
-  line-height: 1.6;
-  animation: fadeIn 0.3s ease;
-}
-
-.form-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-inline-start: 3px solid var(--danger);
-  color: #b91c1c;
-}
-
-.form-success {
-  background: #f0fdf4;
-  border: 1px solid #86efac;
-  border-inline-start: 3px solid var(--success);
-  color: #166534;
-}
-
-.error-icon,
-.success-icon {
-  font-size: 15px;
-  flex-shrink: 0;
 }
 
 /* ---- Submit (same gradient as .nav-link.active) ---- */

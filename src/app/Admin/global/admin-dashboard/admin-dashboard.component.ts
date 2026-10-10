@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, forkJoin, of, combineLatest } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -8,9 +8,10 @@ import { AwardService } from '../../../core/services/award.service';
 import { SelectedPrizeService } from '../../../core/services/selected-prize.service';
 
 import { User, UserStats } from '../../../core/models/auth';
-import { Award, AwardStatus } from '../../../core/models/award';
+import { Award, AwardStatus, getAwardStatusLabel, getAwardStatusColor } from '../../../core/models/award';
 import { Prize } from '../../../core/models/prize';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { NotificationService } from '../../../core/services/notification.service';
 
 interface DashboardCard {
   title: string;
@@ -47,19 +48,22 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   // State
   isLoading = false;
-  errorMessage = '';
+  private _errorMessage = '';
+  private readonly notificationService = inject(NotificationService);
+
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   // Cards
   cards: DashboardCard[] = [];
-
-  // Status labels
-  private statusLabels: Record<AwardStatus, { label: string; color: string }> = {
-    draft:       { label: 'مسودة',       color: 'gray' },
-    open:        { label: 'مفتوح',       color: 'blue' },
-    in_progress: { label: 'قيد التنفيذ', color: 'orange' },
-    closed:      { label: 'مغلق',        color: 'red' },
-    completed:   { label: 'مكتمل',       color: 'green' }
-  };
 
   private destroy$ = new Subject<void>();
 
@@ -276,7 +280,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   private computeAwardsByStatus(awards: Award[]): void {
     const counts: Record<AwardStatus, number> = {
-      draft: 0, open: 0, in_progress: 0, closed: 0, completed: 0
+      draft: 0, open: 0, closed: 0, grievance: 0, finished: 0
     };
     awards.forEach((a) => {
       if (counts[a.status] !== undefined) counts[a.status]++;
@@ -284,9 +288,9 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
     this.awardsByStatus = (Object.keys(counts) as AwardStatus[]).map((key) => ({
       status: key,
-      label: this.statusLabels[key].label,
+      label: getAwardStatusLabel(key),
       count: counts[key],
-      color: this.statusLabels[key].color
+      color: getAwardStatusColor(key)
     }));
   }
 
@@ -331,11 +335,11 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   }
 
   getStatusLabel(status: AwardStatus): string {
-    return this.statusLabels[status]?.label || status;
+    return getAwardStatusLabel(status);
   }
 
   getStatusColor(status: AwardStatus): string {
-    return this.statusLabels[status]?.color || 'gray';
+    return getAwardStatusColor(status);
   }
 
   formatDate(date?: string): string {

@@ -1,0 +1,65 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.upload-report-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  background: #fff;
+  border: 1px solid var(--gray-200, #e2e8f0);
+  color: var(--gray-700, #334155);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: inherit;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+/* ===== Icon variant — مطابق لـ `.action-btn` في صفحات التقارير ===== */
+:host(.upload-variant-icon) .upload-report-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  color: var(--gray-600, #475569);
+}
+
+/* ===== Button variant — مطابق لـ `.btn.btn-outline` في صفحات التفاصيل ===== */
+:host(.upload-variant-button) .upload-report-btn {
+  padding: 8px 14px;
+  border-radius: var(--radius-sm, 6px);
+}
+
+.upload-report-btn:hover:not(:disabled) {
+  background: var(--primary-soft, #eef2f8);
+  border-color: var(--primary, #1f4168);
+  color: var(--primary, #1f4168);
+  transform: translateY(-1px);
+}
+
+.upload-report-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.upload-report-btn i {
+  font-size: 0.9em;
+}
+
+:host(.upload-variant-icon) .upload-report-btn i {
+  font-size: 1em;
+}
+
+.upload-report-input {
+  display: none;
+}

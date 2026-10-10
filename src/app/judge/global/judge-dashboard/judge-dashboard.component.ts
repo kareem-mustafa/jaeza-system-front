@@ -5,6 +5,7 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize, forkJoin, of } from 'rxjs';
@@ -14,8 +15,16 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
 
 import { User } from '../../../core/models/auth';
-import { Application } from '../../../core/models/scientificPublishingFiles';
+import {
+  Application,
+  ApplicationStatus,
+  APPLICATION_STATUS,
+  APPLICATION_STATUS_LABELS,
+  getStatusLabel as sharedStatusLabel,
+  getStatusColor as sharedStatusColor,
+} from '../../../core/models/scientificPublishingFiles';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { NotificationService } from '../../../core/services/notification.service';
 
 interface JudgeCard {
   title: string;
@@ -56,23 +65,23 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   totalCompleted = 0;    // مكتملة
 
   isLoading = false;
-  errorMessage = '';
+  private _errorMessage = '';
+  private readonly notificationService = inject(NotificationService);
+
+  get errorMessage(): string {
+    return this._errorMessage;
+  }
+
+  set errorMessage(value: string) {
+    this._errorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   cards: JudgeCard[] = [];
 
   private destroy$ = new Subject<void>();
-
-  // ============================================================
-  // Status Labels
-  // ============================================================
-  private readonly statusLabels: Record<string, { label: string; color: string }> = {
-    draft:       { label: 'مسودة',        color: 'gray'   },
-    pending:     { label: 'قيد الانتظار', color: 'orange' },
-    under_review: { label: 'تحت المراجعة', color: 'blue'   },
-    evaluated:   { label: 'تم التقييم',   color: 'purple' },
-    rejected:    { label: 'مرفوض',        color: 'red'    },
-    accepted:    { label: 'مقبول',        color: 'green'  },
-  };
 
   constructor(
     private authService: AuthService,
@@ -144,35 +153,32 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   private computeStats(): void {
     this.totalAssigned = this.applications.length;
 
-    this.totalPending = this.applications.filter((a) => {
-      const s = this.getApplicationStatus(a);
-      return s === 'pending' || s === 'draft';
-    }).length;
+    this.totalPending = this.applications.filter(
+      (a) => this.getApplicationStatus(a) === APPLICATION_STATUS.PENDING,
+    ).length;
 
-    this.totalInProgress = this.applications.filter((a) => {
-      const s = this.getApplicationStatus(a);
-      return s === 'under_review';
-    }).length;
+    this.totalInProgress = this.applications.filter(
+      (a) => this.getApplicationStatus(a) === APPLICATION_STATUS.UNDER_REVIEW,
+    ).length;
 
-    this.totalCompleted = this.applications.filter((a) => {
-      const s = this.getApplicationStatus(a);
-      return s === 'approved' || s === 'completed' || s === 'rejected';
-    }).length;
+    this.totalCompleted = this.applications.filter(
+      (a) => this.getApplicationStatus(a) === APPLICATION_STATUS.FINISHED,
+    ).length;
   }
 
   private computeStatusBreakdown(): void {
     const counts: Record<string, number> = {};
 
     this.applications.forEach((a) => {
-      const status = this.getApplicationStatus(a) || 'pending';
+      const status = this.getApplicationStatus(a) || APPLICATION_STATUS.PENDING;
       counts[status] = (counts[status] || 0) + 1;
     });
 
     this.statusBreakdown = Object.keys(counts).map((key) => ({
       status: key,
-      label: this.statusLabels[key]?.label || key,
+      label: sharedStatusLabel(key as ApplicationStatus),
       count: counts[key],
-      color: this.statusLabels[key]?.color || 'gray',
+      color: sharedStatusColor(key as ApplicationStatus),
     }));
   }
 
@@ -201,25 +207,25 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
         route: base,
       },
       {
-        title: 'طلبات جديدة',
+        title: APPLICATION_STATUS_LABELS.pending,
         value: this.totalPending,
         icon: 'fas fa-hourglass-half',
         color: 'orange',
-        route: `${base}?status=pending`,
+        route: `${base}?status=${APPLICATION_STATUS.PENDING}`,
       },
       {
-        title: 'تحت المراجعة',
+        title: APPLICATION_STATUS_LABELS.under_review,
         value: this.totalInProgress,
         icon: 'fas fa-spinner',
         color: 'purple',
-        route: `${base}?status=under_review`,
+        route: `${base}?status=${APPLICATION_STATUS.UNDER_REVIEW}`,
       },
       {
-        title: 'تم تقييمها',
+        title: APPLICATION_STATUS_LABELS.finished,
         value: this.totalCompleted,
         icon: 'fas fa-check-double',
         color: 'green',
-        route: `${base}?status=completed`,
+        route: `${base}?status=${APPLICATION_STATUS.FINISHED}`,
       },
     ];
   }
@@ -271,15 +277,15 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   // Helpers
   // ============================================================
   private getApplicationStatus(app: Application): string {
-    return (app as any)?.status || 'pending';
+    return (app as any)?.status || APPLICATION_STATUS.PENDING;
   }
 
   getStatusLabel(status: string): string {
-    return this.statusLabels[status]?.label || status;
+    return sharedStatusLabel(status as ApplicationStatus);
   }
 
   getStatusColor(status: string): string {
-    return this.statusLabels[status]?.color || 'gray';
+    return sharedStatusColor(status as ApplicationStatus);
   }
 
   getApplicationTitle(app: Application): string {

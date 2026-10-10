@@ -21,20 +21,20 @@
   --gray-700: #334155;
   --gray-900: #0f172a;
 
-  --success:       #10b981;
-  --success-dark:  #059669;
+  --success:       #4caf50;
+  --success-dark:  #388e3c;
   --success-light: #ecfdf5;
-  --success-text:  #065f46;
+  --success-text:  #166534;
 
   --danger:       #dc2626;
   --danger-dark:  #b91c1c;
   --danger-light: #fef2f2;
   --danger-text:  #991b1b;
 
-  --warning:      #d97706;
+  --warning:      #f59e0b;
   --warning-light:#fffbeb;
 
-  --info:      #0284c7;
+  --info:      #2563eb;
   --info-light:#e0f2fe;
 }
 
@@ -349,56 +349,6 @@
 }
 
 /* ============================================================
-   Alerts
-   ============================================================ */
-.admin-reports .alert-error {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--danger-light);
-  border: 1px solid #fecaca;
-  border-radius: 12px;
-  color: var(--danger-text);
-  font-size: 0.88rem;
-  margin-bottom: 16px;
-  animation: adminReportsSlideDown 0.3s ease;
-}
-
-.admin-reports .alert-error i {
-  color: var(--danger);
-  font-size: 1rem;
-}
-
-.admin-reports .alert-error span {
-  flex: 1;
-}
-
-.admin-reports .alert-success {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--success-light);
-  border: 1px solid #a7f3d0;
-  border-radius: 12px;
-  color: var(--success-text);
-  font-size: 0.88rem;
-  margin-bottom: 16px;
-  animation: adminReportsSlideDown 0.3s ease;
-}
-
-.admin-reports .alert-success i {
-  color: var(--success);
-  font-size: 1rem;
-}
-
-@keyframes adminReportsSlideDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* ============================================================
    State Box (Loading + Empty)
    ============================================================ */
 .admin-reports .state-box {
@@ -658,68 +608,6 @@
 }
 
 /* ============================================================
-   Pagination
-   ============================================================ */
-.admin-reports .pagination {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 20px;
-  border-top: 1px solid var(--gray-100);
-  background: #fafbfc;
-  flex-wrap: wrap;
-}
-
-.admin-reports .page-info {
-  color: var(--gray-500);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.admin-reports .page-controls {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.admin-reports .page-btn {
-  min-width: 36px;
-  height: 36px;
-  padding: 0 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  border: 1px solid var(--gray-200);
-  background: #fff;
-  color: var(--gray-600);
-  font-size: 0.82rem;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.admin-reports .page-btn:hover:not(:disabled) {
-  background: var(--gray-100);
-  border-color: var(--gray-300);
-  color: var(--primary);
-}
-
-.admin-reports .page-btn.active {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: #fff;
-  border-color: transparent;
-  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
-}
-
-.admin-reports .page-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* ============================================================
    Responsive
    ============================================================ */
 @media (max-width: 900px) {
@@ -733,16 +621,6 @@
 
   .admin-reports .reports-table {
     min-width: 1000px;
-  }
-
-  .admin-reports .pagination {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .admin-reports .page-controls {
-    justify-content: center;
-    flex-wrap: wrap;
   }
 
   .admin-reports .search-filter,

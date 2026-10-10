@@ -60,10 +60,10 @@ describe('RoleGuard', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
-  it('redirects to the role home when the user role is not allowed', () => {
+  it('redirects to the 403 page when the user role is not allowed', () => {
     authService.getCurrentUser.and.returnValue(buildUser('judge'));
 
     expect(guard.canActivate(routeWithRoles(['admin']), state)).toBeFalse();
-    expect(router.navigate).toHaveBeenCalledWith(['/judge/dashboard']);
+    expect(router.navigate).toHaveBeenCalledWith(['/forbidden']);
   });
 });

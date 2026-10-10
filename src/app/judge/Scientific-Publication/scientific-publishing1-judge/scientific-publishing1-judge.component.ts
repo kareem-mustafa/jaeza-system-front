@@ -16,7 +16,12 @@ import {
   getComponentErrorMessage,
   isErrorPresentedGlobally,
 } from '../../../core/utils/error-presentation';
+import { NotificationService } from '../../../core/services/notification.service';
 import { authorLabel as displayAuthorLabel } from '../../../core/utils/author-display';
+import {
+  getEffectiveStatus,
+  getEffectiveRejectionReason,
+} from '../../../core/utils/effective-status';
 import {
   displayUrl as toDisplayUrl,
   externalHref as toExternalHref,
@@ -84,7 +89,19 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
   saving = false;
   submitting = false;
   errorMessage = '';
-  successMessage = '';
+  private readonly notificationService = inject(NotificationService);
+  private _successMessage = '';
+
+  get successMessage(): string {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
 
   currentStep = 1;
 
@@ -285,8 +302,9 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       _id: [e._id || null],
       // ✅ السيرفر هو اللي بيتحكم فيهم (قراءة بس) — مش بيتبعتوا في
       //    buildApplicationFromForm لأنها بتبني الـpayload حقل حقل.
-      status: [(e as any).status ?? null],
-      rejectionReason: [(e as any).rejectionReason ?? null],
+      //    نعرض الحالة الفعّالة أثناء الاعتراض (statusAfterGrievance ?? status).
+      status: [getEffectiveStatus(e as any) ?? null],
+      rejectionReason: [getEffectiveRejectionReason(e as any)],
       journalTitle: [e.journalTitle || '', Validators.required],
       journalUrl: [e.journalUrl || '', Validators.required],
       isDrafted: [!!e.isDrafted],
@@ -301,10 +319,10 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
       journalRole: [e.journalRole || '', Validators.required],
       impactFactor: [
         e.impactFactor ?? null,
-        // نفس حدود الـbackend (Zod) عشان نمنع الرحلة المجانية.
-        // الـValidators بتدّي المفتاح بس، والرسايل العربية بتيجي
-        // من collectMissing تحت.
-        [Validators.required, Validators.min(0), Validators.max(100)],
+        // نفس حدود الـbackend (Zod: min 0 فقط — مافيش حد أقصى)
+        // عشان نمنع الرحلة المجانية. الـValidators بتدّي المفتاح بس،
+        // والرسايل العربية بتيجي من collectMissing تحت.
+        [Validators.required, Validators.min(0)],
       ],
       researchTitle: [e.researchTitle || '', Validators.required],
       researchUrl: [e.researchUrl || '', Validators.required],
@@ -762,7 +780,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
             'مطلوب: معامل التأثير',
           );
         } else {
-          // ✅ نفس حدود الباك (Zod) عشان نوقفه قبل الرحلة
+          // ✅ نفس حدود الباك (Zod: min 0 فقط — مافيش حد أقصى)
           const impact = Number(j?.impactFactor);
           if (Number.isFinite(impact)) {
             if (impact < 0) {
@@ -770,12 +788,6 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
                 `entry-${i}-impactFactor`,
                 `${prefix}معامل التأثير`,
                 'معامل التأثير لا يمكن أن يكون سالباً',
-              );
-            } else if (impact > 100) {
-              add(
-                `entry-${i}-impactFactor`,
-                `${prefix}معامل التأثير`,
-                'معامل التأثير لا يمكن أن يتجاوز 100',
               );
             }
           }
@@ -944,7 +956,7 @@ export class ScientificPublishing1JudgeComponent implements OnInit, OnDestroy {
             return (
               a.isActive !== false &&
               status !== 'closed' &&
-              status !== 'completed'
+              status !== 'finished'
             );
           });
 

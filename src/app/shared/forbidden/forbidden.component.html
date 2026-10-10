@@ -1,0 +1,20 @@
+<div class="error-page" dir="rtl">
+  <div class="error-box">
+    <i class="fa-solid fa-lock error-icon"></i>
+    <span class="error-code">403</span>
+    <h1>ليس لديك صلاحية</h1>
+    <p class="error-hint">
+      هذه الصفحة متاحة لدور آخر. تواصل مع الإدارة لو كنت تحتاج الصلاحية.
+    </p>
+    <div class="error-actions">
+      <button type="button" class="btn-primary" (click)="goHome()">
+        <i class="fa-solid fa-house"></i>
+        العودة للرئيسية
+      </button>
+      <button type="button" class="btn-ghost" (click)="goBack()">
+        <i class="fa-solid fa-arrow-right"></i>
+        رجوع
+      </button>
+    </div>
+  </div>
+</div>

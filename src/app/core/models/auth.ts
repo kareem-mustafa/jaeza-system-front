@@ -233,8 +233,8 @@ export interface CreateApplicantResponse {
 export interface CreateAdminRequest {
   email: string;
   password: string;
-  /** يُولَّد تلقائياً من الإيميل إن لم يُرسل */
-  fullName?: string;
+  /** إجباري (الباك بيرفض إنشاء أدمن/مشرف بلاه) */
+  fullName: string;
   phoneNumber?: string;
   NID?: string;
   /** اختياري للأدمن/المشرف */
@@ -254,8 +254,8 @@ export interface CreateAdminResponse {
 export interface CreateSupervisorRequest {
   email: string;
   password: string;
-  /** يُولَّد تلقائياً من الإيميل إن لم يُرسل */
-  fullName?: string;
+  /** إجباري (الباك بيرفض إنشاء أدمن/مشرف بلاه) */
+  fullName: string;
   phoneNumber?: string;
   NID?: string;
   /** اختياري للأدمن/المشرف */

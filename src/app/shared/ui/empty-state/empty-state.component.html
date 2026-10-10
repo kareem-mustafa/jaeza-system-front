@@ -1,0 +1,6 @@
+<div class="empty-state-box" [class.sm]="size === 'sm'">
+  <i class="fa-solid" [ngClass]="icon"></i>
+  <h3 *ngIf="title">{{ title }}</h3>
+  <p *ngIf="subtitle">{{ subtitle }}</p>
+  <ng-content></ng-content>
+</div>

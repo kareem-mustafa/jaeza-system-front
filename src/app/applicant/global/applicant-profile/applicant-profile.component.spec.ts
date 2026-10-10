@@ -1,5 +1,7 @@
 import { of as observableOf, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { ApplicantProfileComponent } from './applicant-profile.component';
@@ -31,6 +33,8 @@ describe('ApplicantProfileComponent', () => {
       providers: [
         { provide: AuthService, useValue: authServiceStub },
         { provide: FirebaseMessagingService, useValue: firebaseStub },
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     })
       .overrideComponent(ApplicantProfileComponent, {

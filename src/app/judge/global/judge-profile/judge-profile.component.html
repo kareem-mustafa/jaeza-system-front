@@ -73,37 +73,6 @@
   </section>
 
 
-  <!-- ==================== Alerts ==================== -->
-
-  <div class="alert alert-success" *ngIf="successMessage">
-    <div class="alert-icon">
-      <i class="fa-solid fa-circle-check"></i>
-    </div>
-
-    <div class="alert-content">
-      {{ successMessage }}
-    </div>
-
-    <button type="button" class="alert-close" (click)="successMessage = ''">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-  </div>
-
-  <div class="alert alert-danger" *ngIf="errorMessage">
-    <div class="alert-icon">
-      <i class="fa-solid fa-circle-exclamation"></i>
-    </div>
-
-    <div class="alert-content">
-      {{ errorMessage }}
-    </div>
-
-    <button type="button" class="alert-close" (click)="errorMessage = ''">
-      <i class="fa-solid fa-xmark"></i>
-    </button>
-  </div>
-
-
   <!-- ==================== Main Content ==================== -->
 
   <div class="profile-body">
@@ -154,6 +123,7 @@
 
               <label for="fullName">
                 الاسم الكامل
+                <span style="font-size: 0.78em; font-weight: 400; opacity: 0.75; white-space: nowrap;">(رباعي باللغة العربية)</span>
                 <span class="required">*</span>
               </label>
 

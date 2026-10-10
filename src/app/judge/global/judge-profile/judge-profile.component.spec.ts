@@ -1,5 +1,7 @@
 import { of as observableOf, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { JudgeProfileComponent } from './judge-profile.component';
@@ -37,6 +39,8 @@ describe('JudgeProfileComponent', () => {
       providers: [
         { provide: AuthService, useValue: authServiceStub },
         { provide: FirebaseMessagingService, useValue: firebaseStub },
+        provideHttpClient(),
+        provideHttpClientTesting(),
       ],
     })
       .overrideComponent(JudgeProfileComponent, {

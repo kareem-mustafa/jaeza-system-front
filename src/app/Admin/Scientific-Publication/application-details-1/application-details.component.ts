@@ -24,6 +24,7 @@ import {
   NewFilesMap,
   RemovedAttachmentsMap,
   getStatusLabel,
+  APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
   allowedStatusTransitionsFrom,
   ALLOWED_CATEGORIES,
@@ -46,6 +47,10 @@ import {
   isErrorPresentedGlobally,
 } from '../../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../../core/utils/server-field-error-state';
+import {
+  getEffectiveStatus,
+  getEffectiveRejectionReason,
+} from '../../../core/utils/effective-status';
 import { authorLabel as displayAuthorLabel } from '../../../core/utils/author-display';
 import { UserRole } from '../../../core/models/auth';
 import { ConfirmationService } from '../../../core/services/confirmation.service';
@@ -181,9 +186,9 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ تغيير حالة الطلب متاح لكل الأدوار (admin / supervisor / judge)
-   *    للمحكّمين والمشرفين والأدمن: كل الحالات ما عدا "مسودة"
-   *    للأدوار التانية: بشرط الانتقال الصح — نفس قاعدة الباك `STATUS_TRANSITIONS`
-   *    (لسه بنحمّل → نسمح بالفتح والمودال بيتملى بعد التحميل.)
+   *    القاعدة: من أي حالة لأي حالة — ما عدا "مسودة"
+   *    (نفس قاعدة الباك `application.js:1366-1367`).
+   *    لو الطلب لسه مسودة → مافيش انتقال مسموح والمودال بيختفي.
    */
   get canChangeApplicationStatus(): boolean {
     if (!this.application) return true;
@@ -191,18 +196,11 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * الحالات المسموحة نقل الطلب ليها من الحالة الحالية
-   * (مطابقة لجدول `STATUS_TRANSITIONS` في الباك).
-   * ✅ للمحكّمين والمشرفين والأدمن: يسمح بكل الحالات ما عدا "مسودة"
+   * الحالات المسموحة نقل الطلب ليها من الحالة الحالية:
+   * كل الحالات ما عدا "مسودة" والحالة الحالية نفسها
+   * (مطابق لقاعدة الباك `application.js:1366-1367`).
    */
   private get allowedTargets(): ApplicationStatus[] {
-    // للمحكّمين والمشرفين والأدمن: كل الحالات ما عدا مسودة
-    if (this.currentRole === 'admin' || this.currentRole === 'supervisor' || this.currentRole === 'judge') {
-      return this.statusOptions
-        .map((o) => o.value)
-        .filter((status) => status !== 'draft');
-    }
-    // للأدوار التانية: يطبق قواعد الانتقالات من الباك
     return allowedStatusTransitionsFrom(this.application?.status);
   }
 
@@ -218,6 +216,17 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   /** ✅ تحقق: هل الانتقال ده مسموح من الحالة الحالية؟ */
   isStatusChangeAllowed(status: string): boolean {
     return this.allowedTargets.includes(status as ApplicationStatus);
+  }
+
+  /**
+   * ✅ خيار غير متاح في القائمة (مسودة أو الحالة الحالية نفسها) —
+   *    بيظهر في الـ dropdown لكن معطّل (الباك بيرفضهم).
+   */
+  isStatusOptionDisabled(status: ApplicationStatus): boolean {
+    return (
+      status === APPLICATION_STATUS.DRAFT ||
+      status === this.application?.status
+    );
   }
 
   /** نص تنبيه المودال: الحالات المتاحة مفصولة بفاصلة */
@@ -270,7 +279,18 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   selectedJudgeIds: string[] = [];
   judgesLoading = false;
   judgesError: string | null = null;
-  judgeAssignmentError: string | null = null;
+  private _judgeAssignmentError: string | null = null;
+
+  get judgeAssignmentError(): string | null {
+    return this._judgeAssignmentError;
+  }
+
+  set judgeAssignmentError(value: string | null) {
+    this._judgeAssignmentError = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
   judgeDropdownOpen = false;
   judgeSearchTerm = '';
   savingJudges = false;
@@ -298,7 +318,18 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   // ============ Attachment Viewer ============
   attachmentLoading: Record<string, boolean> = {};
-  attachmentError: string | null = null;
+  private _attachmentError: string | null = null;
+
+  get attachmentError(): string | null {
+    return this._attachmentError;
+  }
+
+  set attachmentError(value: string | null) {
+    this._attachmentError = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   // ============ PDF Report ============
   reportLoading = false;
@@ -308,7 +339,18 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
   showEditModal = false;
   editForm!: FormGroup;
   savingEdit = false;
-  editErrorMessage: string | null = null;
+  private _editErrorMessage: string | null = null;
+
+  get editErrorMessage(): string | null {
+    return this._editErrorMessage;
+  }
+
+  set editErrorMessage(value: string | null) {
+    this._editErrorMessage = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
 
   readonly serverErrors = new ServerFieldErrorState();
   expandedJournalIndex: number | null = 0;
@@ -333,8 +375,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     { value: 'pending', label: APPLICATION_STATUS_LABELS.pending },
     { value: 'under_review', label: APPLICATION_STATUS_LABELS.under_review },
     { value: 'evaluated', label: APPLICATION_STATUS_LABELS.evaluated },
-    { value: 'rejected', label: APPLICATION_STATUS_LABELS.rejected },
-    { value: 'accepted', label: APPLICATION_STATUS_LABELS.accepted },
+    { value: 'grievance', label: APPLICATION_STATUS_LABELS.grievance },
+    { value: 'finished', label: APPLICATION_STATUS_LABELS.finished },
   ];
 
   readonly journalStatusOptions: Array<{
@@ -880,7 +922,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
      Status Modal
   ========================================================= */
   openStatusModal(): void {
-    // ✅ تغيير حالة الطلب متاح لكل الأدوار (المحكّم بحالات محدودة)
+    // ✅ تغيير حالة الطلب متاح من أي حالة لأي حالة ما عدا مسودة
     if (!this.canChangeApplicationStatus) return;
 
     this.openStatusModalInternal();
@@ -911,8 +953,7 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     if (!this.applicationId || !this.application) return;
     if (!this.canChangeApplicationStatus) return;
 
-    // ✅ للمحكّمين والمشرفين والأدمن: كل الحالات ما عدا مسودة
-    // ✅ للأدوار التانية: اللازم يبقى انتقال مسموح من الحالة الحالية (نفس قاعدة الباك)
+    // ✅ كل الحالات ما عدا "مسودة" والحالة الحالية نفسها (نفس قاعدة الباك)
     if (!this.isStatusChangeAllowed(this.newStatus)) {
       this.error = 'لا يمكن نقل الطلب إلى هذه الحالة من حالتها الحالية';
       return;
@@ -954,9 +995,10 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     if (!this.isReviewerMode) return;
 
     this.journalStatusTarget = entry;
-    this.journalNewStatus = (entry.status as JournalEntryStatus) || 'pending';
+    this.journalNewStatus =
+      (this.journalEffectiveStatus(entry) as JournalEntryStatus) || 'pending';
     this.journalStatusReason =
-      entry.rejectionReason || entry.reviewReason || '';
+      getEffectiveRejectionReason(entry) || entry.reviewReason || '';
     this.showJournalStatusModal = true;
     this.cdr.markForCheck();
   }
@@ -1414,9 +1456,24 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
 
   /* =========================================================
      Helpers — Journal Status
+     الحالة الفعّالة أثناء الاعتراض = statusAfterGrievance ?? status
+     (مطابق لـ back-end/utils/effectiveStatus.js)
   ========================================================= */
-  getJournalStatusLabel(status?: string): string {
-    switch (status) {
+  private journalEffectiveStatus(
+    entryOrStatus?: JournalEntry | string | null,
+  ): string | undefined {
+    if (!entryOrStatus) return undefined;
+    if (typeof entryOrStatus === 'string') return entryOrStatus;
+    return (
+      (getEffectiveStatus(entryOrStatus) as string | undefined) ??
+      entryOrStatus.status
+    );
+  }
+
+  getJournalStatusLabel(
+    entryOrStatus?: JournalEntry | string | null,
+  ): string {
+    switch (this.journalEffectiveStatus(entryOrStatus)) {
       case 'approved':
         return 'مقبول';
       case 'rejected':
@@ -1426,8 +1483,8 @@ export class ApplicationDetailsComponent implements OnInit, OnDestroy {
     }
   }
 
-  getJournalStatusColor(status?: string): string {
-    switch (status) {
+  getJournalStatusColor(entryOrStatus?: JournalEntry | string | null): string {
+    switch (this.journalEffectiveStatus(entryOrStatus)) {
       case 'approved':
         return 'approved';
       case 'rejected':

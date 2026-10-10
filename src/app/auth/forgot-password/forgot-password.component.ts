@@ -10,6 +10,7 @@ import {
 } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { universityEmailValidator } from '../../core/utils/email-pattern';
 import { isValidOtp, OTP_ERROR } from '../../core/utils/otp-pattern';
 import {
@@ -55,8 +56,23 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
   isLoading = false;
 
-  error = '';
-  success = '';
+  /**
+   * الرسائل العامة (error/success) بتتحوّل للتوستات فور تعيينها —
+   * التعيين بقيمة فاضية (`''`) بس بيمسح من غير عرض.
+   */
+  private _error = '';
+  get error(): string { return this._error; }
+  set error(value: string) {
+    this._error = value;
+    if (value) this.notificationService.showError(value, value);
+  }
+
+  private _success = '';
+  get success(): string { return this._success; }
+  set success(value: string) {
+    this._success = value;
+    if (value) this.notificationService.showSuccess(value);
+  }
 
   // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
   fieldErrors: Record<string, string> = {};
@@ -71,7 +87,8 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private notificationService: NotificationService
   ) {
     this.emailForm = this.fb.group({
       email: [

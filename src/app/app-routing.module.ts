@@ -59,6 +59,13 @@ import { JudgeAssignedApplicationsComponentComponent } from './judge/Scientific-
 import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.component';
 import { MyReportsComponent } from './judge/global/my-reports/my-reports.component';
 
+// ✅ صفحات الأخطاء (404 / 403)
+import { NotFoundComponent } from './shared/not-found/not-found.component';
+import { ForbiddenComponent } from './shared/forbidden/forbidden.component';
+
+// صفحة التظلمات (مشتركة لكل الأدوار)
+import { GrievanceListComponent } from './shared/grievance-list/grievance-list.component';
+
 // Guards
 import { AuthGuard } from './core/guards/auth.guard';
 import { RoleGuard } from './core/guards/role.guard';
@@ -97,6 +104,7 @@ const routes: Routes = [
       { path: 'dashboard', component: ApplicantDashboardComponent },
 
       { path: 'my-applications', component: MyApplicationsComponent },
+      { path: 'grievances', component: GrievanceListComponent },
       { path: 'award-details', component: AwardDetailsComponent },
 
       { path: 'reports', component: APReportsComponent },
@@ -181,6 +189,8 @@ const routes: Routes = [
           { path: ':id', component: ApplicationDetailsComponent },
         ],
       },
+
+      { path: 'grievances', component: GrievanceListComponent },
     ],
   },
 
@@ -247,6 +257,8 @@ const routes: Routes = [
           { path: ':id', component: ApplicationDetails1SVComponent },
         ],
       },
+
+      { path: 'grievances', component: GrievanceListComponent },
     ],
   },
 
@@ -275,6 +287,8 @@ const routes: Routes = [
           { path: ':id', component: ApplicationDetailsComponent },
         ],
       },
+
+      { path: 'grievances', component: GrievanceListComponent },
 
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-award', component: SelectAwardComponent },
@@ -305,6 +319,14 @@ const routes: Routes = [
     data: { roles: ['applicant', 'judge', 'supervisor', 'admin'] },
   },
 
+  // ==================== Error Pages ====================
+  // 403 — RoleGuard بيحول لها لما الدور غير مسموح.
+  {
+    path: 'forbidden',
+    component: ForbiddenComponent,
+    canActivate: [AuthGuard],
+  },
+
   // ==================== Root ====================
   {
     path: '',
@@ -312,8 +334,8 @@ const routes: Routes = [
     pathMatch: 'full',
   },
 
-  // ==================== Fallback ====================
-  { path: '**', redirectTo: '/sign-in' },
+  // ==================== Fallback (404) ====================
+  { path: '**', component: NotFoundComponent },
 ];
 
 @NgModule({

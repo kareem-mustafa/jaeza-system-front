@@ -5,6 +5,7 @@ import {
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize, combineLatest, of } from 'rxjs';
@@ -22,6 +23,7 @@ import { Report } from '../../../core/models/reports';
 import { Prize } from '../../../core/models/prize';
 import { User } from '../../../core/models/auth';
 import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { NotificationService } from '../../../core/services/notification.service';
 
 interface OptionItem {
   id: string;
@@ -63,8 +65,32 @@ export class APReportsComponent implements OnInit, OnDestroy {
 
   // ============ UI State ============
   loading = false;
-  error: string | null = null;
-  successMessage: string | null = null;
+
+  private readonly notificationService = inject(NotificationService);
+  private _error: string | null = null;
+  private _successMessage: string | null = null;
+
+  get error(): string | null {
+    return this._error;
+  }
+
+  set error(value: string | null) {
+    this._error = value;
+    if (value) {
+      this.notificationService.showError(value, value);
+    }
+  }
+
+  get successMessage(): string | null {
+    return this._successMessage;
+  }
+
+  set successMessage(value: string | null) {
+    this._successMessage = value;
+    if (value) {
+      this.notificationService.showSuccess(value);
+    }
+  }
 
   // ============ File Loading State ============
   fileLoading: Record<string, boolean> = {};
@@ -810,28 +836,6 @@ export class APReportsComponent implements OnInit, OnDestroy {
 
   prevPage(): void {
     this.goToPage(this.page - 1);
-  }
-
-  get visiblePages(): number[] {
-    const total = this.pages;
-    const current = this.page;
-    const delta = 2;
-    const range: number[] = [];
-    for (
-      let i = Math.max(1, current - delta);
-      i <= Math.min(total, current + delta);
-      i++
-    ) {
-      range.push(i);
-    }
-    return range;
-  }
-
-  get paginationInfo(): string {
-    if (this.total === 0) return '';
-    const start = (this.page - 1) * this.limit + 1;
-    const end = Math.min(this.page * this.limit, this.total);
-    return `عرض ${start} - ${end} من ${this.total}`;
   }
 
   isFileLoading(report: Report): boolean {
