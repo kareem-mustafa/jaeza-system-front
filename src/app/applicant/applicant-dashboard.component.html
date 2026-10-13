@@ -1,0 +1,194 @@
+<div class="dashboard-layout" dir="rtl">
+
+  <main class="dashboard-content">
+    <div class="dashboard-page">
+
+      <!-- ==================== Welcome Header ==================== -->
+      <header class="welcome-header">
+        <div class="welcome-content">
+          <div class="welcome-avatar" aria-hidden="true">
+            <span>{{ userInitial }}</span>
+            <span class="online-dot"></span>
+          </div>
+          <div class="welcome-text">
+            <h1>
+              {{ greeting }}،
+              <span class="user-name">{{ fullName }}</span>
+            </h1>
+            <p>تابع طلباتك وتعرّف على الجوائز المتاحة وأكمل طلبات التقديم</p>
+          </div>
+        </div>
+        <div class="welcome-actions">
+          <button class="btn btn-primary" (click)="navigateTo('/applicant/select-prize')">
+            <i class="fa-solid fa-plus"></i>
+            بدء طلب جديد
+          </button>
+        </div>
+      </header>
+
+      <!-- ==================== Selected Prize Banner ==================== -->
+      <div class="selected-prize-banner" *ngIf="selectedPrizeId && prizeTitle">
+        <div class="banner-icon">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <div class="banner-text">
+          <span class="banner-label">الجائزة المختارة</span>
+          <h2>{{ prizeTitle }}</h2>
+        </div>
+      </div>
+
+      <!-- ==================== Error Alert ==================== -->
+      <div class="alert-danger" *ngIf="error" role="alert">
+        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+        <span>{{ error }}</span>
+      </div>
+
+      <!-- ==================== Loading ==================== -->
+      <app-page-spinner
+        *ngIf="isLoading"
+        text="جارٍ تحميل البيانات..."
+      ></app-page-spinner>
+
+      <!-- ==================== Content ==================== -->
+      <ng-container *ngIf="!isLoading && !error">
+
+        <!-- ========== Stats Cards ========== -->
+        <div class="cards-grid">
+          <div
+            class="stat-card"
+            *ngFor="let stat of stats; trackBy: trackByKey"
+            [ngClass]="'card-' + stat.color"
+          >
+            <div class="card-icon" aria-hidden="true">
+              <i [class]="stat.icon"></i>
+            </div>
+            <div class="stat-body">
+              <div class="card-value">{{ stat.value }}</div>
+              <div class="card-title">{{ stat.label }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ========== Quick Actions + Recent Applications ========== -->
+        <div class="row-grid-3">
+
+          <!-- Quick Actions -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <i class="fas fa-bolt" aria-hidden="true"></i>
+                إجراءات سريعة
+              </h2>
+            </div>
+            <div class="panel-body">
+              <div class="quick-actions-grid">
+                <button
+                  type="button"
+                  class="quick-action"
+                  *ngFor="let action of quickActions; trackBy: trackByAction"
+                  (click)="navigateTo(action.route)"
+                >
+                  <i [class]="action.icon" aria-hidden="true"></i>
+                  <span>{{ action.label }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Applications -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
+                آخر الطلبات
+                <span class="prize-badge" *ngIf="prizeTitle">
+                  <i class="fas fa-trophy" aria-hidden="true"></i>
+                  {{ prizeTitle }}
+                </span>
+              </h2>
+              <button
+                class="link-btn"
+                (click)="navigateTo('/applicant/my-applications')"
+                type="button"
+              >
+                عرض الكل <i class="fas fa-arrow-left" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="panel-body">
+
+              <div class="empty-state" *ngIf="!hasApplications">
+                <div class="empty-icon">
+                  <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <ng-container *ngIf="prizeTitle; else noPrizeEmpty">
+                  <h3>لا توجد طلبات على هذه الجائزة</h3>
+                  <p>
+                    لم تقدّم أي طلب على
+                    <strong>{{ prizeTitle }}</strong>
+                    حتى الآن
+                  </p>
+                  <button
+                    class="btn btn-primary"
+                    (click)="navigateTo('/applicant/select-prize')"
+                  >
+                    <i class="fa-solid fa-plus"></i>
+                    ابدأ طلب جديد على {{ prizeTitle }}
+                  </button>
+                </ng-container>
+                <ng-template #noPrizeEmpty>
+                  <h3>لا توجد طلبات حتى الآن</h3>
+                  <p>ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة</p>
+                  <button
+                    class="btn btn-primary"
+                    (click)="navigateTo('/applicant/select-prize')"
+                  >
+                    <i class="fa-solid fa-trophy"></i>
+                    استعرض الجوائز المتاحة
+                  </button>
+                </ng-template>
+              </div>
+
+              <div class="users-list" *ngIf="hasApplications">
+                <div
+                  class="user-row"
+                  *ngFor="let app of recentApplications; trackBy: trackById"
+                  (click)="openApplication(app)"
+                >
+                  <div class="user-avatar" aria-hidden="true">
+                    {{ app.awardTitle.charAt(0) }}
+                  </div>
+                  <div class="user-info">
+                    <div class="user-name">{{ app.awardTitle }}</div>
+                    <div class="user-email">
+                      <i class="fa-solid fa-hashtag"></i>
+                      {{ app.referenceCode || 'بدون كود' }}
+                    </div>
+                  </div>
+                  <div class="user-role">
+                    <span
+                      class="status-pill"
+                      [ngClass]="'pill-' + app.statusColor"
+                    >
+                      {{ app.statusLabel }}
+                    </span>
+                  </div>
+                  <div class="user-status">
+                    <span class="status-pill pill-gray">
+                      <i class="fa-regular fa-file-lines"></i>
+                      {{ app.entriesCount }} أبحاث
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+      </ng-container>
+
+    </div>
+  </main>
+
+</div>

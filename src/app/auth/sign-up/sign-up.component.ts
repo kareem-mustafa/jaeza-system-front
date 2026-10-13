@@ -1,4 +1,4 @@
-// auth/sign-up/sign-up.component.ts
+﻿// auth/sign-up/sign-up.component.ts
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';

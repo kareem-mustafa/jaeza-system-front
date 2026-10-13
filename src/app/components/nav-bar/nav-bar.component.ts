@@ -1,28 +1,40 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+﻿import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  HostListener,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
+import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { User } from '../../core/models/auth';
-import { Subject, takeUntil } from 'rxjs';
 
 @Component({
   selector: 'app-nav-bar',
   templateUrl: './nav-bar.component.html',
-  styleUrls: ['./nav-bar.component.css']
+  styleUrls: ['./nav-bar.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavBarComponent implements OnInit, OnDestroy {
-
   currentUser: User | null = null;
   today = new Date();
-
   showLogoutConfirm = false;
 
   private destroy$ = new Subject<void>();
 
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.authService.currentUser$
       .pipe(takeUntil(this.destroy$))
-      .subscribe((user) => (this.currentUser = user));
+      .subscribe((user) => {
+        this.currentUser = user;
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnDestroy(): void {
@@ -30,26 +42,33 @@ export class NavBarComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  // =========================================================
-  // Logout
-  // =========================================================
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.showLogoutConfirm) this.cancelLogout();
+  }
+
   openLogoutConfirm(): void {
-    this.showLogoutConfirm = true;
+    this.setConfirm(true);
   }
 
   cancelLogout(): void {
-    this.showLogoutConfirm = false;
+    this.setConfirm(false);
   }
 
   confirmLogout(): void {
-    this.showLogoutConfirm = false;
-    this.authService.logout().subscribe({ next: () => {}, error: () => {} });
+    this.setConfirm(false);
+    // الـAuthService بيعمل الـredirect، ولو فشل الـrequest بنخرّج المستخدم محليًا
+    this.authService.logout().subscribe({
+      error: (err) => console.error('Logout error:', err),
+    });
   }
 
-  // =========================================================
-  // Helpers
-  // =========================================================
   getfullName(): string {
-    return this.currentUser?.fullName || '';
+    return this.currentUser?.fullName ?? '';
+  }
+
+  private setConfirm(value: boolean): void {
+    this.showLogoutConfirm = value;
+    this.cdr.markForCheck();
   }
 }

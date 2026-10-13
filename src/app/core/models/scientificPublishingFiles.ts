@@ -83,7 +83,7 @@ export interface JournalEntry {
   reviewReason?: string;
   rejectionReason?: string | null;
   /**
-   * ✅ أثناء الاعتراض: النتيجة الجديدة بتتخزن هنا لحد الخروج من الاعتراض
+   * ✅ أثناء التظلم: النتيجة الجديدة بتتخزن هنا لحد الخروج من التظلم
    * (`back-end/controller/scientificPublishing/application.js:1290-1300`)
    * الحالة الفعّالة = statusAfterGrievance ?? status
    */
@@ -134,7 +134,7 @@ export interface Application {
   referenceCode: string | null;
   status: ApplicationStatus;
   statusReason: string | null;
-  /** أثناء الاعتراض: الحالة قبل دخوله (`back-end/models/.../Application.js:63`) */
+  /** أثناء التظلم: الحالة قبل دخوله (`back-end/models/.../Application.js:63`) */
   statusBeforeGrievance?: ApplicationStatus | null;
   grievanceReason?: string | null;
   grievanceAt?: string | null;
@@ -190,7 +190,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
-  grievance: 'قيد اعتراض',
+  grievance: 'قيد تظلم',
   finished: 'مُنجز',
 };
 
@@ -229,15 +229,9 @@ export function allowedStatusTransitionsFrom(
   );
 }
 
-export const JOURNAL_ENTRY_STATUS_LABELS: Record<JournalEntryStatus, string> = {
-  pending: 'معلّق',
-  approved: 'مقبول',
-  rejected: 'مرفوض',
-};
-
 /* ============================================================
    Financial Categories
-============================================================ */
+   ============================================================ */
 
 export const FINANCIAL_CATEGORIES = [
   'invoiceFile',
@@ -681,12 +675,6 @@ export const getStatusLabel = (s: ApplicationStatus): string =>
 export const getStatusColor = (s: ApplicationStatus): string =>
   APPLICATION_STATUS_COLORS[s] || 'gray';
 
-/** نفس نمط CSS القائم: `.status-badge.status-<status>` — لحالات الطلب فقط */
-export const getApplicationStatusClass = (s?: string): string =>
-  !!s && !!APPLICATION_STATUS_LABELS[s as ApplicationStatus]
-    ? `status-${s}`
-    : '';
-
 export const getCategoryLabel = (cat: string): string =>
   CATEGORY_LABELS[cat] || cat;
 
@@ -697,13 +685,14 @@ export const getJournalStatusLabel = (s?: string): string => {
 };
 
 /** الحالات اللي صاحب الطلب يعدّل محتواها منها — مطابق لـ EDITABLE_STATUSES في الباك */
+const EDITABLE_STATUSES: ReadonlyArray<ApplicationStatus> = [
+  APPLICATION_STATUS.DRAFT,
+  APPLICATION_STATUS.PENDING,
+  APPLICATION_STATUS.GRIEVANCE,
+];
+
 export const canEdit = (app?: Application | null): boolean =>
-  !!app &&
-  [
-    APPLICATION_STATUS.DRAFT,
-    APPLICATION_STATUS.PENDING,
-    APPLICATION_STATUS.GRIEVANCE,
-  ].includes(app.status);
+  !!app && (EDITABLE_STATUSES as readonly ApplicationStatus[]).includes(app.status as ApplicationStatus);
 
 /** الحذف: للمالك الحالة "مسودة" فقط (الباك: application.js:1075-1086) */
 export const canDeleteApplication = (app?: Application | null): boolean =>

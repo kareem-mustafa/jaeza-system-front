@@ -101,8 +101,4 @@ export interface DeleteReportResponse {
 
 /**
  * ✅ Error response
- */
-export interface ReportsError {
-  success: false;
-  message: string;
-}
+   */

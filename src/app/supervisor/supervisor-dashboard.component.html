@@ -1,0 +1,259 @@
+<div class="dashboard-layout" dir="rtl">
+
+  <main class="dashboard-content">
+    <div class="dashboard-page">
+
+      <!-- =========================================================
+           Welcome Header
+      ========================================================= -->
+      <header class="welcome-header">
+        <div class="welcome-content">
+          <div class="welcome-avatar">
+            <span>{{ getUserInitial(currentUser) }}</span>
+            <span class="online-dot"></span>
+          </div>
+          <div class="welcome-text">
+            <h1>
+              {{ greeting }}،
+              <span class="user-name">{{ getUserDisplayName(currentUser) }}</span>
+            </h1>
+            <p>متابعة المتقدمين والمحكّمين والطلبات</p>
+          </div>
+        </div>
+      </header>
+
+      <!-- Loading -->
+      <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الإحصائيات..."></app-page-spinner>
+
+      <!-- Content -->
+      <ng-container *ngIf="!isLoading">
+
+        <!-- =========================================================
+             Stats Cards
+        ========================================================= -->
+        <div class="cards-grid">
+          <a class="stat-card"
+             *ngFor="let card of cards; trackBy: trackByCard"
+             [ngClass]="'card-' + card.color"
+             [routerLink]="card.route"
+             [queryParams]="card.queryParams || {}">
+            <div class="card-icon">
+              <i [class]="card.icon"></i>
+            </div>
+            <div class="stat-body">
+              <div class="card-value">{{ card.value }}</div>
+              <div class="card-title">{{ card.title }}</div>
+              <div class="card-subtitle" *ngIf="card.subtitle">
+                <i class="fas fa-circle"></i> {{ card.subtitle }}
+              </div>
+            </div>
+            <div class="card-arrow">
+              <i class="fas fa-chevron-left"></i>
+            </div>
+          </a>
+        </div>
+
+        <!-- =========================================================
+             Row Grid: Status Breakdown + Quick Actions
+        ========================================================= -->
+        <div class="row-grid">
+
+          <!-- Applications by status -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <i class="fas fa-chart-bar"></i>
+                حالة الطلبات
+              </h2>
+              <a class="link-btn" routerLink="/supervisor/applications">
+                عرض الكل <i class="fas fa-arrow-left"></i>
+              </a>
+            </div>
+            <div class="panel-body">
+              <a class="status-row"
+                 *ngFor="let item of applicationsByStatus; trackBy: trackByStatus"
+                 [routerLink]="item.route"
+                 [queryParams]="item.queryParams || {}">
+                <div class="status-info">
+                  <span class="status-dot" [ngClass]="'dot-' + item.color"></span>
+                  <span class="status-label">{{ item.label }}</span>
+                </div>
+                <div class="status-bar-wrapper">
+                  <div class="status-bar"
+                       [ngClass]="'bar-' + item.color"
+                       [style.width]="getStatusBarWidth(item.count)">
+                  </div>
+                </div>
+                <span class="status-count">{{ item.count }}</span>
+              </a>
+
+              <app-empty-state
+                *ngIf="totalApplications === 0"
+                size="sm"
+                icon="fa-inbox"
+                title="لا توجد طلبات بعد"
+              ></app-empty-state>
+            </div>
+          </div>
+
+          <!-- Quick Actions — 4 أزرار -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <i class="fas fa-bolt"></i>
+                إجراءات سريعة
+              </h2>
+            </div>
+            <div class="panel-body">
+              <div class="quick-actions-grid">
+
+                <a class="quick-action" routerLink="/supervisor/applications">
+                  <i class="fas fa-clipboard-list"></i>
+                  <span>الطلبات</span>
+                </a>
+
+                <a class="quick-action" routerLink="/supervisor/users">
+                  <i class="fas fa-users"></i>
+                  <span>المستخدمين</span>
+                </a>
+
+                <a class="quick-action" routerLink="/supervisor/reports">
+                  <i class="fas fa-file-alt"></i>
+                  <span>التقارير</span>
+                </a>
+
+                <a class="quick-action" routerLink="/supervisor/profile">
+                  <i class="fas fa-user-circle"></i>
+                  <span>الملف الشخصي</span>
+                </a>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- =========================================================
+             Recent Applications — Panel كامل العرض
+        ========================================================= -->
+        <div class="panel panel-full">
+          <div class="panel-header">
+            <h2>
+              <i class="fas fa-medal"></i>
+              أحدث الطلبات
+            </h2>
+            <a class="link-btn" routerLink="/supervisor/applications">
+              عرض الكل <i class="fas fa-arrow-left"></i>
+            </a>
+          </div>
+          <div class="panel-body">
+
+            <div class="applications-list" *ngIf="applications.length > 0">
+              <div class="application-item"
+                   *ngFor="let app of applications.slice(0, 5); trackBy: trackByAppId"
+                   (click)="navigateTo('/supervisor/applications/' + app._id)">
+
+                <div class="app-avatar">
+                  {{ getApplicantName(app).charAt(0) }}
+                </div>
+
+                <div class="app-info">
+                  <div class="app-title" [title]="getApplicantName(app)">
+                    {{ getApplicantName(app) }}
+                  </div>
+                  <div class="app-meta">
+                    <span class="app-meta-item">
+                      <i class="fas fa-award"></i>
+                      {{ getAwardTitle(app) }}
+                    </span>
+                    <span class="app-meta-item">
+                      <i class="far fa-calendar-alt"></i>
+                      {{ formatDate(app.updatedAt) }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="app-actions">
+                  <span class="status-pill"
+                        [ngClass]="'pill-' + getStatusColor(app.status)">
+                    {{ getStatusLabel(app.status) }}
+                  </span>
+                </div>
+
+              </div>
+            </div>
+
+            <app-empty-state
+              *ngIf="applications.length === 0"
+              size="sm"
+              icon="fa-inbox"
+              title="لا توجد طلبات بعد"
+            ></app-empty-state>
+          </div>
+        </div>
+
+        <!-- =========================================================
+             Recent Users — Panel كامل العرض
+        ========================================================= -->
+        <div class="panel panel-full">
+          <div class="panel-header">
+            <h2>
+              <i class="fas fa-users"></i>
+              أحدث المتقدمين والمحكّمين
+            </h2>
+            <a class="link-btn" routerLink="/supervisor/users">
+              عرض الكل <i class="fas fa-arrow-left"></i>
+            </a>
+          </div>
+          <div class="panel-body">
+
+            <div class="users-list" *ngIf="recentUsers.length > 0">
+              <div class="user-row"
+                   *ngFor="let user of recentUsers; trackBy: trackByUserId">
+
+                <div class="user-avatar">
+                  {{ getUserInitial(user) }}
+                </div>
+
+                <div class="user-info">
+                  <div class="user-name" [title]="getUserDisplayName(user)">
+                    {{ getUserDisplayName(user) }}
+                  </div>
+                  <div class="user-email">
+                    <i class="far fa-envelope"></i>
+                    {{ user.email }}
+                  </div>
+                </div>
+
+                <div class="user-role">
+                  <span class="role-badge" [ngClass]="'role-' + user.role">
+                    {{ getRoleLabel(user.role) }}
+                  </span>
+                </div>
+
+                <div class="user-status">
+                  <span class="status-pill"
+                        [ngClass]="user.isActive ? 'pill-green' : 'pill-gray'">
+                    <i [class]="user.isActive ? 'fas fa-check-circle' : 'fas fa-times-circle'"></i>
+                    {{ user.isActive ? 'نشط' : 'غير نشط' }}
+                  </span>
+                </div>
+
+              </div>
+            </div>
+
+            <app-empty-state
+              *ngIf="recentUsers.length === 0"
+              size="sm"
+              icon="fa-inbox"
+              title="لا يوجد مستخدمون بعد"
+            ></app-empty-state>
+          </div>
+        </div>
+
+      </ng-container>
+
+    </div>
+  </main>
+
+</div>

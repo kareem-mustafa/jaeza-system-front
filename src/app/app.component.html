@@ -11,20 +11,10 @@
 
   <!-- NavBar -->
   <app-nav-bar *ngIf="showNavBar"></app-nav-bar>
-    <!-- <button
-      type="button"
-      (click)="enableNotifications()"
-    >
-      Enable Notifications
-    </button> -->
   <div class="page-container">
     <router-outlet></router-outlet>
   </div>
 
 </main>
 
-<!--
-  ✅ Modal معاينة المرفق — shared، بيتركّب مرة واحدة هنا
-  وأي صفحة تفتحه عن طريق AttachmentPreviewService.
--->
 <app-attachment-preview></app-attachment-preview>

@@ -1,0 +1,442 @@
+<!-- my-applications.component.html — مشترك بين Applicant و Judge -->
+<div class="my-applications" dir="rtl">
+
+  <!-- ============================================================
+       Page Header
+  ============================================================ -->
+  <header class="page-header">
+    <div class="header-left">
+      <h1>
+        <i class="fa-solid fa-clipboard-list"></i>
+        طلباتي
+      </h1>
+      <p>تابع جميع طلبات التقديم الخاصة بك</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="createNewApplication()">
+      <i class="fa-solid fa-plus"></i>
+      بدء طلب جديد
+    </button>
+  </header>
+
+  <!-- ============================================================
+       Stats Cards
+  ============================================================ -->
+  <section class="stats-grid">
+    <div
+      *ngFor="let stat of stats"
+      class="stat-card"
+      [ngClass]="'stat-' + stat.color"
+    >
+      <div class="stat-icon" [ngClass]="'icon-' + stat.color">
+        <i [ngClass]="stat.icon"></i>
+      </div>
+      <div class="stat-info">
+        <span class="stat-value">{{ stat.value }}</span>
+        <span class="stat-label">{{ stat.label }}</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       Filters Bar
+  ============================================================ -->
+  <section class="filters-bar">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input
+        type="text"
+        placeholder="ابحث برقم الطلب أو اسم الجائزة..."
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearchChange()"
+      />
+    </div>
+
+    <div class="filters-group">
+      <select
+        *ngIf="categoryOptions.length > 1"
+        class="filter-select"
+        [(ngModel)]="selectedCategory"
+        (ngModelChange)="onFilterChange()"
+      >
+        <option *ngFor="let opt of categoryOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <select
+        *ngIf="roleArea === 'judge' || awardOptions.length > 1"
+        class="filter-select"
+        [(ngModel)]="selectedAward"
+        (ngModelChange)="onFilterChange()"
+      >
+        <option *ngFor="let opt of awardOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <select
+        class="filter-select"
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onFilterChange()"
+      >
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <button
+        *ngIf="hasActiveFilters"
+        type="button"
+        class="btn-clear-filters"
+        (click)="clearFilters()"
+        title="مسح جميع الفلاتر"
+      >
+        <i class="fa-solid fa-xmark"></i>
+        <span>مسح</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       Loading
+  ============================================================ -->
+  <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
+
+  <!-- ============================================================
+       Error
+  ============================================================ -->
+  <div *ngIf="!isLoading && error" class="error-state">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button class="btn btn-primary" (click)="retry()">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
+  </div>
+
+  <!-- ============================================================
+       Content
+  ============================================================ -->
+  <ng-container *ngIf="!isLoading && !error">
+
+    <!-- ============ Delete Error ============ -->
+    <div *ngIf="actionError" class="action-error" role="alert">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      <span>{{ actionError }}</span>
+      <button type="button" class="link-btn" (click)="actionError = ''">
+        إغلاق
+      </button>
+    </div>
+
+    <!-- ============ Empty State ============ -->
+    <section *ngIf="filteredApplications.length === 0" class="empty-state">
+      <div class="empty-icon">
+        <i class="fa-regular fa-file-lines"></i>
+      </div>
+
+      <h3>لا توجد طلبات حتى الآن</h3>
+      <p>ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة</p>
+
+      <button class="btn btn-primary" (click)="createNewApplication()">
+        <i class="fa-solid fa-plus"></i>
+        بدء طلب جديد
+      </button>
+    </section>
+
+    <!-- ============ Applications List ============ -->
+    <section *ngIf="filteredApplications.length > 0" class="applications-list">
+      <div
+        *ngFor="let app of filteredApplications; trackBy: trackById"
+        class="application-card"
+        [class.has-grievance]="hasGrievance(app)"
+        (click)="openApplication(app)"
+      >
+        <!-- ============ Card Header ============ -->
+        <div class="app-card-header">
+          <div class="app-code">
+            <i class="fa-solid fa-hashtag"></i>
+            <span>{{ app.referenceCode || "بدون رقم" }}</span>
+          </div>
+
+          <span
+            class="status-badge"
+            [ngClass]="'status-' + getStatusColor(app.status)"
+          >
+            <i class="fa-solid fa-circle"></i>
+            {{ getStatusLabel(app.status) }}
+          </span>
+        </div>
+
+        <!-- ============ Award Title ============ -->
+        <h3 class="app-title">{{ getAwardTitle(app) }}</h3>
+
+        <!-- ============ Status Reason ============ -->
+        <div
+          *ngIf="getStatusReason(app) as reason"
+          class="status-reason"
+          [ngClass]="'reason-' + getStatusColor(app.status)"
+        >
+          <i class="fa-solid fa-circle-info reason-icon"></i>
+          <div class="reason-content">
+            <span class="reason-label">سبب تغيير الحالة</span>
+            <p class="reason-text" [title]="reason">{{ reason }}</p>
+          </div>
+        </div>
+
+        <!-- ============ Card Body ============ -->
+        <div class="app-card-body">
+          <div class="app-info">
+            <i class="fa-regular fa-calendar"></i>
+            <span>{{ formatDate(app.createdAt) }}</span>
+          </div>
+
+          <div class="app-info">
+            <i class="fa-regular fa-file-lines"></i>
+            <span>{{ getJournalsCount(app) }} أبحاث</span>
+          </div>
+        </div>
+
+        <!-- ============ Grievance Section ============ -->
+        <div *ngIf="hasGrievance(app)" class="grievance-card">
+          <div class="grievance-card-header">
+            <div class="grievance-title">
+              <div class="grievance-icon">
+                <i class="fa-solid fa-gavel"></i>
+              </div>
+              <div>
+                <h4>تظلم على الطلب</h4>
+                <p>تم تقديم تظلم على نتيجة هذا الطلب</p>
+              </div>
+            </div>
+
+            <span
+              class="grievance-status-badge"
+              [ngClass]="'status-' + getGrievanceStatusColor(app)"
+            >
+              {{ getGrievanceStatusLabel(app) }}
+            </span>
+          </div>
+
+          <div *ngIf="getGrievanceReason(app) as grReason" class="grievance-reason">
+            <div class="grievance-reason-label">
+              <i class="fa-solid fa-quote-right"></i>
+              <span>سبب التظلم</span>
+            </div>
+            <p class="grievance-reason-text">{{ grReason }}</p>
+          </div>
+
+          <div class="grievance-meta">
+            <div class="grievance-meta-item" *ngIf="app.grievanceAt">
+              <i class="fa-regular fa-calendar"></i>
+              <span class="meta-label">تاريخ التظلم</span>
+              <span class="meta-value">{{ formatDate(app.grievanceAt) }}</span>
+            </div>
+
+            <div
+              class="grievance-meta-item"
+              *ngIf="app.statusBeforeGrievance"
+            >
+              <i class="fa-solid fa-arrow-rotate-left"></i>
+              <span class="meta-label">الحالة قبل التظلم</span>
+              <span class="meta-value">
+                {{ getStatusBeforeGrievanceLabel(app) }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Card Footer ============ -->
+        <div class="app-card-footer">
+          <!-- Delete draft -->
+          <button
+            *ngIf="canDelete(app)"
+            type="button"
+            class="btn-delete"
+            [disabled]="deletingId === app._id"
+            (click)="$event.stopPropagation(); deleteApplication(app)"
+          >
+            <i
+              class="fa-solid"
+              [ngClass]="
+                deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'
+              "
+            ></i>
+            <span>{{ deletingId === app._id ? "جاري الحذف..." : "حذف المسودة" }}</span>
+          </button>
+
+          <!-- ✅ تقديم تظلم — يفتح Modal -->
+          <button
+            *ngIf="canSubmitGrievance(app)"
+            type="button"
+            class="btn-grievance"
+            (click)="openGrievanceModal(app, $event)"
+            title="تقديم تظلم على نتيجة الطلب"
+          >
+            <i class="fa-solid fa-gavel"></i>
+            <span>تقديم تظلم</span>
+          </button>
+
+          <!-- View details -->
+          <span class="view-details">
+            <span>عرض التفاصيل</span>
+            <i class="fa-solid fa-chevron-left"></i>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ Results Count ============ -->
+    <div *ngIf="filteredApplications.length > 0" class="results-count">
+      <span>
+        عرض <strong>{{ filteredApplications.length }}</strong> من أصل
+        <strong>{{ applications.length }}</strong> طلب
+      </span>
+    </div>
+  </ng-container>
+
+  <!-- ============================================================
+       ✅ Grievance Modal
+  ============================================================ -->
+  <div
+    class="grievance-modal-overlay"
+    *ngIf="showGrievanceModal"
+    (click)="closeGrievanceModal()"
+  >
+    <div
+      class="grievance-modal"
+      (click)="$event.stopPropagation()"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="grievance-modal-title"
+    >
+      <!-- Modal Header -->
+      <div class="grievance-modal-header">
+        <div class="grievance-modal-icon">
+          <i class="fa-solid fa-gavel"></i>
+        </div>
+
+        <div class="grievance-modal-title">
+          <h2 id="grievance-modal-title">تقديم تظلم</h2>
+          <p>سيتم إرسال تظلمك للمراجعة من قبل الإدارة</p>
+        </div>
+
+        <button
+          type="button"
+          class="grievance-modal-close"
+          (click)="closeGrievanceModal()"
+          [disabled]="savingGrievance"
+          aria-label="إغلاق"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="grievance-modal-body">
+
+        <!-- Target Application Info -->
+        <div class="grievance-target" *ngIf="grievanceTarget">
+          <div class="grievance-target-row">
+            <span class="grievance-target-label">
+              <i class="fa-solid fa-hashtag"></i>
+              رقم الطلب
+            </span>
+            <span class="grievance-target-value code">
+              {{ grievanceTarget.referenceCode || '—' }}
+            </span>
+          </div>
+
+          <div class="grievance-target-row">
+            <span class="grievance-target-label">
+              <i class="fa-solid fa-trophy"></i>
+              الجائزة
+            </span>
+            <span class="grievance-target-value">
+              {{ getAwardTitle(grievanceTarget) }}
+            </span>
+          </div>
+
+          <div class="grievance-target-row">
+            <span class="grievance-target-label">
+              <i class="fa-solid fa-circle-info"></i>
+              الحالة الحالية
+            </span>
+            <span
+              class="status-badge"
+              [ngClass]="'status-' + getStatusColor(grievanceTarget.status)"
+            >
+              {{ getStatusLabel(grievanceTarget.status) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Form -->
+        <form [formGroup]="grievanceForm" (ngSubmit)="submitGrievance()">
+          <div class="form-group">
+            <label for="grievance-reason" class="form-label">
+              <i class="fa-solid fa-pen"></i>
+              سبب التظلم
+              <span class="required-star">*</span>
+            </label>
+
+            <textarea
+              id="grievance-reason"
+              class="form-textarea"
+              formControlName="reason"
+              rows="5"
+              maxlength="1000"
+              placeholder="اشرح سبب تظلمك بالتفصيل (10 أحرف على الأقل)..."
+              [class.is-invalid]="isGrievanceFieldInvalid('reason')"
+              (input)="onGrievanceFieldInput()"
+            ></textarea>
+
+            <div class="form-meta">
+              <span
+                class="field-error"
+                *ngIf="grievanceFieldError('reason')"
+              >
+                <i class="fa-solid fa-circle-exclamation"></i>
+                {{ grievanceFieldError('reason') }}
+              </span>
+
+              <span
+                class="char-count"
+                [class.is-near-limit]="(grievanceForm.value.reason?.length || 0) > 900"
+              >
+                {{ grievanceForm.value.reason?.length || 0 }} / 1000
+              </span>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="grievance-modal-footer">
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="closeGrievanceModal()"
+          [disabled]="savingGrievance"
+        >
+          <i class="fa-solid fa-times"></i>
+          <span>إلغاء</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="submitGrievance()"
+          [disabled]="savingGrievance || grievanceForm.invalid"
+        >
+          <i
+            class="fa-solid"
+            [ngClass]="savingGrievance ? 'fa-spinner fa-spin' : 'fa-paper-plane'"
+          ></i>
+          <span>{{ savingGrievance ? 'جارٍ الإرسال...' : 'إرسال التظلم' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>

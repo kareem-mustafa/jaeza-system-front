@@ -1,0 +1,260 @@
+<div class="categories-page" dir="rtl">
+
+  <!-- ================= Header Banner ================= -->
+  <header class="page-banner">
+    <div class="banner-pattern"></div>
+
+    <div class="banner-content">
+      <div class="banner-icon">
+        <i class="fa-solid fa-folder-tree"></i>
+      </div>
+
+      <div class="banner-text">
+        <h1>إدارة الفئات</h1>
+        <p class="subtitle">
+          <i class="fa-solid fa-circle-info"></i>
+          <strong>{{ categoriesCount }}</strong> فئة مسجّلة في النظام
+        </p>
+      </div>
+
+      <div class="banner-actions">
+        <button
+          class="btn btn-primary-light btn-with-tooltip"
+          (click)="openAddModal()"
+          [disabled]="!canAddCategory"
+        >
+          <i class="fa-solid fa-plus"></i>
+          <span>إضافة فئة</span>
+
+          <!-- التولتيب -->
+          <span class="tooltip-box">
+            <span class="tooltip-arrow"></span>
+            <i
+              class="fa-solid"
+              [ngClass]="!canAddCategory ? 'fa-circle-exclamation' : 'fa-circle-info'"
+            ></i>
+            <span class="tooltip-text">
+              <ng-container *ngIf="prizes.length === 0">
+                لازم تضيف جائزة واحدة على الأقل الأول
+              </ng-container>
+
+              <ng-container *ngIf="prizes.length > 0 && prizesWithCategories.length === 0">
+                كل الجوائز المتاحة ملهاش فئات
+              </ng-container>
+
+              <ng-container *ngIf="prizesWithCategories.length > 0 && !canAddCategory">
+                تم إضافة جميع الفئات لكل الجوائز المتاحة
+                ({{ categories.length }} من {{ totalPossibleCategories }})
+              </ng-container>
+
+              <ng-container *ngIf="canAddCategory">
+                اضغط لإضافة فئة جديدة للنظام
+                <br />
+                <small style="opacity: 0.85; font-size: 11px;">
+                  متبقي {{ remainingCategoriesCount }} فئة للإضافة
+                </small>
+              </ng-container>
+            </span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= Filters ================= -->
+  <div class="filters-bar">
+    <div class="filter-group">
+      <div class="input-icon-wrapper">
+        <i class="fa-solid fa-magnifying-glass input-icon"></i>
+        <input
+          type="text"
+          class="form-control"
+          placeholder="ابحث باسم الفئة..."
+          [value]="searchTerm"
+          (input)="onSearchInput($event)" />
+      </div>
+    </div>
+
+    <div class="filter-group" style="flex: 1 1 220px; min-width: 200px;">
+      <div class="input-icon-wrapper">
+        <i class="fa-solid fa-filter input-icon"></i>
+        <select
+          class="form-control"
+          [value]="selectedPrizeId"
+          (change)="onPrizeFilterChange($any($event.target).value)">
+          <option value="">جميع الجوائز</option>
+          <option *ngFor="let p of prizes" [value]="p._id">{{ p.title }}</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn btn-clear" *ngIf="hasActiveFilters" (click)="clearFilters()">
+      <i class="fa-solid fa-filter-circle-xmark"></i>
+      <span>مسح الفلاتر</span>
+    </button>
+  </div>
+
+  <!-- ================= Table ================= -->
+  <div class="table-wrapper">
+    <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
+
+    <table class="categories-table">
+      <thead>
+        <tr>
+          <th style="width: 80px;">
+            <i class="fa-solid fa-hashtag"></i>
+            #
+          </th>
+          <th>
+            <i class="fa-solid fa-folder"></i>
+            اسم الفئة
+          </th>
+          <th>
+            <i class="fa-solid fa-trophy"></i>
+            الجائزة
+          </th>
+          <th style="width: 220px;">
+            <i class="fa-solid fa-gears"></i>
+            الإجراءات
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let cat of filteredCategories; let i = index; trackBy: trackByCategoryId">
+          <td class="cell-index">
+            <span class="index-badge">{{ i + 1 }}</span>
+          </td>
+
+          <td class="cell-title">
+            <div class="category-name">
+              <span>{{ cat.title }}</span>
+            </div>
+          </td>
+
+          <td>
+            <span class="badge badge-prize">
+              <i class="fa-solid fa-medal"></i>
+              {{ getPrizeTitle(cat) }}
+            </span>
+          </td>
+
+          <td class="cell-actions">
+            <button class="btn btn-sm btn-edit" (click)="openEditModal(cat)" title="تعديل">
+              <i class="fa-solid fa-pen-to-square"></i>
+              <span>تعديل</span>
+            </button>
+            <button class="btn btn-sm btn-delete" (click)="confirmDelete(cat)" title="حذف">
+              <i class="fa-solid fa-trash-can"></i>
+              <span>حذف</span>
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="!isLoading && filteredCategories.length === 0">
+          <td colspan="4" class="empty-state">
+            <i class="fa-solid fa-folder-open empty-icon"></i>
+            <ng-container *ngIf="hasActiveFilters; else noData">
+              <p class="empty-title">لا توجد نتائج مطابقة</p>
+              <p class="empty-subtitle">جرّب تعديل الفلاتر أو مسحها</p>
+            </ng-container>
+            <ng-template #noData>
+              <p class="empty-title">لا توجد فئات حتى الآن</p>
+              <p class="empty-subtitle">ابدأ بإضافة فئة جديدة</p>
+            </ng-template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ================= Add/Edit Modal ================= -->
+  <app-modal
+    [visible]="showModal"
+    [title]="modalMode === 'add' ? 'إضافة فئة جديدة' : 'تعديل الفئة'"
+    [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"
+    [editIcon]="modalMode === 'edit'"
+    (close)="closeModal()">
+    <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+      <div class="modal-body">
+
+        <!-- اسم الفئة -->
+        <div class="form-group">
+          <label for="cat-title">
+            <i class="fa-solid fa-folder"></i>
+            اسم الفئة <span class="required">*</span>
+          </label>
+          <div class="input-icon-wrapper">
+            <i class="fa-solid fa-tag input-icon"></i>
+            <select
+              id="cat-title"
+              class="form-control"
+              [class.input-error]="fieldError('title')"
+              formControlName="title"
+              (change)="onFieldInput('title')">
+              <option value="">— اختر اسم الفئة —</option>
+              <option *ngFor="let t of allowedTitles" [value]="t">{{ t }}</option>
+            </select>
+          </div>
+
+          <div class="field-error" *ngIf="fieldError('title')">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ fieldError('title') }}
+          </div>
+        </div>
+
+        <!-- الجائزة — ✅ استثنينا النشر العلمي -->
+        <div class="form-group">
+          <label for="cat-type">
+            <i class="fa-solid fa-trophy"></i>
+            الجائزة <span class="required">*</span>
+          </label>
+          <div class="input-icon-wrapper">
+            <i class="fa-solid fa-award input-icon"></i>
+            <select
+              id="cat-type"
+              class="form-control"
+              [class.input-error]="fieldError('type')"
+              formControlName="type"
+              (change)="onFieldInput('type')">
+              <option value="">— اختر الجائزة —</option>
+              <option *ngFor="let p of prizesWithCategories" [value]="p._id">
+                {{ p.title }}
+              </option>
+            </select>
+          </div>
+
+          <div class="field-error" *ngIf="fieldError('type')">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ fieldError('type') }}
+          </div>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="closeModal()" [disabled]="isSaving">
+          <i class="fa-solid fa-xmark"></i>
+          <span>إلغاء</span>
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="isSaving || categoryForm.invalid">
+          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          <span *ngIf="!isSaving">
+            {{ modalMode === 'add' ? 'إضافة' : 'حفظ التعديلات' }}
+          </span>
+          <span *ngIf="isSaving">جارٍ الحفظ...</span>
+        </button>
+      </div>
+    </form>
+  </app-modal>
+
+  <!-- ================= Delete Confirm ================= -->
+  <app-confirm-dialog
+    [visible]="showDeleteConfirm"
+    message="هل أنت متأكد من حذف الفئة"
+    [targetName]="categoryToDelete?.title"
+    [busy]="isSaving"
+    (confirm)="deleteCategory()"
+    (cancel)="cancelDelete()">
+  </app-confirm-dialog>
+
+</div>

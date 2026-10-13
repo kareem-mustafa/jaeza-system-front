@@ -1,11 +1,11 @@
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { BehaviorSubject } from 'rxjs';
 
 import { AppComponent } from './app.component';
 import { AuthService } from './core/services/auth.service';
-import { FirebaseMessagingService } from './app/services/firebase-messaging.service';
+import { FirebaseMessagingService } from './core/services/firebase-messaging.service';
 
 describe('AppComponent', () => {
   let authState: BehaviorSubject<boolean>;

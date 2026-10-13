@@ -5,9 +5,9 @@
  *   الحالة الفعّالة   = statusAfterGrievance  لو مش فاضية، وإلا status
  *   سبب الرفض الفعّال = rejectionReasonAfterGrievance لو موجود، وإلا rejectionReason
  *
- * القاعدة بتُستخدم للبحوث (journal entries) أثناء فترة الاعتراض:
+ * القاعدة بتُستخدم للبحوث (journal entries) أثناء فترة التظلم:
  * الباك بيحفظ النتيجة الجديدة في `statusAfterGrievance` لحد الخروج
- * من الاعتراض، والعرض/التقرير لازم يقرأ الحالة الفعّالة مش الخام.
+ * من التظلم، والعرض/التقرير لازم يقرأ الحالة الفعّالة مش الخام.
  */
 
 export interface EffectiveStatusRecord {

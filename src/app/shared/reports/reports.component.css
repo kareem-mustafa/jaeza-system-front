@@ -1,0 +1,1110 @@
+/* =========================================================
+   Reports Page — Modern Compact Design
+   جامعة قنا — نظام إدارة الجوائز
+   ========================================================= */
+
+:host {
+  display: block;
+
+  --primary:         #1f4168;
+  --primary-dark:    #163350;
+  --primary-darker:  #142f4c;
+  --primary-light:   #2a527f;
+  --primary-soft:    rgba(31, 65, 104, 0.08);
+  --primary-soft-2:  rgba(31, 65, 104, 0.15);
+
+  --gray-50:  #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-800: #1e293b;
+  --gray-900: #0f172a;
+
+  --success:       #4caf50;
+  --success-dark:  #388e3c;
+  --success-light: #ecfdf5;
+  --success-text:  #166534;
+
+  --danger:       #dc2626;
+  --danger-dark:  #b91c1c;
+  --danger-light: #fef2f2;
+  --danger-text:  #991b1b;
+
+  --warning:      #f59e0b;
+  --warning-light:#fffbeb;
+
+  --radius:     14px;
+  --radius-sm:  10px;
+  --radius-lg:  18px;
+
+  --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 65, 104, 0.1);
+  --shadow-lg: 0 20px 50px rgba(31, 65, 104, 0.18);
+
+  --ring: 0 0 0 4px rgba(31, 65, 104, 0.12);
+  --ease: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* =========================================================
+   Root
+   ========================================================= */
+
+.admin-reports {
+  padding: 28px;
+  max-width: 1400px;
+  margin: 0 auto;
+  font-family: 'Cairo', 'Tahoma', sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(31, 65, 104, 0.04), transparent 40%),
+    linear-gradient(180deg, #f9fbfd 0%, #eef3f9 100%);
+  min-height: 100vh;
+  direction: rtl;
+  box-sizing: border-box;
+}
+
+.admin-reports *,
+.admin-reports *::before,
+.admin-reports *::after {
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   Page Header
+   ========================================================= */
+
+.admin-reports .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+  padding: 22px 26px;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-darker) 100%);
+  color: #fff;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 32px rgba(31, 65, 104, 0.28);
+  position: relative;
+  overflow: hidden;
+}
+
+.admin-reports .page-header::before {
+  content: '';
+  position: absolute;
+  top: -80px;
+  right: -80px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+
+.admin-reports .header-info {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-reports .header-info h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #fff;
+}
+
+.admin-reports .header-info h1 i {
+  color: #fff;
+  font-size: 20px;
+  opacity: 0.9;
+}
+
+.admin-reports .subtitle {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+}
+
+.admin-reports .header-extra {
+  position: relative;
+  z-index: 1;
+}
+
+/* =========================================================
+   Prize Badge
+   ========================================================= */
+
+.admin-reports .prize-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  white-space: nowrap;
+}
+
+.admin-reports .prize-badge i {
+  font-size: 13px;
+  color: #fbbf24;
+}
+
+/* =========================================================
+   Buttons
+   ========================================================= */
+
+.admin-reports .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all var(--ease);
+  background: transparent;
+  white-space: nowrap;
+}
+
+.admin-reports .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-reports .btn-ghost {
+  background: #fff;
+  color: var(--gray-600);
+  border-color: var(--gray-200);
+}
+
+.admin-reports .btn-ghost:hover:not(:disabled) {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary-soft-2);
+  transform: translateY(-1px);
+}
+
+.admin-reports .btn-sm {
+  padding: 7px 14px;
+  font-size: 12.5px;
+}
+
+/* =========================================================
+   Filters Card
+   ========================================================= */
+
+.admin-reports .filters-bar {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
+}
+
+.admin-reports .filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-reports .filter-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--primary-darker);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.admin-reports .filter-label i {
+  color: var(--primary);
+  font-size: 14px;
+}
+
+/* =========================================================
+   Filters Grid
+   ========================================================= */
+
+.admin-reports .filter-dropdowns-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.admin-reports .filter-dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-reports .search-filter {
+  grid-column: span 2;
+}
+
+.admin-reports .date-filter {
+  grid-column: span 3;
+}
+
+.admin-reports .dropdown-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gray-600);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.admin-reports .dropdown-label i {
+  color: var(--primary);
+  font-size: 11px;
+}
+
+/* =========================================================
+   Select + Input
+   ========================================================= */
+
+.admin-reports .dropdown-select,
+.admin-reports .filter-input {
+  width: 100%;
+  padding: 11px 40px 11px 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  background: var(--gray-50);
+  transition: all var(--ease);
+  font-family: inherit;
+  color: var(--gray-700);
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+.admin-reports .dropdown-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+  background-size: 16px;
+  cursor: pointer;
+}
+
+.admin-reports .dropdown-select:focus,
+.admin-reports .filter-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  background-color: #fff;
+  box-shadow: var(--ring);
+}
+
+.admin-reports .dropdown-select:disabled,
+.admin-reports .filter-input:disabled {
+  background: var(--gray-100);
+  color: var(--gray-400);
+  cursor: not-allowed;
+}
+
+.admin-reports .filter-input::placeholder {
+  color: var(--gray-400);
+}
+
+/* =========================================================
+   Filter Input Wrapper
+   ========================================================= */
+
+.admin-reports .filter-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.admin-reports .filter-input-wrapper > i {
+  position: absolute;
+  right: 14px;
+  color: var(--gray-400);
+  font-size: 13px;
+  pointer-events: none;
+  transition: color var(--ease);
+  z-index: 1;
+}
+
+.admin-reports .filter-input-wrapper:focus-within > i {
+  color: var(--primary);
+}
+
+.admin-reports .filter-input-wrapper .filter-input {
+  padding-right: 42px;
+}
+
+/* =========================================================
+   Filter Notice
+   ========================================================= */
+
+.admin-reports .filter-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-reports .notice-text {
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: var(--primary-darker);
+  background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-soft-2) 100%);
+  border: 1px solid var(--primary-soft-2);
+  border-radius: var(--radius-sm);
+  line-height: 1.6;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+
+/* =========================================================
+   Date Range
+   ========================================================= */
+
+.admin-reports .date-range {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.admin-reports .date-range .filter-input {
+  direction: ltr;
+  text-align: right;
+  padding-right: 14px;
+}
+
+/* =========================================================
+   Active Filter
+   ========================================================= */
+
+.admin-reports .active-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--gray-200);
+  flex-wrap: wrap;
+}
+
+.admin-reports .filter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-soft-2) 100%);
+  color: var(--primary-darker);
+  border: 1px solid var(--primary-soft-2);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.admin-reports .filter-badge i {
+  color: var(--primary);
+  font-size: 11px;
+}
+
+/* =========================================================
+   State Box
+   ========================================================= */
+
+.admin-reports .state-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
+  text-align: center;
+}
+
+.admin-reports .state-box.empty {
+  border-style: dashed;
+}
+
+.admin-reports .state-box i {
+  font-size: 48px;
+  color: var(--primary-soft-2);
+  margin-bottom: 14px;
+}
+
+.admin-reports .state-box h3 {
+  margin: 0 0 8px;
+  color: var(--gray-800);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.admin-reports .state-box p {
+  margin: 0;
+  color: var(--gray-500);
+  font-size: 13.5px;
+}
+
+.admin-reports .spinner {
+  width: 42px;
+  height: 42px;
+  border: 3px solid var(--primary-soft-2);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: adminSpin 0.8s linear infinite;
+  margin-bottom: 14px;
+}
+
+@keyframes adminSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================================
+   Table Card
+   ========================================================= */
+
+.admin-reports .table-card {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--gray-200);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.admin-reports .reports-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  table-layout: auto;
+}
+
+.admin-reports .reports-table thead {
+  background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-soft-2) 100%);
+}
+
+.admin-reports .reports-table th {
+  padding: 11px 12px;
+  text-align: right;
+  font-weight: 800;
+  color: var(--primary-darker);
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--primary-soft-2);
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.admin-reports .reports-table th.center {
+  text-align: center;
+}
+
+.admin-reports .reports-table tbody tr {
+  border-bottom: 1px solid var(--gray-100);
+  transition: background var(--ease);
+}
+
+.admin-reports .reports-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.admin-reports .reports-table tbody tr:hover {
+  background: linear-gradient(90deg, transparent 0%, var(--primary-soft) 100%);
+}
+
+.admin-reports .reports-table td {
+  padding: 10px 12px;
+  vertical-align: middle;
+  color: var(--gray-700);
+}
+
+.admin-reports .reports-table td.center {
+  text-align: center;
+}
+
+/* =========================================================
+   Applicant Cell
+   ========================================================= */
+
+.admin-reports .applicant {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  direction: rtl;
+}
+
+.admin-reports .avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 12px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(31, 65, 104, 0.22);
+  text-transform: uppercase;
+}
+
+.admin-reports .applicant-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  align-items: flex-start;
+  text-align: right;
+}
+
+.admin-reports .applicant-meta .name {
+  font-weight: 700;
+  color: var(--gray-800);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+  direction: rtl;
+  text-align: right;
+}
+
+.admin-reports .applicant-meta .email {
+  color: var(--gray-500);
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+  direction: ltr;
+  text-align: right;
+}
+
+/* =========================================================
+   Text Cells
+   ========================================================= */
+
+.admin-reports .award-name,
+.admin-reports .type-name,
+.admin-reports .category-name {
+  color: var(--gray-700);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-reports .type-name.same-as-award {
+  color: var(--gray-400);
+  font-weight: 500;
+  font-style: italic;
+  font-size: 11px;
+}
+
+/* =========================================================
+   Filename Cell
+   ========================================================= */
+
+.admin-reports .filename {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--danger);
+  font-size: 11.5px;
+  font-weight: 700;
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: right;
+}
+
+.admin-reports .filename i {
+  color: var(--danger);
+  flex-shrink: 0;
+  font-size: 11px;
+}
+
+.admin-reports .filename-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 150px;
+  direction: rtl;
+}
+
+/* =========================================================
+   Signed File Cell
+   ========================================================= */
+
+.admin-reports .signed-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-reports .signed-file-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--success-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  max-width: 180px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--success-light);
+  border: 1px solid #a7f3d0;
+  cursor: pointer;
+  transition: all var(--ease);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+}
+
+.admin-reports .signed-file-link:hover {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+  transform: translateY(-1px);
+}
+
+.admin-reports .signed-file-link i {
+  font-size: 10px;
+  color: var(--success-dark);
+  flex-shrink: 0;
+}
+
+.admin-reports .signed-file-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 130px;
+}
+
+.admin-reports .signed-pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--gray-50);
+  border: 1px dashed var(--gray-300);
+  color: var(--gray-500);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-reports .signed-pending i {
+  font-size: 10px;
+  color: var(--gray-400);
+}
+
+/* =========================================================
+   Row Actions — All buttons on the same line
+   ========================================================= */
+
+.admin-reports .reports-table th.center,
+.admin-reports .reports-table td.center {
+  width: auto;
+  min-width: 480px;
+  text-align: center;
+}
+
+.admin-reports .row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+.admin-reports .action-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--gray-200);
+  background: #fff;
+  color: var(--gray-700);
+  cursor: pointer;
+  transition: all var(--ease);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex: 1 1 auto;
+  max-width: 120px;
+}
+
+.admin-reports .action-btn i {
+  font-size: 10.5px;
+  flex-shrink: 0;
+}
+
+.admin-reports .action-btn span {
+  display: inline;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.admin-reports .action-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(31, 65, 104, 0.1);
+}
+
+.admin-reports .action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-reports .action-btn.action-pdf-view:hover:not(:disabled) {
+  background: var(--danger-light);
+  color: var(--danger);
+  border-color: #fecaca;
+}
+
+.admin-reports .action-btn.action-pdf-download:hover:not(:disabled) {
+  background: var(--success-light);
+  color: var(--success-dark);
+  border-color: #a7f3d0;
+}
+
+.admin-reports .action-btn.action-view:hover:not(:disabled) {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary-soft-2);
+}
+
+.admin-reports .action-btn.action-delete:hover:not(:disabled) {
+  background: var(--danger-light);
+  color: var(--danger);
+  border-color: #fecaca;
+}
+
+/* =========================================================
+   ✅ Upload Signed Report Button — نفس ستايل الأزرار
+   ========================================================= */
+
+.admin-reports .row-actions app-upload-signed-report {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  max-width: 120px;
+  min-height: 30px;
+}
+
+/* ==== استهداف الزر الداخلي للكومبوننت ==== */
+.admin-reports .row-actions app-upload-signed-report ::ng-deep button,
+.admin-reports .row-actions app-upload-signed-report ::ng-deep .upload-btn,
+.admin-reports .row-actions app-upload-signed-report ::ng-deep a {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  min-height: 30px !important;
+  padding: 6px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--gray-200) !important;
+  background: #fff !important;
+  color: var(--gray-700) !important;
+  font-family: 'Cairo', sans-serif !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: all var(--ease) !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.admin-reports .row-actions app-upload-signed-report ::ng-deep button:hover,
+.admin-reports .row-actions app-upload-signed-report ::ng-deep .upload-btn:hover,
+.admin-reports .row-actions app-upload-signed-report ::ng-deep a:hover {
+  background: var(--warning-light) !important;
+  color: #92400e !important;
+  border-color: #fde68a !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 4px 10px rgba(31, 65, 104, 0.1) !important;
+}
+
+.admin-reports .row-actions app-upload-signed-report ::ng-deep button i,
+.admin-reports .row-actions app-upload-signed-report ::ng-deep .upload-btn i,
+.admin-reports .row-actions app-upload-signed-report ::ng-deep a i {
+  font-size: 10.5px !important;
+  flex-shrink: 0 !important;
+}
+
+.admin-reports .row-actions app-upload-signed-report ::ng-deep button span,
+.admin-reports .row-actions app-upload-signed-report ::ng-deep .upload-btn span,
+.admin-reports .row-actions app-upload-signed-report ::ng-deep a span {
+  display: inline !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+}
+
+/* =========================================================
+   No Generated Note
+   ========================================================= */
+
+.admin-reports .no-generated-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-soft-2) 100%);
+  color: var(--primary-darker);
+  border: 1px solid var(--primary-soft-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-reports .no-generated-note i {
+  color: var(--primary);
+  font-size: 16px;
+}
+
+/* =========================================================
+   Signed Reports Section
+   ========================================================= */
+
+.admin-reports .signed-block {
+  margin-top: 32px;
+}
+
+.admin-reports .signed-divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.admin-reports .divider-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, var(--gray-300) 50%, transparent 100%);
+}
+
+.admin-reports .divider-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary-darker);
+  font-size: 15px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.admin-reports .divider-label i {
+  color: var(--primary);
+  font-size: 15px;
+}
+
+.admin-reports .divider-count {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.admin-reports .signed-table-card {
+  border-color: var(--primary-soft-2);
+}
+
+.admin-reports .signed-file {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.admin-reports .signed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid #a7f3d0;
+  background: var(--success-light);
+  color: var(--success-text);
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 1024px) {
+  .admin-reports .filter-dropdowns-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .admin-reports .search-filter {
+    grid-column: span 2;
+  }
+
+  .admin-reports .date-filter {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 900px) {
+  .admin-reports {
+    padding: 16px;
+  }
+
+  .admin-reports .table-card {
+    overflow-x: auto;
+  }
+
+  .admin-reports .reports-table {
+    min-width: 1000px;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-reports {
+    padding: 16px 14px;
+  }
+
+  .admin-reports .page-header {
+    padding: 18px 20px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-reports .header-info h1 {
+    font-size: 19px;
+  }
+
+  .admin-reports .filters-bar {
+    padding: 16px;
+  }
+
+  .admin-reports .filter-dropdowns-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-reports .search-filter,
+  .admin-reports .date-filter {
+    grid-column: span 1;
+  }
+
+  .admin-reports .date-range {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-reports .reports-table th.center,
+  .admin-reports .reports-table td.center {
+    min-width: 220px;
+  }
+
+  /* على الموبايل — أيقونات فقط */
+  .admin-reports .action-btn {
+    width: 30px;
+    min-width: 30px;
+    max-width: 30px;
+    height: 30px;
+    padding: 0;
+    flex: 0 0 auto;
+  }
+
+  .admin-reports .action-btn span {
+    display: none;
+  }
+
+  .admin-reports .action-btn i {
+    font-size: 11px;
+  }
+
+  /* زر رفع الموقّع — أيقونة على الموبايل */
+  .admin-reports .row-actions app-upload-signed-report {
+    max-width: 30px;
+  }
+
+  .admin-reports .row-actions app-upload-signed-report ::ng-deep button,
+  .admin-reports .row-actions app-upload-signed-report ::ng-deep .upload-btn,
+  .admin-reports .row-actions app-upload-signed-report ::ng-deep a {
+    width: 30px !important;
+    min-width: 30px !important;
+    max-width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+
+  .admin-reports .row-actions app-upload-signed-report ::ng-deep button span,
+  .admin-reports .row-actions app-upload-signed-report ::ng-deep .upload-btn span,
+  .admin-reports .row-actions app-upload-signed-report ::ng-deep a span {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-reports {
+    padding: 12px 10px;
+  }
+
+  .admin-reports .page-header {
+    padding: 16px;
+  }
+
+  .admin-reports .header-info h1 {
+    font-size: 17px;
+  }
+
+  .admin-reports .row-actions {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .admin-reports .action-btn {
+    flex: 0 0 auto;
+  }
+}

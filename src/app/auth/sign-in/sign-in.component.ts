@@ -1,4 +1,4 @@
-// auth/sign-in/sign-in.component.ts
+﻿// auth/sign-in/sign-in.component.ts
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -17,7 +17,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 const REDIRECT_REASONS: Record<string, string> = {
   session_expired: 'انتهت صلاحية الجلسة. سجّل الدخول من جديد.',
   forbidden: 'ليست لديك صلاحية للوصول للصفحة دي.',
-  account_not_allowed: 'الحساب ده مش مسموح له بالدخول للنظام. تواصل مع المشرف.',
+  account_not_allowed: 'الحساب ده مش مسموح له بالدخول للنظام. تواصل مع رئيس اللجنة.',
 };
 
 @Component({

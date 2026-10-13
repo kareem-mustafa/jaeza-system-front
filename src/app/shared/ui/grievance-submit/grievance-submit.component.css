@@ -1,0 +1,226 @@
+/* ============================================
+   grievance-submit — زر ومودال تقديم التظلم
+   ============================================ */
+
+:host {
+  --warning-orange: #ea580c;
+  --warning-orange-light: #fff7ed;
+  --warning-orange-border: #fdba74;
+  --warning-orange-text: #9a3412;
+  --warning-orange-soft: #fed7aa;
+}
+
+/* ============ Trigger Button ============ */
+.grievance-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--warning-orange-border);
+  border-radius: var(--radius-btn-sm, 10px);
+  background: var(--warning-orange-light);
+  color: var(--warning-orange-text);
+  font-family: var(--font-arabic);
+  font-size: var(--fs-sm, 13px);
+  font-weight: var(--fw-bold, 700);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.grievance-btn:hover {
+  background: var(--warning-orange);
+  border-color: var(--warning-orange);
+  color: var(--text-white, #fff);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.24);
+}
+
+.grievance-btn:active {
+  transform: translateY(0);
+}
+
+/* ============ Modal Hint ============ */
+.grievance-hint {
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--warning-orange-light);
+  border: 1px solid var(--warning-orange-soft);
+  border-radius: var(--radius-base, 10px);
+  color: var(--warning-orange-text);
+  font-size: var(--fs-sm, 13px);
+  line-height: 1.7;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.grievance-hint i {
+  margin-top: 3px;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+/* ============ Form Group ============ */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: var(--fw-bold, 700);
+  color: var(--text-body);
+}
+
+.form-group label i {
+  color: var(--warning-orange);
+  font-size: 12px;
+}
+
+.form-group .required {
+  color: var(--danger);
+}
+
+/* ============ Textarea ============ */
+.reason-textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-base, 10px);
+  background: var(--bg-white);
+  font-family: var(--font-arabic);
+  font-size: var(--fs-base, 14px);
+  line-height: 1.7;
+  color: var(--text-body);
+  resize: vertical;
+  min-height: 110px;
+  max-height: 240px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  box-sizing: border-box;
+}
+
+.reason-textarea:focus {
+  outline: none;
+  border-color: var(--warning-orange);
+  box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.12);
+}
+
+.reason-textarea::placeholder {
+  color: var(--text-light);
+}
+
+.reason-textarea:disabled {
+  background: var(--bg-soft, #f1f5f9);
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* ============ Meta Row ============ */
+.reason-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 18px;
+}
+
+.reason-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--danger);
+  font-size: var(--fs-xs, 11.5px);
+  font-weight: var(--fw-semibold, 600);
+}
+
+.reason-error i {
+  font-size: 11px;
+}
+
+.reason-counter {
+  margin-right: auto;
+  color: var(--text-light);
+  font-size: var(--fs-xs, 11.5px);
+  direction: ltr;
+  font-family: 'Cairo', monospace;
+  font-weight: 600;
+}
+
+.reason-counter.warning {
+  color: var(--warning-orange);
+}
+
+/* ============ Footer Buttons ============ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: var(--radius-btn-sm, 10px);
+  font-family: var(--font-arabic);
+  font-size: var(--fs-base, 14px);
+  font-weight: var(--fw-bold, 700);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none !important;
+}
+
+.btn i {
+  font-size: 13px;
+}
+
+.btn-outline {
+  background: var(--bg-white);
+  border-color: var(--border);
+  color: var(--text-body);
+}
+
+.btn-outline:hover:not(:disabled) {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: rgba(220, 38, 38, 0.04);
+}
+
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--text-white);
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.24);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(31, 65, 104, 0.32);
+}
+
+/* ============ Responsive ============ */
+@media (max-width: 480px) {
+  .grievance-btn {
+    padding: 8px 14px;
+    font-size: 12.5px;
+  }
+
+  .btn {
+    padding: 10px 16px;
+    font-size: 13px;
+  }
+
+  .reason-textarea {
+    min-height: 96px;
+  }
+}

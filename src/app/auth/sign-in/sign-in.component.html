@@ -1,4 +1,4 @@
-<!-- auth/sign-in/sign-in.component.html -->
+﻿<!-- auth/sign-in/sign-in.component.html -->
 <div class="page-container" dir="rtl">
 
   <!-- ===== RIGHT SIDE - UNIVERSITY ===== -->
@@ -9,22 +9,29 @@
     <div class="university-content">
       <!-- Header -->
       <div class="university-header">
-  <div class="university-logo">
-    <img src="assets/icons/icon-192x192.png" alt="شعار جامعة قنا" class="logo-img" />
-  </div>
-  <div class="university-title">
-    <h1>جامعة قنا</h1>
-    <p>نظام إدارة الجوائز</p>
-  </div>
-</div>
+        <div class="university-logo">
+          <img
+            src="assets/icons/icon-192x192.png"
+            alt="شعار جامعة قنا"
+            class="logo-img"
+          />
+        </div>
+        <div class="university-title">
+          <h1>جامعة قنا</h1>
+          <p>نظام إدارة الجوائز</p>
+        </div>
+      </div>
+
       <!-- System Description -->
       <div class="system-description">
         <span class="eyebrow">
           <i class="fa-solid fa-shield-halved"></i>
           بوابة موحّدة وآمنة
         </span>
-        <h2>نظام إدارة<br>الجوائز الجامعية</h2>
-        <p>منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة</p>
+        <h2>نظام إدارة<br />الجوائز الجامعية</h2>
+        <p>
+          منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة
+        </p>
       </div>
 
       <!-- Awards -->
@@ -92,7 +99,8 @@
               <span>{{ serverError('email') }}</span>
             </div>
             <div *ngIf="!serverError('email') && email!.invalid && email!.touched" class="validation-message" role="alert">
-              <i class="fa-solid fa-circle-exclamation"></i>              <span *ngIf="email!.errors?.['required']">البريد الإلكتروني مطلوب</span>
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span *ngIf="email!.errors?.['required']">البريد الإلكتروني مطلوب</span>
               <span *ngIf="email!.errors?.['pattern']">البريد الإلكتروني يجب أن ينتهي بـ svu.edu.eg أو svnu.edu.eg</span>
             </div>
           </div>
@@ -122,7 +130,8 @@
               <span>{{ serverError('password') }}</span>
             </div>
             <div *ngIf="!serverError('password') && password!.invalid && password!.touched" class="validation-message" role="alert">
-              <i class="fa-solid fa-circle-exclamation"></i>              <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
               <span *ngIf="password!.errors?.['minlength']">كلمة المرور يجب أن تكون 6 أحرف على الأقل</span>
             </div>
           </div>

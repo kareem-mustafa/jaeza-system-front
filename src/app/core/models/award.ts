@@ -83,7 +83,7 @@ export const AWARD_STATUS_LABELS: Record<AwardStatus, string> = {
   draft: 'مسودة',
   open: 'مفتوحة',
   closed: 'مغلقة',
-  grievance: 'قيد اعتراض',
+  grievance: 'قيد تظلم',
   finished: 'مُنجزة',
 };
 

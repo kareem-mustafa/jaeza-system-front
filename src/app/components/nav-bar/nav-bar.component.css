@@ -1,30 +1,25 @@
-/* =========================================================
-   NavBar — layout
-   ========================================================= */
+/* NavBar */
 .nav-bar {
   position: sticky;
   top: 0;
   z-index: 50;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
-  padding: 12px 24px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid #e5e7eb;
-  font-family: 'Cairo', sans-serif;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
   min-height: 72px;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  font-family: 'Cairo', sans-serif;
 }
 
-/* =========================================================
-   Left — Welcome
-   ========================================================= */
 .nav-left {
-  min-width: 0;
   flex: 1;
+  min-width: 0;
 }
 
 .welcome-block {
@@ -33,27 +28,27 @@
   gap: 2px;
 }
 
-.page-title {
+.page-title,
+.page-subtitle {
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: #0f172a;
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 800;
   line-height: 1.3;
+  color: #0f172a;
 }
 
 .page-subtitle {
-  margin: 0;
-  font-size: 12px;
-  color: #64748b;
   display: flex;
   align-items: center;
   gap: 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: 12.5px;
+  color: #64748b;
 }
 
 .page-subtitle i {
@@ -61,414 +56,6 @@
   color: #94a3b8;
 }
 
-/* =========================================================
-   Right — actions
-   ========================================================= */
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-/* =========================================================
-   Wrappers (position: relative للـ dropdowns)
-   ========================================================= */
-.notifications-wrapper,
-.user-menu-wrapper {
-  position: relative;
-}
-
-/* =========================================================
-   User button
-   ========================================================= */
-.user-btn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 12px 5px 6px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
-}
-
-.user-btn:hover,
-.user-btn.open {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
-}
-
-.user-avatar {
-  position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 14px;
-  flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-}
-
-.user-info {
-  text-align: right;
-  min-width: 0;
-}
-
-.user-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 130px;
-  line-height: 1.2;
-}
-
-.user-role {
-  font-size: 11px;
-  color: #64748b;
-  margin-top: 1px;
-  line-height: 1.2;
-}
-
-.chevron {
-  font-size: 11px;
-  color: #94a3b8;
-  transition: transform 0.25s ease;
-  margin-right: 2px;
-}
-
-.chevron.rotated {
-  transform: rotate(180deg);
-}
-
-/* =========================================================
-   Dropdowns (User Menu only — Notifications has its own)
-   ========================================================= */
-.dropdown {
-  position: absolute;
-  top: calc(100% + 10px);
-  left: 0;
-  min-width: 280px;
-  background: #fff;
-  border-radius: 14px;
-  box-shadow:
-    0 10px 40px rgba(15, 23, 42, 0.12),
-    0 0 0 1px rgba(15, 23, 42, 0.05);
-  overflow: hidden;
-  animation: dropdownIn 0.2s ease-out;
-  z-index: 1200;
-}
-
-@keyframes dropdownIn {
-  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* ---------- User dropdown ---------- */
-.user-dropdown {
-  min-width: 280px;
-}
-
-.user-dropdown-header {
-  display: flex;
-  gap: 12px;
-  padding: 16px;
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-}
-
-.user-avatar-large {
-  position: relative;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 19px;
-  flex-shrink: 0;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
-}
-
-.status-dot {
-  position: absolute;
-  bottom: 2px;
-  right: 2px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: #22c55e;
-  border: 2.5px solid #fff;
-}
-
-.user-info-large {
-  flex: 1;
-  min-width: 0;
-}
-
-.user-info-large .user-name {
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 3px;
-  max-width: none;
-}
-
-.user-email {
-  font-size: 12px;
-  color: #64748b;
-  margin-bottom: 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.user-email i {
-  font-size: 10px;
-  color: #94a3b8;
-}
-
-.user-role-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  background: #dbeafe;
-  color: #1e40af;
-  font-size: 11px;
-  font-weight: 600;
-  border-radius: 999px;
-}
-
-.user-role-badge i {
-  font-size: 9px;
-}
-
-/* ---------- Divider ---------- */
-.dropdown-divider {
-  height: 1px;
-  background: #f1f5f9;
-  margin: 4px 0;
-}
-
-/* ---------- Menu items ---------- */
-.menu-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  text-align: right;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: #374151;
-  transition: all 0.15s ease;
-  position: relative;
-}
-
-.menu-item:hover {
-  background: #f8fafc;
-  padding-right: 20px;
-}
-
-.menu-item .menu-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: #f1f5f9;
-  color: #475569;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-}
-
-.menu-item:hover .menu-icon {
-  background: #dbeafe;
-  color: #2563eb;
-  transform: scale(1.05);
-}
-
-.menu-item span:not(.menu-icon) {
-  flex: 1;
-}
-
-.menu-arrow {
-  font-size: 10px;
-  color: #cbd5e1;
-  opacity: 0;
-  transition: all 0.2s ease;
-}
-
-.menu-item:hover .menu-arrow {
-  opacity: 1;
-  transform: translateX(-3px);
-}
-
-/* ---------- Danger (Logout) ---------- */
-.menu-item.danger {
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.menu-item.danger .menu-icon {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.menu-item.danger:hover {
-  background: #fef2f2;
-}
-
-.menu-item.danger:hover .menu-icon {
-  background: #dc2626;
-  color: #fff;
-}
-
-/* =========================================================
-   Responsive — Tablet
-   ========================================================= */
-@media (max-width: 768px) {
-  .nav-bar {
-    padding: 10px 14px;
-    min-height: 64px;
-
-    /* ✅ زر الـhamburger (`.mobile-menu-btn`) `position: fixed`
-       فوق ناحية اليمين (RTL) — كان بيغطي عنوان الصفحة.
-       بنسيب له مساحة على الـinline-start. */
-    padding-inline-start: 62px;
-  }
-
-  .page-title {
-    font-size: 14px;
-  }
-
-  .page-subtitle {
-    display: none;   /* نخفي التاريخ على التابلت */
-  }
-
-  /* نخفي اسم المستخدم والـ role — الأفاتار بس */
-  .user-btn {
-    padding: 4px;
-    border: none;
-    gap: 0;
-  }
-
-  .user-btn .user-info,
-  .user-btn .chevron {
-    display: none;
-  }
-
-  .user-btn:hover {
-    background: #f1f5f9;
-    box-shadow: none;
-  }
-
-  .user-avatar {
-    width: 40px;
-    height: 40px;
-    font-size: 15px;
-  }
-
-  /* Dropdowns full width */
-  .user-dropdown {
-    position: fixed;
-    top: 70px;
-    left: 12px;
-    right: 12px;
-    min-width: auto;
-    width: auto;
-  }
-}
-
-/* =========================================================
-   NavBar — layout
-   ========================================================= */
-.nav-bar {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 12px 24px;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid #e5e7eb;
-  font-family: 'Cairo', sans-serif;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
-  min-height: 72px;
-}
-
-/* =========================================================
-   Left — Welcome
-   ========================================================= */
-.nav-left {
-  min-width: 0;
-  flex: 1;
-}
-
-.welcome-block {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.3;
-}
-
-.page-subtitle {
-  margin: 0;
-  font-size: 12px;
-  color: #64748b;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.page-subtitle i {
-  font-size: 11px;
-  color: #94a3b8;
-}
-
-/* =========================================================
-   Right — actions
-   ========================================================= */
 .nav-right {
   display: flex;
   align-items: center;
@@ -476,76 +63,21 @@
   flex-shrink: 0;
 }
 
-/* =========================================================
-   User Info Block (بدون dropdown)
-   ========================================================= */
-.user-info-block {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 5px 12px 5px 6px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-}
-
-.user-avatar {
-  position: relative;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 14px;
-  flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-}
-
-.user-info {
-  text-align: right;
-  min-width: 0;
-}
-
-.user-name {
-  font-size: 13px;
-  font-weight: 600;
-  color: #0f172a;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 130px;
-  line-height: 1.2;
-}
-
-.user-role {
-  font-size: 11px;
-  color: #64748b;
-  margin-top: 1px;
-  line-height: 1.2;
-}
-
-/* =========================================================
-   Logout Button
-   ========================================================= */
+/* Logout button */
 .logout-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background: #fef2f2;
   border: 1px solid #fecaca;
-  border-radius: 12px;
+  border-radius: 999px;
+  background: #fef2f2;
   color: #dc2626;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  font: 600 13px/1 inherit;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s,
+    box-shadow 0.2s, transform 0.2s;
 }
 
 .logout-btn i {
@@ -556,155 +88,87 @@
   background: linear-gradient(135deg, #ef4444, #dc2626);
   border-color: #dc2626;
   color: #fff;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.3);
 }
 
 .logout-btn:active {
-  transform: translateY(0);
+  transform: none;
 }
 
-/* =========================================================
-   Responsive — Tablet
-   ========================================================= */
-@media (max-width: 768px) {
-  .nav-bar {
-    padding: 10px 14px;
-    min-height: 64px;
-
-    /* ✅ زر الـhamburger (`.mobile-menu-btn`) `position: fixed`
-       فوق ناحية اليمين (RTL) — كان بيغطي عنوان الصفحة.
-       بنسيب له مساحة على الـinline-start. */
-    padding-inline-start: 62px;
-  }
-
-  .page-title {
-    font-size: 14px;
-  }
-
-  .page-subtitle {
-    display: none;
-  }
-
-  /* نخفي اسم المستخدم والـ role — الأفاتار بس */
-  .user-info-block {
-    padding: 4px;
-    border: none;
-    background: transparent;
-  }
-
-  .user-info-block .user-info {
-    display: none;
-  }
-
-  .user-avatar {
-    width: 40px;
-    height: 40px;
-    font-size: 15px;
-  }
-
-  /* نص زر الـ logout بس أيقونة */
-  .logout-btn span {
-    display: none;
-  }
-
-  .logout-btn {
-    padding: 10px;
-    width: 42px;
-    height: 42px;
-    justify-content: center;
-  }
+.logout-btn:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
 }
 
-/* =========================================================
-   Responsive — Small phones
-   ========================================================= */
-@media (max-width: 480px) {
-  .nav-bar {
-    padding: 8px 12px;
-  }
-
-  .nav-left {
-    display: none;
-  }
-
-  .nav-right {
-    width: 100%;
-    justify-content: flex-end;
-  }
-}
-/* ============ Modal Overlay ============ */
+/* Logout modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  backdrop-filter: blur(4px);
+  z-index: 1200; /* أقل من مودال معاينة المرفق (1300) */
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  animation: fadeIn 0.2s ease-out;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overscroll-behavior: contain;
+  animation: nav-fade 0.18s ease-out;
 }
 
-/* ============ Modal Card ============ */
 .modal-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 32px 28px 24px;
   width: 100%;
   max-width: 400px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  padding: 32px 28px 24px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
   text-align: center;
-  animation: slideUp 0.25s ease-out;
+  animation: nav-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* ============ Icon ============ */
 .modal-icon {
+  display: grid;
+  place-items: center;
   width: 64px;
   height: 64px;
-  margin: 0 auto 16px;
+  margin: 0 auto 18px;
   border-radius: 50%;
   background: #fee2e2;
   color: #dc2626;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   font-size: 24px;
+  box-shadow: 0 0 0 8px #fef2f2;
 }
 
-/* ============ Text ============ */
 .modal-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: #0f172a;
   margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
 }
 
 .modal-text {
-  font-size: 14px;
-  color: #64748b;
   margin: 0 0 24px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #64748b;
 }
 
-/* ============ Actions ============ */
 .modal-actions {
   display: flex;
   gap: 12px;
-  justify-content: center;
 }
 
 .btn-cancel,
 .btn-confirm {
   flex: 1;
-  padding: 11px 20px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 600;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 12px;
+  font: 700 14px/1 inherit;
   cursor: pointer;
-  border: none;
-  transition: all 0.2s ease;
-  font-family: inherit;
+  transition: background 0.2s, box-shadow 0.2s;
 }
 
 .btn-cancel {
@@ -718,7 +182,7 @@
 
 .btn-confirm {
   background: #dc2626;
-  color: #ffffff;
+  color: #fff;
 }
 
 .btn-confirm:hover {
@@ -726,13 +190,100 @@
   box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
 }
 
-/* ============ Animations ============ */
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+.btn-cancel:focus-visible,
+.btn-confirm:focus-visible {
+  outline: 2px solid #1f4168;
+  outline-offset: 2px;
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px) scale(0.96); }
-  to   { opacity: 1; transform: translateY(0)    scale(1); }
+@keyframes nav-fade {
+  from { opacity: 0; }
+}
+
+@keyframes nav-pop {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+}
+
+@keyframes nav-sheet {
+  from { transform: translateY(100%); }
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .nav-bar {
+    min-height: 64px;
+    padding: 10px 14px;
+    padding-inline-start: 62px; /* مساحة لزر الـhamburger (fixed) */
+  }
+
+  .page-title { font-size: 15px; }
+  .page-subtitle { display: none; }
+  .nav-right { gap: 8px; }
+
+  .logout-btn {
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+  }
+
+  .logout-btn span { display: none; }
+
+  .modal-card { padding: 26px 22px 20px; }
+
+  .modal-icon {
+    width: 56px;
+    height: 56px;
+    font-size: 22px;
+  }
+
+  .modal-title { font-size: 18px; }
+}
+
+/* Phones: bottom sheet */
+@media (max-width: 480px) {
+  .nav-bar {
+    gap: 8px;
+    padding: 8px 12px;
+    padding-inline-start: 58px;
+  }
+
+  .page-title { font-size: 14px; }
+  .nav-right { gap: 6px; }
+
+  .logout-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card {
+    max-width: 100%;
+    padding: 24px 18px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    animation-name: nav-sheet;
+  }
+
+  .modal-actions {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .btn-cancel,
+  .btn-confirm {
+    width: 100%;
+    padding: 14px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay,
+  .modal-card { animation: none; }
+
+  .logout-btn { transition: none; }
+  .logout-btn:hover { transform: none; }
 }

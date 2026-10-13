@@ -1,10 +1,13 @@
-import {
+﻿import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  HostListener,
+  Inject,
   OnDestroy,
   OnInit,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browser';
 import { Subscription } from 'rxjs';
 import {
@@ -12,24 +15,14 @@ import {
   AttachmentPreviewState,
 } from '../../core/services/attachment-preview.service';
 
-const EMPTY: AttachmentPreviewState = {
-  url: null,
-  name: null,
-  mime: null,
-  size: null,
-};
+const EMPTY: AttachmentPreviewState = { url: null, name: null, mime: null, size: null };
 
 /**
- * ✅ Modal معاينة المرفق — **shared** بين كل الصفحات.
+ * مودال معاينة المرفق (shared) — بيتركّب مرة واحدة في app.component.html
+ * وأي component بيفتحه بـ AttachmentPreviewService.open(blob, name).
  *
- * بيتركّب **مرة واحدة** في `app.component.html`، وأي component
- * بيفتحه بـ`AttachmentPreviewService.open(blob, name)`.
- *
- * ⚠️ ليه `bypassSecurityTrust`؟
- *   الـAngular sanitizer بيرفض `blob:` في `SecurityContext.RESOURCE_URL`
- *   (الـ`<iframe src>`) وبيطلّع `NG0904: unsafe value used in a resource
- *   URL context` — فالـPDF كان هيكسر الصفحة. إحنا بنعمل الـblob URL
- *   بنفسنا من Blob جاي بـauthenticated request، فمافيش مصدر غير موثوق.
+ * بنستخدم bypassSecurityTrust لأن الـsanitizer بيرفض blob: في <iframe src>
+ * (NG0904)، وإحنا اللي بنعمل الـblob URL من request متوثّق فمافيش مصدر غير موثوق.
  */
 @Component({
   selector: 'app-attachment-preview',
@@ -39,7 +32,6 @@ const EMPTY: AttachmentPreviewState = {
 })
 export class AttachmentPreviewComponent implements OnInit, OnDestroy {
   state: AttachmentPreviewState = EMPTY;
-
   imageSrc: SafeUrl | null = null;
   frameSrc: SafeResourceUrl | null = null;
 
@@ -48,34 +40,35 @@ export class AttachmentPreviewComponent implements OnInit, OnDestroy {
   constructor(
     private previewService: AttachmentPreviewService,
     private sanitizer: DomSanitizer,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    @Inject(DOCUMENT) private document: Document
   ) {}
 
-ngOnInit(): void {
-  this.sub = this.previewService.preview$.subscribe((state) => {
-    this.state = state;
-    this.imageSrc = state.url
-      ? this.sanitizer.bypassSecurityTrustUrl(state.url)
-      : null;
+  ngOnInit(): void {
+    this.sub = this.previewService.preview$.subscribe((state) => {
+      const url = state.url;
 
-    // ✅ الـPDF viewer بيقرا الـfragment (#zoom=100) ويفتح على 100%
-    this.frameSrc = state.url
-  ? this.sanitizer.bypassSecurityTrustResourceUrl(
-      `${state.url}#zoom=100&navpanes=0`
-    )
-  : null;
+      this.state = state;
+      this.imageSrc = url ? this.sanitizer.bypassSecurityTrustUrl(url) : null;
+      // الـfragment بيخلي عارض الـPDF يفتح على 100% من غير الـsidebar
+      this.frameSrc = url
+        ? this.sanitizer.bypassSecurityTrustResourceUrl(`${url}#zoom=100&navpanes=0`)
+        : null;
 
-    this.cdr.markForCheck();
-  });
-}
+      this.document.body.style.overflow = url ? 'hidden' : '';
+      this.cdr.markForCheck();
+    });
+  }
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+    this.document.body.style.overflow = '';
     this.previewService.close();
   }
 
+  @HostListener('document:keydown.escape')
   close(): void {
-    this.previewService.close();
+    if (this.state.url) this.previewService.close();
   }
 
   isImage(): boolean {
@@ -90,7 +83,6 @@ ngOnInit(): void {
     this.previewService.download(this.state);
   }
 
-  /** ✅ اسم الملف + حجمه بشكل مقروء */
   sizeLabel(): string {
     const bytes = this.state.size;
     if (bytes == null) return '';

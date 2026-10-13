@@ -1,4 +1,4 @@
-// auth/forgot-password/forgot-password.component.ts
+﻿// auth/forgot-password/forgot-password.component.ts
 
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';

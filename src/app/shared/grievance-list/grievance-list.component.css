@@ -1,286 +1,561 @@
-/* ============================================
-   grievance-list.component — صفحة التظلمات الموحّدة
-   (مكوّن واحد يخدم الأدوار الأربعة)
-   ============================================ */
+/* =========================================================
+   Grievance List — Light Banner + Smart Award Filter
+   جامعة قنا — نظام إدارة الجوائز
+   ========================================================= */
+
+:host {
+  display: block;
+
+  --primary: #1f4168;
+  --primary-dark: #163350;
+  --primary-darker: #142f4c;
+  --primary-soft: rgba(31, 65, 104, 0.08);
+  --primary-soft-2: rgba(31, 65, 104, 0.15);
+
+  --gray-50: #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-800: #1e293b;
+  --gray-900: #0f172a;
+
+  --success: #4caf50;
+  --success-light: #ecfdf5;
+  --success-text: #166534;
+
+  --danger: #dc2626;
+  --danger-light: #fef2f2;
+  --danger-text: #991b1b;
+
+  --warning: #f59e0b;
+  --warning-light: #fffbeb;
+  --warning-text: #92400e;
+
+  --info-light: #eff6ff;
+  --info-text: #1e40af;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 18px;
+
+  --shadow-sm:
+    0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 65, 104, 0.1);
+  --shadow-lg: 0 20px 50px rgba(31, 65, 104, 0.18);
+
+  --ring: 0 0 0 4px rgba(31, 65, 104, 0.12);
+  --ease: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  --font-arabic: "Cairo", "Tahoma", sans-serif;
+}
+
+/* =========================================================
+   Page Wrapper
+   ========================================================= */
 
 .grievance-page {
   display: flex;
   flex-direction: column;
-  gap: var(--space-xl, 20px);
-  padding: 24px;
-  background: var(--bg-page);
+  gap: 20px;
+  padding: 28px;
+  font-family: var(--font-arabic);
+  background:
+    radial-gradient(
+      circle at top left,
+      rgba(31, 65, 104, 0.04),
+      transparent 40%
+    ),
+    linear-gradient(180deg, #f9fbfd 0%, #eef3f9 100%);
   min-height: 100%;
+  direction: rtl;
+  box-sizing: border-box;
 }
 
-/* ============ Header ============ */
-.page-header {
-  display: flex;
+/* =========================================================
+   Header Banner — WHITE VERSION
+   ========================================================= */
+
+.page-banner {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  padding: 24px 28px;
+  color: var(--gray-900);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+/* شريط علوي بلون primary */
+.page-banner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--primary) 0%,
+    var(--primary-dark) 50%,
+    var(--primary-darker) 100%
+  );
+}
+/* ✅ Award Tag in banner */
+.banner-award-tag {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-light));
-  color: var(--text-white);
-  border-radius: var(--radius-xl, 12px);
-  padding: 22px 26px;
-  box-shadow: var(--shadow-base);
+  gap: 8px;
+  margin-top: 4px;
+  padding: 6px 14px;
+  background: linear-gradient(
+    135deg,
+    var(--primary-soft) 0%,
+    var(--primary-soft-2) 100%
+  );
+  border: 1px solid var(--primary-soft-2);
+  border-radius: 999px;
+  color: var(--primary-darker);
+  font-size: 12.5px;
+  font-weight: 800;
+  width: fit-content;
+  max-width: 100%;
 }
 
-.page-header h1 {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: var(--fs-2xl, 22px);
-  font-weight: var(--fw-bold, 700);
-}
-
-.page-header h1 i {
-  font-size: 1.35rem;
-  opacity: 0.9;
-}
-
-.page-header .subtitle {
-  margin: 6px 40px 0 0;
-  font-size: var(--fs-sm, 13px);
-  color: var(--text-white-soft);
-}
-
-/* ============ Stats ============ */
-.stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.stat-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--bg-white);
-  border: 1px solid var(--border-light, #e5e7eb);
-  border-radius: var(--radius-xl, 12px);
-  padding: 16px 18px;
-  box-shadow: var(--shadow-sm);
-}
-
-.stat-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: var(--radius-lg, 11px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.15rem;
+.banner-award-tag > i:first-child {
+  color: var(--warning);
+  font-size: 12px;
   flex-shrink: 0;
 }
 
-.stat-total .stat-icon {
-  background: var(--info-bg, #eff6ff);
-  color: var(--info-text, #1e40af);
+.banner-award-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 340px;
 }
 
-.stat-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+.banner-award-tag .lock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid var(--primary-soft-2);
+  color: var(--primary);
+  font-size: 9px;
+  flex-shrink: 0;
+}
+.banner-pattern {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
-.stat-body strong {
-  font-size: var(--fs-2xl, 22px);
-  font-weight: var(--fw-extrabold, 800);
-  color: var(--text-dark);
-  line-height: 1.2;
+.banner-pattern::before {
+  content: "";
+  position: absolute;
+  top: -100px;
+  left: -100px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--primary-soft) 0%, transparent 70%);
 }
 
-.stat-body span {
-  font-size: var(--fs-sm, 13px);
-  color: var(--text-muted);
+.banner-pattern::after {
+  content: "";
+  position: absolute;
+  bottom: -120px;
+  right: -120px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--primary-soft) 0%, transparent 70%);
 }
 
-/* ============ Filters ============ */
-.filters {
+.banner-content {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 20px;
   flex-wrap: wrap;
 }
 
-.search-input {
-  position: relative;
+.banner-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    var(--primary) 0%,
+    var(--primary-darker) 100%
+  );
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(31, 65, 104, 0.28);
+}
+
+.banner-text {
   flex: 1;
-  min-width: 260px;
-  max-width: 520px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.search-input i {
-  position: absolute;
-  top: 50%;
-  right: 14px;
-  transform: translateY(-50%);
-  color: var(--text-light);
-  pointer-events: none;
+.banner-text h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--gray-900);
 }
 
-.search-input input {
-  width: 100%;
-  padding: 11px 40px 11px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-btn-sm, 10px);
-  background: var(--bg-white);
-  font-family: var(--font-arabic);
-  font-size: var(--fs-base, 14px);
-  color: var(--text-body);
-  transition: border-color 0.15s, box-shadow 0.15s;
+.banner-text .subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--gray-500);
+  line-height: 1.5;
 }
 
-.search-input input:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: var(--shadow-focus);
+/* Stat box — light */
+.banner-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 24px;
+  background: linear-gradient(
+    135deg,
+    var(--primary-soft) 0%,
+    var(--primary-soft-2) 100%
+  );
+  border: 1px solid var(--primary-soft-2);
+  border-radius: var(--radius);
+  min-width: 140px;
+  flex-shrink: 0;
 }
 
-/* ✅ فلتر الجائزة */
-.award-filter {
+.banner-stat-value {
+  font-size: 32px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--primary-darker);
+}
+
+.banner-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+}
+
+.banner-stat-label i {
+  font-size: 11px;
+}
+
+/* =========================================================
+   Filters Card
+   ========================================================= */
+
+.filters-card {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  background: #fff;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  border: 1px solid var(--gray-200);
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filter-item.search-item {
+  flex: 2 1 320px;
+  min-width: 240px;
+}
+.filter-item.award-item {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.filter-item label {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--gray-600);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-item label i {
+  color: var(--primary);
+  font-size: 11px;
+}
+
+.input-wrapper {
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 220px;
+  width: 100%;
+  min-width: 0;
 }
 
-.award-filter i {
+.input-wrapper .input-icon {
   position: absolute;
-  top: 50%;
   right: 14px;
-  transform: translateY(-50%);
-  color: var(--text-light);
+  color: var(--gray-400);
+  font-size: 13px;
   pointer-events: none;
+  transition: color var(--ease);
+  z-index: 1;
 }
 
-.award-filter select {
+.input-wrapper:focus-within .input-icon {
+  color: var(--primary);
+}
+
+.input-wrapper input,
+.input-wrapper select {
   width: 100%;
   padding: 11px 40px 11px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-btn-sm, 10px);
-  background: var(--bg-white);
-  font-family: var(--font-arabic);
-  font-size: var(--fs-base, 14px);
-  color: var(--text-body);
-  cursor: pointer;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  background: var(--gray-50);
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--gray-700);
+  transition: all var(--ease);
+  box-sizing: border-box;
   appearance: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  -webkit-appearance: none;
 }
 
-.award-filter select:focus {
+.input-wrapper input:focus,
+.input-wrapper select:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: var(--shadow-focus);
+  background: #fff;
+  box-shadow: var(--ring);
 }
 
-.award-filter select:disabled {
-  background: var(--bg-soft, #f1f5f9);
-  color: var(--text-light);
+.input-wrapper input::placeholder {
+  color: var(--gray-400);
+}
+
+.input-wrapper select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+  background-size: 16px;
+  padding-left: 40px;
+}
+
+.input-wrapper select:disabled {
+  background: var(--gray-100);
+  color: var(--gray-400);
   cursor: not-allowed;
 }
+
+/* ✅ Award filter — auto-locked look */
+.filter-item.award-item.is-locked .input-wrapper select {
+  background: var(--primary-soft);
+  border-color: var(--primary-soft-2);
+  color: var(--primary-darker);
+  font-weight: 700;
+  cursor: default;
+}
+
+.filter-item.award-item.is-locked .input-icon {
+  color: var(--primary);
+}
+
+.lock-badge {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: var(--primary);
+  background: #fff;
+  border: 1px solid var(--primary-soft-2);
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-weight: 700;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* =========================================================
+   Buttons
+   ========================================================= */
 
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  padding: 10px 16px;
-  border-radius: var(--radius-btn-sm, 10px);
-  font-family: var(--font-arabic);
-  font-size: var(--fs-base, 14px);
-  font-weight: var(--fw-semibold, 600);
+  padding: 11px 20px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all var(--ease);
+  border: 1px solid transparent;
+  white-space: nowrap;
 }
 
-.btn-ghost {
-  background: var(--bg-white);
-  border: 1px solid var(--border);
-  color: var(--text-body);
+.btn i {
+  font-size: 13px;
 }
 
-.btn-ghost:hover {
-  border-color: var(--primary);
-  color: var(--primary);
+.btn-clear {
+  background: var(--warning-light);
+  color: var(--warning-text);
+  border-color: #fde68a;
+}
+
+.btn-clear:hover {
+  background: #fef3c7;
+  border-color: var(--warning);
+  transform: translateY(-1px);
 }
 
 .btn-outline {
-  background: transparent;
-  border: 1px solid var(--primary);
+  background: #fff;
   color: var(--primary);
+  border-color: var(--primary);
 }
 
 .btn-outline:hover {
   background: var(--primary);
-  color: var(--text-white);
+  color: #fff;
+  transform: translateY(-1px);
 }
 
-/* ============ Table Card ============ */
+/* =========================================================
+   Table Card — NO SCROLL
+   ========================================================= */
+
 .table-card {
-  background: var(--bg-white);
-  border: 1px solid var(--border-light, #e5e7eb);
-  border-radius: var(--radius-xl, 12px);
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .grievance-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-base, 14px);
+  font-size: 14px;
+  direction: rtl;
+  table-layout: auto;
 }
 
 .grievance-table thead {
-  background: var(--bg-soft, #f1f5f9);
+  background: linear-gradient(
+    135deg,
+    var(--primary-soft) 0%,
+    var(--primary-soft-2) 100%
+  );
 }
 
 .grievance-table th {
-  padding: 13px 16px;
+  padding: 14px 12px;
   text-align: right;
-  font-size: var(--fs-sm, 13px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--primary);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary-darker);
   white-space: nowrap;
-  border-bottom: 1px solid var(--border-light);
-}
-
-.grievance-table td {
-  padding: 13px 16px;
-  border-bottom: 1px solid var(--border-light);
-  color: var(--text-body);
+  border-bottom: 1px solid var(--primary-soft-2);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
   vertical-align: middle;
 }
 
-.grievance-table tbody tr:last-child td {
+.grievance-table th i {
+  color: var(--primary);
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.grievance-table tbody tr {
+  border-bottom: 1px solid var(--gray-100);
+  transition: background var(--ease);
+}
+
+.grievance-table tbody tr:last-child {
   border-bottom: none;
 }
 
 .grievance-table tbody tr.clickable {
   cursor: pointer;
-  transition: background 0.12s;
 }
 
 .grievance-table tbody tr.clickable:hover {
-  background: var(--bg-soft, #f1f5f9);
+  background: linear-gradient(90deg, transparent 0%, var(--primary-soft) 100%);
+}
+
+.grievance-table td {
+  padding: 14px 12px;
+  color: var(--gray-700);
+  vertical-align: middle;
+  text-align: right;
 }
 
 .grievance-table .center {
   text-align: center;
 }
 
-/* ============ Cells ============ */
+/* =========================================================
+   Cells
+   ========================================================= */
+
 .ref-code {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: var(--radius-full, 9999px);
-  background: var(--info-bg, #eff6ff);
-  color: var(--info-text, #1e40af);
-  font-size: var(--fs-xs, 11px);
-  font-weight: var(--fw-bold, 700);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    var(--primary-soft) 0%,
+    var(--primary-soft-2) 100%
+  );
+  color: var(--primary-darker);
+  font-size: 11px;
+  font-weight: 800;
   direction: ltr;
   white-space: nowrap;
+  border: 1px solid var(--primary-soft-2);
+  font-family: "Cairo", monospace;
+  letter-spacing: 0.3px;
 }
 
 .applicant {
@@ -293,169 +568,475 @@
 .avatar {
   width: 36px;
   height: 36px;
-  border-radius: var(--radius-full, 9999px);
-  background: linear-gradient(135deg, var(--primary), var(--primary-light));
-  color: var(--text-white);
+  border-radius: 50%;
+  background: linear-gradient(
+    135deg,
+    var(--primary) 0%,
+    var(--primary-darker) 100%
+  );
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: var(--fw-bold, 700);
-  font-size: var(--fs-sm, 13px);
+  font-weight: 800;
+  font-size: 14px;
   flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(31, 65, 104, 0.22);
 }
 
 .applicant-meta {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
 .applicant-meta .name {
-  font-weight: var(--fw-semibold, 600);
-  color: var(--text-dark);
+  font-weight: 700;
+  color: var(--gray-800);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
+  max-width: 160px;
+  font-size: 13px;
 }
 
 .applicant-meta .email {
-  font-size: var(--fs-xs, 11px);
-  color: var(--text-muted);
+  font-size: 11px;
+  color: var(--gray-500);
   direction: ltr;
   text-align: right;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 180px;
+  max-width: 160px;
 }
 
 .award-name {
-  display: inline-block;
-  max-width: 220px;
-  font-weight: var(--fw-semibold, 600);
-  color: var(--text-dark);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 180px;
+  font-weight: 700;
+  color: var(--gray-800);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.award-name i {
+  color: var(--warning);
+  font-size: 10px;
+  flex-shrink: 0;
 }
 
 .reason {
   display: inline-block;
-  max-width: 260px;
+  max-width: 220px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text-body);
+  color: var(--gray-600);
+  font-size: 12.5px;
+  line-height: 1.5;
 }
 
 .status {
-  display: inline-block;
-  padding: 5px 12px;
-  border-radius: var(--radius-full, 9999px);
-  font-size: var(--fs-xs, 11px);
-  font-weight: var(--fw-bold, 700);
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
   white-space: nowrap;
-  background: var(--bg-soft, #f1f5f9);
-  color: var(--text-muted);
+  background: var(--gray-100);
+  color: var(--gray-600);
+  border: 1px solid var(--gray-200);
 }
 
 .status-draft {
-  background: var(--bg-soft, #f1f5f9);
-  color: var(--text-muted);
+  background: var(--gray-100);
+  color: var(--gray-600);
+  border-color: var(--gray-200);
 }
 
 .status-pending {
-  background: var(--warning-bg, #fffbeb);
-  color: var(--warning-text, #92400e);
+  background: var(--warning-light);
+  color: var(--warning-text);
+  border-color: #fde68a;
 }
 
 .status-under_review {
-  background: var(--info-bg, #eff6ff);
-  color: var(--info-text, #1e40af);
+  background: var(--info-light);
+  color: var(--info-text);
+  border-color: #bfdbfe;
 }
 
-.status-evaluated {
-  background: var(--success-bg, #f0fdf4);
-  color: var(--success-text, #166534);
-}
-
+.status-evaluated,
 .status-finished {
-  background: var(--success-bg, #f0fdf4);
-  color: var(--success-text, #166534);
+  background: var(--success-light);
+  color: var(--success-text);
+  border-color: #a7f3d0;
 }
 
 .status-rejected {
-  background: var(--danger-bg, #fef2f2);
-  color: var(--danger-text, #b91c1c);
+  background: var(--danger-light);
+  color: var(--danger-text);
+  border-color: #fecaca;
 }
 
 .status-grievance {
   background: #ffedd5;
   color: #9a3412;
+  border-color: #fed7aa;
 }
 
 .date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
-  color: var(--text-muted);
-  font-size: var(--fs-sm, 13px);
+  color: var(--gray-500);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-/* ============ Row Action ============ */
+.date i {
+  color: var(--primary);
+  font-size: 10px;
+}
+
+/* =========================================================
+   Row Action
+   ========================================================= */
+
 .btn-view-details {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 13px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-btn-sm, 10px);
-  background: var(--bg-white);
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid var(--primary-soft-2);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
   color: var(--primary);
-  font-family: var(--font-arabic);
-  font-size: var(--fs-xs, 11px);
-  font-weight: var(--fw-semibold, 600);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all var(--ease);
   white-space: nowrap;
+}
+
+.btn-view-details i {
+  font-size: 10px;
 }
 
 .btn-view-details:hover {
   background: var(--primary);
   border-color: var(--primary);
-  color: var(--text-white);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.22);
 }
 
-/* ============ Responsive ============ */
+/* =========================================================
+   Table Footer
+   ========================================================= */
+
+.table-footer {
+  padding: 14px 18px;
+  border-top: 1px solid var(--gray-100);
+  background: var(--gray-50);
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 1200px) {
+  .reason {
+    max-width: 180px;
+  }
+  .award-name {
+    max-width: 160px;
+  }
+  .applicant-meta .name,
+  .applicant-meta .email {
+    max-width: 140px;
+  }
+}
+
 @media (max-width: 992px) {
   .grievance-page {
-    padding: 16px;
+    padding: 20px 16px;
+    gap: 16px;
   }
 
-  .grievance-table .award-name,
-  .grievance-table .reason {
-    max-width: 160px;
+  .page-banner {
+    padding: 20px 22px;
+  }
+  .banner-icon {
+    width: 58px;
+    height: 58px;
+    font-size: 24px;
+    border-radius: 15px;
+  }
+  .banner-text h1 {
+    font-size: 22px;
+  }
+  .banner-stat-value {
+    font-size: 26px;
+  }
+  .banner-stat {
+    min-width: 120px;
+    padding: 12px 20px;
+  }
+
+  .reason {
+    max-width: 140px;
+  }
+  .award-name {
+    max-width: 130px;
+  }
+  .applicant-meta .name,
+  .applicant-meta .email {
+    max-width: 120px;
   }
 }
 
 @media (max-width: 768px) {
-  .page-header {
-    padding: 18px 18px;
+  .grievance-page {
+    padding: 16px 14px;
+    gap: 14px;
   }
 
-  .page-header .subtitle {
-    margin-right: 0;
+  /* Banner → stacked */
+  .page-banner {
+    padding: 18px;
+    border-radius: var(--radius);
+  }
+  .banner-content {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
   }
 
-  .search-input {
+  .banner-icon {
+    width: 52px;
+    height: 52px;
+    font-size: 22px;
+    border-radius: 14px;
+  }
+
+  .banner-text h1 {
+    font-size: 20px;
+  }
+  .banner-text .subtitle {
+    font-size: 12.5px;
+  }
+
+  .banner-stat {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 12px 18px;
+    min-width: auto;
+  }
+
+  .banner-stat-value {
+    font-size: 24px;
+  }
+
+  /* Filters → stacked */
+  .filters-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+  }
+  .filter-item,
+  .filter-item.search-item,
+  .filter-item.award-item {
     min-width: 100%;
-    max-width: none;
+    flex: 1 1 100%;
+  }
+  .btn-clear {
+    width: 100%;
   }
 
+  /* Table → Cards */
   .table-card {
-    overflow-x: auto;
+    overflow: visible;
+    background: transparent;
+    border: none;
+    box-shadow: none;
   }
 
   .grievance-table {
-    min-width: 780px;
+    display: block;
+  }
+
+  .grievance-table thead {
+    display: none;
+  }
+
+  .grievance-table tbody {
+    display: block;
+  }
+
+  .grievance-table tbody tr {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    overflow: hidden;
+    transition: all var(--ease);
+  }
+
+  .grievance-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .grievance-table tbody tr.clickable:hover {
+    background: #fff;
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-soft-2);
+  }
+
+  .grievance-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--gray-100);
+    text-align: right;
+    font-size: 13px;
+    max-width: none;
+  }
+
+  .grievance-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .grievance-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 800;
+    color: var(--gray-500);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+
+  .applicant {
+    justify-content: flex-end;
+  }
+  .applicant-meta {
+    align-items: flex-end;
+  }
+  .applicant-meta .name,
+  .applicant-meta .email {
+    max-width: 180px;
+  }
+
+  .reason {
+    max-width: 180px;
+    text-align: left;
+    white-space: normal;
+  }
+  .award-name {
+    max-width: 180px;
+  }
+
+  .grievance-table .center {
+    padding-top: 10px;
+  }
+  .grievance-table .center::before {
+    display: none;
+  }
+  .btn-view-details {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .table-footer {
+    padding: 12px 14px;
+    background: #fff;
+    border-radius: var(--radius);
+    border: 1px solid var(--gray-200);
+  }
+}
+
+@media (max-width: 480px) {
+  .grievance-page {
+    padding: 12px 10px;
+    gap: 12px;
+  }
+
+  .page-banner {
+    padding: 16px;
+  }
+  .banner-icon {
+    width: 46px;
+    height: 46px;
+    font-size: 20px;
+    border-radius: 12px;
+  }
+  .banner-text h1 {
+    font-size: 18px;
+  }
+  .banner-text .subtitle {
+    font-size: 11.5px;
+  }
+  .banner-stat-value {
+    font-size: 22px;
+  }
+  .banner-stat-label {
+    font-size: 11px;
+  }
+
+  .filters-card {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .grievance-table tbody tr {
+    padding: 12px 14px;
+  }
+  .grievance-table tbody td {
+    font-size: 12.5px;
+    padding: 7px 0;
+  }
+
+  .applicant-meta .name,
+  .applicant-meta .email {
+    max-width: 140px;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .reason {
+    max-width: 140px;
+  }
+  .award-name {
+    max-width: 140px;
+    font-size: 12.5px;
+  }
+
+  .status {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+  .ref-code {
+    font-size: 11px;
+    padding: 4px 10px;
   }
 }

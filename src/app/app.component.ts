@@ -1,8 +1,8 @@
-import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from './core/services/auth.service';
-import { FirebaseMessagingService } from './app/services/firebase-messaging.service';
+import { FirebaseMessagingService } from './core/services/firebase-messaging.service';
 
 @Component({
   selector: 'app-root',

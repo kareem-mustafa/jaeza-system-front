@@ -198,9 +198,11 @@ export class ScientificPublishingService {
    *    - judge: الطلبات المسندة إليه
    *    - admin/supervisor: الكل
    */
-  listGrievanceApplications(): Observable<Application[]> {
+  listGrievanceApplications(scope?: string): Observable<Application[]> {
     return this.http
-      .get<ApiResponse<any[]>>(`${this.BASE}/grievance/list`)
+      .get<ApiResponse<any[]>>(`${this.BASE}/grievance/list`, {
+        params: scope ? { scope } : {},
+      })
       .pipe(map((res) => (res.data || []).map(normalizeApplication)));
   }
 
@@ -278,7 +280,7 @@ export class ScientificPublishingService {
    * Body: { reason: string }  (إلزامي، 10-1000 حرف)
    * Response: { success, data: Application }
    * ⚠️ متاح لـ applicant (مالك الطلب) / admin / supervisor
-   * شروط الباك: من evaluated فقط + فترة اعتراض الجائزة مفتوحة
+   * شروط الباك: من evaluated فقط + فترة تظلم الجائزة مفتوحة
    *              + وجود تقييم مرفوض واحد على الأقل
    */
   submitGrievance(

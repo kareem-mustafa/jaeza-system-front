@@ -1,0 +1,458 @@
+<!-- judge-reports.component.html — نفس شكل reports.component.html (بانر + فلاتر + جداول) لطلبات المحكّم نفسه -->
+<div class="admin-reports" dir="rtl">
+
+  <!-- ================= Page Header ================= -->
+  <header class="page-header">
+    <div class="header-info">
+      <h1>
+        <i class="fa-solid fa-file-pdf"></i>
+        <span>تقاريري</span>
+      </h1>
+      <p class="subtitle">
+        جميع التقارير المرتبطة بطلباتك
+      </p>
+    </div>
+
+    <div class="header-extra" *ngIf="selectedPrize">
+      <span class="prize-badge">
+        <i class="fa-solid fa-trophy"></i>
+        {{ selectedPrize.title }}
+      </span>
+    </div>
+  </header>
+
+  <!-- ================= Filters ================= -->
+  <section class="filters-bar">
+    <div class="filter-group">
+      <label class="filter-label">
+        <i class="fa-solid fa-sliders"></i>
+        تصفية التقارير
+      </label>
+
+      <div class="filter-dropdowns-grid">
+
+        <div class="filter-dropdown" *ngIf="!selectedPrize">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-layer-group"></i>
+            نوع الجائزة
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedTypeId"
+            (change)="onTypeChange()"
+            [disabled]="typesLoading"
+          >
+            <option value="">— كل الأنواع —</option>
+            <option *ngFor="let type of typeOptions" [value]="type.id">
+              {{ type.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-dropdown">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-award"></i>
+            الجائزة
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedAwardId"
+            (change)="onAwardChange()"
+            [disabled]="awardsLoading"
+          >
+            <option value="">— كل الجوائز —</option>
+            <option *ngFor="let a of awardOptions" [value]="a.id">
+              {{ a.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-dropdown" *ngIf="!isScientificPublishingSelected">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-folder-tree"></i>
+            الفئة
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedCategoryId"
+            (change)="onCategoryChange()"
+            [disabled]="categoriesLoading || categoryOptions.length === 0"
+          >
+            <option value="">— كل الفئات —</option>
+            <option *ngFor="let c of categoryOptions" [value]="c.id">
+              {{ c.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-dropdown filter-notice" *ngIf="isScientificPublishingSelected">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-circle-info"></i>
+            ملاحظة
+          </label>
+          <p class="notice-text">
+            جائزة النشر العلمي لا تتضمن فئات — يتم عرض جميع التقارير المرتبطة بها مباشرة
+          </p>
+        </div>
+
+        <div class="filter-dropdown" *ngIf="!isApplicant">
+          <label class="dropdown-label">
+            <i class="fa-solid fa-user"></i>
+            المتقدم
+          </label>
+          <select
+            class="dropdown-select"
+            [(ngModel)]="selectedApplicantId"
+            (change)="onApplicantChange()"
+            [disabled]="applicantOptions.length === 0"
+          >
+            <option value="">— كل المتقدمين —</option>
+            <option *ngFor="let applicant of applicantOptions" [value]="applicant.id">
+              {{ applicant.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="filter-dropdown search-filter">
+          <label class="dropdown-label" for="reports-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            البحث
+          </label>
+          <div class="filter-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input
+              id="reports-search"
+              class="filter-input"
+              type="search"
+              [(ngModel)]="searchTerm"
+              (ngModelChange)="onSearchChange()"
+              placeholder="اسم المتقدم، البريد، اسم الملف أو الجائزة"
+            />
+          </div>
+        </div>
+
+        <div class="filter-dropdown date-filter">
+          <label class="dropdown-label" for="reports-date-filter">
+            <i class="fa-solid fa-calendar-days"></i>
+            تاريخ الإنشاء
+          </label>
+          <select
+            id="reports-date-filter"
+            class="dropdown-select"
+            [(ngModel)]="dateFilter"
+            (change)="onDateFilterChange()"
+          >
+            <option value="all">كل التواريخ</option>
+            <option value="today">اليوم</option>
+            <option value="week">هذا الأسبوع</option>
+            <option value="month">هذا الشهر</option>
+            <option value="year">هذا العام</option>
+            <option value="custom">نطاق مخصص</option>
+          </select>
+
+          <div class="date-range" *ngIf="dateFilter === 'custom'">
+            <input
+              class="filter-input"
+              type="date"
+              [(ngModel)]="fromDate"
+              (ngModelChange)="onCustomDateChange()"
+              aria-label="من تاريخ"
+            />
+            <input
+              class="filter-input"
+              type="date"
+              [(ngModel)]="toDate"
+              (ngModelChange)="onCustomDateChange()"
+              aria-label="إلى تاريخ"
+            />
+          </div>
+        </div>
+
+      </div>
+
+      <div class="active-filter" *ngIf="hasActiveFilters">
+        <span class="filter-badge">
+          <i class="fa-solid fa-check"></i>
+          {{ activeFilterLabel }}
+        </span>
+        <button class="btn btn-ghost btn-sm" (click)="clearAllFilters()">
+          <i class="fa-solid fa-rotate-right"></i>
+          إعادة ضبط الفلاتر
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Loading -->
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل التقارير..."></app-page-spinner>
+
+  <!-- Empty -->
+  <app-empty-state
+    *ngIf="!loading && !error && reports.length === 0"
+    icon="fa-inbox"
+    title="لا توجد تقارير"
+    subtitle="لم يتم إنشاء أي تقارير حتى الآن أو لا توجد نتائج مطابقة للفلاتر"
+  ></app-empty-state>
+
+  <!-- ================= Generated Reports Table ================= -->
+  <div class="table-card" *ngIf="!loading && generatedReports.length > 0">
+    <table class="reports-table">
+      <thead>
+        <tr>
+          <th>المتقدم</th>
+          <th *ngIf="displayAwardColumn">نوع الجائزة</th>
+          <th>الجائزة</th>
+          <th *ngIf="!isScientificPublishingSelected">الفئة</th>
+          <th>اسم الملف</th>
+          <th class="center">إجراءات</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr *ngFor="let report of generatedReports; trackBy: trackByReportId">
+
+          <!-- المتقدم -->
+          <td>
+            <div class="applicant">
+              <div class="avatar">{{ getApplicantInitial(report) }}</div>
+              <div class="applicant-meta">
+                <span class="name" [title]="getApplicantName(report)">
+                  {{ getApplicantName(report) }}
+                </span>
+                <span
+                  class="email"
+                  *ngIf="getApplicantEmail(report) !== '—'"
+                  [title]="getApplicantEmail(report)"
+                >
+                  {{ getApplicantEmail(report) }}
+                </span>
+              </div>
+            </div>
+          </td>
+
+          <!-- نوع الجائزة -->
+          <td *ngIf="displayAwardColumn">
+            <span
+              class="type-name"
+              [class.same-as-award]="isSameAsAward(report)"
+              [title]="getTypeTitle(report)"
+            >
+              {{ getTypeTitle(report) }}
+            </span>
+          </td>
+
+          <!-- الجائزة -->
+          <td>
+            <span class="award-name">{{ getAwardTitle(report) }}</span>
+          </td>
+
+          <!-- الفئة -->
+          <td *ngIf="!isScientificPublishingSelected">
+            <span class="category-name">{{ getCategoryTitle(report) }}</span>
+          </td>
+
+          <!-- اسم الملف -->
+          <td>
+            <span class="filename" [title]="report.filename || ''">
+              <i class="fa-solid fa-file-pdf"></i>
+              <span class="filename-text">
+                {{ getDisplayFilename(report.filename) }}
+              </span>
+            </span>
+          </td>
+
+          <!-- إجراءات — كل الأزرار على نفس السطر -->
+          <td class="center">
+            <div class="row-actions">
+
+              <button
+                class="action-btn action-pdf-view"
+                title="عرض التقرير"
+                (click)="viewReport(report)"
+                [disabled]="!report.filename || isFileLoading(report)"
+              >
+                <i class="fa-solid" [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
+                <span>عرض</span>
+              </button>
+
+              <button
+                class="action-btn action-pdf-download"
+                title="تحميل التقرير"
+                (click)="downloadReport(report)"
+                [disabled]="!report.filename || isFileLoading(report)"
+              >
+                <i class="fa-solid" [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
+                <span>تحميل</span>
+              </button>
+
+              <!-- ✅ زر رفع الموقّع — مخفى للمحكّم هنا (زيه زى المتقدم) -->
+              <app-upload-signed-report
+                *ngIf="!isApplicant"
+                variant="button"
+                label="رفع الموقّع"
+                [applicationId]="getApplicationId(report)"
+                (uploaded)="loadReports()"
+              ></app-upload-signed-report>
+
+              <button
+                class="action-btn action-view"
+                title="فتح صفحة الطلب"
+                (click)="viewApplication(report)"
+                [disabled]="!getApplicationId(report)"
+              >
+                <i class="fa-solid fa-eye"></i>
+                <span>فتح</span>
+              </button>
+
+              <button
+                *ngIf="!isApplicant"
+                class="action-btn action-delete"
+                title="حذف التقرير"
+                (click)="deleteReport(report)"
+                [disabled]="deletingReportId === report._id"
+              >
+                <i class="fa-solid" [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+                <span>حذف</span>
+              </button>
+
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <app-pagination
+      [page]="page"
+      [pages]="pages"
+      [pageSize]="limit"
+      [total]="total"
+      (pageChange)="goToPage($event)"
+    ></app-pagination>
+  </div>
+
+  <!-- Note -->
+  <div
+    class="no-generated-note"
+    *ngIf="!loading && reports.length > 0 && generatedReports.length === 0"
+  >
+    <i class="fa-solid fa-circle-info"></i>
+    لا توجد تقارير مولّدة حاليًا — جميع التقارير موقّعة وموضّحة في القسم أدناه
+  </div>
+
+  <!-- ================= Signed Reports Section ================= -->
+  <section class="signed-block" *ngIf="!loading && signedReports.length > 0">
+
+    <div class="signed-divider">
+      <span class="divider-line"></span>
+      <span class="divider-label">
+        <i class="fa-solid fa-file-signature"></i>
+        التقارير الموقّعة
+        <span class="divider-count">{{ signedReports.length }}</span>
+      </span>
+      <span class="divider-line"></span>
+    </div>
+
+    <div class="table-card signed-table-card">
+      <table class="reports-table">
+        <thead>
+          <tr>
+            <th>المتقدم</th>
+            <th>الجائزة</th>
+            <th>اسم الملف</th>
+            <th class="center">إجراءات</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let report of signedReports; trackBy: trackByReportId">
+
+            <td>
+              <div class="applicant">
+                <div class="avatar">{{ getApplicantInitial(report) }}</div>
+                <div class="applicant-meta">
+                  <span class="name" [title]="getApplicantName(report)">
+                    {{ getApplicantName(report) }}
+                  </span>
+                  <span
+                    class="email"
+                    *ngIf="getApplicantEmail(report) !== '—'"
+                    [title]="getApplicantEmail(report)"
+                  >
+                    {{ getApplicantEmail(report) }}
+                  </span>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <span class="award-name">{{ getAwardTitle(report) }}</span>
+            </td>
+
+            <td>
+              <div class="signed-file">
+                <span class="filename" [title]="report.filename || ''">
+                  <i class="fa-solid fa-file-pdf"></i>
+                  <span class="filename-text">
+                    {{ getDisplayFilename(report.filename) }}
+                  </span>
+                </span>
+                <span class="signed-badge">
+                  <i class="fa-solid fa-circle-check"></i>
+                  موقّع
+                </span>
+              </div>
+            </td>
+
+            <td class="center">
+              <div class="row-actions">
+
+                <button
+                  class="action-btn action-pdf-view"
+                  title="عرض التقرير الموقّع"
+                  (click)="viewReport(report)"
+                  [disabled]="!report.filename || isFileLoading(report)"
+                >
+                  <i class="fa-solid" [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
+                  <span>عرض</span>
+                </button>
+
+                <button
+                  class="action-btn action-pdf-download"
+                  title="تحميل التقرير الموقّع"
+                  (click)="downloadReport(report)"
+                  [disabled]="!report.filename || isFileLoading(report)"
+                >
+                  <i class="fa-solid" [ngClass]="isFileLoading(report) ? 'fa-spinner fa-spin' : 'fa-download'"></i>
+                  <span>تحميل</span>
+                </button>
+
+                <button
+                  class="action-btn action-view"
+                  title="فتح صفحة الطلب"
+                  (click)="viewApplication(report)"
+                  [disabled]="!getApplicationId(report)"
+                >
+                  <i class="fa-solid fa-eye"></i>
+                  <span>فتح</span>
+                </button>
+
+                <button
+                  *ngIf="!isApplicant"
+                  class="action-btn action-delete"
+                  title="حذف التقرير"
+                  (click)="deleteReport(report)"
+                  [disabled]="deletingReportId === report._id"
+                >
+                  <i class="fa-solid" [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+                  <span>حذف</span>
+                </button>
+
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>

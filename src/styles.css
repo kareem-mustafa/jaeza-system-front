@@ -1931,3 +1931,12 @@ body.app-confirm-open {
     min-width: 460px;
   }
 }
+/* في src/styles.css */
+
+/* ✅ لما مودال المعاينة يفتح، نمنع scroll الصفحة */
+body.attachment-preview-open,
+html.attachment-preview-open {
+  overflow: hidden !important;
+  /* عشان الصفحة مايهزش لما الـscrollbar يختفي */
+  padding-right: var(--scrollbar-width, 0) !important;
+}

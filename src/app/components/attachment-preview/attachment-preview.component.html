@@ -1,27 +1,21 @@
-<!--
-  ✅ Modal معاينة المرفق (shared).
-  بيستخدم نفس كلاسات الـModal الموجودة في صفحة تفاصيل الطلب
-  (modal-backdrop / modal) عشان الـCSS موجود بالفعل.
--->
-<div
-  class="modal-backdrop attachment-preview-backdrop"
-  *ngIf="state.url"
-  (click)="close()"
->
+<div class="modal-backdrop" *ngIf="state.url" (click)="close()">
   <div
     class="modal attachment-preview-modal"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="state.name"
     (click)="$event.stopPropagation()"
   >
-    <div class="modal-header">
-      <div class="modal-icon modal-icon-blue">
+    <header class="modal-header">
+      <div class="modal-icon modal-icon-blue" aria-hidden="true">
         <i class="fa-solid fa-file-lines"></i>
       </div>
+
       <div class="attachment-preview-heading">
         <h3 [title]="state.name">{{ state.name }}</h3>
-        <span class="attachment-preview-size" *ngIf="sizeLabel()">
-          {{ sizeLabel() }}
-        </span>
+        <span class="attachment-preview-size" *ngIf="sizeLabel()">{{ sizeLabel() }}</span>
       </div>
+
       <button
         type="button"
         class="attachment-preview-close"
@@ -31,10 +25,9 @@
       >
         <i class="fa-solid fa-xmark"></i>
       </button>
-    </div>
+    </header>
 
-    <div class="modal-body attachment-preview-body">
-      <!-- ✅ صورة -->
+    <div class="modal-body">
       <img
         *ngIf="isImage()"
         class="attachment-preview-image"
@@ -42,7 +35,6 @@
         [alt]="state.name"
       />
 
-      <!-- ✅ PDF — عارض الـPDF بتاع المتصفح جوه iframe -->
       <iframe
         *ngIf="!isImage() && isPdf()"
         class="attachment-preview-frame"
@@ -50,28 +42,18 @@
         [title]="state.name"
       ></iframe>
 
-      <!-- ✅ أي نوع تاني: مفيش preview مدمج، بنعرض رسالة + زر تحميل -->
-      <div
-        class="attachment-preview-fallback"
-        *ngIf="!isImage() && !isPdf()"
-      >
+      <div class="attachment-preview-fallback" *ngIf="!isImage() && !isPdf()">
         <i class="fa-solid fa-file-arrow-down"></i>
         <p>مش قادر نعرض الملف ده في الصفحة — حمّله بدل كده.</p>
       </div>
     </div>
 
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="close()">
-        إغلاق
-      </button>
-      <button
-        type="button"
-        class="btn btn-primary"
-        (click)="download()"
-      >
+    <footer class="modal-footer">
+      <button type="button" class="btn btn-ghost" (click)="close()">إغلاق</button>
+      <button type="button" class="btn btn-primary" (click)="download()">
         <i class="fa-solid fa-download"></i>
         <span>تحميل</span>
       </button>
-    </div>
+    </footer>
   </div>
 </div>

@@ -1,0 +1,445 @@
+<!-- award-details.component.html -->
+<div class="applicant-dashboard" dir="rtl">
+
+  <!-- ============================================================
+       Top Header
+  ============================================================ -->
+  <header class="page-header">
+    <div class="header-left">
+      <h1>
+        <img src="assets/icons/icon-96x96.png" alt="" class="title-logo" />
+        مرحباً بك في نظام إدارة جوائز الجامعة
+      </h1>
+      <p>تابع طلباتك وتعرّف على الجوائز المتاحة وأكمل طلبات التقديم</p>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       Toolbar
+  ============================================================ -->
+  <div class="toolbar">
+    <button class="btn-back" (click)="goBack()">
+      <i class="fa-solid fa-rotate"></i>
+      <span>تغيير جائزة</span>
+    </button>
+
+    <div class="toolbar-info">
+      <div class="toolbar-text">
+        <strong>{{ award?.title || 'جائزة الجامعة التقديرية 2026' }}</strong>
+        <small>{{ award?.description || 'قطاع العلوم والبحوث العلمية' }}</small>
+      </div>
+
+      <!-- Badge الحالة الفعلية -->
+      <span class="status-badge-toolbar" [ngClass]="awardStatusClass">
+        <i [ngClass]="awardStatusIcon"></i>
+        {{ awardStatusLabel }}
+      </span>
+
+      <!-- Badge "لديك مسودة" -->
+      <span class="draft-badge" *ngIf="hasExistingApplication">
+        <i class="fa-solid fa-file-pen"></i>
+        لديك مسودة
+      </span>
+
+      <!-- Badge "تم التقديم" + عدد الطلبات -->
+      <span class="applied-badge"
+            *ngIf="!hasExistingApplication && hasSubmittedBefore">
+        <i class="fa-solid fa-check-circle"></i>
+        تم التقديم ({{ previousApplicationsCount }})
+      </span>
+
+      <div class="award-icon">
+        <i class="fa-solid fa-award"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Loading / Error
+  ============================================================ -->
+  <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
+
+  <div *ngIf="!isLoading && error" class="error-state">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button class="btn btn-primary" (click)="retry()">إعادة المحاولة</button>
+  </div>
+
+  <!-- ============================================================
+       Main Content
+  ============================================================ -->
+  <ng-container *ngIf="!isLoading && !error">
+
+    <!-- Alerts -->
+    <div *ngIf="alertMessage" class="alert alert-error" [class.has-list]="hasFieldErrors">
+      <i class="fa-solid fa-circle-exclamation"></i>
+      {{ alertMessage }}
+      <ul class="field-error-list" *ngIf="hasFieldErrors">
+        <li *ngFor="let item of fieldErrorList">{{ item }}</li>
+      </ul>
+    </div>
+
+    <!-- ============================================================
+         Row: Award Details + Status Sidebar
+    ============================================================ -->
+    <div class="content-row">
+
+      <!-- Award Details Card -->
+      <div class="award-details-card" [class.is-closed]="!isAwardOpen">
+        <div class="award-details-header">
+          <div class="award-details-title">
+            <div class="award-icon-lg">
+              <i class="fa-solid fa-award"></i>
+            </div>
+            <div>
+              <h2>{{ award?.title || 'جائزة الجامعة التقديرية 2026' }}</h2>
+              <span class="award-status-inline" [ngClass]="awardStatusClass">
+                <i [ngClass]="awardStatusIcon"></i>
+                {{ awardStatusLabel }}
+              </span>
+            </div>
+          </div>
+
+          <p class="award-long-desc"
+             [class.is-expanded]="isDescExpanded"
+             #descEl>
+            {{ award?.description || 'قطاع العلوم والبحوث العلمية' }}
+          </p>
+
+          <button *ngIf="isDescOverflowing || isDescExpanded"
+                  type="button"
+                  class="desc-toggle"
+                  (click)="toggleDesc()">
+            <i class="fa-solid"
+               [ngClass]="isDescExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            <span>{{ isDescExpanded ? 'اقرأ أقل' : 'اقرأ المزيد' }}</span>
+          </button>
+        </div>
+
+        <div class="award-details-body">
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fa-regular fa-calendar"></i>
+              بداية التقديم
+            </span>
+            <span class="detail-value">
+              {{ formatDate(award?.startDate) }}
+            </span>
+          </div>
+
+          <div class="detail-item">
+            <span class="detail-label">
+              <i class="fa-regular fa-calendar-check"></i>
+              نهاية التقديم
+            </span>
+            <span class="detail-value">
+              {{ formatDate(award?.endDate) }}
+            </span>
+          </div>
+
+          <div class="detail-item status-item">
+            <span class="detail-label">حالة الجائزة</span>
+            <span class="status-chip" [ngClass]="awardStatusClass">
+              <i [ngClass]="awardStatusIcon"></i>
+              {{ awardStatusLabel }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           Status Sidebar
+      ============================================================ -->
+      <aside class="status-sidebar">
+
+        <!-- ✅ الحالة 1: فيه مسودة قابلة للاستكمال -->
+        <ng-container *ngIf="hasExistingApplication && isAwardOpen">
+          <div class="sidebar-header sidebar-header-draft">
+            <h3>
+              <i class="fa-solid fa-file-pen"></i>
+              حالة الطلب
+            </h3>
+          </div>
+
+          <div class="sidebar-body">
+            <div class="status-icon-lg status-icon-draft">
+              <i class="fa-solid fa-file-pen"></i>
+            </div>
+
+            <h4>لديك مسودة</h4>
+            <p>
+              لديك مسودة غير مُقدَّمة على هذه الجائزة. يمكنك استكمالها
+              أو البدء من جديد.
+            </p>
+
+            <button type="button"
+                    class="btn btn-primary btn-block"
+                    (click)="startNewApplication()">
+              <i class="fa-solid fa-arrow-left"></i>
+              استكمال / بدء طلب
+            </button>
+          </div>
+        </ng-container>
+
+        <!-- ✅ الحالة 2: قدّم قبل كده + الجائزة مفتوحة → يقدر يقدم تانى -->
+        <ng-container *ngIf="!hasExistingApplication && hasSubmittedBefore && isAwardOpen">
+          <div class="sidebar-header sidebar-header-applied">
+            <h3>
+              <i class="fa-solid fa-circle-check"></i>
+              حالة الطلب
+            </h3>
+          </div>
+
+          <div class="sidebar-body">
+            <div class="status-icon-lg status-icon-applied">
+              <i class="fa-solid fa-paper-plane"></i>
+            </div>
+
+            <h4>تم التقديم ({{ previousApplicationsCount }} طلب)</h4>
+            <p>
+              لقد قدّمت {{ previousApplicationsCount }} طلب على هذه الجائزة.
+              يمكنك التقديم مرة أخرى أو متابعة طلباتك السابقة.
+            </p>
+
+            <button type="button"
+                    class="btn btn-primary btn-block"
+                    (click)="startNewApplication()">
+              <i class="fa-solid fa-plus"></i>
+              تقديم طلب جديد
+            </button>
+
+            <button type="button"
+                    class="btn btn-outline btn-block"
+                    (click)="navigateTo('/' + roleArea + '/my-applications')">
+              <i class="fa-solid fa-list-check"></i>
+              متابعة طلباتي
+            </button>
+          </div>
+        </ng-container>
+
+        <!-- ✅ الحالة 3: جائزة مفتوحة + لسه ما قدّمش -->
+        <ng-container *ngIf="!hasExistingApplication && !hasSubmittedBefore && isAwardOpen">
+          <div class="sidebar-header">
+            <h3>
+              <i class="fa-solid fa-file-lines"></i>
+              حالة الطلب
+            </h3>
+          </div>
+
+          <div class="sidebar-body">
+            <div class="empty-icon">
+              <i class="fa-regular fa-file-lines"></i>
+            </div>
+
+            <h4>لم تبدأ طلبك بعد</h4>
+            <p>
+              يمكنك تقديم طلبك للتقديم وإرسال مستنداتك المطلوبة بسهولة وبكل
+              خطوات ميسّرة.
+            </p>
+
+            <button type="button"
+                    class="btn btn-primary btn-block"
+                    (click)="startNewApplication()">
+              <i class="fa-solid fa-plus"></i>
+              بدء طلبك جديد
+            </button>
+          </div>
+        </ng-container>
+
+        <!-- ✅ الحالة 4: الجائزة غير متاحة -->
+        <ng-container *ngIf="!isAwardOpen">
+          <div class="sidebar-header sidebar-header-closed">
+            <h3>
+              <i [ngClass]="awardStatusIcon"></i>
+              حالة الطلب
+            </h3>
+          </div>
+
+          <div class="sidebar-body">
+            <div class="status-icon-lg status-icon-closed">
+              <i [ngClass]="awardStatusIcon"></i>
+            </div>
+
+            <h4>{{ awardStatusLabel }}</h4>
+
+            <p *ngIf="awardAvailability === 'not_started'">
+              لم يبدأ التقديم على هذه الجائزة بعد. يرجى العودة بعد
+              {{ formatDate(award?.startDate) }}.
+            </p>
+
+            <p *ngIf="awardAvailability === 'ended'">
+              انتهى وقت التقديم على هذه الجائزة. يمكنك استعراض الجوائز
+              المتاحة الأخرى.
+            </p>
+
+            <p *ngIf="awardAvailability === 'closed'">
+              هذه الجائزة مغلقة حالياً. يرجى متابعة الجوائز الأخرى المتاحة.
+            </p>
+
+            <p *ngIf="awardAvailability === 'inactive'">
+              هذه الجائزة غير متاحة في الوقت الحالي.
+            </p>
+
+            <button type="button"
+                    class="btn btn-outline btn-block"
+                    (click)="goToSelectAward()">
+              <i class="fa-solid fa-trophy"></i>
+              تصفح الجوائز الأخرى
+            </button>
+          </div>
+        </ng-container>
+
+      </aside>
+    </div>
+
+    <!-- ============================================================
+         Awards List
+    ============================================================ -->
+    <section class="awards-section">
+      <header class="awards-header">
+        <div class="awards-title">
+          <h2>
+            <i class="fa-solid fa-trophy"></i>
+            الجوائز المتاحة
+          </h2>
+          <span class="badge-count">{{ awards.length }}</span>
+        </div>
+
+        <button class="link-btn" (click)="toggleShowAll()">
+          {{ showAllAwards ? 'إخفاء الكل' : 'عرض الكل' }}
+          <i class="fa-solid"
+             [ngClass]="showAllAwards ? 'fa-chevron-up' : 'fa-chevron-left'"></i>
+        </button>
+      </header>
+
+      <div class="awards-list">
+        <div *ngFor="let item of awards; let i = index"
+             class="award-row"
+             [class.hidden]="!showAllAwards && i >= 4"
+             [class.is-disabled]="item.availability !== 'open'"
+             [class.is-applied]="item.hasApplied"
+             [class.is-draft]="item.hasDraft"
+             [attr.aria-disabled]="item.availability !== 'open'">
+
+          <div class="award-row-content">
+            <div class="award-row-icon">
+              <i [ngClass]="item.icon"></i>
+            </div>
+            <div class="award-row-text">
+              <h4>{{ item.title }}</h4>
+              <p>{{ item.description }}</p>
+            </div>
+          </div>
+
+          <div class="award-row-actions">
+            <span class="status-tag"
+                  [ngClass]="getAwardItemStatusClass(item)">
+              <i class="fa-solid"
+                 [ngClass]="{
+                   'fa-file-pen': item.hasDraft,
+                   'fa-circle-check': item.hasApplied && !item.hasDraft,
+                   'fa-lock': item.availability === 'closed' || item.availability === 'inactive',
+                   'fa-clock': item.availability === 'not_started',
+                   'fa-hourglass-end': item.availability === 'ended',
+                   'fa-check': item.availability === 'open' && !item.hasApplied && !item.hasDraft
+                 }"></i>
+              {{ getAwardItemStatus(item) }}
+            </span>
+
+            <button type="button"
+                    class="btn-outline-sm"
+                    (click)="openAward(item)"
+                    [disabled]="item.availability !== 'open'"
+                    [title]="
+                      item.availability === 'open'
+                        ? (item.hasApplied ? 'عرض / تقديم جديد' : 'فتح ' + item.title)
+                        : getAwardItemStatus(item)
+                    "
+                    [attr.aria-label]="'فتح ' + item.title">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="awards-empty" *ngIf="awards.length === 0">
+          <i class="fa-regular fa-folder-open"></i>
+          <p>لا توجد جوائز متاحة حالياً</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Quick Actions
+    ============================================================ -->
+    <section class="quick-actions">
+      <h2 class="section-title">
+        <i class="fa-solid fa-bolt"></i>
+        إجراءات سريعة
+      </h2>
+
+      <div class="actions-grid">
+        <button class="action-card"
+                (click)="navigateTo('/' + roleArea + '/select-prize')">
+          <div class="action-icon">
+            <i class="fa-solid fa-clipboard-list"></i>
+          </div>
+          <div>
+            <strong>استعراض الجوائز</strong>
+            <small>تصفح جوائز الجامعة المتاحة</small>
+          </div>
+        </button>
+
+        <button *ngIf="roleArea === 'applicant'"
+                class="action-card"
+                (click)="navigateTo('/' + roleArea + '/my-applications')">
+          <div class="action-icon">
+            <i class="fa-solid fa-file-lines"></i>
+          </div>
+          <div>
+            <strong>طلباتي</strong>
+            <small>متابعة طلبات التقديم</small>
+          </div>
+        </button>
+
+        <button *ngIf="roleArea === 'judge'"
+                class="action-card"
+                (click)="navigateTo('/' + roleArea + '/dashboard')">
+          <div class="action-icon">
+            <i class="fa-solid fa-file-lines"></i>
+          </div>
+          <div>
+            <strong>لوحة المحكّم</strong>
+            <small>متابعة الطلبات الموكلة إليك</small>
+          </div>
+        </button>
+
+        <button class="action-card" (click)="goToSelectAward()">
+          <div class="action-icon">
+            <i class="fa-solid fa-award"></i>
+          </div>
+          <div>
+            <strong>جوائز هذه الفئة</strong>
+            <small>عرض جوائز الجائزة الحالية</small>
+          </div>
+        </button>
+
+        <button class="action-card"
+                (click)="navigateTo('/' + roleArea + '/profile')">
+          <div class="action-icon">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div>
+            <strong>الملف الشخصي</strong>
+            <small>
+              {{ roleArea === 'judge'
+                ? 'بيانات المحكّم الشخصية'
+                : 'بيانات المتقدم الشخصية' }}
+            </small>
+          </div>
+        </button>
+      </div>
+    </section>
+
+  </ng-container>
+
+</div>

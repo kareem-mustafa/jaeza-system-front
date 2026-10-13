@@ -1,50 +1,61 @@
 <header class="nav-bar" dir="rtl">
-
-  <!-- ============ Left: Welcome ============ -->
   <div class="nav-left">
     <div class="welcome-block">
       <h1 class="page-title">
         {{ getfullName() ? 'مرحباً، ' + getfullName() : 'لوحة التحكم' }}
       </h1>
       <p class="page-subtitle">
-        <i class="fa-regular fa-calendar"></i>
+        <i class="fa-regular fa-calendar" aria-hidden="true"></i>
         {{ today | date: 'EEEE، d MMMM yyyy' : '' : 'ar-EG' }}
       </p>
     </div>
   </div>
 
-  <!-- ============ Right: Notifications + Logout ============ -->
   <div class="nav-right">
-
     <app-notification></app-notification>
-
     <app-pwa-install></app-pwa-install>
 
-    <button class="logout-btn" (click)="openLogoutConfirm()" title="تسجيل الخروج">
-      <i class="fa-solid fa-right-from-bracket"></i>
+    <button
+      type="button"
+      class="logout-btn"
+      (click)="openLogoutConfirm()"
+      title="تسجيل الخروج"
+      aria-label="تسجيل الخروج"
+      [attr.aria-expanded]="showLogoutConfirm"
+    >
+      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
       <span>تسجيل الخروج</span>
     </button>
-
   </div>
-
 </header>
 
-
-<!-- ============ Logout Confirmation Modal ============ -->
-<div class="modal-overlay" *ngIf="showLogoutConfirm" (click)="cancelLogout()">
-  <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
-
-    <div class="modal-icon">
+<div
+  class="modal-overlay"
+  *ngIf="showLogoutConfirm"
+  (click)="cancelLogout()"
+  role="presentation"
+>
+  <div
+    class="modal-card"
+    dir="rtl"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="logoutModalTitle"
+    aria-describedby="logoutModalText"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-icon" aria-hidden="true">
       <i class="fa-solid fa-right-from-bracket"></i>
     </div>
 
-    <h3 class="modal-title">تسجيل الخروج</h3>
-    <p class="modal-text">هل أنت متأكد أنك تريد تسجيل الخروج من الحساب؟</p>
+    <h3 id="logoutModalTitle" class="modal-title">تسجيل الخروج</h3>
+    <p id="logoutModalText" class="modal-text">
+      هل أنت متأكد أنك تريد تسجيل الخروج من الحساب؟
+    </p>
 
     <div class="modal-actions">
-      <button class="btn-cancel" (click)="cancelLogout()">إلغاء</button>
-      <button class="btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
+      <button type="button" class="btn-cancel" (click)="cancelLogout()">إلغاء</button>
+      <button type="button" class="btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
     </div>
-
   </div>
 </div>

@@ -1,23 +1,22 @@
-/* ============================================================
-   Notification Bell
-   ------------------------------------------------------------
-   ⚠️ أول 21 سطر هم نفس القيم الأصلية للـ`.bell-btn` —
-      مافيش تغيير في شكل الجرس. كل اللي بعدها جديد.
-   ============================================================ */
+/* Bell */
+.notifications-wrapper {
+  position: relative;
+}
+
 .bell-btn {
   position: relative;
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: #475569;
-  cursor: pointer;
-  font-size: 17px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  width: 42px;
+  height: 42px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: #475569;
+  font-size: 17px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
 }
 
 .bell-btn:hover {
@@ -32,18 +31,11 @@
   color: #1d4ed8;
 }
 
-/* ============================================================
-   Wrapper — لازم `relative` عشان الـdropdown يتثبّت تحته
-   (القاعدة دي كانت موجودة في nav-bar.component.css كـdead CSS
-    لأن الـclass ده مكانش في أي template — دلوقتي بقت مستخدمة)
-   ============================================================ */
-.notifications-wrapper {
-  position: relative;
+.bell-btn:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
-/* ============================================================
-   Badge
-   ============================================================ */
 .bell-badge {
   position: absolute;
   top: 4px;
@@ -61,81 +53,105 @@
   white-space: nowrap;
   box-shadow: 0 0 0 2px #fff;
   pointer-events: none;
+  animation: badge-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .bell-badge-overflow {
   font-size: 9.5px;
 }
 
-/* ============================================================
-   Dropdown
-   ============================================================ */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Dropdown */
 .notification-dropdown {
   position: absolute;
   top: calc(100% + 10px);
-
-  /* ⚠️ RTL: الـbell موجود جنب زرار "تسجيل الخروج"، يعني على
-    northwest من حافة الـnavbar. لو anchorناه بـ`right: 0` كانت
-     اللوحة هتطلع بره الشاشة على الشمال.
-     بنثبتها بـ`left: 0` عشان تتمدد جوه الشاشة دايماً. */
-  left: 0;
-
+  left: 0; /* RTL: بيتمدد ناحية جوه الشاشة */
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
   width: 360px;
   max-width: calc(100vw - 24px);
+  max-height: min(560px, calc(100vh - 100px));
+  max-height: min(560px, calc(100dvh - 100px));
   background: #fff;
   border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.12),
-              0 0 0 1px rgba(15, 23, 42, 0.05);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgba(15, 23, 42, 0.14),
+              0 0 0 1px rgba(15, 23, 42, 0.04);
   overflow: hidden;
-  z-index: 1200;
-  animation: notifDropdownIn 0.2s ease-out;
+  transform-origin: top left;
+  animation: dropdown-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes notifDropdownIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ------------------------------ Header ------------------------------ */
+/* Header */
 .dropdown-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 14px 16px;
-  border-bottom: 1px solid #f1f5f9;
   background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
 }
 
 .dropdown-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font-size: 14.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 800;
   color: #0f172a;
+}
+
+.unread-pill {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #1f4168;
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mark-all-btn,
+.dropdown-close-btn {
+  cursor: pointer;
+  background: #fff;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
 .mark-all-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 11px;
+  padding: 6px 12px;
   border: 1px solid #dbeafe;
-  border-radius: 8px;
-  background: #fff;
+  border-radius: 999px;
   color: #1d4ed8;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
+  font: 700 11.5px/1 inherit;
   white-space: nowrap;
-  transition: all 0.15s ease;
 }
 
 .mark-all-btn:hover {
@@ -144,7 +160,36 @@
   color: #fff;
 }
 
-/* ------------------------- Loading / Empty -------------------------- */
+.dropdown-close-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  color: #64748b;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.dropdown-close-btn:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.mark-all-btn:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.dropdown-close-btn:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
+}
+
+/* Loading / empty */
 .dropdown-loading,
 .dropdown-empty {
   display: flex;
@@ -152,64 +197,92 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 32px 16px;
-  color: #94a3b8;
+  padding: 36px 16px;
   font-size: 13px;
+  color: #94a3b8;
+}
+
+.dropdown-loading i {
+  font-size: 22px;
+  color: #1f4168;
 }
 
 .dropdown-empty i {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: #f8fafc;
   font-size: 26px;
   color: #cbd5e1;
 }
 
 .dropdown-empty p {
   margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #64748b;
 }
 
-/* ------------------------------- List ------------------------------- */
+.dropdown-empty span {
+  font-size: 12px;
+}
+
+/* List */
 .dropdown-list {
-  max-height: 380px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #e2e8f0 transparent;
 }
 
-.dropdown-list::-webkit-scrollbar {
-  width: 6px;
-}
+.dropdown-list::-webkit-scrollbar { width: 6px; }
+.dropdown-list::-webkit-scrollbar-track { background: transparent; }
 
 .dropdown-list::-webkit-scrollbar-thumb {
   background: #e2e8f0;
   border-radius: 999px;
 }
 
-.dropdown-list::-webkit-scrollbar-track {
-  background: transparent;
+.dropdown-list::-webkit-scrollbar-thumb:hover {
+  background: #cbd5e1;
 }
 
 .notification-item {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  padding: 12px 16px;
-  border: none;
-  border-bottom: 1px solid #f8fafc;
+  padding: 13px 16px;
+  border: 0;
+  border-bottom: 1px solid #f1f5f9;
   background: #fff;
   font-family: inherit;
   text-align: right;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s;
+}
+
+.notification-item:last-child {
+  border-bottom: 0;
 }
 
 .notification-item:hover {
   background: #f8fafc;
 }
 
-/* ✅ غير المقروءة — خلفية مميزة + خط على الجنب */
+.notification-item:focus-visible {
+  outline: 2px solid #1f4168;
+  outline-offset: -2px;
+}
+
 .notification-item.unread {
   background: #f0f7ff;
-  box-shadow: inset 3px 0 0 #1f4168;
 }
 
 .notification-item.unread:hover {
@@ -217,31 +290,34 @@
 }
 
 .read-dot {
+  order: 2; /* آخر عنصر في الصف = أقصى الشمال في RTL */
   flex-shrink: 0;
   width: 8px;
   height: 8px;
-  margin-top: 6px;
+  margin-top: 7px;
   border-radius: 50%;
   background: transparent;
+  transition: background 0.2s;
 }
 
 .read-dot-on {
   background: #1f4168;
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.12);
 }
 
 .item-body {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 3px;
+  min-width: 0;
 }
 
 .item-title {
   font-size: 13px;
   font-weight: 700;
-  color: #0f172a;
   line-height: 1.5;
+  color: #0f172a;
   overflow-wrap: anywhere;
 }
 
@@ -250,16 +326,15 @@
 }
 
 .item-message {
-  font-size: 12px;
-  font-weight: 400;
-  color: #64748b;
-  line-height: 1.6;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #64748b;
 }
 
 .item-time {
@@ -275,40 +350,55 @@
 }
 
 .item-link-icon {
-  flex-shrink: 0;
+  order: 1;
   align-self: center;
+  flex-shrink: 0;
   font-size: 11px;
   color: #cbd5e1;
+  transition: transform 0.2s, color 0.2s;
 }
 
-/* ------------------------------ Footer ------------------------------ */
+.notification-item:hover .item-link-icon {
+  color: #1f4168;
+  transform: translateX(-3px);
+}
+
+/* Footer */
 .dropdown-footer {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: 12px 16px;
-  border: none;
+  padding: 13px 16px;
+  border: 0;
   border-top: 1px solid #f1f5f9;
   background: #f8fafc;
   color: #1f4168;
-  font-family: inherit;
-  font-size: 12.5px;
-  font-weight: 700;
+  font: 700 12.5px/1 inherit;
   cursor: pointer;
-  transition: background 0.15s ease;
+  flex-shrink: 0;
+  transition: background 0.15s;
 }
 
 .dropdown-footer:hover {
   background: #eff6ff;
 }
 
-/* ============================================================
-   Responsive
-   ============================================================ */
+.dropdown-footer:focus-visible {
+  outline: 2px solid #1f4168;
+  outline-offset: -2px;
+}
 
-/* ✅ Tablet: full-bleed زي الـuser dropdown الموجود في الـnavbar */
+@keyframes badge-pop {
+  from { transform: scale(0); }
+}
+
+@keyframes dropdown-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+}
+
+/* Tablet: full-width تحت الـnavbar */
 @media (max-width: 768px) {
   .notification-dropdown {
     position: fixed;
@@ -317,37 +407,45 @@
     left: 12px;
     width: auto;
     max-width: none;
-  }
-
-  .dropdown-list {
-    max-height: 55vh;
+    max-height: calc(100dvh - 90px);
+    transform-origin: top center;
   }
 }
 
-/* ✅ Mobile */
 @media (max-width: 576px) {
-  .dropdown-header {
-    padding: 12px 14px;
+  .dropdown-header { padding: 12px 14px; }
+  .dropdown-header h3 { font-size: 14px; }
+
+  .mark-all-btn { padding: 6px 9px; font-size: 11px; }
+  .mark-all-btn span { display: none; }
+
+  .notification-item { padding: 11px 14px; }
+  .item-title { font-size: 12.5px; }
+  .item-message { font-size: 11.5px; }
+
+  .dropdown-footer { padding: 12px 14px; font-size: 12px; }
+}
+
+@media (max-width: 380px) {
+  .notification-dropdown {
+    top: 64px;
+    right: 8px;
+    left: 8px;
+    border-radius: 14px;
   }
 
-  .dropdown-header h3 {
-    font-size: 13.5px;
-  }
+  .dropdown-header { padding: 10px 12px; }
+  .dropdown-header h3 { font-size: 13px; }
 
-  .mark-all-btn {
-    font-size: 11px;
-    padding: 5px 9px;
-  }
+  .notification-item { gap: 8px; padding: 10px 12px; }
+  .item-title { font-size: 12px; }
+  .item-message { font-size: 11px; }
+}
 
-  .notification-item {
-    padding: 11px 14px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .bell-badge,
+  .notification-dropdown { animation: none; }
 
-  .item-title {
-    font-size: 12.5px;
-  }
-
-  .item-message {
-    font-size: 11.5px;
-  }
+  .item-link-icon { transition: none; }
+  .notification-item:hover .item-link-icon { transform: none; }
 }

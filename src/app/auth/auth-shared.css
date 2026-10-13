@@ -1,10 +1,10 @@
-/* ============================================================
+﻿/* ============================================================
    auth/auth-shared.css
-   نظام التصميم المشترك لكل صفحات الـauth
+   نظام التصميم المشترك لكل صفحات الـ auth
    (تسجيل الدخول / إنشاء حساب / استعادة كلمة المرور).
 
-   الألوان بتطابق src/app/components/sidebar/sidebar.component.css
-   عشان لوحة الجامعة تبقى مطابقة للـsidebar في التطبيق:
+   الألوان بتطابق src/app/components/sidebar.component.css
+   عشان لوحة الجامعة تبقى مطابقة للـ sidebar في التطبيق:
      panel gradient  #1a2c47 -> #0f1e33
      top accent bar  #1f4168 -> #2a527f -> #3b6491
      active surface  #1f4168 -> #163350
@@ -46,9 +46,6 @@
   --radius-lg: 12px;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* نظام الإدخال العام (src/styles.css) مربوط بلون جامعة قنا.
-     مساحة الأيقونة (يمين) وزر إظهار الباسورد (شمال) بتيجي أوتوماتيك
-     من القواعد العامة عبر :has() — هنا بنتحكم بس في اللون والمقاس. */
   --input-h: 48px;
   --input-radius: var(--radius-md);
   --input-bg: #ffffff;
@@ -62,9 +59,13 @@
   --input-pad-y: 0px;
 }
 
+/* ============================================================
+   PAGE LAYOUT
+   ============================================================ */
 .page-container {
   display: flex;
   min-height: 100vh;
+  min-height: 100dvh; /* للـ mobile browsers */
   background: #f8fafc;
   font-family: 'Cairo', 'Tahoma', sans-serif;
 }
@@ -75,6 +76,7 @@
 .university-section {
   width: 38%;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--panel-bg);
   position: relative;
   overflow: hidden;
@@ -138,22 +140,43 @@
   margin-bottom: 34px;
 }
 
-/* identical to .brand-icon in the sidebar */
+/* الشعار الموحد — يشتغل مع الصورة أو الأيقونة */
 .university-logo {
-  width: 44px;
-  height: 44px;
+  width: 64px;
+  height: 64px;
   border-radius: var(--radius-lg);
-  background: var(--brand-bg);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* لو الشعار أيقونة (مش صورة) */
+.university-logo:has(.logo-icon) {
+  background: var(--brand-bg);
   box-shadow: var(--shadow-primary);
 }
 
 .logo-icon {
-  font-size: 20px;
+  font-size: 24px;
   color: var(--gold);
+}
+
+/* لو الشعار صورة */
+.logo-img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25));
+  transition: transform 0.3s var(--ease);
+}
+
+.university-header:hover .logo-img {
+  transform: scale(1.05);
 }
 
 .university-title h1 {
@@ -201,7 +224,6 @@
   padding-inline-start: 14px;
 }
 
-/* accent rule echoing .nav-link.active::before */
 .system-description h2::before {
   content: '';
   position: absolute;
@@ -339,6 +361,7 @@
   border-color: rgba(147, 181, 221, 0.5);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
   transform: scale(1.06);
+  animation: pulseActive 2s ease-in-out infinite;
 }
 
 .step.completed .step-number {
@@ -346,6 +369,11 @@
   border-color: transparent;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+}
+
+@keyframes pulseActive {
+  0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); }
+  50%      { box-shadow: 0 4px 20px rgba(147, 181, 221, 0.5); }
 }
 
 .step-label {
@@ -379,43 +407,58 @@
 .form-section {
   width: 62%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   padding: 50px 30px;
   overflow-y: auto;
   max-height: 100vh;
+  max-height: 100dvh;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
-  .form-container {
-    width: 100%;
-    max-width: 520px;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 22px;
-    padding: clamp(22px, 4vw, 34px);
-    box-shadow: 0 24px 60px rgba(31, 65, 104, 0.1);
-    position: relative;
-    overflow: hidden;
-  }
+.form-section::-webkit-scrollbar { width: 6px; }
+.form-section::-webkit-scrollbar-track { background: transparent; }
+.form-section::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+.form-section::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-  /* accent bar on top of the form card */
-  .form-container::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    left: 0;
-    height: 4px;
-    background: linear-gradient(
-      90deg,
-      var(--primary, #1f4168),
-      var(--accent, #d4a72c)
-    );
-  }
+.form-container {
+  width: 100%;
+  max-width: 520px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+  padding: clamp(22px, 4vw, 34px);
+  box-shadow:
+    0 24px 60px rgba(31, 65, 104, 0.1),
+    0 4px 12px rgba(31, 65, 104, 0.04);
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.3s var(--ease);
+  margin: auto 0;
+}
 
-  .step-content {
-    animation: fadeIn 0.4s ease;
-  }
+/* accent bar on top of the form card */
+.form-container::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--primary, #1f4168),
+    var(--accent, #d4a72c)
+  );
+}
+
+.step-content {
+  animation: fadeIn 0.4s ease;
+}
 
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(10px); }
@@ -484,32 +527,61 @@
 }
 
 .input-container input {
-  /* المقاس واللون والـpadding بيجوا من نظام الإدخال العام
-     (src/styles.css) عن طريق الـtokens في :host — هنا بس
-     اللي مختلف: طريقة الكتابة جوه الفيلد. */
   height: var(--input-h);
   line-height: var(--input-h);
   text-align: right;
+  transition:
+    border-color 0.25s var(--ease),
+    box-shadow 0.25s var(--ease),
+    background 0.25s var(--ease);
 }
 
 /* الحقول اللي قيمها لاتينية (إيميل / رقم قومي / كود تحقق) */
-  .input-container input[dir='ltr'] {
-    direction: ltr;
-    text-align: left;
-  }
+.input-container input[dir='ltr'] {
+  direction: ltr;
+  text-align: left;
+}
 
-  /* selects (college / department) match the input height */
-  .input-container select {
-    height: var(--input-h);
-    line-height: var(--input-h);
-    font-family: inherit;
-    font-size: 14px;
-    cursor: pointer;
-    text-align: right;
-    text-align-last: right;
-  }
+/* selects match the input height */
+.input-container select {
+  height: var(--input-h);
+  line-height: var(--input-h);
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: right;
+  text-align-last: right;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+  background-size: 16px;
+  padding-left: 40px;
+  transition:
+    border-color 0.25s var(--ease),
+    box-shadow 0.25s var(--ease),
+    background 0.25s var(--ease);
+}
 
-/* الأيقونة جوّه الفيلد: رمادية محايدة، وبتتحول للون الموقع وهو في وضع التركيز */
+.input-container select:focus {
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+}
+
+/* hover effect على الحقول */
+.input-container input:hover:not(:focus):not(.input-error),
+.input-container select:hover:not(:focus):not(.input-error) {
+  border-color: var(--input-border-hover);
+}
+
+.input-container input:focus,
+.input-container select:focus {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px var(--input-ring);
+  outline: none;
+}
+
+/* الأيقونة جوه الفيلد */
 .input-icon {
   position: absolute;
   right: 14px;
@@ -530,7 +602,7 @@
   color: var(--primary);
 }
 
-/* عند وجود خطأ الأيقونة بتتحول للأحمر عشان الخطأ يبان واضح */
+/* عند وجود خطأ الأيقونة بتتحول للأحمر */
 .input-container input.input-error ~ .input-icon,
 .input-container input.input-error:focus ~ .input-icon {
   color: var(--danger);
@@ -569,7 +641,7 @@
   border-radius: 4px;
 }
 
-/* ---- التحقق من الفيلد (رسالة تحت كل حقل) ---- */
+/* ---- Validation messages ---- */
 .validation-message {
   display: flex;
   align-items: flex-start;
@@ -579,7 +651,12 @@
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.6;
-  animation: fadeIn 0.25s var(--ease);
+  animation: slideInError 0.3s var(--ease);
+}
+
+@keyframes slideInError {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .validation-message i {
@@ -592,24 +669,30 @@
   display: block;
 }
 
-/* ---- كود التحقق (OTP) ----
-   الحقل ده استثناء وحيد: الأرقام بتتوسّط مع المسافات (letter-spacing)،
-   والـplaceholder بيتمشى معاها في نفس المكان. */
+/* ---- OTP ---- */
 .input-container.otp-container input,
 .input-container .otp-input {
   min-height: var(--input-h);
   text-align: center;
-  text-indent: 8px;
-  letter-spacing: 8px;
-  font-size: 19px;
-  font-weight: 700;
+  text-indent: 12px;
+  letter-spacing: 12px;
+  font-family: 'Courier New', monospace;
+  font-size: 24px;
+  font-weight: 800;
   --input-pad-right: 20px;
   --input-pad-left: 52px;
+  transition: letter-spacing 0.25s var(--ease);
+}
+
+.input-container.otp-container input:focus,
+.input-container .otp-input:focus {
+  letter-spacing: 14px;
 }
 
 .input-container.otp-container input::placeholder,
 .input-container .otp-input::placeholder {
   text-align: center;
+  letter-spacing: 12px;
 }
 
 .otp-timer {
@@ -660,6 +743,9 @@
 }
 
 .password-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-top: 7px;
   font-size: 12.5px;
   color: #64748b;
@@ -674,7 +760,7 @@
   gap: 5px;
 }
 
-/* ---- Submit (same gradient as .nav-link.active) ---- */
+/* ---- Submit button ---- */
 .submit-button {
   width: 100%;
   height: 52px;
@@ -692,18 +778,36 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
+  position: relative;
+  overflow: hidden;
 }
 
 .submit-button span {
   display: inline-flex;
   align-items: center;
   gap: 9px;
+  position: relative;
+  z-index: 1;
+}
+
+.submit-button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+  pointer-events: none;
 }
 
 .submit-button:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(31, 65, 104, 0.55);
   filter: brightness(1.08);
+}
+
+.submit-button:hover:not(:disabled)::after {
+  opacity: 1;
 }
 
 .submit-button:active:not(:disabled) {
@@ -809,20 +913,37 @@
 /* ============================================================
    RESPONSIVE
    ============================================================ */
+
+/* Tablet */
+@media (max-width: 1024px) {
+  .university-section { padding: 36px 28px; }
+  .form-section { padding: 40px 24px; }
+  .system-description h2 { font-size: 24px; }
+}
+
+/* Small Tablet */
 @media (max-width: 1000px) {
   .university-section { width: 40%; }
   .form-section { width: 60%; }
 }
 
+@media (max-width: 900px) {
+  .award-item { padding: 10px 13px; }
+  .award-name { font-size: 12px; }
+}
+
+/* Mobile */
 @media (max-width: 768px) {
   .page-container {
     flex-direction: column;
+    min-height: 100dvh;
   }
 
   .university-section {
     width: 100%;
     min-height: auto;
-    padding: 28px 22px;
+    padding: 24px 20px 28px;
+    box-shadow: none;
   }
 
   .university-content {
@@ -830,51 +951,114 @@
   }
 
   .university-header {
-    margin-bottom: 22px;
+    margin-bottom: 18px;
+    gap: 12px;
   }
 
-  .steps-indicator {
-    margin-bottom: 24px;
+  .university-logo,
+  .logo-img {
+    width: 48px;
+    height: 48px;
   }
 
+  .logo-icon { font-size: 20px; }
+
+  .university-title h1 { font-size: 15px; }
+  .university-title p  { font-size: 9.5px; }
+
+  /* إخفاء الـ steps الكبيرة والاعتماد على card-progress */
+  .steps-indicator { display: none; }
+
+  .eyebrow {
+    font-size: 10.5px;
+    padding: 5px 10px;
+    margin-bottom: 12px;
+  }
+
+  .system-description { margin-bottom: 20px; }
   .system-description h2 {
-    font-size: 21px;
+    font-size: 20px;
+    padding-inline-start: 12px;
+  }
+  .system-description h2::before { width: 3px; }
+  .system-description p {
+    font-size: 12.5px;
+    line-height: 1.9;
   }
 
   .awards-list,
-  .university-footer {
-    display: none;
-  }
+  .university-footer { display: none; }
 
   .form-section {
     width: 100%;
-    padding: 32px 18px;
+    padding: 24px 16px 40px;
     max-height: none;
-  }
-
-  .form-header h2 {
-    font-size: 22px;
+    overflow-y: visible;
+    align-items: flex-start;
   }
 
   .form-container {
     max-width: 100%;
+    border-radius: 18px;
+    padding: 22px 18px;
+    box-shadow: 0 12px 32px rgba(31, 65, 104, 0.08);
+    margin: 0;
   }
+
+  .form-header { margin-bottom: 20px; }
+  .form-header h2 { font-size: 21px; }
+  .form-header p  { font-size: 13px; }
 }
 
-@media (max-width: 450px) {
-  :host {
-    --input-h: 44px;
+/* Small Mobile */
+@media (max-width: 480px) {
+  :host { --input-h: 46px; }
+
+  .university-section { padding: 20px 16px 22px; }
+  .system-description h2 { font-size: 18px; }
+  .system-description p  { font-size: 12px; }
+
+  .form-container { padding: 20px 16px; border-radius: 16px; }
+  .form-header h2 { font-size: 19px; }
+  .form-header p  { font-size: 12.5px; line-height: 1.75; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group label { font-size: 13px; }
+
+  .input-container input,
+  .input-container select {
+    font-size: 14px;
   }
+
+  .submit-button {
+    height: 48px;
+    font-size: 14.5px;
+  }
+
+  .otp-input {
+    font-size: 20px;
+    letter-spacing: 8px;
+    text-indent: 8px;
+  }
+
+  .form-footer { margin-top: 20px; padding-top: 14px; }
+}
+
+/* Very Small Mobile */
+@media (max-width: 450px) {
+  :host { --input-h: 44px; }
 
   .step-label { font-size: 9.5px; }
   .step-number { width: 28px; height: 28px; font-size: 12px; }
   .step-line { margin: 14px 4px 0; }
-
-  .form-header h2 { font-size: 20px; }
-  .input-container input { font-size: 13px; }
-  .submit-button { height: 48px; font-size: 14px; }
 }
 
+@media (max-width: 360px) {
+  .form-container { padding: 16px 14px; border-radius: 14px; }
+  .form-header h2 { font-size: 17px; }
+}
+
+/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

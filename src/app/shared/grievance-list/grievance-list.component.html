@@ -1,64 +1,67 @@
-<!-- grievance-list.component.html -->
 <div class="grievance-page" dir="rtl">
-  <!-- ============ Header ============ -->
-  <header class="page-header">
-    <div class="header-info">
-      <h1>
-        <i class="fa-solid fa-scale-balanced"></i>
-        <span>التظلمات</span>
-      </h1>
+
+<!-- ============ Header Banner ============ -->
+<header class="page-banner">
+  <div class="banner-pattern"></div>
+
+  <div class="banner-content">
+    <div class="banner-icon">
+      <i class="fa-solid fa-scale-balanced"></i>
+    </div>
+
+    <div class="banner-text">
+      <h1>{{ pageTitle }}</h1>
+
+      <!-- ✅ عنوان الـ prize اللى انت فيه -->
+      <div class="banner-award-tag">
+        <i class="fa-solid fa-trophy"></i>
+        <span>{{ prizeTitle }}</span>
+        <span class="lock-icon" *ngIf="selectedPrize" title="النوع محدد حسب الجائزة المختارة">
+          <i class="fa-solid fa-lock"></i>
+        </span>
+      </div>
+
       <p class="subtitle">
         متابعة التظلمات المقدَّمة على نتائج الطلبات المعتمدة
       </p>
     </div>
-  </header>
 
-  <!-- ============ Stats ============ -->
-  <section class="stats">
-    <div class="stat-card stat-total">
-      <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
-      <div class="stat-body">
-        <strong>{{ stats.total }}</strong>
-        <span>إجمالي التظلمات</span>
-      </div>
+    <div class="banner-stat">
+      <span class="banner-stat-value">{{ stats.total }}</span>
+      <span class="banner-stat-label">
+        <i class="fa-solid fa-layer-group"></i>
+        إجمالي التظلمات
+      </span>
     </div>
-  </section>
+  </div>
+</header>
 
-  <!-- ============ Filters ============ -->
-  <section class="filters">
-    <div class="search-input">
-      <i class="fa-solid fa-search"></i>
+<!-- ============ Filters (البحث فقط) ============ -->
+<section class="filters-card">
+  <div class="filter-item search-item">
+    <label>
+      <i class="fa-solid fa-magnifying-glass"></i>
+      بحث
+    </label>
+    <div class="input-wrapper">
+      <i class="fa-solid fa-magnifying-glass input-icon"></i>
       <input
         type="text"
-        placeholder="ابحث بالكود، اسم المتقدم، الجائزة، أو سبب الاعتراض..."
+        placeholder="ابحث بالكود، اسم المتقدم، أو سبب التظلم..."
         [formControl]="searchControl"
       />
     </div>
+  </div>
 
-    <!-- ✅ فلتر الجائزة -->
-    <div class="award-filter">
-      <i class="fa-solid fa-award"></i>
-      <select
-        [(ngModel)]="selectedAwardId"
-        (change)="onAwardFilterChange()"
-        [disabled]="awardsLoading"
-      >
-        <option value="">كل الجوائز</option>
-        <option *ngFor="let a of awardOptions" [value]="a.id">
-          {{ a.label }}
-        </option>
-      </select>
-    </div>
-
-    <button
-      class="btn btn-ghost"
-      *ngIf="hasActiveFilters"
-      (click)="clearFilters()"
-    >
-      <i class="fa-solid fa-xmark"></i>
-      <span>مسح الفلاتر</span>
-    </button>
-  </section>
+  <button
+    class="btn btn-clear"
+    *ngIf="hasActiveFilters"
+    (click)="clearFilters()"
+  >
+    <i class="fa-solid fa-filter-circle-xmark"></i>
+    <span>مسح البحث</span>
+  </button>
+</section>
 
   <!-- ============ Loading ============ -->
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل التظلمات..."></app-page-spinner>
@@ -88,13 +91,34 @@
     <table class="grievance-table">
       <thead>
         <tr>
-          <th>الكود</th>
-          <th>المتقدم</th>
-          <th>الجائزة</th>
-          <th>سبب الاعتراض</th>
-          <th>الحالة قبل الاعتراض</th>
-          <th>تاريخ الاعتراض</th>
-          <th class="center" *ngIf="canViewDetails">إجراءات</th>
+          <th>
+            <i class="fa-solid fa-hashtag"></i>
+            الكود
+          </th>
+          <th>
+            <i class="fa-solid fa-user"></i>
+            المتقدم
+          </th>
+          <th>
+            <i class="fa-solid fa-trophy"></i>
+            الجائزة
+          </th>
+          <th>
+            <i class="fa-solid fa-comment-dots"></i>
+            سبب التظلم
+          </th>
+          <th>
+            <i class="fa-solid fa-circle-half-stroke"></i>
+            الحالة قبل التظلم
+          </th>
+          <th>
+            <i class="fa-solid fa-calendar-days"></i>
+            تاريخ التظلم
+          </th>
+          <th class="center" *ngIf="canViewDetails">
+            <i class="fa-solid fa-gears"></i>
+            إجراءات
+          </th>
         </tr>
       </thead>
 
@@ -104,11 +128,11 @@
           [class.clickable]="canViewDetails"
           (click)="canViewDetails && viewDetails(app)"
         >
-          <td>
+          <td data-label="الكود">
             <span class="ref-code">{{ app.referenceCode || '—' }}</span>
           </td>
 
-          <td>
+          <td data-label="المتقدم">
             <div class="applicant">
               <div class="avatar">{{ getApplicantInitial(app) }}</div>
               <div class="applicant-meta">
@@ -118,17 +142,20 @@
             </div>
           </td>
 
-          <td>
-            <span class="award-name">{{ getAwardTitle(app) }}</span>
+          <td data-label="الجائزة">
+            <span class="award-name" [title]="getAwardTitle(app)">
+              <i class="fa-solid fa-trophy"></i>
+              {{ getAwardTitle(app) }}
+            </span>
           </td>
 
-          <td>
+          <td data-label="سبب التظلم">
             <span class="reason" [title]="app.grievanceReason || ''">
               {{ app.grievanceReason || '—' }}
             </span>
           </td>
 
-          <td>
+          <td data-label="الحالة قبل التظلم">
             <span
               class="status"
               [ngClass]="
@@ -141,8 +168,11 @@
             </span>
           </td>
 
-          <td>
-            <span class="date">{{ formatDate(app.grievanceAt) }}</span>
+          <td data-label="تاريخ التظلم">
+            <span class="date">
+              <i class="fa-regular fa-clock"></i>
+              {{ formatDate(app.grievanceAt) }}
+            </span>
           </td>
 
           <td
@@ -157,7 +187,7 @@
               title="عرض التفاصيل"
             >
               <i class="fa-solid fa-eye"></i>
-              <span>عرض التفاصيل</span>
+              <span>عرض</span>
             </button>
           </td>
         </tr>
@@ -165,12 +195,14 @@
     </table>
 
     <!-- ============ Pagination ============ -->
-    <app-pagination
-      [page]="currentPage"
-      [pages]="totalPages"
-      [pageSize]="pageSize"
-      [total]="filteredApplications.length"
-      (pageChange)="goToPage($event)"
-    ></app-pagination>
+    <div class="table-footer">
+      <app-pagination
+        [page]="currentPage"
+        [pages]="totalPages"
+        [pageSize]="pageSize"
+        [total]="filteredApplications.length"
+        (pageChange)="goToPage($event)"
+      ></app-pagination>
+    </div>
   </div>
 </div>

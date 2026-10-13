@@ -70,8 +70,5 @@ export interface ReportRequestParams {
  *   400 → معاملات ناقصة أو ID غير صالح
  *   403 → غير مصرح بالوصول
  *   404 → الملف غير موجود
- */
-export interface FileErrorResponse {
-  success: false;
-  message: string;
-}
+   */
+

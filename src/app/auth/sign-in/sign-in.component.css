@@ -1,8 +1,9 @@
-/* auth/sign-in/sign-in.component.css
+﻿/* auth/sign-in/sign-in.component.css
    Shared auth design system: ../auth-shared.css
    Only sign-in specific rules live here. */
 @import '../auth-shared.css';
 
+/* ---- Form options (forgot password link) ---- */
 .form-options {
   display: flex;
   justify-content: flex-start;
@@ -37,6 +38,7 @@
   border-radius: 4px;
 }
 
+/* ---- Divider ---- */
 .divider {
   display: flex;
   align-items: center;
@@ -59,6 +61,7 @@
   white-space: nowrap;
 }
 
+/* ---- Sign up link ---- */
 .signup-link {
   display: inline-flex;
   align-items: center;
@@ -78,20 +81,4 @@
 .signup-link:hover {
   color: var(--navy-deep);
   text-decoration: underline;
-}
-.university-logo {
-  background: none;        /* شيل أي خلفية أو جريدينت أو ظل كان للأيقونة القديمة */
-  box-shadow: none;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.logo-img {
-  width: 80px;             /* غيّر الحجم حسب التصميم */
-  height: 80px;
-  object-fit: contain;
-  border-radius: 50%;
-  display: block;
 }

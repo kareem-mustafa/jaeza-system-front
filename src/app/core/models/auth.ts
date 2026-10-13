@@ -18,8 +18,6 @@ export const SCIENTIFIC_DEGREES = [
   'استاذ',
 ] as const;
 
-export type ScientificDegree = (typeof SCIENTIFIC_DEGREES)[number];
-
 export interface User {
   id: string;
   email: string;
@@ -107,10 +105,6 @@ export interface RegisterCompleteResponse {
 
 /* ---------------------------- Resend OTP ---------------------------- */
 
-export interface ResendOTPRequest {
-  userId: string;
-}
-
 export interface ResendOTPResponse {
   success: boolean;
   message: string;
@@ -167,7 +161,7 @@ export interface ResetPasswordResponse {
  * ✅ مطابق لـ updateUser في الباك
  *
  * ⚠️ ملاحظات مهمة:
- *  - `isActive` و `isVerified` و `role` — للأدمن/المشرف فقط
+ *  - `isActive` و `isVerified` و `role` — للأدمن/رئيس اللجنة فقط
  *    (الباك بيرفضهم لو المستخدم مش admin/supervisor)
  *  - `currentPassword` مش مستخدم في الباك حاليًا
  *    (لو عايز تأمين إضافي، لازم تعديل الباك)
@@ -182,13 +176,13 @@ export interface UpdateUserRequest {
   department?: string;
   scientificDegree?: string;
 
-  /** ⚠️ للأدمن/المشرف فقط */
+  /** ⚠️ للأدمن/رئيس اللجنة فقط */
   role?: UserRole;
 
-  /** ⚠️ للأدمن/المشرف فقط */
+  /** ⚠️ للأدمن/رئيس اللجنة فقط */
   isActive?: boolean;
 
-  /** ⚠️ للأدمن/المشرف فقط */
+  /** ⚠️ للأدمن/رئيس اللجنة فقط */
   isVerified?: boolean;
 
   /**
@@ -233,11 +227,11 @@ export interface CreateApplicantResponse {
 export interface CreateAdminRequest {
   email: string;
   password: string;
-  /** إجباري (الباك بيرفض إنشاء أدمن/مشرف بلاه) */
+  /** إجباري (الباك بيرفض إنشاء أدمن/رئيس لجنة بلاه) */
   fullName: string;
   phoneNumber?: string;
   NID?: string;
-  /** اختياري للأدمن/المشرف */
+  /** اختياري للأدمن/رئيس اللجنة */
   university?: string;
   scientificDegree?: string;
 }
@@ -254,11 +248,11 @@ export interface CreateAdminResponse {
 export interface CreateSupervisorRequest {
   email: string;
   password: string;
-  /** إجباري (الباك بيرفض إنشاء أدمن/مشرف بلاه) */
+  /** إجباري (الباك بيرفض إنشاء أدمن/رئيس لجنة بلاه) */
   fullName: string;
   phoneNumber?: string;
   NID?: string;
-  /** اختياري للأدمن/المشرف */
+  /** اختياري للأدمن/رئيس اللجنة */
   university?: string;
   scientificDegree?: string;
 }

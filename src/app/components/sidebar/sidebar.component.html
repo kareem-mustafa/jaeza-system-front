@@ -38,28 +38,28 @@
   </button>
 
   <!-- Logo / Brand -->
-<div class="sidebar-brand">
-  <div class="brand-icon">
-    <img src="assets/icons/icon-96x96.png" alt="شعار جامعة قنا" class="prize-icons-logo" width="40" height="40" />
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <img src="assets/icons/icon-96x96.png" alt="شعار جامعة قنا" class="prize-icons-logo" width="40" height="40" />
+    </div>
+    <div class="brand-text" *ngIf="!isCollapsed || isMobile">
+      <div class="brand-title">نظام الجوائز</div>
+      <div class="brand-subtitle">جامعه قنا</div>
+    </div>
   </div>
-  <div class="brand-text" *ngIf="!isCollapsed || isMobile">
-    <div class="brand-title">نظام الجوائز</div>
-    <div class="brand-subtitle">جامعه قنا</div>
-  </div>
-</div>
 
   <!-- Selected Prize Banner -->
   <div class="selected-prize" *ngIf="selectedPrize && (!isCollapsed || isMobile)">
-  <div class="prize-label">
-    <img src="assets/icons/icon-72x72.png" alt="" class="prize-label-logo" />
-    <span>نظام الجائزة الحالية</span>
+    <div class="prize-label">
+      <img src="assets/icons/icon-72x72.png" alt="" class="prize-label-logo" />
+      <span>نظام الجائزة الحالية</span>
+    </div>
+    <div class="prize-name">{{ selectedPrize.title }}</div>
+    <button class="change-prize-btn" (click)="changePrize()">
+      <i class="fa-solid fa-rotate"></i>
+      <span>تغيير نظام الجائزة</span>
+    </button>
   </div>
-  <div class="prize-name">{{ selectedPrize.title }}</div>
-  <button class="change-prize-btn" (click)="changePrize()">
-    <i class="fa-solid fa-rotate"></i>
-    <span>تغيير نظام الجائزة</span>
-  </button>
-</div>
 
   <!-- Selected Prize Compact Icon (when collapsed) -->
   <div class="selected-prize-compact"
@@ -73,14 +73,14 @@
     <ul class="nav-list">
 
       <!-- =========================================================
-           ✅ SECTION 1: النظام العام
+           SECTION 1: إدارة النظام العام (فوق الخط)
+           الصفحة الرئيسية + إدارة المستخدمين + إدارة المؤلفين + الملف الشخصي
       ========================================================= -->
       <li class="nav-section-label" *ngIf="!isCollapsed || isMobile">
         <i class="fa-solid fa-building-columns"></i>
         <span>إدارة النظام العام</span>
       </li>
 
-      <!-- العناصر الثابتة -->
       <li *ngFor="let item of visibleTopMenuItems; trackBy: trackByRoute">
         <a class="nav-link"
            [routerLink]="item.route"
@@ -94,33 +94,13 @@
         </a>
       </li>
 
-      <!-- =========================================================
-           ✅ إدارة التقارير + الملف الشخصي (ظاهرين مباشرة فوق الخط)
-      ========================================================= -->
-      <li *ngFor="let item of visibleSystemSettingsItems; trackBy: trackByRoute">
-        <a class="nav-link"
-           [routerLink]="item.route"
-           routerLinkActive="active"
-           [title]="item.label"
-           (click)="closeSidebarOnMobile()">
-          <span class="nav-icon">
-            <i [ngClass]="item.icon"></i>
-          </span>
-          <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
-        </a>
-      </li>
-
-      <!-- =========================================================
-           ✅ خانة "الإعدادات" القابلة للطي (تضم إدارة الجوائز + إدارة الفئات)
-      ========================================================= -->
+      <!-- خانة "الإعدادات" القابلة للطي -->
       <li class="nav-group" *ngIf="showSettingsGroup">
-
-        <!-- زرار الخانة الرئيسي -->
         <button type="button"
                 class="nav-group-trigger"
                 [class.active]="isSettingsGroupActive"
                 [class.open]="isSettingsExpanded"
-                [title]="'الإعدادات'"
+                title="الإعدادات"
                 (click)="toggleSettingsGroup()">
           <span class="nav-icon">
             <i class="fa-solid fa-gear"></i>
@@ -131,7 +111,6 @@
           </span>
         </button>
 
-        <!-- العناصر الفرعية -->
         <ul class="nav-sub-list" *ngIf="isSettingsExpanded && (!isCollapsed || isMobile)">
           <li *ngFor="let item of visibleSettingsGroupItems; trackBy: trackByRoute">
             <a class="nav-sub-link"
@@ -148,42 +127,21 @@
         </ul>
       </li>
 
-      <!-- =========================================================
-           ✅ الخط الفاصل الكبير
-      ========================================================= -->
+      <!-- الخط الفاصل -->
       <li class="nav-divider-large"></li>
 
       <!-- =========================================================
-           ✅ SECTION 2: نظام الجائزة المختارة
+           SECTION 2: نظام الجائزة المختارة (تحت الخط)
+           إدارة الجوائز ← إدارة الطلبات ← التقارير ← التظلمات
       ========================================================= -->
-      <li class="nav-section-label prize-section-label"
-          *ngIf="(!isCollapsed || isMobile)">
+      <li class="nav-section-label prize-section-label" *ngIf="!isCollapsed || isMobile">
         <i class="fa-solid fa-medal"></i>
         <span>{{ selectedPrize?.title || 'نظام الجائزة' }}</span>
       </li>
 
-      <!-- ✅ إدارة الجوائز — للأدمن والمشرف بس -->
-      <li *ngIf="currentUser?.role === 'admin' || currentUser?.role === 'supervisor'">
+      <!-- 1) إدارة الجوائز (admin/supervisor) -->
+      <li *ngFor="let item of visibleAwardsItems; trackBy: trackByRoute">
         <a class="nav-link"
-           [routerLink]="getAwardsRoute()"
-           routerLinkActive="active"
-           title="إدارة الجوائز"
-           (click)="closeSidebarOnMobile()">
-          <span class="nav-icon">
-            <i class="fa-solid fa-medal"></i>
-          </span>
-          <span class="nav-label" *ngIf="!isCollapsed || isMobile">إدارة الجوائز</span>
-        </a>
-      </li>
-
-      <!-- =========================================================
-           ✅ عناصر الجائزة (route أو action)
-      ========================================================= -->
-      <li *ngFor="let item of visibleMenuItems; trackBy: trackByRoute">
-
-        <!-- عنصر له route عادي -->
-        <a *ngIf="!isActionItem(item)"
-           class="nav-link"
            [routerLink]="item.route"
            routerLinkActive="active"
            [title]="item.label"
@@ -193,19 +151,64 @@
           </span>
           <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
         </a>
+      </li>
 
-        <!-- عنصر له action مخصص -->
-        <button *ngIf="isActionItem(item)"
-                type="button"
-                class="nav-link nav-action-btn"
-                [title]="item.label"
-                (click)="item.action && item.action()">
+      <!-- 2) مجموعات الجائزة -->
+      <li class="nav-group-block"
+          *ngFor="let group of visiblePrizeGroups; trackBy: trackByGroup">
+
+        <!-- عنوان المجموعة (للمحكّم فقط) -->
+        <div class="nav-group-label"
+             *ngIf="showGroupLabels && (!isCollapsed || isMobile)">
+          <i [ngClass]="group.icon"></i>
+          <span>{{ group.label }}</span>
+        </div>
+
+        <!-- عناصر المجموعة -->
+        <ul class="nav-group-items">
+          <li *ngFor="let item of group.items; trackBy: trackByRoute">
+
+            <!-- عنصر له route -->
+            <a *ngIf="!isActionItem(item)"
+               class="nav-link"
+               [routerLink]="item.route"
+               routerLinkActive="active"
+               [title]="item.label"
+               (click)="closeSidebarOnMobile()">
+              <span class="nav-icon">
+                <i [ngClass]="item.icon"></i>
+              </span>
+              <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
+            </a>
+
+            <!-- عنصر له action -->
+            <button *ngIf="isActionItem(item)"
+                    type="button"
+                    class="nav-link nav-action-btn"
+                    [title]="item.label"
+                    (click)="item.action && item.action()">
+              <span class="nav-icon">
+                <i [ngClass]="item.icon"></i>
+              </span>
+              <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
+            </button>
+
+          </li>
+        </ul>
+      </li>
+
+      <!-- 3) عناصر ثابتة (التقارير + التظلمات) للمدير/رئيس اللجنة -->
+      <li *ngFor="let item of visibleBottomStaticItems; trackBy: trackByRoute">
+        <a class="nav-link"
+           [routerLink]="item.route"
+           routerLinkActive="active"
+           [title]="item.label"
+           (click)="closeSidebarOnMobile()">
           <span class="nav-icon">
             <i [ngClass]="item.icon"></i>
           </span>
           <span class="nav-label" *ngIf="!isCollapsed || isMobile">{{ item.label }}</span>
-        </button>
-
+        </a>
       </li>
 
     </ul>

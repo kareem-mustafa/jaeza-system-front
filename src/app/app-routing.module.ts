@@ -1,69 +1,46 @@
-import { NgModule } from '@angular/core';
+﻿import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 
-// Auth components
+// Auth
 import { SignInComponent } from './auth/sign-in/sign-in.component';
 import { SignUpComponent } from './auth/sign-up/sign-up.component';
 import { ForgotPasswordComponent } from './auth/forgot-password/forgot-password.component';
 
 // Applicant
-import { SelectAwardComponent } from './applicant/Scientific-Publication/select-award-1/select-award.component';
+import { SelectAwardComponent } from './components/select-award/select-award.component';
 import { SelectPrizeComponent } from './components/select-prize/select-prize.component';
-import { SelectSectorComponent } from './applicant/global/select-sector/select-sector.component';
-import { ApplicantDashboardComponent } from './applicant/global/applicant-dashboard/applicant-dashboard.component';
-import { ApplicantProfileComponent } from './applicant/global/applicant-profile/applicant-profile.component';
-import { AwardDetailsComponent } from './applicant/Scientific-Publication/award-details-1/award-details.component';
-import { MyApplicationsComponent } from './applicant/Scientific-Publication/my-applications-1/my-applications.component';
+import { SelectSectorComponent } from './components/select-sector/select-sector.component';
+import { ApplicantDashboardComponent } from './applicant/applicant-dashboard.component';
+import { ProfilesComponent } from './shared/profiles/profiles.component';
 import { NotificationsComponent } from './shared/notifications/notifications.component';
-import { ScientificPublishingComponent } from './applicant/Scientific-Publication/scientific-publishing-1/scientific-publishing.component';
-import { APReportsComponent } from './applicant/global/ap-reports/ap-reports.component';
-import { AuthorsManagementComponent } from './shared/authors-management/authors-management.component';
+import { AuthorsManagementComponent } from './management/authors-management/authors-management.component';
 
-// Admin - Global
-import { SettingsComponent } from './Admin/global/settings/settings.component';
-import { AdminDashboardComponent } from './Admin/global/admin-dashboard/admin-dashboard.component';
-import { UsersManagementComponent } from './Admin/global/users-management/users-management.component';
-import { PrizesManagementComponent } from './Admin/global/prizes-management/prizes-management.component';
-import { CategoriesManagementComponent } from './Admin/global/categories-management/categories-management.component';
-import { CollegeDepartmentManagementComponent } from './Admin/global/college-department-management/college-department-management.component';
-import { AdminProfileComponent } from './Admin/global/admin-profile/admin-profile.component';
-import { AdminReportsComponent } from './Admin/global/admin-reports/admin-reports.component';
+// Prize screens (مشتركة بين الأدوار) — scientific-publishing
+import { PrizeApplicationDetailsComponent } from './scientific-publishing/application-details/application-details.component';
+import { PrizeAwardDetailsComponent } from './scientific-publishing/award-details/award-details.component';
+import { PrizeMyApplicationsComponent } from './scientific-publishing/my-applications/my-applications.component';
+import { PrizeScientificPublishingComponent } from './scientific-publishing/scientific-publishing/scientific-publishing.component';
 
-// Admin - Awards (4 types)
-import { AwardsManagementComponent }  from './Admin/Scientific-Publication/awards-management-1/awards-management.component';
-import { AwardsManagement2Component } from './Admin/appreciation/awards-management-2/awards-management-2.component';
-import { AwardsManagement3Component } from './Admin/encouraging/awards-management-3/awards-management-3.component';
-import { AwardsManagement4Component } from './Admin/superiority/awards-management-4/awards-management-4.component';
-
-// Admin - Applications
-import { ApplicationsManagementComponent } from './Admin/Scientific-Publication/applications-management-1/applications-management.component';
-import { ApplicationDetailsComponent } from './Admin/Scientific-Publication/application-details-1/application-details.component';
+// Admin
+import { AdminDashboardComponent } from './Admin/admin-dashboard.component';
+import { PrizesManagementComponent } from './management/prizes-management/prizes-management.component';
+import { CategoriesManagementComponent } from './management/categories-management/categories-management.component';
+import { CollegeDepartmentManagementComponent } from './management/college-department-management/college-department-management.component';
+import { ReportsComponent } from './shared/reports/reports.component';
+import { AwardsManagementComponent } from './management/awards-management/awards-management.component';
+import { ApplicationsManagementComponent } from './management/applications-management/applications-management.component';
 
 // Supervisor
-import { SupervisorDashboardComponent } from './supervisor/global/supervisor-dashboard/supervisor-dashboard.component';
-import { SupervisorProfileComponent } from './supervisor/global/supervisor-profile/supervisor-profile.component';
-import { ApplicationsManagement1SVComponent } from './supervisor/Scientific-Publication/applications-management1-sv/applications-management1-sv.component';
-import { ApplicationDetails1SVComponent } from './supervisor/Scientific-Publication/application-details1-sv/application-details1-sv.component';
-import { SVUserManagementComponent } from './supervisor/global/sv-user-management/sv-user-management.component';
-import { SVReportsComponent } from './supervisor/global/sv-reports/sv-reports.component';
+import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard.component';
+import { UsersManagementComponent } from './management/users-management/users-management.component';
 
 // Judge
-import { JudgeDashboardComponent } from './judge/global/judge-dashboard/judge-dashboard.component';
-import { JudgeProfileComponent } from './judge/global/judge-profile/judge-profile.component';
-import { AwardDetails1JudgeComponent } from './judge/Scientific-Publication/award-details1-judge/award-details1-judge.component';
-import { MyApplications1JudgeComponent } from './judge/Scientific-Publication/my-applications1-judge/my-applications1-judge.component';
-import { ScientificPublishing1JudgeComponent } from './judge/Scientific-Publication/scientific-publishing1-judge/scientific-publishing1-judge.component';
-import { JudgeAssignedApplicationsComponentComponent } from './judge/Scientific-Publication/judge-assigned-applications-component/judge-assigned-applications-component.component';
+import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
+import { JudgeReportsComponent } from './judge/judge-reports/judge-reports.component';
 
-// ✅ جديد: تقارير المحكّم
-import { JuReportsComponent } from './judge/global/ju-reports/ju-reports.component';
-import { MyReportsComponent } from './judge/global/my-reports/my-reports.component';
-
-// ✅ صفحات الأخطاء (404 / 403)
+// Shared pages
 import { NotFoundComponent } from './shared/not-found/not-found.component';
 import { ForbiddenComponent } from './shared/forbidden/forbidden.component';
-
-// صفحة التظلمات (مشتركة لكل الأدوار)
 import { GrievanceListComponent } from './shared/grievance-list/grievance-list.component';
 
 // Guards
@@ -71,28 +48,38 @@ import { AuthGuard } from './core/guards/auth.guard';
 import { RoleGuard } from './core/guards/role.guard';
 import { GuestGuard } from './core/guards/guest-guard.guard';
 
+/** الـ4 أنواع بيستخدموا نفس الـcomponent وبيتفرّقوا بالـroute data (admin + supervisor) */
+const AWARD_ROUTES: Routes = [
+  { path: '', redirectTo: 'scientific-publishing', pathMatch: 'full' },
+  {
+    path: 'scientific-publishing',
+    component: AwardsManagementComponent,
+    data: { prizeType: 'scientific-publishing', prizeTitle: 'جائزة مساهمة تكليف النشر العلمى' },
+  },
+  {
+    path: 'appreciation',
+    component: AwardsManagementComponent,
+    data: { prizeType: 'appreciation', prizeTitle: 'جائزة الجامعة التقديرية' },
+  },
+  {
+    path: 'encouraging',
+    component: AwardsManagementComponent,
+    data: { prizeType: 'encouraging', prizeTitle: 'جائزة الجامعة التشجيعية' },
+  },
+  {
+    path: 'superiority',
+    component: AwardsManagementComponent,
+    data: { prizeType: 'superiority', prizeTitle: 'جائزة الجامعة للتفوق' },
+  },
+];
+
 const routes: Routes = [
 
   // ==================== Public (Guest only) ====================
-  {
-    path: 'sign-in',
-    component: SignInComponent,
-    canActivate: [GuestGuard],
-  },
-  {
-    path: 'sign-up',
-    component: SignUpComponent,
-    canActivate: [GuestGuard],
-  },
-  {
-    path: 'forgot-password',
-    component: ForgotPasswordComponent,
-    canActivate: [GuestGuard],
-  },
-  {
-    path: 'select-prize',
-    component: SelectPrizeComponent,
-  },
+  { path: 'sign-in', component: SignInComponent, canActivate: [GuestGuard] },
+  { path: 'sign-up', component: SignUpComponent, canActivate: [GuestGuard] },
+  { path: 'forgot-password', component: ForgotPasswordComponent, canActivate: [GuestGuard] },
+  { path: 'select-prize', component: SelectPrizeComponent },
 
   // ==================== Applicant ====================
   {
@@ -103,19 +90,19 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: ApplicantDashboardComponent },
 
-      { path: 'my-applications', component: MyApplicationsComponent },
+      { path: 'my-applications', component: PrizeMyApplicationsComponent, data: { roleArea: 'applicant' } },
       { path: 'grievances', component: GrievanceListComponent },
-      { path: 'award-details', component: AwardDetailsComponent },
+      { path: 'award-details', component: PrizeAwardDetailsComponent, data: { roleArea: 'applicant' } },
 
-      { path: 'reports', component: APReportsComponent },
+      { path: 'reports', component: ReportsComponent, data: { roleArea: 'applicant' } },
       { path: 'authors', component: AuthorsManagementComponent },
 
       {
         path: 'scientific-publishing',
         children: [
-          { path: '', component: ScientificPublishingComponent },
-          { path: 'new', component: ScientificPublishingComponent },
-          { path: ':id/edit', component: ScientificPublishingComponent },
+          { path: '', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
+          { path: 'new', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
         ],
       },
 
@@ -123,7 +110,7 @@ const routes: Routes = [
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-sector', component: SelectSectorComponent },
 
-      { path: 'profile', component: ApplicantProfileComponent },
+      { path: 'profile', component: ProfilesComponent },
     ],
   },
 
@@ -135,58 +122,23 @@ const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: AdminDashboardComponent },
-      { path: 'users', component: UsersManagementComponent },
+      { path: 'users', component: UsersManagementComponent, data: { roleArea: 'admin' } },
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
       { path: 'college-department', component: CollegeDepartmentManagementComponent },
-      { path: 'profile', component: AdminProfileComponent },
-      { path: 'settings', component: SettingsComponent },
-      { path: 'reports', component: AdminReportsComponent },
+      { path: 'profile', component: ProfilesComponent },
+      { path: 'reports', component: ReportsComponent, data: { roleArea: 'admin' } },
 
-      {
-        path: 'awards',
-        children: [
-          { path: '', redirectTo: 'scientific-publishing', pathMatch: 'full' },
-          {
-            path: 'scientific-publishing',
-            component: AwardsManagementComponent,
-            data: {
-              prizeType: 'scientific-publishing',
-              prizeTitle: 'جائزة مساهمة تكليف النشر العلمى',
-            },
-          },
-          {
-            path: 'appreciation',
-            component: AwardsManagement2Component,
-            data: {
-              prizeType: 'appreciation',
-              prizeTitle: 'جائزة الجامعة التقديرية',
-            },
-          },
-          {
-            path: 'encouraging',
-            component: AwardsManagement3Component,
-            data: {
-              prizeType: 'encouraging',
-              prizeTitle: 'جائزة الجامعة التشجيعية',
-            },
-          },
-          {
-            path: 'superiority',
-            component: AwardsManagement4Component,
-            data: {
-              prizeType: 'superiority',
-              prizeTitle: 'جائزة الجامعة للتفوق',
-            },
-          },
-        ],
-      },
+      { path: 'select-sector', component: SelectSectorComponent },
+      { path: 'select-award', component: SelectAwardComponent },
+
+      { path: 'awards', children: AWARD_ROUTES },
 
       {
         path: 'applications',
         children: [
-          { path: '', component: ApplicationsManagementComponent },
-          { path: ':id', component: ApplicationDetailsComponent },
+          { path: '', component: ApplicationsManagementComponent, data: { roleArea: 'admin' } },
+          { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'admin' } },
         ],
       },
 
@@ -202,59 +154,24 @@ const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: SupervisorDashboardComponent },
-      { path: 'profile', component: SupervisorProfileComponent },
-      { path: 'users', component: SVUserManagementComponent },
-
-      { path: 'reports', component: SVReportsComponent },
+      { path: 'profile', component: ProfilesComponent },
+      { path: 'users', component: UsersManagementComponent, data: { roleArea: 'supervisor' } },
+      { path: 'reports', component: ReportsComponent, data: { roleArea: 'supervisor' } },
 
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
       { path: 'college-department', component: CollegeDepartmentManagementComponent },
 
-      {
-        path: 'awards',
-        children: [
-          { path: '', redirectTo: 'scientific-publishing', pathMatch: 'full' },
-          {
-            path: 'scientific-publishing',
-            component: AwardsManagementComponent,
-            data: {
-              prizeType: 'scientific-publishing',
-              prizeTitle: 'جائزة مساهمة تكليف النشر العلمى',
-            },
-          },
-          {
-            path: 'appreciation',
-            component: AwardsManagement2Component,
-            data: {
-              prizeType: 'appreciation',
-              prizeTitle: 'جائزة الجامعة التقديرية',
-            },
-          },
-          {
-            path: 'encouraging',
-            component: AwardsManagement3Component,
-            data: {
-              prizeType: 'encouraging',
-              prizeTitle: 'جائزة الجامعة التشجيعية',
-            },
-          },
-          {
-            path: 'superiority',
-            component: AwardsManagement4Component,
-            data: {
-              prizeType: 'superiority',
-              prizeTitle: 'جائزة الجامعة للتفوق',
-            },
-          },
-        ],
-      },
+      { path: 'select-sector', component: SelectSectorComponent },
+      { path: 'select-award', component: SelectAwardComponent },
+
+      { path: 'awards', children: AWARD_ROUTES },
 
       {
         path: 'applications',
         children: [
-          { path: '', component: ApplicationsManagement1SVComponent },
-          { path: ':id', component: ApplicationDetails1SVComponent },
+          { path: '', component: ApplicationsManagementComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
         ],
       },
 
@@ -270,48 +187,49 @@ const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: JudgeDashboardComponent },
-      { path: 'profile', component: JudgeProfileComponent },
+      { path: 'profile', component: ProfilesComponent },
 
-      // ✅ جديد: تقارير المحكّم
-      { path: 'reports', component: JuReportsComponent },
-    { path: 'my-reports', component: MyReportsComponent },
+      { path: 'reports', component: ReportsComponent, data: { roleArea: 'judge' } },
+      { path: 'my-reports', component: JudgeReportsComponent },
       { path: 'authors', component: AuthorsManagementComponent },
 
-      { path: 'assigned-applications', component: JudgeAssignedApplicationsComponentComponent },
+      {
+        path: 'assigned-applications',
+        component: ApplicationsManagementComponent,
+        data: { roleArea: 'judge' },
+      },
 
-      // ✅ تفاصيل الطلب في وضع التحكيم — نفس Component الخاص بالإدارة
-      //    (ApplicationDetailsComponent) مع Reviewer Mode بدل صفحة تعديل المتقدم.
+      // تفاصيل الطلب في وضع التحكيم (نفس component الإدارة مع Reviewer Mode)
       {
         path: 'applications',
         children: [
-          { path: ':id', component: ApplicationDetailsComponent },
+          { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'judge' } },
         ],
       },
 
-      { path: 'grievances', component: GrievanceListComponent },
+      { path: 'grievances', component: GrievanceListComponent, data: { scope: 'assigned' } },
+      { path: 'my-grievances', component: GrievanceListComponent, data: { scope: 'mine' } },
 
       { path: 'select-prize', component: SelectPrizeComponent },
+      { path: 'select-sector', component: SelectSectorComponent },
       { path: 'select-award', component: SelectAwardComponent },
 
-      { path: 'my-applications', component: MyApplications1JudgeComponent },
-      { path: 'award-details', component: AwardDetails1JudgeComponent },
+      { path: 'my-applications', component: PrizeMyApplicationsComponent, data: { roleArea: 'judge' } },
+      { path: 'award-details', component: PrizeAwardDetailsComponent, data: { roleArea: 'judge' } },
 
       {
         path: 'scientific-publishing',
         children: [
-          { path: '', component: ScientificPublishing1JudgeComponent },
-          { path: 'new', component: ScientificPublishing1JudgeComponent },
-          { path: ':id/edit', component: ScientificPublishing1JudgeComponent },
+          { path: '', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
+          { path: 'new', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
         ],
       },
     ],
   },
 
   // ==================== In-App Notifications (كل الأدوار) ====================
-  // ✅ صفحة واحدة مشتركة للـ4 أدوار. الـdata.roles على نفس الـroute
-  //    اللي فيه canActivate (اللي RoleGuard بيقراه).
-  //    ⚠️ متضافش المسار ده لـ AppComponent.blankRoutes — لو كده
-  //    الـsidebar والـnavbar (وبالتي الـbell) هيختفيوا.
+  // ⚠️ متضافش المسار ده لـ AppComponent.blankRoutes، وإلا الـsidebar والـnavbar (والـbell) هيختفوا.
   {
     path: 'notifications',
     component: NotificationsComponent,
@@ -319,22 +237,13 @@ const routes: Routes = [
     data: { roles: ['applicant', 'judge', 'supervisor', 'admin'] },
   },
 
-  // ==================== Error Pages ====================
-  // 403 — RoleGuard بيحول لها لما الدور غير مسموح.
-  {
-    path: 'forbidden',
-    component: ForbiddenComponent,
-    canActivate: [AuthGuard],
-  },
+  // ==================== Error pages ====================
+  // 403: RoleGuard بيحوّل لها لما الدور غير مسموح
+  { path: 'forbidden', component: ForbiddenComponent, canActivate: [AuthGuard] },
 
-  // ==================== Root ====================
-  {
-    path: '',
-    redirectTo: '/sign-in',
-    pathMatch: 'full',
-  },
+  { path: '', redirectTo: '/sign-in', pathMatch: 'full' },
 
-  // ==================== Fallback (404) ====================
+  // 404
   { path: '**', component: NotFoundComponent },
 ];
 
