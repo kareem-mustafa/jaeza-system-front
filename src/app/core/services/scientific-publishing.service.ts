@@ -115,18 +115,18 @@ export class ScientificPublishingService {
   }
 
   /**
-   * DELETE /:id/journals/:journal_ISSN
+   * DELETE /:id/journals/:journal_id
    * Response: { success, message, data: Application }
    * ⚠️ متاح لـ applicant/admin/supervisor (الباك بيرفض judge)
    */
   deleteJournalEntry(params: {
     applicationId: string;
-    journal_ISSN: string;
+    journal_id: string;
   }): Observable<Application> {
     return this.http
       .delete<
         ApiResponse<any>
-      >(`${this.BASE}/${params.applicationId}/journals/${params.journal_ISSN}`)
+      >(`${this.BASE}/${params.applicationId}/journals/${params.journal_id}`)
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 
@@ -236,7 +236,7 @@ export class ScientificPublishingService {
   }
 
   /**
-   * PATCH /:id/journals/:journal_ISSN/status
+   * PATCH /:id/journals/:journal_id/status
    * Body: { status, reason? }
    * Response: { success, data: Application }
    * ⚠️ متاح لـ judge/admin/supervisor
@@ -246,14 +246,14 @@ export class ScientificPublishingService {
    */
   updateJournalEntryStatus(params: {
     applicationId: string;
-    journal_ISSN: string;
+    journal_id: string;
     status: string;
     reason?: string;
   }): Observable<Application> {
     return this.http
       .patch<
         ApiResponse<any>
-      >(`${this.BASE}/${params.applicationId}/journals/${params.journal_ISSN}/status`, { status: params.status, reason: params.reason })
+      >(`${this.BASE}/${params.applicationId}/journals/${params.journal_id}/status`, { status: params.status, reason: params.reason })
       .pipe(map((res) => normalizeApplication(res.data)));
   }
 

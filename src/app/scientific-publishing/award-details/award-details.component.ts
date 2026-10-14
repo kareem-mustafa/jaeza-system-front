@@ -938,7 +938,7 @@ private matchesCurrentContext(award: Award): boolean {
       this.spService
         .deleteJournalEntry({
           applicationId: this.application._id,
-          journal_ISSN: entry._id,
+          journal_id: entry._id,
         })
         .pipe(takeUntil(this.destroy$))
         .subscribe({

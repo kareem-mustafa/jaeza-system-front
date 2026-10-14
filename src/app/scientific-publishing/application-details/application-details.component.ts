@@ -1012,7 +1012,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     this.service
       .updateJournalEntryStatus({
         applicationId: this.applicationId,
-        journal_ISSN: target._id,
+        journal_id: target._id,
         status: this.journalNewStatus,
         reason: this.journalStatusReason.trim() || undefined,
       })
@@ -1063,7 +1063,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     this.service
       .deleteJournalEntry({
         applicationId: this.applicationId,
-        journal_ISSN: target._id,
+        journal_id: target._id,
       })
       .pipe(
         takeUntil(this.destroy$),
