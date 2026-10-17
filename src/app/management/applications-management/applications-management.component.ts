@@ -17,7 +17,7 @@ import {
   combineLatest,
   of,
 } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 
 import {
   Application,
@@ -29,11 +29,12 @@ import {
 } from '../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AuthService } from '../../core/services/auth.service';
-import { SelectedPrizeService } from '../../core/services/selected-prize.service';
+import { SelectedPrizeService, SelectedSector } from '../../core/services/selected-prize.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { UserRole } from '../../core/models/auth';
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { matchesApplicationScope, awardTypeIdOf } from '../../core/utils/award-scope';
 import {
   AcademicRefLike,
   academicTitle,
@@ -74,6 +75,7 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
 
   readonly roleArea: RoleArea = this.resolveRoleArea();
   selectedPrize: Prize | null = null;
+  selectedSector: SelectedSector | null = null;
   updatingStatusId: string | null = null;
 
   // List
@@ -96,6 +98,10 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     { value: APPLICATION_STATUS.UNDER_REVIEW, label: APPLICATION_STATUS_LABELS.under_review },
     { value: APPLICATION_STATUS.EVALUATED, label: APPLICATION_STATUS_LABELS.evaluated },
     { value: APPLICATION_STATUS.GRIEVANCE, label: APPLICATION_STATUS_LABELS.grievance },
+    {
+      value: APPLICATION_STATUS.GRIEVANCE_EDITING,
+      label: APPLICATION_STATUS_LABELS.grievance_editing,
+    },
     { value: APPLICATION_STATUS.FINISHED, label: APPLICATION_STATUS_LABELS.finished },
   ];
 
@@ -120,20 +126,39 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     this.applyStatusFromRoute();
     this.setupSearchListener();
 
+    // نطاق الاختيار (الجائزة + القطاع) — بيأثر على الفلترة لكل الأدوار،
+    // مش المحكّم بس. بيرفرش القائمة لما يتغيّر.
+    const scope$ = combineLatest([
+      this.selectedPrizeService.selectedPrize$,
+      this.selectedPrizeService.selectedSector$,
+    ]).pipe(
+      map(([prize, sector]) => ({
+        prize,
+        sector,
+        key: `${prize?._id ?? ''}|${sector?._id ?? ''}`,
+      })),
+      distinctUntilChanged((a, b) => a.key === b.key)
+    );
+
     if (this.roleArea === 'judge') {
-      combineLatest([
-        this.auth.currentUser$,
-        this.selectedPrizeService.selectedPrize$,
-      ])
+      combineLatest([this.auth.currentUser$, scope$])
         .pipe(takeUntil(this.destroy$))
-        .subscribe(([user, prize]) => {
-          this.selectedPrize = prize;
+        .subscribe(([user, scope]) => {
+          this.selectedPrize = scope.prize;
+          this.selectedSector = scope.sector;
           if (user?.id) this.loadApplications();
         });
       return;
     }
 
-    this.loadApplications();
+    scope$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((scope) => {
+        this.selectedPrize = scope.prize;
+        this.selectedSector = scope.sector;
+        this.loadApplications();
+      });
+
     this.loadJudgesList();
   }
 
@@ -184,11 +209,14 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (apps) => {
-          this.applications = (apps || []).filter((app) =>
-            this.roleArea === 'judge'
-              ? this.matchesSelectedPrize(app)
-              : this.matchesTargetAward(app)
-          );
+          this.applications = (apps || []).filter((app) => {
+            const inBaseScope =
+              this.roleArea === 'judge'
+                ? this.matchesSelectedPrize(app)
+                : this.matchesTargetAward(app);
+
+            return inBaseScope && this.matchesSelectedSector(app);
+          });
           this.applyFilters();
         },
         error: (err) => {
@@ -210,9 +238,15 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     const prizeId = this.selectedPrize?._id;
     if (!prizeId) return true;
 
-    const typeRef = this.getAward(app)?.type;
-    const typeId = typeof typeRef === 'string' ? typeRef : typeRef?._id;
-    return typeId === prizeId;
+    return matchesApplicationScope(app, { prizeId });
+  }
+
+  /** القطاع المختار — بيتطبّق بعد فلترة الجائزة، لو مفيش قطاع مختار يبقى الكل. */
+  private matchesSelectedSector(app: Application): boolean {
+    const sectorId = this.selectedSector?._id;
+    if (!sectorId) return true;
+
+    return matchesApplicationScope(app, { categoryId: sectorId });
   }
 
   private matchesTargetAward(app: Application): boolean {
@@ -220,9 +254,8 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     if (!award) return false;
     if (typeof award === 'string') return award === TARGET_AWARD_TYPE_ID;
 
-    const typeId = typeof award.type === 'object' ? award.type?._id : award.type;
     return (
-      String(typeId) === TARGET_AWARD_TYPE_ID ||
+      awardTypeIdOf(award) === TARGET_AWARD_TYPE_ID ||
       (award.title || '').trim() === TARGET_AWARD_TITLE
     );
   }

@@ -6,19 +6,29 @@
   Output,
   EventEmitter,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Params, Router } from '@angular/router';
 import { Subject, takeUntil, combineLatest } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
-import { SelectedPrizeService } from '../../core/services/selected-prize.service';
+import {
+  SelectedPrizeService,
+  SelectedSector,
+} from '../../core/services/selected-prize.service';
 import { User, UserRole } from '../../core/models/auth';
-import { Prize } from '../../core/models/prize';
+import { Prize, isScientificPublishingPrize } from '../../core/models/prize';
 
 interface MenuItem {
   label: string;
   icon: string;
   route?: string;
+  /**
+   * نطاق العرض الحالي (الجائزة + القطاع) — بيتوحقن في كل رابط عشان أي
+   * تنقل من السايد بار يفضل مفلتر بنفس اختيار المستخدم.
+   */
+  queryParams?: Params;
   action?: () => void;
   roles: UserRole[];
+  /** متاح بس لما الجائزة المختارة تكون نظام النشر العلمي */
+  spOnly?: boolean;
 }
 
 interface MenuGroup {
@@ -38,6 +48,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   currentUser: User | null = null;
   selectedPrize: Prize | null = null;
+  selectedSector: SelectedSector | null = null;
 
   isSidebarOpen = window.innerWidth > 1024;
   isMobile = window.innerWidth <= 1024;
@@ -53,11 +64,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
     { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-chart-pie',         route: '/admin/dashboard', roles: ['admin'] },
     { label: 'إدارة المستخدمين', icon: 'fa-solid fa-users-gear',        route: '/admin/users',     roles: ['admin'] },
     { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/admin/profile',   roles: ['admin'] },
+    { label: 'الهيكل الأكاديمي', icon: 'fa-solid fa-sitemap',           route: '/admin/college-department', roles: ['admin'] },
 
     // ============ Supervisor ============
     { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-chart-line',        route: '/supervisor/dashboard', roles: ['supervisor'] },
     { label: 'إدارة المستخدمين', icon: 'fa-solid fa-users-gear',        route: '/supervisor/users',     roles: ['supervisor'] },
     { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/supervisor/profile',   roles: ['supervisor'] },
+    { label: 'الهيكل الأكاديمي', icon: 'fa-solid fa-sitemap',           route: '/admin/college-department', roles: ['supervisor'] },
 
     // ============ Judge ============
     { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-gavel',             route: '/judge/dashboard', roles: ['judge'] },
@@ -89,34 +102,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
       icon: 'fa-solid fa-scale-balanced',
       route: '/admin/grievances',
       roles: ['admin', 'supervisor'],
+      spOnly: true,
     },
   ];
 
-  // =========================================================
-  // ✅ عناصر مجمّعة تحت خانة "الإعدادات" القابلة للطي
-  // =========================================================
-  private readonly settingsGroupItems: MenuItem[] = [
-    {
-      label: 'إدارة أنواع الجوائز',
-      icon: 'fa-solid fa-trophy',
-      route: '/admin/prizes',
-      roles: ['admin', 'supervisor'],
-    },
-    {
-      label: 'إدارة الفئات',
-      icon: 'fa-solid fa-folder-tree',
-      route: '/admin/categories',
-      roles: ['admin', 'supervisor'],
-    },
-    {
-      label: 'الهيكل الأكاديمي',
-      icon: 'fa-solid fa-sitemap',
-      route: '/admin/college-department',
-      roles: ['admin', 'supervisor'],
-    },
-  ];
-
-  isSettingsExpanded = false;
 
   // =========================================================
   // ✅ مجموعات الطلبات لكل جائزة
@@ -174,6 +163,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-scale-balanced',
           route: '/judge/grievances',
           roles: ['judge'],
+          spOnly: true,
         },
         {
           label: 'تقارير المحكّم',
@@ -210,6 +200,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-scale-balanced',
           route: '/judge/my-grievances',
           roles: ['judge'],
+          spOnly: true,
         },
       ],
     },
@@ -244,6 +235,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-scale-balanced',
           route: '/applicant/grievances',
           roles: ['applicant'],
+          spOnly: true,
         },
       ],
     },
@@ -261,11 +253,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
     combineLatest([
       this.authService.currentUser$,
       this.selectedPrizeService.selectedPrize$,
+      this.selectedPrizeService.selectedSector$,
     ])
       .pipe(takeUntil(this.destroy$))
-      .subscribe(([user, prize]) => {
+      .subscribe(([user, prize, sector]) => {
         this.currentUser = user;
         this.selectedPrize = prize;
+        this.selectedSector = sector;
       });
 
     this.collapsedChange.emit(this.isCollapsed);
@@ -283,12 +277,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   get visibleTopMenuItems(): MenuItem[] {
     const role = this.currentUser?.role;
     if (!role) return [];
-    return this.topFixedMenuItems
-      .filter((item) => item.roles.includes(role))
-      .map((item) => ({
-        ...item,
-        route: this.resolveSystemRoute(item.route, role),
-      }));
+    return this.withScope(this.topFixedMenuItems, role);
   }
 
   // ✅ عناصر تحت الخط الثابتة (التقارير + التظلمات)
@@ -300,37 +289,16 @@ export class SidebarComponent implements OnInit, OnDestroy {
     // المحكّم والمتقدم عندهم مجموعات خاصة جوه الجائزة
     if (role === 'judge' || role === 'applicant') return [];
 
-    return this.bottomStaticItems
-      .filter((item) => item.roles.includes(role))
-      .map((item) => ({
-        ...item,
-        route: this.resolveSystemRoute(item.route, role),
-      }));
+    return this.withScope(this.bottomStaticItems, role);
   }
 
-  // ✅ عناصر خانة "الإعدادات"
-  get visibleSettingsGroupItems(): MenuItem[] {
-    const role = this.currentUser?.role;
-    if (!role) return [];
-
-    return this.settingsGroupItems
-      .filter((item) => item.roles.includes(role))
-      .map((item) => ({
-        ...item,
-        route: this.resolveSystemRoute(item.route, role),
-      }));
+  // ✅ عناصر التظلمات متاحة لنظام النشر العلمي بس
+  get isScientificPublishingSelected(): boolean {
+    return isScientificPublishingPrize(this.selectedPrize);
   }
 
-  get showSettingsGroup(): boolean {
-    return this.visibleSettingsGroupItems.length > 0;
-  }
-
-  get isSettingsGroupActive(): boolean {
-    return this.visibleSettingsGroupItems.some((item) => this.isActive(item.route));
-  }
-
-  toggleSettingsGroup(): void {
-    this.isSettingsExpanded = !this.isSettingsExpanded;
+  private isVisibleForPrize(item: MenuItem): boolean {
+    return !item.spOnly || this.isScientificPublishingSelected;
   }
 
   // ✅ مجموعات الجائزة حسب الدور
@@ -358,12 +326,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return groups
       .map((group) => ({
         ...group,
-        items: group.items
-          .filter((item) => item.roles.includes(role))
-          .map((item) => ({
-            ...item,
-            route: this.resolveSystemRoute(item.route, role),
-          })),
+        items: this.withScope(group.items, role),
       }))
       .filter((group) => group.items.length > 0);
   }
@@ -383,6 +346,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         label: 'إدارة الجوائز',
         icon: 'fa-solid fa-award',
         route: this.getAwardsRoute(),
+        queryParams: this.scopeParams(),
         roles: ['admin', 'supervisor'],
       },
     ];
@@ -415,6 +379,37 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return route;
   }
 
+  /**
+   * نطاق العرض الحالي: الجائزة + القطاع اللي المستخدم اختارهم.
+   * بيتحقن في كل روابط السايد بار عشان التنقل ما يضيّعش الاختيار —
+   * من غير كده كانت الصفحات بتفلتر بجائزة بس (القطاع كان بيروح
+   * `?categoryId=` مرة واحدة للداشبورد وبيتمسح بعدها).
+   */
+  private scopeParams(): Params {
+    const params: Params = {};
+
+    const prizeId = this.selectedPrize?._id;
+    const sectorId = this.selectedSector?._id;
+
+    if (prizeId) params['prizeId'] = String(prizeId);
+    if (sectorId) params['categoryId'] = String(sectorId);
+
+    return params;
+  }
+
+  /** تصفية الأهلية + إعادة توجيه مسارات الدور + حقن نطاق العرض. */
+  private withScope(items: MenuItem[], role: UserRole): MenuItem[] {
+    const queryParams = this.scopeParams();
+
+    return items
+      .filter((item) => item.roles.includes(role) && this.isVisibleForPrize(item))
+      .map((item) => ({
+        ...item,
+        route: this.resolveSystemRoute(item.route, role),
+        queryParams,
+      }));
+  }
+
   // =========================================================
   // ✅ 🎯 إنشاء طلب جديد → select-award (Applicant)
   // =========================================================
@@ -425,7 +420,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
 
     this.router.navigate(['/applicant/select-award'], {
-      queryParams: { prizeId: this.selectedPrize._id },
+      queryParams: this.scopeParams(),
     });
 
     this.closeSidebarOnMobile();
@@ -441,7 +436,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
 
     this.router.navigate(['/judge/select-award'], {
-      queryParams: { prizeId: this.selectedPrize._id },
+      queryParams: this.scopeParams(),
     });
 
     this.closeSidebarOnMobile();
@@ -551,9 +546,22 @@ export class SidebarComponent implements OnInit, OnDestroy {
     this.router.navigate(['/select-prize']);
   }
 
+  /**
+   * المطابقة بتحصل على المسار بس — الـ`queryParams` مش بتتحسب عشان روابط
+   * السايد بار بقت تحمل نطاق الجائزة والقطاع، وإلا التفعيل كان بيقف.
+   */
   isActive(route?: string): boolean {
     if (!route) return false;
-    return this.router.url === route || this.router.url.startsWith(route + '/');
+
+    const strip = (url: string): string => {
+      const path = url.split(/[?#]/)[0];
+      return path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
+    };
+
+    const current = strip(this.router.url);
+    const target = strip(route);
+
+    return current === target || current.startsWith(target + '/');
   }
 
   trackByRoute(index: number, item: MenuItem): string {

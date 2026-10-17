@@ -8,6 +8,11 @@ import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
+import {
+  awardTypeIdOf,
+  awardTypeTitleWithMap,
+  buildRefTitleMap,
+} from '../../core/utils/award-scope';
 
 @Component({
   selector: 'app-categories-management',
@@ -20,6 +25,9 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   categories: Category[] = [];
   filteredCategories: Category[] = [];
   prizes: Prize[] = [];
+
+  /** خريطة id → title للجائزة، عشان الـtype ممكن يرجع ObjectId string. */
+  private prizeTitleById = new Map<string, string>();
 
   // أسماء الفئات المسموح بها (enum من الباك إند)
   readonly allowedTitles: readonly CategoryTitle[] = CATEGORY_TITLES;
@@ -193,6 +201,7 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
         next: ({ categories, prizes }) => {
           this.categories = categories.data || [];
           this.prizes = prizes.data || [];
+          this.prizeTitleById = buildRefTitleMap(this.prizes);
           this.applyFilters();
           this.isLoading = false;
         },
@@ -264,20 +273,13 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   getTypeId(category: Category): string {
-    if (!category.type) return '';
-    if (typeof category.type === 'string') return category.type;
-    return category.type._id || '';
+    // الـtype ممكن يرجع ObjectId string أو Prize populated — المصدر المشترك
+    // بيتعامل مع الاتنين.
+    return awardTypeIdOf(category);
   }
 
   getPrizeTitle(category: Category): string {
-    if (!category.type) return '-';
-
-    if (typeof category.type === 'string') {
-      const prize = this.prizes.find((p) => p._id === category.type);
-      return prize?.title || '-';
-    }
-
-    return category.type.title || '-';
+    return awardTypeTitleWithMap(category, this.prizeTitleById) || '-';
   }
 
   // =========================================================

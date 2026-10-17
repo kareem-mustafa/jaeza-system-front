@@ -349,6 +349,7 @@
 .app-details .status-evaluated    { background: var(--purple-light); color: var(--purple); }
 .app-details .status-finished     { background: var(--success-light); color: var(--success-text); }
 .app-details .status-grievance    { background: #ffedd5; color: #9a3412; }
+.app-details .status-grievance_editing { background: #ffedd5; color: #9a3412; }
 
 .app-details .subtitle {
   margin: 8px 0 0;

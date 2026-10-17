@@ -22,6 +22,19 @@ export type PrizeTitle = typeof PRIZE_TITLES[number];
 export const SCIENTIFIC_PUBLISHING_TITLE: PrizeTitle =
   'جائزة مساهمة تكليف النشر العلمى';
 
+/**
+ * هل الجائزة دي هي نظام النشر العلمي؟
+ * بنطّعن على "النشر العلم" زي `getAwardsRoute` عشان نغطّي الصيغ المختلفة
+ * للعنوان اللي ممكن يرجّعها الباك/الـ localStorage.
+ */
+export const isScientificPublishingPrize = (
+  prize: { title?: string } | null | undefined,
+): boolean => {
+  const title = (prize?.title || '').trim();
+  if (!title) return false;
+  return title === SCIENTIFIC_PUBLISHING_TITLE || title.includes('النشر العلم');
+};
+
 /* ------------------------- Prize Entity ------------------------- */
 
 /**

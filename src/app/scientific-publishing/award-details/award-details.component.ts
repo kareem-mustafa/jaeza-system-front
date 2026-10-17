@@ -21,6 +21,11 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
 import {
+  awardCategoryIdOf,
+  awardTypeIdOf,
+  matchesAwardScope,
+} from '../../core/utils/award-scope';
+import {
   Application,
   JournalEntry,
   createBlankApplication,
@@ -464,27 +469,20 @@ loadAward(): void {
 private deriveContextFromAward(): void {
   if (!this.award) return;
 
-  const anyAward = this.award as any;
-
-  // استخرج الـprizeId من award.type
+  // استخرج الـprizeId من award.type — المصدر المشترك بيتعامل مع الـref
+  // بالشكلين (ObjectId string أو Prize populated).
   if (!this.prizeId) {
-    const derivedPrizeId =
-      typeof anyAward.type === 'object'
-        ? anyAward.type?._id
-        : anyAward.type;
+    const derivedPrizeId = awardTypeIdOf(this.award);
     if (derivedPrizeId) {
-      this.prizeId = String(derivedPrizeId);
+      this.prizeId = derivedPrizeId;
     }
   }
 
   // استخرج الـcategoryId من award.category (لو موجود)
   if (!this.categoryId) {
-    const derivedCategoryId =
-      typeof anyAward.category === 'object'
-        ? anyAward.category?._id
-        : anyAward.category;
+    const derivedCategoryId = awardCategoryIdOf(this.award);
     if (derivedCategoryId) {
-      this.categoryId = String(derivedCategoryId);
+      this.categoryId = derivedCategoryId;
     }
   }
 }
@@ -594,33 +592,10 @@ loadAwards(): void {
  *   - مش موجود (لو الجائزة مش مرتبطة بكاتيجوري)
  */
 private matchesCurrentContext(award: Award): boolean {
-  const anyAward = award as any;
-
-  // فلترة بالـprize (award.type = prize)
-  if (this.prizeId) {
-    const awardPrizeId =
-      typeof anyAward.type === 'object'
-        ? anyAward.type?._id
-        : anyAward.type;
-
-    if (String(awardPrizeId || '') !== String(this.prizeId)) {
-      return false;
-    }
-  }
-
-  // فلترة بالـcategory
-  if (this.categoryId) {
-    const awardCategoryId =
-      typeof anyAward.category === 'object'
-        ? anyAward.category?._id
-        : anyAward.category;
-
-    if (String(awardCategoryId || '') !== String(this.categoryId)) {
-      return false;
-    }
-  }
-
-  return true;
+  return matchesAwardScope(award, {
+    prizeId: this.prizeId,
+    categoryId: this.categoryId,
+  });
 }
 
   private getAwardIcon(award: Award): string {
@@ -972,11 +947,7 @@ private matchesCurrentContext(award: Award): boolean {
 
   private getPrizeId(): string {
     if (!this.award) return this.prizeId || '';
-    if (typeof this.award.type === 'string') return this.award.type;
-    if (typeof this.award.type === 'object') {
-      return (this.award.type as any)?._id || this.prizeId || '';
-    }
-    return this.prizeId || '';
+    return awardTypeIdOf(this.award) || this.prizeId || '';
   }
 
   retry(): void {

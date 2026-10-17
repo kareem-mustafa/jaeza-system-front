@@ -13,6 +13,10 @@ import {
 } from '../../core/models/award';
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import {
+  awardCategoryTitleOf,
+  awardTypeTitleOf,
+} from '../../core/utils/award-scope';
 
 @Component({
   selector: 'app-select-award',
@@ -202,15 +206,13 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
      Helpers
   ============================================================ */
   getTypeTitle(award: Award): string {
-    if (!award.type) return '';
-    if (typeof award.type === 'object') return award.type.title;
-    return award.type;
+    // الباك بيعبّي type بـ{ _id, title } — لو رجع raw ObjectId مانتعرضوش.
+    return awardTypeTitleOf(award);
   }
 
   getCategoryTitle(award: Award): string {
-    if (!award.category) return '';
-    if (typeof award.category === 'object') return award.category.title;
-    return award.category;
+    // نفس المنطق — الـ chip بيختفي لو مفيش title بدل ما يعرض ObjectId.
+    return awardCategoryTitleOf(award);
   }
 
   formatDate(date: string): string {

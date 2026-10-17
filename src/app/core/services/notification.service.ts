@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { take } from 'rxjs/operators';
 
-import { DEFAULT_ERROR_MESSAGE } from '../utils/error-message';
+import { DEFAULT_ERROR_MESSAGE, sanitizeErrorMessage } from '../utils/error-message';
 import { getUserErrorMessage } from '../utils/user-error-message';
 import {
   ErrorPresentationContext,
@@ -37,11 +37,11 @@ export class NotificationService {
    */
   showError(
     error: unknown,
-    _fallback: string = DEFAULT_ERROR_MESSAGE,
+    fallback: string = DEFAULT_ERROR_MESSAGE,
     context: ErrorPresentationContext = {}
   ): boolean {
     const key = getErrorPresentationKey(error, context);
-    const message = getUserErrorMessage(error, DEFAULT_ERROR_MESSAGE);
+    const message = this.resolveMessage(error, fallback);
 
     if (this.activeErrorKeys.has(key)) {
       markErrorPresentationOwner(error, 'global', context);
@@ -91,6 +91,29 @@ export class NotificationService {
     context: ErrorPresentationContext = {}
   ): boolean {
     return this.showError(error, DEFAULT_ERROR_MESSAGE, context);
+  }
+
+  /**
+   * الموقع كله بيبعت نص رسالة جاهز هنا — الكومبوننتات بتصلّح رسالة الـbackend
+   * الأول (`getComponentErrorMessage` / `parseAuthFieldErrors`) وبترجع
+   * `showError(value, value)`.
+   *
+   * `getUserErrorMessage` مش بيعرف يقرا نص عادي: بيرجع `hasResponse = false`
+   * وبيسقط على `USER_ERROR_MESSAGES.generic`، فكان الرد الصح من الباك
+   * (`البريد الإلكتروني أو كلمة المرور غير صحيحة`) بيتحوّل لـ
+   * `حدث خطأ غير متوقع`. فبنحترم النص الجاهز أولًا، وبنستخدم
+   * `getUserErrorMessage` بس مع الـerror objects الخام.
+   */
+  private resolveMessage(error: unknown, fallback: string): string {
+    if (typeof error === 'string') {
+      return (
+        sanitizeErrorMessage(error) ||
+        sanitizeErrorMessage(fallback) ||
+        DEFAULT_ERROR_MESSAGE
+      );
+    }
+
+    return getUserErrorMessage(error, fallback || DEFAULT_ERROR_MESSAGE);
   }
 
   /**

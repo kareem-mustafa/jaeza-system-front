@@ -58,6 +58,8 @@ import { UserRole } from '../../core/models/auth';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
+import { SelectedPrizeService } from '../../core/services/selected-prize.service';
+import { isScientificPublishingPrize } from '../../core/models/prize';
 import {
   AcademicRefLike,
   academicTitle,
@@ -204,11 +206,48 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
   get availableStatusOptions(): Array<{ value: ApplicationStatus; label: string }> {
     const allowed = this.allowedTargets;
-    return this.statusOptions.filter((o) => allowed.includes(o.value));
+    return this.statusOptions.filter(
+      (o) => allowed.includes(o.value) && this.isStatusAvailable(o.value),
+    );
+  }
+
+  /** هل الجائزة المختارة هي نظام النشر العلمي؟ */
+  get isScientificPublishingSelected(): boolean {
+    return isScientificPublishingPrize(
+      this.selectedPrizeService.getSelectedPrize(),
+    );
+  }
+
+  /**
+   * "مُنجز" و"قيد تظلم" و"قيد تعديل الطلب بعد التظلم" متاحة لطلبات
+   * النشر العلمي بس — باقي الحالات متاحة دايمًا.
+   * و"السماح بالتعديل بعد التظلم" كمان لازم يكون فيه تظلم مفتوح.
+   */
+  private isStatusAvailable(status: ApplicationStatus): boolean {
+    if (
+      status !== APPLICATION_STATUS.GRIEVANCE &&
+      status !== APPLICATION_STATUS.GRIEVANCE_EDITING &&
+      status !== APPLICATION_STATUS.FINISHED
+    ) {
+      return true;
+    }
+    if (!this.isScientificPublishingSelected) return false;
+    if (status === APPLICATION_STATUS.GRIEVANCE_EDITING) {
+      return !!this.application?.grievanceAt;
+    }
+    return true;
+  }
+
+  /** خيارات مودال "تغيير حالة الطلب" (الحالة الحالية بتفضل معطّلة) */
+  get statusModalOptions(): Array<{ value: ApplicationStatus; label: string }> {
+    return this.statusOptions.filter((o) => this.isStatusAvailable(o.value));
   }
 
   isStatusChangeAllowed(status: string): boolean {
-    return this.allowedTargets.includes(status as ApplicationStatus);
+    return (
+      this.allowedTargets.includes(status as ApplicationStatus) &&
+      this.isStatusAvailable(status as ApplicationStatus)
+    );
   }
 
   isStatusOptionDisabled(status: ApplicationStatus): boolean {
@@ -362,6 +401,10 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     { value: 'under_review', label: APPLICATION_STATUS_LABELS.under_review },
     { value: 'evaluated', label: APPLICATION_STATUS_LABELS.evaluated },
     { value: 'grievance', label: APPLICATION_STATUS_LABELS.grievance },
+    {
+      value: 'grievance_editing',
+      label: APPLICATION_STATUS_LABELS.grievance_editing,
+    },
     { value: 'finished', label: APPLICATION_STATUS_LABELS.finished },
   ];
 
@@ -406,6 +449,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private previewService: AttachmentPreviewService,
     private authorService: AuthorService,
+    private selectedPrizeService: SelectedPrizeService,
   ) {
     this.initEditForm();
     this.roleArea = this.resolveRoleArea();

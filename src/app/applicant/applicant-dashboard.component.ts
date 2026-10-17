@@ -15,6 +15,7 @@ import {
   getStatusColor,
 } from '../core/models/scientificPublishingFiles';
 import { getComponentErrorMessage } from '../core/utils/error-presentation';
+import { matchesApplicationScope } from '../core/utils/award-scope';
 
 interface StatCard {
   key: string;
@@ -63,9 +64,11 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   userInitial = '؟';
   userId = '';
 
-  /* -------------------- Selected Prize -------------------- */
+  /* -------------------- Selected Prize + Sector -------------------- */
   selectedPrizeId: string | null = null;
   prizeTitle = '';
+  selectedCategoryId: string | null = null;
+  sectorTitle = '';
 
   /* -------------------- State -------------------- */
   applications: Application[] = [];
@@ -150,6 +153,18 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
           this.prizeTitle = prizeFromService.title || '';
         }
 
+        // القطاع كان بيتحدد في `select-sector` وبيروح كـquery param مرة واحدة
+        // وبيتمسح بعدها — دلوقتي محفوظ في الخدمة مع الجائزة.
+        const categoryIdFromQuery = params.get('categoryId');
+        const sectorFromService = this.selectedPrizeService.getSelectedSector();
+
+        this.selectedCategoryId =
+          categoryIdFromQuery || sectorFromService?._id || null;
+        this.sectorTitle =
+          sectorFromService?.title && this.selectedCategoryId === sectorFromService._id
+            ? sectorFromService.title
+            : '';
+
         this.loadApplications();
       });
   }
@@ -213,7 +228,7 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Filter by Prize
+     Filter by Prize + Sector
   ============================================================ */
   private applyPrizeFilter(): void {
     if (!this.selectedPrizeId) {
@@ -221,16 +236,15 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.filteredApplications = this.applications.filter((app: any) => {
-      const appPrizeId =
-        app?.awardId?.type ||
-        app?.award?.type ||
-        app?.prizeId ||
-        app?.typeId ||
-        '';
+    const categoryId = this.selectedCategoryId;
+    const scope = {
+      prizeId: this.selectedPrizeId,
+      categoryId: categoryId || undefined,
+    };
 
-      return String(appPrizeId) === String(this.selectedPrizeId);
-    });
+    this.filteredApplications = this.applications.filter((app: any) =>
+      matchesApplicationScope(app, scope)
+    );
   }
 
   /* ============================================================

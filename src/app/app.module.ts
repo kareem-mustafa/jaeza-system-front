@@ -53,8 +53,8 @@ import { EmptyStateComponent } from './shared/ui/empty-state/empty-state.compone
 import { PaginationComponent } from './shared/ui/pagination/pagination.component';
 import { ModalComponent } from './shared/ui/modal/modal.component';
 import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
-import { GrievanceListComponent } from './shared/grievance-list/grievance-list.component';
-import { GrievanceSubmitComponent } from './shared/ui/grievance-submit/grievance-submit.component';
+import { GrievanceListComponent } from './scientific-publishing/grievance-list/grievance-list.component';
+import { GrievanceSubmitComponent } from './scientific-publishing/grievance-submit/grievance-submit.component';
 import { UploadSignedReportComponent } from './shared/ui/upload-signed-report/upload-signed-report.component';
 
 // Prize screens (shared across roles)

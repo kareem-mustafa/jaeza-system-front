@@ -19,6 +19,13 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
+import {
+  awardCategoryIdOf,
+  awardCategoryTitleWithMap,
+  awardTypeIdOf,
+  awardTypeTitleWithMap,
+  buildRefTitleMap,
+} from '../../core/utils/award-scope';
 
 interface PrizePageConfig {
   title: string;
@@ -80,6 +87,10 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   categories: Category[] = [];
   prizes: Prize[] = [];
 
+  /** خرائط id → title للـ refs الخام (الباك ممكن يرجّع ObjectId string). */
+  private prizeTitleById = new Map<string, string>();
+  private categoryTitleById = new Map<string, string>();
+
   isLoading = false;
   isSaving = false;
   private readonly notificationService = inject(NotificationService);
@@ -140,7 +151,14 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   page = 1;
   limit = 10;
 
-  statusList: { value: AwardStatus; label: string }[] = AWARD_STATUS_LIST;
+  /**
+   * "قيد تظلم" متاحة لجوائز النشر العلمي بس —
+   * نفس قاعدة `GRIEVANCE_STATUS_SP_ONLY` في الباك.
+   */
+  get statusList(): { value: AwardStatus; label: string }[] {
+    if (this.prizeType === DEFAULT_PRIZE_TYPE) return AWARD_STATUS_LIST;
+    return AWARD_STATUS_LIST.filter((s) => s.value !== 'grievance');
+  }
 
   private destroy$ = new Subject<void>();
 
@@ -277,6 +295,8 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
         next: ({ prizes, categories, awards }) => {
           this.prizes     = prizes.data || [];
           this.categories = categories.data || [];
+          this.prizeTitleById     = buildRefTitleMap(this.prizes);
+          this.categoryTitleById  = buildRefTitleMap(this.categories);
 
           this.fixedPrize = this.findFixedPrize(this.prizes);
 
@@ -430,33 +450,19 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   prevPage(): void { this.goToPage(this.page - 1); }
 
   getTypeId(award: Award): string {
-    if (!award.type) return '';
-    if (typeof award.type === 'string') return award.type;
-    return award.type._id || '';
+    return awardTypeIdOf(award);
   }
 
   getTypeTitle(award: Award): string {
-    if (!award.type) return '-';
-    if (typeof award.type === 'string') {
-      const p = this.prizes.find((x) => x._id === award.type);
-      return p?.title || '-';
-    }
-    return award.type.title || '-';
+    return awardTypeTitleWithMap(award, this.prizeTitleById) || '-';
   }
 
   getCategoryId(award: Award): string {
-    if (!award.category) return '';
-    if (typeof award.category === 'string') return award.category;
-    return award.category._id || '';
+    return awardCategoryIdOf(award);
   }
 
   getCategoryTitle(award: Award): string {
-    if (!award.category) return '-';
-    if (typeof award.category === 'string') {
-      const c = this.categories.find((x) => x._id === award.category);
-      return c?.title || '-';
-    }
-    return award.category.title || '-';
+    return awardCategoryTitleWithMap(award, this.categoryTitleById) || '-';
   }
 
   getStatusLabel(status: AwardStatus): string {
@@ -465,10 +471,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
   get availableCategories(): Category[] {
     if (!this.fixedPrize) return [];
-    return this.categories.filter((cat) => {
-      const typeId = typeof cat.type === 'string' ? cat.type : cat.type?._id;
-      return typeId === this.fixedPrize!._id;
-    });
+    return this.categories.filter(
+      (cat) => awardTypeIdOf(cat) === this.fixedPrize!._id
+    );
   }
 
   get availableCategoriesForFilter(): Category[] {

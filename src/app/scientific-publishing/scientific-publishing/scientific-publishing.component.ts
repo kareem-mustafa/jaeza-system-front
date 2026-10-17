@@ -18,6 +18,7 @@ import { Author } from '../../core/models/author';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { awardTypeIdOf } from '../../core/utils/award-scope';
 import {
   getComponentErrorMessage,
   isErrorPresentedGlobally,
@@ -160,11 +161,14 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ✅ هل الطلب في حالة تظلم؟
-   * في الحالة دي، الحفظ مايغيّرش الحالة، تفضل "تظلم".
+   * ✅ هل فيه تظلم مفتوح على الطلب؟
+   * (الحالة بتفضل زي ما هي — تقديم التظلم مبيحوّلهاش لـ "قيد تظلم")
    */
   get isGrievance(): boolean {
-    return this.currentStatus === APPLICATION_STATUS.GRIEVANCE;
+    return (
+      this.currentStatus === APPLICATION_STATUS.GRIEVANCE ||
+      !!(this.currentApplication as any)?.grievanceAt
+    );
   }
 
   /** ✅ هل فيه اختلاف بين حالة الطلب وحالة التظلم؟ */
@@ -1016,8 +1020,9 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
             (Array.isArray(res) ? res : []);
 
           const sameType = list.filter((a: any) => {
-            const typeId = typeof a.type === 'object' ? a.type?._id : a.type;
-            return String(typeId) === this.SCIENTIFIC_PUBLISHING_TYPE_ID;
+            return (
+              awardTypeIdOf(a) === this.SCIENTIFIC_PUBLISHING_TYPE_ID
+            );
           });
 
           const activeOnes = sameType.filter((a: any) => {
@@ -1498,15 +1503,19 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   // Save / Submit
   // ============================================================
+  /**
+   * ✅ زرار "حفظ تعديلات التظلم" (البطاقة):
+   * بيخزّن التعديلات ويسيب الحالة زي ما هي (grievance_editing) عشان
+   * المتقدم يكمّل تعديله بعدين — من غير ما ينهي مرحلة التعديل.
+   */
   saveDraft(): void {
     if (!this.guardEditable()) return;
 
-    // ✅ لو تم تقديم تظلم على الطلب، الحالة تفضل "تظلم" مش "مسودة"
     const targetStatus = this.isGrievance
-      ? APPLICATION_STATUS.GRIEVANCE
+      ? APPLICATION_STATUS.GRIEVANCE_EDITING
       : APPLICATION_STATUS.DRAFT;
 
-    this.save(targetStatus);
+    this.save(targetStatus, { navigateAway: !this.isGrievance });
   }
 
   async submitApplication(): Promise<void> {
@@ -1529,14 +1538,14 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
     // ✅ رسالة تأكيد حسب الحالة
     const confirmMessage = this.isGrievance
-      ? 'هل أنت متأكد من حفظ تعديلات التظلم؟ سيتم الاحتفاظ بحالة التظلم.'
+      ? 'هل أنت متأكد من إرسال تعديلات التظلم؟ هيتم حفظ التعديلات وإنهاء مرحلة التعديل وإعادة التظلم للمراجعة.'
       : 'هل أنت متأكد من تقديم الطلب؟ لن تتمكن من التعديل بعد التقديم.';
 
     const confirmTitle = this.isGrievance
-      ? 'تأكيد حفظ التظلم'
+      ? 'إرسال تعديلات التظلم'
       : 'تأكيد تقديم الطلب';
 
-    const confirmText = this.isGrievance ? 'حفظ التعديلات' : 'تقديم الطلب';
+    const confirmText = this.isGrievance ? 'إرسال التعديلات' : 'تقديم الطلب';
 
     const confirmed = await this.confirmationService.confirm(confirmMessage, {
       title: confirmTitle,
@@ -1547,7 +1556,8 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
     this.submitting = true;
 
-    // ✅ استخدم حالة "تظلم" لو تم تقديم تظلم على الطلب، وإلا "معلّق"
+    // ✅ الإرسال: لو في تظلم بنبعث status = "grievance" عشان الباك ينهي
+    // مرحلة "السماح بالتعديل"، وإلا بنبعث "معلّق"
     const targetStatus = this.isGrievance
       ? APPLICATION_STATUS.GRIEVANCE
       : APPLICATION_STATUS.PENDING;
@@ -1750,17 +1760,19 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   // Save implementation
   // ============================================================
-  private save(status: Application['status']): void {
+  private save(
+    status: Application['status'],
+    { navigateAway = true }: { navigateAway?: boolean } = {},
+  ): void {
     this.dismissError();
     this.successMessage = '';
     this.saving = true;
 
     const application = this.buildApplicationFromForm();
 
-    // ✅ لو الطلب في حالة تظلم، الحالة تفضل "تظلم"
-    const finalStatus = this.isGrievance
-      ? APPLICATION_STATUS.GRIEVANCE
-      : status;
+    // ✅ الحالة اللي بنبعتها زي ما هي اللي حددها الزرار اللي اضغط عليه:
+    //    الحفظ = نفس الحالة، الإرسال = "تظلم" (بينهي مرحلة التعديل في الباك)
+    const finalStatus = status;
 
     application.status = finalStatus;
 
@@ -1796,7 +1808,10 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
           // ✅ رسالة مناسبة حسب الحالة
           if (this.isGrievance) {
             this.successMessage =
-              result.message || 'تم حفظ تعديلات التظلم بنجاح';
+              result.message ||
+              (finalStatus === APPLICATION_STATUS.GRIEVANCE
+                ? 'تم إرسال تعديلات التظلم للمراجعة'
+                : 'تم حفظ تعديلات التظلم — تقدر تكمّل تعديلك بعدين');
           } else {
             this.successMessage =
               result.message ||
@@ -1815,9 +1830,12 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
           this.removedAttachments = {};
           this.scrollToTop();
 
-          setTimeout(() => {
-            this.router.navigate([`/${this.roleArea}/my-applications`]);
-          }, 1500);
+          // ✅ الحفظ العادي في التظلم يسيب المستخدم على الصفحة عشان يكمّل
+          if (navigateAway) {
+            setTimeout(() => {
+              this.router.navigate([`/${this.roleArea}/my-applications`]);
+            }, 1500);
+          }
         },
         error: (err) => {
           this.applyBackendValidationErrors(err);

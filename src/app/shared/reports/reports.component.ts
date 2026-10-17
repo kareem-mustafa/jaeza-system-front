@@ -399,9 +399,19 @@ export class ReportsComponent implements OnInit, OnDestroy {
             this.filterAwardsByType();
             this.filterCategoriesByType();
 
+            // القطاع المختار مع الجائزة — من غيره كانت الصفحة بفلتر بجائزة
+            // بس وأي تنقل من السايد بار كان بيمسح اختيار القطاع.
+            const sector = this.selectedPrizeService.getSelectedSector();
+            this.selectedCategoryId =
+              sector && String(sector.typeId) === String(this.selectedPrize._id)
+                ? sector._id
+                : '';
+
             this.isClientSideFiltering = true;
             this.currentFilter = { kind: 'type', typeId: this.selectedTypeId };
-            this.filterLabel = `نوع الجائزة: ${this.selectedPrize.title}`;
+            this.filterLabel = sector?._id === this.selectedCategoryId
+              ? `الجائزة والقطاع: ${this.selectedPrize.title} — ${sector.title}`
+              : `نوع الجائزة: ${this.selectedPrize.title}`;
             this.page = 1;
           } else {
             this.selectedTypeId = '';

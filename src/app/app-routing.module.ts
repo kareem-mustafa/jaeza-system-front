@@ -41,7 +41,7 @@ import { JudgeReportsComponent } from './judge/judge-reports/judge-reports.compo
 // Shared pages
 import { NotFoundComponent } from './shared/not-found/not-found.component';
 import { ForbiddenComponent } from './shared/forbidden/forbidden.component';
-import { GrievanceListComponent } from './shared/grievance-list/grievance-list.component';
+import { GrievanceListComponent } from './scientific-publishing/grievance-list/grievance-list.component';
 
 // Guards
 import { AuthGuard } from './core/guards/auth.guard';
@@ -102,6 +102,7 @@ const routes: Routes = [
         children: [
           { path: '', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
           { path: 'new', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
+          { path: ':id', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
           { path: ':id/edit', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
         ],
       },

@@ -12,7 +12,7 @@ import { catchError } from 'rxjs/operators';
 
 import { AuthService } from '../core/services/auth.service';
 import { AwardService } from '../core/services/award.service';
-import { SelectedPrizeService } from '../core/services/selected-prize.service';
+import { SelectedPrizeService, SelectedSector } from '../core/services/selected-prize.service';
 
 import { User, UserStats } from '../core/models/auth';
 import {
@@ -23,6 +23,7 @@ import {
 } from '../core/models/award';
 import { Prize } from '../core/models/prize';
 import { getComponentErrorMessage } from '../core/utils/error-presentation';
+import { matchesAwardScope } from '../core/utils/award-scope';
 import { NotificationService } from '../core/services/notification.service';
 
 interface DashboardCard {
@@ -45,6 +46,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   // ===== User & Prize =====
   currentUser: User | null = null;
   selectedPrize: Prize | null = null;
+  selectedSector: SelectedSector | null = null;
 
   // ===== Stats =====
   userStats: UserStats | null = null;
@@ -97,11 +99,13 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     combineLatest([
       this.authService.currentUser$,
       this.selectedPrizeService.selectedPrize$,
+      this.selectedPrizeService.selectedSector$,
     ])
       .pipe(takeUntil(this.destroy$))
-      .subscribe(([user, prize]) => {
+      .subscribe(([user, prize, sector]) => {
         this.currentUser = user;
         this.selectedPrize = prize;
+        this.selectedSector = sector;
         this.loadDashboard();
       });
   }
@@ -191,23 +195,19 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // فلترة الجوائز حسب الجائزة المختارة
+  // فلترة الجوائز حسب نطاق الاختيار (الجائزة + القطاع)
   // =========================================================
   private filterAwardsBySelectedPrize(awards: Award[]): Award[] {
-    if (!this.selectedPrize?._id) {
-      return awards;
-    }
+    const prizeId = this.selectedPrize?._id || null;
+    const categoryId = this.selectedSector?._id || null;
 
-    const selectedId = this.selectedPrize._id;
+    if (!prizeId) return awards;
 
-    return awards.filter((award) => {
-      const typeId =
-        typeof award.type === 'object' && award.type !== null
-          ? (award.type as any)._id
-          : award.type;
-
-      return typeId === selectedId;
-    });
+    // مطابقة عبر المصدر المشترك — بيتعامل مع الـ refs بالشكلين
+    // (ObjectId string أو Category/Prize populated).
+    return awards.filter((award) =>
+      matchesAwardScope(award, { prizeId, categoryId })
+    );
   }
 
   // =========================================================

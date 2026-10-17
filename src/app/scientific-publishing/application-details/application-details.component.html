@@ -971,7 +971,7 @@
       <label class="form-label">الحالة الجديدة</label>
       <select class="form-input" [(ngModel)]="newStatus">
         <option
-          *ngFor="let opt of statusOptions"
+          *ngFor="let opt of statusModalOptions"
           [ngValue]="opt.value"
           [disabled]="isStatusOptionDisabled(opt.value)"
         >

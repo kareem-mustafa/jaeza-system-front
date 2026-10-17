@@ -3,6 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
 import { CategoryService } from '../../core/services/category.service';
+import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { Category } from '../../core/models/category';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 
@@ -52,7 +53,8 @@ export class SelectSectorComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private authService: AuthService,
-    private categoryService: CategoryService
+    private categoryService: CategoryService,
+    private selectedPrizeService: SelectedPrizeService
   ) {}
 
   ngOnInit(): void {
@@ -97,7 +99,7 @@ export class SelectSectorComponent implements OnInit {
     });
   }
 
-  /** بيكمّل لصفحة اختيار الجائزة حسب دور المستخدم: `/<role>/select-award` */
+  /** بيكمّل لصفحة الداشبورد — والقطاع بيتحفظ في الخدمة عشان أي تنقل بعدها يفضل مفلتر بيه. */
   selectSector(category: Category): void {
     if (!category?._id || !this.prizeId) return;
 
@@ -106,6 +108,8 @@ export class SelectSectorComponent implements OnInit {
       this.router.navigate(['/sign-in']);
       return;
     }
+
+    this.selectedPrizeService.selectSector(category);
 
     this.router.navigate([`/${role}/dashboard`], {
       queryParams: { prizeId: this.prizeId, categoryId: category._id },

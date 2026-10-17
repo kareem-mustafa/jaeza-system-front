@@ -69,18 +69,27 @@ const DUPLICATE_FIELD_PATTERN = /القيمة مسجلة بالفعل\s*\(\s*([^
  * النص حرفي زي `back-end-jaeza-system/controller/global/auth.js`.
  */
 const MESSAGE_FIELD_RULES: ReadonlyArray<{ field: string; pattern: RegExp }> = [
-  { field: 'email', pattern: /البريد الإلكتروني\s+مستخدم بالفعل/ },
-  { field: 'email', pattern: /البريد الإلكتروني\s+غير مسجل/ },
+  // FirstRegister: "البريد الإلكتروني مستخدم بالفعل"
+  { field: 'email', pattern: /البريد الإلكتروني\s+مستخدم\s+بالفعل/ },
+  // sendForgotPasswordOTP: "البريد الإلكتروني غير مسجل"
+  { field: 'email', pattern: /البريد الإلكتروني\s+غير\s+مسجّ?ل/ },
+  // toHttpError (كود 11000): `${FIELD_LABELS[field]} مسجل بالفعل`
+  { field: 'email', pattern: /البريد الإلكتروني\s+مسجّ?ل\s+بالفعل/ },
+  { field: 'nationalId', pattern: /الرقم القومي\s+مسجّ?ل\s+بالفعل/ },
+  // findValidOtp
   { field: 'otp', pattern: /^رمز التحقق غير صحيح$/ },
   { field: 'otp', pattern: /^انتهت صلاحية (?:رمز التحقق|الرمز)/ },
+  { field: 'otp', pattern: /تجاوزت عدد المحاولات المسموح بها/ },
 ];
 
 /**
  * رسايل عامة مالهاش لازمة تظهر في الـbanner لمّا كل فيلد واصله رسالته،
- * زي 'بيانات غير صالحة' اللي الـbackend بيبعتها مع كل أخطاء zod.
+ * زي 'بيانات غير صالحة' اللي الـbackend بيبعتها مع كل أخطاء zod —
+ * والنسخة المعدودة منها (`بيانات غير صالحة (3 أخطاء)`) من
+ * `buildSummaryMessage` في `middleware/validate.js`.
  */
 const GENERIC_BANNER_PATTERN =
-  /^(?:بيانات غير صالحة|غير صالح(?:ة)?|خطأ|حدث خطأ|validation error|bad request|invalid data|unauthorized|forbidden|error)\.?$/i;
+  /^(?:بيانات غير صالحة|غير صالح(?:ة)?|خطأ|حدث خطأ|validation error|bad request|invalid data|unauthorized|forbidden|error)(?:\s*\(\s*\d+\s*(?:error|errors|خطأ|أخطاء|خطا)\s*\))?\.?$/i;
 
 const readMessage = (
   error: unknown,
@@ -176,8 +185,14 @@ export const parseAuthFieldErrors = (
   if (parsed.global) bannerParts.push(parsed.global);
   if (message && !consumedMessage) bannerParts.push(message);
 
-  return {
-    fields,
-    message: bannerParts.join('، '),
-  };
+  const banner = bannerParts.join('، ');
+
+  // 4) الـbackend ما بعتش أي حاجة مفهومة (رد من غير message، أو رسالته كلها
+  //    عامة ومكرّرة تحت الحقول) — بنستخدم رسالة الصفحة بدل ما نسيب المستخدم
+  //    من غير أي تغذية راجعة.
+  if (!banner && Object.keys(fields).length === 0) {
+    return { fields, message: fallback.trim() };
+  }
+
+  return { fields, message: banner };
 };

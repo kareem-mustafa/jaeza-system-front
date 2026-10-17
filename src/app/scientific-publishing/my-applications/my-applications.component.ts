@@ -2,7 +2,7 @@
 import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Subject, of } from 'rxjs';
+import { Subject, of, forkJoin } from 'rxjs';
 import {
   switchMap,
   catchError,
@@ -14,6 +14,8 @@ import {
 
 import { AuthService } from '../../core/services/auth.service';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
+import { CategoryService } from '../../core/services/category.service';
+import { PrizeService } from '../../core/services/prize.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
@@ -24,11 +26,18 @@ import {
   getStatusLabel,
   getStatusColor,
 } from '../../core/models/scientificPublishingFiles';
+import { Category } from '../../core/models/category';
+import { Prize } from '../../core/models/prize';
 import {
   getComponentErrorMessage,
   isErrorPresentedGlobally,
 } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
+import {
+  applicationAwardOf,
+  applicationCategoryIdOf,
+  buildRefTitleMap,
+} from '../../core/utils/award-scope';
 
 interface StatCard {
   key: string;
@@ -58,6 +67,8 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
+  private readonly categoryService = inject(CategoryService);
+  private readonly prizeService = inject(PrizeService);
 
   readonly roleArea: RoleArea = this.resolveRoleArea();
 
@@ -86,6 +97,10 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     { value: APPLICATION_STATUS.UNDER_REVIEW, label: APPLICATION_STATUS_LABELS.under_review },
     { value: APPLICATION_STATUS.EVALUATED, label: APPLICATION_STATUS_LABELS.evaluated },
     { value: APPLICATION_STATUS.GRIEVANCE, label: APPLICATION_STATUS_LABELS.grievance },
+    {
+      value: APPLICATION_STATUS.GRIEVANCE_EDITING,
+      label: APPLICATION_STATUS_LABELS.grievance_editing,
+    },
     { value: APPLICATION_STATUS.FINISHED, label: APPLICATION_STATUS_LABELS.finished },
   ];
 
@@ -93,6 +108,14 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   categoryOptions: FilterOption[] = [
     { value: 'all', label: 'جميع القطاعات' },
   ];
+
+  /**
+   * الـ backend بيعمل `.populate("awardId")` من غير nested populate،
+   * فـ `award.category` و`award.type` بيفضلوا ObjectId strings.
+   * عشان نعرض العناوين صح بنحمّل القوائم ونبني خرائط الـ id → title.
+   */
+  private prizeTitleById = new Map<string, string>();
+  private categoryTitleById = new Map<string, string>();
 
   stats: StatCard[] = [];
 
@@ -118,6 +141,30 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadApplications();
+    this.loadRefTitles();
+  }
+
+  /**
+   * بنحمّل الجوائز والقطاعات مرة واحدة عشان نعرض عناوينهم بدل الـ
+   * ObjectId الخام اللي بيرجعه `populate("awardId")` من غير nested populate.
+   * فشل التحميل هنا مش بيكسر الصفحة — بنfallback لـ "جائزة"/"قطاع".
+   */
+  private loadRefTitles(): void {
+    forkJoin({
+      prizes: this.prizeService.getPrizes().pipe(
+        catchError(() => of({ success: false, data: [] as Prize[] }))
+      ),
+      categories: this.categoryService.getCategories().pipe(
+        catchError(() => of({ success: false, data: [] as Category[] }))
+      ),
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(({ prizes, categories }) => {
+        this.prizeTitleById = buildRefTitleMap(prizes?.data || []);
+        this.categoryTitleById = buildRefTitleMap(categories?.data || []);
+        // الطلبات ممكن تكون اتحمّلت الأول — نعيد بناء الفلاتر بالعناوين الجديدة.
+        this.buildFilterOptions();
+      });
   }
 
   ngOnDestroy(): void {
@@ -217,21 +264,21 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     const categoriesMap = new Map<string, string>();
 
     this.applications.forEach((app) => {
-      const award: any = app.award || app.awardId;
+      const award: any = applicationAwardOf(app);
 
       if (award) {
-        const id = this.extractId(app.awardId) || this.extractId(award);
+        const id = this.extractId(award);
+        // `awardId` معبّأ بالكامل من الباك → `award.title` متاح دايمًا.
         const title = award.title || award.name || 'جائزة';
         if (id && !awardsMap.has(id)) awardsMap.set(id, title);
       }
 
-      const category = award?.category;
-      if (category) {
-        const catId = this.extractId(category);
-        const catTitle = category.name || category.title || 'قطاع';
-        if (catId && !categoriesMap.has(catId)) {
-          categoriesMap.set(catId, catTitle);
-        }
+      const catId = applicationCategoryIdOf(app);
+      if (catId && !categoriesMap.has(catId)) {
+        categoriesMap.set(
+          catId,
+          this.categoryTitleById.get(catId) || 'قطاع'
+        );
       }
     });
 
@@ -326,8 +373,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
       }
 
       if (this.selectedCategory !== 'all') {
-        const award: any = app.award || app.awardId;
-        const catId = this.extractId(award?.category);
+        const catId = applicationCategoryIdOf(app);
         if (catId !== this.selectedCategory) return false;
       }
 

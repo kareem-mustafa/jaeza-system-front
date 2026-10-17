@@ -110,6 +110,21 @@ const messageForStatus = (status: number): string => {
 };
 
 /**
+ * هل الشكل ده جسم رد من الـbackend مش مجرد كائن عادي؟
+ *
+ * `hasResponse` كان بيعتمد على `error['error']` و status بس، فلما الـcomponent
+ * يبعت جسم الرد مباشرة (`{ success: false, message: '...' }`) — زي ما بيعمل
+ * `upload-signed-report` — كان بيرجع `false` وبيسقط على `generic`، والرسالة
+ * الحقيقية من الباك بتضيع. الإشارات دي مميزة كفاية إنها تمنع ده، وفي نفس
+ * الوقت مش بتشتغل على أخطاء الـJS العادية (`Error` مثلاً).
+ */
+const looksLikeApiBody = (error: unknown): boolean =>
+  isRecord(error) &&
+  (error['success'] === false ||
+    error['errors'] !== undefined ||
+    error['errorsByField'] !== undefined);
+
+/**
  * الرسالة النهائية للمستخدم:
  * 1) فشل اتصال → رسالتنا عن الشبكة (مفيش رد أصلًا).
  * 2) فيه رد من الـbackend → رسالته زي ما هي.
@@ -127,7 +142,10 @@ export const getUserErrorMessage = (
 
   const status = readStatus(error);
   const body = isRecord(error) ? error['error'] : undefined;
-  const hasResponse = status >= 400 || (body !== null && body !== undefined);
+  const hasResponse =
+    status >= 400 ||
+    (body !== null && body !== undefined) ||
+    looksLikeApiBody(error);
 
   if (hasResponse) {
     const backendMessage = extractBackendMessage(error);

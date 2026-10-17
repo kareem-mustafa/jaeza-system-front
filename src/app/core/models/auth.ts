@@ -371,4 +371,12 @@ export interface AuthError {
   status?: number;
   /** أخطاء الـbackend المرتبطة بحقل معين، عشان تظهر inline تحت الحقل. */
   errors?: AuthErrorsPayload;
+  /**
+   * الشكل الأوضح اللي بيرجعه `middleware/validate.js` لأخطاء Zod:
+   * مفهرس بالحقل مباشرة `{ email: 'البريد الإلكتروني غير صالح' }`.
+   * بيتعمله أولوية في `parseFieldErrors`.
+   */
+  errorsByField?: Record<string, string>;
+  /** رسائل على مستوى الـroot (مالهاش حقل)، بتظهر في الـbanner. */
+  global?: string[];
 }

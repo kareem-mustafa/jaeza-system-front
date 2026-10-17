@@ -394,11 +394,18 @@
 
 .prize-section-label i { color: #fbbf24; }
 
-.prize-section-label span {
+.prize-section-label > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 160px;
+}
+
+/* القطاع المختار — أخف من عنوان الجائزة عشان يفضل قراءة العنوان واضح */
+.prize-sector-label {
+  color: rgba(251, 191, 36, 0.72);
+  font-size: 0.85em;
+  font-weight: 400;
 }
 
 .prize-section-label::after {

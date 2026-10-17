@@ -1,11 +1,11 @@
 ﻿import { Component, Input, inject } from '@angular/core';
 import { Router } from '@angular/router';
 
-import { Application } from '../../../core/models/scientificPublishingFiles';
-import { UserRole } from '../../../core/models/auth';
-import { ScientificPublishingService } from '../../../core/services/scientific-publishing.service';
-import { NotificationService } from '../../../core/services/notification.service';
-import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
+import { Application } from '../../core/models/scientificPublishingFiles';
+import { UserRole } from '../../core/models/auth';
+import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 
 interface AwardPageConfig {
   title: string;

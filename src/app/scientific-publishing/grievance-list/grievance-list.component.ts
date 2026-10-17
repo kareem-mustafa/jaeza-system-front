@@ -1,7 +1,7 @@
 ﻿import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject } from 'rxjs';
+import { Subject, combineLatest } from 'rxjs';
 import {
   debounceTime,
   distinctUntilChanged,
@@ -10,13 +10,15 @@ import {
 
 import {
   Application,
+  APPLICATION_STATUS,
   getStatusLabel,
 } from '../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AwardService } from '../../core/services/award.service';
 import { AuthService } from '../../core/services/auth.service';
-import { SelectedPrizeService } from '../../core/services/selected-prize.service';
+import { SelectedPrizeService, SelectedSector } from '../../core/services/selected-prize.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { Prize } from '../../core/models/prize';
 import { UserRole } from '../../core/models/auth';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
@@ -32,6 +34,7 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly selectedPrizeService = inject(SelectedPrizeService);
   private readonly notificationService = inject(NotificationService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroy$ = new Subject<void>();
@@ -53,14 +56,21 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
 
   /* ✅ الـ prize اللى المستخدم واقف فيه حاليًا */
   selectedPrize: Prize | null = null;
+  /* ✅ القطاع المختار مع الجائزة */
+  selectedSector: SelectedSector | null = null;
 
-  /** ✅ عنوان البانر = عنوان الـ prize المختار */
+  /** ✅ عنوان البانر = نطاق الاختيار الحالي */
   get prizeTitle(): string {
-    return this.selectedPrize?.title || 'كل الجوائز';
+    const prize = this.selectedPrize?.title || 'كل الجوائز';
+    return this.selectedSector?.title
+      ? `${prize} — ${this.selectedSector.title}`
+      : prize;
   }
 
   /** awardId → typeId (prizeId) — بنستخدمها لو الـ award مش جاى populated بالنوع */
   private awardTypeById = new Map<string, string>();
+  /** awardId → categoryId (sectorId) — نفس السبب فوق بس للقطاع */
+  private awardCategoryById = new Map<string, string>();
 
   // ============ Loading ============
   private appsLoaded = false;
@@ -84,10 +94,14 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.role = this.auth.getCurrentUser()?.role || null;
 
-    this.selectedPrizeService.selectedPrize$
+    combineLatest([
+      this.selectedPrizeService.selectedPrize$,
+      this.selectedPrizeService.selectedSector$,
+    ])
       .pipe(takeUntil(this.destroy$))
-      .subscribe((prize) => {
+      .subscribe(([prize, sector]) => {
         this.selectedPrize = prize;
+        this.selectedSector = sector;
         this.currentPage = 1;
       });
 
@@ -133,7 +147,7 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** ✅ بنجيب الجوائز علشان نعرف كل جائزة تابعة لأنهى prize */
+  /** ✅ بنجيب الجوائز علشان نعرف كل جائزة تابعة لأنهى prize / sector */
   private loadAwards(): void {
     this.awardsLoaded = false;
 
@@ -142,16 +156,26 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          const map = new Map<string, string>();
+          const typeMap = new Map<string, string>();
+          const categoryMap = new Map<string, string>();
+
           for (const a of res?.data || []) {
+            if (!a._id) continue;
+
             const typeId = this.extractRefId((a as any).type);
-            if (a._id && typeId) map.set(a._id, typeId);
+            if (typeId) typeMap.set(a._id, typeId);
+
+            const categoryId = this.extractRefId((a as any).category);
+            if (categoryId) categoryMap.set(a._id, categoryId);
           }
-          this.awardTypeById = map;
+
+          this.awardTypeById = typeMap;
+          this.awardCategoryById = categoryMap;
           this.awardsLoaded = true;
         },
         error: () => {
           this.awardTypeById = new Map();
+          this.awardCategoryById = new Map();
           this.awardsLoaded = true;
         },
       });
@@ -181,10 +205,25 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
     return awardId ? this.awardTypeById.get(awardId) || null : null;
   }
 
+  /** ✅ sector الطلب: من الـ award لو populated، وإلا من خريطة الجوائز */
+  private getCategoryId(app: Application): string | null {
+    const award: any = (app as any).award || (app as any).awardId;
+    if (!award) return null;
+
+    if (typeof award === 'object') {
+      const direct = this.extractRefId(award.category);
+      if (direct) return direct;
+    }
+
+    const awardId = this.getAwardId(app);
+    return awardId ? this.awardCategoryById.get(awardId) || null : null;
+  }
+
   /**
    * ✅ الفلترة:
    * 1. لو في prize مختار → التظلمات التابعة له بس
-   * 2. بعد كده فلترة البحث
+   * 2. لو في sector مختار → تظلمات القطاع ده بس
+   * 3. بعد كده فلترة البحث
    */
   get filteredApplications(): Application[] {
     let list = this.applications;
@@ -192,6 +231,11 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
     if (this.selectedPrize?._id) {
       const prizeId = this.selectedPrize._id;
       list = list.filter((app) => this.getPrizeId(app) === prizeId);
+    }
+
+    if (this.selectedSector?._id) {
+      const sectorId = this.selectedSector._id;
+      list = list.filter((app) => this.getCategoryId(app) === sectorId);
     }
 
     const q = this.searchControl.value.trim().toLowerCase();
@@ -252,12 +296,20 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
     return (
       this.role === 'admin' ||
       this.role === 'supervisor' ||
-      this.role === 'judge'
+      this.role === 'judge' ||
+      this.role === 'applicant'
     );
   }
 
   viewDetails(app: Application): void {
-    if (!app._id || !this.canViewDetails) return;
+    if (!app._id || !this.role) return;
+
+    // ✅ المتقدم بيفتح الطلب في صفحة النشر العلمي
+    // (وضع العرض أو التعديل حسب حالة الطلب)
+    if (this.role === 'applicant') {
+      this.router.navigate(['/applicant/scientific-publishing', app._id]);
+      return;
+    }
 
     const prefix =
       this.role === 'admin'
@@ -267,6 +319,71 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
           : '/judge';
 
     this.router.navigate([prefix, 'applications', app._id]);
+  }
+
+  // =========================================================
+  // السماح بالتعديل بعد التظلم
+  // =========================================================
+
+  /** رئيس اللجنة/الإدارة بس هما اللى يقدروا يفتحوا الطلب للتعديل */
+  get canAllowEditing(): boolean {
+    return this.role === 'admin' || this.role === 'supervisor';
+  }
+
+  allowEditTarget: Application | null = null;
+  allowEditBusy = false;
+
+  /** الطلب مفتوح للمتقدم للتعديل بعد التظلم حاليًا؟ */
+  isEditAllowed(app: Application): boolean {
+    return app.status === APPLICATION_STATUS.GRIEVANCE_EDITING;
+  }
+
+  isAllowEditingBusy(app: Application): boolean {
+    return this.allowEditBusy && this.allowEditTarget?._id === app._id;
+  }
+
+  /** يحوّل الطلب لحالة "قيد تعديل الطلب بعد التظلم" */
+  async allowEditing(app: Application): Promise<void> {
+    if (!app._id || !this.canAllowEditing || this.allowEditBusy) return;
+    if (this.isEditAllowed(app)) return;
+
+    const confirmed = await this.confirmationService.confirm(
+      'هل تريد فتح هذا الطلب للمتقدم للتعديل بعد التظلم؟ هيستقبل إشعار ويقدر يعدّل بياناته وإرساله مرة أخرى.',
+      {
+        title: 'السماح بالتعديل بعد التظلم',
+        confirmText: 'نعم، افتح للتعديل',
+        tone: 'warning',
+      }
+    );
+    if (!confirmed) return;
+
+    this.allowEditTarget = app;
+    this.allowEditBusy = true;
+
+    this.service
+      .updateApplicationStatus({
+        applicationId: app._id,
+        status: APPLICATION_STATUS.GRIEVANCE_EDITING,
+      })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.allowEditBusy = false;
+          this.allowEditTarget = null;
+          app.status = APPLICATION_STATUS.GRIEVANCE_EDITING;
+          this.notificationService.showSuccess(
+            'تم فتح الطلب للمتقدم للتعديل بعد التظلم'
+          );
+        },
+        error: (err) => {
+          this.allowEditBusy = false;
+          this.allowEditTarget = null;
+          this.error = getComponentErrorMessage(
+            err,
+            'تعذر فتح الطلب للتعديل بعد التظلم'
+          );
+        },
+      });
   }
 
   // =========================================================

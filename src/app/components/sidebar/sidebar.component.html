@@ -74,7 +74,7 @@
 
       <!-- =========================================================
            SECTION 1: إدارة النظام العام (فوق الخط)
-           الصفحة الرئيسية + إدارة المستخدمين + إدارة المؤلفين + الملف الشخصي
+           الصفحة الرئيسية + إدارة المستخدمين + الهيكل الأكاديمي + الملف الشخصي
       ========================================================= -->
       <li class="nav-section-label" *ngIf="!isCollapsed || isMobile">
         <i class="fa-solid fa-building-columns"></i>
@@ -84,6 +84,7 @@
       <li *ngFor="let item of visibleTopMenuItems; trackBy: trackByRoute">
         <a class="nav-link"
            [routerLink]="item.route"
+           [queryParams]="item.queryParams"
            routerLinkActive="active"
            [title]="item.label"
            (click)="closeSidebarOnMobile()">
@@ -94,55 +95,28 @@
         </a>
       </li>
 
-      <!-- خانة "الإعدادات" القابلة للطي -->
-      <li class="nav-group" *ngIf="showSettingsGroup">
-        <button type="button"
-                class="nav-group-trigger"
-                [class.active]="isSettingsGroupActive"
-                [class.open]="isSettingsExpanded"
-                title="الإعدادات"
-                (click)="toggleSettingsGroup()">
-          <span class="nav-icon">
-            <i class="fa-solid fa-gear"></i>
-          </span>
-          <span class="nav-label" *ngIf="!isCollapsed || isMobile">الإعدادات</span>
-          <span class="nav-arrow" *ngIf="!isCollapsed || isMobile">
-            <i class="fa-solid fa-chevron-down"></i>
-          </span>
-        </button>
-
-        <ul class="nav-sub-list" *ngIf="isSettingsExpanded && (!isCollapsed || isMobile)">
-          <li *ngFor="let item of visibleSettingsGroupItems; trackBy: trackByRoute">
-            <a class="nav-sub-link"
-               [routerLink]="item.route"
-               routerLinkActive="active"
-               [title]="item.label"
-               (click)="closeSidebarOnMobile()">
-              <span class="nav-icon">
-                <i [ngClass]="item.icon"></i>
-              </span>
-              <span>{{ item.label }}</span>
-            </a>
-          </li>
-        </ul>
-      </li>
-
       <!-- الخط الفاصل -->
       <li class="nav-divider-large"></li>
 
       <!-- =========================================================
            SECTION 2: نظام الجائزة المختارة (تحت الخط)
-           إدارة الجوائز ← إدارة الطلبات ← التقارير ← التظلمات
+            إدارة الجوائز ← إدارة الطلبات ← التقارير ← التظلمات
       ========================================================= -->
       <li class="nav-section-label prize-section-label" *ngIf="!isCollapsed || isMobile">
         <i class="fa-solid fa-medal"></i>
-        <span>{{ selectedPrize?.title || 'نظام الجائزة' }}</span>
+        <span>
+          {{ selectedPrize?.title || 'نظام الجائزة' }}
+          <span class="prize-sector-label" *ngIf="selectedSector?.title">
+            — {{ selectedSector?.title }}
+          </span>
+        </span>
       </li>
 
       <!-- 1) إدارة الجوائز (admin/supervisor) -->
       <li *ngFor="let item of visibleAwardsItems; trackBy: trackByRoute">
         <a class="nav-link"
            [routerLink]="item.route"
+           [queryParams]="item.queryParams"
            routerLinkActive="active"
            [title]="item.label"
            (click)="closeSidebarOnMobile()">
@@ -172,6 +146,7 @@
             <a *ngIf="!isActionItem(item)"
                class="nav-link"
                [routerLink]="item.route"
+               [queryParams]="item.queryParams"
                routerLinkActive="active"
                [title]="item.label"
                (click)="closeSidebarOnMobile()">
@@ -201,6 +176,7 @@
       <li *ngFor="let item of visibleBottomStaticItems; trackBy: trackByRoute">
         <a class="nav-link"
            [routerLink]="item.route"
+           [queryParams]="item.queryParams"
            routerLinkActive="active"
            [title]="item.label"
            (click)="closeSidebarOnMobile()">

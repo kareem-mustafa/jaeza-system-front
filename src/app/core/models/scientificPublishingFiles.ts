@@ -8,7 +8,7 @@
 
 /**
  * ✅ مطابق لـ `back-end/utils/applicationStatus.js` (مصدر الحقيقة الوحيد)
- * draft | pending | under_review | evaluated | grievance | finished
+ * draft | pending | under_review | evaluated | grievance | grievance_editing | finished
  */
 export type ApplicationStatus =
   | 'draft'
@@ -16,6 +16,7 @@ export type ApplicationStatus =
   | 'under_review'
   | 'evaluated'
   | 'grievance'
+  | 'grievance_editing'
   | 'finished';
 
 export type JournalEntryStatus = 'pending' | 'approved' | 'rejected';
@@ -181,6 +182,7 @@ export const APPLICATION_STATUS = {
   UNDER_REVIEW: 'under_review' as ApplicationStatus,
   EVALUATED: 'evaluated' as ApplicationStatus,
   GRIEVANCE: 'grievance' as ApplicationStatus,
+  GRIEVANCE_EDITING: 'grievance_editing' as ApplicationStatus,
   FINISHED: 'finished' as ApplicationStatus,
 };
 
@@ -191,6 +193,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
   grievance: 'قيد تظلم',
+  grievance_editing: 'قيد تعديل الطلب بعد التظلم',
   finished: 'مُنجز',
 };
 
@@ -200,6 +203,7 @@ export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
   under_review: 'blue',
   evaluated: 'purple',
   grievance: 'orange',
+  grievance_editing: 'orange',
   finished: 'green',
 };
 
@@ -688,11 +692,15 @@ export const getJournalStatusLabel = (s?: string): string => {
 const EDITABLE_STATUSES: ReadonlyArray<ApplicationStatus> = [
   APPLICATION_STATUS.DRAFT,
   APPLICATION_STATUS.PENDING,
-  APPLICATION_STATUS.GRIEVANCE,
+  APPLICATION_STATUS.GRIEVANCE_EDITING,
 ];
 
 export const canEdit = (app?: Application | null): boolean =>
-  !!app && (EDITABLE_STATUSES as readonly ApplicationStatus[]).includes(app.status as ApplicationStatus);
+  !!app &&
+  ((EDITABLE_STATUSES as readonly ApplicationStatus[]).includes(
+    app.status as ApplicationStatus,
+  ) ||
+    !!app.grievanceAt);
 
 /** الحذف: للمالك الحالة "مسودة" فقط (الباك: application.js:1075-1086) */
 export const canDeleteApplication = (app?: Application | null): boolean =>

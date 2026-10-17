@@ -107,7 +107,9 @@
   --fg: var(--s-evaluated-fg);
 }
 .stat-grievance,
-.status-grievance {
+.status-grievance,
+.stat-grievance_editing,
+.status-grievance_editing {
   --bg: var(--s-grievance-bg);
   --fg: var(--s-grievance-fg);
 }

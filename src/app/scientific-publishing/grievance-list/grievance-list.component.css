@@ -692,6 +692,12 @@
   border-color: #fed7aa;
 }
 
+.status-grievance_editing {
+  background: #ffedd5;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
 .date {
   display: inline-flex;
   align-items: center;
@@ -738,6 +744,71 @@
   color: #fff;
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(31, 65, 104, 0.22);
+}
+
+/* =========================================================
+   السماح بالتعديل بعد التظلم
+   ========================================================= */
+
+.actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-allow-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--ease);
+  white-space: nowrap;
+}
+
+.btn-allow-edit i {
+  font-size: 10px;
+}
+
+.btn-allow-edit:hover:not(:disabled) {
+  background: var(--warning);
+  border-color: var(--warning);
+  color: #fff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+}
+
+.btn-allow-edit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.allow-edit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-sm);
+  background: var(--success-bg);
+  color: var(--success-text);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.allow-edit-badge i {
+  font-size: 10px;
 }
 
 /* =========================================================
@@ -959,6 +1030,14 @@
     display: none;
   }
   .btn-view-details {
+    width: 100%;
+    justify-content: center;
+  }
+  .btn-allow-edit {
+    width: 100%;
+    justify-content: center;
+  }
+  .allow-edit-badge {
     width: 100%;
     justify-content: center;
   }

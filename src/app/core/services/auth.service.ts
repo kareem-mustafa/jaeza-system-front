@@ -212,15 +212,35 @@ export class AuthService {
         ? getUserErrorMessage(error.error.message, DEFAULT_ERROR_MESSAGE)
         : getUserErrorMessage(error, DEFAULT_ERROR_MESSAGE);
 
-    const rawErrors =
+    // بنمرّر أخطاء الـbackend زي ما هي (`errors` / `errorsByField` / `global`)
+    // عشان `parseAuthFieldErrors` يربط كل رسالة بحقلها بدل ما تروح رسالة عامة.
+    const body =
       error.error && typeof error.error === 'object'
-        ? (error.error as any).errors
+        ? (error.error as Record<string, any>)
+        : null;
+
+    const rawErrors =
+      body && body['errors'] !== undefined && body['errors'] !== null
+        ? body['errors']
+        : undefined;
+
+    const errorsByField =
+      body && typeof body['errorsByField'] === 'object' && body['errorsByField'] !== null
+        ? (body['errorsByField'] as Record<string, string>)
+        : undefined;
+
+    const rawGlobal = body ? body['global'] : undefined;
+    const global =
+      Array.isArray(rawGlobal) && rawGlobal.length > 0
+        ? (rawGlobal as string[])
         : undefined;
 
     const errorDetails: AuthError = {
       message: errorMessage,
       status: error.status,
-      ...(rawErrors !== undefined && rawErrors !== null ? { errors: rawErrors } : {}),
+      ...(rawErrors !== undefined ? { errors: rawErrors } : {}),
+      ...(errorsByField !== undefined ? { errorsByField } : {}),
+      ...(global !== undefined ? { global } : {}),
     };
     copyErrorPresentationMetadata(error, errorDetails);
 

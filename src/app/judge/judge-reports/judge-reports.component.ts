@@ -316,6 +316,14 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
             this.selectedTypeId = this.selectedPrize._id;
             this.filterAwardsByType();
             this.filterCategoriesByType();
+
+            // القطاع المختار مع الجائزة — محفوظ في الخدمة عشان يفضل بعد
+            // أي تنقل من السايد بار (كانت بيتخسر بعد أول رحلة).
+            const sector = this.selectedPrizeService.getSelectedSector();
+            this.selectedCategoryId =
+              sector && String(sector.typeId) === String(this.selectedPrize._id)
+                ? sector._id
+                : '';
           } else {
             this.selectedTypeId = '';
             this.selectedAwardId = '';
@@ -626,6 +634,12 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
     if (this.selectedPrize?._id) {
       this.selectedTypeId = this.selectedPrize._id;
+
+      const sector = this.selectedPrizeService.getSelectedSector();
+      this.selectedCategoryId =
+        sector && String(sector.typeId) === String(this.selectedPrize._id)
+          ? sector._id
+          : '';
     } else {
       this.selectedTypeId = '';
     }

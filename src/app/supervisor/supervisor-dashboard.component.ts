@@ -83,12 +83,13 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
 
   /* ============ Status Colors ============ */
   private statusColors: Record<ApplicationStatus, string> = {
-    draft:        'gray',
-    pending:      'yellow',
-    under_review: 'blue',
-    evaluated:    'purple',
-    finished:     'green',
-    grievance:    'orange',
+    draft:            'gray',
+    pending:          'yellow',
+    under_review:     'blue',
+    evaluated:        'purple',
+    finished:         'green',
+    grievance:        'orange',
+    grievance_editing:'orange',
   };
 
   private destroy$ = new Subject<void>();
@@ -196,12 +197,13 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
 
   private computeStatusCounts(): void {
     const counts: Record<ApplicationStatus, number> = {
-      draft:        0,
-      pending:      0,
-      under_review: 0,
-      evaluated:    0,
-      grievance:    0,
-      finished:     0,
+      draft:             0,
+      pending:           0,
+      under_review:      0,
+      evaluated:         0,
+      grievance:         0,
+      grievance_editing: 0,
+      finished:          0,
     };
 
     this.applications.forEach((a) => {
@@ -248,6 +250,14 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
         color: getStatusColor(APPLICATION_STATUS.GRIEVANCE),
         route: '/supervisor/applications',
         queryParams: { status: APPLICATION_STATUS.GRIEVANCE },
+      },
+      {
+        status: APPLICATION_STATUS.GRIEVANCE_EDITING,
+        label: APPLICATION_STATUS_LABELS.grievance_editing,
+        count: counts.grievance_editing,
+        color: getStatusColor(APPLICATION_STATUS.GRIEVANCE_EDITING),
+        route: '/supervisor/applications',
+        queryParams: { status: APPLICATION_STATUS.GRIEVANCE_EDITING },
       },
       {
         status: APPLICATION_STATUS.FINISHED,

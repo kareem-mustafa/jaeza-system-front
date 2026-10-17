@@ -180,15 +180,45 @@
             *ngIf="canViewDetails"
             (click)="$event.stopPropagation()"
           >
-            <button
-              class="btn-view-details"
-              (click)="viewDetails(app)"
-              aria-label="عرض التفاصيل"
-              title="عرض التفاصيل"
-            >
-              <i class="fa-solid fa-eye"></i>
-              <span>عرض</span>
-            </button>
+            <div class="actions-cell">
+              <button
+                class="btn-view-details"
+                (click)="viewDetails(app)"
+                aria-label="عرض التفاصيل"
+                title="عرض التفاصيل"
+              >
+                <i class="fa-solid fa-eye"></i>
+                <span>عرض</span>
+              </button>
+
+              <button
+                *ngIf="canAllowEditing && !isEditAllowed(app)"
+                class="btn-allow-edit"
+                [disabled]="isAllowEditingBusy(app)"
+                (click)="allowEditing(app)"
+                aria-label="السماح بالتعديل بعد التظلم"
+                title="فتح الطلب للمتقدم للتعديل بعد التظلم"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="
+                    isAllowEditingBusy(app)
+                      ? 'fa-spinner fa-spin'
+                      : 'fa-pen-to-square'
+                  "
+                ></i>
+                <span>السماح بالتعديل</span>
+              </button>
+
+              <span
+                *ngIf="canAllowEditing && isEditAllowed(app)"
+                class="allow-edit-badge"
+                title="الطلب مفتوح للمتقدم للتعديل بعد التظلم"
+              >
+                <i class="fa-solid fa-lock-open"></i>
+                مفتوح للتعديل
+              </span>
+            </div>
           </td>
         </tr>
       </tbody>

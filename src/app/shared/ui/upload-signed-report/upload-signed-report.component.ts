@@ -11,6 +11,7 @@
 import { Report } from '../../../core/models/reports';
 import { ReportsService } from '../../../core/services/reports.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { getComponentErrorMessage } from '../../../core/utils/error-presentation';
 
 /** نفس حد حجم الملف في `back-end/utils/multer.js` (20MB) */
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
@@ -99,22 +100,17 @@ export class UploadSignedReportComponent {
     (this.reportsService.uploadSignedReport(this.applicationId, file) as any).subscribe({
       next: (res: any) => {
         this.uploading = false;
-        (this.notificationService as any).showSuccess(
+        this.notificationService.showSuccess(
           String(res?.message || 'تم رفع التقرير الموقّع بنجاح')
         );
         if (res?.data) this.uploaded.emit(res.data);
         this.cdr.markForCheck();
       },
-      error: (err: any) => {
+      error: (err: unknown) => {
         this.uploading = false;
-        let msg: any = err;
-        if (err && typeof err === 'object') {
-          if ('error' in err) msg = (err as any).error;
-          else if ('message' in err) msg = (err as any).message;
-        } else {
-          msg = err;
-        }
-        (this.notificationService as any).showError(msg);
+        this.notificationService.showError(
+          getComponentErrorMessage(err, 'تعذّر رفع التقرير الموقّع')
+        );
         this.cdr.markForCheck();
       },
     });
