@@ -1316,10 +1316,10 @@ body .input-container textarea:-webkit-autofill {
 [dir="rtl"] .text-right { text-align: left !important; }
 
 /* ============================================
-   14) GLOBAL ERROR NOTIFICATIONS
+   14) GLOBAL NOTIFICATIONS (TOASTS)
    ============================================ */
 .toast-container {
-  /* Keep global errors above the sidebar, confirmation, and modal layers. */
+  /* Keep global notifications above the sidebar, confirmation, and modal layers. */
   z-index: 12000;
   direction: rtl;
   font-family: var(--font-arabic);
@@ -1332,87 +1332,106 @@ body .input-container textarea:-webkit-autofill {
   left: auto;
 }
 
-.app-toast {
-  width: min(420px, calc(100vw - 32px));
-  min-height: 76px;
-  margin: 0 0 12px;
-  padding: 14px 16px;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid var(--border);
-  border-inline-start: 4px solid var(--danger);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
-  color: var(--text-body);
-  opacity: 1;
-}
-
-/* ✅ specificity fix: `toastr.css` فيه
-   `.toast-container .ngx-toastr { ... }` (0,2,0) فكان بيكسب على
-   `.app-toast` (0,1,0) والخصائص دي كانت ميتة فعلياً:
-     - width: 300px
-     - border-radius: 3px            (بدل radius-lg)
-     - box-shadow: 0 0 12px #999999  (الظل الضعيف بتاع Toastr)
-     - padding: 15px 15px 15px 50px (50px دي مساحة أيقونة احنا مش بنستخدمها)
-     - color: #fff                   (أبيض، والنص عندنا غامق)
-   هنا بنكسب إحنا بنفس الـspecificity وبترتيب بعده. */
+/* ✅ كارت حديث — القاعدة دي على (0,2,0) بتكسب على
+   `.toast-container .ngx-toastr` بتاع toastr.css بنفس الـspecificity
+   وبترتيب بعدها (width/padding/radius/shadow/color). */
 .toast-container .app-toast {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   width: min(420px, calc(100vw - 32px));
   max-width: 100%;
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+  min-height: 80px;
+  margin: 0 0 12px;
+  padding: 16px 62px 16px 44px; /* مساحة الأيقونة (يمين) + زرار الإغلاق (شمال) */
+  overflow: hidden;
+  background-color: #fff;
+  background-image: none; /* بيمسح أيقونات Toastr البيضا (`.toast-success` إلخ) */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  box-shadow:
+    0 10px 15px -3px rgba(15, 23, 42, 0.08),
+    0 20px 40px -14px rgba(15, 23, 42, 0.18);
   color: var(--text-body);
+  opacity: 1;
+  cursor: pointer;
 }
 
-/* نفس الكلام للـhover: `.toast-container .ngx-toastr:hover` (0,2,1)
-   بيحطّ ظل أسود تقيل — بنلغيه ونخلي نفس ظل الكارت. */
+/* ظل أقوى شوية عند الـhover — بنكسب على `.toast-container .ngx-toastr:hover` */
 .toast-container .app-toast:hover {
-  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.14);
+  box-shadow:
+    0 12px 18px -4px rgba(15, 23, 42, 0.1),
+    0 24px 48px -16px rgba(15, 23, 42, 0.22);
 }
 
-.app-toast-error {
-  /* The card must be readable from the first render frame. */
-  background-color: #fff7f7;
-  background-image: linear-gradient(135deg, #fff 0%, #fff7f7 100%);
-  border-color: #fecaca;
-  border-inline-start-color: var(--danger);
-  opacity: 1;
+/* ✅ هوية النوع — حدود رقيقة ملونة بدل الشريط الغامق القديم */
+.toast-container .app-toast-error {
+  border-color: var(--danger-border);
 }
 
-.app-toast-warning {
-  background-color: var(--warning-bg);
-  background-image: linear-gradient(135deg, #fff 0%, var(--warning-bg) 100%);
-  border-color: var(--warning-border);
-  border-inline-start-color: var(--warning);
-  opacity: 1;
-}
-
-.app-toast-success {
-  background-color: var(--success-bg);
-  background-image: linear-gradient(135deg, #fff 0%, var(--success-bg) 100%);
+.toast-container .app-toast-success {
   border-color: var(--success-border);
-  border-inline-start-color: var(--success);
-  opacity: 1;
 }
 
-.app-toast .app-toast-title {
-  margin: 0 0 4px;
+.toast-container .app-toast-warning {
+  border-color: var(--warning-border);
+}
+
+/* ✅ أيقونة الحالة داخل دائرة — يمين الكارت (بداية السطر في RTL) */
+.toast-container .app-toast::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-family: 'Font Awesome 6 Free';
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.toast-container .app-toast-success::before {
+  content: '\f00c';
+  background-color: rgba(76, 175, 80, 0.16);
+  color: var(--success-text);
+}
+
+.toast-container .app-toast-error::before {
+  content: '\f000';
+  background-color: rgba(220, 38, 38, 0.12);
+  color: var(--danger);
+}
+
+.toast-container .app-toast-warning::before {
+  content: '\f12a';
+  background-color: rgba(245, 158, 11, 0.18);
+  color: var(--warning-dark);
+}
+
+.toast-container .app-toast .app-toast-title {
+  margin: 0 0 3px;
   color: var(--danger-text);
-  font-size: var(--fs-sm);
+  font-size: 14px;
   font-weight: var(--fw-extrabold);
   line-height: 1.4;
 }
 
-.app-toast-success .app-toast-title {
+.toast-container .app-toast-success .app-toast-title {
   color: var(--success-text);
 }
 
-.app-toast-warning .app-toast-title {
+.toast-container .app-toast-warning .app-toast-title {
   color: var(--warning-text);
 }
 
-.app-toast .app-toast-message {
+.toast-container .app-toast .app-toast-message {
   margin: 0;
   color: var(--text-body);
   font-size: var(--fs-sm);
@@ -1422,41 +1441,53 @@ body .input-container textarea:-webkit-autofill {
   overflow-wrap: anywhere;
 }
 
-.app-toast .toast-close-button {
+/* ✅ زرار الإغلاق — أعلى الشمال (مش اليمين زي ما كان) */
+.toast-container .app-toast .toast-close-button {
   position: absolute;
-  top: 9px;
-  inset-inline-start: 9px;
-  width: 24px;
-  height: 24px;
+  top: 8px;
+  left: 8px;
+  right: auto;
+  float: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: transparent;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: 17px;
+  font-weight: 700;
   line-height: 1;
+  text-shadow: none;
+  opacity: 1;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.app-toast .toast-close-button:hover {
-  color: var(--danger);
+.toast-container .app-toast .toast-close-button:hover,
+.toast-container .app-toast .toast-close-button:focus {
+  background-color: rgba(15, 23, 42, 0.08);
+  color: var(--text-dark);
+  opacity: 1;
+  text-decoration: none;
 }
 
-.app-toast .toast-progress {
-  height: 3px;
-  background: var(--danger);
+/* ✅ شريط الوقت — رفيع، ملوّن، ومثبّت يمين (بداية RTL) */
+.toast-container .app-toast .toast-progress {
+  right: 0;
+  left: auto;
+  height: 4px;
+  background-color: var(--danger);
+  opacity: 0.9;
 }
 
-/* نفس الألوان بتيجي مع النجاح / التحذير بدل الأحمر */
-.app-toast-success .toast-close-button:hover {
-  color: var(--success-text);
+.toast-container .app-toast-success .toast-progress {
+  background-color: var(--success);
 }
 
-.app-toast-success .toast-progress {
-  background: var(--success);
-}
-
-.app-toast-warning .toast-close-button:hover {
-  color: var(--warning-text);
-}
-
-.app-toast-warning .toast-progress {
-  background: var(--warning);
+.toast-container .app-toast-warning .toast-progress {
+  background-color: var(--warning);
 }
 
 @media (max-width: 600px) {
@@ -1470,8 +1501,22 @@ body .input-container textarea:-webkit-autofill {
     width: 100%;
   }
 
-  .app-toast {
+  .toast-container .app-toast {
     width: 100%;
+    min-height: 76px;
+    padding: 14px 56px 14px 42px;
+  }
+
+  .toast-container .app-toast::before {
+    right: 12px;
+    width: 34px;
+    height: 34px;
+    font-size: 14px;
+  }
+
+  .toast-container .app-toast .toast-close-button {
+    top: 6px;
+    left: 6px;
   }
 }
 
