@@ -1,0 +1,808 @@
+<!-- superiority-application-form.component.html — multi-step wizard (same UX as Scientific Publishing) -->
+<div class="app-form-container" dir="rtl">
+
+  <!-- ============================================================
+       Header
+  ============================================================ -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <i class="fa-solid fa-file-signature"></i>
+        {{
+          isEditMode
+            ? 'تعديل طلب التفوق'
+            : 'طلب تفوق جديد'
+        }}
+      </h1>
+    </div>
+    <p class="subtitle">
+        {{
+          isEditMode
+            ? 'تعديل بيانات طلب جائزة التفوق المرفق'
+            : 'يرجى إدخال بيانات طلب جائزة التفوق (القطاع العام)'
+        }}
+    </p>
+  </div>
+
+  <div *ngIf="errorMessage" class="alert alert-error" role="alert" aria-live="assertive">
+    <i class="fa-solid fa-circle-exclamation alert-icon" aria-hidden="true"></i>
+    <div class="alert-content">
+      <span>{{ errorMessage }}</span>
+    </div>
+    <button
+      type="button"
+      class="alert-close"
+      aria-label="إغلاق رسالة الخطأ"
+      (click)="dismissError()"
+    >
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <app-page-spinner *ngIf="loading" text="جاري التحميل..."></app-page-spinner>
+
+  <!-- ============================================================
+       Stepper (same as Scientific Publishing)
+  ============================================================ -->
+  <div class="stepper" *ngIf="!loading">
+    <div *ngFor="let s of STEPS; let last = last" class="step-wrapper">
+      <div
+        class="step"
+        role="button"
+        tabindex="0"
+        [class.active]="currentStep === s.num"
+        [class.completed]="currentStep > s.num"
+        [attr.aria-current]="currentStep === s.num ? 'step' : null"
+        (click)="goToStep(s.num)"
+        (keydown.enter)="goToStep(s.num)"
+        (keydown.space)="goToStep(s.num); $event.preventDefault()"
+      >
+        <div class="step-icon">
+          <i class="fa-solid fa-check" *ngIf="currentStep > s.num"></i>
+          <i [ngClass]="s.icon" *ngIf="currentStep <= s.num"></i>
+        </div>
+        <span class="step-num">{{ s.num }}</span>
+        <span class="step-label">{{ s.label }}</span>
+      </div>
+      <div class="step-connector" *ngIf="!last"></div>
+    </div>
+  </div>
+
+  <form [formGroup]="form" *ngIf="!loading" (ngSubmit)="submit()" novalidate class="form-container">
+
+    <!-- ============================================================
+         STEP 1: بيانات المتقدم
+    ============================================================ -->
+    <section class="card" *ngIf="currentStep === 1" formGroupName="personalData">
+      <div class="card-header">
+        <h2 class="card-title">
+          <i class="fa-solid fa-user"></i>
+          بيانات المتقدم
+        </h2>
+        <span class="hint">
+          <i class="fa-solid fa-circle-info"></i>
+          {{
+            currentUser
+              ? 'تم تحميل البيانات تلقائيًا من حسابك، يمكنك تعديلها'
+              : 'الرجاء إدخال بياناتك'
+          }}
+        </span>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>الاسم الكامل <span class="required">*</span></label>
+          <input
+            type="text"
+            formControlName="fullName"
+            class="form-control"
+            (input)="dismissError()"
+            [class.is-invalid]="personalDataGroup.get('fullName')?.invalid && personalDataGroup.get('fullName')?.touched"
+          />
+          <span class="field-error" *ngIf="personalDataGroup.get('fullName')?.invalid && personalDataGroup.get('fullName')?.touched">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            الاسم الكامل مطلوب
+          </span>
+        </div>
+        <div class="form-group">
+          <label>البريد الإلكتروني <span class="required">*</span></label>
+          <input
+            type="email"
+            formControlName="email"
+            class="form-control"
+            dir="ltr"
+            (input)="dismissError()"
+            [class.is-invalid]="personalDataGroup.get('email')?.invalid && personalDataGroup.get('email')?.touched"
+          />
+          <span class="field-error" *ngIf="personalDataGroup.get('email')?.invalid && personalDataGroup.get('email')?.touched">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{
+              personalDataGroup.get('email')?.errors?.['required']
+                ? 'البريد الإلكتروني مطلوب'
+                : 'صيغة البريد الإلكتروني غير صحيحة'
+            }}
+          </span>
+        </div>
+        <div class="form-group">
+          <label>الدرجة العلمية</label>
+          <input
+            type="text"
+            formControlName="scientificDegree"
+            class="form-control"
+            (input)="dismissError()"
+          />
+        </div>
+        <div class="form-group">
+          <label>رقم الهاتف <span class="required">*</span></label>
+          <input
+            type="tel"
+            formControlName="phoneNumber"
+            class="form-control"
+            dir="ltr"
+            (input)="dismissError()"
+            [class.is-invalid]="personalDataGroup.get('phoneNumber')?.invalid && personalDataGroup.get('phoneNumber')?.touched"
+          />
+          <span class="field-error" *ngIf="personalDataGroup.get('phoneNumber')?.invalid && personalDataGroup.get('phoneNumber')?.touched">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            رقم الهاتف مطلوب
+          </span>
+        </div>
+        <div class="form-group">
+          <label>الجامعة</label>
+          <input
+            type="text"
+            formControlName="university"
+            class="form-control"
+            (input)="dismissError()"
+          />
+        </div>
+        <div class="form-group">
+          <label>الكلية</label>
+          <input
+            type="text"
+            formControlName="college"
+            class="form-control"
+            (input)="dismissError()"
+          />
+        </div>
+        <div class="form-group">
+          <label>القسم</label>
+          <input
+            type="text"
+            formControlName="department"
+            class="form-control"
+            (input)="dismissError()"
+          />
+        </div>
+      </div>
+
+      <div *ngIf="currentUser" class="alert alert-info" role="status">
+        <i class="fa-solid fa-circle-info alert-icon"></i>
+        <div class="alert-content">
+          <strong>بيانات الحساب:</strong>
+          <span>تم تعبئة البيانات أعلاه تلقائيًا من ملفك الشخصي. يمكنك تعديل أي بيانات قبل الإرسال.</span>
+        </div>
+      </div>
+    </section>
+
+
+
+    <!-- ============================================================
+         STEP 3: الأبحاث العلمية
+    ============================================================ -->
+    <section class="card" *ngIf="currentStep === 3">
+      <div class="card-header">
+        <h2 class="card-title">
+          <i class="fa-solid fa-book-open"></i>
+          الأبحاث العلمية
+        </h2>
+        <span class="badge">{{ entries.length }} بحث</span>
+      </div>
+
+      <div formArrayName="internationalResearchEvaluation" class="journals-section">
+        <div class="section-header">
+          <div class="section-header-title">
+            <h3>الأبحاث العلمية المقّمة</h3>
+            <span class="badge-count">
+              {{ entries.length }} / {{ MAX_ENTRIES }} بحث
+            </span>
+          </div>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            (click)="addEntry()"
+            [disabled]="entries.length >= MAX_ENTRIES"
+          >
+            <i class="fa-solid fa-plus"></i>
+            إضافة بحث
+          </button>
+        </div>
+
+        <div
+          *ngFor="
+            let entry of entries.controls;
+            let i = index;
+            trackBy: trackByIndex
+          "
+          [formGroupName]="i"
+          class="entry-card"
+        >
+          <div class="entry-header">
+            <span class="entry-number">بحث رقم {{ i + 1 }}</span>
+            <button
+              type="button"
+              class="btn btn-outline btn-sm btn-remove-entry"
+              (click)="removeEntry(i)"
+              [disabled]="entries.length <= 1"
+              title="حذف البحث"
+            >
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>عنوان البحث <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-input"
+                formControlName="researchTitle"
+                (input)="dismissError()"
+                [class.is-invalid]="getControl(i, 'researchTitle')?.invalid && getControl(i, 'researchTitle')?.touched"
+              />
+              <div *ngIf="getControl(i, 'researchTitle')?.invalid && getControl(i, 'researchTitle')?.touched" class="field-error">
+                مطلوب
+              </div>
+            </div>
+            <div class="form-group">
+              <label>رابط البحث <span class="required">*</span></label>
+              <input
+                type="url"
+                class="form-input"
+                formControlName="researchUrl"
+                (input)="dismissError()"
+                [class.is-invalid]="getControl(i, 'researchUrl')?.invalid && getControl(i, 'researchUrl')?.touched"
+              />
+              <div *ngIf="getControl(i, 'researchUrl')?.invalid && getControl(i, 'researchUrl')?.touched" class="field-error">
+                رابط غير صالح
+              </div>
+            </div>
+            <div class="form-group">
+              <label>عنوان المجلة <span class="required">*</span></label>
+              <input
+                type="text"
+                class="form-input"
+                formControlName="journalTitle"
+                (input)="dismissError()"
+              />
+            </div>
+            <div class="form-group">
+              <label>رابط المجلة</label>
+              <input
+                type="url"
+                class="form-input"
+                formControlName="journalUrl"
+                (input)="dismissError()"
+              />
+            </div>
+            <div class="form-group">
+              <label>دور الباحث <span class="required">*</span></label>
+              <select class="form-select" formControlName="journalRole">
+                <option value="">اختر الدور</option>
+                <option *ngFor="let role of journalRoles" [value]="role">{{ role }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>تاريخ النشر</label>
+              <input type="date" class="form-input" formControlName="publishDate" />
+            </div>
+            <div class="form-group">
+              <label>رقم ISSN</label>
+              <input type="text" class="form-input" formControlName="journal_ISSN" />
+            </div>
+            <div class="form-group">
+              <label>DOI</label>
+              <input type="text" class="form-input" formControlName="DOIFactor" />
+            </div>
+            <div class="form-group">
+              <label>صفحة البداية</label>
+              <input type="text" class="form-input" formControlName="pageCountFrom" />
+            </div>
+            <div class="form-group">
+              <label>صفحة النهاية</label>
+              <input type="text" class="form-input" formControlName="pageCountTo" />
+            </div>
+            <div class="form-group">
+              <label>معامل التأثير</label>
+              <input type="number" class="form-input" formControlName="impactFactor" min="0" />
+            </div>
+            <div class="form-group">
+              <label>مجلة مجمّعة (Is Drafted)</label>
+              <input type="checkbox" class="form-checkbox" formControlName="isDrafted" />
+            </div>
+
+            <!-- Authors -->
+            <div class="form-group full">
+              <label class="form-label">المؤلفون (معرفات المؤلفين مفصولة بفاصلة)</label>
+              <input
+                type="text"
+                class="form-input"
+                formControlName="researchAuthors"
+                placeholder="مثال: 6acea7ac65c15369d7c8015e, 6acea7b765c15369d7c8015f"
+              />
+              <span class="field-hint">أدخل معرفات المؤلفين (ObjectId) مفصولة بفاصلة.</span>
+            </div>
+
+            <!-- WOS / Scopus -->
+            <div class="form-group" formGroupName="wosClassification">
+              <label class="form-label">تصنيف WOS</label>
+              <div class="classification-row">
+                <input type="checkbox" class="form-checkbox" formControlName="active" />
+                <span class="classification-label">تفعيل تصنيف WOS</span>
+                <select class="form-select" formControlName="wosQuartile">
+                  <option value="">اختر الربع</option>
+                  <option *ngFor="let q of quartiles" [value]="q">{{ q }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group" formGroupName="scopusClassification">
+              <label class="form-label">تصنيف Scopus</label>
+              <div class="classification-row">
+                <input type="checkbox" class="form-checkbox" formControlName="active" />
+                <span class="classification-label">تفعيل تصنيف Scopus</span>
+                <select class="form-select" formControlName="scopusQuartile">
+                  <option value="">اختر الربع</option>
+                  <option *ngFor="let q of quartiles" [value]="q">{{ q }}</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Attachments for this entry -->
+            <div class="form-group full">
+              <label class="form-label">مرفقات البحث</label>
+              <div class="attachments-preview">
+                <div
+                  *ngFor="let cat of getAttachmentCategories(i)"
+                  class="attachment-preview-item"
+                >
+                  <span class="preview-name">{{ cat }}</span>
+                  <button
+                    *ngIf="hasFile(i, cat)"
+                    type="button"
+                    class="btn btn-outline btn-sm"
+                    (click)="removeFile(i, cat)"
+                    title="إزالة المرفق"
+                  >
+                    <i class="fa-solid fa-times"></i>
+                  </button>
+                </div>
+                <div class="file-upload-row">
+                  <input type="file" class="file-input" accept=".pdf,.jpg,.jpeg,.png" />
+                  <span class="file-hint">مرفقات البحث (PDF/صور)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         STEP 4: النشر الدولي
+    ============================================================ -->
+    <section class="card" *ngIf="currentStep === 4" formGroupName="internationalPublishing">
+      <div class="card-header">
+        <h2 class="card-title">
+          <i class="fa-solid fa-chart-line"></i>
+          النشر الدولي
+        </h2>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">مؤشر هيرش (h-index)</label>
+          <input type="number" class="form-input" formControlName="hIndex" min="0" placeholder="0" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">عدد الاستشهادات</label>
+          <input type="number" class="form-input" formControlName="citations" min="0" placeholder="0" />
+        </div>
+        <div class="form-group full">
+          <label class="form-label">صورة النشر الدولي</label>
+          <div class="file-input-box">
+            <input type="file" class="file-input" accept="image/*" />
+            <span class="file-hint">صورة (JPEG/PNG)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         STEP 5: النشاط العلمي
+    ============================================================ -->
+    <section class="card scientific-activity-section" *ngIf="currentStep === 5" formGroupName="scientificActivity">
+      <div class="card-header">
+        <h2 class="card-title">
+          <i class="fa-solid fa-flask"></i>
+          النشاط العلمي
+        </h2>
+      </div>
+
+      <div class="form-grid">
+        <!-- Awards/Grants/Patents -->
+        <div class="sa-group" formGroupName="awardsGrantsPatents">
+          <h3 class="sa-title">الجوائز والمنح وبراءات الاختراع</h3>
+          <div class="sa-item" formGroupName="isGlobal">
+            <label class="sa-checkbox">
+              <input type="checkbox" formControlName="active" />
+              دولي
+            </label>
+            <div class="sa-sub" *ngIf="getSA('awardsGrantsPatents.isGlobal.active')">
+              <div class="sa-row">
+                <span>جائزة دولية:</span>
+                <input type="number" formControlName="award.count" min="0" placeholder="0" class="sa-input" />
+                <label class="sa-checkbox inline"><input type="checkbox" formControlName="award.active" /> مفعَّل</label>
+              </div>
+              <div class="sa-row">
+                <span>منحة دولية:</span>
+                <input type="number" formControlName="grants.count" min="0" placeholder="0" class="sa-input" />
+                <label class="sa-checkbox inline"><input type="checkbox" formControlName="grants.active" /> مفعَّل</label>
+              </div>
+              <div class="sa-row">
+                <span>براءة اختراع دولية:</span>
+                <input type="number" formControlName="patents.count" min="0" placeholder="0" class="sa-input" />
+                <label class="sa-checkbox inline"><input type="checkbox" formControlName="patents.active" /> مفعَّل</label>
+              </div>
+            </div>
+          </div>
+          <div class="sa-item" formGroupName="isRegional">
+            <label class="sa-checkbox">
+              <input type="checkbox" formControlName="active" />
+              إقليمي
+            </label>
+            <div class="sa-sub" *ngIf="getSA('awardsGrantsPatents.isRegional.active')">
+              <div class="sa-row">
+                <span>جائزة إقليمية:</span>
+                <input type="number" formControlName="award.count" min="0" placeholder="0" class="sa-input" />
+                <label class="sa-checkbox inline"><input type="checkbox" formControlName="award.active" /> مفعَّل</label>
+              </div>
+              <div class="sa-row">
+                <span>منحة إقليمية:</span>
+                <input type="number" formControlName="grants.count" min="0" placeholder="0" class="sa-input" />
+                <label class="sa-checkbox inline"><input type="checkbox" formControlName="grants.active" /> مفعَّل</label>
+              </div>
+            </div>
+          </div>
+          <div class="sa-item" formGroupName="isLocal">
+            <label class="sa-checkbox">
+              <input type="checkbox" formControlName="active" />
+              محلي
+            </label>
+            <div class="sa-sub" *ngIf="getSA('awardsGrantsPatents.isLocal.active')">
+              <div class="sa-row">
+                <span>جائزة محلية:</span>
+                <input type="number" formControlName="award.count" min="0" placeholder="0" class="sa-input" />
+                <label class="sa-checkbox inline"><input type="checkbox" formControlName="award.active" /> مفعَّل</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Memberships -->
+        <div class="sa-group" formGroupName="scientificBodyMembership">
+          <h3 class="sa-title">عضوية هيئات علمية</h3>
+          <div class="sa-item" formGroupName="isInternational">
+            <label class="sa-checkbox">
+              <input type="checkbox" formControlName="active" />
+              دولية
+            </label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isSpecial">
+            <label class="sa-checkbox">
+              <input type="checkbox" formControlName="active" />
+              متخصصة
+            </label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isLocal">
+            <label class="sa-checkbox">
+              <input type="checkbox" formControlName="active" />
+              محلية
+            </label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+        </div>
+
+        <!-- Conferences -->
+        <div class="sa-group" formGroupName="conferenceParticipation">
+          <h3 class="sa-title">المشاركة في مؤتمرات ومعارض</h3>
+          <div class="sa-item" formGroupName="isInternationalConference">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> مؤتمر دولي</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isLocalConference">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> مؤتمر محلي</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isParticipatingConference">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> مشاركة في مؤتمر</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isInternationalArtsExhibition">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> معرض فني دولي</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isLocalArtsExhibition">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> معرض فني محلي</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+        </div>
+
+        <!-- Thesis Supervision -->
+        <div class="sa-group" formGroupName="thesisSupervision">
+          <h3 class="sa-title">الإشراف على الرسائل العلمية</h3>
+          <div class="sa-item">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="isSupervised.active" /> مفعَّل</label>
+            <input type="number" formControlName="isSupervised.count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+        </div>
+
+        <!-- Review Activities -->
+        <div class="sa-group" formGroupName="reviewActivities">
+          <h3 class="sa-title">التحكيم</h3>
+          <div class="sa-item" formGroupName="isInternational">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم دولي</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isThesis">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم رسائل</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isBook">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم كتب</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+        </div>
+
+        <!-- Funded Research -->
+        <div class="sa-group" formGroupName="fundedResearch">
+          <h3 class="sa-title">البحوث الممولة</h3>
+          <div class="sa-item" formGroupName="isMain">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> باحث رئيسي</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isParticipant">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> مشارك</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isCenterOrLab">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> مركز/معمل</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="isUni">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> جامعة</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+        </div>
+
+        <!-- Academic Activities -->
+        <div class="sa-group" formGroupName="academicActivities">
+          <h3 class="sa-title">الأنشطة الأكاديمية</h3>
+          <div class="sa-item" formGroupName="thesisSupervision">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="isSupervised.active" /> الإشراف على الرسائل</label>
+            <input type="number" formControlName="isSupervised.count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="reviewActivities">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="isInternational.active" /> تحكيم دولي (أكاديمي)</label>
+            <input type="number" formControlName="isInternational.count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="reviewActivities">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="isThesis.active" /> تحكيم رسائل (أكاديمي)</label>
+            <input type="number" formControlName="isThesis.count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="reviewActivities">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="isBook.active" /> تحكيم كتب (أكاديمي)</label>
+            <input type="number" formControlName="isBook.count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+          <div class="sa-item" formGroupName="bookTranslation">
+            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> ترجمة كتاب</label>
+            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         STEP 6: المراجعة والإرسال
+    ============================================================ -->
+    <section class="card" *ngIf="currentStep === 6">
+      <div class="card-header">
+        <h2 class="card-title">
+          <i class="fa-solid fa-clipboard-check"></i>
+          المراجعة والإرسال
+        </h2>
+      </div>
+
+      <div class="review-section">
+        <div class="review-head">
+          <h3>بيانات المتقدم</h3>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            (click)="goToStep(1)"
+          >
+            <i class="fa-solid fa-pen"></i>
+            تعديل
+          </button>
+        </div>
+        <div class="review-grid">
+          <div>
+            <strong>الاسم:</strong>
+            {{ personalDataGroup.get('fullName')?.value || '—' }}
+          </div>
+          <div>
+            <strong>البريد:</strong>
+            {{ personalDataGroup.get('email')?.value || '—' }}
+          </div>
+          <div>
+            <strong>الهاتف:</strong>
+            {{ personalDataGroup.get('phoneNumber')?.value || '—' }}
+          </div>
+          <div>
+            <strong>الدرجة العلمية:</strong>
+            {{ personalDataGroup.get('scientificDegree')?.value || '—' }}
+          </div>
+          <div>
+            <strong>الجامعة:</strong>
+            {{ personalDataGroup.get('university')?.value || '—' }}
+          </div>
+          <div>
+            <strong>الكلية:</strong>
+            {{ personalDataGroup.get('college')?.value || '—' }}
+          </div>
+          <div>
+            <strong>القسم:</strong>
+            {{ personalDataGroup.get('department')?.value || '—' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="review-section">
+        <div class="review-head">
+          <h3>الأبحاث العلمية ({{ entries.length }})</h3>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            (click)="goToStep(3)"
+          >
+            <i class="fa-solid fa-pen"></i>
+            تعديل
+          </button>
+        </div>
+
+        <div *ngFor="let entry of entries.controls; let i = index" class="review-entry">
+          <div class="review-entry-head">
+            <span class="review-entry-num">{{ i + 1 }}</span>
+            <strong>{{ entry.get('researchTitle')?.value || '—' }}</strong>
+          </div>
+          <div class="review-grid">
+            <div>
+              <strong>رابط البحث:</strong>
+              {{ entry.get('researchUrl')?.value || '—' }}
+            </div>
+            <div>
+              <strong>عنوان المجلة:</strong>
+              {{ entry.get('journalTitle')?.value || '—' }}
+            </div>
+            <div>
+              <strong>دور الباحث:</strong>
+              {{ entry.get('journalRole')?.value || '—' }}
+            </div>
+            <div>
+              <strong>تاريخ النشر:</strong>
+              {{ entry.get('publishDate')?.value || '—' }}
+            </div>
+            <div>
+              <strong>DOI:</strong>
+              {{ entry.get('DOIFactor')?.value || '—' }}
+            </div>
+            <div>
+              <strong>الصفحات:</strong>
+              {{ entry.get('pageCountFrom')?.value || '—' }} — {{ entry.get('pageCountTo')?.value || '—' }}
+            </div>
+            <div>
+              <strong>معامل التأثير:</strong>
+              {{ entry.get('impactFactor')?.value ?? '—' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="review-section">
+        <div class="review-head">
+          <h3>النشر الدولي</h3>
+        </div>
+        <div class="review-grid">
+          <div>
+            <strong>مؤشر هيرش (h-index):</strong>
+            {{ publishingGroup.get('hIndex')?.value || '—' }}
+          </div>
+          <div>
+            <strong>عدد الاستشهادات:</strong>
+            {{ publishingGroup.get('citations')?.value || '—' }}
+          </div>
+        </div>
+      </div>
+
+      <div class="review-note">
+        <i class="fa-solid fa-circle-info"></i>
+        بالضغط على "إرسال الطلب" أنت توافق على صحة البيانات المدخلة وسيتم إرسال الطلب إلى نظام التفوق للمراجعة.
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Actions
+    ============================================================ -->
+    <div class="form-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="prevStep()"
+        *ngIf="currentStep > 1"
+      >
+        <i class="fa-solid fa-arrow-right"></i>
+        السابق
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-secondary"
+        (click)="goBack()"
+        *ngIf="currentStep === 1"
+      >
+        <i class="fa-solid fa-arrow-right"></i>
+        Retour
+      </button>
+
+      <div class="spacer"></div>
+
+      <button
+        type="button"
+        class="btn btn-outline"
+        (click)="saveDraft()"
+        [disabled]="saving"
+      >
+        <i class="fa-solid fa-floppy-disk"></i>
+        {{
+          saving
+            ? 'جاري الحفظ...'
+            : 'حفظ كمسودة'
+        }}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="nextStep()"
+        *ngIf="currentStep < TOTAL_STEPS"
+      >
+        التالي
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+
+      <button
+        type="submit"
+        class="btn btn-success"
+        *ngIf="currentStep === TOTAL_STEPS"
+        [disabled]="saving || form.invalid"
+      >
+        <i *ngIf="saving" class="fa-solid fa-circle-notch fa-spin"></i>
+        {{
+          saving
+            ? 'جاري الإرسال...'
+            : 'إرسال الطلب'
+        }}
+      </button>
+    </div>
+  </form>
+</div>

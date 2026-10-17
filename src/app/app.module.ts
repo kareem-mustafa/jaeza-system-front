@@ -57,6 +57,13 @@ import { GrievanceListComponent } from './scientific-publishing/grievance-list/g
 import { GrievanceSubmitComponent } from './scientific-publishing/grievance-submit/grievance-submit.component';
 import { UploadSignedReportComponent } from './shared/ui/upload-signed-report/upload-signed-report.component';
 
+// Superiority feature (isolated)
+import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
+import { SuperiorityMyApplicationsComponent } from './superiority/superiority-my-applications/superiority-my-applications.component';
+import { SuperiorityJudgeApplicationsComponent } from './superiority/superiority-judge-applications/superiority-judge-applications.component';
+import { SuperiorityApplicationDetailsComponent } from './superiority/superiority-application-details/superiority-application-details.component';
+import { SuperiorityApplicationFormComponent } from './superiority/superiority-application-form/superiority-application-form.component';
+
 // Prize screens (shared across roles)
 import { PrizeApplicationDetailsComponent } from './scientific-publishing/application-details/application-details.component';
 import { PrizeAwardDetailsComponent } from './scientific-publishing/award-details/award-details.component';
@@ -107,6 +114,11 @@ import { PrizeScientificPublishingComponent } from './scientific-publishing/scie
     GrievanceListComponent,
     GrievanceSubmitComponent,
     UploadSignedReportComponent,
+    SuperiorityListComponent,
+    SuperiorityMyApplicationsComponent,
+    SuperiorityJudgeApplicationsComponent,
+    SuperiorityApplicationDetailsComponent,
+    SuperiorityApplicationFormComponent,
   ],
   imports: [
     BrowserModule,

@@ -21,6 +21,13 @@ import { PrizeAwardDetailsComponent } from './scientific-publishing/award-detail
 import { PrizeMyApplicationsComponent } from './scientific-publishing/my-applications/my-applications.component';
 import { PrizeScientificPublishingComponent } from './scientific-publishing/scientific-publishing/scientific-publishing.component';
 
+// Superiority feature (isolated — right after scientific-publishing)
+import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
+import { SuperiorityMyApplicationsComponent } from './superiority/superiority-my-applications/superiority-my-applications.component';
+import { SuperiorityJudgeApplicationsComponent } from './superiority/superiority-judge-applications/superiority-judge-applications.component';
+import { SuperiorityApplicationDetailsComponent } from './superiority/superiority-application-details/superiority-application-details.component';
+import { SuperiorityApplicationFormComponent } from './superiority/superiority-application-form/superiority-application-form.component';
+
 // Admin
 import { AdminDashboardComponent } from './Admin/admin-dashboard.component';
 import { PrizesManagementComponent } from './management/prizes-management/prizes-management.component';
@@ -107,6 +114,24 @@ const routes: Routes = [
         ],
       },
 
+      // ==================== Superiority (Applicant) — New standalone route ====================
+      {
+        path: 'superiority',
+        children: [
+          { path: 'new', component: SuperiorityApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'applicant' } },
+        ],
+      },
+
+      {
+        path: 'superiority-applications',
+        children: [
+          { path: '', component: SuperiorityMyApplicationsComponent, data: { roleArea: 'applicant' } },
+          { path: 'new', component: SuperiorityApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'applicant' } },
+        ],
+      },
+
       { path: 'select-award', component: SelectAwardComponent },
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-sector', component: SelectSectorComponent },
@@ -143,6 +168,15 @@ const routes: Routes = [
         ],
       },
 
+      // ==================== Superiority (Admin) ====================
+      {
+        path: 'superiority-applications',
+        children: [
+          { path: '', component: SuperiorityListComponent, data: { roleArea: 'admin' } },
+          { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'admin' } },
+        ],
+      },
+
       { path: 'grievances', component: GrievanceListComponent },
     ],
   },
@@ -173,6 +207,15 @@ const routes: Routes = [
         children: [
           { path: '', component: ApplicationsManagementComponent, data: { roleArea: 'supervisor' } },
           { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+        ],
+      },
+
+      // ==================== Superiority (Supervisor) ====================
+      {
+        path: 'superiority-applications',
+        children: [
+          { path: '', component: SuperiorityListComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
         ],
       },
 
@@ -224,6 +267,15 @@ const routes: Routes = [
           { path: '', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
           { path: 'new', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
           { path: ':id/edit', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
+        ],
+      },
+
+      // ==================== Superiority (Judge) ====================
+      {
+        path: 'superiority-applications',
+        children: [
+          { path: '', component: SuperiorityJudgeApplicationsComponent, data: { roleArea: 'judge' } },
+          { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
         ],
       },
     ],

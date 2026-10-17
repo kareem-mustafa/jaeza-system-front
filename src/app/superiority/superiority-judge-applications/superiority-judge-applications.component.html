@@ -1,0 +1,137 @@
+<!-- superiority-judge-applications.component.html — المحكّم (الطلبات المسندة إليّ) -->
+<div class="superiority-judge-applications" dir="rtl">
+
+  <!-- ============================================================
+       Page Header
+  ============================================================ -->
+  <header class="page-header">
+    <div class="header-left">
+      <h1>
+        <i class="fa-solid fa-gavel"></i>
+        طلبات التفوق المسندة إليّ
+      </h1>
+      <p>الطلبات التي تم تعيينك كمحكّم عليها في جائزة التفوق</p>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       Filters Bar
+  ============================================================ -->
+  <section class="filters-bar">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input
+        type="text"
+        placeholder="ابحث برقم الطلب أو اسم الجائزة أو اسم المتقدم..."
+        [formControl]="searchControl"
+      />
+    </div>
+
+    <div class="filters-group">
+      <select
+        class="filter-select"
+        [value]="selectedStatus"
+        (change)="onStatusChange()"
+      >
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <button
+        *ngIf="hasActiveFilters"
+        type="button"
+        class="btn-clear-filters"
+        (click)="clearFilters()"
+        title="مسح جميع الفلاتر"
+      >
+        <i class="fa-solid fa-xmark"></i>
+        <span>مسح</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       Loading
+  ============================================================ -->
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل الطلبات المسندة إليك..."></app-page-spinner>
+
+  <!-- ============================================================
+       Error
+  ============================================================ -->
+  <div *ngIf="!loading && error" class="error-state" dir="rtl">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button class="btn btn-primary" (click)="retry()">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
+  </div>
+
+  <!-- ============================================================
+       Empty State
+  ============================================================ -->
+  <app-empty-state
+    *ngIf="!loading && !error && paginatedApplications.length === 0"
+    icon="fa-inbox"
+    title="لا توجد طلبات مسندة إليك"
+    subtitle="لم يتم تعيينك كمحكّم على أي طلب في جائزة التفوق حتى الآن."
+  ></app-empty-state>
+
+  <!-- ============================================================
+       Applications List
+  ============================================================ -->
+  <section *ngIf="!loading && !error && paginatedApplications.length > 0" class="applications-table">
+    <table>
+      <thead>
+        <tr>
+          <th>رقم الطلب</th>
+          <th>الجائزة</th>
+          <th>المتقدم</th>
+          <th>الحالة</th>
+          <th>تاريخ الإنشاء</th>
+          <th class="actions">الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let app of paginatedApplications; trackBy: trackById">
+          <td class="code">{{ app.referenceCode || '—' }}</td>
+          <td>{{ getAwardTitle(app) }}</td>
+          <td>{{ getApplicantName(app) }}</td>
+          <td>
+            <span
+              class="status-badge"
+              [ngClass]="'status-' + getStatusColor(app.status)"
+            >
+              {{ getStatusLabel(app.status) }}
+            </span>
+          </td>
+          <td>{{ formatDate(app.createdAt) }}</td>
+          <td class="actions">
+            <button
+              type="button"
+              class="btn btn-outline btn-view"
+              (click)="viewApplication(app)"
+              title="عرض التفاصيل"
+            >
+              <i class="fa-solid fa-eye"></i>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ============================================================
+       Pagination
+  ============================================================ -->
+  <app-pagination
+    *ngIf="!loading && !error && filteredApplications.length > 0"
+    [page]="currentPage"
+    [pages]="totalPages"
+    [pageSize]="pageSize"
+    [total]="filteredApplications.length"
+    (pageChange)="currentPage = $event"
+  ></app-pagination>
+
+</div>

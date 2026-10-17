@@ -153,6 +153,8 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   enterAward(awardId: string): void {
     if (!awardId) return;
 
+    // جميع الجوائز (بما في ذلك جائزة التفوق) → الانتقال إلى تفاصيل الجائزة أولاً
+    // المستخدم يرى تفاصيل الجائزة، ثم يضغط "تقديم" للذهاب إلى نموذج الطلب
     this.router.navigate([`${this.basePath}/award-details`], {
       queryParams: {
         awardId,

@@ -438,6 +438,7 @@ loadAward(): void {
 
         if (response.success && response.data?.award) {
           this.award = response.data.award;
+
           this.awardAvailability = this.computeAvailability(this.award!);
 
           // ✅ استخرج الـprizeId والـcategoryId من الجائزة لو مش موجودين في الـURL
@@ -695,7 +696,10 @@ private matchesCurrentContext(award: Award): boolean {
       return;
     }
 
-    this.router.navigate([`/${this.roleArea}/scientific-publishing/new`], {
+    const awardTypeId = awardTypeIdOf(this.award);
+    const isSuperiority = awardTypeId === '6aa4f89775f8579178ac5c61';
+
+    this.router.navigate([`/${this.roleArea}/${isSuperiority ? 'superiority' : 'scientific-publishing'}/new`], {
       queryParams: {
         awardId: this.awardId,
         prizeId: this.prizeId || this.getPrizeId(),

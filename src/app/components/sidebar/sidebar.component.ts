@@ -126,6 +126,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/admin/applications',
           roles: ['admin'],
         },
+        {
+          label: 'طلبات التفوق',
+          icon: 'fa-solid fa-award',
+          route: '/admin/superiority-applications',
+          roles: ['admin'],
+        },
       ],
     },
   ];
@@ -140,6 +146,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
           label: 'إدارة الطلبات',
           icon: 'fa-solid fa-file-shield',
           route: '/supervisor/applications',
+          roles: ['supervisor'],
+        },
+        {
+          label: 'طلبات التفوق',
+          icon: 'fa-solid fa-award',
+          route: '/supervisor/superiority-applications',
           roles: ['supervisor'],
         },
       ],
@@ -190,6 +202,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
           roles: ['judge'],
         },
         {
+          label: 'طلباتي في التفوق',
+          icon: 'fa-solid fa-award',
+          route: '/judge/superiority-applications',
+          roles: ['judge'],
+        },
+        {
           label: 'التقارير الخاصة بي',
           icon: 'fa-solid fa-file-pdf',
           route: '/judge/my-reports',
@@ -222,6 +240,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
           label: 'طلباتي في النشر العلمي',
           icon: 'fa-solid fa-clipboard-list',
           route: '/applicant/my-applications',
+          roles: ['applicant'],
+        },
+        {
+          label: 'طلباتي في التفوق',
+          icon: 'fa-solid fa-award',
+          route: '/applicant/superiority-applications',
           roles: ['applicant'],
         },
         {

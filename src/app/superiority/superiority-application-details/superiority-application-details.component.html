@@ -1,0 +1,424 @@
+<!-- superiority-application-details.component.html -->
+<div class="superiority-application-details" dir="rtl">
+
+  <!-- ============================================================
+       Page Header
+  ============================================================ -->
+  <header class="page-header">
+    <div class="header-left">
+      <button
+        type="button"
+        class="btn btn-outline btn-back"
+        (click)="goBack()"
+        title="العودة"
+      >
+        <i class="fa-solid fa-arrow-left"></i>
+        العودة
+      </button>
+      <h1>
+        <i class="fa-solid fa-award"></i>
+        تفاصيل طلب التفوق
+      </h1>
+      <p>{{ application?.referenceCode || 'طلب تفوق' }}</p>
+    </div>
+    <div class="header-actions">
+      <button
+        *ngIf="canEdit"
+        type="button"
+        class="btn btn-outline"
+        (click)="editApplication()"
+        title="تعديل الطلب"
+      >
+        <i class="fa-solid fa-pen"></i>
+        تعديل
+      </button>
+      <button
+        *ngIf="canManageStatus"
+        type="button"
+        class="btn btn-outline"
+        (click)="openStatusModal()"
+        title="تغيير الحالة"
+      >
+        <i class="fa-solid fa-arrows-rotate"></i>
+        تغيير الحالة
+      </button>
+      <button
+        *ngIf="canAssignJudges"
+        type="button"
+        class="btn btn-outline"
+        (click)="openJudgeModal()"
+        title="تعيين المحكمين"
+      >
+        <i class="fa-solid fa-users-gear"></i>
+        المحكمون
+      </button>
+      <button
+        *ngIf="canDeleteApplication && application?.status === 'draft'"
+        type="button"
+        class="btn btn-outline btn-delete"
+        (click)="openDeleteConfirm()"
+        title="حذف الطلب"
+      >
+        <i class="fa-solid fa-trash"></i>
+        حذف
+      </button>
+      <button
+        type="button"
+        class="btn btn-outline"
+        (click)="refresh()"
+        title="تحديث"
+        [disabled]="loading"
+      >
+        <i class="fa-solid fa-rotate-right" [class.fa-spin]="loading"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       Loading
+  ============================================================ -->
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
+
+  <!-- ============================================================
+       Error
+  ============================================================ -->
+  <div *ngIf="!loading && error" class="error-state" dir="rtl">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button class="btn btn-primary" (click)="loadApplication()">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
+  </div>
+
+  <!-- ============================================================
+       Content
+  ============================================================ -->
+  <section *ngIf="!loading && !error && application" class="details-content">
+
+    <!-- Application Meta -->
+    <div class="meta-card">
+      <div class="meta-row">
+        <span class="meta-label">رقم الطلب:</span>
+        <span class="meta-value">{{ application.referenceCode || '—' }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">الجائزة:</span>
+        <span class="meta-value">{{ getAwardTitle() }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">الحالة:</span>
+        <span
+          class="status-badge"
+          [ngClass]="getStatusBadgeClass(application.status)"
+        >
+          {{ getStatusLabel(application.status) }}
+        </span>
+        <span *ngIf="application.statusReason" class="meta-reason">
+          {{ application.statusReason }}
+        </span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">تاريخ الإنشاء:</span>
+        <span class="meta-value">{{ formatDate(application.createdAt) }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">آخر تحديث:</span>
+        <span class="meta-value">{{ formatDate(application.updatedAt) }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">المتقدم:</span>
+        <span class="meta-value">{{ getApplicantName() }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">البريد الإلكتروني:</span>
+        <span class="meta-value">{{ getApplicantEmail() }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">الرقم القومي:</span>
+        <span class="meta-value">{{ getApplicantNationalId() }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">الهاتف:</span>
+        <span class="meta-value">{{ getApplicantPhone() }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">الكلية:</span>
+        <span class="meta-value">{{ getApplicantCollege() }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">القسم:</span>
+        <span class="meta-value">{{ getApplicantDepartment() }}</span>
+      </div>
+    </div>
+
+    <!-- International Publishing -->
+    <div class="section-card">
+      <h3 class="section-title">
+        <i class="fa-solid fa-chart-line"></i>
+        النشر الدولي
+      </h3>
+      <div class="publishing-grid">
+        <div class="pub-item">
+          <span class="pub-label">مؤشر هيرش (h-index):</span>
+          <span class="pub-value">{{ getInternationalPublishing().hIndex || '—' }}</span>
+        </div>
+        <div class="pub-item">
+          <span class="pub-label">عدد الاستشهادات:</span>
+          <span class="pub-value">{{ getInternationalPublishing().citations || '—' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Research Entries -->
+    <div class="section-card">
+      <h3 class="section-title">
+        <i class="fa-solid fa-book-open"></i>
+        الأبحاث المقيّمة
+        <span class="section-count">({{ getJournals().length }})</span>
+      </h3>
+      <div class="research-table-wrap">
+        <table class="research-table">
+          <thead>
+            <tr>
+              <th>عنوان البحث</th>
+              <th>المجلة</th>
+              <th>دور الباحث</th>
+              <th>تاريخ النشر</th>
+              <th>الصفحات</th>
+              <th>DOI</th>
+              <th>تأثير</th>
+              <th>WOS</th>
+              <th>Scopus</th>
+              <th>حالة البحث</th>
+              <th class="actions">الإجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let journal of getJournals(); let i = index; trackBy: trackByIndex">
+              <td>{{ journal.researchTitle || '—' }}</td>
+              <td>{{ journal.journalTitle || '—' }}</td>
+              <td>{{ journal.journalRole || '—' }}</td>
+              <td>{{ formatDate(journal.publishDate) }}</td>
+              <td>{{ journal.pageCountFrom || '—' }} - {{ journal.pageCountTo || '—' }}</td>
+              <td>{{ journal.DOIFactor || '—' }}</td>
+              <td>{{ journal.impactFactor ?? '—' }}</td>
+              <td>
+                <span *ngIf="journal.wosClassification?.active">{{ journal.wosClassification.wosQuartile || '—' }}</span>
+                <span *ngIf="!journal.wosClassification?.active">—</span>
+              </td>
+              <td>
+                <span *ngIf="journal.scopusClassification?.active">{{ journal.scopusClassification.scopusQuartile || '—' }}</span>
+                <span *ngIf="!journal.scopusClassification?.active">—</span>
+              </td>
+              <td>
+                <select
+                  class="filter-select"
+                  [value]="journal.status || 'pending'"
+                  (change)="onResearchStatusChange(i, $event)"
+                >
+                  <option *ngFor="let opt of researchStatusOptions" [value]="opt.value">
+                    {{ opt.label }}
+                  </option>
+                </select>
+                <span *ngIf="journal.rejectionReason" class="research-reason">
+                  {{ journal.rejectionReason }}
+                </span>
+              </td>
+              <td class="actions">
+                <button
+                  type="button"
+                  class="btn btn-outline btn-delete"
+                  (click)="openDeleteResearchConfirm(i, journal._id || '')"
+                  title="حذف البحث"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Attachments -->
+    <div *ngIf="getAttachments().length > 0" class="section-card">
+      <h3 class="section-title">
+        <i class="fa-solid fa-paperclip"></i>
+        المرفقات
+        <span class="section-count">({{ getAttachments().length }})</span>
+      </h3>
+      <div class="attachments-list">
+        <div
+          *ngFor="let att of getAttachments(); trackBy: trackByIndex"
+          class="attachment-item"
+        >
+          <span class="attachment-icon">
+            <i class="fa-solid fa-file-pdf"></i>
+          </span>
+          <div class="attachment-info">
+            <span class="attachment-name">{{ att.originalName || att.category || 'مرفق' }}</span>
+            <span class="attachment-category">{{ att.category || '' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============================================================
+       Status Change Modal
+  ============================================================ -->
+  <div class="modal-overlay" *ngIf="showStatusModal" (click)="closeStatusModal()">
+    <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <i class="fa-solid fa-arrows-rotate modal-icon"></i>
+        <h3 class="modal-title">تغيير حالة الطلب</h3>
+        <button class="modal-close" (click)="closeStatusModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">الحالة الجديدة</label>
+          <select
+            class="form-select"
+            [(ngModel)]="newStatus"
+          >
+            <option *ngFor="let opt of statusOptions" [value]="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">سبب التغيير (اختياري)</label>
+          <textarea
+            class="form-textarea"
+            [(ngModel)]="statusReason"
+            placeholder="أدخل سبب تغيير الحالة..."
+            maxlength="1000"
+          ></textarea>
+        </div>
+        <div *ngIf="error" class="form-error">{{ error }}</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="closeStatusModal()">إلغاء</button>
+        <button
+          class="btn btn-primary"
+          (click)="saveStatus()"
+          [disabled]="savingStatus"
+        >
+          <i *ngIf="savingStatus" class="fa-solid fa-circle-notch fa-spin"></i>
+          حفظ التغيير
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Assign Judges Modal
+  ============================================================ -->
+  <div class="modal-overlay" *ngIf="showJudgeModal" (click)="closeJudgeModal()">
+    <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <i class="fa-solid fa-users-gear modal-icon"></i>
+        <h3 class="modal-title">تعيين المحكمين</h3>
+        <button class="modal-close" (click)="closeJudgeModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">
+          يرجى تحديد المحكمين المراد تعيينهم على هذا الطلب (حد أقصى 3 محكمين).
+        </p>
+        <div *ngIf="judgeAssignmentError" class="form-error">{{ judgeAssignmentError }}</div>
+        <div class="judges-list">
+          <div class="judge-item" *ngFor="let j of defaultJudges; trackBy: trackByIdFn">
+            <label class="judge-checkbox">
+              <input
+                type="checkbox"
+                [checked]="isJudgeSelected(j.id)"
+                (change)="toggleJudge(j.id)"
+              />
+              <span>{{ j.fullName }}</span>
+              <span class="judge-email">{{ j.email }}</span>
+            </label>
+          </div>
+        </div>
+        <div class="judge-count">
+          محدد: {{ selectedJudgeIds.length }} من 3
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="closeJudgeModal()">إلغاء</button>
+        <button
+          class="btn btn-primary"
+          (click)="saveJudges()"
+          [disabled]="savingJudges || selectedJudgeIds.length > 3"
+        >
+          <i *ngIf="savingJudges" class="fa-solid fa-circle-notch fa-spin"></i>
+          تأكيد التعيين
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Delete Research Confirm
+  ============================================================ -->
+  <div class="modal-overlay" *ngIf="showDeleteResearchConfirm" (click)="cancelDeleteResearch()">
+    <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <i class="fa-solid fa-trash modal-icon"></i>
+        <h3 class="modal-title">حذف البحث</h3>
+        <button class="modal-close" (click)="cancelDeleteResearch()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>هل أنت متأكد من حذف هذا البحث من طلب التفوق؟ لا يمكن التراجع عن هذا الإجراء.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cancelDeleteResearch()">إلغاء</button>
+        <button
+          class="btn btn-primary"
+          (click)="executeDeleteResearch()"
+          [disabled]="deletingResearch"
+        >
+          <i *ngIf="deletingResearch" class="fa-solid fa-circle-notch fa-spin"></i>
+          نعم، احذف البحث
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       Delete Application Confirm
+  ============================================================ -->
+  <div class="modal-overlay" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
+    <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <i class="fa-solid fa-trash modal-icon"></i>
+        <h3 class="modal-title">حذف طلب التفوق</h3>
+        <button class="modal-close" (click)="cancelDelete()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p>هل أنت متأكد من حذف هذا الطلب؟ سيتم حذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" (click)="cancelDelete()">إلغاء</button>
+        <button
+          class="btn btn-primary"
+          (click)="executeDelete()"
+          [disabled]="deleting"
+        >
+          <i *ngIf="deleting" class="fa-solid fa-circle-notch fa-spin"></i>
+          نعم، احذف الطلب
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
