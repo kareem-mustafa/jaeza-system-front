@@ -16,19 +16,27 @@ import {
 import { User, UserRole } from '../../core/models/auth';
 import { Prize, isScientificPublishingPrize } from '../../core/models/prize';
 
+/**
+ * ✅ Helper: هل الجائزة الحالية هي جائزة التفوق؟
+ * (معرّفة بره الكلاس عشان تشتغل كـ utility function)
+ */
+function isSuperiorityPrize(prize: Prize | null | undefined): boolean {
+  if (!prize) return false;
+  const title = (prize.title || '').trim();
+  return title.includes('تفوق');
+}
+
 interface MenuItem {
   label: string;
   icon: string;
   route?: string;
-  /**
-   * نطاق العرض الحالي (الجائزة + القطاع) — بيتوحقن في كل رابط عشان أي
-   * تنقل من السايد بار يفضل مفلتر بنفس اختيار المستخدم.
-   */
   queryParams?: Params;
   action?: () => void;
   roles: UserRole[];
   /** متاح بس لما الجائزة المختارة تكون نظام النشر العلمي */
   spOnly?: boolean;
+  /** ✅ متاح بس لما الجائزة المختارة تكون نظام التفوق */
+  superiorityOnly?: boolean;
 }
 
 interface MenuGroup {
@@ -57,7 +65,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   showLogoutConfirm = false;
 
   // =========================================================
-  // ✅ العناصر الثابتة (فوق الخط) — الصفحة الرئيسية + إدارة المستخدمين + إدارة المؤلفين + الملف الشخصي
+  // ✅ العناصر الثابتة (فوق الخط)
   // =========================================================
   private readonly topFixedMenuItems: MenuItem[] = [
     // ============ Admin ============
@@ -85,18 +93,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   // =========================================================
   // ✅ عناصر تحت الخط الثابتة — التقارير + التظلمات فقط
-  //    (Admin / Supervisor فقط — المحكّم والمتقدم عندهم مجموعات خاصة)
   // =========================================================
   private readonly bottomStaticItems: MenuItem[] = [
-    // ============ التقارير ============
     {
       label: 'إدارة التقارير',
       icon: 'fa-solid fa-file-pdf',
       route: '/admin/reports',
       roles: ['admin', 'supervisor'],
     },
-
-    // ============ التظلمات ============
     {
       label: 'التظلمات',
       icon: 'fa-solid fa-scale-balanced',
@@ -106,15 +110,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
     },
   ];
 
-
   // =========================================================
   // ✅ مجموعات الطلبات لكل جائزة
-  //    - Admin / Supervisor: قائمة مسطّحة (إدارة الجوائز + إدارة الطلبات)
-  //    - Judge: مجموعتين (مهام التحكيم + طلباتي)
-  //    - Applicant: قائمة مسطّحة
   // =========================================================
 
-  // --- Admin (قائمة مسطّحة — إدارة الطلبات فقط) ---
+  // --- Admin ---
   private readonly adminPrizeGroups: MenuGroup[] = [
     {
       label: '',
@@ -125,18 +125,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-file-shield',
           route: '/admin/applications',
           roles: ['admin'],
+          spOnly: true, // ✅ تظهر بس في النشر العلمي
         },
         {
-          label: 'طلبات التفوق',
+          label: 'إدارة الطلبات',
           icon: 'fa-solid fa-award',
           route: '/admin/superiority-applications',
           roles: ['admin'],
+          superiorityOnly: true, // ✅ تظهر بس في التفوق
         },
       ],
     },
   ];
 
-  // --- Supervisor (قائمة مسطّحة — إدارة الطلبات فقط) ---
+  // --- Supervisor ---
   private readonly supervisorPrizeGroups: MenuGroup[] = [
     {
       label: '',
@@ -147,18 +149,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-file-shield',
           route: '/supervisor/applications',
           roles: ['supervisor'],
+          spOnly: true, // ✅ تظهر بس في النشر العلمي
         },
         {
           label: 'طلبات التفوق',
           icon: 'fa-solid fa-award',
           route: '/supervisor/superiority-applications',
           roles: ['supervisor'],
+          superiorityOnly: true, // ✅ تظهر بس في التفوق
         },
       ],
     },
   ];
 
-  // --- Judge (مجموعتين واضحتين) ---
+  // --- Judge ---
   private readonly judgePrizeGroups: MenuGroup[] = [
     {
       label: 'مهام التحكيم',
@@ -200,12 +204,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-clipboard-list',
           route: '/judge/my-applications',
           roles: ['judge'],
+          spOnly: true, // ✅ تظهر بس في النشر العلمي
         },
         {
           label: 'طلباتي في التفوق',
           icon: 'fa-solid fa-award',
           route: '/judge/superiority-applications',
           roles: ['judge'],
+          superiorityOnly: true, // ✅ تظهر بس في التفوق
         },
         {
           label: 'التقارير الخاصة بي',
@@ -224,7 +230,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     },
   ];
 
-  // --- Applicant (قائمة مسطّحة) ---
+  // --- Applicant ---
   private readonly applicantPrizeGroups: MenuGroup[] = [
     {
       label: '',
@@ -241,12 +247,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-clipboard-list',
           route: '/applicant/my-applications',
           roles: ['applicant'],
+          spOnly: true, // ✅ تظهر بس في النشر العلمي
         },
         {
           label: 'طلباتي في التفوق',
           icon: 'fa-solid fa-award',
           route: '/applicant/superiority-applications',
           roles: ['applicant'],
+          superiorityOnly: true, // ✅ تظهر بس في التفوق
         },
         {
           label: 'التقارير الخاصة بي',
@@ -304,8 +312,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return this.withScope(this.topFixedMenuItems, role);
   }
 
-  // ✅ عناصر تحت الخط الثابتة (التقارير + التظلمات)
-  //    بتظهر للمدير/رئيس اللجنة فقط (المحكّم والمتقدم عندهم مجموعات خاصة)
   get visibleBottomStaticItems(): MenuItem[] {
     const role = this.currentUser?.role;
     if (!role) return [];
@@ -321,8 +327,21 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return isScientificPublishingPrize(this.selectedPrize);
   }
 
+  // ✅ هل الجائزة الحالية هي جائزة التفوق؟
+  get isSuperioritySelected(): boolean {
+    return isSuperiorityPrize(this.selectedPrize);
+  }
+
+  /**
+   * ✅ تصفية العنصر حسب نوع الجائزة الحالية:
+   *  - `spOnly` → يظهر بس في النشر العلمي
+   *  - `superiorityOnly` → يظهر بس في التفوق
+   *  - غير كده → يظهر دايمًا
+   */
   private isVisibleForPrize(item: MenuItem): boolean {
-    return !item.spOnly || this.isScientificPublishingSelected;
+    if (item.spOnly && !this.isScientificPublishingSelected) return false;
+    if (item.superiorityOnly && !this.isSuperioritySelected) return false;
+    return true;
   }
 
   // ✅ مجموعات الجائزة حسب الدور
@@ -376,8 +395,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     ];
   }
 
-  // ✅ الترتيب النهائي للقائمة تحت الخط:
-  //    إدارة الجوائز ← (مجموعات الطلبات)
+  // ✅ الترتيب النهائي للقائمة تحت الخط
   get visibleMainItems(): MenuItem[] {
     return [
       ...this.visibleAwardsItems,
@@ -405,9 +423,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   /**
    * نطاق العرض الحالي: الجائزة + القطاع اللي المستخدم اختارهم.
-   * بيتحقن في كل روابط السايد بار عشان التنقل ما يضيّعش الاختيار —
-   * من غير كده كانت الصفحات بتفلتر بجائزة بس (القطاع كان بيروح
-   * `?categoryId=` مرة واحدة للداشبورد وبيتمسح بعدها).
    */
   private scopeParams(): Params {
     const params: Params = {};
@@ -571,8 +586,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * المطابقة بتحصل على المسار بس — الـ`queryParams` مش بتتحسب عشان روابط
-   * السايد بار بقت تحمل نطاق الجائزة والقطاع، وإلا التفعيل كان بيقف.
+   * المطابقة بتحصل على المسار بس — الـ`queryParams` مش بتتحسب.
    */
   isActive(route?: string): boolean {
     if (!route) return false;

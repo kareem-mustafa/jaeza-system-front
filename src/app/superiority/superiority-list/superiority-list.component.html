@@ -5,56 +5,102 @@
        Page Header
   ============================================================ -->
   <header class="page-header">
-    <div class="header-left">
+    <div class="header-info">
       <h1>
         <i class="fa-solid fa-award"></i>
-        طلبات التفوق
+        <span>طلبات جائزة الجامعة للتفوق</span>
       </h1>
-      <p>إدارة جميع طلبات جائزة التفوق (القطاع العام)</p>
     </div>
   </header>
 
   <!-- ============================================================
-       Filters Bar
+       Stats
   ============================================================ -->
-  <section class="filters-bar">
-    <div class="search-box">
-      <i class="fa-solid fa-magnifying-glass"></i>
+  <section class="stats">
+    <div class="stat-card stat-total">
+      <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.total }}</strong>
+        <span>الإجمالي</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-draft">
+      <div class="stat-icon"><i class="fa-solid fa-file"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.draft }}</strong>
+        <span>مسودة</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-pending">
+      <div class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.pending }}</strong>
+        <span>معلّق</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-review">
+      <div class="stat-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.underReview }}</strong>
+        <span>تحت المراجعة</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-evaluated">
+      <div class="stat-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.evaluated }}</strong>
+        <span>تم التقييم</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       Filters
+  ============================================================ -->
+  <section class="filters">
+    <div class="search-input">
+      <i class="fa-solid fa-search"></i>
       <input
         type="text"
         placeholder="ابحث برقم الطلب أو اسم الجائزة أو اسم المتقدم..."
+        aria-label="بحث"
         [formControl]="searchControl"
       />
     </div>
+    <select
+      class="filter-select"
+      aria-label="تصفية بالحالة"
+      [value]="selectedStatus"
+      (change)="onStatusChange()"
+    >
+      <option *ngFor="let opt of statusOptions" [value]="opt.value">
+        {{ opt.label }}
+      </option>
+    </select>
 
-    <div class="filters-group">
-      <select
-        class="filter-select"
-        [value]="selectedStatus"
-        (change)="onStatusChange()"
-      >
-        <option *ngFor="let opt of statusOptions" [value]="opt.value">
-          {{ opt.label }}
-        </option>
-      </select>
 
-      <button
-        *ngIf="hasActiveFilters"
-        type="button"
-        class="btn-clear-filters"
-        (click)="clearFilters()"
-        title="مسح جميع الفلاتر"
-      >
-        <i class="fa-solid fa-xmark"></i>
-        <span>مسح</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      class="btn btn-ghost"
+      *ngIf="hasActiveFilters"
+      (click)="clearFilters()"
+    >
+      <i class="fa-solid fa-xmark"></i>
+      <span>مسح الفلاتر</span>
+    </button>
   </section>
 
   <!-- ============================================================
        Loading
   ============================================================ -->
-  <app-page-spinner *ngIf="loading" text="جارٍ تحميل طلبات التفوق..."></app-page-spinner>
+  <app-page-spinner
+    *ngIf="loading"
+    text="جارٍ تحميل طلبات التفوق..."
+  ></app-page-spinner>
 
   <!-- ============================================================
        Error
@@ -72,94 +118,135 @@
        Empty State
   ============================================================ -->
   <app-empty-state
-    *ngIf="!loading && !error && paginatedApplications.length === 0"
+    *ngIf="!loading && !error && filteredApplications.length === 0"
     icon="fa-inbox"
     title="لا توجد طلبات تفوق"
-    subtitle="لم يتم العثور على أي طلبات تطابق المعايير المختارة."
+    [subtitle]="
+      hasActiveFilters
+        ? 'لا نتائج مطابقة للفلاتر الحالية'
+        : 'لم يتم تقديم أي طلبات تفوق حتى الآن'
+    "
   >
-    <button *ngIf="hasActiveFilters" class="btn btn-primary" (click)="clearFilters()">
+    <button
+      *ngIf="hasActiveFilters"
+      class="btn btn-primary"
+      (click)="clearFilters()"
+    >
       <i class="fa-solid fa-rotate-right"></i>
       مسح الفلاتر
     </button>
   </app-empty-state>
 
   <!-- ============================================================
-       Applications List
+       Table
   ============================================================ -->
-  <section *ngIf="!loading && !error && paginatedApplications.length > 0" class="applications-table">
-    <table>
+  <div
+    class="table-card"
+    *ngIf="!loading && !error && filteredApplications.length > 0"
+  >
+    <table class="apps-table">
       <thead>
         <tr>
+          <th>المتقدم</th>
           <th>رقم الطلب</th>
           <th>الجائزة</th>
-          <th>المتقدم</th>
           <th>الحالة</th>
           <th>تاريخ الإنشاء</th>
-          <th class="actions">الإجراءات</th>
+          <th class="center">إجراءات</th>
         </tr>
       </thead>
+
       <tbody>
-        <tr *ngFor="let app of paginatedApplications; trackBy: trackById">
-          <td class="code">{{ app.referenceCode || '—' }}</td>
-          <td>{{ getAwardTitle(app) }}</td>
-          <td>{{ getApplicantName(app) }}</td>
-          <td>
+        <tr
+          *ngFor="let app of paginatedApplications; trackBy: trackById"
+          (click)="viewApplication(app)"
+          class="app-row"
+        >
+            
+                      <td class="cell-wide" data-label="المتقدم">
+                        <div class="applicant">
+                          <div class="avatar">{{ getApplicantInitial(app) }}</div>
+                          <div class="applicant-meta">
+                            <span class="name">{{ getApplicantName(app) }}</span>
+                            <span class="email">{{ getApplicantEmail(app) }}</span>
+                          </div>
+                        </div>
+                      </td>
+          <td data-label="رقم الطلب">
+            <span class="ref-code">{{ app.referenceCode || '—' }}</span>
+          </td>
+
+          <td class="cell-wide" data-label="الجائزة">
+            <span class="award-name">{{ getAwardTitle(app) }}</span>
+          </td>
+
+          <td data-label="الحالة">
             <span
-              class="status-badge"
+              class="status"
               [ngClass]="'status-' + getStatusColor(app.status)"
             >
               {{ getStatusLabel(app.status) }}
             </span>
           </td>
-          <td>{{ formatDate(app.createdAt) }}</td>
-          <td class="actions">
-            <button
-              type="button"
-              class="btn btn-outline btn-view"
-              (click)="viewApplication(app)"
-              title="عرض التفاصيل"
-            >
-              <i class="fa-solid fa-eye"></i>
-            </button>
-            <button
-              *ngIf="canDelete(app) && currentUserRole !== 'judge'"
-              type="button"
-              class="btn btn-outline btn-delete"
-              [disabled]="deletingId === app._id"
-              (click)="deleteApplication(app)"
-              title="حذف الطلب"
-            >
-              <i class="fa-solid fa-trash"></i>
-            </button>
-            <span
-              *ngIf="deletingId === app._id"
-              class="deleting"
-            >
-              <i class="fa-solid fa-circle-notch fa-spin"></i>
-            </span>
+
+          <td data-label="تاريخ الإنشاء">
+            <span class="date">{{ formatDate(app.createdAt) }}</span>
+          </td>
+
+          <td
+            class="center cell-wide cell-actions"
+            (click)="$event.stopPropagation()"
+          >
+            <div class="row-actions">
+              <button
+                type="button"
+                class="btn-view-details"
+                (click)="viewApplication(app)"
+                title="عرض التفاصيل"
+                aria-label="عرض التفاصيل"
+              >
+                <i class="fa-solid fa-eye"></i>
+                <span>عرض التفاصيل</span>
+              </button>
+
+              <button
+                *ngIf="canDelete(app) && currentUserRole !== 'judge'"
+                type="button"
+                class="btn-delete-row"
+                [disabled]="deletingId === app._id"
+                (click)="deleteApplication(app)"
+                title="حذف الطلب"
+                aria-label="حذف الطلب"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="
+                    deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'
+                  "
+                ></i>
+                <span>حذف</span>
+              </button>
+            </div>
           </td>
         </tr>
       </tbody>
     </table>
-  </section>
 
-  <!-- ============================================================
-       Pagination
-  ============================================================ -->
-  <app-pagination
-    *ngIf="!loading && !error && filteredApplications.length > 0"
-    [page]="currentPage"
-    [pages]="totalPages"
-    [pageSize]="pageSize"
-    [total]="filteredApplications.length"
-    (pageChange)="currentPage = $event"
-  ></app-pagination>
+    <app-pagination
+      [page]="currentPage"
+      [pages]="totalPages"
+      [pageSize]="pageSize"
+      [total]="filteredApplications.length"
+      (pageChange)="currentPage = $event"
+    ></app-pagination>
+  </div>
 
   <!-- ============================================================
        Action error banner
   ============================================================ -->
   <div *ngIf="actionError" class="action-error" dir="rtl">
-    {{ actionError }}
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ actionError }}</span>
   </div>
 
 </div>

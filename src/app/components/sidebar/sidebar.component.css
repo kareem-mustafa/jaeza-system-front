@@ -388,28 +388,77 @@
   background: linear-gradient(to left, transparent, rgba(255, 255, 255, 0.1));
 }
 
+/* ============================================
+   Prize Section Label — عنوان الجائزة + القطاع
+   ============================================ */
 .prize-section-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px 8px;
+  margin: 8px 12px 6px !important;
   color: #fbbf24;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  user-select: none;
+  /* شيلنا الـ ::after القديم عشان ميبوظش الشكل */
+  border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+  border-radius: 8px 8px 0 0;
+  background: linear-gradient(to left, rgba(251, 191, 36, 0.06), transparent 60%);
 }
 
-.prize-section-label i { color: #fbbf24; }
-
-.prize-section-label > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 160px;
-}
-
-/* القطاع المختار — أخف من عنوان الجائزة عشان يفضل قراءة العنوان واضح */
-.prize-sector-label {
-  color: rgba(251, 191, 36, 0.72);
-  font-size: 0.85em;
-  font-weight: 400;
-}
-
+/* إخفاء الخط القديم اللي كان جاي من nav-section-label */
 .prize-section-label::after {
-  background: linear-gradient(to left, transparent, rgba(251, 191, 36, 0.35));
+  display: none;
+}
+
+/* الأيقونة الرئيسية (الميدالية) */
+.prize-section-label > i {
+  color: #fbbf24;
+  font-size: 14px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+/* الحاوية اللي جوه الـ li — بتشيل العنوان والقطاع فوق بعض */
+.prize-section-label .prize-label-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;          /* يمنع الخروج عن الإطار */
+}
+
+/* عنوان الجائزة */
+.prize-section-label .prize-title-text {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fbbf24;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* القطاع — سطر تحته، أخف وأصغر */
+.prize-section-label .prize-sector-text {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgba(251, 191, 36, 0.7);
+  line-height: 1.3;
+  white-space: normal;       /* يسمح بالالتفاف لو طويل بدل ما يتقطع */
+  word-break: break-word;
+}
+
+.prize-section-label .prize-sector-text i {
+  font-size: 9px;
+  color: rgba(251, 191, 36, 0.55);
+  flex-shrink: 0;
 }
 
 /* ============================================

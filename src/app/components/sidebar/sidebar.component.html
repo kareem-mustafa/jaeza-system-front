@@ -1,27 +1,16 @@
 <!-- Overlay (للموبايل بس) -->
-<div class="sidebar-overlay"
-     *ngIf="isMobile && isSidebarOpen"
-     (click)="closeSidebarOnMobile()"></div>
+<div class="sidebar-overlay" *ngIf="isMobile && isSidebarOpen" (click)="closeSidebarOnMobile()"></div>
 
 <!-- Floating menu button (للموبايل بس) -->
-<button class="mobile-menu-btn"
-        *ngIf="isMobile && !isSidebarOpen"
-        (click)="toggleSidebar()"
-        aria-label="فتح القائمة">
+<button class="mobile-menu-btn" *ngIf="isMobile && !isSidebarOpen" (click)="toggleSidebar()" aria-label="فتح القائمة">
   <i class="fa-solid fa-bars"></i>
 </button>
 
-<aside class="sidebar"
-       [class.open]="isSidebarOpen"
-       [class.collapsed]="isCollapsed && !isMobile"
-       dir="rtl">
+<aside class="sidebar" [class.open]="isSidebarOpen" [class.collapsed]="isCollapsed && !isMobile" dir="rtl">
 
   <!-- Toggle button (ديسكتوب) -->
-  <button class="toggle-btn"
-          *ngIf="!isMobile"
-          (click)="toggleSidebar()"
-          [attr.aria-label]="isCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'"
-          [attr.title]="isCollapsed ? 'توسيع' : 'تصغير'">
+  <button class="toggle-btn" *ngIf="!isMobile" (click)="toggleSidebar()"
+    [attr.aria-label]="isCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'" [attr.title]="isCollapsed ? 'توسيع' : 'تصغير'">
     <span class="toggle-btn-line"></span>
     <span class="toggle-btn-inner">
       <i class="fa-solid" [ngClass]="isCollapsed ? 'fa-chevron-left' : 'fa-chevron-right'"></i>
@@ -30,10 +19,7 @@
   </button>
 
   <!-- Close button (موبايل) -->
-  <button class="close-btn"
-          *ngIf="isMobile"
-          (click)="closeSidebarOnMobile()"
-          aria-label="إغلاق">
+  <button class="close-btn" *ngIf="isMobile" (click)="closeSidebarOnMobile()" aria-label="إغلاق">
     <i class="fa-solid fa-xmark"></i>
   </button>
 
@@ -62,9 +48,7 @@
   </div>
 
   <!-- Selected Prize Compact Icon (when collapsed) -->
-  <div class="selected-prize-compact"
-       *ngIf="selectedPrize && isCollapsed && !isMobile"
-       [title]="selectedPrize.title">
+  <div class="selected-prize-compact" *ngIf="selectedPrize && isCollapsed && !isMobile" [title]="selectedPrize.title">
     <i class="fa-solid fa-trophy"></i>
   </div>
 
@@ -82,12 +66,8 @@
       </li>
 
       <li *ngFor="let item of visibleTopMenuItems; trackBy: trackByRoute">
-        <a class="nav-link"
-           [routerLink]="item.route"
-           [queryParams]="item.queryParams"
-           routerLinkActive="active"
-           [title]="item.label"
-           (click)="closeSidebarOnMobile()">
+        <a class="nav-link" [routerLink]="item.route" [queryParams]="item.queryParams" routerLinkActive="active"
+          [title]="item.label" (click)="closeSidebarOnMobile()">
           <span class="nav-icon">
             <i [ngClass]="item.icon"></i>
           </span>
@@ -102,24 +82,28 @@
            SECTION 2: نظام الجائزة المختارة (تحت الخط)
             إدارة الجوائز ← إدارة الطلبات ← التقارير ← التظلمات
       ========================================================= -->
-      <li class="nav-section-label prize-section-label" *ngIf="!isCollapsed || isMobile">
-        <i class="fa-solid fa-medal"></i>
-        <span>
-          {{ selectedPrize?.title || 'نظام الجائزة' }}
-          <span class="prize-sector-label" *ngIf="selectedSector?.title">
-            — {{ selectedSector?.title }}
-          </span>
-        </span>
-      </li>
+     <li class="nav-section-label prize-section-label"
+    *ngIf="!isCollapsed || isMobile">
+  <i class="fa-solid fa-medal"></i>
+
+  <div class="prize-label-content">
+    <!-- السطر الأول: عنوان الجائزة -->
+    <span class="prize-title-text">
+      {{ selectedPrize?.title || 'نظام الجائزة' }}
+    </span>
+
+    <!-- السطر التاني: القطاع -->
+    <span class="prize-sector-text" *ngIf="selectedSector?.title">
+      <i class="fa-solid fa-layer-group"></i>
+      {{ selectedSector?.title }}
+    </span>
+  </div>
+</li>
 
       <!-- 1) إدارة الجوائز (admin/supervisor) -->
       <li *ngFor="let item of visibleAwardsItems; trackBy: trackByRoute">
-        <a class="nav-link"
-           [routerLink]="item.route"
-           [queryParams]="item.queryParams"
-           routerLinkActive="active"
-           [title]="item.label"
-           (click)="closeSidebarOnMobile()">
+        <a class="nav-link" [routerLink]="item.route" [queryParams]="item.queryParams" routerLinkActive="active"
+          [title]="item.label" (click)="closeSidebarOnMobile()">
           <span class="nav-icon">
             <i [ngClass]="item.icon"></i>
           </span>
@@ -128,12 +112,10 @@
       </li>
 
       <!-- 2) مجموعات الجائزة -->
-      <li class="nav-group-block"
-          *ngFor="let group of visiblePrizeGroups; trackBy: trackByGroup">
+      <li class="nav-group-block" *ngFor="let group of visiblePrizeGroups; trackBy: trackByGroup">
 
         <!-- عنوان المجموعة (للمحكّم فقط) -->
-        <div class="nav-group-label"
-             *ngIf="showGroupLabels && (!isCollapsed || isMobile)">
+        <div class="nav-group-label" *ngIf="showGroupLabels && (!isCollapsed || isMobile)">
           <i [ngClass]="group.icon"></i>
           <span>{{ group.label }}</span>
         </div>
@@ -143,13 +125,8 @@
           <li *ngFor="let item of group.items; trackBy: trackByRoute">
 
             <!-- عنصر له route -->
-            <a *ngIf="!isActionItem(item)"
-               class="nav-link"
-               [routerLink]="item.route"
-               [queryParams]="item.queryParams"
-               routerLinkActive="active"
-               [title]="item.label"
-               (click)="closeSidebarOnMobile()">
+            <a *ngIf="!isActionItem(item)" class="nav-link" [routerLink]="item.route" [queryParams]="item.queryParams"
+              routerLinkActive="active" [title]="item.label" (click)="closeSidebarOnMobile()">
               <span class="nav-icon">
                 <i [ngClass]="item.icon"></i>
               </span>
@@ -157,11 +134,8 @@
             </a>
 
             <!-- عنصر له action -->
-            <button *ngIf="isActionItem(item)"
-                    type="button"
-                    class="nav-link nav-action-btn"
-                    [title]="item.label"
-                    (click)="item.action && item.action()">
+            <button *ngIf="isActionItem(item)" type="button" class="nav-link nav-action-btn" [title]="item.label"
+              (click)="item.action && item.action()">
               <span class="nav-icon">
                 <i [ngClass]="item.icon"></i>
               </span>
@@ -174,12 +148,8 @@
 
       <!-- 3) عناصر ثابتة (التقارير + التظلمات) للمدير/رئيس اللجنة -->
       <li *ngFor="let item of visibleBottomStaticItems; trackBy: trackByRoute">
-        <a class="nav-link"
-           [routerLink]="item.route"
-           [queryParams]="item.queryParams"
-           routerLinkActive="active"
-           [title]="item.label"
-           (click)="closeSidebarOnMobile()">
+        <a class="nav-link" [routerLink]="item.route" [queryParams]="item.queryParams" routerLinkActive="active"
+          [title]="item.label" (click)="closeSidebarOnMobile()">
           <span class="nav-icon">
             <i [ngClass]="item.icon"></i>
           </span>

@@ -176,218 +176,297 @@
         </div>
       </div>
 
-      <div *ngIf="currentUser" class="alert alert-info" role="status">
-        <i class="fa-solid fa-circle-info alert-icon"></i>
-        <div class="alert-content">
-          <strong>بيانات الحساب:</strong>
-          <span>تم تعبئة البيانات أعلاه تلقائيًا من ملفك الشخصي. يمكنك تعديل أي بيانات قبل الإرسال.</span>
-        </div>
-      </div>
     </section>
 
 
 
     <!-- ============================================================
-         STEP 2: الأبحاث العلمية  →  internationalResearchEvaluation[]
-         (كان `currentStep === 3` والـSTEPS بيقول 2 → صفحة فاضية)
-    ============================================================ -->
-    <section class="card" *ngIf="currentStep === 2">
-      <div class="card-header">
-        <h2 class="card-title">
-          <i class="fa-solid fa-book-open"></i>
-          الأبحاث العلمية
-        </h2>
-        <span class="badge">{{ entries.length }} بحث</span>
+     STEP 2: الأبحاث العلمية  →  internationalResearchEvaluation[]
+     الحد الأدنى: 1 بحث | الحد الأقصى: 3 أبحاث
+============================================================ -->
+<section class="card" *ngIf="currentStep === 2">
+  <div class="card-header">
+    <h2 class="card-title">
+      <i class="fa-solid fa-book-open"></i>
+      الأبحاث العلمية
+    </h2>
+    <span class="badge">{{ entries.length }} بحث</span>
+  </div>
+
+  <div formArrayName="internationalResearchEvaluation" class="journals-section">
+    <div class="section-header">
+      <div class="section-header-title">
+        <h3>الأبحاث العلمية المقّمة</h3>
+        <span class="badge-count">
+          {{ entries.length }} / {{ MAX_ENTRIES }} بحث
+        </span>
       </div>
 
-      <div formArrayName="internationalResearchEvaluation" class="journals-section">
-        <div class="section-header">
-          <div class="section-header-title">
-            <h3>الأبحاث العلمية المقّمة</h3>
-            <span class="badge-count">
-              {{ entries.length }} / {{ MAX_ENTRIES }} بحث
-            </span>
-          </div>
-          <button
-            type="button"
-            class="btn btn-outline btn-sm"
-            (click)="addEntry()"
-            [disabled]="entries.length >= MAX_ENTRIES"
-          >
-            <i class="fa-solid fa-plus"></i>
-            إضافة بحث
-          </button>
-        </div>
+      <!-- ✅ زرار الإضافة يظهر بس لو لسه فيه مساحة -->
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        (click)="addEntry()"
+        *ngIf="entries.length < MAX_ENTRIES"
+      >
+        <i class="fa-solid fa-plus"></i>
+        إضافة بحث
+      </button>
 
-        <div
-          *ngFor="
-            let entry of entries.controls;
-            let i = index;
-            trackBy: trackByIndex
+      <!-- ✅ رسالة توضيحية عند الوصول للحد الأقصى -->
+      <span class="hint small" *ngIf="entries.length >= MAX_ENTRIES">
+        <i class="fa-solid fa-circle-info"></i>
+        وصلت للحد الأقصى ({{ MAX_ENTRIES }} أبحاث)
+      </span>
+    </div>
+
+    <div
+      *ngFor="
+        let entry of entries.controls;
+        let i = index;
+        trackBy: trackByIndex
+      "
+      [formGroupName]="i"
+      class="entry-card"
+    >
+      <div class="entry-header">
+        <span class="entry-number">بحث رقم {{ i + 1 }}</span>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm btn-remove-entry"
+          (click)="removeEntry(i)"
+          [disabled]="entries.length <= MIN_ENTRIES"
+          [title]="
+            entries.length <= MIN_ENTRIES
+              ? 'لا يمكن حذف البحث الوحيد'
+              : 'حذف البحث'
           "
-          [formGroupName]="i"
-          class="entry-card"
         >
-          <div class="entry-header">
-            <span class="entry-number">بحث رقم {{ i + 1 }}</span>
-            <button
-              type="button"
-              class="btn btn-outline btn-sm btn-remove-entry"
-              (click)="removeEntry(i)"
-              [disabled]="entries.length <= 1"
-              title="حذف البحث"
-            >
-              <i class="fa-solid fa-trash"></i>
-            </button>
-          </div>
-          <div class="form-grid">
-            <div class="form-group">
-              <label>عنوان البحث <span class="required">*</span></label>
-              <input
-                type="text"
-                class="form-input"
-                formControlName="researchTitle"
-                (input)="dismissError()"
-                [class.is-invalid]="getControl(i, 'researchTitle')?.invalid && getControl(i, 'researchTitle')?.touched"
-              />
-              <div *ngIf="getControl(i, 'researchTitle')?.invalid && getControl(i, 'researchTitle')?.touched" class="field-error">
-                مطلوب
-              </div>
-            </div>
-            <div class="form-group">
-              <label>رابط البحث <span class="required">*</span></label>
-              <input
-                type="url"
-                class="form-input"
-                formControlName="researchUrl"
-                (input)="dismissError()"
-                [class.is-invalid]="getControl(i, 'researchUrl')?.invalid && getControl(i, 'researchUrl')?.touched"
-              />
-              <div *ngIf="getControl(i, 'researchUrl')?.invalid && getControl(i, 'researchUrl')?.touched" class="field-error">
-                رابط غير صالح
-              </div>
-            </div>
-            <div class="form-group">
-              <label>عنوان المجلة <span class="required">*</span></label>
-              <input
-                type="text"
-                class="form-input"
-                formControlName="journalTitle"
-                (input)="dismissError()"
-              />
-            </div>
-            <div class="form-group">
-              <label>رابط المجلة</label>
-              <input
-                type="url"
-                class="form-input"
-                formControlName="journalUrl"
-                (input)="dismissError()"
-              />
-            </div>
-            <div class="form-group">
-              <label>دور الباحث <span class="required">*</span></label>
-              <select class="form-select" formControlName="journalRole">
-                <option value="">اختر الدور</option>
-                <option *ngFor="let role of journalRoles" [value]="role">{{ role }}</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>تاريخ النشر</label>
-              <input type="date" class="form-input" formControlName="publishDate" />
-            </div>
-            <div class="form-group">
-              <label>رقم ISSN</label>
-              <input type="text" class="form-input" formControlName="journal_ISSN" />
-            </div>
-            <div class="form-group">
-              <label>DOI</label>
-              <input type="text" class="form-input" formControlName="DOIFactor" />
-            </div>
-            <div class="form-group">
-              <label>صفحة البداية</label>
-              <input type="text" class="form-input" formControlName="pageCountFrom" />
-            </div>
-            <div class="form-group">
-              <label>صفحة النهاية</label>
-              <input type="text" class="form-input" formControlName="pageCountTo" />
-            </div>
-            <div class="form-group">
-              <label>معامل التأثير</label>
-              <input type="number" class="form-input" formControlName="impactFactor" min="0" />
-            </div>
-            <div class="form-group">
-              <label>مجلة مجمّعة (Is Drafted)</label>
-              <input type="checkbox" class="form-checkbox" formControlName="isDrafted" />
-            </div>
-
-            <!-- Authors
-                 ⚠️ كان text input بيطلب ObjectId مفصولة بفاصلة —
-                 يعني المستخدم لازم يكتب 24 حرف hex يدوي.
-                 ✅ بقى multi-select بيقرأ الأسماء من `GET /api/authors`
-                    وبيختار بالاسم، والقيمة جوه الـform تفضل
-                    string[] من الـ_ids زي ما الباك expects. -->
-            <div class="form-group full">
-              <label class="form-label">
-                المؤلفون
-              </label>
-              <app-author-multi-select
-                formControlName="researchAuthors"
-                placeholder="اختر المؤلفين من قائمتك"
-              ></app-author-multi-select>
-              <span class="field-hint">
-                المؤلفون المسجلون في حسابك. تقدر تضيف غيرهم من صفحة
-                "إدارة المؤلفين".
-              </span>
-            </div>
-
-            <!-- WOS فقط — قطاع التفوق بيستثني Scopus
-     (الباك: journalEntrySchema.clone().omit(["scopusClassification"])) -->
-            <div class="form-group" formGroupName="wosClassification">
-              <label class="form-label">تصنيف WOS</label>
-              <div class="classification-row">
-                <app-toggle-switch
-                  formControlName="active"
-                  onLabel="مفعّل"
-                  offLabel="غير مفعّل"
-                  ariaLabel="تفعيل تصنيف WOS"
-                ></app-toggle-switch>
-                <select class="form-select" formControlName="wosQuartile">
-                  <option value="">اختر الربع</option>
-                  <option *ngFor="let q of quartiles" [value]="q">{{ q }}</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Attachments for this entry -->
-            <div class="form-group full">
-              <label class="form-label">مرفقات البحث</label>
-              <div class="attachments-preview">
-                <div
-                  *ngFor="let cat of getAttachmentCategories(i)"
-                  class="attachment-preview-item"
-                >
-                  <span class="preview-name">{{ cat }}</span>
-                  <button
-                    *ngIf="hasFile(i, cat)"
-                    type="button"
-                    class="btn btn-outline btn-sm"
-                    (click)="removeFile(i, cat)"
-                    title="إزالة المرفق"
-                  >
-                    <i class="fa-solid fa-times"></i>
-                  </button>
-                </div>
-                <div class="file-upload-row">
-                  <input type="file" class="file-input" accept=".pdf,.jpg,.jpeg,.png" />
-                  <span class="file-hint">مرفقات البحث (PDF/صور)</span>
-                </div>
-              </div>
-            </div>
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>عنوان البحث <span class="required">*</span></label>
+          <input
+            type="text"
+            class="form-input"
+            formControlName="researchTitle"
+            (input)="dismissError()"
+            [class.is-invalid]="getControl(i, 'researchTitle')?.invalid && getControl(i, 'researchTitle')?.touched"
+          />
+          <div *ngIf="getControl(i, 'researchTitle')?.invalid && getControl(i, 'researchTitle')?.touched" class="field-error">
+            مطلوب
           </div>
         </div>
+        <div class="form-group">
+          <label>رابط البحث <span class="required">*</span></label>
+          <input
+            type="url"
+            class="form-input"
+            formControlName="researchUrl"
+            (input)="dismissError()"
+            [class.is-invalid]="getControl(i, 'researchUrl')?.invalid && getControl(i, 'researchUrl')?.touched"
+          />
+          <div *ngIf="getControl(i, 'researchUrl')?.invalid && getControl(i, 'researchUrl')?.touched" class="field-error">
+            رابط غير صالح
+          </div>
+        </div>
+        <div class="form-group">
+          <label>عنوان المجلة <span class="required">*</span></label>
+          <input
+            type="text"
+            class="form-input"
+            formControlName="journalTitle"
+            (input)="dismissError()"
+          />
+        </div>
+        <div class="form-group">
+          <label>رابط المجلة</label>
+          <input
+            type="url"
+            class="form-input"
+            formControlName="journalUrl"
+            (input)="dismissError()"
+          />
+        </div>
+        <div class="form-group">
+          <label>دور الباحث <span class="required">*</span></label>
+          <select class="form-select" formControlName="journalRole">
+            <option value="">اختر الدور</option>
+            <option *ngFor="let role of journalRoles" [value]="role">{{ role }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>تاريخ النشر</label>
+          <input type="date" class="form-input" formControlName="publishDate" />
+        </div>
+        <div class="form-group">
+          <label>رقم ISSN</label>
+          <input type="text" class="form-input" formControlName="journal_ISSN" />
+        </div>
+        <div class="form-group">
+          <label>DOI</label>
+          <input type="text" class="form-input" formControlName="DOIFactor" />
+        </div>
+        <div class="form-group">
+          <label>صفحة البداية</label>
+          <input type="text" class="form-input" formControlName="pageCountFrom" />
+        </div>
+        <div class="form-group">
+          <label>صفحة النهاية</label>
+          <input type="text" class="form-input" formControlName="pageCountTo" />
+        </div>
+        <div class="form-group">
+          <label>معامل التأثير</label>
+          <input type="number" class="form-input" formControlName="impactFactor" min="0" />
+        </div>
+        <div class="form-group">
+          <label>مجلة مجمّعة (Is Drafted)</label>
+          <input type="checkbox" class="form-checkbox" formControlName="isDrafted" />
+        </div>
+
+        <div class="form-group full">
+          <label class="form-label">
+            المؤلفون
+          </label>
+          <app-author-multi-select
+            formControlName="researchAuthors"
+            placeholder="اختر المؤلفين من قائمتك"
+          ></app-author-multi-select>
+          <span class="field-hint">
+            المؤلفون المسجلون في حسابك. تقدر تضيف غيرهم من صفحة
+            "إدارة المؤلفين".
+          </span>
+        </div>
+
+        <div class="form-group" formGroupName="wosClassification">
+          <label class="form-label">تصنيف WOS</label>
+          <div class="classification-row">
+            <app-toggle-switch
+              formControlName="active"
+              onLabel="مفعّل"
+              offLabel="غير مفعّل"
+              ariaLabel="تفعيل تصنيف WOS"
+            ></app-toggle-switch>
+            <select class="form-select" formControlName="wosQuartile">
+              <option value="">اختر الربع</option>
+              <option *ngFor="let q of quartiles" [value]="q">{{ q }}</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- ============================================================
+     مرفقات البحث — Drag & Drop + Preview + Validation
+============================================================ -->
+<div class="form-group full">
+  <label class="form-label">
+    <i class="fa-solid fa-paperclip"></i>
+    مرفقات البحث
+    <span class="hint-inline">(PDF / صور · حد أقصى {{ MAX_FILE_SIZE_MB }}MB)</span>
+  </label>
+
+  <!-- Dropzone -->
+  <label
+    class="upload-dropzone"
+    [class.is-dragover]="isDraggingOver(i)"
+    (dragover)="onDragOver($event, i)"
+    (dragleave)="onDragLeave($event, i)"
+    (drop)="onDrop($event, i)"
+  >
+    <input
+      type="file"
+      class="upload-input-hidden"
+      accept=".pdf,.jpg,.jpeg,.png"
+      multiple
+      (change)="onFilesSelected($event, i)"
+    />
+
+    <div class="upload-dropzone-inner">
+      <div class="upload-icon-wrap">
+        <i class="fa-solid fa-cloud-arrow-up"></i>
       </div>
-    </section>
+      <p class="upload-title">اسحب الملفات هنا أو اضغط للاختيار</p>
+      <p class="upload-subtitle">PDF · JPG · PNG — بحد أقصى {{ MAX_FILE_SIZE_MB }} ميجابايت للملف</p>
+    </div>
+  </label>
+
+  <!-- Empty state -->
+  <p class="upload-empty" *ngIf="getAttachmentCategories(i).length === 0">
+    <i class="fa-regular fa-folder-open"></i>
+    لا توجد مرفقات مضافة بعد.
+  </p>
+
+  <!-- Files list -->
+  <div class="upload-files" *ngIf="getAttachmentCategories(i).length > 0">
+    <div
+      class="upload-file-card"
+      *ngFor="let cat of getAttachmentCategories(i)"
+    >
+      <!-- Thumb / Icon -->
+      <div class="upload-file-thumb" [ngClass]="getFileKindClass(i, cat)">
+        <img
+          *ngIf="isImageFile(i, cat)"
+          [src]="getFilePreview(i, cat)?.url"
+          [alt]="getFilePreview(i, cat)?.name"
+        />
+        <i
+          *ngIf="!isImageFile(i, cat)"
+          class="fa-solid"
+          [ngClass]="isPdfFile(i, cat) ? 'fa-file-pdf' : 'fa-file'"
+        ></i>
+      </div>
+
+      <!-- Meta -->
+      <div class="upload-file-meta">
+        <span class="upload-file-name" [title]="getFilePreview(i, cat)?.name">
+          {{ getFilePreview(i, cat)?.name || cat }}
+        </span>
+        <span class="upload-file-size">
+          <i class="fa-regular fa-hard-drive"></i>
+          {{ getFileSizeLabel(i, cat) }}
+        </span>
+      </div>
+
+      <!-- Status badge -->
+      <span
+        class="upload-file-status"
+        [class.is-new]="isNewFile(i, cat)"
+        [class.is-saved]="!isNewFile(i, cat)"
+      >
+        <i
+          class="fa-solid"
+          [ngClass]="isNewFile(i, cat) ? 'fa-circle-plus' : 'fa-circle-check'"
+        ></i>
+        {{ isNewFile(i, cat) ? 'جديد' : 'محفوظ' }}
+      </span>
+
+      <!-- Actions -->
+      <div class="upload-file-actions">
+        <button
+          type="button"
+          class="btn-icon-view"
+          (click)="viewFile(i, cat)"
+          title="عرض الملف"
+        >
+          <i class="fa-solid fa-eye"></i>
+        </button>
+        <button
+          type="button"
+          class="btn-icon-danger"
+          (click)="removeFile(i, cat)"
+          title="إزالة المرفق"
+        >
+          <i class="fa-solid fa-trash"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+      </div>
+    </div>
+  </div>
+</section>
 
     <!-- ============================================================
          STEP 3: النشر الدولي  →  internationalPublishing
@@ -1068,16 +1147,6 @@
       >
         <i class="fa-solid fa-arrow-right"></i>
         السابق
-      </button>
-
-      <button
-        type="button"
-        class="btn btn-secondary"
-        (click)="goBack()"
-        *ngIf="currentStep === 1"
-      >
-        <i class="fa-solid fa-arrow-right"></i>
-        Retour
       </button>
 
       <div class="spacer"></div>

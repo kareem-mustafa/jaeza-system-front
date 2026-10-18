@@ -90,7 +90,10 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     ?.role ?? null;
 
   constructor() {
-    this.searchControl.valueChanges.subscribe(() => this.applyFilters());
+    // ✅ takeUntil هنا مهم عشان نمنع الـmemory leak لو الـcomponent اتدمر
+    this.searchControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.applyFilters());
   }
 
   ngOnInit(): void {
@@ -144,6 +147,22 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
+     Stats (للـStats cards في الـheader)
+     ============================================================ */
+  get stats() {
+    const count = (status: SuperiorityStatus) =>
+      this.applications.filter((a) => a.status === status).length;
+
+    return {
+      total: this.applications.length,
+      draft: count('draft'),
+      pending: count('pending'),
+      underReview: count('under_review'),
+      evaluated: count('evaluated'),
+    };
+  }
+
+  /* ============================================================
      Filters
      ============================================================ */
   applyFilters(): void {
@@ -166,8 +185,8 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
             : '';
         if (
           !code.includes(term) &&
-          !awardTitle.includes(term) &&
-          !applicantName.includes(term)
+          !awardTitle.toLowerCase().includes(term) &&
+          !applicantName.toLowerCase().includes(term)
         ) {
           return false;
         }
@@ -183,6 +202,8 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     if (this.currentPage > this.totalPages) {
       this.currentPage = this.totalPages;
     }
+
+    this.cdr.markForCheck();
   }
 
   onStatusChange(): void {
@@ -191,7 +212,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   clearFilters(): void {
-    this.searchControl.setValue('');
+    this.searchControl.setValue('', { emitEvent: false });
     this.selectedStatus = 'all';
     this.currentPage = 1;
     this.applyFilters();
@@ -213,16 +234,13 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
      ============================================================ */
   viewApplication(app: SuperiorityApplication): void {
     if (!app._id) return;
-    // ✅ `roleArea` بيتبني من الـroute أو من دور المستخدم (admin/supervisor).
-    //    كان الـnavigate لـ`/superiority/applications/:id` اللي **مش موجودة**
-    //    في الـrouter → 404.
     this.router.navigateByUrl(
-      superiorityDetailsRoute(this.roleArea, app._id)
+      superiorityDetailsRoute(this.roleArea, app._id),
     );
   }
 
   canDelete(app: SuperiorityApplication): boolean {
-    // لا يمكن حذف الطلب المقدّم (غير المسودة) أو الطلب الذي فيه تظلم
+    // لا يمكن حذف الطلب المقدّم (غير المسودة)
     return app.status === 'draft';
   }
 
@@ -243,6 +261,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     const id = app._id;
     this.actionError = null;
     this.deletingId = id;
+    this.cdr.markForCheck();
 
     this.service
       .deleteApplication(id)
@@ -250,6 +269,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
         finalize(() => {
           this.deletingId = null;
+          this.cdr.markForCheck();
         }),
       )
       .subscribe({
@@ -266,26 +286,47 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
             err,
             'فشل حذف طلب التفوق، حاول مرة أخرى',
           );
+          this.cdr.markForCheck();
         },
       });
   }
 
+  /* ============================================================
+     Track by
+     ============================================================ */
   trackById(_: number, app: SuperiorityApplication): string {
     return app._id || String(_);
   }
 
+  /* ============================================================
+     Row helpers
+     ============================================================ */
   getAwardTitle(app: SuperiorityApplication): string {
-    const award =
-      (app.awardId as any) || (app as any).award;
+    const award = (app.awardId as any) || (app as any).award;
     if (!award || typeof award === 'string') return 'جائزة بدون اسم';
     return award.title || award.name || 'جائزة بدون اسم';
   }
 
   getApplicantName(app: SuperiorityApplication): string {
-    const applicant =
-      (app.applicantId as any) || (app as any).applicant;
+    const applicant = (app.applicantId as any) || (app as any).applicant;
     if (!applicant || typeof applicant === 'string') return 'غير معروف';
     return applicant.fullName || applicant.email || 'غير معروف';
+  }
+
+  /** ✅ إيميل المتقدم — للعرض في الجدول */
+  getApplicantEmail(app: SuperiorityApplication): string {
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (!applicant || typeof applicant === 'string') return '—';
+    return applicant.email || '—';
+  }
+
+  /** ✅ الحرف الأول من اسم المتقدم — للأفاتار */
+  getApplicantInitial(app: SuperiorityApplication): string {
+    const name = this.getApplicantName(app);
+    if (name === 'غير معروف') return '?';
+    // إزالة الألقاب زي "أ.د" و"د" من أول الاسم
+    const clean = name.replace(/^\s*(?:أ\.?\s*د|د|أ|م)\s*[\/.]\s*/, '');
+    return (clean || name).charAt(0).toUpperCase();
   }
 
   formatDate(value: string | null, fallback = '—'): string {

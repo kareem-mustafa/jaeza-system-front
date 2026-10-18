@@ -1245,3 +1245,252 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   .sa-record { padding: 12px; }
   .sa-item-head { flex-direction: column; align-items: flex-start; }
 }
+/* ============================================================
+   ✅ مرفقات البحث — Upload Dropzone + File Cards
+   ============================================================ */
+
+.upload-dropzone {
+  position: relative;
+  display: block;
+  padding: 28px 20px;
+  margin-bottom: 14px;
+  border: 2px dashed var(--line-2);
+  border-radius: var(--r-lg);
+  background: linear-gradient(180deg, #fcfcff 0%, var(--surface-2) 100%);
+  cursor: pointer;
+  text-align: center;
+  transition: border-color var(--ease), background var(--ease),
+    box-shadow var(--ease), transform var(--ease);
+}
+
+.upload-dropzone:hover {
+  border-color: var(--brand-500);
+  background: linear-gradient(180deg, #f9faff 0%, var(--brand-50) 100%);
+  box-shadow: var(--sh-sm);
+}
+
+.upload-dropzone.is-dragover {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+  box-shadow: 0 0 0 4px var(--brand-100), var(--sh-md);
+  transform: scale(1.005);
+}
+
+.upload-input-hidden {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.upload-dropzone-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.upload-icon-wrap {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+  border-radius: 18px;
+  background: linear-gradient(140deg, var(--brand-600), var(--brand-800));
+  color: #fff;
+  font-size: 22px;
+  box-shadow: 0 10px 22px rgba(79, 70, 229, 0.28);
+  transition: transform var(--ease);
+}
+
+.upload-dropzone:hover .upload-icon-wrap,
+.upload-dropzone.is-dragover .upload-icon-wrap {
+  transform: translateY(-2px) scale(1.05);
+}
+
+.upload-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.upload-subtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+/* Empty state */
+.upload-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px dashed var(--line-2);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.upload-empty i {
+  color: var(--brand-500);
+  font-size: 15px;
+}
+
+/* Files list */
+.upload-files {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.upload-file-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-xs);
+  transition: border-color var(--ease), box-shadow var(--ease),
+    transform var(--ease);
+  animation: slideIn var(--ease);
+}
+
+.upload-file-card:hover {
+  border-color: var(--brand-300);
+  box-shadow: var(--sh-sm);
+  transform: translateY(-1px);
+}
+
+/* Thumbnail */
+.upload-file-thumb {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 20px;
+  border: 1px solid var(--line-2);
+}
+
+.upload-file-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.upload-file-thumb.kind-image {
+  background: #eef2ff;
+  color: var(--brand-600);
+}
+
+.upload-file-thumb.kind-pdf {
+  background: #fff1f3;
+  color: var(--rose);
+  border-color: var(--rose-200);
+}
+
+.upload-file-thumb.kind-other {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+/* Meta */
+.upload-file-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.upload-file-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+  text-align: start;
+}
+
+.upload-file-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.upload-file-size i {
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+/* Status badge */
+.upload-file-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.upload-file-status.is-new {
+  background: var(--brand-100);
+  color: var(--brand-800);
+}
+
+.upload-file-status.is-saved {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+/* Actions */
+.upload-file-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .upload-file-card {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+
+  .upload-file-meta {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .upload-file-status {
+    order: 3;
+  }
+
+  .upload-file-actions {
+    order: 4;
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

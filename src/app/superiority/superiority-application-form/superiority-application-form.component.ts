@@ -32,7 +32,6 @@ import {
   createBlankScientificActivity,
   createBlankCountedItem,
   createBlankAwardGrantPatentGroup,
-  MAX_SUPERIORITY_RESEARCH_ENTRIES,
   MAX_FILE_SIZE,
   ALLOWED_FILE_MIME_TYPES,
   SUPERIORITY_STATUS_LABELS,
@@ -68,29 +67,15 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   errorMessage = '';
   currentStep = 1;
 
-  /**
-   * ✅ 6 خطوات — مطابقة لترتيب أقسام الفورم.
-   *
-   * ⚠️ كان فيه خلل حقيقي هنا: `STEPS` كان فيه 5 عناصر و
-   *    `TOTAL_STEPS = 5`، لكن القالب كان بيعرض الأقسام عند
-   *    `currentStep === 3 / 4 / 5 / 6`. النتيجة:
-   *    - الضغط على خطوتين (الأبحاث / المراجعة) في الـstepper
-   *      كان بيطلع **صفحة فاضية** (مافيش قسم مطابق).
-   *    - الضغط على "التالي" من الخطوة الأولى كان بيودي لصفحة فاضية.
-   *    - قسم المراجعة والإرسال كان **مش قابل للوصول** أصلاً
-   *      لأن `goToStep` بيمنع أكبر من `TOTAL_STEPS`.
-   *    ده كان سبب ظهور الحقول في أقسام غلط.
-   *
-   * الترتيب الآن مطابق للباك:
-   *   1 بيانات المتقدم      → (من الـJWT، مش في الـpayload)
-   *   2 الأبحاث العلمية      → `internationalResearchEvaluation[]`
-   *   3 النشر الدولي         → `internationalPublishing`
-   *   4 النشاط العلمي        → `scientificActivity.*`
-   *   5 المراجعة والمراسلات  → `scientificActivity.reviewActivities`
-   *   6 المراجعة والإرسال    → ملخص + submit
-   */
   readonly TOTAL_STEPS = 6;
-  readonly MAX_ENTRIES = MAX_SUPERIORITY_RESEARCH_ENTRIES;
+
+  /**
+   * ✅ الحد الأدنى: بحث واحد
+   * ✅ الحد الأقصى: 3 أبحاث
+   */
+  readonly MIN_ENTRIES = 1;
+  readonly MAX_ENTRIES = 3;
+
   readonly MAX_FILE_SIZE_MB = Math.round(MAX_FILE_SIZE / 1024 / 1024);
   readonly ALLOWED_MIME_TYPES = ALLOWED_FILE_MIME_TYPES;
   readonly journalRoles: SuperiorityJournalRole[] = [
@@ -101,10 +86,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   readonly quartiles: SuperiorityQuartile[] = ['q1', 'q2', 'q3', 'q4', 'other'];
   readonly statusOptions: SuperiorityStatus[] = ['draft', 'pending'];
 
-  /**
-   * ✅ ترتيب الأقسام — كل رقم هنا لازم يطابق `currentStep === N`
-   *    في القالب. أي اختلاف بينهم = قسم بايطلع فاضي.
-   */
   readonly STEPS = [
     { num: 1, label: 'بيانات المتقدم', icon: 'fa-solid fa-user' },
     { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
@@ -120,7 +101,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   filePreviews: Record<number, Record<string, { url: string; name: string }>> =
     {};
 
-  // Current user profile (for Step 1 prefill)
   currentUser: User | null = null;
 
   readonly roleArea: 'applicant' = 'applicant';
@@ -145,7 +125,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       }
     });
 
-    // Handle query params for award pre-selection (comes from SelectAward page)
     this.route.queryParamMap.subscribe((qp) => {
       const awardId = qp.get('awardId');
       if (awardId && !this.isEditMode) {
@@ -168,7 +147,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       awardId: [null, Validators.required],
       status: ['draft', Validators.required],
 
-      // Step 1: Personal Information
       personalData: this.fb.group({
         fullName: ['', Validators.required],
         email: ['', [Validators.required, Validators.email]],
@@ -179,21 +157,17 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         department: [''],
       }),
 
-      // Step 2: International Research Evaluation
       internationalResearchEvaluation: this.fb.array([]),
 
-      // Step 3: International Publishing  → internationalPublishing
       internationalPublishing: this.fb.group({
         hIndex: [0],
         citations: [0],
         image: [null],
       }),
 
-      // Steps 4 + 5: Scientific Activity + Review activities
       scientificActivity: this.buildScientificActivityGroup(),
     });
 
-    // Ensure at least one research entry
     if (this.entries.length === 0) {
       this.addEntry();
     }
@@ -256,20 +230,12 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         bookTranslation: this.fb.group({ active: [false], count: [0] }),
       }),
 
-      /**
-       * ⚠️ الـ3 arrays دي موجودة في عقد الباك
-       * (`scientificActivitySchema`) وفي الـmodel، لكنها كانت
-       * **ناقصة من الـFormGroup** — يعني أي UI ليها كان هيقع،
-       * وأي بيانات ليها كانت مش هتتقدّم.
-       * الـscope enum مطابق للباك: international | local | chapter | review.
-       */
       publishedWorks: this.fb.array([]),
       communityActivities: this.fb.array([]),
       administrativePositions: this.fb.array([]),
     });
   }
 
-  /** ✅ group واحد لسجل المؤلفات (نوع + رابط + دار نشر + سنة) */
   private createPublishedWorkGroup(): FormGroup {
     return this.fb.group({
       scope: [''],
@@ -280,7 +246,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** ✅ group واحد لسجل نشاط مجتمعي */
   private createCommunityActivityGroup(): FormGroup {
     return this.fb.group({
       title: [''],
@@ -288,7 +253,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** ✅ group واحد لمنصب إداري */
   private createAdministrativePositionGroup(): FormGroup {
     return this.fb.group({
       title: [''],
@@ -347,7 +311,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** ✅ خيارات `scope` — مطابقة للـenum في الباك بالظبط */
   readonly publishedWorkScopes: Array<{ value: string; label: string }> = [
     { value: 'international', label: 'دولي' },
     { value: 'local', label: 'محلي' },
@@ -407,7 +370,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   goToStep(step: number): void {
     if (step < 1 || step > this.TOTAL_STEPS) return;
 
-    // Validate current step before moving forward
     if (step > this.currentStep) {
       if (!this.validateStep(this.currentStep)) return;
     }
@@ -434,9 +396,9 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       case 2:
         return this.validateResearchEntries();
       case 3:
-        return true; // International publishing is optional
+        return true;
       case 4:
-        return true; // Scientific activity is optional
+        return true;
       default:
         return true;
     }
@@ -463,8 +425,16 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   private validateResearchEntries(): boolean {
-    if (this.entries.length === 0) {
-      this.errorMessage = 'يجب إضافة بحث واحد على الأقل.';
+    // ✅ الحد الأدنى: بحث واحد
+    if (this.entries.length < this.MIN_ENTRIES) {
+      this.errorMessage = `يجب إضافة ${this.MIN_ENTRIES} بحث على الأقل.`;
+      this.scrollToTop();
+      return false;
+    }
+
+    // ✅ الحد الأقصى: 3 أبحاث (حماية إضافية)
+    if (this.entries.length > this.MAX_ENTRIES) {
+      this.errorMessage = `لا يمكن إضافة أكثر من ${this.MAX_ENTRIES} أبحاث.`;
       this.scrollToTop();
       return false;
     }
@@ -540,7 +510,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       { emitEvent: false },
     );
 
-    // Step 1: Personal data from applicant
     const applicant = app.applicantId;
     if (applicant && typeof applicant === 'object') {
       this.personalDataGroup.patchValue(
@@ -557,7 +526,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       );
     }
 
-    // Step 3: International Publishing  → internationalPublishing
     const ip = app.internationalPublishing || {};
     this.publishingGroup.patchValue(
       {
@@ -567,14 +535,16 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       { emitEvent: false },
     );
 
-    // Step 3: Research entries
     this.entries.clear();
-    (app.internationalResearchEvaluation || []).forEach((entry) => {
+    const researchEntries = (app.internationalResearchEvaluation || []).slice(
+      0,
+      this.MAX_ENTRIES, // ✅ حماية: لو الباك رجّع أكثر من 3 (بيانات قديمة)
+    );
+    researchEntries.forEach((entry) => {
       this.entries.push(this.buildEntryGroupFromModel(entry));
     });
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
 
-    // Step 4: Scientific activity
     this.patchScientificActivity(app.scientificActivity || {});
 
     this.cdr.markForCheck();
@@ -605,11 +575,8 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       researchAuthors: this.fb.control(authors),
       wosClassification: this.fb.group({
         active: [!!wos.active],
-        // ⚠️ `wos.wosQuartile` — اسم الحقل في الباك، مش `quartile`
         wosQuartile: [(wos as any).wosQuartile ?? null],
       }),
-      // ⚠️ مافيش `scopusClassification` — الباك استثناه لقطاع التفوق
-      //    (`journalEntrySchema.clone().omit(["scopusClassification"])`).
     });
   }
 
@@ -618,8 +585,10 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   addEntry(): void {
+    // ✅ حماية الحد الأقصى
     if (this.entries.length >= this.MAX_ENTRIES) {
-      this.errorMessage = `لا يمكن إضافة أكثر من ${this.MAX_ENTRIES} أبحاث`;
+      this.errorMessage = `لا يمكن إضافة أكثر من ${this.MAX_ENTRIES} أبحاث.`;
+      this.cdr.markForCheck();
       return;
     }
     this.entries.push(this.createEntryGroup());
@@ -628,8 +597,10 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   removeEntry(index: number): void {
-    if (this.entries.length <= 1) {
-      this.errorMessage = 'يجب أن يحتوي الطلب على بحث واحد على الأقل.';
+    // ✅ حماية الحد الأدنى
+    if (this.entries.length <= this.MIN_ENTRIES) {
+      this.errorMessage = `يجب أن يحتوي الطلب على ${this.MIN_ENTRIES} بحث على الأقل.`;
+      this.cdr.markForCheck();
       return;
     }
     this.revokeEntryPreviews(index);
@@ -750,7 +721,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
   }
 
-  /** يقرأ قيمة nested من scientificActivity للتحكم في إظهار الحقول الفرعية */
   getSA(path: string): boolean | number {
     const sa = this.scientificActivityGroup;
     const parts = path.split('.');
@@ -1006,7 +976,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Build FormData (multipart) — يطابق وثيقة Apidog بدقة
+     Build FormData (multipart)
      ============================================================ */
   private buildFormData(): FormData {
     const fd = new FormData();
@@ -1015,15 +985,10 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     fd.append('awardId', String(raw.awardId || ''));
     fd.append('status', raw.status);
 
-    // Step 1: Personal data — not sent to backend (handled by auth context)
-    // The backend derives applicantId from the authenticated user
-
-    // Step 3: International Publishing  → internationalPublishing
     const ip = raw.internationalPublishing || {};
     fd.append('internationalPublishing[hIndex]', String(ip.hIndex ?? 0));
     fd.append('internationalPublishing[citations]', String(ip.citations ?? 0));
 
-    // Step 2: International Research Evaluation entries → الأبحاث
     const entries = raw.internationalResearchEvaluation || [];
     entries.forEach((entry: any, idx: number) => {
       const prefix = `internationalResearchEvaluation[${idx}]`;
@@ -1057,20 +1022,10 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         `${prefix}[wosClassification][wosQuartile]`,
         entry.wosClassification?.wosQuartile || '',
       );
-      // (scopusClassification removed - backend omits it for the general sector)
     });
 
-    /**
-     * ⚠️ Steps 4 + 5: Scientific Activity + Review activities.
-     *
-     * ⚠️⚠️ كان السطر ده **مفقود** من `buildFormData` — يعني كل
-     * `scientificActivity` كان بيتسلّم **فاضي** للباك مهما عدّل
-     * المستخدم (الجوائز/المنح/المؤلفات/التحكيم/الأنشطة...).
-     * ات erasing بالغلط أثناء تنضيف حقل Scopus.
-     */
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
 
-    // New files
     Object.keys(this.newFiles).forEach((entryIdx) => {
       const eIdx = Number(entryIdx);
       const cats = this.newFiles[eIdx];
@@ -1168,15 +1123,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     setBool(`${base}[academicActivities][bookTranslation][active]`, aa.bookTranslation?.active);
     setNum(`${base}[academicActivities][bookTranslation][count]`, aa.bookTranslation?.count ?? 0);
 
-    /**
-     * ✅ الـ3 arrays اللي كانت موجودة في عقد الباك والـmodel
-     * بس ناقصة من الـFormGroup **ومن الـpayload**.
-     * الأسماء مطابقة لـ`scientificActivitySchema` في الباك:
-     *   publishedWorks[]        → scope | link | publishingHousesName
-     *                               | publisherName | publishYear
-     *   communityActivities[]   → title[] | count
-     *   administrativePositions[] → title[]
-     */
     const appendArr = (
       arrayName: string,
       rows: any[] | undefined,
@@ -1187,7 +1133,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
           const v = row?.[f];
           if (v === null || v === undefined) return;
           if (Array.isArray(v)) {
-            // `title` في الباك array — بنبعته indexed
             v.forEach((item, vIdx) => {
               if (item === null || item === undefined || item === '') return;
               fd.append(
@@ -1238,4 +1183,158 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       pd.get('phoneNumber')?.value
     );
   }
+
+  /* ============================================================
+   ✅ Helpers لمرفقات البحث (Drag & Drop + Preview + Validation)
+   ============================================================ */
+
+/** تتبع حالة الـdragover لكل entry */
+private draggingEntryIndex: number | null = null;
+
+/** هل المؤشر فوق الـdropzone بتاع البحث ده؟ */
+isDraggingOver(entryIdx: number): boolean {
+  return this.draggingEntryIndex === entryIdx;
+}
+
+onDragOver(event: DragEvent, entryIdx: number): void {
+  event.preventDefault();
+  event.stopPropagation();
+  this.draggingEntryIndex = entryIdx;
+  this.cdr.markForCheck();
+}
+
+onDragLeave(event: DragEvent, entryIdx: number): void {
+  event.preventDefault();
+  event.stopPropagation();
+  if (this.draggingEntryIndex === entryIdx) {
+    this.draggingEntryIndex = null;
+    this.cdr.markForCheck();
+  }
+}
+
+onDrop(event: DragEvent, entryIdx: number): void {
+  event.preventDefault();
+  event.stopPropagation();
+  this.draggingEntryIndex = null;
+
+  const files = event.dataTransfer?.files;
+  if (!files || files.length === 0) return;
+
+  this.handleFiles(Array.from(files), entryIdx);
+  this.cdr.markForCheck();
+}
+
+onFilesSelected(event: Event, entryIdx: number): void {
+  const input = event.target as HTMLInputElement;
+  const files = input.files ? Array.from(input.files) : [];
+  if (files.length === 0) return;
+
+  this.handleFiles(files, entryIdx);
+  input.value = '';
+  this.cdr.markForCheck();
+}
+
+/** يعالج قائمة ملفات (يدعم multiple) لكل entry */
+private handleFiles(files: File[], entryIdx: number): void {
+  const errors: string[] = [];
+
+  for (const file of files) {
+    const result = this.validateFile(file);
+    if (!result.valid) {
+      errors.push(`${file.name}: ${result.error}`);
+      continue;
+    }
+
+    // مفتاح فريد لكل ملف بناءً على الاسم + الحجم (عشان ميتعارضش مع الموجود)
+    const category = this.buildFileCategory(file);
+
+    // لو نفس المفتاح موجود، نستبدله
+    const existing = this.filePreviews[entryIdx]?.[category];
+    if (existing) {
+      if (existing.url.startsWith('blob:')) {
+        URL.revokeObjectURL(existing.url);
+      } else {
+        this.removedAttachments[entryIdx] =
+          this.removedAttachments[entryIdx] || [];
+        if (!this.removedAttachments[entryIdx].includes(category)) {
+          this.removedAttachments[entryIdx].push(category);
+        }
+      }
+    }
+
+    this.newFiles[entryIdx] = this.newFiles[entryIdx] || {};
+    this.newFiles[entryIdx][category] = file;
+
+    this.filePreviews[entryIdx] = this.filePreviews[entryIdx] || {};
+    this.filePreviews[entryIdx][category] = {
+      url: URL.createObjectURL(file),
+      name: file.name,
+    };
+  }
+
+  if (errors.length > 0) {
+    this.errorMessage = errors.join(' · ');
+  } else {
+    this.errorMessage = '';
+  }
+}
+
+/** يبني مفتاح فريد للملف — بيمنع التعارض بين ملفات بنفس الاسم */
+private buildFileCategory(file: File): string {
+  const base = file.name.replace(/[^\w.\-]+/g, '_');
+  // لو مفيش تعارض، نستخدم الاسم؛ لو فيه، نضيف timestamp
+  const allCats = Object.keys(this.filePreviews || {}).flatMap((k) =>
+    Object.keys(this.filePreviews[Number(k)] || {}),
+  );
+  if (!allCats.includes(base)) return base;
+  return `${base}_${Date.now()}`;
+}
+
+/** نوع الملف — للتصنيف والأيقونة */
+isImageFile(entryIdx: number, category: string): boolean {
+  const file = this.newFiles[entryIdx]?.[category];
+  if (file) return file.type.startsWith('image/');
+  const preview = this.filePreviews[entryIdx]?.[category];
+  if (!preview) return false;
+  return /\.(jpe?g|png|gif|webp)$/i.test(preview.name);
+}
+
+isPdfFile(entryIdx: number, category: string): boolean {
+  const file = this.newFiles[entryIdx]?.[category];
+  if (file) return file.type === 'application/pdf';
+  const preview = this.filePreviews[entryIdx]?.[category];
+  if (!preview) return false;
+  return /\.pdf$/i.test(preview.name);
+}
+
+getFileKindClass(entryIdx: number, category: string): string {
+  if (this.isImageFile(entryIdx, category)) return 'kind-image';
+  if (this.isPdfFile(entryIdx, category)) return 'kind-pdf';
+  return 'kind-other';
+}
+
+/** هل الملف ده لسه جديد (لسه ما اتحفظش)؟ */
+isNewFile(entryIdx: number, category: string): boolean {
+  return !!this.newFiles[entryIdx]?.[category];
+}
+
+/** حجم الملف — من الـFile لو موجود، وإلا "—" */
+getFileSizeLabel(entryIdx: number, category: string): string {
+  const file = this.newFiles[entryIdx]?.[category];
+  if (file) return this.formatBytes(file.size);
+  return '—';
+}
+
+private formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
+/** يفتح الملف في تاب جديد (للمعاينة) */
+viewFile(entryIdx: number, category: string): void {
+  const preview = this.filePreviews[entryIdx]?.[category];
+  if (!preview?.url) return;
+  window.open(preview.url, '_blank', 'noopener,noreferrer');
+}
 }
