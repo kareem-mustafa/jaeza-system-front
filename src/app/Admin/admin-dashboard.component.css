@@ -198,6 +198,52 @@
   font-weight: 600;
 }
 
+/* ===== Context chips (prize / sector / date) ===== */
+.welcome-meta {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 280px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.meta-chip > i {
+  color: var(--gold);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.meta-chip.meta-date {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 600;
+}
+
+.meta-chip.meta-date > i {
+  color: rgba(255, 255, 255, 0.8);
+}
+
 /* ============================================================
    Alerts & Loading
    ============================================================ */
@@ -287,7 +333,7 @@
   right: 0;
   width: 3px;
   height: 100%;
-  background: var(--primary);
+  background: var(--accent, var(--primary));
   transition: width var(--transition-base);
   border-radius: 0 4px 4px 0;
 }
@@ -296,14 +342,14 @@
 .stat-card:focus-visible {
   transform: translateY(-3px);
   box-shadow: var(--shadow-md);
-  border-color: rgba(31, 65, 104, 0.15);
+  border-color: var(--accent-ring, rgba(31, 65, 104, 0.15));
   outline: none;
 }
 
 .stat-card:focus-visible {
   box-shadow:
     var(--shadow-md),
-    0 0 0 3px var(--primary-soft-2);
+    0 0 0 3px var(--accent-ring, var(--primary-soft-2));
 }
 
 .stat-card:hover::before,
@@ -329,9 +375,20 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);
+  background: var(--accent-soft, var(--primary-soft));
+  color: var(--accent, var(--primary));
   font-size: 18px;
   flex-shrink: 0;
-  transition: transform var(--transition-base);
+  transition:
+    transform var(--transition-base),
+    background var(--transition-base),
+    color var(--transition-base);
+}
+
+.stat-card:hover .card-icon,
+.stat-card:focus-visible .card-icon {
+  background: var(--accent, var(--primary));
+  color: #fff;
 }
 
 .stat-card .stat-body {
@@ -371,7 +428,7 @@
 .stat-card .card-subtitle i { font-size: 5px; }
 
 .stat-card .card-arrow {
-  color: var(--primary);
+  color: var(--accent, var(--primary));
   font-size: 12px;
   opacity: 0;
   transform: translateX(6px);
@@ -379,33 +436,60 @@
   flex-shrink: 0;
 }
 
-/* ===== Color Variants ===== */
-.stat-card.card-blue::before    { background: #4a6fa5; }
-.stat-card.card-blue .card-icon { background: #e8eef7; color: #3d5f8f; }
+/* ===== Color Variants — accent tokens ===== */
+.stat-card.card-blue {
+  --accent: #2f6fb0;
+  --accent-soft: #e8f1fb;
+  --accent-ring: rgba(47, 111, 176, 0.22);
+}
 
-.stat-card.card-green::before    { background: #5b8c7e; }
-.stat-card.card-green .card-icon { background: #e6f0ec; color: #4a7a6d; }
+.stat-card.card-green {
+  --accent: #2f8f6b;
+  --accent-soft: #e6f4ef;
+  --accent-ring: rgba(47, 143, 107, 0.22);
+}
 
-.stat-card.card-orange::before    { background: #b87d5a; }
-.stat-card.card-orange .card-icon { background: #f5ebe4; color: #a06848; }
+.stat-card.card-orange {
+  --accent: #cf7a29;
+  --accent-soft: #fbf0e2;
+  --accent-ring: rgba(207, 122, 41, 0.22);
+}
 
-.stat-card.card-purple::before    { background: #6b5b95; }
-.stat-card.card-purple .card-icon { background: #eeebf5; color: #584a7d; }
+.stat-card.card-purple {
+  --accent: #6a5bb8;
+  --accent-soft: #eeeafb;
+  --accent-ring: rgba(106, 91, 184, 0.22);
+}
 
-.stat-card.card-cyan::before    { background: #4d7c8a; }
-.stat-card.card-cyan .card-icon { background: #e6f0f2; color: #3d6875; }
+.stat-card.card-cyan {
+  --accent: #2f8a99;
+  --accent-soft: #e4f3f5;
+  --accent-ring: rgba(47, 138, 153, 0.22);
+}
 
-.stat-card.card-yellow::before    { background: #a8893f; }
-.stat-card.card-yellow .card-icon { background: #f7f2e4; color: #8f7434; }
+.stat-card.card-yellow {
+  --accent: #bd9127;
+  --accent-soft: #f9f2df;
+  --accent-ring: rgba(189, 145, 39, 0.22);
+}
 
-.stat-card.card-pink::before    { background: #9b6b7a; }
-.stat-card.card-pink .card-icon { background: #f5eced; color: #835866; }
+.stat-card.card-pink {
+  --accent: #b8546f;
+  --accent-soft: #fbe9ee;
+  --accent-ring: rgba(184, 84, 111, 0.22);
+}
 
-.stat-card.card-teal::before    { background: #3d7a7a; }
-.stat-card.card-teal .card-icon { background: #e6f0f0; color: #2f6363; }
+.stat-card.card-teal {
+  --accent: #1f8a86;
+  --accent-soft: #e1f4f3;
+  --accent-ring: rgba(31, 138, 134, 0.22);
+}
 
-.stat-card.card-indigo::before    { background: #5c6b8a; }
-.stat-card.card-indigo .card-icon { background: #eaedf3; color: #4a5875; }
+.stat-card.card-indigo {
+  --accent: #4d5fb0;
+  --accent-soft: #eaedfb;
+  --accent-ring: rgba(77, 95, 176, 0.22);
+}
 
 /* ============================================================
    Row Grids
@@ -723,10 +807,10 @@
 }
 
 .status-row .status-dot.dot-gray   { background: #94a3b8; }
-.status-row .status-dot.dot-blue   { background: #4a6fa5; box-shadow: 0 0 0 3px #e8eef7; }
-.status-row .status-dot.dot-orange { background: #b87d5a; box-shadow: 0 0 0 3px #f5ebe4; }
-.status-row .status-dot.dot-red    { background: #b85c5c; box-shadow: 0 0 0 3px #f5e4e4; }
-.status-row .status-dot.dot-green  { background: #5b8c7e; box-shadow: 0 0 0 3px #e6f0ec; }
+.status-row .status-dot.dot-blue   { background: #2f6fb0; box-shadow: 0 0 0 3px #e8f1fb; }
+.status-row .status-dot.dot-orange { background: #cf7a29; box-shadow: 0 0 0 3px #fbf0e2; }
+.status-row .status-dot.dot-red    { background: #c0453a; box-shadow: 0 0 0 3px #fbe8e5; }
+.status-row .status-dot.dot-green  { background: #2f8f6b; box-shadow: 0 0 0 3px #e6f4ef; }
 
 .status-row .status-label {
   font-weight: 700;
@@ -752,10 +836,10 @@
 }
 
 .status-row .status-bar.bar-gray   { background: linear-gradient(90deg, #cbd5e1, #94a3b8); }
-.status-row .status-bar.bar-blue   { background: linear-gradient(90deg, #6b8ab8, #4a6fa5); }
-.status-row .status-bar.bar-orange { background: linear-gradient(90deg, #c99a7a, #b87d5a); }
-.status-row .status-bar.bar-red    { background: linear-gradient(90deg, #c97a7a, #b85c5c); }
-.status-row .status-bar.bar-green  { background: linear-gradient(90deg, #7aaa9c, #5b8c7e); }
+.status-row .status-bar.bar-blue   { background: linear-gradient(90deg, #6fa0d6, #2f6fb0); }
+.status-row .status-bar.bar-orange { background: linear-gradient(90deg, #e0a86a, #cf7a29); }
+.status-row .status-bar.bar-red    { background: linear-gradient(90deg, #d67c6f, #c0453a); }
+.status-row .status-bar.bar-green  { background: linear-gradient(90deg, #6fbf9a, #2f8f6b); }
 
 .status-row .status-count {
   text-align: center;
@@ -783,10 +867,10 @@
 .status-pill i { font-size: 9px; }
 
 .status-pill.pill-gray   { background: #f1f5f9; color: #475569; }
-.status-pill.pill-blue   { background: #e8eef7; color: #3d5f8f; }
-.status-pill.pill-orange { background: #f5ebe4; color: #8f5e3d; }
-.status-pill.pill-red    { background: #f5e4e4; color: #9e4a4a; }
-.status-pill.pill-green  { background: #e6f0ec; color: #4a7a6d; }
+.status-pill.pill-blue   { background: #e8f1fb; color: #245a92; }
+.status-pill.pill-orange { background: #fbf0e2; color: #9a5518; }
+.status-pill.pill-red    { background: #fbe8e5; color: #98352b; }
+.status-pill.pill-green  { background: #e6f4ef; color: #216b4f; }
 
 /* ============================================================
    Users List
@@ -871,9 +955,9 @@
   letter-spacing: 0.2px;
 }
 
-.role-badge.role-applicant  { background: #e8eef7; color: #3d5f8f; }
-.role-badge.role-judge      { background: #eeebf5; color: #584a7d; }
-.role-badge.role-supervisor { background: #e6f0ec; color: #4a7a6d; }
+.role-badge.role-applicant  { background: #e8f1fb; color: #245a92; }
+.role-badge.role-judge      { background: #eeeafb; color: #534ab0; }
+.role-badge.role-supervisor { background: #e6f4ef; color: #216b4f; }
 .role-badge.role-admin      { background: linear-gradient(135deg, var(--primary), var(--primary-darker)); color: #fff; }
 
 /* ============================================================
@@ -957,6 +1041,18 @@
 
   .welcome-text p {
     font-size: 12px;
+  }
+
+  .welcome-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    width: 100%;
+  }
+
+  .meta-chip {
+    max-width: 100%;
+    font-size: 11.5px;
   }
 
   .welcome-avatar {

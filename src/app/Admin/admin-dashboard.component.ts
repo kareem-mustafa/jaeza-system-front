@@ -361,6 +361,19 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     return 'مساء الخير';
   }
 
+  get todayLabel(): string {
+    try {
+      return new Intl.DateTimeFormat('ar-EG', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date());
+    } catch {
+      return '';
+    }
+  }
+
   get maxAwardStatusCount(): number {
     return Math.max(1, ...this.awardsByStatus.map((s) => s.count));
   }

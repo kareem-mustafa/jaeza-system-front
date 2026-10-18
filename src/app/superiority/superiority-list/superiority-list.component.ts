@@ -23,6 +23,8 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 import {
   SuperiorityApplication,
   SuperiorityStatus,
+  SuperiorityJudgeEntry,
+  SuperiorityJudgeOption,
   SUPERIORITY_STATUS_LABELS,
   SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
@@ -296,6 +298,241 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
      ============================================================ */
   trackById(_: number, app: SuperiorityApplication): string {
     return app._id || String(_);
+  }
+
+  trackByString(_: number, value: string): string {
+    return value;
+  }
+
+  /* ============================================================
+     Assign Judges (تعيين المحكمين)
+     ============================================================ */
+  showJudgeModal = false;
+  judgeModalApp: SuperiorityApplication | null = null;
+  judgeOptions: SuperiorityJudgeOption[] = [];
+  judgesLoading = false;
+  judgesError: string | null = null;
+  judgeSearch = '';
+  selectedJudgeIds: string[] = [];
+  savingJudges = false;
+  judgeAssignmentError: string | null = null;
+
+  /** ✅ عدد المحكمين المعيَّنين على الطلب */
+  getJudgesCount(app: SuperiorityApplication): number {
+    return Array.isArray(app?.judgmentIds) ? app.judgmentIds.length : 0;
+  }
+
+  /** عبارة ودية لعدد المحكمين (0 / 1 / 2 / أكثر) */
+  judgesCountLabel(count: number): string {
+    if (count === 0) return 'غير معيَّن';
+    if (count === 1) return 'محكّم واحد';
+    if (count === 2) return 'محكمان';
+    return `${count} محكمين`;
+  }
+
+  /** أسماء المحكمين — للـtooltip فوق الشريحة */
+  getJudgeNames(app: SuperiorityApplication): string {
+    const entries = Array.isArray(app?.judgmentIds) ? app.judgmentIds : [];
+    const names = entries
+      .map((entry) => {
+        if (typeof entry === 'string') return this.getJudgeOptionName(entry);
+        return entry?.fullName || '';
+      })
+      .filter((name) => name && name !== 'محكّم');
+    return names.length ? names.join('، ') : 'لا يوجد محكمون معيَّنون';
+  }
+
+  openJudgeModal(app: SuperiorityApplication): void {
+    if (!app?._id) return;
+    this.judgeModalApp = app;
+    this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
+    this.judgeSearch = '';
+    this.judgeAssignmentError = null;
+    this.showJudgeModal = true;
+    this.loadJudgesList();
+    this.cdr.markForCheck();
+  }
+
+  closeJudgeModal(): void {
+    this.showJudgeModal = false;
+    this.judgeModalApp = null;
+    this.savingJudges = false;
+    this.judgeAssignmentError = null;
+    this.judgeSearch = '';
+    this.cdr.markForCheck();
+  }
+
+  loadJudgesList(): void {
+    this.judgesLoading = true;
+    this.judgesError = null;
+
+    this.authService
+      .getAllUsers(1, 100, 'judge' as UserRole)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((err) => {
+          this.judgesError = getComponentErrorMessage(
+            err,
+            'فشل تحميل قائمة المحكمين',
+          );
+          return of({ users: [] });
+        }),
+        finalize(() => {
+          this.judgesLoading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe((res: any) => {
+        const users: any[] = res?.users || [];
+        this.judgeOptions = users
+          .map((u): SuperiorityJudgeOption | null => {
+            const id = u?.id || u?._id;
+            if (!id) return null;
+            return {
+              id: String(id),
+              fullName: u.fullName || 'بدون اسم',
+              email: u.email || '',
+              scientificDegree: u.scientificDegree || null,
+              college: u.college?.title || u.college || null,
+              department: u.department?.title || u.department || null,
+            };
+          })
+          .filter((j): j is SuperiorityJudgeOption => !!j);
+        this.cdr.markForCheck();
+      });
+  }
+
+  private extractJudgeIds(
+    entries: SuperiorityApplication['judgmentIds'],
+  ): string[] {
+    if (!Array.isArray(entries)) return [];
+    return entries
+      .map((entry) => (typeof entry === 'string' ? entry : entry?._id))
+      .filter((id): id is string => !!id);
+  }
+
+  get filteredJudgeOptions(): SuperiorityJudgeOption[] {
+    const q = (this.judgeSearch || '').trim().toLowerCase();
+    if (!q) return this.judgeOptions;
+    return this.judgeOptions.filter((j) =>
+      [j.fullName, j.email, j.college, j.department, j.scientificDegree]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q)),
+    );
+  }
+
+  isJudgeSelected(judgeId: string): boolean {
+    return this.selectedJudgeIds.includes(judgeId);
+  }
+
+  toggleJudgeSelection(judgeId: string): void {
+    if (this.isJudgeSelected(judgeId)) {
+      this.selectedJudgeIds = this.selectedJudgeIds.filter(
+        (id) => id !== judgeId,
+      );
+      this.judgeAssignmentError = null;
+    } else if (this.selectedJudgeIds.length >= 3) {
+      this.judgeAssignmentError = 'لا يمكن تعيين أكثر من 3 محكمين.';
+    } else {
+      this.selectedJudgeIds = [...this.selectedJudgeIds, judgeId];
+      this.judgeAssignmentError = null;
+    }
+    this.cdr.markForCheck();
+  }
+
+  removeSelectedJudge(judgeId: string): void {
+    this.selectedJudgeIds = this.selectedJudgeIds.filter(
+      (id) => id !== judgeId,
+    );
+    this.cdr.markForCheck();
+  }
+
+  /** اسم المحكّم في الـchip — من القائمة أو من البيانات المعيَّنة على الطلب */
+  getJudgeOptionName(judgeId: string): string {
+    const option = this.judgeOptions.find((j) => j.id === judgeId);
+    if (option) return option.fullName;
+
+    const entry = (this.judgeModalApp?.judgmentIds || []).find(
+      (e) => (typeof e === 'string' ? e : e?._id) === judgeId,
+    );
+    if (entry && typeof entry !== 'string') {
+      return entry.fullName || 'محكّم';
+    }
+    return 'محكّم';
+  }
+
+  saveJudges(): void {
+    const app = this.judgeModalApp;
+    if (!app?._id || this.savingJudges) return;
+
+    if (this.selectedJudgeIds.length > 3) {
+      this.judgeAssignmentError = 'لا يمكن تعيين أكثر من 3 محكمين.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.savingJudges = true;
+    this.judgeAssignmentError = null;
+    this.cdr.markForCheck();
+
+    this.service
+      .assignJudgers({
+        applicationId: app._id,
+        judgeIds: this.selectedJudgeIds,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingJudges = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          /**
+           * ⚠️ رد الـPATCH بيرجّع `judgmentIds` ObjectId نصّي (مش متـpopulate)
+           *    فبنبني المحكمين من الاختيار الحالي بنفس الأسماء المعروضة.
+           */
+          const idx = this.applications.findIndex((a) => a._id === app._id);
+          if (idx !== -1) {
+            this.applications[idx] = {
+              ...this.applications[idx],
+              judgmentIds: this.buildJudgeEntries(app),
+            };
+          }
+          this.applyFilters();
+          this.notificationService.showSuccess(
+            'تم تعيين المحكمين بنجاح',
+            'تم بنجاح',
+          );
+          this.closeJudgeModal();
+        },
+        error: (err) => {
+          this.judgeAssignmentError = getComponentErrorMessage(
+            err,
+            'فشل تعيين المحكمين',
+          );
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private buildJudgeEntries(
+    app: SuperiorityApplication,
+  ): SuperiorityJudgeEntry[] {
+    const previous = Array.isArray(app.judgmentIds) ? app.judgmentIds : [];
+    return this.selectedJudgeIds.map((id) => {
+      const existing = previous.find((e) =>
+        typeof e === 'string' ? e === id : e?._id === id,
+      );
+      if (existing) return existing;
+      const option = this.judgeOptions.find((o) => o.id === id);
+      return {
+        _id: id,
+        fullName: option?.fullName || 'محكّم',
+        email: option?.email || '',
+      } as SuperiorityJudgeEntry;
+    });
   }
 
   /* ============================================================

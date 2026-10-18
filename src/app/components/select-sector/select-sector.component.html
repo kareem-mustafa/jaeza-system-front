@@ -16,18 +16,40 @@
 
   <ng-container *ngIf="!isLoading && !error && sectors.length > 0">
 
-    <header class="page-header">
-      <div class="top-badge" *ngIf="prizeTitle">
-        <i class="fa-solid fa-award" aria-hidden="true"></i>
-        <span>{{ prizeTitle }}</span>
+    <!-- ================= الجائزة المختارة ================= -->
+    <div class="prize-hero">
+      <span class="hero-shape hero-shape-1" aria-hidden="true"></span>
+      <span class="hero-shape hero-shape-2" aria-hidden="true"></span>
+
+      <div class="hero-icon" aria-hidden="true">
+        <i class="fa-solid fa-award"></i>
       </div>
 
-      <h1 class="page-title">اختر القطاع</h1>
+      <div class="hero-text">
+        <span class="hero-eyebrow">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          الجائزة المختارة
+        </span>
+        <h1 class="hero-prize">{{ prizeTitle || 'جائزة غير محددة' }}</h1>
+      </div>
+
+      <span class="hero-count" *ngIf="sectors.length">
+        <strong>{{ sectors.length }}</strong>
+        قطاع متاح
+      </span>
+    </div>
+
+    <!-- ================= عنوان الخطوة ================= -->
+    <header class="page-header">
+      <h2 class="page-title">اختر القطاع</h2>
       <p class="page-subtitle">اختر القطاع الذي تنتمي إليه للتقديم على الجائزة</p>
     </header>
 
+    <!-- ================= بطاقات القطاعات ================= -->
     <div class="cards-grid">
-      <div class="card" *ngFor="let sector of sectors" (click)="selectSector(sector)">
+      <div class="card" *ngFor="let sector of sectors; let i = index" (click)="selectSector(sector)">
+        <span class="card-index" aria-hidden="true">{{ i + 1 }}</span>
+
         <div class="icon-wrapper" aria-hidden="true">
           <i class="fa-solid" [ngClass]="getSectorIcon(sector)"></i>
         </div>
@@ -43,6 +65,7 @@
     </div>
 
     <p class="footer-note">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
       تأكد من اختيار القطاع الصحيح المطابق لتخصصك الأكاديمي
     </p>
 

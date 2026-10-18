@@ -243,12 +243,39 @@
 }
 
 /* =========================================================
+   Filter Topbar — الصف الأول (بحث + نوع الجائزة + إعادة الضبط)
+   ========================================================= */
+
+.admin-reports .filter-topbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-reports .filter-topbar .search-filter {
+  flex: 1 1 320px;
+}
+
+.admin-reports .filter-topbar .type-filter {
+  flex: 0 1 260px;
+  min-width: 200px;
+}
+
+.admin-reports .reset-filters-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 18px;
+  gap: 8px;
+}
+
+/* =========================================================
    Filters Grid
    ========================================================= */
 
 .admin-reports .filter-dropdowns-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 16px;
   align-items: start;
 }
@@ -280,7 +307,8 @@
    Select
    ========================================================= */
 
-.admin-reports .dropdown-select {
+.admin-reports .dropdown-select,
+.admin-reports .filter-input {
   width: 100%;
   padding: 11px 40px 11px 14px;
   border: 1px solid var(--gray-200);
@@ -294,6 +322,9 @@
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
+}
+
+.admin-reports .dropdown-select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: left 14px center;
@@ -301,17 +332,52 @@
   cursor: pointer;
 }
 
-.admin-reports .dropdown-select:focus {
+.admin-reports .dropdown-select:focus,
+.admin-reports .filter-input:focus {
   outline: none;
   border-color: var(--primary);
   background-color: #fff;
   box-shadow: var(--ring);
 }
 
-.admin-reports .dropdown-select:disabled {
+.admin-reports .dropdown-select:disabled,
+.admin-reports .filter-input:disabled {
   background: var(--gray-100);
   color: var(--gray-400);
   cursor: not-allowed;
+}
+
+.admin-reports .filter-input::placeholder {
+  color: var(--gray-400);
+}
+
+/* =========================================================
+   Filter Input Wrapper
+   ========================================================= */
+
+.admin-reports .filter-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.admin-reports .filter-input-wrapper > i {
+  position: absolute;
+  right: 14px;
+  color: var(--gray-400);
+  font-size: 13px;
+  pointer-events: none;
+  transition: color var(--ease);
+  z-index: 1;
+}
+
+.admin-reports .filter-input-wrapper:focus-within > i {
+  color: var(--primary);
+}
+
+.admin-reports .filter-input-wrapper .filter-input {
+  padding-right: 42px;
 }
 
 /* =========================================================
@@ -337,6 +403,23 @@
   display: flex;
   align-items: center;
   font-weight: 600;
+}
+
+/* =========================================================
+   Date Range
+   ========================================================= */
+
+.admin-reports .date-range {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.admin-reports .date-range .filter-input {
+  direction: ltr;
+  text-align: right;
+  padding-right: 14px;
 }
 
 /* =========================================================
@@ -379,8 +462,10 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
   border: 1px solid var(--gray-200);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
   margin-bottom: 16px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .admin-reports .reports-table {
@@ -506,6 +591,13 @@
   font-weight: 600;
 }
 
+.admin-reports .type-name.same-as-award {
+  color: var(--gray-400);
+  font-weight: 500;
+  font-style: italic;
+  font-size: 11px;
+}
+
 .admin-reports .category-name:empty::after {
   content: '—';
   color: var(--gray-400);
@@ -561,8 +653,9 @@
 
 .admin-reports .reports-table th.center,
 .admin-reports .reports-table td.center {
-  width: auto;
-  min-width: 480px;
+  width: 1%;
+  min-width: 250px;
+  white-space: nowrap;
   text-align: center;
 }
 
@@ -570,7 +663,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   flex-wrap: nowrap;
   width: 100%;
 }
@@ -801,7 +894,7 @@
 
 @media (max-width: 1024px) {
   .admin-reports .filter-dropdowns-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   }
 }
 
@@ -838,7 +931,22 @@
     padding: 16px;
   }
 
+  .admin-reports .filter-topbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-reports .filter-topbar .search-filter,
+  .admin-reports .filter-topbar .type-filter {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .admin-reports .filter-dropdowns-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-reports .date-range {
     grid-template-columns: 1fr;
   }
 

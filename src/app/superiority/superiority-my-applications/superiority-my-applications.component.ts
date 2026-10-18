@@ -6,7 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
 import {
   Subject,
@@ -27,7 +27,10 @@ import {
   SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
-import { superiorityDetailsRoute } from '../utils/superiority-routes';
+import {
+  superiorityDetailsRoute,
+  SuperiorityRoleArea,
+} from '../utils/superiority-routes';
 
 @Component({
   selector: 'app-superiority-my-applications',
@@ -37,12 +40,20 @@ import { superiorityDetailsRoute } from '../utils/superiority-routes';
 })
 export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly service = inject(SuperiorityService);
   private readonly notificationService = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
+
+  /**
+   * ✅ الدور من `data.roleArea` — "طلبـاتي" مشتركة بين المتقدم والمحكّم
+   *    (المحكّم بيقدّم طلبات تفوق برضه). بتحدّد مسارات التفاصيل/الجديد.
+   */
+  readonly roleArea: SuperiorityRoleArea =
+    this.route.snapshot.data['roleArea'] === 'judge' ? 'judge' : 'applicant';
 
   applications: SuperiorityApplication[] = [];
   filteredApplications: SuperiorityApplication[] = [];
@@ -197,12 +208,19 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
      ============================================================ */
   viewApplication(app: SuperiorityApplication): void {
     if (!app._id) return;
-    // ✅ applicant مالوش route `:id` للتفاصيل — الـform (`:id/edit`) هو العرض
-    this.router.navigateByUrl(superiorityDetailsRoute('applicant', app._id));
+    // ✅ applicant → الـform (`:id/edit`) لأنه مالوش صفحة تفاصيل
+    //    judge → صفحة التفاصيل
+    this.router.navigateByUrl(superiorityDetailsRoute(this.roleArea, app._id));
   }
 
   createNewApplication(): void {
-    this.router.navigate(['/applicant/superiority-applications/new']);
+    // ✅ المتقدم: `/applicant/superiority-applications/new`
+    //    المحكّم: `/judge/superiority/new` (المسار المتاح في الـrouting)
+    const base =
+      this.roleArea === 'judge'
+        ? `/${this.roleArea}/superiority/new`
+        : `/${this.roleArea}/superiority-applications/new`;
+    this.router.navigate([base]);
   }
 
   canDelete(app: SuperiorityApplication): boolean {

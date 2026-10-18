@@ -11,6 +11,11 @@
         <p class="subtitle">
           <i class="fa-solid fa-trophy"></i>
           <strong>{{ fixedPrizeTitle }}</strong>
+          <ng-container *ngIf="activeSectorTitle">
+            &nbsp;•&nbsp;
+            <i class="fa-solid fa-folder-tree"></i>
+            {{ activeSectorTitle }}
+          </ng-container>
           &nbsp;•&nbsp;
           <i class="fa-solid fa-circle-info"></i>
           {{ awardsCount }} جائزة مسجّلة

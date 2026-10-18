@@ -27,6 +27,11 @@ export class AppComponent implements OnInit, OnDestroy {
     // '/applicant/select-award',
   ];
 
+  /** 🚫 الصفحات اللي مش عايز فيها Sidebar بس (مع إبقاء الـ NavBar) */
+  private readonly noSidebarRoutes = [
+    '/admin/select-sector',
+  ];
+
   constructor(
     private router: Router,
     private authService: AuthService,
@@ -77,13 +82,16 @@ export class AppComponent implements OnInit, OnDestroy {
       (r) => cleanUrl.startsWith(r)
     );
 
+    const hideSidebar =
+      isBlank || this.noSidebarRoutes.some((r) => cleanUrl.startsWith(r));
+
     // ✅ اتغيرت من isAuthenticated() إلى isLoggedIn()
     const authed = this.authService.isLoggedIn();
 
-    this.showSidebar = !isBlank && authed;
+    this.showSidebar = !hideSidebar && authed;
     this.showNavBar  = !isBlank && authed;
 
-    if (isBlank) {
+    if (hideSidebar) {
       this.isSidebarCollapsed = false;
     }
   }

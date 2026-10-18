@@ -1,283 +1,768 @@
-/* superiority-judge-applications.component.css */
-.superiority-judge-applications {
-  padding: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
+/* superiority-judge-applications.component.css
+   نفس تصميم صفحة "الطلبات المسندة إليّ" في جائزة النشر العلمي
+   (management/applications-management — نسخة المحكّم) */
+
+:host {
+  display: block;
+
+  --primary: #1f4168;
+  --primary-dark: #163350;
+  --primary-darker: #142f4c;
+  --primary-soft: rgba(31, 65, 104, 0.08);
+  --primary-soft-2: rgba(31, 65, 104, 0.15);
+
+  --gray-50: #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-900: #0f172a;
+
+  --success: #4caf50;
+  --success-light: #dcfce7;
+  --success-text: #166534;
+  --warning: #f59e0b;
+  --warning-light: #fef3c7;
+  --warning-text: #92400e;
+  --danger: #dc2626;
+  --danger-light: #fee2e2;
+  --danger-text: #991b1b;
+
+  /* Status palette */
+  --s-draft-bg: var(--gray-100);
+  --s-draft-fg: var(--gray-600);
+  --s-pending-bg: var(--warning-light);
+  --s-pending-fg: var(--warning-text);
+  --s-review-bg: #e0f2fe;
+  --s-review-fg: #0e7490;
+  --s-evaluated-bg: var(--primary-soft-2);
+  --s-evaluated-fg: var(--primary-darker);
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 65, 104, 0.1);
+  --ring: 0 0 0 3px rgba(31, 65, 104, 0.14);
+  --ease: 0.18s ease;
 }
 
-/* Page Header */
-.page-header {
+/* ---------- Root ---------- */
+.superiority-judge-applications {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px 28px 40px;
+  font-family: 'Cairo', 'Tahoma', sans-serif;
+  color: var(--gray-900);
+  direction: rtl;
+  text-align: right;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(31, 65, 104, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 0% 100%, rgba(31, 65, 104, 0.03) 0%, transparent 45%),
+    var(--gray-50);
+}
+
+.superiority-judge-applications *,
+.superiority-judge-applications *::before,
+.superiority-judge-applications *::after {
+  box-sizing: border-box;
+}
+
+.superiority-judge-applications :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- Status tokens ---------- */
+.stat-total {
+  --bg: var(--primary-soft);
+  --fg: var(--primary);
+}
+.stat-draft,
+.status-draft {
+  --bg: var(--s-draft-bg);
+  --fg: var(--s-draft-fg);
+}
+.stat-pending,
+.status-pending {
+  --bg: var(--s-pending-bg);
+  --fg: var(--s-pending-fg);
+}
+.stat-review,
+.status-under_review {
+  --bg: var(--s-review-bg);
+  --fg: var(--s-review-fg);
+}
+.stat-evaluated,
+.status-evaluated {
+  --bg: var(--s-evaluated-bg);
+  --fg: var(--s-evaluated-fg);
+}
+
+/* ---------- Header ---------- */
+.superiority-judge-applications .page-header {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
-  flex-wrap: wrap;
+  padding: 20px 24px;
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
-.header-left h1 {
+.superiority-judge-applications .header-info h1 {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-dark);
-}
-
-.header-left p {
-  margin: 6px 0 0 0;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-/* Filters Bar */
-.filters-bar {
-  display: flex;
   gap: 12px;
-  align-items: center;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
+  margin: 0;
+  font-size: clamp(1.1rem, 1.6vw + 0.6rem, 1.4rem);
+  font-weight: 800;
+  letter-spacing: -0.2px;
 }
 
-.search-box {
-  position: relative;
-  flex: 1;
-  min-width: 220px;
-}
-
-.search-box i {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  font-size: 16px;
-}
-
-.search-box input {
-  width: 100%;
-  padding: 8px 40px 8px 12px;
-  font-size: 14px;
-  font-family: inherit;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-white);
-  color: var(--text-dark);
-}
-
-.filters-group {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.filter-select {
-  padding: 8px 12px;
-  font-size: 14px;
-  font-family: inherit;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-white);
-  color: var(--text-dark);
-  min-width: 150px;
-}
-
-.btn-clear-filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  font-size: 14px;
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--danger-text);
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.btn-clear-filters:hover {
-  background: #fecaca;
-}
-
-/* Table */
-.applications-table {
-  overflow-x: auto;
-}
-
-.applications-table table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--bg-white);
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-}
-
-.applications-table th {
-  text-align: right;
-  padding: 12px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: var(--bg-soft);
-  border-bottom: 1px solid var(--border);
-}
-
-.applications-table td {
-  text-align: right;
-  padding: 12px 14px;
-  font-size: 14px;
-  color: var(--text-body);
-  border-bottom: 1px solid var(--border-light);
-}
-
-.applications-table tr:last-child td {
-  border-bottom: none;
-}
-
-.applications-table tr:hover td {
-  background: #f8fafc;
-}
-
-.code {
-  font-family: 'Courier New', monospace;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-/* Status Badge */
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 12px;
-  text-transform: capitalize;
-}
-
-.status-badge.draft {
-  background: #e5e7eb;
-  color: #374151;
-}
-
-.status-badge.pending {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.status-badge.blue {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.status-badge.purple {
-  background: #f3e8ff;
-  color: #6b21a8;
-}
-
-/* Actions */
-.actions {
-  white-space: nowrap;
-}
-
-.btn {
+.superiority-judge-applications .header-info h1 i {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  font-family: inherit;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn i {
-  font-size: 14px;
-}
-
-.btn-outline {
-  background: transparent;
-  border-color: var(--border);
-  color: var(--text-body);
-}
-
-.btn-outline.btn-view {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 1.25rem;
   color: var(--primary);
-  border-color: rgba(31, 65, 104, 0.2);
+  background: var(--primary-soft);
+  border-radius: var(--radius-md);
 }
 
-.btn-outline.btn-view:hover {
-  background: rgba(31, 65, 104, 0.08);
+.superiority-judge-applications .subtitle {
+  margin: 8px 0 0;
+  padding-inline-start: 56px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--gray-500);
 }
 
-.btn-primary {
-  background: var(--primary);
-  color: var(--text-white);
+/* ---------- Buttons ---------- */
+.superiority-judge-applications .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--gray-600);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease), border-color var(--ease), box-shadow var(--ease);
 }
 
-.btn-primary:hover {
-  background: var(--primary-dark);
+.superiority-judge-applications .btn i {
+  font-size: 0.8rem;
 }
 
-/* Error */
-.error-state {
+.superiority-judge-applications .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.superiority-judge-applications .btn-ghost:hover:not(:disabled) {
+  background: var(--gray-100);
+  color: var(--primary);
+}
+
+.superiority-judge-applications .btn-outline {
+  background: #fff;
+  border-color: var(--gray-200);
+}
+
+.superiority-judge-applications .btn-outline:hover:not(:disabled) {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* ---------- Stats ---------- */
+.superiority-judge-applications .stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.superiority-judge-applications .stat-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--ease), box-shadow var(--ease);
+}
+
+.superiority-judge-applications .stat-card::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: var(--fg);
+}
+
+.superiority-judge-applications .stat-card:hover {
+  border-color: var(--primary-soft-2);
+  box-shadow: var(--shadow-md);
+}
+
+.superiority-judge-applications .stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  font-size: 1.05rem;
+  color: var(--fg);
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+}
+
+.superiority-judge-applications .stat-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.superiority-judge-applications .stat-body strong {
+  font-size: 1.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.superiority-judge-applications .stat-body span {
+  margin-top: 4px;
+  overflow: hidden;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--gray-500);
+}
+
+/* ---------- Filters ---------- */
+.superiority-judge-applications .filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.superiority-judge-applications .search-input {
+  position: relative;
+  flex: 1;
+  min-width: 260px;
+}
+
+.superiority-judge-applications .search-input i {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 14px;
+  transform: translateY(-50%);
+  font-size: 0.85rem;
+  color: var(--gray-400);
+  pointer-events: none;
+}
+
+.superiority-judge-applications .search-input input,
+.superiority-judge-applications .filter-select {
+  height: 42px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--gray-900);
+  background: var(--gray-50);
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  outline: none;
+  transition: border-color var(--ease), box-shadow var(--ease), background var(--ease);
+}
+
+.superiority-judge-applications .search-input input {
+  width: 100%;
+  padding: 0 42px 0 14px;
+}
+
+.superiority-judge-applications .search-input input::placeholder {
+  color: var(--gray-400);
+}
+
+.superiority-judge-applications .filter-select {
+  min-width: 170px;
+  padding: 0 14px 0 34px;
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+}
+
+.superiority-judge-applications .search-input input:focus,
+.superiority-judge-applications .filter-select:focus {
+  background-color: #fff;
+  border-color: var(--primary);
+  box-shadow: var(--ring);
+}
+
+/* ---------- Error ---------- */
+.superiority-judge-applications .error-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 16px;
-  border-radius: 8px;
   margin: 16px 0;
+  padding: 22px 16px;
   text-align: center;
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
   color: var(--danger-text);
+  background: var(--danger-light);
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-lg);
 }
 
-.error-state i {
-  font-size: 28px;
+.superiority-judge-applications .error-state i {
+  font-size: 1.8rem;
 }
 
-.error-state h3 {
-  margin: 8px 0 14px 0;
-  font-size: 16px;
+.superiority-judge-applications .error-state h3 {
+  margin: 0;
+  font-size: 1rem;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
+/* ---------- Table ---------- */
+.superiority-judge-applications .table-card {
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.superiority-judge-applications .apps-table {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.superiority-judge-applications .apps-table thead {
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.superiority-judge-applications .apps-table th {
+  padding: 14px 16px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--gray-600);
+}
+
+.superiority-judge-applications .apps-table td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  color: var(--gray-700);
+}
+
+.superiority-judge-applications .apps-table .center {
+  text-align: center;
+}
+
+.superiority-judge-applications .app-row {
+  border-bottom: 1px solid var(--gray-100);
+  cursor: pointer;
+  transition: background var(--ease);
+}
+
+.superiority-judge-applications .app-row:last-child {
+  border-bottom: none;
+}
+
+.superiority-judge-applications .app-row:hover {
+  background: var(--primary-soft);
+}
+
+.superiority-judge-applications .app-row:hover td:first-child {
+  box-shadow: inset -3px 0 0 var(--primary);
+}
+
+.superiority-judge-applications .ref-code {
+  display: inline-block;
+  padding: 4px 10px;
+  white-space: nowrap;
+  font-family: 'Courier New', monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border-radius: 6px;
+}
+
+.superiority-judge-applications .award-name {
+  display: -webkit-box;
+  max-width: 260px;
+  overflow: hidden;
+  font-size: 0.82rem;
+  font-weight: 600;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.superiority-judge-applications .date {
+  font-size: 0.8rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--gray-500);
+}
+
+.superiority-judge-applications .applicant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.superiority-judge-applications .avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #fff;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
+  border-radius: 50%;
+}
+
+.superiority-judge-applications .applicant-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.superiority-judge-applications .applicant-meta .name,
+.superiority-judge-applications .applicant-meta .email {
+  max-width: 180px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.superiority-judge-applications .applicant-meta .name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--gray-900);
+}
+
+.superiority-judge-applications .applicant-meta .email {
+  font-size: 0.75rem;
+  color: var(--gray-500);
+  direction: ltr;
+  text-align: right;
+}
+
+.superiority-judge-applications .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-soft-2);
+  border-radius: 20px;
+}
+
+.superiority-judge-applications .chip i {
+  font-size: 0.7rem;
+}
+
+.superiority-judge-applications .status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--fg, var(--gray-600));
+  background: var(--bg, var(--gray-100));
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 20px;
+}
+
+.superiority-judge-applications .status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+/* ---------- Row actions ---------- */
+.superiority-judge-applications .apps-table td.cell-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.superiority-judge-applications .row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.superiority-judge-applications .btn-view-details {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--gray-700);
+  background: #fff;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease), border-color var(--ease), box-shadow var(--ease);
+}
+
+.superiority-judge-applications .btn-view-details i {
+  font-size: 0.75rem;
+}
+
+.superiority-judge-applications .btn-view-details.is-primary {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.superiority-judge-applications .btn-view-details.is-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
+}
+
+.superiority-judge-applications .btn-view-details:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1200px) {
+  .superiority-judge-applications .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
   .superiority-judge-applications {
+    padding: 16px 14px 28px;
+  }
+
+  .superiority-judge-applications .page-header {
+    padding: 16px 18px;
+  }
+
+  .superiority-judge-applications .header-info h1 i {
+    width: 38px;
+    height: 38px;
+    font-size: 1.05rem;
+  }
+
+  .superiority-judge-applications .subtitle {
+    padding-inline-start: 50px;
+    font-size: 0.8rem;
+  }
+
+  .superiority-judge-applications .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .superiority-judge-applications .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .superiority-judge-applications .search-input {
+    min-width: 100%;
+  }
+
+  .superiority-judge-applications .filter-select {
+    width: 100%;
+  }
+
+  .superiority-judge-applications .table-card {
+    overflow: visible;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .superiority-judge-applications .apps-table,
+  .superiority-judge-applications .apps-table tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .superiority-judge-applications .apps-table thead {
+    display: none;
+  }
+
+  .superiority-judge-applications .apps-table tbody {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .superiority-judge-applications .app-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
     padding: 16px;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
   }
 
-  .page-header {
+  .superiority-judge-applications .app-row:last-child {
+    border-bottom: 1px solid var(--gray-200);
+  }
+
+  .superiority-judge-applications .app-row:hover {
+    background: #fff;
+  }
+
+  .superiority-judge-applications .app-row:hover td:first-child {
+    box-shadow: none;
+  }
+
+  .superiority-judge-applications .apps-table td,
+  .superiority-judge-applications .apps-table .center {
+    display: flex;
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    text-align: right;
   }
 
-  .filters-bar {
-    flex-direction: column;
-    align-items: stretch;
+  .superiority-judge-applications .apps-table td[data-label]::before {
+    content: attr(data-label);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--gray-500);
   }
 
-  .search-box {
-    min-width: unset;
+  .superiority-judge-applications .apps-table .cell-wide {
+    grid-column: 1 / -1;
   }
 
-  .filters-group {
-    justify-content: space-between;
+  .superiority-judge-applications .applicant-meta .name,
+  .superiority-judge-applications .applicant-meta .email {
+    max-width: 100%;
   }
 
-  .applications-table th,
-  .applications-table td {
-    padding: 8px 10px;
-    font-size: 13px;
+  .superiority-judge-applications .award-name {
+    max-width: none;
+  }
+
+  .superiority-judge-applications .apps-table td.cell-actions {
+    width: auto;
+    white-space: normal;
+    padding-top: 14px;
+    border-top: 1px dashed var(--gray-200);
+  }
+
+  .superiority-judge-applications .row-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: stretch;
+  }
+
+  .superiority-judge-applications .row-actions > * {
+    flex: 1 1 140px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .superiority-judge-applications {
+    padding: 12px 10px 24px;
+  }
+
+  .superiority-judge-applications .page-header .btn {
+    width: 100%;
+  }
+
+  .superiority-judge-applications .stat-card {
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .superiority-judge-applications .stat-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 0.95rem;
+  }
+
+  .superiority-judge-applications .stat-body strong {
+    font-size: 1.15rem;
+  }
+
+  .superiority-judge-applications .stat-body span {
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .superiority-judge-applications *,
+  .superiority-judge-applications *::before,
+  .superiority-judge-applications *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

@@ -24,7 +24,6 @@ import { PrizeScientificPublishingComponent } from './scientific-publishing/scie
 // Superiority feature (isolated — right after scientific-publishing)
 import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
 import { SuperiorityMyApplicationsComponent } from './superiority/superiority-my-applications/superiority-my-applications.component';
-import { SuperiorityJudgeApplicationsComponent } from './superiority/superiority-judge-applications/superiority-judge-applications.component';
 import { SuperiorityApplicationDetailsComponent } from './superiority/superiority-application-details/superiority-application-details.component';
 import { SuperiorityEvaluationComponent } from './superiority/superiority-evaluation/superiority-evaluation.component';
 import { AssignedApplicationsComponent } from './judge/assigned-applications/assigned-applications.component';
@@ -279,12 +278,26 @@ const routes: Routes = [
       {
         path: 'superiority-applications',
         children: [
-          { path: '', component: SuperiorityJudgeApplicationsComponent, data: { roleArea: 'judge' } },
+          // ✅ الطلبات اللي قدّمها المحكّم **نفسه** (مش المسندة إليه).
+          //    الطلبات المسندة للمحكّم لتقييمها موجودة في
+          //    `/judge/assigned-applications`.
+          { path: '', component: SuperiorityMyApplicationsComponent, data: { roleArea: 'judge' } },
           { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
           // ⚠️ تقييم المحكّم — `allowRoles("judge")` في الباك
           //    (GET|POST|PUT /:id/evaluations…)، فالصفحة Judge فقط.
           //    ⚠️ لازم **بعد** `:id` وإلا الـ`:id` كان هيبلع الـ`evaluate`.
           { path: ':id/evaluate', component: SuperiorityEvaluationComponent, data: { roleArea: 'judge' } },
+        ],
+      },
+
+      // ✅ تقديم طلب تفوق كمحكّم — `allowRoles("applicant", "judge")` على
+      //    `POST /superiority/general/applications` في الباك، و
+      //    `startNewApplication()` في award-details بينادي `/${roleArea}/superiority/new`.
+      {
+        path: 'superiority',
+        children: [
+          { path: 'new', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
         ],
       },
     ],

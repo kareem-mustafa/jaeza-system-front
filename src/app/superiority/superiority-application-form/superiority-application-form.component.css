@@ -1,60 +1,52 @@
 /* ============================================================
-   Superiority Application Form — Same Design System as Scientific Publishing
-   Palette: Indigo/Navy (brand: تفوق) + Slate (neutrals) + Rose (errors only)
-   Same visual structure, colors, typography, cards, borders, spacing, buttons,
-   stepper, form controls, section headers, icons, validation states, upload
-   components, error states, success states as Scientific Publishing.
+   Superiority Application Form — Design System موحّد مع الموقع
+   Palette: Navy (نفس --primary في styles.css) + Slate + Danger
+   ⚠️ مافيش overrides لـ `--input-*` هنا عمدًا: الحقول بتورث
+   نظام الإدخال الموحّد من `:root` (نطاق أزرق + حلقة navy).
    ============================================================ */
 
 :host {
-  --brand-900: #2e1065;
-  --brand-800: #3730a3;
-  --brand-700: #4338ca;
-  --brand-600: #4f46e5;
-  --brand-500: #6366f1;
-  --brand-300: #a5b4fc;
-  --brand-200: #c7d2fe;
-  --brand-100: #e0e7ff;
-  --brand-50: #eef2ff;
+  /* ===== Navy (مطابق لـ --primary في styles.css) ===== */
+  --brand-900: #10263d;
+  --brand-800: #142f4c;
+  --brand-700: #163350;
+  --brand-600: #1f4168;
+  --brand-500: #2a527f;
+  --brand-300: #7fa0c4;
+  --brand-200: #b6c9de;
+  --brand-100: #dde7f1;
+  --brand-50: #f0f5fa;
 
-  --ink: #0f172a;
-  --ink-soft: #334155;
-  --muted: #64748b;
-  --muted-2: #94a3b8;
+  /* ===== Neutrals (نفس قيم النصوص والحدود في :root) ===== */
+  --ink: #111827;
+  --ink-soft: #374151;
+  --muted: #6b7280;
+  --muted-2: #9ca3af;
 
   --surface: #ffffff;
   --surface-2: #f8fafc;
-  --canvas: #f5f6fb;
-  --line: #e6e9f2;
-  --line-2: #dbe1ee;
+  --canvas: #f8fafc;
+  --line: #e5e7eb;
+  --line-2: #d7dee8;
 
-  --rose: #e11d48;
-  --rose-50: #fff1f3;
-  --rose-100: #ffe4e8;
-  --rose-200: #fecdd6;
+  /* ===== Danger (نفس --danger في :root) ===== */
+  --rose: #dc2626;
+  --rose-50: #fef2f2;
+  --rose-100: #fee2e2;
+  --rose-200: #fecaca;
 
-  --r-xl: 22px;
-  --r-lg: 16px;
-  --r-md: 12px;
-  --r-sm: 10px;
+  /* ===== Radius (نفس سلّم الموقع: 8 → 16) ===== */
+  --r-xl: 16px;
+  --r-lg: 12px;
+  --r-md: 10px;
+  --r-sm: 8px;
 
   --sh-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --sh-sm: 0 4px 14px rgba(15, 23, 42, 0.06);
-  --sh-md: 0 12px 30px rgba(15, 23, 42, 0.08);
-  --sh-lg: 0 22px 50px rgba(15, 23, 42, 0.12);
+  --sh-sm: 0 4px 14px rgba(31, 65, 104, 0.07);
+  --sh-md: 0 12px 30px rgba(31, 65, 104, 0.09);
+  --sh-lg: 0 22px 50px rgba(31, 65, 104, 0.13);
 
   --ease: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-
-  --input-radius: var(--r-md);
-  --input-bg: var(--surface);
-  --input-border: var(--line-2);
-  --input-border-hover: var(--brand-300);
-  --input-text: var(--ink);
-  --input-placeholder: var(--muted-2);
-  --input-focus: var(--brand-600);
-  --input-ring: rgba(79, 70, 229, 0.14);
-  --input-disabled-bg: var(--surface-2);
-  --input-shadow: var(--sh-xs);
 }
 
 /* ============================================================
@@ -67,9 +59,9 @@
   font-family: var(--font-arabic, "Tajawal", "Cairo", system-ui, sans-serif);
   color: var(--ink);
   background:
-    radial-gradient(900px 380px at 100% -8%, rgba(99, 102, 241, 0.14), transparent 62%),
-    radial-gradient(760px 340px at 0% 0%, rgba(67, 56, 202, 0.1), transparent 60%),
-    linear-gradient(180deg, #fbfbfe 0%, var(--canvas) 46%, #f7f8fc 100%);
+    radial-gradient(900px 380px at 100% -8%, rgba(31, 65, 104, 0.1), transparent 62%),
+    radial-gradient(760px 340px at 0% 0%, rgba(20, 47, 76, 0.08), transparent 60%),
+    linear-gradient(180deg, #fbfcfe 0%, var(--canvas) 46%, #f7f9fb 100%);
   border-radius: 0 0 28px 28px;
 }
 
@@ -78,8 +70,9 @@
    ============================================================ */
 .page-header {
   display: flex;
-  align-items: center;
-  gap: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
   margin-bottom: 24px;
   padding: 0 2px;
 }
@@ -102,17 +95,16 @@
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  border-radius: 15px;
+  border-radius: 14px;
   background: linear-gradient(140deg, var(--brand-700), var(--brand-900));
   color: #fff;
   font-size: 20px;
-  box-shadow: 0 10px 22px rgba(55, 48, 163, 0.28);
+  box-shadow: 0 10px 22px rgba(31, 65, 104, 0.28);
 }
 
 .page-header .subtitle {
   margin: 0;
   padding-inline-start: 62px;
-  margin-top: -12px;
   font-size: 13.5px;
   color: var(--muted);
 }
@@ -261,7 +253,7 @@
   background: linear-gradient(140deg, var(--brand-600), var(--brand-800));
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 0 0 5px var(--brand-100), 0 10px 20px rgba(79, 70, 229, 0.3);
+  box-shadow: 0 0 0 5px var(--brand-100), 0 10px 20px rgba(31, 65, 104, 0.3);
 }
 
 .step.active .step-num {
@@ -279,7 +271,7 @@
   background: linear-gradient(140deg, var(--brand-700), var(--brand-900));
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 8px 18px rgba(46, 16, 101, 0.26);
+  box-shadow: 0 8px 18px rgba(16, 38, 61, 0.26);
 }
 
 .step.completed .step-num {
@@ -372,7 +364,7 @@
   color: #fff;
   font-size: 11.5px;
   font-weight: 800;
-  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.24);
+  box-shadow: 0 6px 14px rgba(31, 65, 104, 0.24);
 }
 
 .hint {
@@ -977,14 +969,14 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
 .btn-success {
   background: linear-gradient(140deg, var(--brand-600), var(--brand-800));
   color: #fff;
-  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.24);
+  box-shadow: 0 8px 18px rgba(31, 65, 104, 0.24);
 }
 
 .btn-primary:hover:not(:disabled),
 .btn-success:hover:not(:disabled) {
   background: linear-gradient(140deg, var(--brand-700), var(--brand-900));
   transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(55, 48, 163, 0.3);
+  box-shadow: 0 12px 24px rgba(16, 38, 61, 0.3);
 }
 
 .btn-secondary {
@@ -1009,7 +1001,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   border-color: var(--brand-600);
   color: #fff;
   transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22);
+  box-shadow: 0 8px 18px rgba(31, 65, 104, 0.22);
 }
 
 .btn-danger {
@@ -1304,7 +1296,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   background: linear-gradient(140deg, var(--brand-600), var(--brand-800));
   color: #fff;
   font-size: 22px;
-  box-shadow: 0 10px 22px rgba(79, 70, 229, 0.28);
+  box-shadow: 0 10px 22px rgba(31, 65, 104, 0.28);
   transition: transform var(--ease);
 }
 
@@ -1394,12 +1386,12 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
 }
 
 .upload-file-thumb.kind-image {
-  background: #eef2ff;
+  background: #eef4f9;
   color: var(--brand-600);
 }
 
 .upload-file-thumb.kind-pdf {
-  background: #fff1f3;
+  background: var(--rose-50);
   color: var(--rose);
   border-color: var(--rose-200);
 }
@@ -1492,5 +1484,560 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
     order: 4;
     width: 100%;
     justify-content: flex-end;
+  }
+}
+
+/* ============================================================
+   ✅ أنماط مكملة — كانت HTML بتستخدمها بدون أي تعريف
+   (grid الحقول · النشاط العلمي sa-* · المراجعة review-* ·
+   الوسوم والتنبيهات الصغيرة)
+   ============================================================ */
+
+/* ---------- شبكة الحقول (خطوتين 2 → 6 + السجلات المتكررة) ---------- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.form-group.full {
+  grid-column: 1 / -1;
+}
+
+/* ---------- labels / hints / checkbox ---------- */
+.form-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.form-label i {
+  color: var(--brand-500);
+}
+
+.field-hint {
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+
+.hint-inline {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted-2);
+}
+
+.form-checkbox {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--brand-600);
+  cursor: pointer;
+}
+
+/* مسافة سفلية صفرية داخل رأس القسم (المهمل صفر تحت الزرار) */
+.section-header .hint.small {
+  margin: 0;
+}
+
+/* ---------- رأس قسم الأبحاث + العدادات ---------- */
+.section-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.badge-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--brand-100);
+  color: var(--brand-800);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.entry-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--brand-200);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.btn-remove-entry {
+  color: var(--rose);
+  border-color: var(--rose-200);
+}
+
+.btn-remove-entry:hover:not(:disabled) {
+  background: var(--rose-50);
+  border-color: var(--rose);
+  color: var(--rose);
+}
+
+.btn-remove-entry:disabled {
+  opacity: 0.45;
+}
+
+/* ---------- تصنيف WOS (مفتاح + اختيار الربع) ---------- */
+.classification-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.classification-row .form-select {
+  flex: 1;
+  min-width: 150px;
+}
+
+/* ---------- اختيار ملف الصورة (النشر الدولي) ---------- */
+.file-input-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 14px;
+  border: 1.5px dashed var(--line-2);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  transition: border-color var(--ease), background var(--ease);
+}
+
+.file-input-box:hover {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+}
+
+.file-input-box .file-input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.file-input-box .file-input::file-selector-button {
+  margin-inline-end: 10px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--brand-100);
+  color: var(--brand-700);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--ease), color var(--ease);
+}
+
+.file-input-box .file-input:hover::file-selector-button {
+  background: var(--brand-600);
+  color: #fff;
+}
+
+.file-hint {
+  font-size: 11.5px;
+  color: var(--muted-2);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ---------- النشاط العلمي (sa-*) ---------- */
+.scientific-activity-section .form-grid > .sa-group {
+  grid-column: 1 / -1;
+}
+
+.sa-group {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-xs);
+}
+
+/* مجموعات متداخلة (مثل reviewActivities داخل الأنشطة الأكاديمية) */
+.sa-group .sa-group {
+  margin-top: 12px;
+  padding: 14px;
+  border-style: dashed;
+  border-color: var(--brand-200);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+
+.sa-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--brand-800);
+}
+
+.sa-title::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-500);
+  flex-shrink: 0;
+}
+
+.sa-item {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 11px 14px;
+  margin-bottom: 10px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  transition: border-color var(--ease), background var(--ease);
+}
+
+.sa-item:hover {
+  border-color: var(--brand-200);
+  background: var(--brand-50);
+}
+
+.sa-item:last-child {
+  margin-bottom: 0;
+}
+
+.sa-item > .sa-checkbox:first-child {
+  flex: 1 1 auto;
+}
+
+.sa-item > .sa-item-head,
+.sa-item > .sa-sub {
+  flex-basis: 100%;
+}
+
+/* عنصر متداخل داخل عنصر (thesisSupervision في الأنشطة الأكاديمية) */
+.sa-item > .sa-item {
+  flex-basis: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  margin-bottom: 0;
+}
+
+.sa-item > .sa-item:hover {
+  border: 0;
+  background: transparent;
+}
+
+.sa-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+}
+
+.sa-checkbox input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--brand-600);
+  cursor: pointer;
+}
+
+.sa-checkbox.inline {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.sa-sub {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 12px;
+  border-inline-start: 2px solid var(--brand-200);
+}
+
+.sa-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 0;
+}
+
+.sa-row + .sa-row {
+  border-top: 1px dashed var(--line);
+}
+
+.sa-row > span {
+  min-width: 155px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.sa-row .sa-checkbox.inline {
+  margin-inline-start: auto;
+}
+
+.sa-input {
+  width: 104px;
+  padding: 9px 11px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--ink);
+  transition: border-color var(--ease), box-shadow var(--ease);
+}
+
+.sa-input::placeholder {
+  color: var(--muted-2);
+  opacity: 1;
+}
+
+.sa-input:hover {
+  border-color: var(--brand-300);
+}
+
+.sa-input:focus {
+  outline: none;
+  border-color: var(--brand-600);
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.12);
+}
+
+/* حقل العدد مقفول لما العنصر "غير مفعّل" */
+.sa-input:disabled {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--muted-2);
+  cursor: not-allowed;
+}
+
+.sa-input:disabled:hover {
+  border-color: var(--line);
+}
+
+/* ---------- إرفاق دليل لعناصر النشاط (sa-file) ---------- */
+.sa-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sa-file-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 220px;
+  padding: 7px 12px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color var(--ease), background var(--ease),
+    color var(--ease);
+}
+
+.sa-file-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sa-file-btn:hover {
+  border-color: var(--brand-300);
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+.sa-file-btn.has-file {
+  border-style: solid;
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+/* العنصر غير مفعّل → قفل زر الإرفاق */
+.sa-file-btn.is-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.sa-file-input {
+  display: none;
+}
+
+.sa-file-link,
+.sa-file-clear {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--brand-600);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: border-color var(--ease), background var(--ease),
+    color var(--ease);
+}
+
+.sa-file-link:hover {
+  border-color: var(--brand-300);
+  background: var(--brand-50);
+}
+
+.sa-file-clear {
+  color: var(--rose);
+  border-color: var(--rose-200);
+  background: var(--rose-50);
+}
+
+.sa-file-clear:hover {
+  background: var(--rose-100);
+}
+
+.sa-file-clear:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* التوجل جوه صف الجوائز يتزحلق للناحية التانية زي الـcheckbox القديم */
+.sa-row app-toggle-switch {
+  margin-inline-start: auto;
+}
+
+/* ---------- المراجعة (review-*) ---------- */
+.review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.review-head h3 {
+  margin: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.review-entry {
+  padding: 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.review-entry:last-child {
+  margin-bottom: 0;
+}
+
+.review-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.review-entry-head strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-entry-num {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--brand-600);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+/* ---------- Responsive (للانماط المكملة) ---------- */
+@media (max-width: 768px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-header-title {
+    flex-wrap: wrap;
+  }
+
+  .sa-row > span {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .file-input-box {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .file-hint {
+    white-space: normal;
+  }
+
+  .sa-group {
+    padding: 14px;
+  }
+
+  .sa-item {
+    padding: 10px 12px;
+  }
+
+  .review-entry-head strong {
+    white-space: normal;
   }
 }

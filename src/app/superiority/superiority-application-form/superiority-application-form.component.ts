@@ -41,7 +41,7 @@ import {
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { User } from '../../core/models/auth';
-import { superiorityDetailsRoute } from '../utils/superiority-routes';
+import { superiorityDetailsRoute, superiorityListRoute } from '../utils/superiority-routes';
 
 @Component({
   selector: 'app-superiority-application-form',
@@ -71,10 +71,10 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ الحد الأدنى: بحث واحد
-   * ✅ الحد الأقصى: 3 أبحاث
+   * ✅ الحد الأقصى: 6 أبحاث (مطابق لـ MAX_GENERAL_RESEARCH_ENTRIES في الباك)
    */
   readonly MIN_ENTRIES = 1;
-  readonly MAX_ENTRIES = 3;
+  readonly MAX_ENTRIES = 6;
 
   readonly MAX_FILE_SIZE_MB = Math.round(MAX_FILE_SIZE / 1024 / 1024);
   readonly ALLOWED_MIME_TYPES = ALLOWED_FILE_MIME_TYPES;
@@ -101,9 +101,36 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   filePreviews: Record<number, Record<string, { url: string; name: string }>> =
     {};
 
+  /**
+   * ✅ ملفات عناصر النشاط العلمي / النشر الدولي المختارة محليًا.
+   *    المفتاح = مسار dot-path كامل يطابق ما يتوقعه الباك في `pdf__`/`image__`:
+   *      - `scientificActivity.awardsGrantsPatents.isGlobal.award`
+   *      - `scientificActivity.reviewActivities.isThesis`
+   *      - `internationalPublishing` (صورة الخطوة 3)
+   *    الباك: controller/superiority/general/application.js → applyItemFiles()
+   */
+  saNewFiles: Record<string, File> = {};
+
+  /** روابط الملفات المحفوظة على السيرفر لكل مسار (للعرض فقط — الباك مفيش فيه حذف). */
+  saExistingFiles: Record<string, string> = {};
+
   currentUser: User | null = null;
 
-  readonly roleArea: 'applicant' = 'applicant';
+  /**
+   * ✅ الدور الحالي: المسار بيحدّده (`roleArea` في route data).
+   *    نفس الـform بيتشغّل لـapplicant (`/applicant/superiority/new`)
+   *    ولـjudge (`/judge/superiority/new`) — الباك بيسمح للاتنين.
+   */
+  readonly roleArea: 'applicant' | 'judge' = this.resolveRoleArea();
+
+  private resolveRoleArea(): 'applicant' | 'judge' {
+    const area = this.route.snapshot.data?.['roleArea'];
+    if (area === 'judge') return 'judge';
+    if (area === 'applicant') return 'applicant';
+    return this.authService.getCurrentUser()?.role === 'judge'
+      ? 'judge'
+      : 'applicant';
+  }
 
   get isReadOnly(): boolean {
     return false;
@@ -162,7 +189,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       internationalPublishing: this.fb.group({
         hIndex: [0],
         citations: [0],
-        image: [null],
       }),
 
       scientificActivity: this.buildScientificActivityGroup(),
@@ -171,6 +197,9 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     if (this.entries.length === 0) {
       this.addEntry();
     }
+
+    // ✅ اقفل حقل العدد للعناصر "غير المفعّلة" من البداية + تابع التغييرات
+    this.wireActivityToggles();
   }
 
   private buildScientificActivityGroup(): FormGroup {
@@ -432,7 +461,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    // ✅ الحد الأقصى: 3 أبحاث (حماية إضافية)
+    // ✅ الحد الأقصى: 6 أبحاث (حماية إضافية)
     if (this.entries.length > this.MAX_ENTRIES) {
       this.errorMessage = `لا يمكن إضافة أكثر من ${this.MAX_ENTRIES} أبحاث.`;
       this.scrollToTop();
@@ -535,10 +564,15 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       { emitEvent: false },
     );
 
+    // صورة النشر الدولي المحفوظة (internationalPublishing.image)
+    if (typeof ip.image === 'string' && ip.image) {
+      this.saExistingFiles['internationalPublishing'] = ip.image;
+    }
+
     this.entries.clear();
     const researchEntries = (app.internationalResearchEvaluation || []).slice(
       0,
-      this.MAX_ENTRIES, // ✅ حماية: لو الباك رجّع أكثر من 3 (بيانات قديمة)
+      this.MAX_ENTRIES, // ✅ حماية: لو الباك رجّع أكثر من 6 (بيانات قديمة)
     );
     researchEntries.forEach((entry) => {
       this.entries.push(this.buildEntryGroupFromModel(entry));
@@ -696,13 +730,154 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     setGroup(['academicActivities', 'reviewActivities', 'isBook', 'count'], aa.reviewActivities?.isBook?.count ?? 0);
     setGroup(['academicActivities', 'bookTranslation', 'active'], !!aa.bookTranslation?.active);
     setGroup(['academicActivities', 'bookTranslation', 'count'], aa.bookTranslation?.count ?? 0);
+
+    // ✅ تجميع روابط الملفات المحفوظة (pdf/image) لعرضها كمرفقات حالية
+    this.harvestSaFiles(sa, 'scientificActivity');
+
+    // ✅ إعادة ضبط تعطيل حقول العدد حسب قيم الـactive المُحمّلة (emitEvent:false)
+    this.syncActivityDisabledStates();
+  }
+
+  /**
+   * ✅ يمشي على شجرة الأنشطة ويجمّع أي `pdf`/`image` محفوظ في `saExistingFiles`
+   *    بمفتاح dot-path (نفس الصيغة اللي بنرفع بيها: `pdf__<path>`).
+   *    مفاتيح المصفوفات بالـindex: `scientificActivity.publishedWorks.0`.
+   */
+  private harvestSaFiles(node: any, path: string): void {
+    if (!node || typeof node !== 'object') return;
+
+    if (Array.isArray(node)) {
+      node.forEach((item, idx) => this.harvestSaFiles(item, `${path}.${idx}`));
+      return;
+    }
+
+    const pdf = (node as any).pdf;
+    const image = (node as any).image;
+    if (typeof pdf === 'string' && pdf) {
+      this.saExistingFiles[path] = pdf;
+    } else if (typeof image === 'string' && image) {
+      this.saExistingFiles[path] = image;
+    }
+
+    for (const [key, value] of Object.entries(node)) {
+      if (key === '_id' || key === 'pdf' || key === 'image') continue;
+      if (value && typeof value === 'object') {
+        this.harvestSaFiles(value, `${path}.${key}`);
+      }
+    }
+  }
+
+  /* ============================================================
+     ملفات عناصر النشاط العلمي / النشر الدولي (pdf__ / image__)
+     ============================================================ */
+
+  onSAFileSelected(path: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const result = this.validateFile(file);
+    if (!result.valid) {
+      this.errorMessage = result.error || 'ملف غير صالح';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.saNewFiles[path] = file;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+  }
+
+  clearSAFile(path: string): void {
+    if (!this.saNewFiles[path]) return;
+    delete this.saNewFiles[path];
+    this.cdr.markForCheck();
+  }
+
+  saPickedFile(path: string): File | null {
+    return this.saNewFiles[path] || null;
+  }
+
+  saFileName(path: string): string {
+    return this.saNewFiles[path]?.name || '';
+  }
+
+  saExistingFile(path: string): string {
+    return this.saExistingFiles[path] || '';
+  }
+
+  /**
+   * ✅ هل عنصر النشاط ده "غير مفعّل"؟ (الـtoggle بتاعه off)
+   *    بنستخدمها لتعطيل زر إرفاق الدليل في القالب.
+   *    - `internationalPublishing` مالهاش toggle → دايمًا مفعّلة.
+   *    - باقي المسارات بادئتها `scientificActivity.` والـactive جوه نفس العنصر.
+   */
+  saFileDisabled(path: string): boolean {
+    if (path === 'internationalPublishing') return false;
+    const rel = path.replace(/^scientificActivity\./, '');
+    return !this.getSA(`${rel}.active`);
+  }
+
+  /* ============================================================
+     ✅ ربط الـtoggle: لما العنصر "غير مفعّل" نقفل حقل العدد
+        (وبالتالي زر إرفاق الدليل في القالب يتقفل بـsaFileDisabled)
+     ============================================================ */
+
+  /** يمشي على كل عناصر النشاط اللي فيها active+count ويظبّط حالة count */
+  private syncActivityDisabledStates(): void {
+    const visit = (control: AbstractControl): void => {
+      if (control instanceof FormGroup) {
+        this.applyActivityCountState(control);
+        Object.values(control.controls).forEach(visit);
+      } else if (control instanceof FormArray) {
+        control.controls.forEach(visit);
+      }
+    };
+    visit(this.scientificActivityGroup);
+  }
+
+  /** count enabled لو active=true، وdisabled لو false */
+  private applyActivityCountState(group: FormGroup): void {
+    const active = group.get('active');
+    const count = group.get('count');
+    if (!active || !count) return;
+
+    if (active.value === true) {
+      if (count.disabled) count.enable({ emitEvent: false });
+    } else if (!count.disabled) {
+      count.disable({ emitEvent: false });
+    }
+  }
+
+  /** يشبك valueChanges لكل toggle (مرة واحدة بعد بناء الفورم) */
+  private wireActivityToggles(): void {
+    const visit = (control: AbstractControl): void => {
+      if (control instanceof FormGroup) {
+        const active = control.get('active');
+        const count = control.get('count');
+        if (active && count) {
+          this.applyActivityCountState(control);
+          active.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe(() => {
+              this.applyActivityCountState(control);
+              this.cdr.markForCheck();
+            });
+        }
+        Object.values(control.controls).forEach(visit);
+      } else if (control instanceof FormArray) {
+        control.controls.forEach(visit);
+      }
+    };
+    visit(this.scientificActivityGroup);
   }
 
   /* ============================================================
      Form Helpers
      ============================================================ */
   goBack(): void {
-    this.router.navigate(['/applicant/superiority-applications']);
+    this.router.navigate([superiorityListRoute(this.roleArea)]);
   }
 
   getControl(entryIndex: number, controlName: string): AbstractControl | null {
@@ -781,7 +956,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
           'تم حفظ طلب التفوق كمسودة بنجاح',
           'تم بنجاح',
         );
-        this.router.navigateByUrl(superiorityDetailsRoute('applicant', res._id));
+        this.router.navigateByUrl(superiorityDetailsRoute(this.roleArea, res._id));
       });
   }
 
@@ -1032,6 +1207,19 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       Object.keys(cats).forEach((cat) => {
         fd.append(`internationalResearchEvaluation[${eIdx}][attachments][${cat}]`, cats[cat]);
       });
+    });
+
+    /*
+     * ✅ ملفات عناصر النشاط العلمي + صورة النشر الدولي.
+     *    الباك بيقرأها من `file.fieldname` بصيغة `pdf__<dot.path>` أو
+     *    `image__<dot.path>` (controller/.../application.js → applyItemFiles).
+     *    ⚠️ لازم **dot-path** (نقطة) مش براكتس، والـnode لازم يكون موجود
+     *    في الـbody (كل العناصر هنا بنبعت لها active/count فبتتوجد).
+     *    البادئة حسب نوع الملف: صورة (image/*) → `image__`، غير كده → `pdf__`.
+     */
+    Object.entries(this.saNewFiles).forEach(([path, file]) => {
+      const prefix = file.type.startsWith('image/') ? 'image__' : 'pdf__';
+      fd.append(`${prefix}${path}`, file, file.name);
     });
 
     return fd;

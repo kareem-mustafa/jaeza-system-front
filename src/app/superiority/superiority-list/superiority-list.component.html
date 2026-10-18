@@ -62,26 +62,27 @@
        Filters
   ============================================================ -->
   <section class="filters">
-    <div class="search-input">
-      <i class="fa-solid fa-search"></i>
-      <input
-        type="text"
-        placeholder="ابحث برقم الطلب أو اسم الجائزة أو اسم المتقدم..."
-        aria-label="بحث"
-        [formControl]="searchControl"
-      />
+    <div class="filter-fields">
+      <div class="search-input">
+        <i class="fa-solid fa-search"></i>
+        <input
+          type="text"
+          placeholder="ابحث برقم الطلب أو اسم الجائزة أو اسم المتقدم..."
+          aria-label="بحث"
+          [formControl]="searchControl"
+        />
+      </div>
+      <select
+        class="filter-select"
+        aria-label="تصفية بالحالة"
+        [value]="selectedStatus"
+        (change)="onStatusChange()"
+      >
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
     </div>
-    <select
-      class="filter-select"
-      aria-label="تصفية بالحالة"
-      [value]="selectedStatus"
-      (change)="onStatusChange()"
-    >
-      <option *ngFor="let opt of statusOptions" [value]="opt.value">
-        {{ opt.label }}
-      </option>
-    </select>
-
 
     <button
       type="button"
@@ -152,6 +153,7 @@
           <th>الجائزة</th>
           <th>الحالة</th>
           <th>تاريخ الإنشاء</th>
+          <th class="center">المحكّمون</th>
           <th class="center">إجراءات</th>
         </tr>
       </thead>
@@ -194,10 +196,36 @@
           </td>
 
           <td
+            class="center judges-cell"
+            data-label="المحكّمون"
+            (click)="$event.stopPropagation()"
+          >
+            <span
+              class="judges-chip"
+              [class.judges-none]="getJudgesCount(app) === 0"
+              [title]="getJudgeNames(app)"
+            >
+              <i class="fa-solid fa-user-tie"></i>
+              <span>{{ judgesCountLabel(getJudgesCount(app)) }}</span>
+            </span>
+          </td>
+
+          <td
             class="center cell-wide cell-actions"
             (click)="$event.stopPropagation()"
           >
             <div class="row-actions">
+              <button
+                type="button"
+                class="btn-assign-judge"
+                (click)="openJudgeModal(app)"
+                title="تعيين محكمين"
+                aria-label="تعيين محكمين"
+              >
+                <i class="fa-solid fa-user-tie"></i>
+                <span>تعيين محكمين</span>
+              </button>
+
               <button
                 type="button"
                 class="btn-view-details"
@@ -247,6 +275,152 @@
   <div *ngIf="actionError" class="action-error" dir="rtl">
     <i class="fa-solid fa-triangle-exclamation"></i>
     <span>{{ actionError }}</span>
+  </div>
+
+  <!-- ============================================================
+       Assign Judges Modal — تعيين المحكمين
+  ============================================================ -->
+  <div class="modal-overlay" *ngIf="showJudgeModal" (click)="closeJudgeModal()">
+    <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <span class="modal-icon"><i class="fa-solid fa-user-tie"></i></span>
+        <h3 class="modal-title">تعيين المحكمين</h3>
+        <button
+          type="button"
+          class="modal-close"
+          (click)="closeJudgeModal()"
+          aria-label="إغلاق"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="modal-info" *ngIf="judgeModalApp">
+          <div class="modal-info-row">
+            <span class="modal-info-label">رقم الطلب:</span>
+            <span class="modal-info-value">
+              {{ judgeModalApp.referenceCode || judgeModalApp._id }}
+            </span>
+          </div>
+          <div class="modal-info-row">
+            <span class="modal-info-label">المتقدّم:</span>
+            <span class="modal-info-value">
+              {{ getApplicantName(judgeModalApp) }}
+            </span>
+          </div>
+        </div>
+
+        <p class="modal-hint">
+          اختر المحكمين المراد تعيينهم على هذا الطلب (حد أقصى 3 محكمين).
+        </p>
+
+        <div class="judge-form-error" *ngIf="judgeAssignmentError">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span>{{ judgeAssignmentError }}</span>
+        </div>
+
+        <div class="judge-loading" *ngIf="judgesLoading">
+          <i class="fa-solid fa-spinner fa-spin"></i>
+          <span>جارٍ تحميل قائمة المحكمين...</span>
+        </div>
+
+        <div class="judge-form-error" *ngIf="!judgesLoading && judgesError">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>{{ judgesError }}</span>
+          <button
+            type="button"
+            class="judge-retry"
+            (click)="loadJudgesList()"
+            aria-label="إعادة المحاولة"
+          >
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+
+        <ng-container *ngIf="!judgesLoading && !judgesError">
+          <div class="judge-search">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input
+              type="text"
+              placeholder="ابحث بالاسم أو البريد أو الكلية..."
+              aria-label="بحث عن محكّم"
+              [value]="judgeSearch"
+              (input)="judgeSearch = $any($event.target).value"
+            />
+          </div>
+
+          <div class="judge-chips" *ngIf="selectedJudgeIds.length > 0">
+            <span
+              class="judge-chip"
+              *ngFor="let id of selectedJudgeIds; trackBy: trackByString"
+            >
+              {{ getJudgeOptionName(id) }}
+              <button
+                type="button"
+                class="judge-chip-remove"
+                (click)="removeSelectedJudge(id)"
+                [attr.aria-label]="'إزالة ' + getJudgeOptionName(id)"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </span>
+          </div>
+
+          <div class="judges-list">
+            <div class="judge-item" *ngFor="let j of filteredJudgeOptions">
+              <label class="judge-checkbox">
+                <input
+                  type="checkbox"
+                  [checked]="isJudgeSelected(j.id)"
+                  (change)="toggleJudgeSelection(j.id)"
+                />
+                <span class="judge-option-name">{{ j.fullName }}</span>
+                <span class="judge-option-meta" *ngIf="j.scientificDegree">
+                  {{ j.scientificDegree }}
+                </span>
+                <span class="judge-option-meta" *ngIf="j.college">
+                  {{ j.college }}
+                </span>
+                <span class="judge-email">{{ j.email }}</span>
+              </label>
+            </div>
+
+            <div class="judge-empty" *ngIf="filteredJudgeOptions.length === 0">
+              <i class="fa-solid fa-user-slash"></i>
+              <span>لا يوجد محكمون مطابقون للبحث.</span>
+            </div>
+          </div>
+
+          <div class="judge-count">محدّد: {{ selectedJudgeIds.length }} من 3</div>
+        </ng-container>
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="btn btn-outline"
+          (click)="closeJudgeModal()"
+          [disabled]="savingJudges"
+        >
+          <i class="fa-solid fa-xmark"></i>
+          إلغاء
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="saveJudges()"
+          [disabled]="savingJudges || judgesLoading || !!judgesError"
+        >
+          <i
+            *ngIf="savingJudges"
+            class="fa-solid fa-circle-notch fa-spin"
+          ></i>
+          <i *ngIf="!savingJudges" class="fa-solid fa-check"></i>
+          {{ savingJudges ? 'جارٍ الحفظ...' : 'تأكيد التعيين' }}
+        </button>
+      </div>
+    </div>
   </div>
 
 </div>

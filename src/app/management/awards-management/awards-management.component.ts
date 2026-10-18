@@ -19,6 +19,7 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
+import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import {
   awardCategoryIdOf,
   awardCategoryTitleWithMap,
@@ -168,13 +169,18 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     private prizeService: PrizeService,
     private fb: FormBuilder,
     private confirmationService: ConfirmationService,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private selectedPrizeService: SelectedPrizeService
   ) {}
 
   ngOnInit(): void {
     this.prizeType =
       (this.route.snapshot.data?.['prizeType'] as string) ||
       DEFAULT_PRIZE_TYPE;
+
+    this.selectedPrizeService.selectedSector$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.syncSelectedSectorFilter());
 
     this.initForm();
     this.loadInitialData();
@@ -311,7 +317,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
           this.prizeControl?.setValue(this.fixedPrize._id);
 
-          this.applyFilters();
+          this.syncSelectedSectorFilter();
           this.isLoading = false;
         },
         error: (err) => {
@@ -319,6 +325,18 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         }
       });
+  }
+
+  /** مطابقة فلتر الفئة (القطاع) مع القطاع المختار في التطبيق. */
+  private syncSelectedSectorFilter(): void {
+    if (!this.fixedPrize) return;
+
+    const sector = this.selectedPrizeService.getSelectedSector();
+    const belongsToPrize =
+      !!sector && String(sector.typeId) === String(this.fixedPrize._id);
+
+    this.selectedCategoryId = belongsToPrize ? sector!._id : '';
+    this.applyFilters();
   }
 
   private findFixedPrize(prizes: Prize[]): Prize | null {
@@ -879,5 +897,14 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
   get fixedPrizeTitle(): string {
     return this.fixedPrize?.title || this.prizeConfig.title;
+  }
+
+  get activeSectorTitle(): string {
+    if (!this.selectedCategoryId) return '';
+    return (
+      this.categoryTitleById.get(this.selectedCategoryId) ||
+      this.selectedPrizeService.getSelectedSector()?.title ||
+      ''
+    );
   }
 }

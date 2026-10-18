@@ -195,6 +195,7 @@ export interface SuperiorityCountedItem {
   active?: boolean;
   count?: number;
   pdf?: string | null;
+  image?: string | null;
 }
 
 export interface SuperiorityAwardGrantPatentGroup {
@@ -237,6 +238,7 @@ export interface SuperiorityPublishedWork {
    */
   scope?: 'international' | 'local' | 'chapter' | 'review';
   pdf?: string | null;
+  image?: string | null;
   link?: string;
   publishingHousesName?: string;
   publisherName?: string;
@@ -268,12 +270,14 @@ export interface SuperiorityCommunityActivity {
   title?: string[];
   count?: number;
   pdf?: string | null;
+  image?: string | null;
 }
 
 export interface SuperiorityAdministrativePosition {
   _id?: string;
   title?: string[];
   pdf?: string | null;
+  image?: string | null;
 }
 
 export interface SuperiorityScientificActivity {

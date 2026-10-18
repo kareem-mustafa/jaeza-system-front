@@ -19,6 +19,22 @@
             <p>نظرة سريعة على نظام الجوائز والمسابقات</p>
           </div>
         </div>
+
+        <!-- سياق الجائزة/القطاع + التاريخ -->
+        <div class="welcome-meta">
+          <span class="meta-chip" *ngIf="selectedPrize">
+            <i class="fas fa-trophy" aria-hidden="true"></i>
+            {{ selectedPrize.title }}
+          </span>
+          <span class="meta-chip" *ngIf="selectedSector">
+            <i class="fas fa-folder-tree" aria-hidden="true"></i>
+            {{ selectedSector.title }}
+          </span>
+          <span class="meta-chip meta-date" *ngIf="todayLabel">
+            <i class="far fa-calendar" aria-hidden="true"></i>
+            {{ todayLabel }}
+          </span>
+        </div>
       </header>
 
       <!-- ==================== Error Alert ==================== -->

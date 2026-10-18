@@ -11,22 +11,38 @@ import { FormControl } from '@angular/forms';
 import {
   Subject,
   takeUntil,
+  finalize,
+  debounceTime,
+  distinctUntilChanged,
   of,
 } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
-import { AuthService } from '../../core/services/auth.service';
 import { SuperiorityService } from '../services/superiority.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   SuperiorityApplication,
+  SuperiorityApplicant,
   SuperiorityStatus,
   SUPERIORITY_STATUS_LABELS,
-  SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
-import { superiorityDetailsRoute } from '../utils/superiority-routes';
+import {
+  superiorityDetailsRoute,
+  superiorityEvaluationRoute,
+} from '../utils/superiority-routes';
 
+/**
+ * ✅ صفحة "طلبات التفوق المسندة إليّ" (المحكّم)
+ * ==================================================================
+ * نفس تصميم صفحة "الطلبات المسندة إليّ" في جائزة النشر العلمي
+ * (`management/applications-management` — نسخة المحكّم):
+ *   هيدر + كروت إحصائيات + فلتر + جدول (صورة/إيميل المتقدم + الأبحاث + الحالة)
+ *   + أزرار "بدء التحكيم" و"عرض التفاصيل" و"رفع التقرير الموقّع".
+ *
+ * ⚠️ الصفحة دي بتظهر للمحكّم عبر `/judge/assigned-applications`
+ *    (الـdispatcher بيختارها لما الجائزة المختارة = تفوق).
+ */
 @Component({
   selector: 'app-superiority-judge-applications',
   templateUrl: './superiority-judge-applications.component.html',
@@ -35,21 +51,25 @@ import { superiorityDetailsRoute } from '../utils/superiority-routes';
 })
 export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
-  private readonly authService = inject(AuthService);
   private readonly service = inject(SuperiorityService);
   private readonly notificationService = inject(NotificationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
+  readonly getStatusLabel = (status: SuperiorityStatus): string =>
+    SUPERIORITY_STATUS_LABELS[status];
+
+  // List
   applications: SuperiorityApplication[] = [];
   filteredApplications: SuperiorityApplication[] = [];
+  paginatedApplications: SuperiorityApplication[] = [];
   loading = false;
   error: string | null = null;
+  updatingStatusId: string | null = null;
 
   // Filters
   searchControl = new FormControl('');
   selectedStatus: SuperiorityStatus | 'all' = 'all';
-
   readonly statusOptions: Array<{
     value: SuperiorityStatus | 'all';
     label: string;
@@ -66,18 +86,8 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   readonly pageSize = 10;
   totalPages = 0;
 
-  getStatusLabel(status: SuperiorityStatus): string {
-    return SUPERIORITY_STATUS_LABELS[status];
-  }
-
-  getStatusColor(status: SuperiorityStatus): string {
-    return SUPERIORITY_STATUS_COLORS[status];
-  }
-
-  constructor() {
-    this.searchControl.valueChanges.subscribe(() => this.applyFilters());
-  }
   ngOnInit(): void {
+    this.setupSearchListener();
     this.loadApplications();
   }
 
@@ -92,27 +102,46 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   loadApplications(): void {
     this.loading = true;
     this.error = null;
+    this.cdr.markForCheck();
 
     this.service
       .getApplicationsByJudge()
       .pipe(
         takeUntil(this.destroy$),
-        catchError((err) => {
+        finalize(() => {
           this.loading = false;
+          this.cdr.markForCheck();
+        }),
+        catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
             'فشل تحميل الطلبات المسندة إليك',
           );
-          this.cdr.markForCheck();
+          this.notificationService.showError(this.error, this.error);
+          this.applications = [];
+          this.filteredApplications = [];
+          this.paginatedApplications = [];
           return of([] as SuperiorityApplication[]);
         }),
       )
       .subscribe((apps) => {
-        this.loading = false;
         this.applications = apps || [];
         this.applyFilters();
-        this.cdr.markForCheck();
       });
+  }
+
+  refresh(): void {
+    this.loadApplications();
+  }
+
+  retry(): void {
+    this.loadApplications();
+  }
+
+  private setupSearchListener(): void {
+    this.searchControl.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe(() => this.applyFilters());
   }
 
   /* ============================================================
@@ -125,53 +154,41 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
       }
-
-      if (term) {
-        const code = (app.referenceCode || '').toLowerCase();
-        const awardTitle =
-          typeof app.awardId === 'object' && app.awardId
-            ? (app.awardId.title || '')
-            : '';
-        const applicantName =
-          typeof app.applicantId === 'object' && app.applicantId
-            ? (app.applicantId.fullName || '')
-            : '';
-        if (
-          !code.includes(term) &&
-          !awardTitle.includes(term) &&
-          !applicantName.includes(term)
-        ) {
-          return false;
-        }
-      }
-
-      return true;
+      return !term || this.buildSearchText(app).includes(term);
     });
 
-    this.totalPages = Math.max(
-      1,
-      Math.ceil(this.filteredApplications.length / this.pageSize),
-    );
-    if (this.currentPage > this.totalPages) {
-      this.currentPage = this.totalPages;
-    }
+    this.currentPage = 1;
+    this.updatePagination();
+    this.cdr.markForCheck();
+  }
+
+  private buildSearchText(app: SuperiorityApplication): string {
+    const applicant = this.getApplicantObj(app);
+    const researches = this.getResearches(app);
+
+    return [
+      app.referenceCode,
+      this.getAwardTitle(app),
+      applicant?.fullName,
+      applicant?.email,
+      applicant?.NID,
+      applicant?.phoneNumber,
+      ...researches.map((r: any) => r?.researchTitle),
+      ...researches.map((r: any) => r?.journalTitle),
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
   }
 
   onStatusChange(): void {
-    this.currentPage = 1;
     this.applyFilters();
   }
 
   clearFilters(): void {
-    this.searchControl.setValue('');
+    this.searchControl.setValue('', { emitEvent: false });
     this.selectedStatus = 'all';
-    this.currentPage = 1;
     this.applyFilters();
-  }
-
-  get paginatedApplications(): SuperiorityApplication[] {
-    const start = (this.currentPage - 1) * this.pageSize;
-    return this.filteredApplications.slice(start, start + this.pageSize);
   }
 
   get hasActiveFilters(): boolean {
@@ -181,35 +198,90 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   }
 
   /* ============================================================
-     Actions
+     Pagination
      ============================================================ */
-  viewApplication(app: SuperiorityApplication): void {
-    if (!app._id) return;
-    // ✅ كان `/superiority/applications/:id` = 404. الـroute الصح
-    //    للمحكّم: `/judge/superiority-applications/:id`
-    this.router.navigateByUrl(superiorityDetailsRoute('judge', app._id));
+  updatePagination(): void {
+    this.totalPages = Math.ceil(this.filteredApplications.length / this.pageSize);
+    this.currentPage = Math.min(this.currentPage, Math.max(1, this.totalPages));
+
+    const start = (this.currentPage - 1) * this.pageSize;
+    this.paginatedApplications = this.filteredApplications.slice(
+      start,
+      start + this.pageSize,
+    );
   }
 
-  retry(): void {
-    this.loadApplications();
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    this.updatePagination();
+    this.cdr.markForCheck();
   }
 
-  trackById(_: number, app: SuperiorityApplication): string {
-    return app._id || String(_);
+  /* ============================================================
+     Stats
+     ============================================================ */
+  get stats(): {
+    total: number;
+    draft: number;
+    pending: number;
+    underReview: number;
+    evaluated: number;
+  } {
+    const count = (status: SuperiorityStatus) =>
+      this.applications.filter((a) => a.status === status).length;
+
+    return {
+      total: this.applications.length,
+      draft: count('draft'),
+      pending: count('pending'),
+      underReview: count('under_review'),
+      evaluated: count('evaluated'),
+    };
   }
 
-  getAwardTitle(app: SuperiorityApplication): string {
-    const award =
-      (app.awardId as any) || (app as any).award;
-    if (!award || typeof award === 'string') return 'جائزة بدون اسم';
-    return award.title || award.name || 'جائزة بدون اسم';
+  /* ============================================================
+     Row helpers
+     ============================================================ */
+  private getApplicantObj(app: SuperiorityApplication): SuperiorityApplicant | null {
+    const applicantId = app.applicantId;
+    if (applicantId && typeof applicantId === 'object') return applicantId;
+    if (typeof applicantId === 'string' && applicantId) {
+      return { _id: applicantId };
+    }
+    return null;
   }
 
   getApplicantName(app: SuperiorityApplication): string {
-    const applicant =
-      (app.applicantId as any) || (app as any).applicant;
-    if (!applicant || typeof applicant === 'string') return 'غير معروف';
-    return applicant.fullName || applicant.email || 'غير معروف';
+    const applicant = this.getApplicantObj(app);
+    return applicant?.fullName || applicant?.email || 'غير معروف';
+  }
+
+  getApplicantEmail(app: SuperiorityApplication): string {
+    return this.getApplicantObj(app)?.email || '—';
+  }
+
+  getApplicantInitial(app: SuperiorityApplication): string {
+    const name = this.getApplicantName(app);
+    if (name === 'غير معروف') return '?';
+    const clean = name.replace(/^\s*(?:أ\.?\s*د|د|أ|م)\s*[\/.]\s*/, '');
+    return (clean || name).charAt(0).toUpperCase();
+  }
+
+  getAwardTitle(app: SuperiorityApplication): string {
+    const award = app.awardId;
+    if (!award || typeof award === 'string') return '—';
+    return award.title || '—';
+  }
+
+  private getResearches(app: SuperiorityApplication): any[] {
+    return Array.isArray(app.internationalResearchEvaluation)
+      ? app.internationalResearchEvaluation
+      : [];
+  }
+
+  getResearchesCount(app: SuperiorityApplication): number {
+    return this.getResearches(app).length;
   }
 
   formatDate(value: string | null, fallback = '—'): string {
@@ -221,5 +293,60 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       month: 'short',
       day: 'numeric',
     });
+  }
+
+  trackByAppId(_: number, app: SuperiorityApplication): string {
+    return app._id || String(_);
+  }
+
+  /* ============================================================
+     Actions
+     ============================================================ */
+  viewDetails(app: SuperiorityApplication): void {
+    if (!app._id) return;
+    this.router.navigateByUrl(superiorityDetailsRoute('judge', app._id));
+  }
+
+  /** Pending → under_review، وبعدها صفحة تقييم التفوق. */
+  judgeApplication(app: SuperiorityApplication): void {
+    if (!app._id || this.updatingStatusId === app._id) return;
+
+    const goToEvaluate = () =>
+      this.router.navigateByUrl(superiorityEvaluationRoute('judge', app._id));
+
+    if (app.status !== 'pending') {
+      goToEvaluate();
+      return;
+    }
+
+    this.updatingStatusId = app._id;
+    this.cdr.markForCheck();
+
+    this.service
+      .updateApplicationStatus({
+        applicationId: app._id,
+        status: 'under_review',
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.updatingStatusId = null;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (updated) => {
+          const idx = this.applications.findIndex((a) => a._id === app._id);
+          if (idx !== -1) {
+            this.applications[idx] = {
+              ...this.applications[idx],
+              status: updated?.status ?? 'under_review',
+            };
+            this.applyFilters();
+          }
+          goToEvaluate();
+        },
+        error: () => goToEvaluate(),
+      });
   }
 }
