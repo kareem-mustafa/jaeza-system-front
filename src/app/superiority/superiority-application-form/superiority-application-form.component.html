@@ -188,9 +188,10 @@
 
 
     <!-- ============================================================
-         STEP 3: الأبحاث العلمية
+         STEP 2: الأبحاث العلمية  →  internationalResearchEvaluation[]
+         (كان `currentStep === 3` والـSTEPS بيقول 2 → صفحة فاضية)
     ============================================================ -->
-    <section class="card" *ngIf="currentStep === 3">
+    <section class="card" *ngIf="currentStep === 2">
       <div class="card-header">
         <h2 class="card-title">
           <i class="fa-solid fa-book-open"></i>
@@ -320,36 +321,38 @@
               <input type="checkbox" class="form-checkbox" formControlName="isDrafted" />
             </div>
 
-            <!-- Authors -->
+            <!-- Authors
+                 ⚠️ كان text input بيطلب ObjectId مفصولة بفاصلة —
+                 يعني المستخدم لازم يكتب 24 حرف hex يدوي.
+                 ✅ بقى multi-select بيقرأ الأسماء من `GET /api/authors`
+                    وبيختار بالاسم، والقيمة جوه الـform تفضل
+                    string[] من الـ_ids زي ما الباك expects. -->
             <div class="form-group full">
-              <label class="form-label">المؤلفون (معرفات المؤلفين مفصولة بفاصلة)</label>
-              <input
-                type="text"
-                class="form-input"
+              <label class="form-label">
+                المؤلفون
+              </label>
+              <app-author-multi-select
                 formControlName="researchAuthors"
-                placeholder="مثال: 6acea7ac65c15369d7c8015e, 6acea7b765c15369d7c8015f"
-              />
-              <span class="field-hint">أدخل معرفات المؤلفين (ObjectId) مفصولة بفاصلة.</span>
+                placeholder="اختر المؤلفين من قائمتك"
+              ></app-author-multi-select>
+              <span class="field-hint">
+                المؤلفون المسجلون في حسابك. تقدر تضيف غيرهم من صفحة
+                "إدارة المؤلفين".
+              </span>
             </div>
 
-            <!-- WOS / Scopus -->
+            <!-- WOS فقط — قطاع التفوق بيستثني Scopus
+     (الباك: journalEntrySchema.clone().omit(["scopusClassification"])) -->
             <div class="form-group" formGroupName="wosClassification">
               <label class="form-label">تصنيف WOS</label>
               <div class="classification-row">
-                <input type="checkbox" class="form-checkbox" formControlName="active" />
-                <span class="classification-label">تفعيل تصنيف WOS</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                  ariaLabel="تفعيل تصنيف WOS"
+                ></app-toggle-switch>
                 <select class="form-select" formControlName="wosQuartile">
-                  <option value="">اختر الربع</option>
-                  <option *ngFor="let q of quartiles" [value]="q">{{ q }}</option>
-                </select>
-              </div>
-            </div>
-            <div class="form-group" formGroupName="scopusClassification">
-              <label class="form-label">تصنيف Scopus</label>
-              <div class="classification-row">
-                <input type="checkbox" class="form-checkbox" formControlName="active" />
-                <span class="classification-label">تفعيل تصنيف Scopus</span>
-                <select class="form-select" formControlName="scopusQuartile">
                   <option value="">اختر الربع</option>
                   <option *ngFor="let q of quartiles" [value]="q">{{ q }}</option>
                 </select>
@@ -387,9 +390,9 @@
     </section>
 
     <!-- ============================================================
-         STEP 4: النشر الدولي
+         STEP 3: النشر الدولي  →  internationalPublishing
     ============================================================ -->
-    <section class="card" *ngIf="currentStep === 4" formGroupName="internationalPublishing">
+    <section class="card" *ngIf="currentStep === 3" formGroupName="internationalPublishing">
       <div class="card-header">
         <h2 class="card-title">
           <i class="fa-solid fa-chart-line"></i>
@@ -417,9 +420,13 @@
     </section>
 
     <!-- ============================================================
-         STEP 5: النشاط العلمي
+         STEP 4: النشاط العلمي  →  scientificActivity.*
+         ملاحظة: `reviewActivities` مش هنا — اتنقل لقسمه
+         المخصوص (خطوة 5) لأن الباك بيعدّه نشاط **مراجعة** مش
+         نشاط عام. مساره في الـpayload بعد زي ما هو:
+         `scientificActivity[reviewActivities]`.
     ============================================================ -->
-    <section class="card scientific-activity-section" *ngIf="currentStep === 5" formGroupName="scientificActivity">
+    <section class="card scientific-activity-section" *ngIf="currentStep === 4" formGroupName="scientificActivity">
       <div class="card-header">
         <h2 class="card-title">
           <i class="fa-solid fa-flask"></i>
@@ -541,26 +548,30 @@
         <!-- Thesis Supervision -->
         <div class="sa-group" formGroupName="thesisSupervision">
           <h3 class="sa-title">الإشراف على الرسائل العلمية</h3>
-          <div class="sa-item">
-            <label class="sa-checkbox"><input type="checkbox" formControlName="isSupervised.active" /> مفعَّل</label>
-            <input type="number" formControlName="isSupervised.count" min="0" placeholder="عدد" class="sa-input" />
-          </div>
-        </div>
-
-        <!-- Review Activities -->
-        <div class="sa-group" formGroupName="reviewActivities">
-          <h3 class="sa-title">التحكيم</h3>
-          <div class="sa-item" formGroupName="isInternational">
-            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم دولي</label>
-            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
-          </div>
-          <div class="sa-item" formGroupName="isThesis">
-            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم رسائل</label>
-            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
-          </div>
-          <div class="sa-item" formGroupName="isBook">
-            <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم كتب</label>
-            <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          <!--
+            ⚠️ كان `formControlName="isSupervised.active"` (dot-path) وبيقع بـ:
+              Cannot find control with path:
+              'scientificActivity -> thesisSupervision -> isSupervised.active'
+            والخطوة كلها كانت بتتحطم عند الـchange detection.
+            ✅ الصح: formGroupName صريح + formControlName بسيط.
+          -->
+          <div class="sa-item" formGroupName="isSupervised">
+            <div class="sa-item-head">
+              <span class="sa-item-label">إشراف على رسائل</span>
+              <app-toggle-switch
+                formControlName="active"
+                onLabel="مفعّل"
+                offLabel="غير مفعّل"
+                ariaLabel="الإشراف على الرسائل العلمية"
+              ></app-toggle-switch>
+            </div>
+            <input
+              type="number"
+              formControlName="count"
+              min="0"
+              placeholder="عدد"
+              class="sa-input"
+            />
           </div>
         </div>
 
@@ -589,24 +600,329 @@
         <div class="sa-group" formGroupName="academicActivities">
           <h3 class="sa-title">الأنشطة الأكاديمية</h3>
           <div class="sa-item" formGroupName="thesisSupervision">
-            <label class="sa-checkbox"><input type="checkbox" formControlName="isSupervised.active" /> الإشراف على الرسائل</label>
-            <input type="number" formControlName="isSupervised.count" min="0" placeholder="عدد" class="sa-input" />
+          <div class="sa-item" formGroupName="isSupervised">
+            <div class="sa-item-head">
+              <span class="sa-item-label">الإشراف على الرسائل (أكاديمي)</span>
+              <app-toggle-switch
+                formControlName="active"
+                onLabel="مفعّل"
+                offLabel="غير مفعّل"
+                ariaLabel="الإشراف على الرسائل (أكاديمي)"
+              ></app-toggle-switch>
+            </div>
+            <input
+              type="number"
+              formControlName="count"
+              min="0"
+              placeholder="عدد"
+              class="sa-input"
+            />
           </div>
-          <div class="sa-item" formGroupName="reviewActivities">
-            <label class="sa-checkbox"><input type="checkbox" formControlName="isInternational.active" /> تحكيم دولي (أكاديمي)</label>
-            <input type="number" formControlName="isInternational.count" min="0" placeholder="عدد" class="sa-input" />
           </div>
-          <div class="sa-item" formGroupName="reviewActivities">
-            <label class="sa-checkbox"><input type="checkbox" formControlName="isThesis.active" /> تحكيم رسائل (أكاديمي)</label>
-            <input type="number" formControlName="isThesis.count" min="0" placeholder="عدد" class="sa-input" />
-          </div>
-          <div class="sa-item" formGroupName="reviewActivities">
-            <label class="sa-checkbox"><input type="checkbox" formControlName="isBook.active" /> تحكيم كتب (أكاديمي)</label>
-            <input type="number" formControlName="isBook.count" min="0" placeholder="عدد" class="sa-input" />
+          <!--
+            ⚠️ كان فيه **3 divs شقيقين** كل واحد `formGroupName="reviewActivities"`
+            في نفس الـFormGroup.Angular مش بيسمح لعنصرين يربطوا نفس
+            الـFormGroup، والنتيجة كانت:
+              "Cannot find control with path: academicActivities -> ..."
+            والخطوة كلها بتقع عند الـchange detection.
+            ✅ الصحيح: **group واحد** فيه 3 عناصر
+            (isInternational / isThesis / isBook) — وده اللي الباك
+            بياخده: `scientificActivity[academicActivities][reviewActivities][isX]`
+          -->
+          <div class="sa-group" formGroupName="reviewActivities">
+            <div class="sa-item" formGroupName="isInternational">
+              <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم دولي (أكاديمي)</label>
+              <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+            </div>
+            <div class="sa-item" formGroupName="isThesis">
+              <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم رسائل (أكاديمي)</label>
+              <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+            </div>
+            <div class="sa-item" formGroupName="isBook">
+              <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> تحكيم كتب (أكاديمي)</label>
+              <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+            </div>
           </div>
           <div class="sa-item" formGroupName="bookTranslation">
             <label class="sa-checkbox"><input type="checkbox" formControlName="active" /> ترجمة كتاب</label>
             <input type="number" formControlName="count" min="0" placeholder="عدد" class="sa-input" />
+          </div>
+        </div>
+
+        <!-- ✅ المؤلفات العلمية (publishedWorks) — array متكرر -->
+        <div class="sa-group" formArrayName="publishedWorks">
+          <h3 class="sa-title">المؤلفات العلمية</h3>
+
+          <p class="sa-empty" *ngIf="publishedWorks.length === 0">
+            <i class="fa-solid fa-circle-info"></i>
+            لا توجد مؤلفات مضافة.
+          </p>
+
+          <div
+            class="sa-record"
+            *ngFor="let w of publishedWorks.controls; let i = index; trackBy: trackByIndex"
+            [formGroupName]="i"
+          >
+            <div class="sa-record-head">
+              <span class="sa-record-title">مؤلّف {{ i + 1 }}</span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="removePublishedWork(i)"
+              >
+                <i class="fa-solid fa-trash"></i>
+                <span>حذف</span>
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">نوع النشر</label>
+                <select class="form-select" formControlName="scope">
+                  <option value="">اختر النوع</option>
+                  <option
+                    *ngFor="let s of publishedWorkScopes"
+                    [value]="s.value"
+                  >
+                    {{ s.label }}
+                  </option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">سنة النشر</label>
+                <input
+                  type="number"
+                  class="form-input"
+                  formControlName="publishYear"
+                  min="1900"
+                  max="2100"
+                  placeholder="مثال: 2026"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">اسم دار النشر</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  formControlName="publishingHousesName"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">اسم الناشر</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  formControlName="publisherName"
+                />
+              </div>
+              <div class="form-group full">
+                <label class="form-label">الرابط</label>
+                <input
+                  type="url"
+                  class="form-input"
+                  formControlName="link"
+                  dir="ltr"
+                  placeholder="https://"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-outline sa-add-btn"
+            (click)="addPublishedWork()"
+          >
+            <i class="fa-solid fa-plus"></i>
+            <span>إضافة مؤلّف</span>
+          </button>
+        </div>
+
+        <!-- ✅ الأنشطة المجتمعية (communityActivities) -->
+        <div class="sa-group" formArrayName="communityActivities">
+          <h3 class="sa-title">الأنشطة المجتمعية</h3>
+
+          <p class="sa-empty" *ngIf="communityActivities.length === 0">
+            <i class="fa-solid fa-circle-info"></i>
+            لا توجد أنشطة مجتمعية مضافة.
+          </p>
+
+          <div
+            class="sa-record"
+            *ngFor="let a of communityActivities.controls; let i = index; trackBy: trackByIndex"
+            [formGroupName]="i"
+          >
+            <div class="sa-record-head">
+              <span class="sa-record-title">نشاط {{ i + 1 }}</span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="removeCommunityActivity(i)"
+              >
+                <i class="fa-solid fa-trash"></i>
+                <span>حذف</span>
+              </button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label class="form-label">نوع النشاط</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  formControlName="title"
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">العدد</label>
+                <input
+                  type="number"
+                  class="form-input"
+                  formControlName="count"
+                  min="0"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-outline sa-add-btn"
+            (click)="addCommunityActivity()"
+          >
+            <i class="fa-solid fa-plus"></i>
+            <span>إضافة نشاط</span>
+          </button>
+        </div>
+
+        <!-- ✅ المناصب الإدارية (administrativePositions) -->
+        <div class="sa-group" formArrayName="administrativePositions">
+          <h3 class="sa-title">المناصب الإدارية</h3>
+
+          <p class="sa-empty" *ngIf="administrativePositions.length === 0">
+            <i class="fa-solid fa-circle-info"></i>
+            لا توجد مناصب مضافة.
+          </p>
+
+          <div
+            class="sa-record"
+            *ngFor="let p of administrativePositions.controls; let i = index; trackBy: trackByIndex"
+            [formGroupName]="i"
+          >
+            <div class="sa-record-head">
+              <span class="sa-record-title">منصب {{ i + 1 }}</span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="removeAdministrativePosition(i)"
+              >
+                <i class="fa-solid fa-trash"></i>
+                <span>حذف</span>
+              </button>
+            </div>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label class="form-label">المنصب</label>
+                <input
+                  type="text"
+                  class="form-input"
+                  formControlName="title"
+                />
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-outline sa-add-btn"
+            (click)="addAdministrativePosition()"
+          >
+            <i class="fa-solid fa-plus"></i>
+            <span>إضافة منصب</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         STEP 5: المراجعة والمراسلات
+         → scientificActivity[reviewActivities]
+         (الباك جاوبها جوه scientificActivity — المسار زي ما هو،
+          بس العرض بقى في قسمها الصح بدل ما تكون مدفونة جوه
+          "النشاط العلمي")
+    ============================================================ -->
+    <section
+      class="card scientific-activity-section"
+      *ngIf="currentStep === 5"
+      formGroupName="scientificActivity"
+    >
+      <div class="card-header">
+        <h2 class="card-title">
+          <i class="fa-solid fa-envelope-open-text"></i>
+          المراجعة والمراسلات
+        </h2>
+        <span class="hint">
+          <i class="fa-solid fa-circle-info"></i>
+          أنشطة التحكيم العلمي (أبحاث دولي / رسائل / كتب)
+        </span>
+      </div>
+
+      <div class="form-grid">
+        <div class="sa-group" formGroupName="reviewActivities">
+          <div class="sa-item" formGroupName="isInternational">
+            <div class="sa-item-head">
+              <span class="sa-item-label">تحكيم أبحاث دولي</span>
+              <app-toggle-switch
+                formControlName="active"
+                onLabel="مفعّل"
+                offLabel="غير مفعّل"
+                ariaLabel="تحكيم أبحاث دولي"
+              ></app-toggle-switch>
+            </div>
+            <input
+              type="number"
+              formControlName="count"
+              min="0"
+              placeholder="عدد"
+              class="sa-input"
+            />
+          </div>
+
+          <div class="sa-item" formGroupName="isThesis">
+            <div class="sa-item-head">
+              <span class="sa-item-label">تحكيم رسائل علمية</span>
+              <app-toggle-switch
+                formControlName="active"
+                onLabel="مفعّل"
+                offLabel="غير مفعّل"
+                ariaLabel="تحكيم رسائل علمية"
+              ></app-toggle-switch>
+            </div>
+            <input
+              type="number"
+              formControlName="count"
+              min="0"
+              placeholder="عدد"
+              class="sa-input"
+            />
+          </div>
+
+          <div class="sa-item" formGroupName="isBook">
+            <div class="sa-item-head">
+              <span class="sa-item-label">تحكيم كتب</span>
+              <app-toggle-switch
+                formControlName="active"
+                onLabel="مفعّل"
+                offLabel="غير مفعّل"
+                ariaLabel="تحكيم كتب"
+              ></app-toggle-switch>
+            </div>
+            <input
+              type="number"
+              formControlName="count"
+              min="0"
+              placeholder="عدد"
+              class="sa-input"
+            />
           </div>
         </div>
       </div>

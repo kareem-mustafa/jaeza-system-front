@@ -1,4 +1,4 @@
-﻿import {
+import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
@@ -113,7 +113,7 @@ export class NotificationComponent implements OnInit, OnDestroy {
     }
 
     this.close();
-    this.navigation.open(n.link);
+    this.navigation.open(n.link, n);
   }
 
   markAllAsSeen(event?: Event): void {

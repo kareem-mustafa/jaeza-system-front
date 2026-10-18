@@ -42,6 +42,7 @@ import {
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { User } from '../../core/models/auth';
+import { superiorityDetailsRoute } from '../utils/superiority-routes';
 
 @Component({
   selector: 'app-superiority-application-form',
@@ -67,7 +68,28 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   errorMessage = '';
   currentStep = 1;
 
-  readonly TOTAL_STEPS = 5;
+  /**
+   * ✅ 6 خطوات — مطابقة لترتيب أقسام الفورم.
+   *
+   * ⚠️ كان فيه خلل حقيقي هنا: `STEPS` كان فيه 5 عناصر و
+   *    `TOTAL_STEPS = 5`، لكن القالب كان بيعرض الأقسام عند
+   *    `currentStep === 3 / 4 / 5 / 6`. النتيجة:
+   *    - الضغط على خطوتين (الأبحاث / المراجعة) في الـstepper
+   *      كان بيطلع **صفحة فاضية** (مافيش قسم مطابق).
+   *    - الضغط على "التالي" من الخطوة الأولى كان بيودي لصفحة فاضية.
+   *    - قسم المراجعة والإرسال كان **مش قابل للوصول** أصلاً
+   *      لأن `goToStep` بيمنع أكبر من `TOTAL_STEPS`.
+   *    ده كان سبب ظهور الحقول في أقسام غلط.
+   *
+   * الترتيب الآن مطابق للباك:
+   *   1 بيانات المتقدم      → (من الـJWT، مش في الـpayload)
+   *   2 الأبحاث العلمية      → `internationalResearchEvaluation[]`
+   *   3 النشر الدولي         → `internationalPublishing`
+   *   4 النشاط العلمي        → `scientificActivity.*`
+   *   5 المراجعة والمراسلات  → `scientificActivity.reviewActivities`
+   *   6 المراجعة والإرسال    → ملخص + submit
+   */
+  readonly TOTAL_STEPS = 6;
   readonly MAX_ENTRIES = MAX_SUPERIORITY_RESEARCH_ENTRIES;
   readonly MAX_FILE_SIZE_MB = Math.round(MAX_FILE_SIZE / 1024 / 1024);
   readonly ALLOWED_MIME_TYPES = ALLOWED_FILE_MIME_TYPES;
@@ -79,12 +101,17 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   readonly quartiles: SuperiorityQuartile[] = ['q1', 'q2', 'q3', 'q4', 'other'];
   readonly statusOptions: SuperiorityStatus[] = ['draft', 'pending'];
 
+  /**
+   * ✅ ترتيب الأقسام — كل رقم هنا لازم يطابق `currentStep === N`
+   *    في القالب. أي اختلاف بينهم = قسم بايطلع فاضي.
+   */
   readonly STEPS = [
     { num: 1, label: 'بيانات المتقدم', icon: 'fa-solid fa-user' },
     { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
     { num: 3, label: 'النشر الدولي', icon: 'fa-solid fa-chart-line' },
     { num: 4, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
-    { num: 5, label: 'المراجعة والإرسال', icon: 'fa-solid fa-clipboard-check' },
+    { num: 5, label: 'المراجعة والمراسلات', icon: 'fa-solid fa-envelope-open-text' },
+    { num: 6, label: 'المراجعة والإرسال', icon: 'fa-solid fa-clipboard-check' },
   ];
 
   form!: FormGroup;
@@ -152,17 +179,17 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         department: [''],
       }),
 
-      // Step 3: International Research Evaluation
+      // Step 2: International Research Evaluation
       internationalResearchEvaluation: this.fb.array([]),
 
-      // Step 4: International Publishing
+      // Step 3: International Publishing  → internationalPublishing
       internationalPublishing: this.fb.group({
         hIndex: [0],
         citations: [0],
         image: [null],
       }),
 
-      // Step 5: Scientific Activity
+      // Steps 4 + 5: Scientific Activity + Review activities
       scientificActivity: this.buildScientificActivityGroup(),
     });
 
@@ -228,8 +255,105 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         }),
         bookTranslation: this.fb.group({ active: [false], count: [0] }),
       }),
+
+      /**
+       * ⚠️ الـ3 arrays دي موجودة في عقد الباك
+       * (`scientificActivitySchema`) وفي الـmodel، لكنها كانت
+       * **ناقصة من الـFormGroup** — يعني أي UI ليها كان هيقع،
+       * وأي بيانات ليها كانت مش هتتقدّم.
+       * الـscope enum مطابق للباك: international | local | chapter | review.
+       */
+      publishedWorks: this.fb.array([]),
+      communityActivities: this.fb.array([]),
+      administrativePositions: this.fb.array([]),
     });
   }
+
+  /** ✅ group واحد لسجل المؤلفات (نوع + رابط + دار نشر + سنة) */
+  private createPublishedWorkGroup(): FormGroup {
+    return this.fb.group({
+      scope: [''],
+      link: [''],
+      publishingHousesName: [''],
+      publisherName: [''],
+      publishYear: [null as number | null],
+    });
+  }
+
+  /** ✅ group واحد لسجل نشاط مجتمعي */
+  private createCommunityActivityGroup(): FormGroup {
+    return this.fb.group({
+      title: [''],
+      count: [null as number | null],
+    });
+  }
+
+  /** ✅ group واحد لمنصب إداري */
+  private createAdministrativePositionGroup(): FormGroup {
+    return this.fb.group({
+      title: [''],
+    });
+  }
+
+  get publishedWorks(): FormArray {
+    return this.form.get('scientificActivity.publishedWorks') as FormArray;
+  }
+
+  get communityActivities(): FormArray {
+    return this.form.get('scientificActivity.communityActivities') as FormArray;
+  }
+
+  get administrativePositions(): FormArray {
+    return this.form.get(
+      'scientificActivity.administrativePositions'
+    ) as FormArray;
+  }
+
+  addPublishedWork(): void {
+    this.publishedWorks.push(this.createPublishedWorkGroup());
+    this.cdr.markForCheck();
+  }
+
+  removePublishedWork(index: number): void {
+    if (index >= 0 && index < this.publishedWorks.length) {
+      this.publishedWorks.removeAt(index);
+      this.cdr.markForCheck();
+    }
+  }
+
+  addCommunityActivity(): void {
+    this.communityActivities.push(this.createCommunityActivityGroup());
+    this.cdr.markForCheck();
+  }
+
+  removeCommunityActivity(index: number): void {
+    if (index >= 0 && index < this.communityActivities.length) {
+      this.communityActivities.removeAt(index);
+      this.cdr.markForCheck();
+    }
+  }
+
+  addAdministrativePosition(): void {
+    this.administrativePositions.push(
+      this.createAdministrativePositionGroup()
+    );
+    this.cdr.markForCheck();
+  }
+
+  removeAdministrativePosition(index: number): void {
+    if (index >= 0 && index < this.administrativePositions.length) {
+      this.administrativePositions.removeAt(index);
+      this.cdr.markForCheck();
+    }
+  }
+
+  /** ✅ خيارات `scope` — مطابقة للـenum في الباك بالظبط */
+  readonly publishedWorkScopes: Array<{ value: string; label: string }> = [
+    { value: 'international', label: 'دولي' },
+    { value: 'local', label: 'محلي' },
+    { value: 'chapter', label: 'فصل في كتاب' },
+    { value: 'review', label: 'مراجعة' },
+  ];
 
   get entries(): FormArray {
     return this.form.get('internationalResearchEvaluation') as FormArray;
@@ -433,7 +557,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       );
     }
 
-    // Step 4: International Publishing
+    // Step 3: International Publishing  → internationalPublishing
     const ip = app.internationalPublishing || {};
     this.publishingGroup.patchValue(
       {
@@ -450,7 +574,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     });
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
 
-    // Step 5: Scientific activity
+    // Step 4: Scientific activity
     this.patchScientificActivity(app.scientificActivity || {});
 
     this.cdr.markForCheck();
@@ -458,7 +582,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
 
   private buildEntryGroupFromModel(entry: any): FormGroup {
     const wos = entry.wosClassification || createBlankClassification();
-    const scopus = entry.scopusClassification || createBlankClassification();
     const authors = Array.isArray(entry.researchAuthors)
       ? entry.researchAuthors.map((a: any) =>
           typeof a === 'string' ? a : a._id || '',
@@ -482,12 +605,11 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       researchAuthors: this.fb.control(authors),
       wosClassification: this.fb.group({
         active: [!!wos.active],
-        wosQuartile: [wos.quartile || null],
+        // ⚠️ `wos.wosQuartile` — اسم الحقل في الباك، مش `quartile`
+        wosQuartile: [(wos as any).wosQuartile ?? null],
       }),
-      scopusClassification: this.fb.group({
-        active: [!!scopus.active],
-        scopusQuartile: [scopus.quartile || null],
-      }),
+      // ⚠️ مافيش `scopusClassification` — الباك استثناه لقطاع التفوق
+      //    (`journalEntrySchema.clone().omit(["scopusClassification"])`).
     });
   }
 
@@ -689,7 +811,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
           'تم حفظ طلب التفوق كمسودة بنجاح',
           'تم بنجاح',
         );
-        this.router.navigate(['/applicant/superiority-applications', res._id]);
+        this.router.navigateByUrl(superiorityDetailsRoute('applicant', res._id));
       });
   }
 
@@ -879,7 +1001,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         this.isEditMode ? 'تم تحديث طلب التفوق بنجاح' : 'تم إرسال طلب التفوق بنجاح',
         'تم بنجاح',
       );
-      this.router.navigate(['/applicant/superiority-applications', res._id]);
+      this.router.navigateByUrl(superiorityDetailsRoute('applicant', res._id));
     });
   }
 
@@ -896,12 +1018,12 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     // Step 1: Personal data — not sent to backend (handled by auth context)
     // The backend derives applicantId from the authenticated user
 
-    // Step 4: International Publishing
+    // Step 3: International Publishing  → internationalPublishing
     const ip = raw.internationalPublishing || {};
     fd.append('internationalPublishing[hIndex]', String(ip.hIndex ?? 0));
     fd.append('internationalPublishing[citations]', String(ip.citations ?? 0));
 
-    // Step 3: International Research Evaluation entries
+    // Step 2: International Research Evaluation entries → الأبحاث
     const entries = raw.internationalResearchEvaluation || [];
     entries.forEach((entry: any, idx: number) => {
       const prefix = `internationalResearchEvaluation[${idx}]`;
@@ -935,17 +1057,17 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         `${prefix}[wosClassification][wosQuartile]`,
         entry.wosClassification?.wosQuartile || '',
       );
-      fd.append(
-        `${prefix}[scopusClassification][active]`,
-        String(!!entry.scopusClassification?.active),
-      );
-      fd.append(
-        `${prefix}[scopusClassification][scopusQuartile]`,
-        entry.scopusClassification?.scopusQuartile || '',
-      );
+      // (scopusClassification removed - backend omits it for the general sector)
     });
 
-    // Step 5: Scientific Activity (flattened bracket notation)
+    /**
+     * ⚠️ Steps 4 + 5: Scientific Activity + Review activities.
+     *
+     * ⚠️⚠️ كان السطر ده **مفقود** من `buildFormData` — يعني كل
+     * `scientificActivity` كان بيتسلّم **فاضي** للباك مهما عدّل
+     * المستخدم (الجوائز/المنح/المؤلفات/التحكيم/الأنشطة...).
+     * ات erasing بالغلط أثناء تنضيف حقل Scopus.
+     */
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
 
     // New files
@@ -1045,6 +1167,56 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     setNum(`${base}[academicActivities][reviewActivities][isBook][count]`, aa.reviewActivities?.isBook?.count ?? 0);
     setBool(`${base}[academicActivities][bookTranslation][active]`, aa.bookTranslation?.active);
     setNum(`${base}[academicActivities][bookTranslation][count]`, aa.bookTranslation?.count ?? 0);
+
+    /**
+     * ✅ الـ3 arrays اللي كانت موجودة في عقد الباك والـmodel
+     * بس ناقصة من الـFormGroup **ومن الـpayload**.
+     * الأسماء مطابقة لـ`scientificActivitySchema` في الباك:
+     *   publishedWorks[]        → scope | link | publishingHousesName
+     *                               | publisherName | publishYear
+     *   communityActivities[]   → title[] | count
+     *   administrativePositions[] → title[]
+     */
+    const appendArr = (
+      arrayName: string,
+      rows: any[] | undefined,
+      fields: string[],
+    ): void => {
+      (Array.isArray(rows) ? rows : []).forEach((row, idx) => {
+        fields.forEach((f) => {
+          const v = row?.[f];
+          if (v === null || v === undefined) return;
+          if (Array.isArray(v)) {
+            // `title` في الباك array — بنبعته indexed
+            v.forEach((item, vIdx) => {
+              if (item === null || item === undefined || item === '') return;
+              fd.append(
+                `${base}[${arrayName}][${idx}][${f}][${vIdx}]`,
+                String(item),
+              );
+            });
+            return;
+          }
+          if (v === '') return;
+          fd.append(`${base}[${arrayName}][${idx}][${f}]`, String(v));
+        });
+      });
+    };
+
+    appendArr('publishedWorks', sa.publishedWorks, [
+      'scope',
+      'link',
+      'publishingHousesName',
+      'publisherName',
+      'publishYear',
+    ]);
+    appendArr('communityActivities', sa.communityActivities, [
+      'title',
+      'count',
+    ]);
+    appendArr('administrativePositions', sa.administrativePositions, [
+      'title',
+    ]);
   }
 
   /* ============================================================

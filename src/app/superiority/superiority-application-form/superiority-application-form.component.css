@@ -1169,3 +1169,79 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
     flex: 1;
   }
 }
+
+/* ============================================================
+   ✅ سجلات متكررة (publishedWorks / communityActivities /
+      administrativePositions) — Step 8
+   ============================================================ */
+.sa-record {
+  border: 1px solid var(--gray-200, #e5e7eb);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.sa-record:hover {
+  border-color: var(--primary, #1f4168);
+  box-shadow: 0 2px 10px rgba(31, 65, 104, 0.08);
+}
+
+.sa-record-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed var(--gray-200, #e5e7eb);
+}
+
+.sa-record-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--gray-800, #1f2937);
+}
+
+.sa-add-btn {
+  width: 100%;
+  border-style: dashed !important;
+  padding: 10px;
+  font-weight: 600;
+}
+
+.sa-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--gray-50, #f9fafb);
+  border: 1px dashed var(--gray-300, #d1d5db);
+  color: var(--gray-500, #6b7280);
+  font-size: 0.82rem;
+}
+
+/* رأس العنصر + الـtoggle جنب بعض */
+.sa-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.sa-item-label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--gray-700, #374151);
+}
+
+/* موبايل: الشبكة تبقى عمود واحد */
+@media (max-width: 640px) {
+  .sa-record { padding: 12px; }
+  .sa-item-head { flex-direction: column; align-items: flex-start; }
+}

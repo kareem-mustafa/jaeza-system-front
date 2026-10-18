@@ -1,4 +1,4 @@
-﻿// app.module.ts
+// app.module.ts
 import { NgModule, LOCALE_ID, ErrorHandler } from '@angular/core';                       // ← ضيف LOCALE_ID
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
@@ -38,6 +38,8 @@ import { ProfilesComponent } from './shared/profiles/profiles.component';
 import { NotificationComponent } from './components/notification/notification.component';
 import { PwaInstallComponent } from './components/pwa-install/pwa-install.component';
 import { AttachmentPreviewComponent } from './components/attachment-preview/attachment-preview.component';
+import { ToggleSwitchComponent } from './components/toggle-switch/toggle-switch.component';
+import { AuthorMultiSelectComponent } from './components/author-multi-select/author-multi-select.component';
 import { NotificationsComponent } from './shared/notifications/notifications.component';
 import { AuthorsManagementComponent } from './management/authors-management/authors-management.component';
 import { ApplicationsManagementComponent } from './management/applications-management/applications-management.component';
@@ -62,6 +64,8 @@ import { SuperiorityListComponent } from './superiority/superiority-list/superio
 import { SuperiorityMyApplicationsComponent } from './superiority/superiority-my-applications/superiority-my-applications.component';
 import { SuperiorityJudgeApplicationsComponent } from './superiority/superiority-judge-applications/superiority-judge-applications.component';
 import { SuperiorityApplicationDetailsComponent } from './superiority/superiority-application-details/superiority-application-details.component';
+import { SuperiorityEvaluationComponent } from './superiority/superiority-evaluation/superiority-evaluation.component';
+import { AssignedApplicationsComponent } from './judge/assigned-applications/assigned-applications.component';
 import { SuperiorityApplicationFormComponent } from './superiority/superiority-application-form/superiority-application-form.component';
 
 // Prize screens (shared across roles)
@@ -95,6 +99,8 @@ import { PrizeScientificPublishingComponent } from './scientific-publishing/scie
     NotificationComponent,
     PwaInstallComponent,
     AttachmentPreviewComponent,
+    ToggleSwitchComponent,
+    AuthorMultiSelectComponent,
     ApplicationsManagementComponent,
     PrizeApplicationDetailsComponent,
     PrizeAwardDetailsComponent,
@@ -118,6 +124,8 @@ import { PrizeScientificPublishingComponent } from './scientific-publishing/scie
     SuperiorityMyApplicationsComponent,
     SuperiorityJudgeApplicationsComponent,
     SuperiorityApplicationDetailsComponent,
+    SuperiorityEvaluationComponent,
+    AssignedApplicationsComponent,
     SuperiorityApplicationFormComponent,
   ],
   imports: [

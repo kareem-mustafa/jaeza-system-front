@@ -1,0 +1,402 @@
+/* SuperiorityEvaluationComponent - نموذج تقييم المحكّم (RTL) */
+
+.evaluation-page {
+  padding: 20px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* ============================================================
+   Header
+   ============================================================ */
+.page-header {
+  margin-bottom: 20px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.header-left h1 {
+  margin: 0 0 2px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+.header-left p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.header-left .dot {
+  margin: 0 6px;
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-white);
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.btn-back:hover {
+  background: var(--bg-soft);
+}
+
+/* ============================================================
+   States
+   ============================================================ */
+.state-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.state-block i {
+  font-size: 28px;
+  opacity: 0.6;
+}
+
+.state-block p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ============================================================
+   Sections
+   ============================================================ */
+.section-card {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 18px;
+  overflow: hidden;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 14px 16px;
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.section-count {
+  margin-inline-start: auto;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+/* ---------- Application info ---------- */
+.info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  padding: 16px;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.info-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.info-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+/* ============================================================
+   Judgment status banner
+   ============================================================ */
+.status-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  color: var(--info-text);
+  font-size: 13px;
+}
+
+.status-banner.locked {
+  background: var(--bg-soft);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+.status-banner .badge {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.locked-warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  color: var(--warning-text);
+  font-size: 13px;
+}
+
+/* ============================================================
+   Form hint
+   ============================================================ */
+.form-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 11px 14px;
+  border-radius: 9px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+/* ============================================================
+   Criteria
+   ============================================================ */
+.criteria {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+}
+
+.criterion {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-white);
+  transition: border-color 0.15s ease;
+}
+
+.criterion.invalid {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.criterion-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.criterion-head label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.criterion-max {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.criterion-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 7px 0 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.criterion-hint i {
+  margin-top: 4px;
+  color: var(--warning);
+}
+
+.criterion-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.score-input {
+  width: 130px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-white);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-dark);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.score-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.1);
+}
+
+.criterion.invalid .score-input {
+  border-color: var(--danger);
+}
+
+.score-denom {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.criterion-error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--danger-text);
+}
+
+/* ============================================================
+   Summary (display only)
+   ============================================================ */
+.summary-body {
+  display: flex;
+  gap: 14px;
+  padding: 16px;
+  flex-wrap: wrap;
+}
+
+.summary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1 1 160px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
+
+.summary-value {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--primary);
+}
+
+.summary-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.summary-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 0 16px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+/* ============================================================
+   Actions
+   ============================================================ */
+.actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 768px) {
+  .evaluation-page {
+    padding: 14px;
+  }
+
+  .header-left {
+    flex-wrap: wrap;
+  }
+
+  .header-left h1 {
+    font-size: 19px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+
+  .section-count {
+    margin-inline-start: 0;
+    width: 100%;
+  }
+
+  .info-grid,
+  .criteria {
+    padding: 12px;
+  }
+
+  .score-input {
+    width: 110px;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+  }
+
+  .actions button {
+    width: 100%;
+    justify-content: center;
+  }
+}

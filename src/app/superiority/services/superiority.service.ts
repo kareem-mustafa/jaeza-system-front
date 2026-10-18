@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { Observable, of, throwError, map } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
 
@@ -13,6 +14,12 @@ import {
   SuperiorityResearchStatusParams,
   SuperiorityCreateParams,
   SuperiorityUpdateParams,
+  SuperiorityEvaluation,
+  SuperiorityEvaluationSummary,
+  SuperiorityEvaluationsResponse,
+  SuperioritySuggestedGrades,
+  SuperiorityEvaluationInput,
+  SuperiorityMyEvaluation,
 } from '../models/superiority.models';
 
 /* ---------------------- ApiResponse Wrapper ---------------------- */
@@ -203,5 +210,202 @@ export class SuperiorityService {
         { status: params.status, reason: params.reason },
       )
       .pipe(map((res) => res.data));
+  }
+
+  /* ============================================================
+     التقييمات (Evaluations)
+     ------------------------------------------------------------
+     ⚠️ الأدوار من `routes/superiority/general/application.js`:
+       GET    /:id/evaluations              → admin, supervisor فقط
+       GET    /:id/evaluations/summary     → admin, supervisor, judge
+       PATCH  /:id/evaluations/:eid/status → admin, supervisor
+       DELETE /:id/evaluations/:eid        → admin, supervisor
+       POST/PUT  التقييم                    → **judge فقط** (مش أدمن)
+     ============================================================ */
+
+  /**
+   * GET /:id/evaluations
+   * كل تقييمات المحكّمين على الطلب **+ الملخص في نفس الرد**.
+   * ⚠️ الباك بيرجّع `{ evaluations, summary }` — مش مصفوفة
+   *    (`controller/superiority/general/evaluation.js:430`).
+   * ⚠️ متاح للمدير/رئيس اللجنة بس.
+   */
+  getEvaluations(
+    applicationId: string,
+  ): Observable<SuperiorityEvaluationsResponse> {
+    return this.http
+      .get<SuperiorityApiResponse<SuperiorityEvaluationsResponse>>(
+        `${this.BASE}/${applicationId}/evaluations`,
+      )
+      .pipe(
+        map(
+          (res) =>
+            res.data || { evaluations: [], summary: {} as SuperiorityEvaluationSummary },
+        ),
+      );
+  }
+
+  /**
+   * GET /:id/evaluations/summary
+   * ملخص التقييمات (المتوسط النهائي + الأعداد + المقترحات).
+   */
+  getEvaluationSummary(
+    applicationId: string,
+  ): Observable<SuperiorityEvaluationSummary> {
+    return this.http
+      .get<SuperiorityApiResponse<SuperiorityEvaluationSummary>>(
+        `${this.BASE}/${applicationId}/evaluations/summary`,
+      )
+      .pipe(map((res) => res.data as SuperiorityEvaluationSummary));
+  }
+
+  /**
+   * GET /:id/grades
+   *
+   * ⚠️ ردّه **مختلف** عن `/:id/evaluations/summary`:
+   *    `{ evaluation, scoreDetails, limits, status, referenceCode, finalAvgScore }`
+   *    (مافيش `suggested` ولا `evaluationsCount`).
+   */
+  getSuggestedGrades(
+    applicationId: string,
+  ): Observable<SuperioritySuggestedGrades> {
+    return this.http
+      .get<SuperiorityApiResponse<SuperioritySuggestedGrades>>(
+        `${this.BASE}/${applicationId}/grades`,
+      )
+      .pipe(map((res) => res.data as SuperioritySuggestedGrades));
+  }
+
+  /**
+   * PATCH /:id/evaluations/:evaluationId/status
+   * Body: `{ statusOfJudgment }`
+   * ⚠️ اسم الحقل **`statusOfJudgment`** — مش `status`
+   *    (`validators/superiority/generalEvaluationValidators.js:99`:
+   *     `z.object({ statusOfJudgment: enumOf(JUDGMENT_STATUSES, ...) })`).
+   *    والـZod بيرفض أي حقل تاني، فمافيش `reason`.
+   * ⚠️ متاح للمدير/رئيس اللجنة.
+   */
+  updateEvaluationStatus(
+    applicationId: string,
+    evaluationId: string,
+    statusOfJudgment: string,
+  ): Observable<SuperiorityEvaluation> {
+    return this.http
+      .patch<SuperiorityApiResponse<SuperiorityEvaluation>>(
+        `${this.BASE}/${applicationId}/evaluations/${evaluationId}/status`,
+        { statusOfJudgment },
+      )
+      .pipe(map((res) => res.data));
+  }
+
+  /**
+   * DELETE /:id/evaluations/:evaluationId
+   * ⚠️ متاح للمدير/رئيس اللجنة.
+   */
+  deleteEvaluation(
+    applicationId: string,
+    evaluationId: string,
+  ): Observable<SimpleResponse> {
+    return this.http.delete<SimpleResponse>(
+      `${this.BASE}/${applicationId}/evaluations/${evaluationId}`,
+    );
+  }
+
+  /* ============================================================
+     تقييم المحكّم (Judge evaluation)
+     ------------------------------------------------------------
+     ⚠️ الأدوار من `routes/superiority/general/application.js`:
+       GET  /:id/evaluations/mine → **judge فقط**
+       POST /:id/evaluations        → **judge فقط**
+       PUT  /:id/evaluations/:eid   → **judge فقط**
+
+     ⚠️ الـbody contract من
+        `validators/superiority/generalEvaluationValidators.js`:
+       ```
+       { evaluation: {
+           scipScore: { hindexScore?, citationsScore? },
+           internationalResearchEvaluationScore: { researchRoleScore?, quartileScore? },
+           scientificActivity: { awardsGrantsPatents?, ... },
+       }}
+       ```
+       - **مافيش `status`** → الباك بيسجّل "قيد المراجعة" أوتوماتيك.
+       - **مافيش `total` / `finalScore`** → الإجماليات بيتحسب **في السيرفر**
+         ("الإجماليات بتتحسب في السيرفر ومش تُقرأ من العميل").
+         فمبنبعتش أي إجمالي من الـAngular خالص.
+     ============================================================ */
+
+  /**
+   * GET /:id/evaluations/mine
+   * تقييم المحكّم الحالي على الطلب ده.
+   *
+   * ⚠️ الباك بيرجّع **404 "التقييم غير موجود"** لما المحكّم مابدّعش بعد
+   *    (مش `{ evaluation: null }` زي ما متوقع أول مرة).
+   *    فبنمسك الـ404 هنا ونرجّع `{ evaluation: null }` — لأن "لسه مافيش
+   *    تقييم" **حالة طبيعية** مش خطأ.
+   *
+   * ⚠️ وبيطلب `X-Silent-Error` عشان الـGlobalErrorInterceptor
+   *    متعملش toast خطأ لكل زارة لصفحة التقييم.
+   * ⚠️ judge فقط.
+   */
+  getMyEvaluation(
+    applicationId: string,
+  ): Observable<SuperiorityMyEvaluation> {
+    return this.http
+      .get<SuperiorityApiResponse<SuperiorityMyEvaluation>>(
+        `${this.BASE}/${applicationId}/evaluations/mine`,
+        { headers: { 'X-Silent-Error': '1' } },
+      )
+      .pipe(
+        map((res) => res.data as SuperiorityMyEvaluation),
+        catchError((err: unknown) => {
+          if (this.isNotFound(err)) {
+            return of({ evaluation: null } as SuperiorityMyEvaluation);
+          }
+          return throwError(() => err);
+        })
+      );
+  }
+
+  /** ✅ هل الخطأ ده = "مش موجود"؟ */
+  private isNotFound(err: unknown): boolean {
+    const status = (err as { status?: number })?.status;
+    if (status === 404) return true;
+    const body = (err as { error?: { message?: string } })?.error;
+    return !!body?.message && body.message.includes('التقييم غير موجود');
+  }
+
+  /**
+   * POST /:id/evaluations
+   * إنشاء تقييم جديد. الـbackend بيرفض التقييم مرتين ( locking ).
+   * ⚠️ judge فقط.
+   */
+  createEvaluation(
+    applicationId: string,
+    evaluation: SuperiorityEvaluationInput,
+  ): Observable<SuperiorityEvaluation> {
+    return this.http
+      .post<SuperiorityApiResponse<{ evaluation: SuperiorityEvaluation; summary: unknown }>>(
+        `${this.BASE}/${applicationId}/evaluations`,
+        { evaluation },
+      )
+      .pipe(map((res) => res.data?.evaluation as SuperiorityEvaluation));
+  }
+
+  /**
+   * PUT /:id/evaluations/:evaluationId
+   * تعديل تقييم المحكّم الحالي — بس لو لسه "قيد المراجعة".
+   * ⚠️ judge فقط.
+   */
+  updateMyEvaluation(
+    applicationId: string,
+    evaluationId: string,
+    evaluation: SuperiorityEvaluationInput,
+  ): Observable<SuperiorityEvaluation> {
+    return this.http
+      .put<SuperiorityApiResponse<{ evaluation: SuperiorityEvaluation; summary: unknown }>>(
+        `${this.BASE}/${applicationId}/evaluations/${evaluationId}`,
+        { evaluation },
+      )
+      .pipe(map((res) => res.data?.evaluation as SuperiorityEvaluation));
   }
 }

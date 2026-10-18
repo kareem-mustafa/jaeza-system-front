@@ -1,4 +1,4 @@
-﻿// prize-award-details.component.ts — مشترك بين Applicant و Judge
+// prize-award-details.component.ts — مشترك بين Applicant و Judge
 import {
   Component,
   OnInit,
@@ -20,6 +20,7 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
+import { PrizeKindResolver } from '../../core/services/prize-kind-resolver.service';
 import {
   awardCategoryIdOf,
   awardTypeIdOf,
@@ -133,6 +134,8 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   isSaving = false;
   error = '';
   private readonly notificationService = inject(NotificationService);
+  /** ✅ تحديد نوع الجائزة (تفوق / نشر علمي) من الـDB بدل ObjectId مكتوب */
+  private readonly prizeKindResolver = inject(PrizeKindResolver);
   private _successMessage = '';
 
   get successMessage(): string {
@@ -696,8 +699,11 @@ private matchesCurrentContext(award: Award): boolean {
       return;
     }
 
-    const awardTypeId = awardTypeIdOf(this.award);
-    const isSuperiority = awardTypeId === '6aa4f89775f8579178ac5c61';
+    // ⚠️ كان ObjectId مكتوب في الكود (`'6aa4f89775f8579178ac5c61'`).
+    // دلوقتي بنقارن **اسم** الجائزة من الـDB عبر المصدر الواحد
+    // `core/utils/prize-kind.ts` — فمابيتكسرش لو الـseed اتغيّر.
+    // (`award.type` بيتـpopulate في endpoints الجوائز، فالعنوان متاح.)
+    const isSuperiority = this.prizeKindResolver.prizeKindOfRef(this.award) === 'superiority';
 
     this.router.navigate([`/${this.roleArea}/${isSuperiority ? 'superiority' : 'scientific-publishing'}/new`], {
       queryParams: {

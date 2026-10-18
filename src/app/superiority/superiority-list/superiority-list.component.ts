@@ -28,6 +28,7 @@ import {
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { UserRole } from '../../core/models/auth';
+import { superiorityDetailsRoute } from '../utils/superiority-routes';
 
 @Component({
   selector: 'app-superiority-list',
@@ -212,7 +213,12 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
      ============================================================ */
   viewApplication(app: SuperiorityApplication): void {
     if (!app._id) return;
-    this.router.navigate(['/superiority/applications', app._id]);
+    // ✅ `roleArea` بيتبني من الـroute أو من دور المستخدم (admin/supervisor).
+    //    كان الـnavigate لـ`/superiority/applications/:id` اللي **مش موجودة**
+    //    في الـrouter → 404.
+    this.router.navigateByUrl(
+      superiorityDetailsRoute(this.roleArea, app._id)
+    );
   }
 
   canDelete(app: SuperiorityApplication): boolean {

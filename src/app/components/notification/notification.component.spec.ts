@@ -109,8 +109,16 @@ describe('NotificationComponent', () => {
     component.onNotificationClick(n);
 
     expect(storeStub.markAsSeen).toHaveBeenCalledWith('1');
-    // ✅ التنقّل عن طريق الـservice المشترك، والـlink هو المصدر
-    expect(navigationStub.open).toHaveBeenCalledWith('/applicant/my-applications');
+    /**
+     * ✅ التنقّل عن طريق الـservice المشترك.
+     * الـlink هو المصدر… + بنبعتّ_notification_ كمان لأن
+     * `NotificationNavigationService` بيصلّح مسار إشعارات الطلبات
+     * حسب نوع الجائزة والدور (إشعار التفوق كان بيروح لمسار النشر العلمي).
+     */
+    expect(navigationStub.open).toHaveBeenCalledWith(
+      '/applicant/my-applications',
+      n
+    );
   });
 
   it('should not navigate directly on the Router (no silent failure)', () => {
@@ -128,7 +136,7 @@ describe('NotificationComponent', () => {
     component.onNotificationClick(n);
 
     expect(storeStub.markAsSeen).toHaveBeenCalledWith('9');
-    expect(navigationStub.open).toHaveBeenCalledWith(null);
+    expect(navigationStub.open).toHaveBeenCalledWith(null, n);
   });
 
   it('should go to /notifications from the footer button', () => {

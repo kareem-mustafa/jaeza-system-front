@@ -25,6 +25,7 @@ import {
   SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { superiorityDetailsRoute } from '../utils/superiority-routes';
 
 @Component({
   selector: 'app-superiority-judge-applications',
@@ -184,7 +185,9 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
      ============================================================ */
   viewApplication(app: SuperiorityApplication): void {
     if (!app._id) return;
-    this.router.navigate(['/superiority/applications', app._id]);
+    // ✅ كان `/superiority/applications/:id` = 404. الـroute الصح
+    //    للمحكّم: `/judge/superiority-applications/:id`
+    this.router.navigateByUrl(superiorityDetailsRoute('judge', app._id));
   }
 
   retry(): void {

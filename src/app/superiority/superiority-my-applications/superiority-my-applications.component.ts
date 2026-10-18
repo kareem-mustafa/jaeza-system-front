@@ -27,6 +27,7 @@ import {
   SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { superiorityDetailsRoute } from '../utils/superiority-routes';
 
 @Component({
   selector: 'app-superiority-my-applications',
@@ -196,7 +197,8 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
      ============================================================ */
   viewApplication(app: SuperiorityApplication): void {
     if (!app._id) return;
-    this.router.navigate(['/superiority/applications', app._id]);
+    // ✅ applicant مالوش route `:id` للتفاصيل — الـform (`:id/edit`) هو العرض
+    this.router.navigateByUrl(superiorityDetailsRoute('applicant', app._id));
   }
 
   createNewApplication(): void {

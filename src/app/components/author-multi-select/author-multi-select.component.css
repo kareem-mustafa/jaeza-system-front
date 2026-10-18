@@ -1,0 +1,280 @@
+/* ============================================================
+   ✅ Author multi-select (shared) — RTL friendly
+   ============================================================ */
+
+.ams {
+  position: relative;
+  width: 100%;
+  font-family: inherit;
+}
+
+/* ------------------------------ Control ------------------------------ */
+.ams-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: #fff;
+  border: 1px solid var(--gray-300, #d1d5db);
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: start;
+  font-family: inherit;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ams-control:hover:not(:disabled) {
+  border-color: var(--primary, #1f4168);
+}
+
+.ams-control:focus-visible,
+.ams-open .ams-control {
+  border-color: var(--primary, #1f4168);
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.12);
+  outline: none;
+}
+
+.ams-control:disabled {
+  background: var(--gray-50, #f9fafb);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.ams-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ams-placeholder {
+  color: var(--gray-400, #9ca3af);
+  font-size: 0.88rem;
+}
+
+/* ------------------------------- Chips ------------------------------- */
+.ams-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 8px;
+  background: var(--primary-soft, #eef2f7);
+  border: 1px solid rgba(31, 65, 104, 0.15);
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--primary, #1f4168);
+  max-width: 100%;
+}
+
+.ams-chip-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.ams-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(31, 65, 104, 0.1);
+  font-size: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.ams-chip-remove:hover {
+  background: var(--danger, #dc2626);
+  color: #fff;
+}
+
+.ams-caret {
+  color: var(--gray-400, #9ca3af);
+  font-size: 12px;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.ams-open .ams-caret {
+  transform: rotate(180deg);
+}
+
+/* ------------------------------ Panel ------------------------------ */
+.ams-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  z-index: 1050;
+  background: #fff;
+  border: 1px solid var(--gray-200, #e5e7eb);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+  overflow: hidden;
+}
+
+/* ------------------------------ Search ------------------------------ */
+.ams-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--gray-100, #f3f4f6);
+  color: var(--gray-400, #9ca3af);
+}
+
+.ams-search-input {
+  flex: 1 1 auto;
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 0.88rem;
+  background: transparent;
+  color: var(--gray-800, #1f2937);
+}
+
+.ams-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--gray-200, #e5e7eb);
+  border-top-color: var(--primary, #1f4168);
+  border-radius: 50%;
+  animation: amsSpin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes amsSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* ------------------------------- List ------------------------------- */
+.ams-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.ams-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.ams-option:hover,
+.ams-option-hl {
+  background: var(--gray-50, #f9fafb);
+}
+
+.ams-option-on {
+  background: var(--primary-soft, #eef2f7);
+}
+
+.ams-checkbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--gray-300, #d1d5db);
+  border-radius: 5px;
+  font-size: 9px;
+  color: #fff;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ams-option-on .ams-checkbox {
+  background: var(--primary, #1f4168);
+  border-color: var(--primary, #1f4168);
+}
+
+.ams-option-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ams-option-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--gray-800, #1f2937);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ams-option-meta {
+  font-size: 0.74rem;
+  color: var(--gray-500, #6b7280);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* -------------------------- States / Footer -------------------------- */
+.ams-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  font-size: 0.84rem;
+  color: var(--gray-500, #6b7280);
+  text-align: center;
+  justify-content: center;
+}
+
+.ams-error {
+  color: var(--danger, #dc2626);
+}
+
+.ams-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border-top: 1px solid var(--gray-100, #f3f4f6);
+  background: var(--gray-50, #f9fafb);
+}
+
+.ams-count {
+  font-size: 0.78rem;
+  color: var(--gray-500, #6b7280);
+}
+
+.ams-clear {
+  border: none;
+  background: none;
+  color: var(--danger, #dc2626);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.ams-clear:hover {
+  background: var(--danger-bg, #fef2f2);
+}
+
+/* ------------------------------ Mobile ------------------------------ */
+@media (max-width: 640px) {
+  .ams-list { max-height: 220px; }
+  .ams-chip-text { max-width: 120px; }
+  .ams-control { min-height: 48px; }
+}

@@ -1,0 +1,116 @@
+<!--
+  ✅ Author multi-select
+  - Chips للمحددين (اسم + زر حذف)
+  - Dropdown قابل للبحث بالاسم/الإيميل/القسم
+  - Loading / empty / error states
+  - مافيش أي ObjectId بيتعرض أو يتبعت للمستخدم
+-->
+<div class="ams" [class.ams-open]="open" [class.ams-disabled]="disabled">
+
+  <!-- ============ Control (chips + placeholder) ============ -->
+  <button
+    type="button"
+    class="ams-control"
+    [disabled]="disabled"
+    [attr.aria-expanded]="open"
+    aria-haspopup="listbox"
+    [attr.aria-label]="placeholder"
+    (click)="toggleDropdown()"
+    (keydown)="onKeydown($event)"
+  >
+    <span class="ams-chips">
+      <span class="ams-chip" *ngFor="let id of value">
+        <span class="ams-chip-text">{{ labelForValue(id) }}</span>
+        <span
+          class="ams-chip-remove"
+          role="button"
+          tabindex="0"
+          [attr.aria-label]="'إزالة ' + labelForValue(id)"
+          (click)="removeChip(id, $event)"
+          (keydown.enter)="removeChip(id, $event)"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </span>
+      </span>
+
+      <span class="ams-placeholder" *ngIf="value.length === 0">
+        {{ placeholder }}
+      </span>
+    </span>
+
+    <span class="ams-caret" aria-hidden="true">
+      <i class="fa-solid fa-chevron-down"></i>
+    </span>
+  </button>
+
+  <!-- ============ Dropdown ============ -->
+  <div class="ams-panel" *ngIf="open" role="listbox" aria-multiselectable="true">
+
+    <!-- search -->
+    <div class="ams-search">
+      <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+      <input
+        type="text"
+        class="ams-search-input"
+        placeholder="ابحث بالاسم أو الإيميل أو القسم..."
+        [value]="search"
+        (input)="onSearchInput($any($event.target).value)"
+        (keydown)="onKeydown($event)"
+      />
+      <span class="ams-spinner" *ngIf="loading" aria-hidden="true"></span>
+    </div>
+
+    <!-- error -->
+    <div class="ams-state ams-error" *ngIf="errorMessage">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <span>{{ errorMessage }}</span>
+    </div>
+
+    <!-- list -->
+    <ul class="ams-list" *ngIf="!errorMessage">
+      <li
+        *ngFor="let a of options; let i = index"
+        class="ams-option"
+        role="option"
+        [attr.aria-selected]="isSelected(a._id)"
+        [class.ams-option-on]="isSelected(a._id)"
+        [class.ams-option-hl]="i === highlightedIndex"
+        (click)="toggleOption(a)"
+        (mouseenter)="highlightedIndex = i"
+      >
+        <span class="ams-checkbox" aria-hidden="true">
+          <i class="fa-solid fa-check" *ngIf="isSelected(a._id)"></i>
+        </span>
+
+        <span class="ams-option-body">
+          <span class="ams-option-name">{{ label(a) }}</span>
+          <span class="ams-option-meta" *ngIf="meta(a)">{{ meta(a) }}</span>
+        </span>
+      </li>
+
+      <!-- empty -->
+      <li class="ams-state ams-empty" *ngIf="!loading && options.length === 0">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <span>
+          {{
+            search
+              ? 'مفيش مؤلفين مطابقين للبحث'
+              : 'لسه مفيش مؤلفين مسجلين. أضفهم من صفحة "إدارة المؤلفين".'
+          }}
+        </span>
+      </li>
+    </ul>
+
+    <!-- footer -->
+    <div class="ams-footer" *ngIf="value.length > 0">
+      <span class="ams-count">المحدد: {{ value.length }}</span>
+      <button
+        type="button"
+        class="ams-clear"
+        (click)="clearAll($event)"
+      >
+        مسح الكل
+      </button>
+    </div>
+  </div>
+</div>

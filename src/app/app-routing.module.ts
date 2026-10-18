@@ -26,6 +26,8 @@ import { SuperiorityListComponent } from './superiority/superiority-list/superio
 import { SuperiorityMyApplicationsComponent } from './superiority/superiority-my-applications/superiority-my-applications.component';
 import { SuperiorityJudgeApplicationsComponent } from './superiority/superiority-judge-applications/superiority-judge-applications.component';
 import { SuperiorityApplicationDetailsComponent } from './superiority/superiority-application-details/superiority-application-details.component';
+import { SuperiorityEvaluationComponent } from './superiority/superiority-evaluation/superiority-evaluation.component';
+import { AssignedApplicationsComponent } from './judge/assigned-applications/assigned-applications.component';
 import { SuperiorityApplicationFormComponent } from './superiority/superiority-application-form/superiority-application-form.component';
 
 // Admin
@@ -238,8 +240,11 @@ const routes: Routes = [
       { path: 'authors', component: AuthorsManagementComponent },
 
       {
+        // ⚠️ كان `ApplicationsManagementComponent` (نشر علمي 100%).
+        // دلوقتي component بيوزّع حسب الجائزة المختارة: تفوق → Superiority API،
+        // وإلا → نفس سلوك النشر العلمي القديم (من غير تغيير).
         path: 'assigned-applications',
-        component: ApplicationsManagementComponent,
+        component: AssignedApplicationsComponent,
         data: { roleArea: 'judge' },
       },
 
@@ -276,6 +281,10 @@ const routes: Routes = [
         children: [
           { path: '', component: SuperiorityJudgeApplicationsComponent, data: { roleArea: 'judge' } },
           { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          // ⚠️ تقييم المحكّم — `allowRoles("judge")` في الباك
+          //    (GET|POST|PUT /:id/evaluations…)، فالصفحة Judge فقط.
+          //    ⚠️ لازم **بعد** `:id` وإلا الـ`:id` كان هيبلع الـ`evaluate`.
+          { path: ':id/evaluate', component: SuperiorityEvaluationComponent, data: { roleArea: 'judge' } },
         ],
       },
     ],

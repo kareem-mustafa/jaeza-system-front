@@ -1,0 +1,192 @@
+<!-- superiority-evaluation.component.html - نموذج تقييم المحكّم (Superiority فقط) -->
+<div class="evaluation-page" dir="rtl">
+
+  <!-- ============================================================
+       Header
+  ============================================================ -->
+  <header class="page-header">
+    <div class="header-left">
+      <button type="button" class="btn btn-back" (click)="goBack()">
+        <i class="fa-solid fa-arrow-right"></i>
+        رجوع
+      </button>
+      <div>
+        <h1>تقييم طلب التفوق</h1>
+        <p>
+          {{ application?.referenceCode || '—' }}
+          <span class="dot">•</span>
+          {{ getAwardTitle() }}
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       Loading / Error
+  ============================================================ -->
+  <div *ngIf="loading" class="state-block">
+    <i class="fa-solid fa-spinner fa-spin"></i>
+    <p>جارٍ تحميل بيانات التقييم...</p>
+  </div>
+
+  <div *ngIf="!loading && error" class="state-block error-state">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <p>{{ error }}</p>
+    <button type="button" class="btn btn-outline" (click)="reload()">إعادة المحاولة</button>
+  </div>
+
+  <!-- ============================================================
+       Content
+  ============================================================ -->
+  <ng-container *ngIf="!loading && !error && application">
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+      <!-- ---------- Application Information ---------- -->
+      <section class="section-card">
+        <h3 class="section-title">
+          <i class="fa-solid fa-clipboard-list"></i>
+          بيانات الطلب
+        </h3>
+        <div class="info-grid">
+          <div class="info-item">
+            <span class="info-label">رقم الطلب</span>
+            <span class="info-value">{{ application.referenceCode || '—' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">الجائزة</span>
+            <span class="info-value">{{ getAwardTitle() }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">المتقدم</span>
+            <span class="info-value">{{ getApplicantName() }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">حالة الطلب</span>
+            <span class="info-value">{{ getStatusLabel(application.status) }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">تاريخ التقديم</span>
+            <span class="info-value">{{ formatDate(application.createdAt) }}</span>
+          </div>
+          <div class="info-item">
+            <span class="info-label">عدد الأبحاث</span>
+            <span class="info-value">{{ getJournals().length }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- حالة تقييمي ---------- -->
+      <div *ngIf="hasEvaluation" class="status-banner" [class.locked]="!canEdit">
+        <i class="fa-solid" [ngClass]="canEdit ? 'fa-pen-to-square' : 'fa-lock'"></i>
+        <div>
+          <strong>حالة تقييمك:</strong>
+          <span class="badge">{{ judgmentStatus }}</span>
+        </div>
+      </div>
+      <div *ngIf="lockedMessage" class="locked-warning">
+        <i class="fa-solid fa-circle-info"></i>
+        {{ lockedMessage }}
+      </div>
+
+      <!-- ---------- Evaluation form ---------- -->
+      <div class="form-hint">
+        <i class="fa-solid fa-circle-info"></i>
+        كل المعايير اختيارية، والحد الأقصى مكتوب جنب كل درجة.
+        <strong>الإجمالي النهائي يحسبه النظام</strong> بعد الحفظ.
+      </div>
+
+      <section
+        class="section-card"
+        *ngFor="let group of groups"
+        [formGroupName]="group.key"
+      >
+        <h3 class="section-title">
+          <i class="fa-solid fa-star"></i>
+          {{ group.title }}
+          <span class="section-count">({{ groupTotal(group) }} / {{ group.maxTotal }})</span>
+        </h3>
+
+        <div class="criteria">
+          <div
+            class="criterion"
+            *ngFor="let criterion of group.criteria"
+            [class.invalid]="form.get(group.key + '.' + criterion.path)?.invalid"
+          >
+            <div class="criterion-head">
+              <label [attr.for]="'score-' + group.key + '-' + criterion.path">
+                {{ criterion.label }}
+              </label>
+              <span class="criterion-max">الحد الأقصى: {{ criterion.max }}</span>
+            </div>
+
+            <p class="criterion-hint">
+              <i class="fa-solid fa-lightbulb"></i>
+              {{ criterion.hint }}
+            </p>
+
+            <div class="criterion-control">
+              <input
+                type="number"
+                class="score-input"
+                [id]="'score-' + group.key + '-' + criterion.path"
+                [formControlName]="criterion.path"
+                [attr.min]="0"
+                [attr.max]="criterion.max"
+                [attr.step]="0.5"
+                [attr.aria-label]="criterion.label"
+                placeholder="0"
+              />
+              <span class="score-denom">/ {{ criterion.max }}</span>
+            </div>
+
+            <p
+              class="criterion-error"
+              *ngIf="form.get(group.key + '.' + criterion.path)?.invalid &&
+                    form.get(group.key + '.' + criterion.path)?.touched"
+            >
+              الدرجة لازم تكون رقم بين 0 و {{ criterion.max }}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- ملخص (للعرض فقط) ---------- -->
+      <section class="section-card summary-card">
+        <h3 class="section-title">
+          <i class="fa-solid fa-calculator"></i>
+          ملخص الدرجات
+        </h3>
+        <div class="summary-body">
+          <div class="summary-item">
+            <span class="summary-value">{{ draftTotal }}</span>
+            <span class="summary-label">مجموع الدرجات المملوءة</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-value">{{ filledCount }} / {{ criteriaCount }}</span>
+            <span class="summary-label">المعايير المملوءة</span>
+          </div>
+        </div>
+        <p class="summary-note">
+          <i class="fa-solid fa-circle-info"></i>
+          الإجمالي النهائي المعتمد من النظام هو المُحسَب من كل الدرجات المعتمدة
+          على مستوى المحكّمين، وليس هذا المجموع.
+        </p>
+      </section>
+
+      <!-- ---------- Actions ---------- -->
+      <div class="actions">
+        <button type="button" class="btn btn-outline" (click)="goBack()">
+          إلغاء
+        </button>
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving || !canEdit"
+        >
+          <i *ngIf="saving" class="fa-solid fa-circle-notch fa-spin"></i>
+          {{ hasEvaluation ? 'تعديل التقييم' : 'حفظ التقييم' }}
+        </button>
+      </div>
+    </form>
+  </ng-container>
+</div>

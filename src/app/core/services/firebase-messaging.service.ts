@@ -130,7 +130,17 @@ export class FirebaseMessagingService {
          *    يعني مصدر واحد للـnavigate في كل الحالات.
          */
         if (data['link']) {
-          this.notificationNavigation.open(data['link']);
+          /**
+           * ✅ بيبعتّا الإشعار كمان (مش الـlink بس) عشان
+           *    `NotificationNavigationService` يقدر يصلّح مسار
+           *    إشعارات الطلبات حسب نوع الجائزة والدور.
+           *    إشعارات FCM بتوصّل `awardId` و`notificationType` في الـ`data`.
+           */
+          this.notificationNavigation.open(data['link'], {
+            awardId: data['awardId'] ?? null,
+            notificationType: data['notificationType'] ?? null,
+            link: data['link'] ?? null,
+          });
         }
 
         notification.close();

@@ -1,0 +1,19 @@
+<!-- assigned-applications.component.html - موزّع إشعارات الطلبات المسندة (Superiority / Scientific Publishing) -->
+<div class="dispatcher" dir="rtl">
+
+  <!-- ✅ لسه بنقرّر نوع الجائزة -->
+  <div *ngIf="isSuperiority === null" class="loading">
+    <i class="fa-solid fa-spinner fa-spin"></i>
+    <p>جارٍ تجهيز الطلبات المسندة إليك...</p>
+  </div>
+
+  <!-- ✅ Superiority — الـAPI بتاع التفوق (SuperiorityService) -->
+  <ng-container *ngIf="isSuperiority === true">
+    <app-superiority-judge-applications></app-superiority-judge-applications>
+  </ng-container>
+
+  <!-- ✅ Scientific Publishing — نفس السلوك القديم -->
+  <ng-container *ngIf="isSuperiority === false">
+    <app-applications-management></app-applications-management>
+  </ng-container>
+</div>
