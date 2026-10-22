@@ -1,4 +1,9 @@
 import { Injectable } from '@angular/core';
+import {
+  ActionKey,
+  actionExplanation,
+  ActionExplanation,
+} from '../config/action-explanations';
 
 export type ConfirmationTone = 'primary' | 'danger' | 'warning';
 
@@ -7,11 +12,56 @@ export interface ConfirmationOptions {
   confirmText?: string;
   cancelText?: string;
   tone?: ConfirmationTone;
+  /** الحالة قبل الإجراء */
+  statusBefore?: string;
+  /** الحالة بعد الإجراء */
+  statusAfter?: string;
+  /** هل الإجراء قابل للتراجع؟ */
+  reversible?: boolean;
+  /** البديل لو المستخدم مش عايز يعمل الإجراء */
+  alternative?: string;
+  /** نص التحذير (بيتجاوز الافتراضي) */
+  warningText?: string;
 }
 
 @Injectable({ providedIn: 'root' })
 export class ConfirmationService {
   private activeClose: ((result: boolean) => void) | null = null;
+
+  /**
+   * مودال تأكيد مبني على ملف الإعدادات المركزي (action-explanations.ts).
+   * بتاخد اسم الإجراء وبتاخد حقول إضافية (زي اسم العنصر) لو حبيت.
+   */
+  confirmAction(
+    key: ActionKey,
+    overrides: ConfirmationOptions & { targetName?: string; label?: string } = {}
+  ): Promise<boolean> {
+    const base = actionExplanation(key);
+    const target = overrides.targetName
+      ? ` ${overrides.label ? overrides.label + ' ' : ''}"${overrides.targetName}"`
+      : '';
+    const message = `${base.message}${target}؟`;
+
+    return this.confirm(message, {
+      title: base.title,
+      confirmText: base.confirmText,
+      cancelText: base.cancelText,
+      tone: base.tone,
+      statusBefore: base.statusBefore,
+      statusAfter: base.statusAfter,
+      reversible: base.reversible,
+      alternative: base.alternative,
+      warningText: base.undoWarning || '',
+      ...overrides,
+    });
+  }
+
+  /**
+   * يبني نص المودال من ملف الإعدادات (من غير ما يفتح المودال) — للتوستات.
+   */
+  static describeAction(key: ActionKey): ActionExplanation {
+    return actionExplanation(key);
+  }
 
   confirm(
     message: string,
@@ -61,6 +111,72 @@ export class ConfirmationService {
       const actions = document.createElement('div');
       actions.className = 'app-confirm-actions';
 
+      // ترتيب المحتوى: أيقونة، عنوان، رسالة، الحالة قبل/بعد، تحذير، بديل، أزرار
+      dialog.appendChild(icon);
+      dialog.appendChild(titleElement);
+      dialog.appendChild(messageElement);
+
+      // ── الحالة قبل وبعد ──
+      const statusBefore = options.statusBefore || '';
+      const statusAfter = options.statusAfter || '';
+      if (statusBefore || statusAfter) {
+        const flow = document.createElement('div');
+        flow.className = 'confirm-status-flow';
+
+        const before = document.createElement('span');
+        before.className = 'confirm-status-chip confirm-status-chip--before';
+        before.innerHTML =
+          '<i class="fa-solid fa-circle-dot" aria-hidden="true"></i>' +
+          '<span class="confirm-status-label">قبل:</span>' +
+          '<span class="confirm-status-value"></span>';
+        before.querySelector('.confirm-status-value')!.textContent =
+          statusBefore || '—';
+
+        const arrow = document.createElement('i');
+        arrow.className = 'fa-solid fa-arrow-left confirm-status-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+
+        const after = document.createElement('span');
+        after.className = 'confirm-status-chip confirm-status-chip--after';
+        after.innerHTML =
+          '<i class="fa-solid fa-circle-check" aria-hidden="true"></i>' +
+          '<span class="confirm-status-label">بعد:</span>' +
+          '<span class="confirm-status-value"></span>';
+        after.querySelector('.confirm-status-value')!.textContent =
+          statusAfter || '—';
+
+        flow.appendChild(before);
+        flow.appendChild(arrow);
+        flow.appendChild(after);
+        dialog.appendChild(flow);
+      }
+
+      // ── التحذير (لو مش قابل للتراجع) ──
+      const warningText = options.warningText ?? '';
+      if (warningText) {
+        const warning = document.createElement('div');
+        warning.className = 'app-confirm-warning';
+        warning.innerHTML =
+          '<i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>';
+        const warningSpan = document.createElement('span');
+        warningSpan.textContent = warningText;
+        warning.appendChild(warningSpan);
+        dialog.appendChild(warning);
+      }
+
+      // ── البديل ──
+      const alternative = options.alternative || '';
+      if (alternative) {
+        const alt = document.createElement('div');
+        alt.className = 'app-confirm-alternative';
+        alt.innerHTML =
+          '<i class="fa-solid fa-circle-info" aria-hidden="true"></i>';
+        const altSpan = document.createElement('span');
+        altSpan.textContent = alternative;
+        alt.appendChild(altSpan);
+        dialog.appendChild(alt);
+      }
+
       const cancelButton = document.createElement('button');
       cancelButton.type = 'button';
       cancelButton.className = 'app-confirm-button app-confirm-button--cancel';
@@ -73,9 +189,6 @@ export class ConfirmationService {
 
       actions.appendChild(cancelButton);
       actions.appendChild(confirmButton);
-      dialog.appendChild(icon);
-      dialog.appendChild(titleElement);
-      dialog.appendChild(messageElement);
       dialog.appendChild(actions);
       overlay.appendChild(dialog);
       document.body.appendChild(overlay);

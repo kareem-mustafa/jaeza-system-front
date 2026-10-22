@@ -96,6 +96,13 @@
       <div class="card-body">
         <form [formGroup]="profileForm" (ngSubmit)="save()" autocomplete="off">
 
+          <!-- ملخص الأخطاء -->
+          <app-error-summary
+            [errors]="summaryErrors"
+            [visible]="summaryErrors.length > 0"
+            (focusField)="focusField($event)"
+          ></app-error-summary>
+
           <!-- ═══════════════════════════════════════════
                Section 1: المعلومات الأساسية
           ═══════════════════════════════════════════ -->
@@ -141,6 +148,10 @@
                   <i class="fa-solid fa-circle-exclamation"></i>
                   <span>{{ fieldError("fullName") }}</span>
                 </div>
+                <app-field-errors
+                  *ngIf="isEditing"
+                  [hint]="fieldHint('fullName')"
+                ></app-field-errors>
               </div>
 
               <!-- Email (applicant only) -->

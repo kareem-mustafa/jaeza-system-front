@@ -38,7 +38,7 @@
     radial-gradient(circle at top right, rgba(31, 65, 104, 0.05), transparent 35%),
     radial-gradient(circle at bottom left, rgba(31, 65, 104, 0.04), transparent 40%),
     #f5f6fa;
-  font-family: 'Cairo', 'Tahoma', sans-serif;
+  font-family: var(--font-family);
 }
 
 .select-prize-page {

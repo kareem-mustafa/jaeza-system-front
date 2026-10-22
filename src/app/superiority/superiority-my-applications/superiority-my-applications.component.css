@@ -1,316 +1,324 @@
-/* superiority-my-applications.component.css */
+/* ============================================================
+   superiority-my-applications.component.css
+   ============================================================
+   القيم الأساسية من نظام التصميم الموحّد (src/styles/design-system.css)
+   ============================================================ */
+
+:host {
+  display: block;
+
+  /* لون الأزرار: بياخد --ds-accent من الـ design system، ولو مش موجود يستخدم #2f6f8f */
+  --accent: var(--ds-accent, #2f6f8f);
+  --accent-hover: #265a75;
+  --accent-soft: rgba(47, 111, 143, 0.1);
+  --accent-ring: rgba(47, 111, 143, 0.22);
+}
+
 .superiority-my-applications {
-  padding: 24px;
-  max-width: 1200px;
+  max-width: var(--container-max);
   margin: 0 auto;
+  padding: var(--ds-space-page-y) var(--ds-space-page-x) var(--space-4xl);
+  font-family: var(--ds-font);
+  color: var(--ds-ink);
+  min-height: 100vh;
+  background: var(--ds-canvas);
 }
 
-/* Page Header */
-.page-header {
+.superiority-my-applications :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Status tokens */
+.status-draft {
+  --bg: var(--surface-muted);
+  --fg: var(--text-secondary);
+}
+.status-pending {
+  --bg: var(--ds-warning-soft);
+  --fg: var(--ds-warning-text);
+}
+.status-under_review {
+  --bg: var(--ds-info-soft);
+  --fg: var(--ds-info-text);
+}
+.status-evaluated {
+  --bg: var(--ds-brand-soft-2);
+  --fg: var(--ds-brand-strong);
+}
+.status-gray {
+  --bg: var(--surface-muted);
+  --fg: var(--text-secondary);
+}
+.status-yellow {
+  --bg: var(--ds-warning-soft);
+  --fg: var(--ds-warning-text);
+}
+.status-blue {
+  --bg: var(--ds-info-soft);
+  --fg: var(--ds-info-text);
+}
+.status-purple {
+  --bg: var(--ds-brand-soft-2);
+  --fg: var(--ds-brand-strong);
+}
+
+/* ---------- الأزرار العامة (الهيدر / الخطأ / الحالة الفارغة) بلون الـ accent ---------- */
+.superiority-my-applications .btn-primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.superiority-my-applications .btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+/* ---------- Filters ---------- */
+.filter-fields {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
+  gap: var(--ds-gap-sm);
+  flex: 1;
+  min-width: 0;
 }
 
-.header-left h1 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--text-dark);
-}
-
-.header-left p {
-  margin: 6px 0 0 0;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-/* Filters Bar */
-.filters-bar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-
-.search-box {
+.search-input {
   position: relative;
   flex: 1;
-  min-width: 220px;
+  min-width: 250px;
 }
 
-.search-box i {
+.search-input i {
   position: absolute;
-  right: 12px;
   top: 50%;
+  inset-inline-start: var(--space-base);
   transform: translateY(-50%);
-  color: var(--text-muted);
-  font-size: 16px;
+  color: var(--gray-400);
 }
 
-.search-box input {
-  width: 100%;
-  padding: 8px 40px 8px 12px;
-  font-size: 14px;
-  font-family: inherit;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-white);
-  color: var(--text-dark);
-}
-
-.filters-group {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+.search-input input {
+  height: var(--input-h);
+  padding: 0 var(--input-pad-icon) 0 var(--input-pad-right);
+  font-size: var(--ds-body-size);
 }
 
 .filter-select {
-  padding: 8px 12px;
-  font-size: 14px;
-  font-family: inherit;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-white);
-  color: var(--text-dark);
-  min-width: 150px;
-}
-
-.btn-clear-filters {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  font-size: 14px;
-  font-weight: 600;
-  font-family: inherit;
-  color: var(--danger-text);
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
-  border-radius: 6px;
+  min-width: 160px;
+  font-size: var(--ds-body-size);
+  font-weight: var(--fw-semibold);
+  color: var(--ds-ink-soft);
   cursor: pointer;
 }
 
-.btn-clear-filters:hover {
-  background: #fecaca;
+.superiority-my-applications .search-input input:focus,
+.superiority-my-applications .filter-select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+  outline: none;
 }
 
-/* Table */
-.applications-table {
-  overflow-x: auto;
+/* ---------- Cards (compact) ----------
+   كل الكلاسات بادئة بـ sup- عشان ما يحصلش تعارض مع ستايل global */
+.superiority-my-applications .sup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
 }
 
-.applications-table table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--bg-white);
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--border);
+.superiority-my-applications .sup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-card);
+  box-shadow: var(--ds-shadow-card);
+  transition: border-color var(--ds-duration) var(--ds-ease);
+}
+.superiority-my-applications .sup-card:hover {
+  border-color: var(--accent);
 }
 
-.applications-table th {
-  text-align: right;
-  padding: 12px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-muted);
-  background: var(--bg-soft);
-  border-bottom: 1px solid var(--border);
+/* رقم الطلب + الحالة */
+.superiority-my-applications .sup-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
-
-.applications-table td {
-  text-align: right;
-  padding: 12px 14px;
-  font-size: 14px;
-  color: var(--text-body);
-  border-bottom: 1px solid var(--border-light);
-}
-
-.applications-table tr:last-child td {
-  border-bottom: none;
-}
-
-.applications-table tr:hover td {
-  background: #f8fafc;
-}
-
-.code {
-  font-family: 'Courier New', monospace;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-/* Status Badge */
-.status-badge {
+.superiority-my-applications .sup-ref {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
-  font-size: 12px;
+  height: 28px;
+  padding: 0 10px;
+  font-family: "Courier New", monospace;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  direction: ltr;
+  color: var(--ds-brand);
+  background: var(--ds-brand-soft);
+  border-radius: 999px;
+}
+
+/* الجائزة: سطرين بحد أقصى */
+.superiority-my-applications .sup-award {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--ds-ink);
+}
+.superiority-my-applications .sup-award i {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--accent);
+}
+.superiority-my-applications .sup-award span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* شرايح: الإنشاء / آخر تحديث / الأبحاث (عمودين متساويين) */
+.superiority-my-applications .sup-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.superiority-my-applications .sup-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  font-size: 0.78rem;
   font-weight: 600;
-  border-radius: 12px;
-  text-transform: capitalize;
-}
-
-.status-badge.draft {
-  background: #e5e7eb;
-  color: #374151;
-}
-
-.status-badge.pending {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.status-badge.blue {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.status-badge.purple {
-  background: #f3e8ff;
-  color: #6b21a8;
-}
-
-/* Actions */
-.actions {
+  line-height: 1;
   white-space: nowrap;
+  color: var(--gray-700);
+  background: var(--gray-50, #f8fafc);
+  border: 1px solid var(--ds-line);
+  border-radius: 999px;
+}
+.superiority-my-applications .sup-chip i {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+.superiority-my-applications .sup-chip strong {
+  overflow: hidden;
+  font-weight: 800;
+  color: var(--ds-ink);
+  text-overflow: ellipsis;
 }
 
-.btn {
+/* الأزرار */
+.superiority-my-applications .sup-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--ds-line);
+}
+.superiority-my-applications .sup-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 600;
-  font-family: inherit;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s;
+  transition:
+    background var(--ds-duration) var(--ds-ease),
+    border-color var(--ds-duration) var(--ds-ease),
+    color var(--ds-duration) var(--ds-ease);
 }
-
-.btn i {
-  font-size: 14px;
+.superiority-my-applications .sup-btn--primary {
+  flex: 1 1 0;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
 }
-
-.btn-outline {
-  background: transparent;
-  border-color: var(--border);
-  color: var(--text-body);
+.superiority-my-applications .sup-btn--primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
-
-.btn-outline.btn-view {
-  color: var(--primary);
-  border-color: rgba(31, 65, 104, 0.2);
+/* حذف المسودة: أيقونة بس (عليه title و aria-label) */
+.superiority-my-applications .sup-btn--danger {
+  flex: 0 0 38px;
+  width: 38px;
+  padding: 0;
+  color: #b91c1c;
+  background: #fff;
+  border: 1px solid #fecaca;
 }
-
-.btn-outline.btn-view:hover {
-  background: rgba(31, 65, 104, 0.08);
+.superiority-my-applications .sup-btn--danger:hover:not(:disabled) {
+  color: #fff;
+  background: #dc2626;
+  border-color: #dc2626;
 }
-
-.btn-outline.btn-delete {
-  color: var(--danger-text);
-  border-color: rgba(220, 38, 38, 0.2);
-}
-
-.btn-outline.btn-delete:hover {
-  background: var(--danger-bg);
-}
-
-.btn-outline.btn-delete:disabled {
-  opacity: 0.5;
+.superiority-my-applications .sup-btn--danger:disabled {
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
-.btn-primary {
-  background: var(--primary);
-  color: var(--text-white);
-}
-
-.btn-primary:hover {
-  background: var(--primary-dark);
-}
-
-.deleting {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-/* Error / Action error */
-.error-state,
-.action-error {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 16px;
-  border-radius: 8px;
-  margin: 16px 0;
-}
-
-.error-state {
-  flex-direction: column;
-  text-align: center;
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
-  color: var(--danger-text);
-}
-
+/* Error — الشكل من نظام التصميم الموحّد */
 .error-state i {
-  font-size: 28px;
+  font-size: 2rem;
 }
 
-.error-state h3 {
-  margin: 8px 0 14px 0;
-  font-size: 16px;
-}
-
-.action-error {
-  background: var(--danger-bg);
-  border: 1px solid var(--danger-border);
-  color: var(--danger-text);
-  font-size: 14px;
-}
-
-/* Responsive */
+/* ---------- Responsive ---------- */
 @media (max-width: 768px) {
   .superiority-my-applications {
     padding: 16px;
   }
-
   .page-header {
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
   }
-
-  .filters-bar {
+  .filters {
     flex-direction: column;
     align-items: stretch;
   }
-
-  .search-box {
-    min-width: unset;
+  .filter-fields {
+    flex-direction: column;
+    align-items: stretch;
   }
-
-  .filters-group {
-    justify-content: space-between;
+  .search-input,
+  .filter-select {
+    width: 100%;
+    min-width: 0;
   }
+  .superiority-my-applications .sup-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
-  .applications-table th,
-  .applications-table td {
-    padding: 8px 10px;
-    font-size: 13px;
+@media (max-width: 480px) {
+  .superiority-my-applications .sup-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .superiority-my-applications * {
+    transition: none !important;
   }
 }

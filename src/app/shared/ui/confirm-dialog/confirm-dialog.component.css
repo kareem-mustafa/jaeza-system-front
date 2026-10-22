@@ -45,6 +45,70 @@
   color: var(--danger);
 }
 
+/* ===== الحالة قبل وبعد ===== */
+.confirm-status-flow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.confirm-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-full);
+  background: var(--bg-soft);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--text-body);
+}
+
+.confirm-status-chip--before i {
+  color: var(--text-muted);
+}
+
+.confirm-status-chip--after {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+
+.confirm-status-chip--after i {
+  color: var(--success);
+}
+
+.confirm-status-label {
+  font-weight: var(--fw-medium);
+  opacity: 0.75;
+}
+
+.confirm-status-arrow {
+  color: var(--text-light);
+  font-size: var(--fs-sm);
+}
+
+.confirm-alternative {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-sm);
+  color: var(--info-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.confirm-alternative i {
+  font-size: 16px;
+  margin-top: 2px;
+}
+
 .modal-footer {
   display: flex;
   justify-content: flex-end;

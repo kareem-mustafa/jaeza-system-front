@@ -34,7 +34,7 @@
   max-width: 1000px;
   margin: 0 auto;
   padding: 24px 28px 48px;
-  font-family: var(--font-arabic, "Cairo", "Tahoma", sans-serif);
+  font-family: var(--font-family);
   color: var(--gray-900);
   background:
     radial-gradient(900px 380px at 100% -8%, rgba(31, 65, 104, 0.07), transparent 62%),

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
+import { PageSpinnerComponent } from '../../shared/ui/page-spinner/page-spinner.component';
 import { SelectSectorComponent } from './select-sector.component';
 
 describe('SelectSectorComponent', () => {
@@ -11,7 +12,7 @@ describe('SelectSectorComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [SelectSectorComponent],
+      declarations: [SelectSectorComponent, PageSpinnerComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     });
     fixture = TestBed.createComponent(SelectSectorComponent);

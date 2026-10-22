@@ -6,13 +6,12 @@ import {
   AbstractControl,
   FormBuilder,
   FormGroup,
-  Validators,
 } from '@angular/forms';
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { universityEmailValidator } from '../../core/utils/email-pattern';
-import { isValidOtp, OTP_ERROR } from '../../core/utils/otp-pattern';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 import {
   getUserErrorMessage,
   isExpiredError,
@@ -88,17 +87,37 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private authService: AuthService,
     private router: Router,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {
     this.emailForm = this.fb.group({
-      email: [
-        '',
-        [
-          Validators.required,
-          universityEmailValidator()
-        ]
-      ]
+      // ✅ القيود من قواعد الباك (GET /api/config/form-rules)
+      email: ['', this.formRules.validators('auth', 'email')],
     });
+  }
+
+  /** ✅ رسالة الخطأ من الباك. */
+  fieldMessage(field: string, kind: string): string {
+    return this.formRules.errorMessage('auth', field, kind);
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(field: string): string {
+    return this.formRules.hint('auth', field);
+  }
+
+  /** ✅ الحد الأدنى لكلمة المرور — من الباك. */
+  get passwordMinLength(): number {
+    return this.formRules.safeRules.passwordMinLength;
+  }
+
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
   }
 
   // =========================================================
@@ -216,17 +235,19 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
     if (this.emailForm.invalid) {
       this.emailControl?.markAsTouched();
-
-      this.error = 'يرجى إدخال بريد إلكتروني صحيح';
-
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.emailForm,
+        'auth',
+      );
+      this.formValidation.focusFirstInvalid(this.emailForm);
+      this.error = '';
       return;
     }
 
     const emailValue = this.emailControl?.value;
 
     if (!emailValue) {
-      this.error = 'يرجى إدخال البريد الإلكتروني';
-
+      this.error = this.formRules.errorMessage('auth', 'email', 'required');
       return;
     }
 
@@ -236,6 +257,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
     this.error = '';
     this.success = '';
     this.fieldErrors = {};
+    this.summaryErrors = [];
 
     // Clear old reset data before starting a new request
     this.clearResetToken();
@@ -328,10 +350,16 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
     }
 
     const cleanOtp = this.otp.trim();
+    const otpPattern = this.formRules.regex('otp');
+    const validOtp = otpPattern
+      ? otpPattern.test(cleanOtp)
+      : /^\d{6}$/.test(cleanOtp);
 
-    if (!isValidOtp(cleanOtp)) {
+    if (!validOtp) {
       this.error = '';
-      this.otpError = cleanOtp ? OTP_ERROR : 'يرجى إدخال رمز التحقق';
+      this.otpError = cleanOtp
+        ? this.formRules.errorMessage('auth', 'otp', 'pattern')
+        : this.formRules.errorMessage('auth', 'otp', 'required');
 
       return;
     }
@@ -514,31 +542,29 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
 
     // التحقق المحلي بيظهر inline تحت الفيلد نفسه، مش في الـbanner.
     if (!this.newPassword) {
-
       this.fieldErrors = {
-        newPassword: 'يرجى إدخال كلمة المرور الجديدة'
+        newPassword: this.formRules.errorMessage('auth', 'newPassword', 'required'),
       };
-
       return;
     }
 
-    // Minimum password length
-    if (this.newPassword.length < 6) {
-
+    // الحد الأدنى لطول كلمة المرور (من الباك)
+    if (this.newPassword.length < this.passwordMinLength) {
       this.fieldErrors = {
-        newPassword: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'
+        newPassword: this.formRules.errorMessage('auth', 'newPassword', 'minLength'),
       };
-
       return;
     }
 
-    // Confirm password
+    // تطابق كلمة المرور
     if (this.newPassword !== this.confirmPassword) {
-
       this.fieldErrors = {
-        confirmPassword: 'كلمة المرور غير متطابقة'
+        confirmPassword: this.formRules.errorMessage(
+          'auth',
+          'confirmPassword',
+          'passwordMatch',
+        ),
       };
-
       return;
     }
 

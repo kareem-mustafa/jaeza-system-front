@@ -1,4 +1,4 @@
-﻿// application-details.component.ts — مكوّن موحّد (admin / supervisor / judge)
+// application-details.component.ts — مكوّن موحّد (admin / supervisor / judge)
 import {
   Component,
   OnInit,
@@ -30,12 +30,12 @@ import {
   APPLICATION_STATUS_LABELS,
   allowedStatusTransitionsFrom,
   ALLOWED_CATEGORIES,
-  validateFile,
   WOS_QUARTILES,
   SCOPUS_QUARTILES,
   PAYMENT_METHODS,
 } from '../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
+import { FormRulesService, JudgeAssignmentRules } from '../../core/services/form-rules.service';
 import { AuthService } from '../../core/services/auth.service';
 import { FileService } from '../../core/services/attachment.service';
 import { AuthorService } from '../../core/services/author.service';
@@ -54,6 +54,7 @@ import {
   getEffectiveRejectionReason,
 } from '../../core/utils/effective-status';
 import { authorLabel as displayAuthorLabel } from '../../core/utils/author-display';
+import { toDateInputValue } from '../../core/utils/date-input';
 import { UserRole } from '../../core/models/auth';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -97,23 +98,8 @@ const JOURNAL_CONTROL_BY_PATH: Record<string, string> = Object.entries(
 
 const JOURNAL_PATH_PREFIX = 'internationalResearchEvaluation';
 
-/** حدود الحقول — مطابقة للـ Backend Schema */
-const FIELD_LIMITS = {
-  journalTitle: 500,
-  researchTitle: 500,
-  journal_ISSN: 100,
-  DOIFactor: 255,
-  pageCount: 20,
-  paymentReceiptNumber: 100,
-  url: 2048,
-  rejectionReason: 1000,
-  maxAuthors: 50,
-} as const;
-
 /** أنماط التحقق — مطابقة للـ Backend */
 const DIGITS_ONLY = /^\d+$/;
-const PAGE_RANGE_MESSAGE =
-  'رقم الصفحة الابتدائية يجب أن يكون أصغر من أو يساوي رقم الصفحة النهائية';
 
 type PageMode = 'view' | 'judges' | 'status';
 type TabKey = 'overview' | 'personal' | 'journals';
@@ -143,8 +129,6 @@ const EDIT_ATTACHMENT_MIME_TYPES = [
   'image/jpeg',
   'image/png',
 ];
-
-const EDIT_ATTACHMENT_MAX_SIZE = 10 * 1024 * 1024;
 
 export interface EnrichedApplicant {
   _id?: string;
@@ -289,7 +273,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
   private get backRoute(): string[] {
     return this.roleArea === 'judge'
-      ? [`/${this.roleArea}/assigned-applications`]
+      ? ['/judge/scientific-judge-applications']
       : [`/${this.roleArea}/applications`];
   }
 
@@ -450,6 +434,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     private previewService: AttachmentPreviewService,
     private authorService: AuthorService,
     private selectedPrizeService: SelectedPrizeService,
+    private formRules: FormRulesService,
   ) {
     this.initEditForm();
     this.roleArea = this.resolveRoleArea();
@@ -849,6 +834,11 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       this.selectedJudgeIds = this.selectedJudgeIds.filter(
         (id) => id !== judge._id,
       );
+    } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
+      // ✅已达ى الحد المسموح — مش بنسمح بالزيادة.
+      this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judge._id];
     }
@@ -898,12 +888,78 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.unknownJudgesCount > 0;
   }
 
+  /**
+   * ✅ قواعد تعيين المحكّمين لنظام النشر العلمي — من الباك
+   *    (`scientificPublishingJudgeAssignment`): محكّم واحد ثابت.
+   */
+  get judgeRules(): JudgeAssignmentRules {
+    return this.formRules.judgeAssignmentRules('scientificPublishing');
+  }
+
+  /** أقصى عدد محكّمين مسموح (العدد المطلوب من الباك). */
+  get requiredJudgesCount(): number {
+    return this.judgeRules.max;
+  }
+
+  /** أقل عدد مسموح. */
+  get minJudgesCount(): number {
+    return this.judgeRules.min;
+  }
+
+  /** رسالة الباك لو العدد مش مظبوط. */
+  get judgeCountError(): string {
+    return this.judgeRules.countMessage;
+  }
+
+  /** هينت الباك للعدد المطلوب. */
+  get judgeCountHint(): string {
+    return this.judgeRules.hint;
+  }
+
+  /** هل العدد الحالي مظبوط؟ */
+  get isJudgeCountValid(): boolean {
+    const count = this.selectedJudgeIds.length;
+    return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
+  }
+
+  /** ✅ العنوان: مفرد لو محكّم واحد، جمع لو أكتر. */
+  get selectedJudgesTitle(): string {
+    return this.requiredJudgesCount === 1 ? 'المحكّم المختار' : 'المحكّمون المختارون';
+  }
+
+  /** ✅ المدى المسموح للعرض: "1" لو محدّد، "0 - 3" لو نطاق. */
+  get judgeCountRange(): string {
+    return this.judgeRules.isExact
+      ? `${this.judgeRules.max}`
+      : `${this.judgeRules.min} - ${this.judgeRules.max}`;
+  }
+
+  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح بس أقل من المثالي) */
+  get isBelowRecommendedCount(): boolean {
+    return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
+  }
+
+  /** ✅ حالة العدّاد للستايل. */
+  get judgeCountState(): 'ok' | 'below' | 'over' {
+    const count = this.selectedJudgeIds.length;
+    if (count > this.requiredJudgesCount) return 'over';
+    if (this.isBelowRecommendedCount) return 'below';
+    return 'ok';
+  }
+
   private getJudgeAssignmentErrorMessage(err: unknown): string {
     return getComponentErrorMessage(err, 'حدث خطأ');
   }
 
   async saveJudges(): Promise<void> {
     if (!this.applicationId || !this.canManageReviewers) return;
+
+    // ✅ العدد المطلوب من الباك — الخطأ بيتبعت زي ما الباك بيبعته.
+    if (!this.isJudgeCountValid) {
+      this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
+    }
 
     if (this.hasUnknownJudges) {
       const confirmed = await this.confirmationService.confirm(
@@ -1608,19 +1664,39 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   private getControlErrorMessage(control: AbstractControl | null): string {
     if (!control || !control.errors || !control.touched) return '';
 
-    const errors = control.errors;
-
-    if (errors['required']) return 'هذا الحقل مطلوب';
-    if (errors['maxlength']) {
-      const required = errors['maxlength'].requiredLength;
-      return `الحد الأقصى ${required} حرف`;
-    }
-    if (errors['min']) return 'القيمة لا يمكن أن تكون سالبة';
-    if (errors['invalidHttpUrl']) {
-      return 'يجب أن يكون رابطاً كاملاً يبدأ بـ http:// أو https://';
+    // ✅ كل الرسايل من الباك
+    for (const errorKey of Object.keys(control.errors)) {
+      const message = this.formRules.errorMessage(
+        'scientificPublishing',
+        `internationalResearchEvaluation.*.${this.fieldRuleName(control)}`,
+        errorKey,
+        control.errors[errorKey],
+      );
+      if (message) return message;
     }
 
     return '';
+  }
+
+  /** اسم الحقل في القاعدة (بعض الـcontrols اسمها مختلف عن الـAPI). */
+  private fieldRuleName(control: AbstractControl | null): string {
+    const name = (control as unknown as { _name?: string })?._name;
+    return name || '';
+  }
+
+  /** أقصى طول للحقل — من قواعد الباك. */
+  private limit(path: string, fallback = 255): number {
+    const rule = this.formRules.field('scientificPublishing', path);
+    return rule?.maxLength ?? fallback;
+  }
+
+  /** أقصى عدد مؤلفين — من قواعد الباك. */
+  private maxAuthorsLimit(): number {
+    const rule = this.formRules.field(
+      'scientificPublishing',
+      'internationalResearchEvaluation.*.researchAuthors',
+    );
+    return rule?.maxItems ?? 50;
   }
 
   /** التحقق من صحة نطاق الصفحات على مستوى البحث */
@@ -1631,7 +1707,12 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   pageRangeErrorMessage(index: number): string {
-    return this.hasPageRangeError(index) ? PAGE_RANGE_MESSAGE : '';
+    if (!this.hasPageRangeError(index)) return '';
+    return this.formRules.errorMessage(
+      'scientificPublishing',
+      'internationalResearchEvaluation.*.pageCountTo',
+      'invalidPageRange',
+    );
   }
 
   /** التحقق من وجود تكرار في المؤلفين */
@@ -1652,10 +1733,18 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     if (!authors || !authors.touched) return '';
 
     if (authors.hasError('maxlength')) {
-      return `عدد المؤلفين كبير جداً (الحد الأقصى ${FIELD_LIMITS.maxAuthors} مؤلفاً)`;
+      return this.formRules.errorMessage(
+        'scientificPublishing',
+        'internationalResearchEvaluation.*.researchAuthors',
+        'maxItems',
+      );
     }
     if (authors.hasError('duplicateAuthors')) {
-      return 'قائمة المؤلفين فيها تكرار — كل مؤلف يتكتب مرة واحدة';
+      return this.formRules.errorMessage(
+        'scientificPublishing',
+        'internationalResearchEvaluation.*.researchAuthors',
+        'duplicateAuthors',
+      );
     }
     return '';
   }
@@ -1722,23 +1811,9 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     return !!value && !options.includes(value);
   }
 
-  private toDateInputValue(date?: string | null): string {
-    if (!date) return '';
-    try {
-      const d = new Date(date);
-      if (isNaN(d.getTime())) return '';
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return `${yyyy}-${mm}-${dd}`;
-    } catch {
-      return '';
-    }
-  }
-
   /* =========================================================
      Validators مطابقة للـ Backend
-  ========================================================= */
+   ========================================================= */
 
   /** Validator للتحقق من صحة الـ URL (http/https فقط) */
   private httpUrlValidator(): ValidatorFn {
@@ -1776,10 +1851,10 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   private maxAuthorsValidator(): ValidatorFn {
     return (arr: AbstractControl): ValidationErrors | null => {
       const length = Array.isArray(arr.value) ? arr.value.length : 0;
-      return length > FIELD_LIMITS.maxAuthors
+      return length > this.maxAuthorsLimit()
         ? {
             maxlength: {
-              requiredLength: FIELD_LIMITS.maxAuthors,
+              requiredLength: this.maxAuthorsLimit(),
               actualLength: length,
             },
           }
@@ -1929,8 +2004,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     const arr = this.getAuthorsArray(index);
     if (!arr) return;
 
-    if (arr.length >= FIELD_LIMITS.maxAuthors) {
-      this.editErrorMessage = `لا يمكن إضافة أكثر من ${FIELD_LIMITS.maxAuthors} مؤلفاً`;
+    if (arr.length >= this.maxAuthorsLimit()) {
+      this.editErrorMessage = `لا يمكن إضافة أكثر من ${this.maxAuthorsLimit()} مؤلفاً`;
       return;
     }
 
@@ -1960,25 +2035,25 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       // ===== البحث =====
       researchTitle: [
         j.researchTitle || '',
-        [Validators.required, Validators.maxLength(FIELD_LIMITS.researchTitle)],
+        [Validators.required, Validators.maxLength(this.limit('internationalResearchEvaluation.*.researchTitle'))],
       ],
       researchUrl: [
         (j as any).researchUrl || '',
-        [Validators.maxLength(FIELD_LIMITS.url), this.httpUrlValidator()],
+        [Validators.maxLength(this.limit('internationalResearchEvaluation.*.researchUrl')), this.httpUrlValidator()],
       ],
       DOIFactor: [
         (j as any).DOIFactor || '',
-        [Validators.maxLength(FIELD_LIMITS.DOIFactor)],
+        [Validators.maxLength(this.limit('internationalResearchEvaluation.*.DOIFactor'))],
       ],
       impactFactor: [(j as any).impactFactor ?? null, [Validators.min(0)]],
-      publishDate: [this.toDateInputValue((j as any).publishDate)],
+      publishDate: [toDateInputValue((j as any).publishDate)],
       pageCountFrom: [
         (j as any).pageCountFrom ?? '',
-        [Validators.maxLength(FIELD_LIMITS.pageCount)],
+        [Validators.maxLength(this.limit('internationalResearchEvaluation.*.pageCountFrom'))],
       ],
       pageCountTo: [
         (j as any).pageCountTo ?? '',
-        [Validators.maxLength(FIELD_LIMITS.pageCount)],
+        [Validators.maxLength(this.limit('internationalResearchEvaluation.*.pageCountFrom'))],
       ],
 
       researchAuthors: this.fb.array(
@@ -1991,15 +2066,15 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       // ===== المجلة =====
       journalTitle: [
         (j as any).journalTitle || '',
-        [Validators.maxLength(FIELD_LIMITS.journalTitle)],
+        [Validators.maxLength(this.limit('internationalResearchEvaluation.*.journalTitle'))],
       ],
       journalUrl: [
         (j as any).journalUrl || '',
-        [Validators.maxLength(FIELD_LIMITS.url), this.httpUrlValidator()],
+        [Validators.maxLength(this.limit('internationalResearchEvaluation.*.researchUrl')), this.httpUrlValidator()],
       ],
       journal_ISSN: [
         (j as any).journal_ISSN || '',
-        [Validators.maxLength(FIELD_LIMITS.journal_ISSN)],
+        [Validators.maxLength(this.limit('internationalResearchEvaluation.*.journal_ISSN'))],
       ],
       journalRole: [(j as any).journalRole || ''],
 
@@ -2019,9 +2094,9 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       paymentMethod: [p.method || ''],
       paymentReceiptNumber: [
         p.receiptNumber || '',
-        [Validators.maxLength(FIELD_LIMITS.paymentReceiptNumber)],
+        [Validators.maxLength(this.limit('internationalResearchEvaluation.*.financialDetails.payment.receiptNumber'))],
       ],
-      paymentDate: [this.toDateInputValue(p.date)],
+      paymentDate: [toDateInputValue(p.date)],
 
       // ===== حالة البحث =====
       journalStatus: [(j as any).status || 'pending'],
@@ -2269,24 +2344,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     if (!file) return;
 
-    // التحقق من النوع
-    if (!EDIT_ATTACHMENT_MIME_TYPES.includes(file.type)) {
-      this.editErrorMessage = 'نوع الملف غير مدعوم. المسموح: PDF أو JPG أو PNG';
-      input.value = '';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    // التحقق من الحجم
-    if (file.size > EDIT_ATTACHMENT_MAX_SIZE) {
-      this.editErrorMessage = 'حجم الملف كبير جداً. الحد الأقصى 10 ميجابايت';
-      input.value = '';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    // التحقق الإضافي عبر validateFile
-    const validation = validateFile(file);
+    // التحقق من النوع والحجم بقواعد الباك
+    const validation = this.formRules.validateFile(file);
     if (!validation.valid) {
       this.editErrorMessage = validation.error || 'الملف غير صالح';
       input.value = '';
@@ -2463,7 +2522,11 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
         DIGITS_ONLY.test(to) &&
         Number(from) > Number(to)
       ) {
-        this.editErrorMessage = `البحث رقم ${i + 1}: ${PAGE_RANGE_MESSAGE}`;
+        this.editErrorMessage = `البحث رقم ${i + 1}: ${this.formRules.errorMessage(
+          'scientificPublishing',
+          'internationalResearchEvaluation.*.pageCountTo',
+          'invalidPageRange',
+        )}`;
         this.expandedJournalIndex = i;
         this.cdr.markForCheck();
         return;

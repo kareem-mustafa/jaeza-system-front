@@ -1,55 +1,50 @@
-<div class="app-form-container" dir="rtl">
-  <!-- ============================================================
-       Header
-  ============================================================ -->
-  <div class="page-header">
-    <div class="header-content">
-      <h1>
-        <i class="fa-solid fa-file-signature"></i>
-        {{
-          isReadOnly
-            ? "عرض طلب النشر العلمي"
-            : isGrievance
-              ? "تعديل التظلم على طلب النشر العلمي"
-              : isEditMode
-                ? "تعديل طلب النشر العلمي"
-                : "تقديم طلب نشر علمي"
-        }}
-      </h1>
+<app-page-layout
+  dir="rtl"
+  [title]="
+    isReadOnly
+      ? 'عرض طلب النشر العلمي'
+      : isGrievance
+        ? 'تعديل التظلم على طلب النشر العلمي'
+        : isEditMode
+          ? 'تعديل طلب النشر العلمي'
+          : 'تقديم طلب نشر علمي'
+  "
+  [subtitle]="
+    isReadOnly
+      ? 'بيانات الطلب معروضة للاطلاع فقط'
+      : isGrievance
+        ? 'عدّل بيانات التظلم ثم اضغط حفظ التعديلات — سيتم الاحتفاظ بحالة التظلم'
+        : 'يرجى إدخال بيانات الأبحاث الدولية والدفع والمرفقات'
+  "
+  icon="fa-file-signature"
+  [showSummary]="true"
+  [showActions]="false"
+>
+  <!-- شارات حالة التظلم -->
+  <div slot="summary" class="sp-status-badges">
+    <!-- ✅ Badge "تم التعديل بعد التظلم" -->
+    <span
+      *ngIf="isGrievance && wasEditedAfterGrievance"
+      class="edited-badge"
+      title="تم تعديل هذا الطلب بعد تقديم التظلم"
+    >
+      <i class="fa-solid fa-pen-to-square"></i>
+      تم التعديل بعد التظلم
+    </span>
 
-      <!-- ✅ Badge "تم التعديل بعد التظلم" -->
-      <span
-        *ngIf="isGrievance && wasEditedAfterGrievance"
-        class="edited-badge"
-        title="تم تعديل هذا الطلب بعد تقديم التظلم"
-      >
-        <i class="fa-solid fa-pen-to-square"></i>
-        تم التعديل بعد التظلم
-      </span>
-
-      <!-- ✅ Badge "تعديلات غير محفوظة" -->
-      <span
-        *ngIf="isGrievance && hasUnsavedEdits"
-        class="unsaved-badge"
-        title="فيه تعديلات لسه محفظتش"
-      >
-        <i class="fa-solid fa-circle-exclamation"></i>
-        تعديلات غير محفوظة
-      </span>
-    </div>
-
-    <p class="subtitle">
-      {{
-        isReadOnly
-          ? "بيانات الطلب معروضة للاطلاع فقط"
-          : isGrievance
-            ? "عدّل بيانات التظلم ثم اضغط حفظ التعديلات — سيتم الاحتفاظ بحالة التظلم"
-            : "يرجى إدخال بيانات الأبحاث الدولية والدفع والمرفقات"
-      }}
-    </p>
+    <!-- ✅ Badge "تعديلات غير محفوظة" -->
+    <span
+      *ngIf="isGrievance && hasUnsavedEdits"
+      class="unsaved-badge"
+      title="فيه تعديلات لسه محفظتش"
+    >
+      <i class="fa-solid fa-circle-exclamation"></i>
+      تعديلات غير محفوظة
+    </span>
   </div>
 
-  <!-- ============================================================
+<div class="app-form-container ds-ctx-scientific">
+ <!-- ============================================================
        Read-only lock
   ============================================================ -->
   <div *ngIf="isReadOnly" class="lock-banner" role="status" aria-live="polite">
@@ -86,6 +81,37 @@
     </div>
   </div>
 
+  <!-- ════════ وضع المعاينة ════════ -->
+  <div class="preview-banner" *ngIf="previewMode" role="status" aria-live="polite">
+    <span class="preview-banner-icon" aria-hidden="true">
+      <i class="fa-solid fa-circle-info"></i>
+    </span>
+    <div class="preview-banner-text">
+      <strong>وضع المعاينة مفعّل</strong>
+      <span>{{ previewDescription }}</span>
+    </div>
+    <button type="button" class="btn btn-outline btn-sm" (click)="exitPreviewMode()"
+      title="الخروج من وضع المعاينة والرجوع للتحقق الطبيعي">
+      <i class="fa-solid fa-arrow-rotate-left"></i>
+      رجوع للتعديل
+    </button>
+  </div>
+
+  <div class="preview-toggle" *ngIf="!previewMode">
+    <button type="button" class="btn btn-ghost btn-sm" (click)="togglePreviewMode()"
+      title="معاينة الطلب بدون تحقق — للتأكد من البيانات قبل التقديم">
+      <i class="fa-solid fa-eye"></i>
+      معاينة
+    </button>
+  </div>
+
+  <!-- ملخص الأخطاء (كل خطأ بيودّي للحقل) -->
+  <app-error-summary
+    [errors]="summaryErrors"
+    [visible]="!loading && !previewMode && submitAttempted && summaryErrors.length > 0"
+    (focusField)="focusField($event)"
+  ></app-error-summary>
+
   <!-- Alerts -->
   <div
     *ngIf="errorMessage"
@@ -96,9 +122,13 @@
     <i class="fa-solid fa-circle-exclamation alert-icon" aria-hidden="true"></i>
     <div class="alert-content">
       <span>{{ errorMessage }}</span>
-      <ul class="missing-list" *ngIf="missingFields.length">
-        <li *ngFor="let item of missingFields">{{ item }}</li>
-      </ul>
+        <ul class="missing-list" *ngIf="missingLinks.length">
+          <li *ngFor="let item of missingLinks">
+            <button type="button" class="missing-link" (click)="focusField(item.key)">
+              {{ item.text }}
+            </button>
+          </li>
+        </ul>
     </div>
     <button
       type="button"
@@ -110,35 +140,20 @@
     </button>
   </div>
 
+
   <app-page-spinner *ngIf="loading" text="جاري التحميل..."></app-page-spinner>
 
   <!-- ============================================================
        Stepper
   ============================================================ -->
-  <div class="stepper" *ngIf="!loading">
-    <div *ngFor="let s of STEPS; let last = last" class="step-wrapper">
-      <div
-        class="step"
-        role="button"
-        tabindex="0"
-        [class.active]="currentStep === s.num"
-        [class.completed]="currentStep > s.num"
-        [class.readonly-step]="isReadOnly"
-        [attr.aria-current]="currentStep === s.num ? 'step' : null"
-        (click)="goToStep(s.num)"
-        (keydown.enter)="goToStep(s.num)"
-        (keydown.space)="goToStep(s.num); $event.preventDefault()"
-      >
-        <div class="step-icon">
-          <i class="fa-solid fa-check" *ngIf="currentStep > s.num"></i>
-          <i [ngClass]="s.icon" *ngIf="currentStep <= s.num"></i>
-        </div>
-        <span class="step-num">{{ s.num }}</span>
-        <span class="step-label">{{ s.label }}</span>
-      </div>
-      <div class="step-connector" *ngIf="!last"></div>
-    </div>
-  </div>
+  <app-stepper
+    *ngIf="!loading"
+    [steps]="STEPS"
+    [current]="currentStep"
+    [readonly]="isReadOnly"
+    ariaLabel="خطوات طلب النشر العلمي"
+    (stepChange)="goToStep($event)"
+  ></app-stepper>
 
   <form [formGroup]="form" *ngIf="!loading" (ngSubmit)="submitApplication()">
     <!-- ============================================================
@@ -262,7 +277,7 @@
       </div>
 
       <!-- بطاقة الجائزة -->
-      <div class="award-locked-card" *ngIf="currentAward">
+      <div class="award-locked-card" *ngIf="currentAward" title="الجائزة ثابتة داخل الطلب ولا يمكن تغييرها">
         <div class="award-locked-icon">
           <i class="fa-solid fa-trophy"></i>
         </div>
@@ -293,6 +308,8 @@
           type="button"
           class="btn btn-outline btn-sm"
           (click)="goSelectAward()"
+          title="الانتقال لاختيار الجائزة"
+          aria-label="اختر الجائزة"
         >
           <i class="fa-solid fa-arrow-right"></i>
           اختر الجائزة
@@ -365,10 +382,17 @@
             <div class="rc-head-actions">
               <button
                 type="button"
-                class="btn btn-danger btn-sm"
+                class="ds-item-delete"
                 (click)="$event.stopPropagation(); removeEntry(i)"
                 [disabled]="isReadOnly || entries.length <= 1"
-                [title]="'حذف البحث رقم ' + (i + 1)"
+                [title]="
+                  isReadOnly
+                    ? 'الطلب للعرض فقط — لا يمكن الحذف'
+                    : entries.length <= 1
+                    ? 'لا يمكن حذف البحث — لازم يفضل بحث واحد على الأقل'
+                    : 'حذف البحث رقم ' + (i + 1) + ' من الطلب'
+                "
+                [attr.aria-label]="'حذف البحث رقم ' + (i + 1)"
               >
                 <i class="fa-solid fa-trash"></i>
                 حذف
@@ -444,6 +468,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-researchTitle") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'researchTitle')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>رابط البحث <span class="required">*</span></label>
@@ -471,6 +498,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-researchUrl") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'researchUrl')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>تاريخ النشر <span class="required">*</span></label>
@@ -490,6 +520,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-publishDate") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'publishDate')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>DOI <span class="required">*</span></label>
@@ -507,6 +540,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-DOIFactor") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'DOIFactor')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>
@@ -529,6 +565,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-pageCountFrom") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'pageCountFrom')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>
@@ -558,6 +597,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-pageCountTo") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'pageCountTo')"
+                  ></app-field-errors>
                 </div>
               </div>
 
@@ -669,6 +711,9 @@
                   <i class="fa-solid fa-circle-exclamation"></i>
                   {{ errorFor("entry-" + i + "-researchAuthors") }}
                 </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'researchAuthors')"
+                  ></app-field-errors>
               </div>
             </section>
 
@@ -701,6 +746,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-journalTitle") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'journalTitle')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>رابط المجلة <span class="required">*</span></label>
@@ -728,6 +776,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-journalUrl") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'journalUrl')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>journal_ISSN <span class="required">*</span></label>
@@ -747,6 +798,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-journal_ISSN") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'journal_ISSN')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>دور الباحث <span class="required">*</span></label>
@@ -770,6 +824,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-journalRole") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'journalRole')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>معامل التأثير <span class="required">*</span></label>
@@ -790,6 +847,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-impactFactor") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'impactFactor')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>حالة التصنيف</label>
@@ -843,6 +903,9 @@
                       <i class="fa-solid fa-circle-exclamation"></i>
                       {{ errorFor("entry-" + i + "-wosQuartile") }}
                     </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'wosQuartile')"
+                  ></app-field-errors>
                   </div>
                 </div>
                 <div
@@ -884,6 +947,9 @@
                       <i class="fa-solid fa-circle-exclamation"></i>
                       {{ errorFor("entry-" + i + "-scopusQuartile") }}
                     </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'scopusQuartile')"
+                  ></app-field-errors>
                   </div>
                 </div>
               </div>
@@ -922,6 +988,9 @@
                 <i class="fa-solid fa-circle-exclamation"></i>
                 {{ errorFor("entry-" + i + "-isPaidByApplicant") }}
               </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'isPaidByApplicant')"
+                  ></app-field-errors>
 
               <div class="grid-3" formGroupName="payment">
                 <div class="form-group">
@@ -945,6 +1014,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-valueNumber") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'valueNumber')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>المبلغ (كتابة) <span class="required">*</span></label>
@@ -964,6 +1036,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-valueWords") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'valueWords')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>العملة <span class="required">*</span></label>
@@ -984,6 +1059,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-currency") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'currency')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>تاريخ الدفع <span class="required">*</span></label>
@@ -1003,6 +1081,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-paymentDate") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'paymentDate')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>اسم المستلم <span class="required">*</span></label>
@@ -1020,6 +1101,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-payerName") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'payerName')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>رقم الإيصال <span class="required">*</span></label>
@@ -1039,6 +1123,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-receiptNumber") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'receiptNumber')"
+                  ></app-field-errors>
                 </div>
                 <div class="form-group">
                   <label>طريقة الدفع <span class="required">*</span></label>
@@ -1061,6 +1148,9 @@
                     <i class="fa-solid fa-circle-exclamation"></i>
                     {{ errorFor("entry-" + i + "-paymentMethod") }}
                   </span>
+                  <app-field-errors
+                    [neutral]="previewMode" [hint]="hintFor(i, 'paymentMethod')"
+                  ></app-field-errors>
                 </div>
               </div>
             </section>
@@ -1410,6 +1500,8 @@
         class="btn btn-secondary"
         (click)="prevStep()"
         *ngIf="currentStep > 1"
+        title="الرجوع للخطوة السابقة"
+        aria-label="السابق"
       >
         <i class="fa-solid fa-arrow-right"></i>
         السابق
@@ -1422,6 +1514,8 @@
         (click)="cancel()"
         [disabled]="saving"
         *ngIf="currentStep === 1"
+        [title]="isReadOnly ? 'الرجوع لصفحة الطلب' : 'إلغاء الحفظ والرجوع'"
+        aria-label="رجوع"
       >
         <i class="fa-solid fa-arrow-right"></i>
         {{ isReadOnly ? "رجوع" : "إلغاء" }}
@@ -1441,6 +1535,8 @@
           class="btn btn-primary"
           (click)="nextStep()"
           *ngIf="currentStep < TOTAL_STEPS"
+          title="الانتقال للخطوة التالية"
+          aria-label="التالي"
         >
           التالي
           <i class="fa-solid fa-arrow-left"></i>
@@ -1454,6 +1550,7 @@
           class="btn btn-outline"
           (click)="saveDraft()"
           [disabled]="saving || submitting"
+          title="حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت"
         >
           <i class="fa-solid fa-floppy-disk"></i>
           {{
@@ -1470,6 +1567,8 @@
           class="btn btn-primary"
           (click)="nextStep()"
           *ngIf="currentStep < TOTAL_STEPS"
+          title="الانتقال للخطوة التالية"
+          aria-label="التالي"
         >
           التالي
           <i class="fa-solid fa-arrow-left"></i>
@@ -1479,7 +1578,15 @@
           type="submit"
           class="btn btn-success"
           *ngIf="currentStep === TOTAL_STEPS"
-          [disabled]="saving || submitting"
+          [disabled]="!canSubmitFinal"
+          [title]="
+            !canSubmitFinal
+              ? 'أكمل الحقول المطلوبة قبل التقديم'
+              : previewMode
+              ? 'وضع المعاينة مفعّل — ارجع للتعديل قبل التقديم'
+              : 'تقديم الطلب للمراجعة — بعد التقديم مش هينفع تعدّل فيه'
+          "
+          aria-label="تقديم الطلب"
         >
           <i class="fa-solid fa-paper-plane"></i>
           {{
@@ -1495,4 +1602,5 @@
       </ng-container>
     </div>
   </form>
-</div>
+  </div>
+</app-page-layout>

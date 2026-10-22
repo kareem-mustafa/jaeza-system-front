@@ -1,192 +1,666 @@
-<!-- superiority-evaluation.component.html - نموذج تقييم المحكّم (Superiority فقط) -->
-<div class="evaluation-page" dir="rtl">
+<app-page-layout
+  dir="rtl"
+  title="تقييم طلب التفوق"
+  [subtitle]="(application?.referenceCode || '—') + ' • ' + getAwardTitle()"
+  icon="fa-file-signature"
+  [showBack]="true"
+  backLabel="رجوع"
+  [showSummary]="false"
+  [showActions]="false"
+  (back)="goBack()"
+>
+  <div class="evaluation-page ds-ctx-superiority">
+    <app-page-spinner *ngIf="loading" text="جارٍ تحميل بيانات التقييم..."></app-page-spinner>
 
-  <!-- ============================================================
-       Header
-  ============================================================ -->
-  <header class="page-header">
-    <div class="header-left">
-      <button type="button" class="btn btn-back" (click)="goBack()">
-        <i class="fa-solid fa-arrow-right"></i>
-        رجوع
+    <div *ngIf="!loading && error" class="state-block error-state">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <h3>{{ error }}</h3>
+      <button type="button" class="btn btn-outline" (click)="reload()">
+        إعادة المحاولة
       </button>
-      <div>
-        <h1>تقييم طلب التفوق</h1>
-        <p>
-          {{ application?.referenceCode || '—' }}
-          <span class="dot">•</span>
-          {{ getAwardTitle() }}
-        </p>
+    </div>
+
+    <ng-container *ngIf="!loading && !error && application">
+      
+      <!-- ════════ Sticky Stepper ════════ -->
+      <div class="sticky-stepper">
+        <app-stepper
+          [steps]="STEPS"
+          [current]="currentStep"
+          ariaLabel="خطوات مراجعة طلب التفوق"
+          (stepChange)="goToStep($event)"
+        ></app-stepper>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="evaluation-form">
+        
+        <div *ngIf="actionBanner" class="action-banner" [ngClass]="actionBanner.tone">
+          <i class="fa-solid" [ngClass]="actionBanner.tone === 'neutral' ? 'fa-lock' : 'fa-circle-info'"></i>
+          <div class="action-banner-body">
+            <strong>{{ actionBanner.title }}</strong>
+            <span>{{ actionBanner.message }}</span>
+          </div>
+          <button type="button" class="action-banner-close" (click)="dismissBanner()" aria-label="إغلاق">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- ════════ Global Action Bar (Apply Suggestions) ════════ -->
+        <div class="global-action-bar" *ngIf="canEdit && suggestedCount > 0">
+          <div class="action-bar-info">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>
+              يوجد <strong>{{ suggestedCount }}</strong> مقترح تقييم من النظام — يمكنك اعتمادهم بضغطة واحدة.
+            </span>
+          </div>
+          <button type="button" class="btn-apply-all-suggestions" (click)="applyAllSuggestions()">
+            <i class="fa-solid fa-check-double"></i>
+            اعتماد كل المقترحات
+          </button>
+        </div>
+
+<!-- ════════ STEP 1: البيانات الشخصية والطلب ════════ -->
+<section class="evaluation-step" *ngIf="currentStep === 1">
+  
+  <!-- Header Card: Award & Request Info -->
+  <div class="info-hero-card">
+    <div class="hero-badge">
+      <i class="fa-solid fa-award"></i>
+    </div>
+    <div class="hero-content">
+      <h2 class="hero-title">{{ getAwardTitle() }}</h2>
+      <p class="hero-subtitle">طلب رقم: <strong dir="ltr">{{ application.referenceCode || '—' }}</strong></p>
+    </div>
+    <div class="hero-status">
+      <app-status-badge
+        [label]="getStatusLabel(application.status)"
+        [tone]="application.status === 'pending' ? 'warning' : application.status === 'evaluated' ? 'success' : 'info'"
+        icon="circle-check"
+      ></app-status-badge>
+    </div>
+  </div>
+
+  <!-- Details Grid -->
+  <div class="info-details-grid">
+    <div class="info-card">
+      <div class="info-card-icon"><i class="fa-solid fa-user"></i></div>
+      <div class="info-card-content">
+        <span class="info-card-label">المتقدم</span>
+        <span class="info-card-value">{{ getApplicantName() }}</span>
       </div>
     </div>
-  </header>
-
-  <!-- ============================================================
-       Loading / Error
-  ============================================================ -->
-  <div *ngIf="loading" class="state-block">
-    <i class="fa-solid fa-spinner fa-spin"></i>
-    <p>جارٍ تحميل بيانات التقييم...</p>
+    <div class="info-card">
+      <div class="info-card-icon"><i class="fa-solid fa-calendar"></i></div>
+      <div class="info-card-content">
+        <span class="info-card-label">تاريخ التقديم</span>
+        <span class="info-card-value">{{ formatDate(application.createdAt) }}</span>
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-icon"><i class="fa-solid fa-book"></i></div>
+      <div class="info-card-content">
+        <span class="info-card-label">عدد الأبحاث</span>
+        <span class="info-card-value">{{ getJournals().length }} بحث</span>
+      </div>
+    </div>
+    <div class="info-card">
+      <div class="info-card-icon"><i class="fa-solid fa-gauge"></i></div>
+      <div class="info-card-content">
+        <span class="info-card-label">حالة تحكيمي</span>
+        <app-status-badge
+          [label]="judgeProgressLabel"
+          [tone]="judgeProgressColor === 'green' ? 'success' : judgeProgressColor === 'yellow' ? 'warning' : 'neutral'"
+          icon="gauge"
+        ></app-status-badge>
+      </div>
+    </div>
   </div>
 
-  <div *ngIf="!loading && error" class="state-block error-state">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <p>{{ error }}</p>
-    <button type="button" class="btn btn-outline" (click)="reload()">إعادة المحاولة</button>
+  <!-- My Evaluation Status -->
+  <div *ngIf="hasEvaluation" class="my-eval-banner" [class.is-locked]="!canEdit">
+    <div class="my-eval-icon">
+      <i class="fa-solid" [ngClass]="canEdit ? 'fa-pen-to-square' : 'fa-lock'"></i>
+    </div>
+    <div class="my-eval-content">
+      <strong>حالة تقييمك: <span class="status-text">{{ judgmentStatus }}</span></strong>
+      <span class="my-eval-hint">
+        {{ canEdit ? 'يمكنك تعديل التقييم طالما هو قيد المراجعة.' : 'التقييم مغلق ولا يمكن تعديله.' }}
+      </span>
+    </div>
   </div>
 
-  <!-- ============================================================
-       Content
-  ============================================================ -->
-  <ng-container *ngIf="!loading && !error && application">
-    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <!-- Locked Warning -->
+  <div *ngIf="lockedMessage" class="locked-warning">
+    <i class="fa-solid fa-circle-info"></i>
+    <span>{{ lockedMessage }}</span>
+  </div>
+</section>
 
-      <!-- ---------- Application Information ---------- -->
-      <section class="section-card">
-        <h3 class="section-title">
-          <i class="fa-solid fa-clipboard-list"></i>
-          بيانات الطلب
-        </h3>
-        <div class="info-grid">
-          <div class="info-item">
-            <span class="info-label">رقم الطلب</span>
-            <span class="info-value">{{ application.referenceCode || '—' }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">الجائزة</span>
-            <span class="info-value">{{ getAwardTitle() }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">المتقدم</span>
-            <span class="info-value">{{ getApplicantName() }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">حالة الطلب</span>
-            <span class="info-value">{{ getStatusLabel(application.status) }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">تاريخ التقديم</span>
-            <span class="info-value">{{ formatDate(application.createdAt) }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">عدد الأبحاث</span>
-            <span class="info-value">{{ getJournals().length }}</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- ---------- حالة تقييمي ---------- -->
-      <div *ngIf="hasEvaluation" class="status-banner" [class.locked]="!canEdit">
-        <i class="fa-solid" [ngClass]="canEdit ? 'fa-pen-to-square' : 'fa-lock'"></i>
-        <div>
-          <strong>حالة تقييمك:</strong>
-          <span class="badge">{{ judgmentStatus }}</span>
-        </div>
-      </div>
-      <div *ngIf="lockedMessage" class="locked-warning">
-        <i class="fa-solid fa-circle-info"></i>
-        {{ lockedMessage }}
-      </div>
-
-      <!-- ---------- Evaluation form ---------- -->
-      <div class="form-hint">
-        <i class="fa-solid fa-circle-info"></i>
-        كل المعايير اختيارية، والحد الأقصى مكتوب جنب كل درجة.
-        <strong>الإجمالي النهائي يحسبه النظام</strong> بعد الحفظ.
-      </div>
-
-      <section
-        class="section-card"
-        *ngFor="let group of groups"
-        [formGroupName]="group.key"
-      >
-        <h3 class="section-title">
-          <i class="fa-solid fa-star"></i>
-          {{ group.title }}
-          <span class="section-count">({{ groupTotal(group) }} / {{ group.maxTotal }})</span>
-        </h3>
-
-        <div class="criteria">
-          <div
-            class="criterion"
-            *ngFor="let criterion of group.criteria"
-            [class.invalid]="form.get(group.key + '.' + criterion.path)?.invalid"
+        <!-- ════════ STEP 2: الأبحاث العلمية ════════ -->
+        <section class="evaluation-step" *ngIf="currentStep === 2">
+          <!-- Research Cards + Eval Side-by-Side -->
+          <app-section-card
+            title="الأبحاث الدولية"
+            icon="fa-book-open"
+            [count]="getJournals().length"
           >
-            <div class="criterion-head">
-              <label [attr.for]="'score-' + group.key + '-' + criterion.path">
-                {{ criterion.label }}
-              </label>
-              <span class="criterion-max">الحد الأقصى: {{ criterion.max }}</span>
+            <div class="journals-list" *ngIf="getJournals().length > 0; else noJournals">
+              <article class="journal-card" *ngFor="let journal of getJournals(); let i = index">
+                <header class="journal-card-head">
+                  <div class="journal-title-group">
+                    <span class="journal-index">{{ i + 1 }}</span>
+                    <h4 class="journal-title" dir="auto">{{ journal.researchTitle || '—' }}</h4>
+                  </div>
+                </header>
+
+                <dl class="journal-meta">
+                  <div class="journal-meta-item" *ngIf="journal.journalTitle">
+                    <dt>المجلة</dt>
+                    <dd dir="auto">{{ journal.journalTitle }}</dd>
+                  </div>
+                  <div class="journal-meta-item" *ngIf="journal.journal_ISSN">
+                    <dt>ISSN</dt>
+                    <dd dir="ltr">{{ journal.journal_ISSN }}</dd>
+                  </div>
+                  <div class="journal-meta-item" *ngIf="journal.DOIFactor">
+                    <dt>DOI</dt>
+                    <dd dir="ltr">{{ journal.DOIFactor }}</dd>
+                  </div>
+                  <div class="journal-meta-item" *ngIf="journal.publishDate">
+                    <dt>تاريخ النشر</dt>
+                    <dd>{{ formatDate(journal.publishDate) }}</dd>
+                  </div>
+                  <div class="journal-meta-item" *ngIf="journal.journalRole">
+                    <dt>دور الباحث</dt>
+                    <dd>{{ journalRoleLabel(journal.journalRole) }}</dd>
+                  </div>
+                  <div class="journal-meta-item" *ngIf="journal.wosClassification?.active && journal.wosClassification?.wosQuartile">
+                    <dt>تصنيف WOS</dt>
+                    <dd>{{ wosQuartileLabel(journal.wosClassification.wosQuartile) }}</dd>
+                  </div>
+                  <div class="journal-meta-item" *ngIf="journal.impactFactor !== null && journal.impactFactor !== undefined">
+                    <dt>معامل التأثير</dt>
+                    <dd dir="ltr">{{ journal.impactFactor }}</dd>
+                  </div>
+                </dl>
+
+                <div class="journal-authors" *ngIf="journal.researchAuthors?.length">
+                  <span class="journal-authors-label"><i class="fa-solid fa-users"></i> المؤلفون:</span>
+                  <ul class="journal-authors-list">
+                    <li *ngFor="let author of journal.researchAuthors">
+                      <span class="author-name" dir="auto">{{ authorName(author) }}</span>
+                      <span class="author-meta" *ngIf="authorMeta(author)">{{ authorMeta(author) }}</span>
+                    </li>
+                  </ul>
+                </div>
+
+                <div class="journal-links" *ngIf="journal.journalUrl || journal.researchUrl">
+                  <a *ngIf="journal.journalUrl" class="journal-link" [href]="journal.journalUrl" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> رابط المجلة
+                  </a>
+                  <a *ngIf="journal.researchUrl" class="journal-link" [href]="journal.researchUrl" target="_blank" rel="noopener">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> رابط البحث
+                  </a>
+                </div>
+
+                <div class="journal-files-section" *ngIf="journalFiles(i).length > 0; else noJournalFiles">
+                  <span class="journal-files-label"><i class="fa-solid fa-paperclip"></i> المرفقات:</span>
+                  <div class="journal-files-list">
+                    <button
+                      type="button"
+                      class="file-view-btn"
+                      *ngFor="let file of journalFiles(i); trackBy: trackByFile"
+                      (click)="viewFile(file.url, file.originalName)"
+                    >
+                      <i class="fa-solid" [ngClass]="file.isImage ? 'fa-image' : 'fa-file-pdf'"></i>
+                      <span class="file-view-name">{{ attachmentPrimary(file) }}</span>
+                      <i class="fa-solid fa-eye file-view-icon"></i>
+                    </button>
+                  </div>
+                </div>
+                <ng-template #noJournalFiles>
+                  <div class="no-files-note">
+                    <i class="fa-solid fa-paperclip"></i> لا توجد مرفقات لهذا البحث
+                  </div>
+                </ng-template>
+              </article>
             </div>
+            <ng-template #noJournals>
+              <p class="empty-note">لا توجد أبحاث مسجلة في هذا الطلب.</p>
+            </ng-template>
+          </app-section-card>
 
-            <p class="criterion-hint">
-              <i class="fa-solid fa-lightbulb"></i>
-              {{ criterion.hint }}
-            </p>
-
-            <div class="criterion-control">
-              <input
-                type="number"
-                class="score-input"
-                [id]="'score-' + group.key + '-' + criterion.path"
-                [formControlName]="criterion.path"
-                [attr.min]="0"
-                [attr.max]="criterion.max"
-                [attr.step]="0.5"
-                [attr.aria-label]="criterion.label"
-                placeholder="0"
-              />
-              <span class="score-denom">/ {{ criterion.max }}</span>
-            </div>
-
-            <p
-              class="criterion-error"
-              *ngIf="form.get(group.key + '.' + criterion.path)?.invalid &&
-                    form.get(group.key + '.' + criterion.path)?.touched"
+          <!-- Eval Groups for Step 2 -->
+          <ng-container *ngFor="let group of groupsForStep(2)">
+            <app-section-card
+              [title]="group.title"
+              icon="fa-star"
+              [count]="groupTotal(group) + ' من ' + group.maxTotal"
+              [attr.data-eval-group]="group.key"
+              [formGroupName]="group.key"
             >
-              الدرجة لازم تكون رقم بين 0 و {{ criterion.max }}
-            </p>
-          </div>
-        </div>
-      </section>
+              <div class="criteria-grid">
+                <div class="criterion-card" *ngFor="let criterion of group.criteria" [class.invalid]="form.get(group.key + '.' + criterion.path)?.invalid">
+                  <div class="criterion-card-head">
+                    <label [attr.for]="'score-' + group.key + '-' + criterion.path">
+                      {{ criterion.label }}
+                    </label>
+                    <span class="criterion-max-badge">من {{ maxOf(group.key, criterion.path) }}</span>
+                  </div>
 
-      <!-- ---------- ملخص (للعرض فقط) ---------- -->
-      <section class="section-card summary-card">
-        <h3 class="section-title">
-          <i class="fa-solid fa-calculator"></i>
-          ملخص الدرجات
-        </h3>
-        <div class="summary-body">
-          <div class="summary-item">
-            <span class="summary-value">{{ draftTotal }}</span>
-            <span class="summary-label">مجموع الدرجات المملوءة</span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-value">{{ filledCount }} / {{ criteriaCount }}</span>
-            <span class="summary-label">المعايير المملوءة</span>
-          </div>
-        </div>
-        <p class="summary-note">
-          <i class="fa-solid fa-circle-info"></i>
-          الإجمالي النهائي المعتمد من النظام هو المُحسَب من كل الدرجات المعتمدة
-          على مستوى المحكّمين، وليس هذا المجموع.
-        </p>
-      </section>
+                  <p class="criterion-hint">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    {{ criterionHint(criterion.path, criterion.hint) }}
+                  </p>
 
-      <!-- ---------- Actions ---------- -->
-      <div class="actions">
-        <button type="button" class="btn btn-outline" (click)="goBack()">
-          إلغاء
-        </button>
-        <button
-          type="submit"
-          class="btn btn-primary"
-          [disabled]="saving || !canEdit"
-        >
-          <i *ngIf="saving" class="fa-solid fa-circle-notch fa-spin"></i>
-          {{ hasEvaluation ? 'تعديل التقييم' : 'حفظ التقييم' }}
-        </button>
+                  <p class="criterion-quantity" *ngIf="quantityOf(group.key, criterion.path) !== null">
+                    <i class="fa-solid fa-chart-simple"></i>
+                    البيانات المقدمة: <strong>{{ quantityOf(group.key, criterion.path) }}</strong>
+                  </p>
+
+                  <div class="criterion-control-row">
+                    <div class="score-input-wrap">
+                      <input
+                        type="number"
+                        class="score-input"
+                        [id]="'score-' + group.key + '-' + criterion.path"
+                        [formControlName]="criterion.path"
+                        [attr.min]="0"
+                        [attr.max]="maxOf(group.key, criterion.path)"
+                        [attr.step]="0.5"
+                        [attr.readonly]="!canEdit ? '' : null"
+                        [attr.aria-invalid]="form.get(group.key + '.' + criterion.path)?.invalid && form.get(group.key + '.' + criterion.path)?.touched ? 'true' : null"
+                        placeholder="0"
+                        (input)="onScoreInput(group.key, criterion.path, $event)"
+                      />
+                      <span class="score-denom">/ {{ maxOf(group.key, criterion.path) }}</span>
+                    </div>
+
+                    <span class="criterion-suggested" *ngIf="suggestedOf(group.key, criterion.path) !== null">
+                      <i class="fa-solid fa-wand-magic-sparkles"></i>
+                      المقترح: <strong>{{ suggestedOf(group.key, criterion.path) }}</strong>
+                      <button type="button" class="btn-use-suggested" *ngIf="canEdit" (click)="useSuggestion(group.key, criterion.path)">
+                        استخدام
+                      </button>
+                    </span>
+                  </div>
+
+                  <div class="quartile-breakdown" *ngIf="group.key === 'internationalResearchEvaluationScore' && criterion.path === 'quartileScore' && quartileBreakdown">
+                    <span class="quartile-chip">Q1: {{ quartileBreakdown['q1'] }}</span>
+                    <span class="quartile-chip">Q2: {{ quartileBreakdown['q2'] }}</span>
+                    <span class="quartile-chip">Q3: {{ quartileBreakdown['q3'] }}</span>
+                    <span class="quartile-chip">Q4: {{ quartileBreakdown['q4'] }}</span>
+                    <span class="quartile-chip other">أخرى: {{ quartileBreakdown['other'] }}</span>
+                  </div>
+
+                  <p class="criterion-error" *ngIf="form.get(group.key + '.' + criterion.path)?.invalid && form.get(group.key + '.' + criterion.path)?.touched">
+                    {{ scoreError(group.key, criterion.path) }}
+                  </p>
+                </div>
+              </div>
+            </app-section-card>
+          </ng-container>
+        </section>
+
+        <!-- ════════ STEP 3: النشر الدولي ════════ -->
+        <section class="evaluation-step" *ngIf="currentStep === 3">
+          <app-section-card title="بيانات النشر الدولي" icon="fa-chart-line">
+            <div class="publishing-info-card">
+              <div class="publishing-stat">
+                <span class="stat-label">مؤشر هيرش (H-index)</span>
+                <span class="stat-value">{{ application.internationalPublishing.hIndex ?? 0 }}</span>
+              </div>
+              <div class="publishing-stat">
+                <span class="stat-label">عدد الاستشهادات</span>
+                <span class="stat-value">{{ application.internationalPublishing.citations ?? 0 }}</span>
+              </div>
+              <div class="publishing-stat attachments-stat" *ngIf="getPublishingImage()">
+                <span class="stat-label">مرفق الإثبات</span>
+                <button type="button" class="file-view-btn" (click)="viewFile(getPublishingImage(), 'صورة النشر الدولي')">
+                  <i class="fa-solid fa-image"></i>
+                  <span class="file-view-name">عرض المرفق</span>
+                  <i class="fa-solid fa-eye file-view-icon"></i>
+                </button>
+              </div>
+            </div>
+          </app-section-card>
+
+          <ng-container *ngFor="let group of groupsForStep(3)">
+            <app-section-card
+              [title]="group.title"
+              icon="fa-star"
+              [count]="groupTotal(group) + ' من ' + group.maxTotal"
+              [attr.data-eval-group]="group.key"
+              [formGroupName]="group.key"
+            >
+              <div class="criteria-grid">
+                <div class="criterion-card" *ngFor="let criterion of group.criteria" [class.invalid]="form.get(group.key + '.' + criterion.path)?.invalid">
+                  <div class="criterion-card-head">
+                    <label [attr.for]="'score-' + group.key + '-' + criterion.path">
+                      {{ criterion.label }}
+                    </label>
+                    <span class="criterion-max-badge">من {{ maxOf(group.key, criterion.path) }}</span>
+                  </div>
+
+                  <p class="criterion-hint">
+                    <i class="fa-solid fa-lightbulb"></i>
+                    {{ criterionHint(criterion.path, criterion.hint) }}
+                  </p>
+
+                  <p class="criterion-quantity" *ngIf="quantityOf(group.key, criterion.path) !== null">
+                    <i class="fa-solid fa-chart-simple"></i>
+                    البيانات المقدمة: <strong>{{ quantityOf(group.key, criterion.path) }}</strong>
+                  </p>
+
+                  <div class="criterion-control-row">
+                    <div class="score-input-wrap">
+                      <input
+                        type="number"
+                        class="score-input"
+                        [id]="'score-' + group.key + '-' + criterion.path"
+                        [formControlName]="criterion.path"
+                        [attr.min]="0"
+                        [attr.max]="maxOf(group.key, criterion.path)"
+                        [attr.step]="0.5"
+                        [attr.readonly]="!canEdit ? '' : null"
+                        [attr.aria-invalid]="form.get(group.key + '.' + criterion.path)?.invalid && form.get(group.key + '.' + criterion.path)?.touched ? 'true' : null"
+                        placeholder="0"
+                        (input)="onScoreInput(group.key, criterion.path, $event)"
+                      />
+                      <span class="score-denom">/ {{ maxOf(group.key, criterion.path) }}</span>
+                    </div>
+
+                    <span class="criterion-suggested" *ngIf="suggestedOf(group.key, criterion.path) !== null">
+                      <i class="fa-solid fa-wand-magic-sparkles"></i>
+                      المقترح: <strong>{{ suggestedOf(group.key, criterion.path) }}</strong>
+                      <button type="button" class="btn-use-suggested" *ngIf="canEdit" (click)="useSuggestion(group.key, criterion.path)">
+                        استخدام
+                      </button>
+                    </span>
+                  </div>
+
+                  <p class="criterion-error" *ngIf="form.get(group.key + '.' + criterion.path)?.invalid && form.get(group.key + '.' + criterion.path)?.touched">
+                    {{ scoreError(group.key, criterion.path) }}
+                  </p>
+                </div>
+              </div>
+            </app-section-card>
+          </ng-container>
+        </section>
+
+<!-- ════════ STEP 4: النشاط العلمي ════════ -->
+<section class="evaluation-step" *ngIf="currentStep === 4">
+  
+  <!-- Activity Header -->
+  <div class="step-header">
+    <div class="step-header-info">
+      <i class="fa-solid fa-flask"></i>
+      <h3>النشاط العلمي والأنشطة المفعّلة</h3>
+      <span class="step-badge">{{ activitiesWithAttachments.length }} نشاط</span>
+    </div>
+    <button 
+      type="button" 
+      class="btn-step-apply-all" 
+      *ngIf="canEdit && suggestedCountForStep4 > 0" 
+      (click)="applyAllSuggestions()"
+    >
+      <i class="fa-solid fa-wand-magic-sparkles"></i>
+      اعتماد كل المقترحات ({{ suggestedCountForStep4 }})
+    </button>
+  </div>
+
+  <!-- Activity List -->
+  <div class="activity-list" *ngIf="activitiesWithAttachments.length > 0; else noActivities">
+    <div class="activity-item" *ngFor="let row of activitiesWithAttachments; trackBy: trackByRow">
+      
+      <!-- Activity Header (Title + Status + Count) -->
+      <div class="activity-head">
+        <div class="activity-title-wrap">
+          <h4 class="activity-name">{{ row.label }}</h4>
+          <span class="activity-status" [class.active]="row.active">
+            <i class="fa-solid" [ngClass]="row.active ? 'fa-check-circle' : 'fa-minus-circle'"></i>
+            {{ row.active ? 'مفعل' : 'غير مفعل' }}
+          </span>
+        </div>
+        <div class="activity-count" *ngIf="row.count !== null">
+          <span class="count-label">العدد</span>
+          <span class="count-number">{{ row.count }}</span>
+        </div>
       </div>
-    </form>
+
+      <!-- Attachments -->
+      <div class="activity-files" *ngIf="row.attachments.length > 0; else noActivityFiles">
+        <span class="activity-files-label">
+          <i class="fa-solid fa-paperclip"></i>
+          المرفقات ({{ row.attachments.length }}):
+        </span>
+        <div class="activity-files-list">
+          <button 
+            type="button" 
+            class="file-view-btn" 
+            *ngFor="let file of row.attachments; trackBy: trackByFile"
+            (click)="viewFile(file.url, file.originalName)"
+          >
+            <i class="fa-solid" [ngClass]="file.isImage ? 'fa-image' : 'fa-file-pdf'"></i>
+            <span class="file-view-name">{{ attachmentPrimary(file) }}</span>
+            <i class="fa-solid fa-eye file-view-icon"></i>
+          </button>
+        </div>
+      </div>
+      <ng-template #noActivityFiles>
+        <div class="no-files-note">
+          <i class="fa-solid fa-paperclip"></i> لا توجد مرفقات
+        </div>
+      </ng-template>
+
+      <!-- Evaluation (Score for this activity) -->
+      <div class="activity-eval-wrap" *ngFor="let group of groupsForStep(4)">
+        <ng-container *ngFor="let criterion of group.criteria">
+          <ng-container *ngIf="isCriterionForRow(row, criterion)">
+            <div class="activity-eval-card" [class.invalid]="form.get(group.key + '.' + criterion.path)?.invalid">
+              
+              <div class="eval-card-head">
+                <span class="eval-criterion-name">{{ criterion.label }}</span>
+                <span class="eval-max-badge">الحد الأقصى: {{ maxOf(group.key, criterion.path) }}</span>
+              </div>
+
+              <p class="eval-hint" *ngIf="criterion.hint">
+                <i class="fa-solid fa-lightbulb"></i>
+                {{ criterionHint(criterion.path, criterion.hint) }}
+              </p>
+
+              <div class="eval-controls">
+                <div class="eval-input-group">
+                  <label>درجتك:</label>
+                  <input
+                    type="number"
+                    class="score-input"
+                    [id]="'score-' + group.key + '-' + criterion.path"
+                    [formControlName]="criterion.path"
+                    [attr.min]="0"
+                    [attr.max]="maxOf(group.key, criterion.path)"
+                    [attr.step]="0.5"
+                    [attr.readonly]="!canEdit ? '' : null"
+                    placeholder="0"
+                    (input)="onScoreInput(group.key, criterion.path, $event)"
+                  />
+                  <span class="eval-denom">/ {{ maxOf(group.key, criterion.path) }}</span>
+                </div>
+
+                <div class="eval-suggested" *ngIf="suggestedOf(group.key, criterion.path) !== null">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  <span>المقترح: <strong>{{ suggestedOf(group.key, criterion.path) }}</strong></span>
+                  <button 
+                    type="button" 
+                    class="btn-use-suggested" 
+                    *ngIf="canEdit" 
+                    (click)="useSuggestion(group.key, criterion.path)"
+                  >
+                    استخدام
+                  </button>
+                </div>
+              </div>
+
+              <p class="eval-error" *ngIf="form.get(group.key + '.' + criterion.path)?.invalid && form.get(group.key + '.' + criterion.path)?.touched">
+                {{ scoreError(group.key, criterion.path) }}
+              </p>
+            </div>
+          </ng-container>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+  <ng-template #noActivities>
+    <div class="empty-step">
+      <i class="fa-solid fa-inbox"></i>
+      <p>لا توجد أنشطة مسجلة في هذا الطلب.</p>
+    </div>
+  </ng-template>
+
+  <!-- Any Remaining Criteria (fallback) -->
+  <ng-container *ngFor="let group of groupsForStep(4)">
+    <app-section-card
+      *ngIf="groupHasRemainingCriteria(group)"
+      [title]="group.title + ' (حقول إضافية)'"
+      icon="fa-star"
+      [count]="groupTotal(group) + ' من ' + group.maxTotal"
+      [formGroupName]="group.key"
+    >
+      <div class="criteria-grid">
+        <div class="criterion-card" *ngFor="let criterion of group.criteria" [class.invalid]="form.get(group.key + '.' + criterion.path)?.invalid">
+          <ng-container *ngIf="!isCriterionUsedInActivities(group, criterion)">
+            <div class="criterion-card-head">
+              <label>{{ criterion.label }}</label>
+              <span class="criterion-max-badge">من {{ maxOf(group.key, criterion.path) }}</span>
+            </div>
+            <p class="criterion-hint"><i class="fa-solid fa-lightbulb"></i> {{ criterionHint(criterion.path, criterion.hint) }}</p>
+            <div class="criterion-control-row">
+              <div class="score-input-wrap">
+                <input type="number" class="score-input" [formControlName]="criterion.path"
+                  [attr.min]="0" [attr.max]="maxOf(group.key, criterion.path)"
+                  [attr.step]="0.5" [attr.readonly]="!canEdit ? '' : null"
+                  placeholder="0" (input)="onScoreInput(group.key, criterion.path, $event)" />
+                <span class="score-denom">/ {{ maxOf(group.key, criterion.path) }}</span>
+              </div>
+              <span class="criterion-suggested" *ngIf="suggestedOf(group.key, criterion.path) !== null">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                المقترح: <strong>{{ suggestedOf(group.key, criterion.path) }}</strong>
+                <button type="button" class="btn-use-suggested" *ngIf="canEdit" (click)="useSuggestion(group.key, criterion.path)">استخدام</button>
+              </span>
+            </div>
+          </ng-container>
+        </div>
+      </div>
+    </app-section-card>
   </ng-container>
-</div>
+
+  <!-- Administrative Positions -->
+  <app-section-card *ngIf="administrativePositions.length > 0" title="المناصب الإدارية" icon="fa-user-tie">
+    <div class="admin-positions-list">
+      <div class="admin-position-card" *ngFor="let position of administrativePositions">
+        <div class="admin-pos-info">
+          <i class="fa-solid fa-briefcase"></i>
+          <span>{{ position.title }}</span>
+        </div>
+        <button *ngIf="position.pdf" type="button" class="file-view-btn" (click)="viewFile(position.pdf, position.title)">
+          <i class="fa-solid fa-file-pdf"></i>
+          <span class="file-view-name">عرض المرفق</span>
+          <i class="fa-solid fa-eye file-view-icon"></i>
+        </button>
+        <span class="no-file-text" *ngIf="!position.pdf">لا يوجد مرفق</span>
+      </div>
+    </div>
+  </app-section-card>
+</section>
+
+        <!-- ════════ STEP 5: المراجعة والحفظ ════════ -->
+        <section class="evaluation-step" *ngIf="currentStep === 5">
+          <div class="summary-total-card">
+            <span class="summary-total-label">إجمالي درجتك الحالي</span>
+            <strong class="summary-total-value">{{ draftTotal }}</strong>
+            <span class="summary-total-meta">{{ filledCount }} من {{ criteriaCount }} معيار تم إدخاله</span>
+          </div>
+
+          <app-section-card title="ملخص الدرجات" icon="fa-chart-pie">
+            <div class="progress-groups">
+              <div class="progress-item" *ngFor="let group of groups">
+                <div class="progress-head">
+                  <span class="progress-title">{{ group.title }}</span>
+                  <span class="progress-count">{{ groupTotal(group) }} من {{ group.maxTotal }}</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill" [style.width.%]="group.maxTotal > 0 ? (groupTotal(group) / group.maxTotal) * 100 : 0"></div>
+                </div>
+              </div>
+            </div>
+            <p class="summary-note">
+              <i class="fa-solid fa-circle-info"></i> الإجمالي النهائي يحسبه النظام بعد الحفظ.
+            </p>
+          </app-section-card>
+
+          <app-section-card title="المحكمون" icon="fa-user-tie" [count]="judgesList.length">
+            <div *ngIf="judgesList.length === 0" class="empty-note">—</div>
+            <div class="table-wrap" *ngIf="judgesList.length > 0">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>المحكم</th>
+                    <th>البريد</th>
+                    <th class="center">حالة التحكيم</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let judge of judgesList">
+                    <td>{{ judge.name }}</td>
+                    <td dir="ltr">{{ judge.email || '—' }}</td>
+                    <td class="center">
+                      <app-status-badge
+                        [label]="judge.statusLabel"
+                        [tone]="judge.status === 'finished' ? 'success' : judge.status === 'started' ? 'warning' : 'neutral'"
+                        icon="gauge"
+                      ></app-status-badge>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </app-section-card>
+
+          <app-section-card title="مرفقات الطلب" icon="fa-folder-open" [count]="getAttachments().length">
+            <div *ngIf="getAttachments().length === 0" class="empty-note">لا توجد ملفات.</div>
+            <div class="files-grid" *ngIf="getAttachments().length > 0">
+              <button type="button" class="file-card" *ngFor="let file of getAttachments()" (click)="viewFile(file.url, file.originalName)">
+                <i class="fa-solid file-icon" [ngClass]="file.isImage ? 'fa-image' : 'fa-file-pdf'"></i>
+                <div class="file-info">
+                  <span class="file-name">{{ attachmentPrimary(file) }}</span>
+                  <span class="file-meta" *ngIf="attachmentSecondary(file)">{{ attachmentSecondary(file) }}</span>
+                </div>
+                <i class="fa-solid fa-eye file-view-icon"></i>
+              </button>
+            </div>
+          </app-section-card>
+        </section>
+
+        <!-- ════════ Actions Bar ════════ -->
+        <div class="evaluation-actions-bar">
+          <button type="button" class="btn-action btn-back" (click)="goBack()">
+            <i class="fa-solid fa-xmark"></i> إلغاء
+          </button>
+          <button type="button" class="btn-action btn-prev" (click)="prevStep()" *ngIf="currentStep > 1">
+            <i class="fa-solid fa-arrow-right"></i> السابق
+          </button>
+          <div class="spacer"></div>
+          <button type="button" class="btn-action btn-next" (click)="nextStep()" *ngIf="currentStep < STEPS.length">
+            التالي <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <button type="submit" class="btn-action btn-submit" *ngIf="currentStep === STEPS.length" [disabled]="saving || !canEdit">
+            <i *ngIf="saving" class="fa-solid fa-circle-notch fa-spin"></i>
+            <i *ngIf="!saving" class="fa-solid fa-floppy-disk"></i>
+            {{ hasEvaluation ? 'حفظ التعديل' : 'حفظ التقييم' }}
+          </button>
+        </div>
+
+      </form>
+    </ng-container>
+  </div>
+</app-page-layout>

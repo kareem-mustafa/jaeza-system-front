@@ -200,7 +200,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   // Cards — كل الحالات
   // ============================================================
   private buildCards(): void {
-    const base = '/judge/assigned-applications';
+    const base = '/judge/scientific-judge-applications';
     const count = (status: string) =>
       this.applications.filter(
         (a) => this.getApplicationStatus(a) === status
@@ -281,7 +281,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   openApplication(app: Application): void {
     const id = (app as any)._id || (app as any).id;
     if (id) {
-      this.router.navigate(['/judge/assigned-applications'], {
+      this.router.navigate(['/judge/scientific-judge-applications'], {
         queryParams: { id },
       });
     }

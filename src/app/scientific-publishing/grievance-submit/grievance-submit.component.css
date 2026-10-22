@@ -147,7 +147,7 @@
   color: var(--text-light);
   font-size: var(--fs-xs, 11.5px);
   direction: ltr;
-  font-family: 'Cairo', monospace;
+  font-family: var(--font-family);
   font-weight: 600;
 }
 

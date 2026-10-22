@@ -3,12 +3,13 @@ import {
   AbstractControl,
   FormBuilder,
   FormGroup,
-  ValidationErrors,
-  Validators
+  ValidationErrors
 } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import { CollegeDepartmentService } from '../../core/services/college-department.service';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 import { User, UserRole, SCIENTIFIC_DEGREES } from '../../core/models/auth';
 import {
   CollegeWithDepartments,
@@ -47,7 +48,16 @@ set errorMessage(value: string) {
   }
 }
 // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
-readonly serverErrors = new ServerFieldErrorState();
+  readonly serverErrors = new ServerFieldErrorState();
+
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
+  }
+
 private _successMessage = '';
 
 get successMessage(): string {
@@ -91,7 +101,9 @@ set successMessage(value: string) {
     private authService: AuthService,
     private fb: FormBuilder,
     private cdService: CollegeDepartmentService,
-    private firebaseMessagingService: FirebaseMessagingService
+    private firebaseMessagingService: FirebaseMessagingService,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {}
 
   ngOnInit(): void {
@@ -115,20 +127,19 @@ set successMessage(value: string) {
 
   private initForm(): void {
     this.profileForm = this.fb.group({
-      fullName:    ['', [Validators.required, Validators.minLength(3), Validators.maxLength(80)]],
+      // ✅ كل القيود من قواعد الباك (GET /api/config/form-rules)
+      fullName:    ['', this.formRules.validators('profile', 'fullName')],
       email:       [{ value: '', disabled: true }],
-      phoneNumber: ['', [Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)]],
-      NID:         ['', [Validators.pattern(/^\d{14}$/)]],
+      phoneNumber: ['', this.formRules.validators('profile', 'phoneNumber')],
+      NID:         ['', this.formRules.validators('profile', 'NID')],
       university:  [''],
       scientificDegree: [''],
       college:     [''],
       department:  [''],
 
       // ===== Password fields =====
-      password:        ['', [
-        Validators.minLength(6)
-      ]],
-      confirmPassword: ['']
+      password:        ['', this.formRules.validators('profile', 'password')],
+      confirmPassword: ['', this.formRules.validators('profile', 'confirmPassword')],
     }, {
       validators: this.passwordMatchValidator.bind(this)
     });
@@ -348,6 +359,11 @@ set successMessage(value: string) {
 
     if (this.profileForm.invalid) {
       this.profileForm.markAllAsTouched();
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.profileForm,
+        'profile',
+      );
+      this.formValidation.focusFirstInvalid(this.profileForm);
       return;
     }
 
@@ -355,6 +371,7 @@ set successMessage(value: string) {
     this.errorMessage = '';
     this.successMessage = '';
     this.serverErrors.clearAll();
+    this.summaryErrors = [];
 
     const v = this.profileForm.value;
 
@@ -420,21 +437,23 @@ set successMessage(value: string) {
     const control = this.profileForm.get(controlName);
     if (!control?.touched) return '';
 
-    if (control.hasError('required')) return 'هذا الحقل مطلوب';
-    if (control.hasError('minlength')) {
-      return `الحد الأدنى ${control.getError('minlength').requiredLength} أحرف`;
+    // ✅ كل الرسايل من الباك
+    for (const errorKey of Object.keys(control.errors || {})) {
+      const message = this.formRules.errorMessage(
+        'profile',
+        controlName,
+        errorKey,
+        control.errors?.[errorKey],
+      );
+      if (message) return message;
     }
-    if (control.hasError('maxlength')) {
-      return `الحد الأقصى ${control.getError('maxlength').requiredLength} حرف`;
-    }
-    if (control.hasError('pattern')) {
-      if (controlName === 'phoneNumber') return 'رقم الهاتف لازم يكون 11 رقم ويبدأ بـ 010 / 011 / 012 / 015';
-      if (controlName === 'NID') return 'الرقم القومي لازم يكون 14 رقم';
-      return 'الصيغة غير صحيحة';
-    }
-    if (control.hasError('mismatch')) return 'كلمة المرور وتأكيدها مش متطابقين';
 
     return '';
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(controlName: string): string {
+    return this.formRules.hint('profile', controlName);
   }
 
   /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */

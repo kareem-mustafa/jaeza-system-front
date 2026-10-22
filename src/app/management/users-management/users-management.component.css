@@ -75,7 +75,7 @@
 .users-page {
   padding: var(--page-padding);
   padding-bottom: clamp(24px, 5vw, 40px);
-  font-family: 'Cairo', 'Tahoma', sans-serif;
+  font-family: var(--font-family);
   background:
     radial-gradient(circle at top right, rgba(31, 65, 104, 0.04), transparent 40%),
     radial-gradient(circle at bottom left, rgba(31, 65, 104, 0.03), transparent 40%),

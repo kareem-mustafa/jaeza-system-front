@@ -1,298 +1,83 @@
 /* ============================================================
-   Variables — الألوان المتماشية مع هوية الموقع
-============================================================ */
-:host {
-  --primary: #1f4168;
-  --primary-light: #2a527f;
-  --primary-dark: #163350;
-  --primary-soft: rgba(31, 65, 104, 0.08);
-  --primary-soft-2: rgba(31, 65, 104, 0.14);
-
-  --accent: #d4a72c;
-  --accent-soft: rgba(212, 167, 44, 0.14);
-  --accent-border: rgba(212, 167, 44, 0.3);
-  --accent-text: #8a6412;
-
-  /* بدل الأخضر — ذهبي فاتح للأشياء الإيجابية */
-  --positive-soft: #fef9ec;
-  --positive-text: #8a6412;
-  --positive-border: #fde68a;
-
-  /* تدرّج الطلب المُقدَّم */
-  --applied-gradient: linear-gradient(135deg, #8a6412, #d4a72c);
-
-  /* تدرّج المسودة */
-  --draft-gradient: linear-gradient(135deg, #1e40af, #3b82f6);
-
-  --danger: #dc2626;
-  --danger-soft: #fee2e2;
-  --danger-text: #991b1b;
-  --danger-border: #fecaca;
-
-  --warning: #f59e0b;
-  --warning-soft: #fef3c7;
-  --warning-text: #92400e;
-  --warning-border: #fde68a;
-
-  --info: #0891b2;
-  --info-soft: #cffafe;
-  --info-text: #155e75;
-  --info-border: #a5f3fc;
-
-  --gray-50: #f5f8fc;
-  --gray-100: #eef3f8;
-  --gray-200: #dfe7f0;
-  --gray-300: #cbd5e1;
-  --gray-400: #94a3b8;
-  --gray-500: #64748b;
-  --gray-700: #334155;
-  --gray-900: #0f172a;
-
-  --radius: 20px;
-  --radius-sm: 14px;
-  --radius-xs: 11px;
-  --radius-pill: 999px;
-
-  --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.06);
-  --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
-  --shadow-md: 0 14px 36px rgba(15, 23, 42, 0.1);
-
-  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
+   Award Details — اختيار الجائزة
+   ============================================================
+   كل القيم من نظام التصميم الموحّد (src/styles/design-system.css)
+   ============================================================ */
 
 /* ============================================================
    Base
-============================================================ */
-.applicant-dashboard {
+   ============================================================ */
+.award-selection-page {
   min-height: 100vh;
-  max-width: 1500px;
+  max-width: var(--container-max);
   margin: 0 auto;
-  padding: 28px clamp(18px, 3vw, 42px) 48px;
-  background:
-    radial-gradient(circle at 92% 0%, rgba(31, 65, 104, 0.08), transparent 30rem),
-    linear-gradient(180deg, #f9fbfe 0%, #f4f7fb 100%);
-  font-family: "Tajawal", "Cairo", system-ui, sans-serif;
-  color: var(--gray-900);
+  padding: var(--ds-space-page-y) var(--ds-space-page-x) var(--space-4xl);
+  background: var(--ds-canvas);
+  font-family: var(--ds-font);
+  color: var(--ds-ink);
   direction: rtl;
   box-sizing: border-box;
 }
 
-.applicant-dashboard *,
-.applicant-dashboard *::before,
-.applicant-dashboard *::after {
+.award-selection-page *,
+.award-selection-page *::before,
+.award-selection-page *::after {
   box-sizing: border-box;
 }
 
 /* ============================================================
-   Page Header
-============================================================ */
-.page-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 18px;
-  margin-bottom: 22px;
-  padding: 0 4px;
-  text-align: right;
-}
-
-.page-header h1 {
-  margin: 0 0 7px;
-  font-size: clamp(20px, 2vw, 26px);
-  font-weight: 700;
-  color: var(--gray-900);
+   Header — الشكل من نظام التصميم الموحّد
+   ============================================================ */
+.header-badges {
   display: flex;
   align-items: center;
-  gap: 12px;
-  letter-spacing: -0.4px;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
 }
 
-.title-logo {
-  width: 36px;
-  height: 36px;
-  object-fit: contain;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.page-header p {
-  margin: 0;
-  font-size: 13px;
-  color: var(--gray-500);
-}
 
 /* ============================================================
-   Toolbar
-============================================================ */
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  padding: 16px 20px;
-  margin-bottom: 20px;
-  border: 1px solid rgba(223, 231, 240, 0.9);
-  border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.9);
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.btn-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: var(--primary-soft);
-  color: var(--primary);
-  border: 1px solid rgba(31, 65, 104, 0.14);
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: var(--transition);
-}
-
-.btn-back:hover {
-  background: var(--primary);
-  color: #fff;
-  transform: translateY(-1px);
-}
-
-.toolbar-info {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex: 1 1 0%;
-  min-width: 0;
-}
-
-.toolbar-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  text-align: right;
-  flex: 1 1 0%;
-}
-
-.toolbar-text strong {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--gray-900);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.toolbar-text small {
-  font-size: 12px;
-  color: var(--gray-500);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-/* ============================================================
-   Status Badges in Toolbar
-============================================================ */
-.status-badge-toolbar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-  border: 1px solid transparent;
-}
-
+   Status Badges — الشكل من نظام التصميم الموحّد (.ds-chip)
+   ============================================================ */
 .status-badge-toolbar.status-open {
-  background: var(--positive-soft);
-  color: var(--positive-text);
-  border-color: var(--positive-border);
+  background: var(--ds-success-soft);
+  color: var(--ds-success-text);
+  border-color: var(--ds-success-line);
 }
 
 .status-badge-toolbar.status-closed,
 .status-badge-toolbar.status-inactive {
-  background: var(--gray-100);
-  color: var(--gray-500);
-  border-color: var(--gray-200);
+  background: var(--surface-muted);
+  color: var(--ds-muted);
+  border-color: var(--ds-line);
 }
 
 .status-badge-toolbar.status-not_started {
-  background: var(--info-soft);
-  color: var(--info-text);
-  border-color: var(--info-border);
+  background: var(--ds-info-soft);
+  color: var(--ds-info-text);
+  border-color: var(--ds-info-line);
 }
 
 .status-badge-toolbar.status-ended {
-  background: var(--warning-soft);
-  color: var(--warning-text);
-  border-color: var(--warning-border);
-}
-
-.draft-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  background: #dbeafe;
-  color: #1e40af;
-  border: 1px solid #bfdbfe;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.applied-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  border: 1px solid var(--accent-border);
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.award-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--primary), var(--primary-light));
-  color: #f5c94a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  box-shadow: 0 8px 18px rgba(31, 65, 104, 0.18);
-  flex-shrink: 0;
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning-text);
+  border-color: var(--ds-warning-line);
 }
 
 /* ============================================================
    Loading / Error
-============================================================ */
+   ============================================================ */
 .error-state {
   background: #fff;
-  border-radius: var(--radius);
+  border-radius: var(--ds-radius-card);
   padding: 50px 20px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
-  box-shadow: var(--shadow);
+  box-shadow: var(--ds-shadow-raised);
 }
 
 .error-state i {
@@ -308,14 +93,14 @@
   align-items: center;
   gap: 10px;
   padding: 12px 18px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--ds-radius-control);
   margin-bottom: 16px;
   font-size: 13px;
   font-weight: 500;
 }
 
 .alert-error {
-  background: var(--danger-soft);
+  background: var(--ds-danger-soft);
   color: var(--danger-text);
 }
 
@@ -355,12 +140,12 @@
    Award Details Card
 ============================================================ */
 .award-details-card {
-  background: #fff;
-  border-radius: var(--radius);
+  background: var(--ds-surface);
+  border-radius: var(--ds-radius-card);
   overflow: hidden;
-  box-shadow: var(--shadow);
-  border: 1px solid rgba(223, 231, 240, 0.92);
-  transition: var(--transition);
+  box-shadow: var(--ds-shadow-card);
+  border: 1px solid var(--ds-line);
+  transition: var(--ds-duration) var(--ds-ease);
 }
 
 .award-details-card.is-closed {
@@ -429,7 +214,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ds-radius-chip);
   font-size: 11px;
   font-weight: 700;
   background: rgba(255, 255, 255, 0.15);
@@ -492,7 +277,7 @@
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
-  transition: color var(--transition);
+  transition: color var(--ds-duration) var(--ds-ease);
   position: relative;
   z-index: 1;
 }
@@ -519,14 +304,14 @@
   min-height: 78px;
   justify-content: center;
   padding: 14px 16px;
-  border: 1px solid #e7edf4;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fbfdff, #f6f9fd);
-  transition: var(--transition);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-panel);
+  background: var(--ds-surface-sunken);
+  transition: var(--ds-duration) var(--ds-ease);
 }
 
 .detail-item:hover {
-  border-color: rgba(31, 65, 104, 0.2);
+  border-color: var(--ds-brand-soft-2);
 }
 
 .detail-label {
@@ -554,7 +339,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ds-radius-chip);
   font-size: 12px;
   font-weight: 700;
   width: fit-content;
@@ -562,9 +347,9 @@
 }
 
 .status-chip.status-open {
-  background: var(--positive-soft);
-  color: var(--positive-text);
-  border-color: var(--positive-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
 }
 
 .status-chip.status-closed,
@@ -575,13 +360,13 @@
 }
 
 .status-chip.status-not_started {
-  background: var(--info-soft);
+  background: var(--ds-info-soft);
   color: var(--info-text);
   border-color: var(--info-border);
 }
 
 .status-chip.status-ended {
-  background: var(--warning-soft);
+  background: var(--ds-warning-soft);
   color: var(--warning-text);
   border-color: var(--warning-border);
 }
@@ -590,14 +375,14 @@
    Status Sidebar
 ============================================================ */
 .status-sidebar {
-  background: #fff;
-  border-radius: var(--radius);
-  border: 1px solid rgba(223, 231, 240, 0.92);
-  box-shadow: var(--shadow);
+  background: var(--ds-surface);
+  border-radius: var(--ds-radius-card);
+  border: 1px solid var(--ds-line);
+  box-shadow: var(--ds-shadow-card);
   overflow: hidden;
   position: sticky;
   top: 24px;
-  transition: var(--transition);
+  transition: var(--ds-duration) var(--ds-ease);
 }
 
 .sidebar-header {
@@ -678,9 +463,9 @@
 }
 
 .status-icon-applied {
-  background: var(--positive-soft);
-  color: var(--positive-text);
-  border: 2px solid var(--positive-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 2px solid var(--accent-border);
 }
 
 .status-icon-draft {
@@ -715,7 +500,7 @@
   align-items: center;
   gap: 5px;
   padding: 5px 12px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ds-radius-chip);
   font-size: 11.5px;
   font-weight: 700;
   background: var(--gray-100);
@@ -724,13 +509,13 @@
 }
 
 .status-badge-inline.app-status-pending {
-  background: var(--warning-soft);
+  background: var(--ds-warning-soft);
   color: var(--warning-text);
   border-color: var(--warning-border);
 }
 
 .status-badge-inline.app-status-under_review {
-  background: var(--info-soft);
+  background: var(--ds-info-soft);
   color: var(--info-text);
   border-color: var(--info-border);
 }
@@ -742,9 +527,9 @@
 }
 
 .status-badge-inline.app-status-finished {
-  background: var(--positive-soft);
-  color: var(--positive-text);
-  border-color: var(--positive-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
 }
 
 .status-badge-inline.app-status-draft {
@@ -762,45 +547,9 @@
 /* ============================================================
    Buttons
 ============================================================ */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border-radius: var(--radius-xs);
-  font-size: 13px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  border: 1px solid transparent;
-  transition: var(--transition);
-}
-
-.btn-primary {
-  background: linear-gradient(135deg, var(--primary), var(--primary-light));
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(31, 65, 104, 0.18);
-}
-
-.btn-primary:hover {
-  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
-  transform: translateY(-1px);
-  box-shadow: 0 10px 22px rgba(31, 65, 104, 0.24);
-}
-
-.btn-outline {
-  background: #fff;
-  color: var(--gray-700);
-  border-color: var(--gray-200);
-}
-
-.btn-outline:hover {
-  background: var(--gray-50);
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
+/* ============================================================
+   Buttons — الشكل من النظام العام (src/styles.css)
+   ============================================================ */
 .btn-block {
   width: 100%;
 }
@@ -812,13 +561,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #fff;
-  border: 1px solid var(--gray-200);
-  color: var(--gray-500);
-  border-radius: var(--radius-xs);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  color: var(--ds-muted);
+  border-radius: var(--ds-radius-control);
   cursor: pointer;
-  font-size: 12px;
-  transition: var(--transition);
+  font-size: var(--fs-xs);
+  transition: var(--ds-duration) var(--ds-ease);
   flex-shrink: 0;
 }
 
@@ -845,7 +594,7 @@
   align-items: center;
   gap: 6px;
   font-family: inherit;
-  transition: var(--transition);
+  transition: var(--ds-duration) var(--ds-ease);
 }
 
 .link-btn:hover {
@@ -857,9 +606,9 @@
 ============================================================ */
 .awards-section {
   background: #fff;
-  border-radius: var(--radius);
+  border-radius: var(--ds-radius-card);
   border: 1px solid rgba(223, 231, 240, 0.92);
-  box-shadow: var(--shadow);
+  box-shadow: var(--ds-shadow-raised);
   padding: 22px 24px;
   margin-bottom: 24px;
 }
@@ -897,7 +646,7 @@
   background: var(--gray-100);
   color: var(--gray-700);
   padding: 3px 10px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ds-radius-chip);
   font-size: 11px;
   font-weight: 700;
 }
@@ -916,7 +665,7 @@
   border: 1px solid #e5ebf2;
   border-radius: 14px;
   background: #fff;
-  transition: var(--transition);
+  transition: var(--ds-duration) var(--ds-ease);
   gap: 12px;
 }
 
@@ -938,7 +687,7 @@
 /* الجائزة اللي اتقدّمت — ذهبي خفيف */
 .award-row.is-applied {
   border-color: var(--accent-border);
-  background: linear-gradient(180deg, var(--positive-soft), #ffffff);
+  background: linear-gradient(180deg, var(--accent-soft), #ffffff);
 }
 
 .award-row.is-applied:hover {
@@ -1021,7 +770,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--ds-radius-chip);
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
@@ -1029,9 +778,9 @@
 }
 
 .status-tag.open {
-  background: var(--positive-soft);
-  color: var(--positive-text);
-  border-color: var(--positive-border);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
 }
 
 .status-tag.applied {
@@ -1054,13 +803,13 @@
 }
 
 .status-tag.not_started {
-  background: var(--info-soft);
+  background: var(--ds-info-soft);
   color: var(--info-text);
   border-color: var(--info-border);
 }
 
 .status-tag.ended {
-  background: var(--warning-soft);
+  background: var(--ds-warning-soft);
   color: var(--warning-text);
   border-color: var(--warning-border);
 }
@@ -1089,9 +838,9 @@
 ============================================================ */
 .quick-actions {
   background: #fff;
-  border-radius: var(--radius);
+  border-radius: var(--ds-radius-card);
   border: 1px solid rgba(223, 231, 240, 0.92);
-  box-shadow: var(--shadow);
+  box-shadow: var(--ds-shadow-raised);
   padding: 22px 24px;
 }
 
@@ -1126,7 +875,7 @@
   border: 1px solid var(--gray-200);
   border-radius: 16px;
   cursor: pointer;
-  transition: var(--transition);
+  transition: var(--ds-duration) var(--ds-ease);
   text-align: right;
   font-family: inherit;
 }
@@ -1189,56 +938,14 @@
 }
 
 @media (max-width: 768px) {
-  .toolbar {
-    flex-wrap: wrap;
-  }
-
-  .toolbar-info {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .toolbar-text {
-    flex: 1 1 100%;
-    order: 1;
-  }
-
-  .status-badge-toolbar,
-  .draft-badge,
-  .applied-badge {
+  .header-badges {
     order: 2;
-  }
-
-  .award-icon {
-    order: 0;
-    margin-inline-start: auto;
   }
 }
 
 @media (max-width: 640px) {
-  .applicant-dashboard {
+  .award-selection-page {
     padding: 18px 14px 34px;
-  }
-
-  .page-header h1 {
-    font-size: 19px;
-  }
-
-  .toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    padding: 14px;
-  }
-
-  .btn-back {
-    width: 100%;
-    justify-content: center;
-    order: 2;
-  }
-
-  .toolbar-info {
-    order: 1;
   }
 
   .award-details-header {
@@ -1281,9 +988,9 @@
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .applicant-dashboard *,
-  .applicant-dashboard *::before,
-  .applicant-dashboard *::after {
+  .award-selection-page *,
+  .award-selection-page *::before,
+  .award-selection-page *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -1291,7 +998,7 @@
 }
 
 /* Focus visible */
-.applicant-dashboard :focus-visible {
+.award-selection-page :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
   border-radius: 4px;

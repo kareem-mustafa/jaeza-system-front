@@ -79,3 +79,8 @@ export const prizeKindOfTitle = (title: unknown): PrizeKind | null => {
 /** ✅ هل العنصر ده (جائزة/prize/ref) هي جائزة التفوق؟ */
 export const isSuperiorityPrizeRef = (prize: unknown): boolean =>
   prizeKindOfTitle(prize) === 'superiority';
+
+export const isScientificPublishingTitle = (title: unknown): boolean => {
+  const raw = typeof title === 'string' ? title : readTitle(title);
+  return raw.includes('النشر العلم');
+};

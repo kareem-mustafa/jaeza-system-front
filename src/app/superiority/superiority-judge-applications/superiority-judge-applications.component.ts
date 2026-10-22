@@ -32,17 +32,6 @@ import {
   superiorityEvaluationRoute,
 } from '../utils/superiority-routes';
 
-/**
- * ✅ صفحة "طلبات التفوق المسندة إليّ" (المحكّم)
- * ==================================================================
- * نفس تصميم صفحة "الطلبات المسندة إليّ" في جائزة النشر العلمي
- * (`management/applications-management` — نسخة المحكّم):
- *   هيدر + كروت إحصائيات + فلتر + جدول (صورة/إيميل المتقدم + الأبحاث + الحالة)
- *   + أزرار "بدء التحكيم" و"عرض التفاصيل" و"رفع التقرير الموقّع".
- *
- * ⚠️ الصفحة دي بتظهر للمحكّم عبر `/judge/assigned-applications`
- *    (الـdispatcher بيختارها لما الجائزة المختارة = تفوق).
- */
 @Component({
   selector: 'app-superiority-judge-applications',
   templateUrl: './superiority-judge-applications.component.html',
@@ -70,6 +59,11 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   // Filters
   searchControl = new FormControl('');
   selectedStatus: SuperiorityStatus | 'all' = 'all';
+  /** 🏆 فلتر الجائزة: 'all' أو _id الجائزة */
+  selectedPrize = 'all';
+  /** الجوائز الموجودة فعلاً في الطلبات المسندة (بدون تكرار) */
+  availablePrizes: Array<{ _id: string; title: string }> = [];
+
   readonly statusOptions: Array<{
     value: SuperiorityStatus | 'all';
     label: string;
@@ -96,9 +90,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     this.destroy$.complete();
   }
 
-  /* ============================================================
-     Load Applications (assigned to current judge)
-     ============================================================ */
   loadApplications(): void {
     this.loading = true;
     this.error = null;
@@ -121,11 +112,13 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
           this.applications = [];
           this.filteredApplications = [];
           this.paginatedApplications = [];
+          this.availablePrizes = [];
           return of([] as SuperiorityApplication[]);
         }),
       )
       .subscribe((apps) => {
         this.applications = apps || [];
+        this.buildPrizeOptions();
         this.applyFilters();
       });
   }
@@ -144,14 +137,44 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       .subscribe(() => this.applyFilters());
   }
 
-  /* ============================================================
-     Filters
-     ============================================================ */
+  /** بيطلّع قايمة الجوائز من الطلبات نفسها (الجائزة لازم تكون populated وليها عنوان). */
+  private buildPrizeOptions(): void {
+    const seen = new Map<string, string>();
+
+    for (const app of this.applications) {
+      const award: any = app.awardId;
+      if (!award || typeof award === 'string') continue;
+      if (award._id && award.title && !seen.has(award._id)) {
+        seen.set(award._id, award.title);
+      }
+    }
+
+    this.availablePrizes = Array.from(seen, ([_id, title]) => ({ _id, title }));
+
+    // لو الجائزة المختارة مبقتش موجودة بعد التحديث، نرجع لـ "الكل"
+    if (
+      this.selectedPrize !== 'all' &&
+      !seen.has(this.selectedPrize)
+    ) {
+      this.selectedPrize = 'all';
+    }
+  }
+
+  private getAwardId(app: SuperiorityApplication): string | null {
+    const award: any = app.awardId;
+    if (!award) return null;
+    if (typeof award === 'string') return award;
+    return award._id || null;
+  }
+
   applyFilters(): void {
     const term = (this.searchControl.value || '').trim().toLowerCase();
 
     this.filteredApplications = this.applications.filter((app) => {
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
+        return false;
+      }
+      if (this.selectedPrize !== 'all' && this.getAwardId(app) !== this.selectedPrize) {
         return false;
       }
       return !term || this.buildSearchText(app).includes(term);
@@ -185,21 +208,25 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     this.applyFilters();
   }
 
+  onPrizeChange(): void {
+    this.applyFilters();
+  }
+
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
     this.selectedStatus = 'all';
+    this.selectedPrize = 'all';
     this.applyFilters();
   }
 
   get hasActiveFilters(): boolean {
     return (
-      !!this.searchControl.value?.trim() || this.selectedStatus !== 'all'
+      !!this.searchControl.value?.trim() ||
+      this.selectedStatus !== 'all' ||
+      this.selectedPrize !== 'all'
     );
   }
 
-  /* ============================================================
-     Pagination
-     ============================================================ */
   updatePagination(): void {
     this.totalPages = Math.ceil(this.filteredApplications.length / this.pageSize);
     this.currentPage = Math.min(this.currentPage, Math.max(1, this.totalPages));
@@ -218,9 +245,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     this.cdr.markForCheck();
   }
 
-  /* ============================================================
-     Stats
-     ============================================================ */
   get stats(): {
     total: number;
     draft: number;
@@ -240,9 +264,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     };
   }
 
-  /* ============================================================
-     Row helpers
-     ============================================================ */
   private getApplicantObj(app: SuperiorityApplication): SuperiorityApplicant | null {
     const applicantId = app.applicantId;
     if (applicantId && typeof applicantId === 'object') return applicantId;
@@ -299,15 +320,15 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     return app._id || String(_);
   }
 
-  /* ============================================================
-     Actions
-     ============================================================ */
+  trackByPrizeId(_: number, prize: { _id: string }): string {
+    return prize._id;
+  }
+
   viewDetails(app: SuperiorityApplication): void {
     if (!app._id) return;
     this.router.navigateByUrl(superiorityDetailsRoute('judge', app._id));
   }
 
-  /** Pending → under_review، وبعدها صفحة تقييم التفوق. */
   judgeApplication(app: SuperiorityApplication): void {
     if (!app._id || this.updatingStatusId === app._id) return;
 

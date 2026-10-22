@@ -1,3 +1,4 @@
+import { USER_ERROR_MESSAGES } from './user-error-message';
 import { ServerFieldErrorState } from './server-field-error-state';
 
 describe('ServerFieldErrorState', () => {
@@ -152,13 +153,13 @@ describe('ServerFieldErrorState', () => {
     it('بتستخدم رسالة الـstatus بدل الـfallback لو الـbackend مبعتش حاجة', () => {
       const banner = state.apply({ status: 500 }, 'فشل تحميل البيانات');
 
-      expect(banner).toBe('خدمة النظام غير متاحة حاليًا. حاول بعد قليل.');
+      expect(banner).toBe(USER_ERROR_MESSAGES.server);
     });
 
     it('بتترجم خطأ الشبكة لرسالة مفهومة', () => {
       const banner = state.apply({}, 'فشل تحميل البيانات');
 
-      expect(banner).toBe('تعذّر الاتصال بالإنترنت. تحقّق من الشبكة وحاول مرة أخرى.');
+      expect(banner).toBe(USER_ERROR_MESSAGES.network);
     });
 
     it('بتdeal مع خطأ transport', () => {

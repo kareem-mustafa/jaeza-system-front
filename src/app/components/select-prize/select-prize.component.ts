@@ -11,7 +11,7 @@ import { Subject, takeUntil } from 'rxjs';
 import { PrizeService } from '../../core/services/prize.service';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { AuthService } from '../../core/services/auth.service';
-import { Prize } from '../../core/models/prize';
+import { Prize, isScientificPublishingPrize } from '../../core/models/prize';
 import { UserRole } from '../../core/models/auth';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 
@@ -99,9 +99,7 @@ export class SelectPrizeComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.router.navigate([`/${role}/select-sector`], {
-      queryParams: { prizeId: prize._id, prizeTitle: prize.title },
-    });
+    this.router.navigate([`/${role}/select-sector`]);
   }
 
   isChecking(prize: Prize): boolean {
@@ -115,7 +113,7 @@ export class SelectPrizeComponent implements OnInit, OnDestroy {
   getPrizeStyle(title: string, index: number): string {
     const t = (title || '').trim();
 
-    if (t.includes('النشر العلم')) return 'prize-cyan';
+    if (isScientificPublishingPrize({ title })) return 'prize-cyan';
     if (t.includes('تقديرية')) return 'prize-purple';
     if (t.includes('تشجيعية')) return 'prize-orange';
     if (t.includes('تفوق')) return 'prize-green';
@@ -126,7 +124,7 @@ export class SelectPrizeComponent implements OnInit, OnDestroy {
   getPrizeIcon(title: string): string {
     const t = (title || '').trim();
 
-    if (t.includes('النشر العلم')) return 'fa-solid fa-flask-vial';
+    if (isScientificPublishingPrize({ title })) return 'fa-solid fa-flask-vial';
     if (t.includes('تقديرية')) return 'fa-solid fa-crown';
     if (t.includes('تشجيعية')) return 'fa-solid fa-rocket';
     if (t.includes('تفوق')) return 'fa-solid fa-medal';
@@ -137,7 +135,7 @@ export class SelectPrizeComponent implements OnInit, OnDestroy {
   getPrizeDescription(title: string): string {
     const t = (title || '').trim();
 
-    if (t.includes('النشر العلم'))
+    if (isScientificPublishingPrize({ title }))
       return 'لنشر الأبحاث العلمية في المجلات العالمية المُصنّفة (WOS / Scopus)';
     if (t.includes('تقديرية'))
       return 'للأساتذة والباحثين المتميزين ذوي الإسهامات العلمية الرائدة';
@@ -150,6 +148,6 @@ export class SelectPrizeComponent implements OnInit, OnDestroy {
   }
 
   private isPublishingPrize(title: string): boolean {
-    return (title || '').includes('النشر العلم');
+    return isScientificPublishingPrize({ title });
   }
 }

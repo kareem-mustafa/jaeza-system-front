@@ -4,6 +4,7 @@ import { take } from 'rxjs/operators';
 
 import { DEFAULT_ERROR_MESSAGE, sanitizeErrorMessage } from '../utils/error-message';
 import { getUserErrorMessage } from '../utils/user-error-message';
+import { globalErrorHintForCode } from '../utils/global-error-messages';
 import {
   ErrorPresentationContext,
   getErrorPresentationKey,
@@ -42,6 +43,9 @@ export class NotificationService {
   ): boolean {
     const key = getErrorPresentationKey(error, context);
     const message = this.resolveMessage(error, fallback);
+    // ✅ الهينت من الباك (message + hint) — بيتعرض مع بعض في التوست.
+    const hint = this.resolveHint(error, message);
+    const body = hint && hint !== message ? `${message} — ${hint}` : message;
 
     if (this.activeErrorKeys.has(key)) {
       markErrorPresentationOwner(error, 'global', context);
@@ -49,7 +53,7 @@ export class NotificationService {
     }
 
     try {
-      const toast = this.toastr?.error(message, 'خطأ', {
+      const toast = this.toastr?.error(body, 'خطأ', {
         positionClass: 'toast-top-end',
         closeButton: true,
         enableHtml: false,
@@ -114,6 +118,25 @@ export class NotificationService {
     }
 
     return getUserErrorMessage(error, fallback || DEFAULT_ERROR_MESSAGE);
+  }
+
+  /**
+   * الهينت المقابل للخطأ — من الباك:
+   *  1) `hint` في جسم الرد (أخطاء الحقول).
+   *  2) هينت الخطأ العام حسب `code` في الرد (403/404/500/شبكة).
+   */
+  private resolveHint(error: unknown, message: string): string {
+    if (typeof error === 'string') return '';
+
+    const body = (error as any)?.error;
+    const source = body && typeof body === 'object' ? body : error;
+
+    const rawHint = source?.hint;
+    if (typeof rawHint === 'string' && rawHint.trim()) return rawHint.trim();
+
+    const code = typeof source?.code === 'string' ? source.code : '';
+    const hint = globalErrorHintForCode(code);
+    return hint && hint !== message ? hint : '';
   }
 
   /**

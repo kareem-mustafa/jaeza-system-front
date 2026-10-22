@@ -17,7 +17,10 @@ import { Category } from '../../core/models/category';
 import { Prize } from '../../core/models/prize';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { toDateInputValue } from '../../core/utils/date-input';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import {
@@ -163,6 +166,14 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
+  }
+
   constructor(
     private awardService: AwardService,
     private categoryService: CategoryService,
@@ -170,7 +181,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private confirmationService: ConfirmationService,
     private route: ActivatedRoute,
-    private selectedPrizeService: SelectedPrizeService
+    private selectedPrizeService: SelectedPrizeService,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {}
 
   ngOnInit(): void {
@@ -194,16 +207,32 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
   private initForm(): void {
     this.awardForm = this.fb.group({
-      title: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
-      description: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(2000)]],
-      prize: ['', [Validators.required]],
+      // ✅ كل القيود من قواعد الباك (GET /api/config/form-rules)
+      title: ['', this.formRules.validators('awardManagement', 'awardTitle')],
+      description: ['', this.formRules.validators('awardManagement', 'description')],
+      prize: ['', this.formRules.validators('awardManagement', 'prize')],
       category: [{ value: '', disabled: true }],
-      startDate: ['', [Validators.required]],
-      endDate: ['', [Validators.required]],
-      status: ['draft', [Validators.required]]
+      startDate: ['', this.formRules.validators('awardManagement', 'startDate')],
+      endDate: ['', this.formRules.validators('awardManagement', 'endDate')],
+      status: ['draft', this.formRules.validators('awardManagement', 'awardStatus')],
     }, {
       validators: [this.dateRangeValidator()]
     });
+  }
+
+  /** اسم الـcontrol → مسار القاعدة في الباك. */
+  private static readonly RULE_PATHS: Record<string, string> = {
+    title: 'awardTitle',
+    description: 'description',
+    prize: 'prize',
+    category: 'category',
+    startDate: 'startDate',
+    endDate: 'endDate',
+    status: 'awardStatus',
+  };
+
+  private rulePath(field: string): string {
+    return AwardsManagementComponent.RULE_PATHS[field] || field;
   }
 
   private dateRangeValidator(): ValidatorFn {
@@ -236,12 +265,23 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     const control = this.awardForm.get(field);
     if (!control || !control.errors || !control.touched) return null;
 
-    const errors = control.errors;
-    if (errors['required'])  return this.getRequiredMessage(field);
-    if (errors['minlength']) return this.getMinLengthMessage(field, errors['minlength']);
-    if (errors['maxlength']) return this.getMaxLengthMessage(field, errors['maxlength']);
+    // ✅ كل الرسايل من الباك
+    for (const errorKey of Object.keys(control.errors)) {
+      const message = this.formRules.errorMessage(
+        'awardManagement',
+        this.rulePath(field),
+        errorKey,
+        control.errors[errorKey],
+      );
+      if (message) return message;
+    }
 
     return null;
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(field: string): string {
+    return this.formRules.hint('awardManagement', this.rulePath(field));
   }
 
   hasFieldError(field: string): boolean {
@@ -255,36 +295,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   get dateRangeError(): string | null {
     if (!this.awardForm.errors?.['dateRange']) return null;
     if (!this.endDateControl?.touched && !this.startDateControl?.touched) return null;
-    return 'تاريخ النهاية لازم يكون بعد تاريخ البداية';
-  }
-
-  private getRequiredMessage(field: string): string {
-    const map: Record<string, string> = {
-      title:       'عنوان الجائزة مطلوب',
-      description: 'وصف الجائزة مطلوب',
-      prize:       'الجائزة مطلوبة',
-      category:    'يجب اختيار الفئة',
-      startDate:   'تاريخ البداية مطلوب',
-      endDate:     'تاريخ النهاية مطلوب',
-      status:      'حالة الجائزة مطلوبة'
-    };
-    return map[field] || 'هذا الحقل مطلوب';
-  }
-
-  private getMinLengthMessage(field: string, err: any): string {
-    const map: Record<string, string> = {
-      title:       `عنوان الجائزة لازم يكون ${err.requiredLength} أحرف على الأقل`,
-      description: `الوصف لازم يكون ${err.requiredLength} أحرف على الأقل`
-    };
-    return map[field] || `الحد الأدنى ${err.requiredLength} أحرف`;
-  }
-
-  private getMaxLengthMessage(field: string, err: any): string {
-    const map: Record<string, string> = {
-      title:       `عنوان الجائزة طويل جدًا (الحد الأقصى ${err.requiredLength} حرف)`,
-      description: `الوصف طويل جدًا (الحد الأقصى ${err.requiredLength} حرف)`
-    };
-    return map[field] || `الحد الأقصى ${err.requiredLength} حرف`;
+    return this.formRules.hint('awardManagement', 'endDate');
   }
 
   private loadInitialData(): void {
@@ -623,8 +634,8 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       description: award.description,
       prize:       this.fixedPrize._id,
       category:    this.getCategoryId(award),
-      startDate:   this.toDateInputValue(award.startDate),
-      endDate:     this.toDateInputValue(award.endDate),
+      startDate:   toDateInputValue(award.startDate),
+      endDate:     toDateInputValue(award.endDate),
       status:      award.status
     });
 
@@ -632,16 +643,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.categoryControl?.enable();
 
     this.showModal = true;
-  }
-
-  private toDateInputValue(date: string): string {
-    if (!date) return '';
-    const d = new Date(date);
-    if (isNaN(d.getTime())) return '';
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
   }
 
   closeModal(): void {
@@ -723,6 +724,15 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   saveAward(): void {
     if (this.awardForm.invalid) {
       this.awardForm.markAllAsTouched();
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.awardForm,
+        'awardManagement',
+        {
+          title: 'awardTitle',
+          status: 'awardStatus',
+        },
+      );
+      this.formValidation.focusFirstInvalid(this.awardForm);
       return;
     }
 
@@ -787,7 +797,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
                   );
                   this.closeModal();
                   this.loadAwards();
-                }
+                },
               });
           } else {
             this.afterSave(saveMessage);

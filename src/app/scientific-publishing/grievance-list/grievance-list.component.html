@@ -1,31 +1,28 @@
-<div class="grievance-page" dir="rtl">
+<div class="grievance-page ds-ctx-scientific" dir="rtl">
 
-<!-- ============ Header Banner ============ -->
-<header class="page-banner">
-  <div class="banner-pattern"></div>
-
-  <div class="banner-content">
-    <div class="banner-icon">
+<!-- ============ Header ============ -->
+<header class="page-header">
+  <div class="header-info">
+    <h1>
       <i class="fa-solid fa-scale-balanced"></i>
+      <span>{{ pageTitle }}</span>
+    </h1>
+
+    <!-- ✅ عنوان الـ prize اللى انت فيه -->
+    <div class="banner-award-tag">
+      <i class="fa-solid fa-trophy"></i>
+      <span>{{ prizeTitle }}</span>
+      <span class="lock-icon" *ngIf="selectedPrize" title="النوع محدد حسب الجائزة المختارة">
+        <i class="fa-solid fa-lock"></i>
+      </span>
     </div>
 
-    <div class="banner-text">
-      <h1>{{ pageTitle }}</h1>
+    <p class="subtitle">
+      متابعة التظلمات المقدَّمة على نتائج الطلبات المعتمدة
+    </p>
+  </div>
 
-      <!-- ✅ عنوان الـ prize اللى انت فيه -->
-      <div class="banner-award-tag">
-        <i class="fa-solid fa-trophy"></i>
-        <span>{{ prizeTitle }}</span>
-        <span class="lock-icon" *ngIf="selectedPrize" title="النوع محدد حسب الجائزة المختارة">
-          <i class="fa-solid fa-lock"></i>
-        </span>
-      </div>
-
-      <p class="subtitle">
-        متابعة التظلمات المقدَّمة على نتائج الطلبات المعتمدة
-      </p>
-    </div>
-
+  <div class="header-actions">
     <div class="banner-stat">
       <span class="banner-stat-value">{{ stats.total }}</span>
       <span class="banner-stat-label">
@@ -37,7 +34,7 @@
 </header>
 
 <!-- ============ Filters (البحث فقط) ============ -->
-<section class="filters-card">
+<section class="filters-bar">
   <div class="filter-item search-item">
     <label>
       <i class="fa-solid fa-magnifying-glass"></i>
@@ -57,14 +54,26 @@
     class="btn btn-clear"
     *ngIf="hasActiveFilters"
     (click)="clearFilters()"
+    title="إزالة البحث وتصفية الحالة المفعّلة"
+    aria-label="مسح الفلاتر"
   >
     <i class="fa-solid fa-filter-circle-xmark"></i>
-    <span>مسح البحث</span>
+    <span>مسح الفلاتر</span>
   </button>
 </section>
 
   <!-- ============ Loading ============ -->
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل التظلمات..."></app-page-spinner>
+
+  <!-- ============ Error ============ -->
+  <div *ngIf="!loading && error" class="error-state">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button class="btn btn-primary" (click)="load()" title="إعادة تحميل التظلمات">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
+  </div>
 
   <!-- ============ Empty ============ -->
   <app-empty-state
@@ -81,6 +90,7 @@
       class="btn btn-outline"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
+      title="إزالة البحث وتصفية الحالة المفعّلة"
     >
       مسح الفلاتر
     </button>

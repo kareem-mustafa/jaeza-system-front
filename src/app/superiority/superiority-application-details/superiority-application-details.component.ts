@@ -7,15 +7,13 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, finalize, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Observable, Subject, takeUntil, finalize } from 'rxjs';
 
 import { SuperiorityService } from '../services/superiority.service';
 import { AuthService } from '../../core/services/auth.service';
-import { User } from '../../core/models/auth';
 import { NotificationService } from '../../core/services/notification.service';
 import {
-  superiorityDetailsRoute,
+  superiorityEditRoute,
   superiorityEvaluationRoute,
   superiorityListRoute,
 } from '../utils/superiority-routes';
@@ -23,12 +21,8 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 import {
   SuperiorityApplication,
   SuperiorityStatus,
-  SuperiorityResearchStatus,
   SUPERIORITY_STATUS_LABELS,
   SUPERIORITY_STATUS_COLORS,
-  SUPERIORITY_RESEARCH_STATUS_LABELS,
-  SUPERIORITY_JOURNAL_ROLES,
-  SUPERIORITY_QUARTILES,
   SuperiorityEvaluation,
   SuperiorityEvaluationSummary,
   SuperiorityEvaluationView,
@@ -42,14 +36,28 @@ import {
   SuperiorityStatusHistoryItem,
   SuperiorityActivityField,
   SuperiorityActivityGroup,
-  SUPERIORITY_EVALUATION_STATUSES,
-  SUPERIORITY_EVALUATION_STATUS_COLORS,
-  SUPERIORITY_EVALUATION_STATUS_LABELS,
 } from '../models/superiority.models';
-import { getComponentErrorMessage, isErrorPresentedGlobally } from '../../core/utils/error-presentation';
+import {
+  getComponentErrorMessage,
+  isErrorPresentedGlobally,
+} from '../../core/utils/error-presentation';
 import { UserRole } from '../../core/models/auth';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
+import {
+  FormRulesService,
+  JudgeAssignmentRules,
+} from '../../core/services/form-rules.service';
+import { ReportsService } from '../../core/services/reports.service';
+import { Report } from '../../core/models/reports';
+import {
+  ACTION_REASONS,
+  ApplicationActions,
+  buildAllowedActions,
+} from '../../core/utils/application-actions';
+
+/** الحالات اللي بيسمح فيها بالتعديل لصاحب الطلب. */
+const EDITABLE_STATUSES: ReadonlyArray<SuperiorityStatus> = ['draft', 'pending'];
 
 @Component({
   selector: 'app-superiority-application-details',
@@ -58,6 +66,7 @@ import { AttachmentPreviewService } from '../../core/services/attachment-preview
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy {
+  // ─────────────────────────────── DI ───────────────────────────────
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(SuperiorityService);
@@ -67,36 +76,21 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly fileService = inject(FileService);
   private readonly previewService = inject(AttachmentPreviewService);
+  private readonly formRules = inject(FormRulesService);
+  private readonly reportsService = inject(ReportsService);
   private readonly destroy$ = new Subject<void>();
 
+  // ─────────────────────────────── State ────────────────────────────
   application: SuperiorityApplication | null = null;
   applicationId: string | null = null;
   loading = false;
   error: string | null = null;
 
-  readonly currentRole: UserRole | null = this.authService.getCurrentUser()?.role ?? null;
+  readonly currentRole: UserRole | null =
+    this.authService.getCurrentUser()?.role ?? null;
 
-  /** ✅ المحكمون المتاحون للاختيار (من `GET /api/users?role=judge`) */
   defaultJudges: SuperiorityJudgeOption[] = [];
   judgesLoading = false;
-
-  get canManageStatus(): boolean {
-    return (
-      this.currentRole === 'admin' ||
-      this.currentRole === 'supervisor' ||
-      this.currentRole === 'judge'
-    );
-  }
-
-  get canAssignJudges(): boolean {
-    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
-  }
-
-  get canDeleteApplication(): boolean {
-    return (
-      this.currentRole === 'admin' || this.currentRole === 'supervisor'
-    );
-  }
 
   // Status modal
   showStatusModal = false;
@@ -109,163 +103,86 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
   selectedJudgeIds: string[] = [];
   savingJudges = false;
   judgeAssignmentError: string | null = null;
-  /** ✅ نص البحث في نافذة التعيين */
   judgeSearch = '';
+  replacementReason = '';
+
+  // Delete application
+  showDeleteConfirm = false;
+  deleting = false;
 
   // Delete research
   showDeleteResearchConfirm = false;
   researchDeleteTarget: { index: number; id: string } | null = null;
   deletingResearch = false;
 
-  // Delete application
-  showDeleteConfirm = false;
-  deleting = false;
-
-  /* ============================================================
-     Evaluations (التقييمات)
-     ⚠️ الأدوار من `routes/superiority/general/application.js`:
-       GET /:id/evaluations  → admin, supervisor فقط
-       PATCH /:id/evaluations/:eid/status → admin, supervisor
-       DELETE /:id/evaluations/:eid → admin, supervisor
-       POST/PUT التقييم → judge فقط (مش بتسمح للمدير)
-     ============================================================ */
+  // Evaluations
   evaluations: SuperiorityEvaluation[] = [];
-  /** ✅ التقييمات بعد التطبيع للعرض — أرقام مضمونة (مش nullable) */
   evaluationViews: SuperiorityEvaluationView[] = [];
   evaluationsLoading = false;
   evaluationsError: string | null = null;
+  myEvaluationId: string | null = null;
 
+  // Evaluation summary
   evaluationSummary: SuperiorityEvaluationSummary | null = null;
   summaryLoading = false;
   summaryError: string | null = null;
 
-  /** ✅ كل نفس setters المحكم: canAssignJudges = admin|supervisor */
-  get canViewEvaluations(): boolean {
-    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
-  }
-
-  /** ✅ تعديل/حذف تقييم — نفس صلاحية القراءة (admin|supervisor) */
-  get canManageEvaluations(): boolean {
-    return this.canViewEvaluations;
-  }
-
-  /**
-   * ✅ هل المحكّم يقدر يقيّم الطلب ده؟
-   *
-   * ⚠️ مسار التقييم Judge فقط في الباك
-   * (`allowRoles("judge")` على `GET|POST|PUT /:id/evaluations…`)،
-   * فمافيش زرار التقييم للمدير/رئيس اللجنة/المتقدم.
-   *
-   * ⚠️ كمان بنتحقق إن المحكّم فعلاً معيَّن على الطلب ده
-   * (`judgmentIds`) — والـbackend نفسه بيرفض التقييم لمن مش معيَّن.
-   */
-  get canEvaluate(): boolean {
-    if (this.currentRole !== 'judge') return false;
-    const judgeId = this.authService.getCurrentUser()?.id;
-    if (!judgeId) return false;
-    return this.getJudges().some((j) => j.id === String(judgeId));
-  }
-
-  /** ✅ هل المحكّم ده عنده تقييم محفوظ على الطلب؟ */
-  get hasMyEvaluation(): boolean {
-    return this.myEvaluationId !== null;
-  }
-
-  /** ✅ معرّف تقييمي الخاص (لو بيعدّل) */
-  myEvaluationId: string | null = null;
-
-  /** ✅ ينقّل لصفحة التقييم */
-  openEvaluation(): void {
-    if (!this.canEvaluate || !this.applicationId) return;
-    this.router.navigateByUrl(superiorityEvaluationRoute('judge', this.applicationId));
-  }
-
-  /** ✅ يحمّل تقييمي الخاص (للعرض + حالة "عدّل تقييمي") */
-  private loadMyEvaluation(): void {
-    if (!this.applicationId || !this.canEvaluate) return;
-    this.service
-      .getMyEvaluation(this.applicationId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (payload) => {
-          this.myEvaluationId = payload?.evaluation?._id ?? null;
-          this.cdr.markForCheck();
-        },
-        // ⚠️ مافيش تقييم لسه / خطأ شبكي → نخلي الزرار "تقييم الطلب"
-        error: () => {
-          this.myEvaluationId = null;
-          this.cdr.markForCheck();
-        },
-      });
-  }
-
-  // تعديل حالة تقييم
+  // Evaluation status modal
   showEvalStatusModal = false;
   evalStatusTarget: SuperiorityEvaluation | null = null;
-  newEvalStatus: string = SUPERIORITY_EVALUATION_STATUSES[0];
+  newEvalStatus = '';
   savingEvalStatus = false;
 
-  // حذف تقييم
+  // Delete evaluation
   showDeleteEvalConfirm = false;
   evalDeleteTarget: SuperiorityEvaluation | null = null;
   deletingEval = false;
 
-  readonly evaluationStatusOptions = SUPERIORITY_EVALUATION_STATUSES;
-  readonly evaluationStatusColors = SUPERIORITY_EVALUATION_STATUS_COLORS;
+  // Reports
+  applicationReports: Report[] = [];
+  reportsLoading = false;
+  reportsError: string | null = null;
+  deletingReportId: string | null = null;
 
-  readonly statusOptions: Array<{ value: SuperiorityStatus; label: string }> = [
-    { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
-    { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
-    { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
-  ];
+  // PDF reports
+  reportLoading = false;
+  reportViewLoading = false;
 
-  readonly researchStatusOptions: Array<{
-    value: SuperiorityResearchStatus;
-    label: string;
-  }> = [
-    { value: 'pending', label: SUPERIORITY_RESEARCH_STATUS_LABELS.pending },
-    { value: 'approved', label: SUPERIORITY_RESEARCH_STATUS_LABELS.approved },
-    { value: 'rejected', label: SUPERIORITY_RESEARCH_STATUS_LABELS.rejected },
-  ];
+  // Judging
+  judgingBusy = false;
 
-  getStatusLabel(status: SuperiorityStatus): string {
-    return SUPERIORITY_STATUS_LABELS[status];
-  }
+  // Attachments
+  attachmentLoading: Record<string, boolean> = {};
+  attachmentError: string | null = null;
 
-  getStatusColor(status: SuperiorityStatus): string {
-    return SUPERIORITY_STATUS_COLORS[status];
-  }
+  // Activity
+  activityGroups: SuperiorityActivityGroup[] = [];
 
-  getResearchStatusLabel(status: SuperiorityResearchStatus): string {
-    return SUPERIORITY_RESEARCH_STATUS_LABELS[status];
-  }
+  // Research Accordion
+  expandedResearchIndex: number | null = null;
 
-  readonly journalRoles = SUPERIORITY_JOURNAL_ROLES;
-  readonly quartiles = SUPERIORITY_QUARTILES;
-
+  // ─────────────────────────────── Lifecycle ────────────────────────
   ngOnInit(): void {
-    this.route.paramMap.subscribe((params) => {
+    this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       const id = params.get('id');
-      if (id && id !== this.applicationId) {
+      if (!id) {
+        this.error = 'معرّف الطلب غير موجود';
+        this.cdr.markForCheck();
+        return;
+      }
+      if (id !== this.applicationId) {
         this.applicationId = id;
         this.loadApplication();
-      } else if (!id) {
-        this.error = 'معرّف الطلب غير موجود';
       }
     });
 
     if (this.canAssignJudges) {
       this.loadJudgesList();
-      // ✅ التقييمات متاحة للمدير/رئيس اللجنة
-      //    (routes/superiority/general/application.js:
-      //     GET /:id/evaluations → allowRoles("admin","supervisor"))
       this.loadEvaluations();
     }
-    // ✅ الملخص متاح لـ admin|supervisor|judge
-    //    (GET /:id/evaluations/summary)
-    this.loadEvaluationSummary();
-
-    // ✅ تقييمي الخاص (Judge فقط) — عشان نعرف "تقييم الطلب" ولا "تعديل تقييمي"
+    if (this.canViewEvaluationSummary) {
+      this.loadEvaluationSummary();
+    }
     this.loadMyEvaluation();
   }
 
@@ -274,14 +191,153 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     this.destroy$.complete();
   }
 
-  /* ============================================================
-     Load Application
-     ============================================================ */
+  // ─────────────────────────────── Permissions ──────────────────────
+  get canManageStatus(): boolean {
+    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
+  }
+
+  get canAssignJudges(): boolean {
+    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
+  }
+
+  get canViewEvaluations(): boolean {
+    return this.currentRole === 'supervisor';
+  }
+
+  get canManageEvaluations(): boolean {
+    return this.currentRole === 'supervisor';
+  }
+
+  get canViewEvaluationSummary(): boolean {
+    return this.currentRole === 'supervisor' || this.currentRole === 'judge';
+  }
+
+  get isOwner(): boolean {
+    const applicant = (this.application as any)?.applicantId;
+    const applicantId =
+      typeof applicant === 'string' ? applicant : applicant?._id;
+    const userId = this.authService.getCurrentUser()?.id;
+    return !!userId && String(applicantId) === String(userId);
+  }
+
+  get canDeleteApplication(): boolean {
+    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
+      return true;
+    }
+    return this.isOwner && this.isDraft;
+  }
+
+  get canDeleteResearch(): boolean {
+    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
+      return true;
+    }
+    return this.isOwner && this.isDraft;
+  }
+
+  get canEvaluate(): boolean {
+    if (this.currentRole !== 'judge') return false;
+    const judgeId = this.authService.getCurrentUser()?.id;
+    if (!judgeId) return false;
+    return this.getJudges().some((j) => j.id === String(judgeId));
+  }
+
+  get hasMyEvaluation(): boolean {
+    return this.myEvaluationId !== null;
+  }
+
+  get isDraft(): boolean {
+    return !!this.application && this.application.status === 'draft';
+  }
+
+  get canEdit(): boolean {
+    if (!this.application) return false;
+    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
+      return this.allowedActions.canEdit.allowed;
+    }
+    if (this.currentRole === 'judge') {
+      return (
+        this.canEvaluate &&
+        this.application.status !== 'draft' &&
+        this.allowedActions.canEdit.allowed
+      );
+    }
+    return this.isOwner && this.isDraft && this.allowedActions.canEdit.allowed;
+  }
+
+  get allowedActions(): ApplicationActions {
+    return buildAllowedActions({
+      role: this.currentRole || 'applicant',
+      judgeProgress: this.myJudgeProgress,
+      totalJudges: this.getJudges().length,
+      finishedJudges: this.finishedJudgesCount,
+      locked: this.isEditLocked,
+      lockedReason: this.editLockReason,
+    });
+  }
+
+  get isEditLocked(): boolean {
+    if (!this.application) return false;
+    if (this.isDraft && !this.isOwner) return true;
+    if (!this.isOwner) return false;
+    return !EDITABLE_STATUSES.includes(
+      this.application.status as SuperiorityStatus,
+    );
+  }
+
+  get editLockReason(): string {
+    if (!this.isEditLocked) return '';
+    if (this.isDraft && !this.isOwner) {
+      return ACTION_REASONS.draftOwnerOnly;
+    }
+    const status = this.application?.status;
+    if (status === 'under_review' || status === 'evaluated') {
+      return ACTION_REASONS.lockedForEdit;
+    }
+    return 'لا يمكن التعديل في الحالة الحالية للطلب';
+  }
+
+  // ─────────────────────────────── Judging progress ─────────────────
+  get myJudgeProgress(): string {
+    const judgeId = String(this.authService.getCurrentUser()?.id || '');
+    const mine = (this.application?.judgeProgress || []).find((p) => {
+      const raw = p.judgeId as unknown;
+      const id =
+        raw && typeof raw === 'object'
+          ? String((raw as { _id?: string })._id || '')
+          : String(raw || '');
+      return id === judgeId;
+    });
+    return mine?.status || 'not_started';
+  }
+
+  get finishedJudgesCount(): number {
+    const progress = this.application?.judgeProgress || [];
+    if (!progress.length) return 0;
+    return progress.filter((p) => p.status === 'finished').length;
+  }
+
+  get judgeProgressLabel(): string {
+    return this.formRules.judgeProgressLabel(this.myJudgeProgress);
+  }
+
+  get judgeProgressColor(): string {
+    return this.formRules.judgeProgressColor(this.myJudgeProgress);
+  }
+
+  get judgeProgressDescription(): string {
+    return (
+      this.formRules.judgeProgressTransition(this.myJudgeProgress)?.description ||
+      ''
+    );
+  }
+
+  // ─────────────────────────────── Data loading ─────────────────────
   loadApplication(): void {
     if (!this.applicationId) return;
 
     this.loading = true;
     this.error = null;
+    this.cdr.markForCheck();
 
     this.service
       .getApplication(this.applicationId)
@@ -295,9 +351,11 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       .subscribe({
         next: (app) => {
           this.application = app;
-          // ✅ بنحسب مجموعات النشاط العلمي مرة واحدة هنا
-          //    (مش في getter عشان ما نعملش array جديد كل دورة تغيير)
           this.activityGroups = this.buildActivityGroups();
+          this.loadMyEvaluation();
+          if (this.allowedActions.canViewReports.allowed) {
+            this.loadApplicationReports();
+          }
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -311,102 +369,23 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     this.loadApplication();
   }
 
-  /* ============================================================
-     Helpers
-     ============================================================ */
-  get isDraft(): boolean {
-    return !!this.application && this.application.status === 'draft';
+  private loadMyEvaluation(): void {
+    if (!this.applicationId || !this.canEvaluate) return;
+    this.service
+      .getMyEvaluation(this.applicationId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (payload) => {
+          this.myEvaluationId = payload?.evaluation?._id ?? null;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.myEvaluationId = null;
+          this.cdr.markForCheck();
+        },
+      });
   }
 
-  get canEdit(): boolean {
-    // يمكن التعديل فقط لو الطلب مسودة والمستخدم هو المتقدم (يُتحقق من الباك أيضاً)
-    return this.isDraft;
-  }
-
-  getAwardTitle(): string {
-    const award = (this.application as any)?.awardId;
-    if (!award || typeof award === 'string') return '—';
-    return award.title || '—';
-  }
-
-  getApplicantName(): string {
-    const applicant = (this.application as any)?.applicantId;
-    if (!applicant || typeof applicant === 'string') return '—';
-    return applicant.fullName || applicant.email || '—';
-  }
-
-  getApplicantEmail(): string {
-    const applicant = (this.application as any)?.applicantId;
-    if (!applicant || typeof applicant === 'string') return '—';
-    return applicant.email || '—';
-  }
-
-  getApplicantNationalId(): string {
-    const applicant = (this.application as any)?.applicantId;
-    if (!applicant || typeof applicant === 'string') return '—';
-    return applicant.NID || '—';
-  }
-
-  getApplicantPhone(): string {
-    const applicant = (this.application as any)?.applicantId;
-    if (!applicant || typeof applicant === 'string') return '—';
-    return applicant.phoneNumber || '—';
-  }
-
-  getApplicantCollege(): string {
-    const applicant = (this.application as any)?.applicantId;
-    if (!applicant || typeof applicant !== 'object') return '—';
-    return applicant.college?.title || '—';
-  }
-
-  getApplicantDepartment(): string {
-    const applicant = (this.application as any)?.applicantId;
-    if (!applicant || typeof applicant !== 'object') return '—';
-    return applicant.department?.title || '—';
-  }
-
-  getApplicantDegree(): string {
-    const applicant = (this.application as any)?.applicantId;
-    if (!applicant || typeof applicant !== 'object') return '—';
-    return applicant.scientificDegree || '—';
-  }
-
-  getApplicantUniversity(): string {
-    const applicant = (this.application as any)?.applicantId;
-    if (!applicant || typeof applicant !== 'object') return '—';
-    return applicant.university?.title || '—';
-  }
-
-  getJournals(): any[] {
-    return this.application?.internationalResearchEvaluation || [];
-  }
-
-  getAttachments(): any[] {
-    return this.application?.attachments || [];
-  }
-
-  getInternationalPublishing(): any {
-    return this.application?.internationalPublishing || {};
-  }
-
-  formatDate(value?: string | null, fallback = '-'): string {
-    if (!value) return fallback;
-    const d = new Date(value);
-    if (isNaN(d.getTime())) return fallback;
-    return d.toLocaleDateString('ar-EG', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  }
-
-  trackByIndex(_: number, item: any): string {
-    return item._id || String(_);
-  }
-
-  /* ============================================================
-     Judges List (for assignment)
-     ============================================================ */
   loadJudgesList(): void {
     this.judgesLoading = true;
     this.authService
@@ -420,14 +399,6 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       )
       .subscribe({
         next: (res: any) => {
-          /**
-           * ⚠️ لازم نطلع الحقل باسم **`id`** مش `_id`:
-           * الـtemplate بيربط `[checked]="isJudgeSelected(j.id)"` و
-           * `toggleJudge(j.id)`، والـAPI بيرجّع `id`.
-           * (كان الماب بيرجّع `_id` → `j.id` = undefined →
-           *   مافيش checkbox بيظهر متحدد، وأي ضغطة كانت هتضيف `undefined`
-           *   في `judgeIds` والباك هيرفض الـbody.)
-           */
           const users: any[] = res?.users || [];
           this.defaultJudges = users
             .map((u: any): SuperiorityJudgeOption | null => {
@@ -447,33 +418,12 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
         },
         error: () => {
           this.defaultJudges = [];
-          this.judgesLoading = false;
           this.cdr.markForCheck();
         },
       });
   }
 
-  trackByIdFn(_: number, item: any): string {
-    return item._id || String(_);
-  }
-
-  /* ============================================================
-     Research Status Change (inline per row)
-     ============================================================ */
-  onResearchStatusChange(index: number, event: Event): void {
-    const journal = this.getJournals()[index];
-    if (!journal) return;
-    const select = event.target as HTMLSelectElement;
-    journal.status = select.value as SuperiorityResearchStatus;
-    if (journal.status !== 'rejected') {
-      journal.rejectionReason = '';
-    }
-    this.saveResearchStatus(index);
-  }
-
-  /* ============================================================
-     Status Change Modal
-     ============================================================ */
+  // ─────────────────────────────── Status update ────────────────────
   openStatusModal(): void {
     if (!this.canManageStatus || !this.application) return;
     this.newStatus = this.statusOptions[0]?.value ?? 'pending';
@@ -486,11 +436,32 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     this.savingStatus = false;
   }
 
-  saveStatus(): void {
+  async saveStatus(): Promise<void> {
     if (!this.applicationId || !this.application) return;
 
-    this.savingStatus = true;
+    const from = this.getStatusLabel(this.application.status);
+    const to = this.getStatusLabel(this.newStatus);
+    if (this.application.status === this.newStatus) {
+      this.notificationService.showError(`الطلب بالفعل في حالة "${to}"`);
+      return;
+    }
 
+    const confirmed = await this.confirmationService.confirm(
+      `سيتم تغيير حالة الطلب من "${from}" إلى "${to}". ${
+        this.newStatus === 'evaluated'
+          ? 'بعد الاعتماد تُقفل التقييمات ولا يمكن تعديلها.'
+          : 'سيتم تسجيل التغيير في سجل الطلب.'
+      }`,
+      {
+        title: 'تأكيد تغيير الحالة',
+        confirmText: 'نعم، غيّر الحالة',
+        cancelText: 'إلغاء',
+        tone: this.newStatus === 'evaluated' ? 'warning' : 'primary',
+      },
+    );
+    if (!confirmed) return;
+
+    this.savingStatus = true;
     this.service
       .updateApplicationStatus({
         applicationId: this.applicationId,
@@ -507,8 +478,10 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       .subscribe({
         next: () => {
           this.closeStatusModal();
-          this.notificationService.showSuccess('تم تحديث حالة الطلب بنجاح', 'تم بنجاح');
-          // ✅ نفس سبب التعيين: رد الـPATCH مش متـpopulate → نعيد التحميل
+          this.notificationService.showSuccess(
+            'تم تحديث حالة الطلب بنجاح',
+            'تم بنجاح',
+          );
           this.loadApplication();
         },
         error: (err) => {
@@ -520,16 +493,12 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       });
   }
 
-  /* ============================================================
-     Assign Judges Modal
-     ============================================================ */
+  // ─────────────────────────────── Judges assignment ────────────────
   openJudgeModal(): void {
     if (!this.canAssignJudges || !this.application) return;
-    // ⚠️ لازم نستخرج الـ`_id` بس.
-    // `judgmentIds` بيتـpopulate في رد الـGET (مستخدم كامل)، ولو بعتناه
-    // زي ما هو الـZod في الباك هيرفض الـbody كله.
     this.selectedJudgeIds = this.getJudges().map((j) => j.id);
     this.judgeAssignmentError = null;
+    this.replacementReason = '';
     this.showJudgeModal = true;
   }
 
@@ -538,9 +507,9 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     this.savingJudges = false;
     this.judgeAssignmentError = null;
     this.judgeSearch = '';
+    this.replacementReason = '';
   }
 
-  /** ✅ المحكمون بعد تطبيق البحث (بالاسم / البريد / الكلية / القسم) */
   filteredJudges(): SuperiorityJudgeOption[] {
     const q = (this.judgeSearch || '').trim().toLowerCase();
     if (!q) return this.defaultJudges;
@@ -551,11 +520,6 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     );
   }
 
-  trackByJudgeOption(_: number, judge: SuperiorityJudgeOption): string {
-    return judge.id;
-  }
-
-  /** ✅ اسم المحكّم المختار (لعرضه في الـchip) */
   getJudgeOptionName(id: string): string {
     return this.defaultJudges.find((j) => j.id === id)?.fullName || 'محكّم';
   }
@@ -563,7 +527,14 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
   toggleJudge(judgeId: string): void {
     const idx = this.selectedJudgeIds.indexOf(judgeId);
     if (idx >= 0) {
-      this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
+      this.selectedJudgeIds = this.selectedJudgeIds.filter(
+        (id) => id !== judgeId,
+      );
+    } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
+      // ✅已达ى الحد المسموح — مش بنسمح بالزيادة.
+      this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judgeId];
     }
@@ -573,11 +544,74 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     return this.selectedJudgeIds.includes(judgeId);
   }
 
+  get judgeRules(): JudgeAssignmentRules {
+    return this.formRules.judgeAssignmentRules('superiority');
+  }
+
+  get requiredJudgesCount(): number {
+    return this.judgeRules.max;
+  }
+
+  get minJudgesCount(): number {
+    return this.judgeRules.min;
+  }
+
+  get judgeCountError(): string {
+    return this.judgeRules.countMessage;
+  }
+
+  get judgeCountHint(): string {
+    return this.judgeRules.hint;
+  }
+
+  get isJudgeCountValid(): boolean {
+    const count = this.selectedJudgeIds.length;
+    return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
+  }
+
+  get judgeCountRange(): string {
+    return this.judgeRules.isExact
+      ? `${this.judgeRules.max}`
+      : `${this.judgeRules.min} - ${this.judgeRules.max}`;
+  }
+
+  get isBelowRecommendedCount(): boolean {
+    return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
+  }
+
+  get judgeCountState(): 'ok' | 'below' | 'over' {
+    const count = this.selectedJudgeIds.length;
+    if (count > this.requiredJudgesCount) return 'over';
+    if (this.isBelowRecommendedCount) return 'below';
+    return 'ok';
+  }
+
+  get hasJudgeReplacement(): boolean {
+    const current = (this.getJudges() || []).map((j) => String(j.id));
+    if (!current.length) return false;
+    return current.some((id) => !this.selectedJudgeIds.includes(id));
+  }
+
+  get replacementReasonHint(): string {
+    return this.formRules.hint('judgeAssignment', 'reason');
+  }
+
   saveJudges(): void {
     if (!this.applicationId || !this.canAssignJudges) return;
 
-    if (this.selectedJudgeIds.length > 3) {
-      this.judgeAssignmentError = 'لا يمكن تعيين أكثر من 3 محكمين.';
+    if (!this.isJudgeCountValid) {
+      this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (this.hasJudgeReplacement && !this.replacementReason.trim()) {
+      this.judgeAssignmentError = this.formRules.message(
+        'judgeAssignment',
+        'reason',
+        'required',
+      );
+      this.cdr.markForCheck();
       return;
     }
 
@@ -588,6 +622,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       .assignJudgers({
         applicationId: this.applicationId,
         judgeIds: this.selectedJudgeIds,
+        reason: this.replacementReason.trim() || undefined,
       })
       .pipe(
         takeUntil(this.destroy$),
@@ -603,12 +638,6 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
             'تم تعيين المحكمين بنجاح',
             'تم بنجاح',
           );
-          /**
-           * ⚠️ بنعيد تحميل الطلب بدل ما نستخدم رد الـPATCH مباشرة:
-           *   `PATCH /:id/judges` بيرجّع `judgmentIds` كـ**ObjectId نصّي**
-           *   (مش متـpopulate)، بينما `GET /:id` بيرجّعه **متـpopulate**.
-           *   فلو حطّينا رد الـPATCH هنعرض "غير محدد" بدل اسم المحكّم.
-           */
           this.loadApplication();
         },
         error: (err) => {
@@ -621,68 +650,88 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       });
   }
 
-  /* ============================================================
-     Judges (المحكمون المعيَّنون)
-     ============================================================ */
-
-  /**
-   * ✅ المحكمون المعيَّنون بشكل موحّد.
-   *
-   * ⚠️ `judgmentIds` في رد الـGET بيتـpopulate (مستخدم كامل)،
-   *    لكن ممكن يبقى string لو الباك رجّعه قبل الـpopulate.
-   *    فبنطبّع الشكل هنا بدل ما نكرّر الـguard في كل مكان.
-   */
-  getJudges(): SuperiorityJudgeView[] {
-    const list = this.application?.judgmentIds || [];
-    return list
-      .map((entry) => (typeof entry === 'string' ? { _id: entry } : entry))
-      .filter((j): j is SuperiorityApplicant => !!j && !!j._id)
-      .map((j) => ({
-        id: j._id as string,
-        name: j.fullName || 'غير محدد',
-        email: j.email || null,
-        scientificDegree: j.scientificDegree || null,
-        university: j.university?.title || null,
-        college: j.college?.title || null,
-        department: j.department?.title || null,
-      }));
-  }
-
-  /** ✅ هل للمحكّم تقييم على هذا الطلب؟ */
-  judgeHasEvaluation(judgeId: string): boolean {
-    return this.evaluations.some((ev) => this.getEvaluationJudgeId(ev) === judgeId);
-  }
-
-  /** ✅ حالة تقييم المحكّم (لو موجود) — للعرض في كارت المحكّم */
-  getJudgeEvaluationStatus(judgeId: string): string | null {
-    const ev = this.evaluations.find((e) => this.getEvaluationJudgeId(e) === judgeId);
-    if (!ev) return null;
-    const s = ev.statusOfJudgment || 'قيد المراجعة';
-    return SUPERIORITY_EVALUATION_STATUS_LABELS[s] || s;
-  }
-
-  /** ✅ اسم المحكّم اللي عنده التقييم ده (للعرض في كارت التقييم) */
-  getJudgeNameById(judgeId?: string | SuperiorityApplicant | null): string {
-    if (!judgeId) return 'محكّم غير محدد';
-    // ✅ `judgmentId` في رد التقييمات بيتـpopulate (مستخدم كامل)
-    if (typeof judgeId !== 'string') {
-      return judgeId.fullName || judgeId.email || 'محكّم غير محدد';
+  // ─────────────────────────────── Judging actions ─────────────────
+  startJudging(): void {
+    if (!this.applicationId || this.judgingBusy) return;
+    if (!this.allowedActions.canStartJudging.allowed) {
+      this.showWarning(
+        this.allowedActions.canStartJudging.reason ||
+          'مش مسموح تبدأ التحكيم دلوقتي',
+      );
+      return;
     }
-    const judge = this.getJudges().find((j) => j.id === String(judgeId));
-    return judge ? judge.name : 'محكّم غير محدد';
+
+    this.confirmationService.confirmAction('startJudging').then((confirmed) => {
+      if (!confirmed) return;
+      this.runJudgingAction(this.service.startJudging(this.applicationId!));
+    });
   }
 
-  /** ✅ معرّف المحكّم من التقييم (سواء string ولا object) */
-  getEvaluationJudgeId(evaluation: SuperiorityEvaluation): string {
-    const j = evaluation.judgmentId;
-    if (!j) return '';
-    return typeof j === 'string' ? j : j._id || '';
+  finishJudging(): void {
+    if (!this.applicationId || this.judgingBusy) return;
+    if (!this.allowedActions.canFinishJudging.allowed) {
+      this.showWarning(
+        this.allowedActions.canFinishJudging.reason ||
+          'مش مسموح تنهي التحكيم دلوقتي',
+      );
+      return;
+    }
+
+    this.confirmationService.confirmAction('finishJudging').then((confirmed) => {
+      if (!confirmed) return;
+      this.runJudgingAction(this.service.finishJudging(this.applicationId!));
+    });
   }
 
-  /* ============================================================
-     Evaluations (التقييمات)
-     ============================================================ */
+  private runJudgingAction(request: Observable<SuperiorityApplication>): void {
+    this.judgingBusy = true;
+    this.error = null;
+    this.cdr.markForCheck();
 
+    request
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.judgingBusy = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (app) => {
+          this.application = app;
+          this.notificationService.showSuccess(
+            this.myJudgeProgress === 'finished'
+              ? 'تم إنهاء التحكيم بنجاح'
+              : 'تم بدء التحكيم بنجاح',
+            'تم بنجاح',
+          );
+          this.loadApplication();
+        },
+        error: (err) => {
+          const status = Number((err as any)?.status || 0);
+          if (status === 409) {
+            this.showWarning('الطلب اتغيّر في نفس الوقت — حدّث الصفحة وحاول تاني');
+            this.loadApplication();
+            return;
+          }
+          if (status === 429) {
+            this.showWarning('طلبات كتير في وقت قصير — استنى شوية وحاول تاني');
+            return;
+          }
+          this.error = getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  openEvaluation(): void {
+    if (!this.canEvaluate || !this.applicationId) return;
+    this.router.navigateByUrl(
+      superiorityEvaluationRoute('judge', this.applicationId),
+    );
+  }
+
+  // ─────────────────────────────── Evaluations ──────────────────────
   loadEvaluations(): void {
     if (!this.applicationId || !this.canViewEvaluations) return;
     this.evaluationsLoading = true;
@@ -698,10 +747,8 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       )
       .subscribe({
         next: (payload) => {
-          // ⚠️ الباك بيرجّع `{ evaluations, summary }` مش مصفوفة
           this.evaluations = payload?.evaluations || [];
           this.evaluationViews = this.buildEvaluationViews(this.evaluations);
-          // ✅ الـsummary جاي مع نفس الرد — بنستفيد منه بدل طلب منفصل
           if (payload?.summary) {
             this.evaluationSummary = payload.summary;
           }
@@ -721,7 +768,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
   }
 
   loadEvaluationSummary(): void {
-    if (!this.applicationId) return;
+    if (!this.applicationId || !this.canViewEvaluationSummary) return;
     this.summaryLoading = true;
     this.summaryError = null;
     this.service
@@ -736,7 +783,6 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       .subscribe({
         next: (summary) => {
           this.evaluationSummary = summary;
-          // ✅ عرض المتوسط بمنزلتين (التقريب للعرض بس)
           if (this.evaluationSummary?.finalAvgScore != null) {
             this.evaluationSummary = {
               ...this.evaluationSummary,
@@ -757,138 +803,13 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       });
   }
 
-  getEvaluationBadgeClass(evaluation: SuperiorityEvaluation): string {
-    // ⚠️ اسم الحقل في الباك = `statusOfJudgment` (مش `status`)
-    const status = evaluation.statusOfJudgment || 'قيد المراجعة';
-    const color = SUPERIORITY_EVALUATION_STATUS_COLORS[status] || 'blue';
-    return `status-badge status-${color}`;
-  }
-
-  /**
-   * ✅ تقريب الدرجة لمنزلتين عش %.
-   * الدرجات جاي من الباك بأرقام طويلة (زي `46.70285250664509`)
-   * والعرض بيستحيل يبقى مقروء كده.
-   * (التقريب **للعرض بس** — أي حساب تاني بيستخدم قيم الباك زي ما هي.)
-   */
-  private round2(value?: number | null): number {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
-    return Math.round(value * 100) / 100;
-  }
-
-  /**
-   * ✅ تطبيع التقييمات للعرض.
-   * الدرجات في الباك متدفّلة تحت `evaluation` وكلها nullable،
-   * فبنحوّلها لأرقام مضمونة مرة واحدة بدل `?.` في كل سطر بالـtemplate.
-   */
-  private buildEvaluationViews(
-    evaluations: SuperiorityEvaluation[],
-  ): SuperiorityEvaluationView[] {
-    return (evaluations || []).map((ev) => {
-      // ⚠️ الدرجات متدفّلة تحت `evaluation` — `ev.scipScore` مباشرةً مش موجودة
-      const scores = ev.evaluation || {};
-      const scip = scores.scipScore || {};
-      const research = scores.internationalResearchEvaluationScore || {};
-      const activity = scores.scientificActivity || {};
-      const status = ev.statusOfJudgment || 'قيد المراجعة';
-
-      return {
-        ref: ev,
-        id: ev._id || null,
-        judgeName: this.getJudgeNameById(ev.judgmentId),
-        status,
-        statusColor: SUPERIORITY_EVALUATION_STATUS_COLORS[status] || 'blue',
-        hasScip: !!scores.scipScore,
-        hasResearch: !!scores.internationalResearchEvaluationScore,
-        hasActivity: !!scores.scientificActivity,
-        scip: {
-          hindexScore: this.round2(scip.hindexScore),
-          citationsScore: this.round2(scip.citationsScore),
-          total: this.round2(scip.total),
-        },
-        research: {
-          researchRoleScore: this.round2(research.researchRoleScore),
-          quartileScore: this.round2(research.quartileScore),
-          total: this.round2(research.total),
-        },
-        activity: {
-          awardsGrantsPatents: this.round2(activity.awardsGrantsPatents),
-          scientificBodyMembership: this.round2(activity.scientificBodyMembership),
-          conferenceParticipation: this.round2(activity.conferenceParticipation),
-          thesisSupervision: this.round2(activity.thesisSupervision),
-          publishedWorks: this.round2(activity.publishedWorks),
-          reviewActivities: this.round2(activity.reviewActivities),
-          fundedResearch: this.round2(activity.fundedResearch),
-          communityActivities: this.round2(activity.communityActivities),
-          total: this.round2(activity.total),
-        },
-        finalScore: scores.finalScore === null || scores.finalScore === undefined
-          ? null
-          : this.round2(scores.finalScore),
-        createdAt: ev.createdAt,
-        updatedAt: ev.updatedAt,
-      };
-    });
-  }
-
-  getEvaluationStatusLabel(evaluation: SuperiorityEvaluation): string {
-    const s = evaluation.statusOfJudgment || 'قيد المراجعة';
-    return SUPERIORITY_EVALUATION_STATUS_LABELS[s] || s;
-  }
-
-  /** ✅ درجة تقييم واحدة (متدفّلة تحت `evaluation` في رد الباك) */
-  private evalScore(evaluation: SuperiorityEvaluation) {
-    return evaluation.evaluation || {};
-  }
-
-  /**
-   * ✅ ترجمة مفاتيح `scoreDetails` للعربية.
-   *
-   * ⚠️ الباك بيرجّع `key` بالإنجليزي (زي `scipScore.hindexScore`)،
-   *    والصفحة كلها عربي — فنترجمه هنا ونخلي الـkey الأصلي
-   *    كـtooltip لو حابب ياه لل debugging.
-   */
-  readonly scoreDetailLabels: Record<string, string> = {
-    'scipScore.hindexScore': 'النشر العلمي — مؤشر هيرش',
-    'scipScore.citationsScore': 'النشر العلمي — الاستشهادات',
-    'scipScore.total': 'النشر العلمي — الإجمالي',
-    'internationalResearchEvaluationScore.researchRoleScore':
-      'الأبحاث — دور الباحث',
-    'internationalResearchEvaluationScore.quartileScore':
-      'الأبحاث — تصنيف المجلة (WOS)',
-    'internationalResearchEvaluationScore.total': 'الأبحاث — الإجمالي',
-    'scientificActivity.awardsGrantsPatents': 'النشاط العلمي — جوائز ومنح وبراءات',
-    'scientificActivity.scientificBodyMembership':
-      'النشاط العلمي — عضوية الهيئات العلمية',
-    'scientificActivity.conferenceParticipation': 'النشاط العلمي — المؤتمرات',
-    'scientificActivity.thesisSupervision': 'النشاط العلمي — إشراف الرسائل',
-    'scientificActivity.publishedWorks': 'النشاط العلمي — الأعمال المنشورة',
-    'scientificActivity.reviewActivities': 'النشاط العلمي — الأنشطة التحكيمية',
-    'scientificActivity.fundedResearch': 'النشاط العلمي — الأبحاث الممولة',
-    'scientificActivity.communityActivities': 'النشاط العلمي — الأنشطة المجتمعية',
-    'scientificActivity.total': 'النشاط العلمي — الإجمالي',
-    finalScore: 'الدرجة النهائية',
-  };
-
-  getScoreDetailLabel(key?: string | null): string {
-    if (!key) return '—';
-    return this.scoreDetailLabels[key] || key;
-  }
-
-  /* ---------- تعديل حالة التقييم ---------- */
-
   openEvalStatusModal(evaluation: SuperiorityEvaluation): void {
-    if (!this.canManageEvaluations || !this.applicationId || !evaluation._id) return;
+    if (!this.canManageEvaluations || !this.applicationId || !evaluation._id)
+      return;
     this.evalStatusTarget = evaluation;
-    /**
-     * ⚠️ لازم نختار حالة **مسموحة** للمدير.
-     * التقييم ممكن يكون في `"قيد المراجعة"` (بيتحط أوتوماتيك من المحكّم)
-     * ودي **مش** في `JUDGMENT_STATUSES` → الـPATCH بيرجع 400.
-     * فنبدأ من أول حالة صالحة بدل الحالة الحالية لو كانت مش صالحة.
-     */
     const current = evaluation.statusOfJudgment || '';
-    this.newEvalStatus = SUPERIORITY_EVALUATION_STATUSES.includes(current)
-      ? current
-      : SUPERIORITY_EVALUATION_STATUSES[0];
+    const options = this.evaluationStatusOptions;
+    this.newEvalStatus = options.includes(current) ? current : options[0] ?? '';
     this.showEvalStatusModal = true;
   }
 
@@ -934,12 +855,20 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       });
   }
 
-  /* ---------- حذف التقييم ---------- */
-
-  openDeleteEvalConfirm(evaluation: SuperiorityEvaluation): void {
+  async openDeleteEvalConfirm(evaluation: SuperiorityEvaluation): Promise<void> {
     if (!this.canManageEvaluations || !evaluation._id) return;
+    const confirmed = await this.confirmationService.confirm(
+      'سيتم حذف تقييم المحكم نهائيًا، ولا يمكن التراجع عن هذه الخطوة.',
+      {
+        title: 'حذف تقييم المحكم',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
+    if (!confirmed) return;
     this.evalDeleteTarget = evaluation;
-    this.showDeleteEvalConfirm = true;
+    this.executeDeleteEval();
   }
 
   cancelDeleteEval(): void {
@@ -963,10 +892,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       .subscribe({
         next: () => {
           this.cancelDeleteEval();
-          this.notificationService.showSuccess(
-            'تم حذف التقييم بنجاح',
-            'تم بنجاح',
-          );
+          this.notificationService.showSuccess('تم حذف التقييم بنجاح', 'تم بنجاح');
           this.loadEvaluations();
           this.loadEvaluationSummary();
         },
@@ -980,18 +906,581 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       });
   }
 
-  /* ============================================================
-     Scientific Activity (النشاط العلمي)
-     ------------------------------------------------------------
-     ✅ `scientificActivity` مش JSON مسطّح — بيتقسّم لـ10 مجموعات
-        وكل مجموعة فيها عناصر من نوع `{ active, count?, pdf? }`.
-        بنبني "مجموعات جاهزة للعرض" مرة واحدة عند تحميل الطلب،
-        وبنشيل أي مجموعة مفيش فيها بيانات (زي ما طلب المستخدم).
-     ============================================================ */
+  // ─────────────────────────────── Reports ─────────────────────────
+  private loadApplicationReports(): void {
+    if (!this.applicationId) return;
+    this.reportsLoading = true;
+    this.reportsError = null;
+    this.cdr.markForCheck();
 
-  /** ✅ المجموعات الجاهزة للعرض — تُحسب مرة واحدة في `loadApplication` */
-  activityGroups: SuperiorityActivityGroup[] = [];
+    this.reportsService
+      .getReportsByApplication(this.applicationId)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.reportsLoading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          this.applicationReports = (res as any)?.data || [];
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.reportsError = getComponentErrorMessage(
+            err,
+            'فشل تحميل تقارير الطلب',
+          );
+          this.cdr.markForCheck();
+        },
+      });
+  }
 
+  viewStoredReport(report: Report): void {
+    if (!report?._id) return;
+    this.fileService
+      .fetchReportViewBlob({ id: report._id })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (blob) =>
+          this.previewService.open(blob, report.filename || 'report.pdf'),
+        error: (err) => {
+          this.error = getComponentErrorMessage(err, 'فشل عرض التقرير');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  deleteStoredReport(report: Report): void {
+    if (!report?._id || this.deletingReportId) return;
+
+    this.confirmationService.confirmAction('deleteReport').then((confirmed) => {
+      if (!confirmed) return;
+      this.deletingReportId = report._id;
+      this.cdr.markForCheck();
+
+      this.reportsService
+        .deleteReportById(report._id)
+        .pipe(
+          takeUntil(this.destroy$),
+          finalize(() => {
+            this.deletingReportId = null;
+            this.cdr.markForCheck();
+          }),
+        )
+        .subscribe({
+          next: (res) => {
+            this.notificationService.showSuccess(
+              res?.message || 'تم حذف التقرير بنجاح',
+              'تم بنجاح',
+            );
+            this.loadApplicationReports();
+          },
+          error: (err) => {
+            this.error = getComponentErrorMessage(err, 'فشل حذف التقرير');
+            this.cdr.markForCheck();
+          },
+        });
+    });
+  }
+
+  downloadEvaluationReport(): void {
+    if (!this.applicationId || this.reportLoading) return;
+
+    this.reportLoading = true;
+    this.error = null;
+    this.cdr.markForCheck();
+
+    this.getEvaluationPdf().subscribe({
+      next: (blob) => {
+        this.reportLoading = false;
+        this.downloadBlob(blob, this.buildReportFileName());
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.reportLoading = false;
+        this.handleReportError(err);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  viewEvaluationReport(): void {
+    if (!this.applicationId || this.reportViewLoading) return;
+
+    this.reportViewLoading = true;
+    this.error = null;
+    this.cdr.markForCheck();
+
+    this.getEvaluationPdf().subscribe({
+      next: (blob) => {
+        this.reportViewLoading = false;
+        this.previewService.open(blob, this.buildReportFileName());
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        this.reportViewLoading = false;
+        this.handleReportError(err);
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private getEvaluationPdf(): Observable<Blob> {
+    return this.currentRole === 'supervisor' || this.currentRole === 'admin'
+      ? this.service.getSupervisorEvaluationPdf(this.applicationId!)
+      : this.service.getJudgeEvaluationPdf(this.applicationId!);
+  }
+
+  private buildReportFileName(): string {
+    const code =
+      this.application?.referenceCode || this.applicationId || 'application';
+    return `تقرير-تقييم-${code}.pdf`;
+  }
+
+  private handleReportError(err: unknown): void {
+    const status = Number((err as any)?.status || 0);
+    if (status === 403) {
+      this.showWarning('غير مسموح لك بإنشاء التقرير دلوقتي');
+      return;
+    }
+    if (status === 429) {
+      this.showWarning('طلبات كتير في وقت قصير — استنى شوية وحاول تاني');
+      return;
+    }
+    this.error = getComponentErrorMessage(err, 'فشل إنشاء التقرير');
+  }
+
+  private downloadBlob(blob: Blob, fileName: string): void {
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+  }
+
+  // ─────────────────────────────── Delete application ──────────────
+  async openDeleteConfirm(): Promise<void> {
+    if (!this.canDeleteApplication) return;
+    const confirmed = await this.confirmationService.confirm(
+      'سيتم حذف طلب التفوق وكل مرفقاته نهائيًا، ولا يمكن التراجع.',
+      {
+        title: 'حذف طلب التفوق',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
+    if (!confirmed) return;
+    this.executeDelete();
+  }
+
+  cancelDelete(): void {
+    this.showDeleteConfirm = false;
+    this.deleting = false;
+  }
+
+  executeDelete(): void {
+    if (!this.applicationId || !this.canDeleteApplication) return;
+
+    this.deleting = true;
+    this.service
+      .deleteApplication(this.applicationId)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deleting = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.showDeleteConfirm = false;
+          this.notificationService.showSuccess(
+            'تم حذف طلب التفوق بنجاح',
+            'تم بنجاح',
+          );
+          this.router.navigateByUrl(superiorityListRoute(this.currentRole));
+        },
+        error: (err) => {
+          if (!isErrorPresentedGlobally(err)) {
+            this.error = getComponentErrorMessage(
+              err,
+              'فشل حذف طلب التفوق، حاول مرة أخرى',
+            );
+          }
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  // ─────────────────────────────── Delete research ─────────────────
+  async openDeleteResearchConfirm(
+    index: number,
+    researchId: string,
+  ): Promise<void> {
+    if (!this.canDeleteResearch) return;
+    const confirmed = await this.confirmationService.confirm(
+      'سيتم حذف هذا البحث ومرفقاته نهائيًا، ولا يمكن التراجع.',
+      {
+        title: 'حذف البحث',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
+    if (!confirmed) return;
+    this.researchDeleteTarget = { index, id: researchId };
+    this.executeDeleteResearch();
+  }
+
+  cancelDeleteResearch(): void {
+    this.showDeleteResearchConfirm = false;
+    this.researchDeleteTarget = null;
+    this.deletingResearch = false;
+  }
+
+  executeDeleteResearch(): void {
+    const target = this.researchDeleteTarget;
+    if (!this.applicationId || !target) return;
+
+    this.deletingResearch = true;
+    this.service
+      .deleteResearchEntry(this.applicationId, target.id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deletingResearch = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (res) => {
+          this.application = res.data || this.application;
+          this.cancelDeleteResearch();
+          this.notificationService.showSuccess('تم حذف البحث بنجاح', 'تم بنجاح');
+        },
+        error: (err) => {
+          if (!isErrorPresentedGlobally(err)) {
+            this.error = getComponentErrorMessage(err, 'فشل حذف البحث');
+          }
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  // ─────────────────────────────── Attachments ─────────────────────
+  viewFile(url?: string | null, name?: string): void {
+    if (!url) return;
+    this.attachmentLoading[url] = true;
+    this.attachmentError = null;
+    this.cdr.markForCheck();
+
+    this.fileService
+      .fetchAttachmentViewBlob({ url })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (blob) => {
+          this.attachmentLoading[url] = false;
+          this.previewService.open(blob, name || 'ملف');
+          this.cdr.markForCheck();
+        },
+        error: async (err) => {
+          this.attachmentLoading[url] = false;
+          if (isErrorPresentedGlobally(err)) {
+            this.attachmentError = null;
+          } else {
+            this.attachmentError = await this.fileService.parseBlobError(err);
+          }
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  downloadFile(url?: string | null, name?: string): void {
+    if (!url) return;
+    this.attachmentLoading[url] = true;
+    this.attachmentError = null;
+    this.cdr.markForCheck();
+
+    this.fileService
+      .downloadAttachment({ url }, name || 'attachment')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.attachmentLoading[url] = false;
+          this.cdr.markForCheck();
+        },
+        error: async (err) => {
+          this.attachmentLoading[url] = false;
+          if (!isErrorPresentedGlobally(err)) {
+            this.attachmentError = await this.fileService.parseBlobError(err);
+          }
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  fileNameFromUrl(url?: string | null): string {
+    if (!url) return 'ملف';
+    const decoded = decodeURIComponent(url.split('/').pop() || '');
+    return decoded || 'ملف';
+  }
+
+  isFileLoading(url?: string | null): boolean {
+    return !!url && !!this.attachmentLoading[url];
+  }
+
+  /** ✅ يرجع مرفقات البحث كـ Key/Value (يدعم object أو array) */
+  getAttachmentEntries(attachments: unknown): Array<{ key: string; value: string }> {
+    if (!attachments) return [];
+    if (Array.isArray(attachments)) {
+      return attachments
+        .map((item: any, index: number) => {
+          const url = item?.url || item?.path || item?.pdf || item;
+          if (typeof url !== 'string' || !url) return null;
+          return { key: item?.name || `مرفق ${index + 1}`, value: url };
+        })
+        .filter((x): x is { key: string; value: string } => !!x);
+    }
+    if (typeof attachments === 'object') {
+      return Object.entries(attachments as Record<string, unknown>)
+        .map(([key, value]) => {
+          if (typeof value !== 'string' || !value) return null;
+          return { key, value };
+        })
+        .filter((x): x is { key: string; value: string } => !!x);
+    }
+    return [];
+  }
+
+  // ─────────────────────────────── Navigation ──────────────────────
+  goBack(): void {
+    this.router.navigateByUrl(superiorityListRoute(this.currentRole));
+  }
+
+  editApplication(): void {
+    if (!this.application?._id) return;
+    this.router.navigateByUrl(
+      superiorityEditRoute(this.currentRole, this.application._id),
+    );
+  }
+
+  // ─────────────────────────────── Research Accordion ──────────────
+  toggleResearch(index: number): void {
+    this.expandedResearchIndex =
+      this.expandedResearchIndex === index ? null : index;
+  }
+
+  // ─────────────────────────────── Getters / display ───────────────
+  readonly statusOptions: Array<{ value: SuperiorityStatus; label: string }> = [
+    { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
+    { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
+    { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
+  ];
+
+  getStatusLabel(status: SuperiorityStatus): string {
+    return SUPERIORITY_STATUS_LABELS[status] ?? status;
+  }
+
+  getStatusBadgeClass(status: SuperiorityStatus): string {
+    return `status-badge status-${SUPERIORITY_STATUS_COLORS[status] ?? 'gray'}`;
+  }
+
+  getAwardTitle(): string {
+    const award = (this.application as any)?.awardId;
+    if (!award || typeof award === 'string') return '—';
+    return award.title || '—';
+  }
+
+  getResearchCount(): number {
+    const entries = (this.application as any)?.internationalResearchEvaluation;
+    return Array.isArray(entries) ? entries.length : 0;
+  }
+
+  getJudgesCount(): number {
+    const judges = (this.application as any)?.judgmentIds;
+    return Array.isArray(judges) ? judges.length : 0;
+  }
+
+  getFinalScore(): string {
+    const score = (this.application as any)?.finalAvgScore;
+    return score === null || score === undefined ? '—' : String(score);
+  }
+
+  getHIndex(): string {
+    const value = (this.application as any)?.internationalPublishing?.hIndex;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  getCitations(): string {
+    const value = (this.application as any)?.internationalPublishing?.citations;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  getApplicantObj(): any {
+    const applicant = (this.application as any)?.applicantId;
+    if (!applicant || typeof applicant === 'string') return null;
+    return applicant;
+  }
+
+  getApplicantName(): string {
+    const a = this.getApplicantObj();
+    if (!a) return '—';
+    return a.fullName || a.email || '—';
+  }
+
+  getApplicantEmail(): string {
+    return this.getApplicantObj()?.email || '—';
+  }
+
+  getApplicantNationalId(): string {
+    return this.getApplicantObj()?.NID || '—';
+  }
+
+  getApplicantPhone(): string {
+    return this.getApplicantObj()?.phoneNumber || '—';
+  }
+
+  getApplicantCollege(): string {
+    return this.getApplicantObj()?.college?.title || '—';
+  }
+
+  getApplicantDepartment(): string {
+    return this.getApplicantObj()?.department?.title || '—';
+  }
+
+  getApplicantDegree(): string {
+    return this.getApplicantObj()?.scientificDegree || '—';
+  }
+
+  getApplicantUniversity(): string {
+    return this.getApplicantObj()?.university?.title || '—';
+  }
+
+  getApplicantInitial(): string {
+    const name = this.getApplicantName();
+    if (name === '—') return '?';
+    const clean = name.replace(/^\s*(?:أ\.?\s*د|د|أ|م)\s*[\/.]\s*/, '');
+    return (clean || name).charAt(0).toUpperCase();
+  }
+
+  getJournals(): any[] {
+    return this.application?.internationalResearchEvaluation || [];
+  }
+
+  getInternationalPublishing(): any {
+    return this.application?.internationalPublishing || {};
+  }
+
+  getJudges(): SuperiorityJudgeView[] {
+    const list = this.application?.judgmentIds || [];
+    return list
+      .map((entry) => (typeof entry === 'string' ? { _id: entry } : entry))
+      .filter((j): j is SuperiorityApplicant => !!j && !!j._id)
+      .map((j) => ({
+        id: j._id as string,
+        name: j.fullName || 'غير محدد',
+        email: j.email || null,
+        scientificDegree: j.scientificDegree || null,
+        university: j.university?.title || null,
+        college: j.college?.title || null,
+        department: j.department?.title || null,
+      }));
+  }
+
+  getJudgeEvaluationStatus(judgeId: string): string | null {
+    const ev = this.evaluations.find(
+      (e) => this.getEvaluationJudgeId(e) === judgeId,
+    );
+    if (!ev) return null;
+    const s = ev.statusOfJudgment || this.evaluationStatusOptions[0] || '';
+    return this.evaluationStatusLabels[s] || s;
+  }
+
+  getJudgeProgressLabel(judgeId: string): string {
+    const progress = this.application?.judgeProgress || [];
+    const entry = progress.find((p) => {
+      const raw = p.judgeId as unknown;
+      const id =
+        raw && typeof raw === 'object'
+          ? String((raw as { _id?: string })._id || '')
+          : String(raw || '');
+      return id === String(judgeId);
+    });
+    const status = entry?.status || 'not_started';
+    return this.formRules.judgeProgressLabel(status);
+  }
+
+  getJudgeNameById(judgeId?: string | SuperiorityApplicant | null): string {
+    if (!judgeId) return 'محكّم غير محدد';
+    if (typeof judgeId !== 'string') {
+      return judgeId.fullName || judgeId.email || 'محكّم غير محدد';
+    }
+    const judge = this.getJudges().find((j) => j.id === String(judgeId));
+    return judge ? judge.name : 'محكّم غير محدد';
+  }
+
+  getEvaluationJudgeId(evaluation: SuperiorityEvaluation): string {
+    const j = evaluation.judgmentId;
+    if (!j) return '';
+    return typeof j === 'string' ? j : j._id || '';
+  }
+
+  getStatusHistory(): SuperiorityStatusHistoryItem[] {
+    return [...(this.application?.statusHistory || [])].reverse();
+  }
+
+  getStatusHistoryLabel(status?: string | null): string {
+    if (!status) return 'غير محدد';
+    return SUPERIORITY_STATUS_LABELS[status as SuperiorityStatus] || status;
+  }
+
+  formatDate(value?: string | null, fallback = '—'): string {
+    if (!value) return fallback;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return fallback;
+    return d.toLocaleDateString('ar-EG', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  }
+
+  formatDateTime(value: string | null | undefined): string {
+    if (!value) return '—';
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return '—';
+    return date.toLocaleDateString('ar-EG', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
+
+  trackByIndex(index: number, item: any): string {
+    return item?._id || item?.key || String(index);
+  }
+
+  trackByIdFn(index: number, item: any): string {
+    return item?._id || item?.id || String(index);
+  }
+
+  trackByJudgeOption(_: number, judge: SuperiorityJudgeOption): string {
+    return judge.id;
+  }
+
+  trackByReportId(_index: number, report: Report): string {
+    return report._id;
+  }
+
+  // ─────────────────────────────── Activity groups ─────────────────
   get hasScientificActivity(): boolean {
     return (
       this.activityGroups.length > 0 ||
@@ -1013,32 +1502,12 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     return this.application?.scientificActivity?.administrativePositions || [];
   }
 
-  /** ✅ ترجمة `publishedWorks[].scope` (enum الباك) */
-  readonly publishedWorkScopes: Record<string, string> = {
-    international: 'دولية',
-    local: 'محلية',
-    chapter: 'فصل كتاب',
-    review: 'مراجعة',
-  };
-
-  getPublishedWorkScopeLabel(scope?: string): string {
-    if (!scope) return 'غير محدد';
-    return this.publishedWorkScopes[scope] || scope;
-  }
-
-  /**
-   * ✅ بناء مجموعات النشاط العلمي للعرض.
-   * ملاحظة: `academicActivities` فيه تكرار قديم لـ`thesisSupervision`
-   * و`reviewActivities` (في موديل الباك نفسه)، فبنعرضه كـ"نشاطات أكاديمية"
-   * زي ما هو مخزَّن من غير ما ندمجه في المجموعات التانية.
-   */
   private buildActivityGroups(): SuperiorityActivityGroup[] {
     const sa = this.application?.scientificActivity;
     if (!sa) return [];
 
     const groups: SuperiorityActivityGroup[] = [];
 
-    // — 1) الجوائز والمنح والبراءات (3 مستويات)
     const agp = sa.awardsGrantsPatents;
     const agpLevels: Array<[string, string]> = [
       ['isGlobal', 'عالمية'],
@@ -1071,7 +1540,6 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       }
     }
 
-    // — 2..6) مجموعات العناصر البسيطة
     const simpleGroups: Array<[string, string, Array<[string, string]>]> = [
       [
         'scientificBodyMembership',
@@ -1124,13 +1592,16 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
       if (!holder) continue;
       const fields = items
         .map(([itemPath, itemLabel]) =>
-          this.toActivityField(`${groupKey}.${itemPath}`, itemLabel, holder[itemPath]),
+          this.toActivityField(
+            `${groupKey}.${itemPath}`,
+            itemLabel,
+            holder[itemPath],
+          ),
         )
         .filter((f): f is SuperiorityActivityField => !!f);
       if (fields.length) groups.push({ key: groupKey, title, fields });
     }
 
-    // — 7) النشاطات الأكاديمية (مجموعة مستقلة فيها ترجمة كتب + أعمال منشورة)
     const academic = sa.academicActivities;
     if (academic) {
       const fields: SuperiorityActivityField[] = [];
@@ -1167,26 +1638,27 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
         'تحكيم كتب',
         'academic.reviewActivities.isBook',
       );
-      // ⚠️ `bookTranslation` في الباك مفيهوش `active` ولا `count` — بس `pdf`
       const bookTranslation = this.toActivityField(
         'academic.bookTranslation',
         'ترجمة كتب',
         academic.bookTranslation,
       );
       if (bookTranslation) {
-        // مفيش `active` في الموديل → نعتبره "مقدَّم" لمجرد وجوده
         bookTranslation.active = true;
         fields.push(bookTranslation);
       }
       if (fields.length) {
-        groups.push({ key: 'academicActivities', title: 'النشاطات الأكاديمية', fields });
+        groups.push({
+          key: 'academicActivities',
+          title: 'النشاطات الأكاديمية',
+          fields,
+        });
       }
     }
 
     return groups;
   }
 
-  /** ✅ تحويل عنصر `{ active, count?, pdf? }` لعنصر عرض — أو `null` لو مش موجود */
   private toActivityField(
     key: string,
     label: string,
@@ -1202,253 +1674,305 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     };
   }
 
-  /* ============================================================
-     Status History (سجل الحالات)
-     ============================================================ */
-
-  /** ✅ سجل الحالات مرتّب من الأحدث للأقدم (لتسلسل العرض العكسي) */
-  getStatusHistory(): SuperiorityStatusHistoryItem[] {
-    return [...(this.application?.statusHistory || [])].reverse();
+  // ─────────────────────────────── Evaluation helpers ──────────────
+  get evaluationStatusOptions(): string[] {
+    return this.formRules.judgmentStatus?.values ?? [];
   }
 
-  getStatusHistoryLabel(status?: string | null): string {
-    if (!status) return 'غير محدد';
-    return SUPERIORITY_STATUS_LABELS[status as SuperiorityStatus] || status;
+  get evaluationStatusColors(): Record<string, string> {
+    return this.formRules.judgmentStatus?.colors ?? {};
   }
 
-  /* ============================================================
-     Attachment Viewer (عرض / تحميل)
-     ⚠️ بنستخدم `AttachmentService` زي باقي المشروع — مفيش
-        أي URL بنتركّبه بإيدنا.
-     ============================================================ */
-
-  /** ✅ المفتاح قيد التحميل (عشان نعمل spinner على الزر المعني) */
-  attachmentLoading: Record<string, boolean> = {};
-  attachmentError: string | null = null;
-
-  viewFile(url?: string | null, name?: string): void {
-    if (!url) return;
-    this.attachmentLoading[url] = true;
-    this.attachmentError = null;
-    this.cdr.markForCheck();
-
-    this.fileService
-      .fetchAttachmentViewBlob({ url })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (blob) => {
-          this.attachmentLoading[url] = false;
-          this.previewService.open(blob, name || 'ملف');
-          this.cdr.markForCheck();
-        },
-        error: async (err) => {
-          this.attachmentLoading[url] = false;
-          if (isErrorPresentedGlobally(err)) {
-            this.attachmentError = null;
-          } else {
-            this.attachmentError = await this.fileService.parseBlobError(err);
-          }
-          this.cdr.markForCheck();
-        },
-      });
+  get evaluationStatusLabels(): Record<string, string> {
+    return this.formRules.judgmentStatus?.labels ?? {};
   }
 
-  downloadFile(url?: string | null, name?: string): void {
-    if (!url) return;
-    this.attachmentLoading[url] = true;
-    this.attachmentError = null;
-    this.cdr.markForCheck();
-
-    this.fileService
-      .downloadAttachment({ url }, name || 'attachment')
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.attachmentLoading[url] = false;
-          this.cdr.markForCheck();
-        },
-        error: async (err) => {
-          this.attachmentLoading[url] = false;
-          if (!isErrorPresentedGlobally(err)) {
-            this.attachmentError = await this.fileService.parseBlobError(err);
-          }
-          this.cdr.markForCheck();
-        },
-      });
+  private round2(value?: number | null): number {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+    return Math.round(value * 100) / 100;
   }
 
-  /** ✅ اسم ملف مقروء من مسار `/uploads/...` المرجَّع من الباك */
-  fileNameFromUrl(url?: string | null): string {
-    if (!url) return 'ملف';
-    const decoded = decodeURIComponent(url.split('/').pop() || '');
-    return decoded || 'ملف';
-  }
+  private buildEvaluationViews(
+    evaluations: SuperiorityEvaluation[],
+  ): SuperiorityEvaluationView[] {
+    return (evaluations || []).map((ev) => {
+      const scores = ev.evaluation || {};
+      const scip = scores.scipScore || {};
+      const research = scores.internationalResearchEvaluationScore || {};
+      const activity = scores.scientificActivity || {};
+      const status = ev.statusOfJudgment || 'قيد المراجعة';
 
-  isFileLoading(url?: string | null): boolean {
-    return !!url && !!this.attachmentLoading[url];
-  }
-
-  /* ============================================================
-     Delete Research Entry
-     ============================================================ */
-  openDeleteResearchConfirm(index: number, researchId: string): void {
-    this.researchDeleteTarget = { index, id: researchId };
-    this.showDeleteResearchConfirm = true;
-  }
-
-  cancelDeleteResearch(): void {
-    this.showDeleteResearchConfirm = false;
-    this.researchDeleteTarget = null;
-    this.deletingResearch = false;
-  }
-
-  executeDeleteResearch(): void {
-    const target = this.researchDeleteTarget;
-    if (!this.applicationId || !target) return;
-
-    this.deletingResearch = true;
-
-    this.service
-      .deleteResearchEntry(this.applicationId, target.id)
-      .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => {
-          this.deletingResearch = false;
-          this.cdr.markForCheck();
-        }),
-      )
-      .subscribe({
-        next: (res) => {
-          this.application = res.data || this.application;
-          this.cancelDeleteResearch();
-          this.notificationService.showSuccess('تم حذف البحث بنجاح', 'تم بنجاح');
-        },
-        error: (err) => {
-          if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(err, 'فشل حذف البحث');
-          }
-          this.deletingResearch = false;
-          this.cdr.markForCheck();
-        },
-      });
-  }
-
-  /* ============================================================
-     Update Research Status
-     ============================================================ */
-  openResearchStatusModal(index: number): void {
-    const journal = this.getJournals()[index];
-    if (!journal?._id) return;
-    // Handled inline in template via per-row status select
-  }
-
-  saveResearchStatus(index: number): void {
-    const journal = this.getJournals()[index];
-    if (!this.applicationId || !journal?._id) return;
-
-    const status = journal.status as SuperiorityResearchStatus;
-    const reason =
-      status === 'rejected' ? (journal.rejectionReason || undefined) : undefined;
-
-    this.service
-      .updateResearchEntryStatus({
-        applicationId: this.applicationId,
-        researchId: journal._id,
+      return {
+        ref: ev,
+        id: ev._id || null,
+        judgeName: this.getJudgeNameById(ev.judgmentId),
         status,
-        reason,
-      })
-      .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => {
-          this.cdr.markForCheck();
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.notificationService.showSuccess('تم تحديث حالة البحث بنجاح', 'تم بنجاح');
-          // ✅ نفس السبب: رد الـPATCH / researches/:id/status مش متـpopulate
-          this.loadApplication();
+        statusColor: this.evaluationStatusColors[status] || 'blue',
+        hasScip: !!scores.scipScore,
+        hasResearch: !!scores.internationalResearchEvaluationScore,
+        hasActivity: !!scores.scientificActivity,
+        scip: {
+          hindexScore: this.round2(scip.hindexScore),
+          citationsScore: this.round2(scip.citationsScore),
+          total: this.round2(scip.total),
         },
-        error: (err) => {
-          if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(err, 'فشل تحديث حالة البحث');
-          }
-          this.cdr.markForCheck();
+        research: {
+          researchRoleScore: this.round2(research.researchRoleScore),
+          quartileScore: this.round2(research.quartileScore),
+          total: this.round2(research.total),
         },
-      });
-  }
-
-  /* ============================================================
-     Delete Application
-     ============================================================ */
-  openDeleteConfirm(): void {
-    if (!this.canDeleteApplication) return;
-    this.showDeleteConfirm = true;
-  }
-
-  cancelDelete(): void {
-    this.showDeleteConfirm = false;
-    this.deleting = false;
-  }
-
-  executeDelete(): void {
-    if (!this.applicationId || !this.canDeleteApplication) return;
-
-    this.deleting = true;
-
-    this.service
-      .deleteApplication(this.applicationId)
-      .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => {
-          this.deleting = false;
-          this.cdr.markForCheck();
-        }),
-      )
-      .subscribe({
-        next: () => {
-          this.showDeleteConfirm = false;
-          this.notificationService.showSuccess(
-            'تم حذف طلب التفوق بنجاح',
-            'تم بنجاح',
-          );
-          this.router.navigateByUrl(superiorityListRoute(this.currentRole));
+        activity: {
+          awardsGrantsPatents: this.round2(activity.awardsGrantsPatents),
+          scientificBodyMembership: this.round2(
+            activity.scientificBodyMembership,
+          ),
+          conferenceParticipation: this.round2(
+            activity.conferenceParticipation,
+          ),
+          thesisSupervision: this.round2(activity.thesisSupervision),
+          publishedWorks: this.round2(activity.publishedWorks),
+          reviewActivities: this.round2(activity.reviewActivities),
+          fundedResearch: this.round2(activity.fundedResearch),
+          communityActivities: this.round2(activity.communityActivities),
+          total: this.round2(activity.total),
         },
-        error: (err) => {
-          if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(
-              err,
-              'فشل حذف طلب التفوق، حاول مرة أخرى',
-            );
-          }
-          this.deleting = false;
-          this.cdr.markForCheck();
-        },
-      });
+        finalScore:
+          scores.finalScore === null || scores.finalScore === undefined
+            ? null
+            : this.round2(scores.finalScore),
+        createdAt: ev.createdAt,
+        updatedAt: ev.updatedAt,
+      };
+    });
   }
 
-  /* ============================================================
-     Navigation
-     ============================================================ */
-  goBack(): void {
-    // ✅ رابط مُركَّب صح (كان `/superiority/applications` = 404)
-    this.router.navigateByUrl(superiorityListRoute(this.currentRole));
+  readonly scoreDetailLabels: Record<string, string> = {
+    'scipScore.hindexScore': 'النشر العلمي — مؤشر هيرش',
+    'scipScore.citationsScore': 'النشر العلمي — الاستشهادات',
+    'scipScore.total': 'النشر العلمي — الإجمالي',
+    'internationalResearchEvaluationScore.researchRoleScore':
+      'الأبحاث — دور الباحث',
+    'internationalResearchEvaluationScore.quartileScore':
+      'الأبحاث — تصنيف المجلة (WOS)',
+    'internationalResearchEvaluationScore.total': 'الأبحاث — الإجمالي',
+    'scientificActivity.awardsGrantsPatents':
+      'النشاط العلمي — جوائز ومنح وبراءات',
+    'scientificActivity.scientificBodyMembership':
+      'النشاط العلمي — عضوية الهيئات العلمية',
+    'scientificActivity.conferenceParticipation':
+      'النشاط العلمي — المؤتمرات',
+    'scientificActivity.thesisSupervision': 'النشاط العلمي — إشراف الرسائل',
+    'scientificActivity.publishedWorks': 'النشاط العلمي — الأعمال المنشورة',
+    'scientificActivity.reviewActivities': 'النشاط العلمي — الأنشطة التحكيمية',
+    'scientificActivity.fundedResearch': 'النشاط العلمي — الأبحاث الممولة',
+    'scientificActivity.communityActivities':
+      'النشاط العلمي — الأنشطة المجتمعية',
+    'scientificActivity.total': 'النشاط العلمي — الإجمالي',
+    finalScore: 'الدرجة النهائية',
+  };
+
+  getScoreDetailLabel(key?: string | null): string {
+    if (!key) return '—';
+    return this.scoreDetailLabels[key] || key;
   }
 
-  editApplication(): void {
-    if (!this.application?._id) return;
-    // ✅ applicant ليه `:id/edit` بس — الباقي ليهم صفحة `:id`
-    this.router.navigateByUrl(
-      superiorityDetailsRoute(this.currentRole, this.application._id)
+  readonly scoringCriteria: Array<{
+    key: string;
+    method: string[];
+    max: number;
+  }> = [
+    {
+      key: 'scipScore.hindexScore',
+      max: 20,
+      method: ['درجة لكل H-index واحد (موقع Scopus)', 'بحد أقصى 20 درجة'],
+    },
+    {
+      key: 'scipScore.citationsScore',
+      max: 15,
+      method: ['درجة لكل 50 استشهاد (Citations)', 'بحد أقصى 15 درجة'],
+    },
+    {
+      key: 'internationalResearchEvaluationScore.quartileScore',
+      max: 24,
+      method: [
+        'حسب تصنيف المجلة وقت النشر في Web of Science (WOS) لمتوسط التخصصات:',
+        'Q1 = 4 درجات، Q2 = 3، Q3 = 2، Q4 = 1 — لكل بحث',
+        'بحد أقصى 6 أبحاث (24 درجة)',
+      ],
+    },
+    {
+      key: 'internationalResearchEvaluationScore.researchRoleScore',
+      max: 6,
+      method: [
+        'نصف درجة إذا كان المتقدم الباحث الأول',
+        'نصف درجة إذا كان باحثًا مراسلًا',
+        'لا يُعطى أي درجة فيما عدا ذلك — بحد أقصى 6 درجات',
+      ],
+    },
+    {
+      key: 'scientificActivity.awardsGrantsPatents',
+      max: 6,
+      method: [
+        'درجتان للجوائز والمنح وبراءات الاختراع العالمية',
+        'درجة للجوائز والمنح الإقليمية',
+        'نصف درجة للجوائز المحلية',
+        'لا تُحتسب جوائز الجامعة للنشر العلمي، وتُستبعد البراءة عند عدم وجود اسم الجهة التي أُجريت بها',
+      ],
+    },
+    {
+      key: 'scientificActivity.scientificBodyMembership',
+      max: 4,
+      method: [
+        'درجة للانضمام لهيئة تحرير مجلة دولية مدرجة في Scopus أو WOS',
+        'درجة لعضوية الجمعيات العلمية الدولية المتخصصة',
+        'نصف درجة للانضمام لهيئة تحرير مجلة محلية',
+      ],
+    },
+    {
+      key: 'scientificActivity.conferenceParticipation',
+      max: 4,
+      method: [
+        'درجة لحضور مؤتمر دولي بإلقاء بحث',
+        'نصف درجة لحضور مؤتمر محلي بإلقاء بحث',
+        'نصف درجة للمشاركة في تنظيم مؤتمر أو ورشة عمل علمية أو رئاسة جلسات',
+      ],
+    },
+    {
+      key: 'scientificActivity.thesisSupervision',
+      max: 4,
+      method: ['درجة لكل 3 رسائل علمية (ماجستير أو دكتوراه)'],
+    },
+    {
+      key: 'scientificActivity.publishedWorks',
+      max: 3,
+      method: [
+        'درجتان لكتاب منشور دوليًا',
+        'درجة لكتاب منشور محليًا',
+        'نصف درجة لنشر فصل في كتاب',
+        'نصف درجة لنشر بحث مرجعي (Review)',
+      ],
+    },
+    {
+      key: 'scientificActivity.reviewActivities',
+      max: 3,
+      method: [
+        'نصف درجة لكل مجلة دولية مدرجة في Scopus أو WOS يُحكّم لها',
+        'نصف درجة لتحكيم رسالة علمية أو كتاب منشور دوليًا',
+      ],
+    },
+    {
+      key: 'scientificActivity.fundedResearch',
+      max: 6,
+      method: [
+        'درجة للباحث الرئيسي في مشروع ممول من الأكاديمية أو تمويل دولي',
+        'نصف درجة للباحث المشارك في مشروع ممول من الأكاديمية أو دوليًا',
+        'درجتان لكل معمل أو مركز بحثي متخصص',
+      ],
+    },
+    {
+      key: 'scientificActivity.communityActivities',
+      max: 5,
+      method: ['درجة لكل نشاط مختلف'],
+    },
+  ];
+
+  private readonly totalMethods: Record<string, string[]> = {
+    'scipScore.total': ['مجموع درجتي H-index والاستشهادات (من 35)'],
+    'internationalResearchEvaluationScore.total': [
+      'مجموع تصنيف المجلة ودور الباحث (من 30)',
+    ],
+    'scientificActivity.total': ['مجموع بنود النشاط العلمي (من 35)'],
+    finalScore: ['مجموع الأقسام الثلاثة (من 100)'],
+  };
+
+  isTotalKey(key?: string | null): boolean {
+    return !!key && (key === 'finalScore' || key.endsWith('.total'));
+  }
+
+  getScoreMethodLines(key?: string | null): string[] {
+    if (!key) return [];
+    return (
+      this.totalMethods[key] ??
+      this.scoringCriteria.find((c) => c.key === key)?.method ??
+      []
     );
   }
 
-  getStatusBadgeClass(status: SuperiorityStatus): string {
-    return `status-badge status-${SUPERIORITY_STATUS_COLORS[status]}`;
+  getAverageJudgeScore(key?: string | null): number | string {
+    if (!key || !this.evaluations || this.evaluations.length === 0) return '—';
+
+    let sum = 0;
+    let count = 0;
+
+    for (const ev of this.evaluations) {
+      const status = ev.statusOfJudgment;
+      if (status === 'مرفوض' || status === 'مستبدل') continue;
+
+      const scores = ev.evaluation;
+      if (!scores) continue;
+
+      let current: any = scores;
+      let valid = true;
+
+      for (const part of key.split('.')) {
+        if (current === undefined || current === null) {
+          valid = false;
+          break;
+        }
+        current = current[part];
+      }
+
+      if (valid && typeof current === 'number') {
+        sum += current;
+        count++;
+      }
+    }
+
+    return count > 0 ? this.round2(sum / count) : '—';
   }
 
-  isResearchStatusOptionDisabled(status: SuperiorityResearchStatus): boolean {
-    const journal = this.getJournals()[0]; // placeholder, not used
-    return false;
+  private groupScoreKey(groupKey: string): string | null {
+    if (groupKey.startsWith('agp.'))
+      return 'scientificActivity.awardsGrantsPatents';
+    const simple = [
+      'scientificBodyMembership',
+      'conferenceParticipation',
+      'thesisSupervision',
+      'reviewActivities',
+      'fundedResearch',
+    ];
+    return simple.includes(groupKey) ? `scientificActivity.${groupKey}` : null;
+  }
+
+  private findGroupDetail(groupKey: string) {
+    const key = this.groupScoreKey(groupKey);
+    const details = this.evaluationSummary?.suggested?.scoreDetails;
+    return key && details ? (details.find((d) => d.key === key) ?? null) : null;
+  }
+
+  getGroupProposedScore(groupKey: string): number | null {
+    return this.findGroupDetail(groupKey)?.suggested ?? null;
+  }
+
+  getGroupMax(groupKey: string): number | null {
+    return this.findGroupDetail(groupKey)?.max ?? null;
+  }
+
+  showGroupProposed(index: number): boolean {
+    if (this.currentRole !== 'judge') return false;
+    const group = this.activityGroups[index];
+    if (!group) return false;
+    const key = this.groupScoreKey(group.key);
+    if (!key) return false;
+    const first = this.activityGroups.findIndex(
+      (g) => this.groupScoreKey(g.key) === key,
+    );
+    return first === index && this.getGroupProposedScore(group.key) !== null;
+  }
+
+  // ─────────────────────────────── Helpers ─────────────────────────
+  private showWarning(message: string): void {
+    this.notificationService.showWarning(message, 'انتبه');
+    this.cdr.markForCheck();
   }
 }

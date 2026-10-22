@@ -1,0 +1,27 @@
+<nav class="app-stepper" [attr.aria-label]="ariaLabel">
+  <ol class="app-stepper__list">
+    <li class="app-stepper__item" *ngFor="let s of steps; let last = last">
+      <button
+        type="button"
+        class="app-stepper__step"
+        [attr.data-step]="s.num"
+        [class.is-active]="current === s.num"
+        [class.is-complete]="current > s.num"
+        [disabled]="readonly"
+        [attr.aria-current]="current === s.num ? 'step' : null"
+        (click)="goTo(s)"
+        (keydown)="onKeydown($event, s)"
+      >
+        <span class="app-stepper__icon" aria-hidden="true">
+          <i class="fa-solid fa-check" *ngIf="current > s.num"></i>
+          <i [ngClass]="s.icon" *ngIf="current <= s.num && s.icon"></i>
+        </span>
+        <span class="app-stepper__text">
+          <span class="app-stepper__num">{{ s.num }}</span>
+          <span class="app-stepper__label">{{ s.label }}</span>
+        </span>
+      </button>
+      <span class="app-stepper__connector" *ngIf="!last" aria-hidden="true"></span>
+    </li>
+  </ol>
+</nav>

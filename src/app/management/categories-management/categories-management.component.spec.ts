@@ -1,4 +1,4 @@
-﻿import { of as observableOf, throwError } from 'rxjs';
+import { of as observableOf, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 
@@ -6,6 +6,10 @@ import { CategoriesManagementComponent } from './categories-management.component
 import { CategoryService } from '../../core/services/category.service';
 import { PrizeService } from '../../core/services/prize.service';
 import { CATEGORY_TITLES } from '../../core/models/category';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { loadFormRules } from '../../core/services/form-rules.test-helpers';
+import { ErrorSummaryComponent } from '../../shared/ui/error-summary/error-summary.component';
+import { FieldErrorsComponent } from '../../shared/ui/field-errors/field-errors.component';
 
 describe('CategoriesManagementComponent', () => {
   let component: CategoriesManagementComponent;
@@ -23,8 +27,8 @@ describe('CategoriesManagementComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [CategoriesManagementComponent],
-      imports: [ReactiveFormsModule],
+      declarations: [CategoriesManagementComponent, ErrorSummaryComponent, FieldErrorsComponent],
+      imports: [ReactiveFormsModule, HttpClientTestingModule],
       providers: [
         { provide: CategoryService, useValue: categoryServiceStub },
         { provide: PrizeService, useValue: prizeServiceStub },
@@ -35,6 +39,7 @@ describe('CategoriesManagementComponent', () => {
       })
       .compileComponents();
 
+    await loadFormRules();
     const fixture = TestBed.createComponent(CategoriesManagementComponent);
     component = fixture.componentInstance;
     component.ngOnInit();
@@ -131,11 +136,11 @@ describe('CategoriesManagementComponent', () => {
       spyOn(categoryServiceStub, 'getCategories').and.returnValue(
         observableOf({ data: [] })
       );
-      component.prizes = [{ _id: 'p1', title: 'جائزة' } as any];
+      component.prizes = [{ _id: '66a1b2c3d4e5f60718293a4b', title: 'جائزة الجامعة التقديرية' } as any];
       component.openAddModal();
       component.categoryForm.setValue({
         title: CATEGORY_TITLES[0],
-        type: 'p1',
+        type: '66a1b2c3d4e5f60718293a4b',
       });
       component.modalMode = 'edit';
       component.editingCategory = { _id: 'c1' } as any;
@@ -155,11 +160,11 @@ describe('CategoriesManagementComponent', () => {
         }))
       );
 
-      component.prizes = [{ _id: 'p1', title: 'جائزة' } as any];
+      component.prizes = [{ _id: '66a1b2c3d4e5f60718293a4b', title: 'جائزة الجامعة التقديرية' } as any];
       component.openAddModal();
       component.categoryForm.setValue({
         title: CATEGORY_TITLES[0],
-        type: 'p1',
+        type: '66a1b2c3d4e5f60718293a4b',
       });
 
       component.saveCategory();
@@ -169,7 +174,7 @@ describe('CategoriesManagementComponent', () => {
     });
 
     it('بيمنع الحفظ لو الـform مش valid', () => {
-      component.prizes = [{ _id: 'p1', title: 'جائزة' } as any];
+      component.prizes = [{ _id: '66a1b2c3d4e5f60718293a4b', title: 'جائزة الجامعة التقديرية' } as any];
       component.openAddModal();
 
       component.saveCategory();
@@ -194,7 +199,7 @@ describe('CategoriesManagementComponent', () => {
       component.serverErrors.apply({ errorsByField: { type: 'خطأ قديم' } });
       component.modalErrorMessage = 'خطأ قديم';
 
-      component.openEditModal({ _id: 'c1', title: 'x', type: 'p1' } as any);
+      component.openEditModal({ _id: 'c1', title: 'x', type: '66a1b2c3d4e5f60718293a4b' } as any);
 
       expect(component.fieldError('type')).toBe('');
       expect(component.modalErrorMessage).toBe('');

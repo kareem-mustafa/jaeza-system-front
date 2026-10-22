@@ -21,7 +21,7 @@ import {
   getAwardStatusLabel,
   getAwardStatusColor,
 } from '../core/models/award';
-import { Prize } from '../core/models/prize';
+import { Prize, isScientificPublishingPrize } from '../core/models/prize';
 import { getComponentErrorMessage } from '../core/utils/error-presentation';
 import { matchesAwardScope } from '../core/utils/award-scope';
 import { NotificationService } from '../core/services/notification.service';
@@ -128,7 +128,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     if (title.includes('تقديرية')) return '/admin/awards/appreciation';
     if (title.includes('تشجيعية')) return '/admin/awards/encouraging';
     if (title.includes('تفوق')) return '/admin/awards/superiority';
-    if (title.includes('النشر العلم') || title.includes('النشر العلمى')) {
+    if (isScientificPublishingPrize(this.selectedPrize)) {
       return '/admin/awards/scientific-publishing';
     }
 

@@ -1,4 +1,4 @@
-<div class="dashboard-layout" dir="rtl">
+<div class="dashboard-layout ds-ctx-applicant" dir="rtl">
 
   <main class="dashboard-content">
     <div class="dashboard-page">
@@ -19,10 +19,6 @@
           </div>
         </div>
         <div class="welcome-actions">
-          <button class="btn btn-primary" (click)="navigateTo('/applicant/select-prize')">
-            <i class="fa-solid fa-plus"></i>
-            بدء طلب جديد
-          </button>
         </div>
       </header>
 
@@ -129,7 +125,7 @@
                   </p>
                   <button
                     class="btn btn-primary"
-                    (click)="navigateTo('/applicant/select-prize')"
+                    (click)="navigateTo('/applicant/select-award')"
                   >
                     <i class="fa-solid fa-plus"></i>
                     ابدأ طلب جديد على {{ prizeTitle }}

@@ -1,8 +1,4 @@
-﻿// judge-reports.component.ts
-// تقارير الطلبات اللى المحكّم نفسه قدّمها (زيه زى المتقدم) — بنفس شكل وبانر صفحة reports.
-// الطلبات المسندة للمحكّم للتحكيم مكانها reports.component (roleArea = 'judge').
-
-import {
+﻿import {
   Component,
   OnInit,
   OnDestroy,
@@ -45,23 +41,22 @@ interface AwardOption extends OptionItem {
 @Component({
   selector: 'app-judge-reports',
   templateUrl: './judge-reports.component.html',
-  styleUrls: ['./judge-reports.component.css'],
+  styleUrls: [
+    '../../shared/reports/reports.component.css',
+    './judge-reports.component.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JudgeReportsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
-  private readonly SCIENTIFIC_PUBLISHING_TITLE =
-    'جائزة مساهمة تكليف النشر العلمى';
+  private readonly SCIENTIFIC_PUBLISHING_TITLE = 'جائزة مساهمة تكليف النشر العلمى';
 
   // ============ Current User & Prize ============
   private currentUser: User | null = null;
   selectedPrize: Prize | null = null;
+  selectedSector: any | null = null; // ✅ إضافة القطاع للبانر
 
-  /**
-   * ✅ المحكّم هنا بيتصرف زى المتقدم (طلباته هو) — فالـ template المشترك
-   * بيخفى فلتر المتقدم وأزرار الرفع/الحذف زى صفحة المتقدم بالظبط.
-   */
   readonly isApplicant = true;
 
   // ============ Data ============
@@ -83,29 +78,18 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   private _error: string | null = null;
   private _successMessage: string | null = null;
 
-  get error(): string | null {
-    return this._error;
-  }
-
+  get error(): string | null { return this._error; }
   set error(value: string | null) {
     this._error = value;
-    if (value) {
-      this.notificationService.showError(value, value);
-    }
+    if (value) this.notificationService.showError(value, value);
   }
 
-  get successMessage(): string | null {
-    return this._successMessage;
-  }
-
+  get successMessage(): string | null { return this._successMessage; }
   set successMessage(value: string | null) {
     this._successMessage = value;
-    if (value) {
-      this.notificationService.showSuccess(value);
-    }
+    if (value) this.notificationService.showSuccess(value);
   }
 
-  // ============ File & Delete State ============
   fileLoading: Record<string, boolean> = {};
   deletingReportId: string | null = null;
 
@@ -162,6 +146,9 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
       .subscribe(([user, prize]) => {
         this.currentUser = user;
         this.selectedPrize = prize;
+        
+        // ✅ جلب القطاع من اللوكال ستورج
+        this.selectedSector = this.selectedPrizeService.getSelectedSector();
 
         if (user?.id) {
           this.loadOptionsThenReports();
@@ -173,7 +160,6 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     if (this.searchDebounceTimer !== null) {
       window.clearTimeout(this.searchDebounceTimer);
     }
-
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -205,27 +191,16 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
   get activeFilterLabel(): string {
     const parts: string[] = [];
-
-    if (this.searchTerm.trim()) {
-      parts.push(`بحث: ${this.searchTerm.trim()}`);
-    }
-    if (this.hasDateFilter) {
-      parts.push(this.getDateFilterLabel());
-    }
-    if (this.selectedTypeId) {
-      parts.push(`النوع: ${this.getTypeLabel(this.selectedTypeId)}`);
-    }
-    if (this.selectedAwardId) {
-      parts.push(`الجائزة: ${this.getAwardLabel(this.selectedAwardId)}`);
-    }
+    if (this.searchTerm.trim()) parts.push(`بحث: ${this.searchTerm.trim()}`);
+    if (this.hasDateFilter) parts.push(this.getDateFilterLabel());
+    if (this.selectedTypeId) parts.push(`النوع: ${this.getTypeLabel(this.selectedTypeId)}`);
+    if (this.selectedAwardId) parts.push(`الجائزة: ${this.getAwardLabel(this.selectedAwardId)}`);
     if (this.selectedCategoryId && !this.isScientificPublishingSelected) {
       parts.push(`الفئة: ${this.getCategoryLabel(this.selectedCategoryId)}`);
     }
-
     return parts.join(' — ') || 'كل التقارير';
   }
 
-  /** يظهر عمود "نوع الجائزة" بس لو في أكتر من نوع */
   get displayAwardColumn(): boolean {
     const uniqueTypes = new Set(
       this.reports.map((r) => this.getTypeTitle(r)).filter((t) => t !== '—')
@@ -235,19 +210,14 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
   getDisplayFilename(filename?: string | null): string {
     if (!filename) return '—';
-
     const parts = filename.split('/');
     const lastPart = parts[parts.length - 1] || filename;
-
     if (lastPart.length > 30) {
       const ext = lastPart.includes('.') ? lastPart.split('.').pop() : '';
-      const nameWithoutExt = ext
-        ? lastPart.slice(0, -(ext.length + 1))
-        : lastPart;
+      const nameWithoutExt = ext ? lastPart.slice(0, -(ext.length + 1)) : lastPart;
       const shortName = nameWithoutExt.slice(0, 25);
       return ext ? `${shortName}...${ext}` : `${shortName}...`;
     }
-
     return lastPart;
   }
 
@@ -257,10 +227,6 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     return typeTitle === awardTitle && typeTitle !== '—';
   }
 
-  /**
-   * ✅ هنا بنعرض بس الطلبات اللى المحكّم نفسه قدّمها.
-   * لو مقدرناش نعرف صاحب الطلب بنسيب التقرير (بدل ما نخفيه بالغلط).
-   */
   private isMyOwnReport(report: Report): boolean {
     const uid = this.currentUser?.id;
     const applicantId = this.getApplicantId(report);
@@ -275,38 +241,17 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     this.categoriesLoading = true;
     this.cdr.markForCheck();
 
-    const types$ = this.prizeService.getPrizes().pipe(
-      catchError(() => of({ data: [] } as any))
-    );
-
-    const awards$ = this.awardService.getAwards().pipe(
-      catchError(() => of({ data: [] } as any))
-    );
-
-    const categories$ = this.categoryService.getCategories().pipe(
-      catchError(() => of({ data: [] } as any))
-    );
+    const types$ = this.prizeService.getPrizes().pipe(catchError(() => of({ data: [] } as any)));
+    const awards$ = this.awardService.getAwards().pipe(catchError(() => of({ data: [] } as any)));
+    const categories$ = this.categoryService.getCategories().pipe(catchError(() => of({ data: [] } as any)));
 
     forkJoin([types$, awards$, categories$])
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: ([typesRes, awardsRes, categoriesRes]: any[]) => {
-          this.typeOptions = (typesRes?.data || []).map((p: any) => ({
-            id: p._id,
-            label: p.title || '—',
-          }));
-
-          this.allAwardOptions = (awardsRes?.data || []).map((a: any) => ({
-            id: a._id,
-            label: a.title || '—',
-            typeId: this.extractRefId(a.type),
-          }));
-
-          this.allCategoryOptions = (categoriesRes?.data || []).map((c: any) => ({
-            id: c._id,
-            label: c.title || '—',
-            typeId: this.extractRefId(c.type),
-          }));
+          this.typeOptions = (typesRes?.data || []).map((p: any) => ({ id: p._id, label: p.title || '—' }));
+          this.allAwardOptions = (awardsRes?.data || []).map((a: any) => ({ id: a._id, label: a.title || '—', typeId: this.extractRefId(a.type) }));
+          this.allCategoryOptions = (categoriesRes?.data || []).map((c: any) => ({ id: c._id, label: c.title || '—', typeId: this.extractRefId(c.type) }));
 
           this.typesLoading = false;
           this.awardsLoading = false;
@@ -317,13 +262,8 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
             this.filterAwardsByType();
             this.filterCategoriesByType();
 
-            // القطاع المختار مع الجائزة — محفوظ في الخدمة عشان يفضل بعد
-            // أي تنقل من السايد بار (كانت بيتخسر بعد أول رحلة).
             const sector = this.selectedPrizeService.getSelectedSector();
-            this.selectedCategoryId =
-              sector && String(sector.typeId) === String(this.selectedPrize._id)
-                ? sector._id
-                : '';
+            this.selectedCategoryId = sector && String(sector.typeId) === String(this.selectedPrize._id) ? sector._id : '';
           } else {
             this.selectedTypeId = '';
             this.selectedAwardId = '';
@@ -357,9 +297,8 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     this.error = null;
     this.cdr.markForCheck();
 
-    // دايمًا بنجيب الكل ونفلتر عند العميل (علشان الفلاتر والبحث والتواريخ)
     this.reportsService
-      .getReportsByUser(this.currentUser.id, { page: 1, limit: 1000 })
+      .getReportsByUser(this.currentUser.id, { page: 1, limit: 100 })
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -369,9 +308,7 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res) => {
-          this.allFetchedReports = (res.data || []).filter((r) =>
-            this.isMyOwnReport(r)
-          );
+          this.allFetchedReports = (res.data || []).filter((r) => this.isMyOwnReport(r));
           this.updateApplicantOptions();
           this.applyClientSideFilters();
           this.cdr.markForCheck();
@@ -392,50 +329,23 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     let filtered = [...this.allFetchedReports];
 
     if (this.selectedTypeId) {
-      const allowedAwardIds = new Set(
-        this.allAwardOptions
-          .filter((a) => a.typeId === this.selectedTypeId)
-          .map((a) => a.id)
-      );
-
+      const allowedAwardIds = new Set(this.allAwardOptions.filter((a) => a.typeId === this.selectedTypeId).map((a) => a.id));
       filtered = filtered.filter((r) => {
         const awardId = this.getAwardId(r);
         return awardId ? allowedAwardIds.has(awardId) : false;
       });
     }
 
-    if (this.selectedAwardId) {
-      filtered = filtered.filter(
-        (r) => this.getAwardId(r) === this.selectedAwardId
-      );
-    }
-
-    if (this.selectedCategoryId && !this.isScientificPublishingSelected) {
-      filtered = filtered.filter(
-        (r) => this.getCategoryId(r) === this.selectedCategoryId
-      );
-    }
-
-    if (this.selectedApplicantId) {
-      filtered = filtered.filter(
-        (r) => this.getApplicantId(r) === this.selectedApplicantId
-      );
-    }
+    if (this.selectedAwardId) filtered = filtered.filter((r) => this.getAwardId(r) === this.selectedAwardId);
+    if (this.selectedCategoryId && !this.isScientificPublishingSelected) filtered = filtered.filter((r) => this.getCategoryId(r) === this.selectedCategoryId);
+    if (this.selectedApplicantId) filtered = filtered.filter((r) => this.getApplicantId(r) === this.selectedApplicantId);
 
     const term = this.searchTerm.trim().toLowerCase();
-    if (term) {
-      filtered = filtered.filter((r) =>
-        this.getReportSearchText(r).includes(term)
-      );
-    }
-
-    if (this.hasDateFilter) {
-      filtered = filtered.filter((r) => this.matchesDateFilter(r));
-    }
+    if (term) filtered = filtered.filter((r) => this.getReportSearchText(r).includes(term));
+    if (this.hasDateFilter) filtered = filtered.filter((r) => this.matchesDateFilter(r));
 
     this.total = filtered.length;
     this.pages = Math.max(1, Math.ceil(this.total / this.limit));
-
     if (this.page > this.pages) this.page = 1;
 
     const start = (this.page - 1) * this.limit;
@@ -443,38 +353,20 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   }
 
   private getReportSearchText(report: Report): string {
-    return [
-      report._id,
-      report.filename,
-      this.getApplicantName(report),
-      this.getApplicantEmail(report),
-      this.getTypeTitle(report),
-      this.getAwardTitle(report),
-      this.getCategoryTitle(report),
-      this.getApplicationId(report) || '',
-    ]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
+    return [report._id, report.filename, this.getApplicantName(report), this.getApplicantEmail(report), this.getApplicationId(report) || '']
+      .filter(Boolean).join(' ').toLowerCase();
   }
 
   private matchesDateFilter(report: Report): boolean {
     if (!this.hasDateFilter) return true;
     if (!report.createdAt) return false;
-
     const reportDate = new Date(report.createdAt);
     if (Number.isNaN(reportDate.getTime())) return false;
-
-    const reportDay = new Date(
-      reportDate.getFullYear(),
-      reportDate.getMonth(),
-      reportDate.getDate()
-    ).getTime();
+    const reportDay = new Date(reportDate.getFullYear(), reportDate.getMonth(), reportDate.getDate()).getTime();
 
     if (this.dateFilter === 'custom') {
       const from = this.parseDateInput(this.fromDate);
       const to = this.parseDateInput(this.toDate);
-
       if (from === null && to === null) return true;
       if (from !== null && reportDay < from) return false;
       if (to !== null && reportDay > to) return false;
@@ -483,13 +375,11 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    let start: number = today.getTime();
-    let end: number = start;
+    let start = today.getTime();
+    let end = start;
 
     switch (this.dateFilter) {
-      case 'today':
-        end = start + 86_400_000 - 1;
-        break;
+      case 'today': end = start + 86_400_000 - 1; break;
       case 'week': {
         const weekStart = new Date(today);
         weekStart.setDate(weekStart.getDate() - weekStart.getDay());
@@ -497,95 +387,62 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
         end = start + 7 * 86_400_000 - 1;
         break;
       }
-      case 'month':
-        start = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-        end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime() - 1;
-        break;
-      case 'year':
-        start = new Date(now.getFullYear(), 0, 1).getTime();
-        end = new Date(now.getFullYear() + 1, 0, 1).getTime() - 1;
-        break;
-      default:
-        return true;
+      case 'month': start = new Date(now.getFullYear(), now.getMonth(), 1).getTime(); end = new Date(now.getFullYear(), now.getMonth() + 1, 1).getTime() - 1; break;
+      case 'year': start = new Date(now.getFullYear(), 0, 1).getTime(); end = new Date(now.getFullYear() + 1, 0, 1).getTime() - 1; break;
+      default: return true;
     }
-
     return reportDay >= start && reportDay <= end;
   }
 
   private parseDateInput(value: string): number | null {
     if (!value) return null;
-
     const [year, month, day] = value.split('-').map(Number);
-    if (!year || !month || !day) return null;
-
-    return new Date(year, month - 1, day).getTime();
+    return (!year || !month || !day) ? null : new Date(year, month - 1, day).getTime();
   }
 
   private getDateFilterLabel(): string {
     switch (this.dateFilter) {
-      case 'today':
-        return 'اليوم';
-      case 'week':
-        return 'هذا الأسبوع';
-      case 'month':
-        return 'هذا الشهر';
-      case 'year':
-        return 'هذا العام';
+      case 'today': return 'اليوم';
+      case 'week': return 'هذا الأسبوع';
+      case 'month': return 'هذا الشهر';
+      case 'year': return 'هذا العام';
       case 'custom':
-        if (this.fromDate && this.toDate) {
-          return `من ${this.fromDate} إلى ${this.toDate}`;
-        }
+        if (this.fromDate && this.toDate) return `من ${this.fromDate} إلى ${this.toDate}`;
         if (this.fromDate) return `من ${this.fromDate}`;
         if (this.toDate) return `حتى ${this.toDate}`;
         return 'نطاق مخصص';
-      default:
-        return 'كل التواريخ';
+      default: return 'كل التواريخ';
     }
   }
 
   private updateApplicantOptions(): void {
     const options = new Map<string, string>();
-
     for (const report of this.allFetchedReports) {
       const id = this.getApplicantId(report);
       const name = this.getApplicantName(report);
       if (!id || name === '—') continue;
-
       const email = this.getApplicantEmail(report);
       options.set(id, email !== '—' ? `${name} — ${email}` : name);
     }
-
-    this.applicantOptions = Array.from(options.entries()).map(([id, label]) => ({
-      id,
-      label,
-    }));
+    this.applicantOptions = Array.from(options.entries()).map(([id, label]) => ({ id, label }));
   }
 
   // ============ Filter Handlers ============
   onSearchChange(): void {
-    if (this.searchDebounceTimer !== null) {
-      window.clearTimeout(this.searchDebounceTimer);
-    }
-
+    if (this.searchDebounceTimer !== null) window.clearTimeout(this.searchDebounceTimer);
     this.searchDebounceTimer = window.setTimeout(() => {
       this.searchDebounceTimer = null;
       this.refilter();
     }, 250);
-
     this.cdr.markForCheck();
   }
 
   onDateFilterChange(): void {
-    if (this.dateFilter !== 'custom') {
-      this.fromDate = '';
-      this.toDate = '';
-    }
+    if (this.dateFilter !== 'custom') { this.fromDate = ''; this.toDate = ''; }
     this.refilter();
   }
 
-  onCustomDateChange(): void {
-    this.refilter();
-  }
+  onCustomDateChange(): void { this.refilter(); }
 
   onApplicantChange(): void {
     this.selectedApplicantId = this.selectedApplicantId || '';
@@ -596,7 +453,6 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     this.selectedTypeId = this.selectedTypeId || '';
     this.selectedAwardId = '';
     this.selectedCategoryId = '';
-
     this.filterAwardsByType();
     this.filterCategoriesByType();
     this.refilter();
@@ -634,12 +490,8 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
     if (this.selectedPrize?._id) {
       this.selectedTypeId = this.selectedPrize._id;
-
       const sector = this.selectedPrizeService.getSelectedSector();
-      this.selectedCategoryId =
-        sector && String(sector.typeId) === String(this.selectedPrize._id)
-          ? sector._id
-          : '';
+      this.selectedCategoryId = sector && String(sector.typeId) === String(this.selectedPrize._id) ? sector._id : '';
     } else {
       this.selectedTypeId = '';
     }
@@ -668,12 +520,9 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   private filterAwardsByType(): void {
     if (!this.selectedTypeId) {
       this.awardOptions = [...this.allAwardOptions];
-      this.cdr.markForCheck();
-      return;
+    } else {
+      this.awardOptions = this.allAwardOptions.filter((a) => a.typeId === this.selectedTypeId);
     }
-    this.awardOptions = this.allAwardOptions.filter(
-      (a) => a.typeId === this.selectedTypeId
-    );
     this.cdr.markForCheck();
   }
 
@@ -681,19 +530,11 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     if (this.isScientificPublishingSelected) {
       this.categoryOptions = [];
       this.selectedCategoryId = '';
-      this.cdr.markForCheck();
-      return;
-    }
-
-    if (!this.selectedTypeId) {
+    } else if (!this.selectedTypeId) {
       this.categoryOptions = [...this.allCategoryOptions];
-      this.cdr.markForCheck();
-      return;
+    } else {
+      this.categoryOptions = this.allCategoryOptions.filter((c) => c.typeId === this.selectedTypeId);
     }
-
-    this.categoryOptions = this.allCategoryOptions.filter(
-      (c) => c.typeId === this.selectedTypeId
-    );
     this.cdr.markForCheck();
   }
 
@@ -713,11 +554,7 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
   // ============ Report View / Download ============
   viewReport(report: Report): void {
-    if (!report?.filename) {
-      this.showError('لا يوجد ملف تقرير لهذا الصف');
-      return;
-    }
-
+    if (!report?.filename) { this.showError('لا يوجد ملف تقرير لهذا الصف'); return; }
     const key = report._id;
     if (this.fileLoading[key]) return;
 
@@ -725,32 +562,20 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     this.error = null;
     this.cdr.markForCheck();
 
-    this.fileService
-      .fetchReportViewBlob({ filename: report.filename })
-      .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => {
-          this.fileLoading[key] = false;
-          this.cdr.markForCheck();
-        })
-      )
-      .subscribe({
-        next: (blob: Blob) => {
-          this.previewService.open(blob, report.filename);
-        },
-        error: async (err: unknown) => {
-          const msg = await this.fileService.parseBlobError(err);
-          this.showError(getComponentErrorMessage(err, msg));
-        },
-      });
+    this.fileService.fetchReportViewBlob({ filename: report.filename }).pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.fileLoading[key] = false; this.cdr.markForCheck(); })
+    ).subscribe({
+      next: (blob: Blob) => this.previewService.open(blob, report.filename),
+      error: async (err: unknown) => {
+        const msg = await this.fileService.parseBlobError(err);
+        this.showError(getComponentErrorMessage(err, msg));
+      },
+    });
   }
 
   downloadReport(report: Report): void {
-    if (!report?.filename) {
-      this.showError('لا يوجد ملف تقرير لهذا الصف');
-      return;
-    }
-
+    if (!report?.filename) { this.showError('لا يوجد ملف تقرير لهذا الصف'); return; }
     const key = report._id;
     if (this.fileLoading[key]) return;
 
@@ -760,24 +585,16 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
     const fallbackName = report.filename || 'report.pdf';
 
-    this.fileService
-      .downloadReport({ filename: report.filename }, fallbackName)
-      .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => {
-          this.fileLoading[key] = false;
-          this.cdr.markForCheck();
-        })
-      )
-      .subscribe({
-        next: () => {
-          this.showSuccess('تم تحميل التقرير بنجاح');
-        },
-        error: async (err: unknown) => {
-          const msg = await this.fileService.parseBlobError(err);
-          this.showError(getComponentErrorMessage(err, msg));
-        },
-      });
+    this.fileService.downloadReport({ filename: report.filename }, fallbackName).pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.fileLoading[key] = false; this.cdr.markForCheck(); })
+    ).subscribe({
+      next: () => this.showSuccess('تم تحميل التقرير بنجاح'),
+      error: async (err: unknown) => {
+        const msg = await this.fileService.parseBlobError(err);
+        this.showError(getComponentErrorMessage(err, msg));
+      },
+    });
   }
 
   // ============ Pagination ============
@@ -788,50 +605,33 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  isFileLoading(report: Report): boolean {
-    return !!this.fileLoading[report._id];
-  }
+  isFileLoading(report: Report): boolean { return !!this.fileLoading[report._id]; }
 
   // ============ Delete ============
   deleteReport(report: Report): void {
     if (!report?._id || this.deletingReportId) return;
 
-    this.confirmationService
-      .confirm(
-        `هل أنت متأكد من حذف التقرير "${report.filename || report._id}"؟ لا يمكن التراجع عن هذا الإجراء.`,
-        {
-          title: 'حذف التقرير',
-          confirmText: 'حذف',
-          cancelText: 'إلغاء',
-          tone: 'danger',
-        }
-      )
-      .then((confirmed) => {
-        if (!confirmed) return;
+    this.confirmationService.confirm(
+      `هل أنت متأكد من حذف التقرير "${report.filename || report._id}"؟ لا يمكن التراجع عن هذا الإجراء.`,
+      { title: 'حذف التقرير', confirmText: 'حذف', cancelText: 'إلغاء', tone: 'danger' }
+    ).then((confirmed) => {
+      if (!confirmed) return;
 
-        this.deletingReportId = report._id;
-        this.error = null;
-        this.cdr.markForCheck();
+      this.deletingReportId = report._id;
+      this.error = null;
+      this.cdr.markForCheck();
 
-        this.reportsService
-          .deleteReportById(report._id)
-          .pipe(
-            takeUntil(this.destroy$),
-            finalize(() => {
-              this.deletingReportId = null;
-              this.cdr.markForCheck();
-            })
-          )
-          .subscribe({
-            next: (res: DeleteReportResponse) => {
-              this.showSuccess(res.message || 'تم حذف التقرير بنجاح');
-              this.loadReports();
-            },
-            error: (err) => {
-              this.showError(getComponentErrorMessage(err, 'فشل حذف التقرير'));
-            },
-          });
+      this.reportsService.deleteReportById(report._id).pipe(
+        takeUntil(this.destroy$),
+        finalize(() => { this.deletingReportId = null; this.cdr.markForCheck(); })
+      ).subscribe({
+        next: (res: DeleteReportResponse) => {
+          this.showSuccess(res.message || 'تم حذف التقرير بنجاح');
+          this.loadReports();
+        },
+        error: (err) => { this.showError(getComponentErrorMessage(err, 'فشل حذف التقرير')); },
       });
+    });
   }
 
   // ============ Navigation ============
@@ -846,16 +646,11 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
       this.getTypeTitle(report) === this.SCIENTIFIC_PUBLISHING_TITLE;
 
     if (isScientific) {
-      this.router.navigate(
-        ['/judge/scientific-publishing', appId, 'edit'],
-        { queryParams: { mode: 'view' } }
-      );
+      this.router.navigate(['/judge/scientific-publishing', appId, 'edit'], { queryParams: { mode: 'view' } });
       return;
     }
 
-    this.router.navigate(['/judge/applications', appId], {
-      queryParams: { mode: 'view' },
-    });
+    this.router.navigate(['/judge/applications', appId], { queryParams: { mode: 'view' } });
   }
 
   getApplicationId(report: Report): string | null {
@@ -868,77 +663,35 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   // ============ Extractors ============
   private extractApplicant(report: Report): any {
     const r: any = report;
-
-    if (r.applicantId && typeof r.applicantId === 'object') {
-      return r.applicantId;
-    }
-
-    if (
-      r.applicationId &&
-      typeof r.applicationId === 'object' &&
-      r.applicationId.applicantId &&
-      typeof r.applicationId.applicantId === 'object'
-    ) {
-      return r.applicationId.applicantId;
-    }
-
-    if (r.userId && typeof r.userId === 'object') {
-      return r.userId;
-    }
-
-    if (
-      r.applicationId &&
-      typeof r.applicationId === 'object' &&
-      r.applicationId.userId &&
-      typeof r.applicationId.userId === 'object'
-    ) {
-      return r.applicationId.userId;
-    }
-
+    if (r.applicantId && typeof r.applicantId === 'object') return r.applicantId;
+    if (r.applicationId?.applicantId && typeof r.applicationId.applicantId === 'object') return r.applicationId.applicantId;
+    if (r.userId && typeof r.userId === 'object') return r.userId;
+    if (r.applicationId?.userId && typeof r.applicationId.userId === 'object') return r.applicationId.userId;
     return null;
   }
 
   private extractAwardRef(report: Report): any {
     const r: any = report;
-
     if (r.awardId) return r.awardId;
     if (r.award) return r.award;
-
-    if (r.applicationId && typeof r.applicationId === 'object') {
-      return r.applicationId.awardId || r.applicationId.award;
-    }
-
+    if (r.applicationId && typeof r.applicationId === 'object') return r.applicationId.awardId || r.applicationId.award;
     return null;
   }
 
   private extractCategoryRef(report: Report): any {
     const r: any = report;
-
     if (r.category) return r.category;
     if (r.categoryId) return r.categoryId;
-
-    if (r.applicationId && typeof r.applicationId === 'object') {
-      return r.applicationId.category || r.applicationId.categoryId;
-    }
-
+    if (r.applicationId && typeof r.applicationId === 'object') return r.applicationId.category || r.applicationId.categoryId;
     return null;
   }
 
   private extractTypeRef(report: Report): any {
     const r: any = report;
-
     if (r.type) return r.type;
     if (r.prize) return r.prize;
     if (r.typeId) return r.typeId;
-
-    if (r.applicationId && typeof r.applicationId === 'object') {
-      return (
-        r.applicationId.type ||
-        r.applicationId.prize ||
-        r.applicationId.typeId
-      );
-    }
-
+    if (r.applicationId && typeof r.applicationId === 'object') return r.applicationId.type || r.applicationId.prize || r.applicationId.typeId;
     return null;
   }
 
@@ -946,7 +699,6 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   getApplicantName(report: Report): string {
     const a = this.extractApplicant(report);
     if (!a) return '—';
-
     return a.fullName || a.name || a.fullNameAr || a.email || '—';
   }
 
@@ -964,35 +716,26 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
   getApplicantId(report: Report): string | null {
     const r: any = report;
-
     const direct = this.extractRefId(r.applicantId);
     if (direct) return direct;
-
     if (r.applicationId && typeof r.applicationId === 'object') {
       const fromApp = this.extractRefId(r.applicationId.applicantId);
       if (fromApp) return fromApp;
-
       const fromUser = this.extractRefId(r.applicationId.userId);
       if (fromUser) return fromUser;
     }
-
     return this.extractRefId(r.userId);
   }
 
   // ============ Display Helpers — Award / Category / Type ============
   getTypeTitle(report: Report): string {
     const t: any = this.extractTypeRef(report);
-
-    if (t && typeof t === 'object' && t.title) {
-      return t.title;
-    }
-
+    if (t && typeof t === 'object' && t.title) return t.title;
     const typeId = this.extractRefId(t);
     if (typeId) {
       const fromTypes = this.typeOptions.find((o) => o.id === typeId);
       if (fromTypes?.label) return fromTypes.label;
     }
-
     const awardId = this.getAwardId(report);
     if (awardId) {
       const award = this.allAwardOptions.find((a) => a.id === awardId);
@@ -1001,54 +744,38 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
         if (fromTypes?.label) return fromTypes.label;
       }
     }
-
     return '—';
   }
 
   getAwardTitle(report: Report): string {
     const a: any = this.extractAwardRef(report);
-
-    if (a && typeof a === 'object' && a.title) {
-      return a.title;
-    }
-
+    if (a && typeof a === 'object' && a.title) return a.title;
     const refId = this.extractRefId(a);
     if (refId) {
       const fromOptions = this.allAwardOptions.find((o) => o.id === refId);
       if (fromOptions?.label) return fromOptions.label;
       return '—';
     }
-
     if (typeof a === 'string') return a;
-
     return '—';
   }
 
   getCategoryTitle(report: Report): string {
     const c: any = this.extractCategoryRef(report);
-
-    if (c && typeof c === 'object' && c.title) {
-      return c.title;
-    }
-
+    if (c && typeof c === 'object' && c.title) return c.title;
     const refId = this.extractRefId(c);
     if (refId) {
       const fromOptions = this.allCategoryOptions.find((o) => o.id === refId);
       if (fromOptions?.label) return fromOptions.label;
       return '—';
     }
-
     if (typeof c === 'string') return c;
 
     const awardTitle = this.getAwardTitle(report);
     const typeTitle = this.getTypeTitle(report);
-    if (
-      awardTitle === this.SCIENTIFIC_PUBLISHING_TITLE ||
-      typeTitle === this.SCIENTIFIC_PUBLISHING_TITLE
-    ) {
+    if (awardTitle === this.SCIENTIFIC_PUBLISHING_TITLE || typeTitle === this.SCIENTIFIC_PUBLISHING_TITLE) {
       return 'لا ينطبق';
     }
-
     return '—';
   }
 
@@ -1058,44 +785,24 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     try {
       const d = new Date(date);
       if (isNaN(d.getTime())) return '—';
-
-      const dateStr = new Intl.DateTimeFormat('ar-EG', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      }).format(d);
-
-      const timeStr = new Intl.DateTimeFormat('ar-EG', {
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(d);
-
+      const dateStr = new Intl.DateTimeFormat('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
+      const timeStr = new Intl.DateTimeFormat('ar-EG', { hour: '2-digit', minute: '2-digit' }).format(d);
       return `${dateStr} — ${timeStr}`;
-    } catch {
-      return '—';
-    }
+    } catch { return '—'; }
   }
 
-  trackByReportId(_: number, r: Report): string {
-    return r._id;
-  }
+  trackByReportId(_: number, r: Report): string { return r._id; }
 
   // ============ Notifications ============
   private showSuccess(message: string): void {
     this.successMessage = message;
     this.cdr.markForCheck();
-    setTimeout(() => {
-      this.successMessage = null;
-      this.cdr.markForCheck();
-    }, 3000);
+    setTimeout(() => { this.successMessage = null; this.cdr.markForCheck(); }, 3000);
   }
 
   private showError(message: string): void {
     this.error = message;
     this.cdr.markForCheck();
-    setTimeout(() => {
-      this.error = null;
-      this.cdr.markForCheck();
-    }, 5000);
+    setTimeout(() => { this.error = null; this.cdr.markForCheck(); }, 5000);
   }
 }

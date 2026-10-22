@@ -29,9 +29,20 @@
  * بأسماء الـcontrols وتعرف الرسالة العامة بتخص فيلد ولا لأ.
  */
 
+export interface ParsedFieldError {
+  field: string;
+  message: string;
+  hint: string;
+  code: string;
+}
+
 export interface ParsedFieldErrors {
   /** المفتاح = مسار الحقل من الـbackend (زى `internationalResearchEvaluation.0.journalTitle`). */
   fields: Record<string, string>;
+  /** تلميح كل حقل كما أرسله الباك (مش مكتوب يدويًا في الفرونت). */
+  hints: Record<string, string>;
+  /** كل الأخطاء بالترتيب، للـbanner والـfocus. */
+  list: ParsedFieldError[];
   /** رسايل مالها حقل بتتكلم عنه، بتظهر في الـbanner. */
   global: string;
 }
@@ -197,25 +208,61 @@ export const normalizeFieldName = (value: string): string =>
  */
 export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
   const fields: Record<string, string> = {};
+  const hints: Record<string, string> = {};
+  const list: ParsedFieldError[] = [];
   const globals: string[] = [];
 
-  const pushField = (field: string, message: string): void => {
+  const pushField = (
+    field: string,
+    message: string,
+    hint = '',
+    code = '',
+  ): void => {
     const key = normalizeFieldPath(field);
     const text = readString(message);
     if (!key || !text) return;
-    if (!fields[key]) fields[key] = translateZodMessage(text);
+    if (!fields[key]) {
+      fields[key] = translateZodMessage(text);
+      if (hint) hints[key] = hint;
+    }
+    list.push({ field: key, message: fields[key], hint, code });
   };
 
-  const pushGlobal = (message: unknown): void => {
+  const pushGlobal = (message: unknown, hint = '', code = ''): void => {
     if (Array.isArray(message)) {
-      message.forEach(pushGlobal);
+      message.forEach((item) => pushGlobal(item, hint, code));
       return;
     }
     const text = readString(message);
-    if (text) globals.push(translateZodMessage(text));
+    if (text) {
+      const translated = translateZodMessage(text);
+      globals.push(translated);
+      list.push({ field: '', message: translated, hint, code });
+    }
   };
 
-  // 1) `errorsByField` — أوضح مصدر، وبيفضل الأولوية لأنه مفهرس بالحقول.
+  // 0) الشكل الموحّد: { errors: [{ code, field, message, hint }] }
+  const body = isRecord(error) && isRecord(error['error']) ? error['error'] : error;
+  const unified = isRecord(body) ? body['errors'] : null;
+  if (
+    Array.isArray(unified) &&
+    unified.some(
+      (item) => isRecord(item) && ('field' in item || 'hint' in item),
+    )
+  ) {
+    unified.forEach((item) => {
+      if (!isRecord(item)) return;
+      const field = readString(item['field'] ?? item['path']);
+      const message = readString(item['message']);
+      const hint = readString(item['hint']);
+      const code = readString(item['code']);
+      if (field) pushField(field, message, hint, code);
+      else pushGlobal(message, hint, code);
+    });
+    return { fields, hints, list, global: globals.join('، ') };
+  }
+
+  // 1) `errorsByField` — توافق خلفي مع الردود الأقدم.
   const byField = readRawErrorsByField(error);
   if (isRecord(byField)) {
     Object.keys(byField).forEach((key) => {
@@ -272,7 +319,12 @@ export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
   // 3) `global` من الـbackend.
   pushGlobal(readRawGlobal(error));
 
-  return { fields, global: globals.join('، ') };
+  return {
+    fields,
+    hints,
+    list,
+    global: globals.join('، '),
+  };
 };
 
 /* ------------------------------------------------------------------ */
@@ -294,7 +346,7 @@ export const arrayIndexOfPath = (path: string): number | null => {
  * مثال: `filterPathsByIndex('internationalResearchEvaluation.2.journalTitle', 2)`
  * → `{ 'journalTitle': '...' }`
  *
- * لو المسار مالوش индекс (حقل ثابت زي `awardId`)، بيرجّعه زي ما هو.
+ * لو المسار مالوش رقم ترتيب (حقل ثابت زي `awardId`)، بيرجّعه زي ما هو.
  */
 export const filterPathsByIndex = (
   fields: Record<string, string>,

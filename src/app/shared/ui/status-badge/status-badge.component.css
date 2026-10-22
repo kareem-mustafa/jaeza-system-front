@@ -1,0 +1,70 @@
+/* ============================================
+   Badge للحالة — لون + أيقونة + نص (مش لون بس)
+   ============================================ */
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--bg-soft);
+  color: var(--text-body);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.status-badge i {
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.status-badge--sm {
+  padding: 2px 8px;
+  font-size: 10px;
+}
+
+.status-badge--neutral {
+  background: var(--bg-soft);
+  border-color: var(--border-light);
+  color: var(--text-body);
+}
+
+.status-badge--primary {
+  background: var(--chip-bg);
+  border-color: var(--border-navy);
+  color: var(--primary);
+}
+
+.status-badge--success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+
+.status-badge--warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+
+.status-badge--danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.status-badge--info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+
+.status-badge--purple {
+  background: var(--purple-light);
+  border-color: var(--divider);
+  color: var(--purple);
+}

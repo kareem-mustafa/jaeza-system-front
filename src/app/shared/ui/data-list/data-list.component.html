@@ -1,0 +1,17 @@
+<dl
+  class="app-data-list"
+  [class.app-data-list--single]="columns === 1"
+  [class.app-data-list--dense]="dense"
+>
+  <div class="app-data-list__row" *ngFor="let item of items">
+    <dt class="app-data-list__label">
+      <i *ngIf="item.icon" [ngClass]="iconClass(item.icon)" aria-hidden="true"></i>
+      <span>{{ item.label }}</span>
+    </dt>
+    <dd class="app-data-list__value" [attr.dir]="item.ltr ? 'ltr' : null">
+      {{ displayValue(item.value) }}
+    </dd>
+  </div>
+
+  <p class="app-data-list__empty" *ngIf="!items.length">{{ emptyText }}</p>
+</dl>

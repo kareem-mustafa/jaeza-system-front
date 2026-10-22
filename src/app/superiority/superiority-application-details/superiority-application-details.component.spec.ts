@@ -1,0 +1,122 @@
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject } from 'rxjs';
+
+import { SuperiorityApplicationDetailsComponent } from './superiority-application-details.component';
+import { AuthService } from '../../core/services/auth.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { SuperiorityService } from '../services/superiority.service';
+import { FileService } from '../../core/services/attachment.service';
+import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
+import { ReportsService } from '../../core/services/reports.service';
+import { loadFormRules } from '../../core/services/form-rules.test-helpers';
+
+/**
+ * زرار التعديل عند رئيس اللجنة (supervisor):
+ *  - لازم يكون ظاهر ومش معطّل.
+ *  - ولازم يودّي لصفحة التعديل مش لصفحة التفاصيل تاني.
+ */
+describe('SuperiorityApplicationDetailsComponent — تعديل الطلب', () => {
+  let component: SuperiorityApplicationDetailsComponent;
+  let router: jasmine.SpyObj<Router>;
+  let authStub: { getCurrentUser: jasmine.Spy };
+
+  const buildApplication = (status: string) => ({
+    _id: 'app1',
+    referenceCode: 'SAP-0001',
+    status,
+    awardId: { _id: 'aw1', title: 'جائزة' },
+    applicantId: { _id: 'owner-1', fullName: 'المتقدم' },
+    judgmentIds: [{ _id: 'j1', fullName: 'محكّم' }],
+    judgeProgress: [{ judgeId: 'j1', status: 'started' }],
+    internationalResearchEvaluation: [],
+    scientificActivity: {},
+    internationalPublishing: {},
+    createdAt: new Date().toISOString(),
+  });
+
+  beforeEach(async () => {
+    router = jasmine.createSpyObj('Router', ['navigateByUrl', 'navigate']);
+    authStub = {
+      getCurrentUser: jasmine.createSpy().and.returnValue({
+        id: 'supervisor-1',
+        role: 'supervisor',
+        fullName: 'رئيس اللجنة',
+      }),
+    };
+
+    TestBed.configureTestingModule({
+      declarations: [SuperiorityApplicationDetailsComponent],
+      imports: [HttpClientTestingModule],
+      providers: [
+        { provide: Router, useValue: router },
+        { provide: AuthService, useValue: authStub },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            snapshot: { data: { roleArea: 'supervisor' } },
+            paramMap: new Subject(),
+            queryParamMap: new Subject(),
+          },
+        },
+        {
+          provide: SuperiorityService,
+          useValue: {
+            getApplication: () => ({ subscribe: () => undefined }),
+            getEvaluations: () => ({ subscribe: () => undefined }),
+            getEvaluationSummary: () => ({ subscribe: () => undefined }),
+            getMyEvaluation: () => ({ subscribe: () => undefined }),
+            getJudgeEvaluationPdf: () => ({ subscribe: () => undefined }),
+            getSupervisorEvaluationPdf: () => ({ subscribe: () => undefined }),
+          },
+        },
+        { provide: NotificationService, useValue: { showSuccess: () => undefined, showWarning: () => undefined, showError: () => undefined } },
+        { provide: ConfirmationService, useValue: { confirm: () => Promise.resolve(true), confirmAction: () => Promise.resolve(true) } },
+        { provide: FileService, useValue: { fetchReportViewBlob: () => ({ subscribe: () => undefined }) } },
+        { provide: AttachmentPreviewService, useValue: { open: () => undefined } },
+        { provide: ReportsService, useValue: { getReportsByApplication: () => ({ subscribe: () => undefined }), deleteReportById: () => ({ subscribe: () => undefined }) } },
+      ],
+    });
+    await loadFormRules();
+
+    const fixture = TestBed.createComponent(SuperiorityApplicationDetailsComponent);
+    component = fixture.componentInstance;
+  });
+
+  it('رئيس اللجنة: التعديل مسموح', () => {
+    component['application'] = buildApplication('under_review') as any;
+    expect(component.canEdit).toBeTrue();
+  });
+
+  it('رئيس اللجنة: زرار التعديل بيودّي لصفحة التعديل (مش التفاصيل)', () => {
+    component['application'] = buildApplication('under_review') as any;
+
+    component.editApplication();
+
+    expect(router.navigateByUrl).toHaveBeenCalled();
+    const url = router.navigateByUrl.calls.mostRecent().args[0] as string;
+    expect(url).toBe('/supervisor/superiority-applications/app1/edit');
+    expect(url).not.toBe('/supervisor/superiority-applications/app1');
+  });
+
+  it('المتقدم: التعديل مسموح في المسودة بس', () => {
+    authStub.getCurrentUser.and.returnValue({
+      id: 'owner-1',
+      role: 'applicant',
+      fullName: 'المتقدم',
+    });
+    component['application'] = buildApplication('draft') as any;
+    expect(component.canEdit).toBeTrue();
+
+    component['application'] = buildApplication('under_review') as any;
+    expect(component.canEdit).toBeFalse();
+  });
+
+  it('رئيس اللجنة: الطلب في المسودة يعدّله صاحب الطلب بس (زي الباك)', () => {
+    component['application'] = buildApplication('draft') as any;
+    expect(component.canEdit).toBeFalse();
+    expect(component.editLockReason).toContain('المسودة');
+  });
+});

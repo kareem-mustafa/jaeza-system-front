@@ -70,7 +70,7 @@
 .profile-page {
   min-height: 100vh;
   padding: 24px 24px 50px;
-  font-family: "Cairo", "Tahoma", sans-serif;
+  font-family: var(--font-family);
   background:
     radial-gradient(
       circle at 100% 0%,
@@ -563,7 +563,7 @@
 .form-control[dir="ltr"] {
   text-align: left;
   direction: ltr;
-  font-family: 'Cairo', monospace;
+  font-family: var(--font-family);
   letter-spacing: 0.5px;
 }
 

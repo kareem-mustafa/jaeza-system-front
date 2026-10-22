@@ -78,6 +78,13 @@
         <!-- Login Form -->
         <form (ngSubmit)="onSubmit()" [formGroup]="loginForm">
 
+          <!-- ملخص الأخطاء -->
+          <app-error-summary
+            [errors]="summaryErrors"
+            [visible]="summaryErrors.length > 0"
+            (focusField)="focusField($event)"
+          ></app-error-summary>
+
           <!-- Email -->
           <div class="form-group">
             <label for="email">البريد الإلكتروني <span>*</span></label>
@@ -100,9 +107,13 @@
             </div>
             <div *ngIf="!serverError('email') && email!.invalid && email!.touched" class="validation-message" role="alert">
               <i class="fa-solid fa-circle-exclamation"></i>
-              <span *ngIf="email!.errors?.['required']">البريد الإلكتروني مطلوب</span>
-              <span *ngIf="email!.errors?.['pattern']">البريد الإلكتروني يجب أن ينتهي بـ svu.edu.eg أو svnu.edu.eg</span>
+              <span *ngIf="email!.errors?.['required']">{{ fieldMessage('email', 'required') }}</span>
+              <span *ngIf="email!.errors?.['pattern']">{{ fieldMessage('email', 'pattern') }}</span>
             </div>
+            <app-field-errors
+              *ngIf="!serverError('email') && email!.invalid && email!.touched"
+              [hint]="fieldHint('email')"
+            ></app-field-errors>
           </div>
 
           <!-- Password -->
@@ -131,9 +142,13 @@
             </div>
             <div *ngIf="!serverError('password') && password!.invalid && password!.touched" class="validation-message" role="alert">
               <i class="fa-solid fa-circle-exclamation"></i>
-              <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
-              <span *ngIf="password!.errors?.['minlength']">كلمة المرور يجب أن تكون 6 أحرف على الأقل</span>
+              <span *ngIf="password!.errors?.['required']">{{ fieldMessage('password', 'required') }}</span>
+              <span *ngIf="password!.errors?.['minlength']">{{ fieldMessage('password', 'minLength') }}</span>
             </div>
+            <app-field-errors
+              *ngIf="!serverError('password') && password!.invalid && password!.touched"
+              [hint]="fieldHint('password')"
+            ></app-field-errors>
           </div>
 
           <!-- Forgot Password -->

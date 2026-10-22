@@ -13,11 +13,10 @@ import {
 import { SCIENTIFIC_DEGREES } from '../../core/models/auth';
 import { getUserErrorMessage } from '../../core/utils/user-error-message';
 import { parseAuthFieldErrors } from '../../core/utils/auth-field-errors';
-import { UNI_EMAIL_PATTERN, isValidUniversityEmail } from '../../core/utils/email-pattern';
-import { EGYPT_PHONE_PATTERN } from '../../core/utils/phone-pattern';
-import { NID_PATTERN } from '../../core/utils/nid-pattern';
-import { isValidOtp, OTP_ERROR } from '../../core/utils/otp-pattern';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { isValidUniversityEmail } from '../../core/utils/email-pattern';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
+import { FormBuilder, FormGroup } from '@angular/forms';
 
 /**
  * حقول خطوة البيانات الشخصية. الـbackend بيبعّد أخطاء zod بالمفاتيح دي
@@ -70,8 +69,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
     if (value) this.notificationService.showSuccess(value);
   }
 
-  // التحقق من البريد (مطابق لـ regex الـbackend: svu.edu.eg / svnu.edu.eg)
-  emailPattern = UNI_EMAIL_PATTERN;
+  // التحقق من البريد (الـregex من الباك: svu.edu.eg / svnu.edu.eg)
   emailSubmitted = false;
 
   // Step 3: Personal Data Form
@@ -103,22 +101,57 @@ export class SignUpComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private cdService: CollegeDepartmentService,
     private router: Router,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {
     this.personalForm = this.fb.group({
-      fullName: ['', [Validators.required]],
-      // ✅ الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
-      password: ['', [Validators.required, Validators.minLength(6)]],
-      confirmPassword: ['', [Validators.required]],
-      phoneNumber: ['', [Validators.required, Validators.pattern(EGYPT_PHONE_PATTERN)]],
-      NID: ['', [Validators.required, Validators.pattern(NID_PATTERN)]],
-      scientificDegree: [''],
-      university: ['', [Validators.required]],
-      college: ['', [Validators.required]],
-      department: ['', [Validators.required]]
+      // ✅ كل القيود من قواعد الباك (GET /api/config/form-rules)
+      fullName: ['', this.formRules.validators('auth', 'fullName')],
+      password: ['', this.formRules.validators('auth', 'password')],
+      confirmPassword: ['', this.formRules.validators('auth', 'confirmPassword')],
+      phoneNumber: ['', this.formRules.validators('auth', 'phoneNumber')],
+      NID: ['', this.formRules.validators('auth', 'NID')],
+      scientificDegree: ['', this.formRules.validators('auth', 'scientificDegree')],
+      university: ['', this.formRules.validators('auth', 'university')],
+      college: ['', this.formRules.validators('auth', 'college')],
+      department: ['', this.formRules.validators('auth', 'department')],
     }, {
       validator: this.passwordMatchValidator
     });
+  }
+
+  /** ✅ رسالة الخطأ من الباك. */
+  fieldMessage(field: string, kind: string): string {
+    return this.formRules.errorMessage('auth', field, kind);
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(field: string): string {
+    return this.formRules.hint('auth', field);
+  }
+
+  /** ✅ regex البريد الجامعي — من الباك. */
+  get emailPattern(): RegExp {
+    return this.formRules.regex('universityEmail') ?? /^(?!.*@@)(?=.*@)\S*(svu|svnu)\.edu\.eg$/;
+  }
+
+  /** ✅ رسالة خطأ رمز التحقق — من الباك. */
+  get otpErrorMessage(): string {
+    return this.formRules.errorMessage('auth', 'otp', 'pattern');
+  }
+
+  /** ✅ رسالة عدم تطابق كلمة المرور — من الباك. */
+  get passwordMismatchMessage(): string {
+    return this.formRules.errorMessage('auth', 'confirmPassword', 'passwordMatch');
+  }
+
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
   }
 
   // Custom validator for password match
@@ -280,10 +313,14 @@ export class SignUpComponent implements OnInit, OnDestroy {
   }
 
   onVerifyOTP(): void {
-    // مطابق للـbackend: 6 أرقام فقط (الحرف/الرقم العربي بيرفضوا)
-    if (!isValidOtp(this.otp)) {
+    // مطابق للـbackend: 6 أرقام فقط (الرقم الإنجليزي بس)
+    const otpPattern = this.formRules.regex('otp');
+    const valid = otpPattern
+      ? otpPattern.test((this.otp || '').trim())
+      : /^\d{6}$/.test((this.otp || '').trim());
+    if (!valid) {
       this.error = '';
-      this.otpError = OTP_ERROR;
+      this.otpError = this.otpErrorMessage;
       return;
     }
     this.otpError = '';
@@ -338,12 +375,18 @@ export class SignUpComponent implements OnInit, OnDestroy {
         const control = this.personalForm.get(key);
         control?.markAsTouched();
       });
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.personalForm,
+        'auth',
+      );
+      this.formValidation.focusFirstInvalid(this.personalForm);
       return;
     }
 
     this.isLoading = true;
     this.error = '';
     this.fieldErrors = {};
+    this.summaryErrors = [];
 
     const formData = this.personalForm.value;
 

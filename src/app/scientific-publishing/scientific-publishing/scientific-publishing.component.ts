@@ -6,6 +6,7 @@ import {
   FormArray,
   AbstractControl,
   Validators,
+  ValidatorFn,
 } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Subject, takeUntil, finalize, filter, take, forkJoin } from 'rxjs';
@@ -18,7 +19,10 @@ import { Author } from '../../core/models/author';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
-import { awardTypeIdOf } from '../../core/utils/award-scope';
+import { FormRulesService } from '../../core/services/form-rules.service';
+import { FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
+import { isScientificPublishingTitle } from '../../core/utils/prize-kind';
 import {
   getComponentErrorMessage,
   isErrorPresentedGlobally,
@@ -39,6 +43,7 @@ import {
   formatValidationMessage,
 } from '../../core/utils/backend-validation-errors';
 import { academicTitle } from '../../core/models/college-department';
+import { toDateInputValue } from '../../core/utils/date-input';
 
 import {
   Application,
@@ -51,8 +56,6 @@ import {
   JOURNAL_ROLES,
   WOS_QUARTILES,
   SCOPUS_QUARTILES,
-  MAX_JOURNAL_ENTRIES,
-  MAX_FILE_SIZE,
   FINANCIAL_CATEGORIES,
   FINANCIAL_CATEGORY_LABELS,
   FINANCIAL_CATEGORY_ICONS,
@@ -62,8 +65,6 @@ import {
   createBlankJournalEntry,
   createBlankFinancialDetails,
   createBlankPayment,
-  validateApplication,
-  validateFile,
   canEdit,
   getStatusLabel,
 } from '../../core/models/scientificPublishingFiles';
@@ -84,6 +85,8 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   private fileService = inject(FileService);
   private previewService = inject(AttachmentPreviewService);
   private confirmationService = inject(ConfirmationService);
+  private formRules = inject(FormRulesService);
+  private formValidation = inject(FormValidationService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroy$ = new Subject<void>();
@@ -126,9 +129,68 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   currentStep = 1;
 
   missingFields: string[] = [];
+  missingLinks: { key: string; text: string }[] = [];
   private missingLabels = new Map<string, string>();
   private missingFieldLabels = new Map<string, string>();
   private unmappedLabels: string[] = [];
+
+  /**
+   * ملخص الأخطاء (للـapp-error-summary في أعلى الفورم).
+   * كل خطأ: { key, path, label, message, hint } — الرسالة والهينت من الباك.
+   */
+  summaryErrors: FormFieldError[] = [];
+
+  /** خريطة: مفتاح الخطأ → رقم الخطوة (عشان الملخص ينقل للخطوة الصح). */
+  private errorStepByKey = new Map<string, number>();
+
+  /**
+   * ✅ اتحاول التقديم ولا لأ.
+   * التحقق الكامل (والأحمر) بيظهر بس بعد ضغط «تقديم».
+   */
+  submitAttempted = false;
+
+  /**
+   * ✅ وضع المعاينة: التحقق متعطّل والرسايل بتظهر كتعليمات محايدة.
+   * سلوكه مربوط بوضعي «المسودة» في قواعد الباك (validationModes).
+   */
+  previewMode = false;
+
+  /** وصف وضع المعاينة (من الباك). */
+  get previewDescription(): string {
+    return this.formRules.validationModes?.['draft']?.description || '';
+  }
+
+  /** تفعيل/إلغاء وضع المعاينة. */
+  togglePreviewMode(): void {
+    this.previewMode = !this.previewMode;
+    this.submitAttempted = false;
+    this.summaryErrors = [];
+    this.missingLabels.clear();
+    this.missingFieldLabels.clear();
+    this.errorMessage = '';
+    this.refreshView();
+  }
+
+  /** الخروج من وضع المعاينة والرجوع للسلوك الطبيعي. */
+  exitPreviewMode(): void {
+    this.previewMode = false;
+    this.submitAttempted = false;
+    this.summaryErrors = [];
+    this.missingLabels.clear();
+    this.missingFieldLabels.clear();
+    this.errorMessage = '';
+    this.refreshView();
+  }
+
+  /** تحديث العرض (المكوّن مش OnPush). */
+  private refreshView(): void {
+    this.scrollToTop();
+  }
+
+  /** التقديم النهائي متعطّل في وضع المعاينة. */
+  get canSubmitFinal(): boolean {
+    return !this.previewMode && !this.submitting && !this.saving;
+  }
 
   // ====== طيّ/فتح كروت الأبحاث ======
   private openEntries = new Set<number>([0]);
@@ -162,11 +224,15 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ هل فيه تظلم مفتوح على الطلب؟
-   * (الحالة بتفضل زي ما هي — تقديم التظلم مبيحوّلهاش لـ "قيد تظلم")
+   * - لو الحالة "تظلم" (GRIEVANCE) → true
+   * - لو الحالة "تعديل أثناء تظلم" (GRIEVANCE_EDITING) → true
+   *   (عشان لو دوست «إرسال» تتحول لـ"تظلم"، ولو دوست «حفظ» تفضل في التعديل)
+   * - لو فيه grievanceAt على الطلب → true
    */
   get isGrievance(): boolean {
     return (
       this.currentStatus === APPLICATION_STATUS.GRIEVANCE ||
+      this.currentStatus === APPLICATION_STATUS.GRIEVANCE_EDITING ||
       !!(this.currentApplication as any)?.grievanceAt
     );
   }
@@ -210,9 +276,13 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     { num: 3, label: 'المراجعة والإرسال', icon: 'fa-solid fa-paper-plane' },
   ];
 
-  // ====== Constants ======
-  readonly MAX_JOURNAL_ENTRIES = MAX_JOURNAL_ENTRIES;
-  readonly MAX_FILE_SIZE_MB = Math.round(MAX_FILE_SIZE / 1024 / 1024);
+  // ====== Constants (من الباك) ======
+  get MAX_JOURNAL_ENTRIES(): number {
+    return this.formRules.maxEntries('scientificPublishing');
+  }
+  get MAX_FILE_SIZE_MB(): number {
+    return this.formRules.maxFileSizeMb;
+  }
   readonly CURRENCIES = CURRENCIES;
   readonly PAYMENT_METHODS = PAYMENT_METHODS;
   readonly JOURNAL_ROLES = JOURNAL_ROLES;
@@ -237,7 +307,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   };
 
   // ====== Award ======
-  private readonly SCIENTIFIC_PUBLISHING_TYPE_ID = '6aa204e7e33a70ce12fe093e';
   currentAward: { _id: string; title: string } | null = null;
   private pendingAwardId: string | null = null;
   private awardsLoaded = false;
@@ -312,17 +381,33 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   private buildForm(): void {
     this.form = this.fb.group({
-      awardId: [null, Validators.required],
+      awardId: [
+        null,
+        this.ruleValidators('awardId'),
+      ],
       personalData: this.fb.group({
-        fullName: ['', Validators.required],
-        email: ['', [Validators.required, Validators.email]],
-        NID: ['', Validators.required],
-        phoneNumber: ['', Validators.required],
+        fullName: [''],
+        email: [''],
+        NID: [''],
+        phoneNumber: [''],
         college: [''],
         department: [''],
       }),
       entries: this.fb.array([this.createEntryGroup()]),
     });
+  }
+
+  /** يبني Angular validators من قواعد الباك فقط. */
+  private ruleValidators(path: string): ValidatorFn[] {
+    const rule = this.formRules.field('scientificPublishing', path);
+    if (!rule) return [];
+    const validators: ValidatorFn[] = [];
+    if (rule.required || rule.requiredOnSubmit) validators.push(Validators.required);
+    if (rule.maxLength) validators.push(Validators.maxLength(rule.maxLength));
+    if (rule.min !== undefined) validators.push(Validators.min(rule.min));
+    if (rule.max !== undefined) validators.push(Validators.max(rule.max));
+    if (rule.format === 'url') validators.push(this.optionalHttpUrlValidator());
+    return validators;
   }
 
   private createEntryGroup(entry?: JournalEntry): FormGroup {
@@ -335,9 +420,15 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
       status: [getEffectiveStatus(e as any) ?? null],
       rejectionReason: [getEffectiveRejectionReason(e as any)],
 
-      // ✅ الحقول بدون required — الباك بيفرضها عند التقديم فقط
-      journalTitle: [e.journalTitle || ''],
-      journalUrl: [e.journalUrl || '', [this.optionalHttpUrlValidator()]],
+      // ✅ كل القيود من قواعد الباك (config/formRules.js)
+      journalTitle: [
+        e.journalTitle || '',
+        this.ruleValidators('internationalResearchEvaluation.*.journalTitle'),
+      ],
+      journalUrl: [
+        e.journalUrl || '',
+        this.ruleValidators('internationalResearchEvaluation.*.journalUrl'),
+      ],
       isDrafted: [!!e.isDrafted],
       wosClassification: this.fb.group({
         active: [!!e.wosClassification?.active],
@@ -347,10 +438,22 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         active: [!!e.scopusClassification?.active],
         scopusQuartile: [e.scopusClassification?.scopusQuartile || null],
       }),
-      journalRole: [e.journalRole || ''],
-      impactFactor: [e.impactFactor ?? null, [Validators.min(0)]],
-      researchTitle: [e.researchTitle || ''],
-      researchUrl: [e.researchUrl || '', [this.optionalHttpUrlValidator()]],
+      journalRole: [
+        e.journalRole || '',
+        this.ruleValidators('internationalResearchEvaluation.*.journalRole'),
+      ],
+      impactFactor: [
+        e.impactFactor ?? null,
+        this.ruleValidators('internationalResearchEvaluation.*.impactFactor'),
+      ],
+      researchTitle: [
+        e.researchTitle || '',
+        this.ruleValidators('internationalResearchEvaluation.*.researchTitle'),
+      ],
+      researchUrl: [
+        e.researchUrl || '',
+        this.ruleValidators('internationalResearchEvaluation.*.researchUrl'),
+      ],
       researchAuthors: this.fb.array(
         (e.researchAuthors?.length ? e.researchAuthors : ['']).map((a) => {
           const val =
@@ -359,18 +462,40 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         }),
         [this.uniqueAuthorsValidator()],
       ),
-      publishDate: [e.publishDate || null],
-      journal_ISSN: [e.journal_ISSN || ''],
-      pageCountFrom: [e.pageCountFrom || ''],
-      pageCountTo: [e.pageCountTo || ''],
-      DOIFactor: [e.DOIFactor || ''],
+      publishDate: [
+        // ✅ الباك بيرجّع ISO-8601 ("2026-09-30T00:00:00.000Z") — نحوّله
+        //    لـ "YYYY-MM-DD" عشان `<input type="date">` يعرضه صح.
+        toDateInputValue(e.publishDate),
+        this.ruleValidators('internationalResearchEvaluation.*.publishDate'),
+      ],
+      journal_ISSN: [
+        e.journal_ISSN || '',
+        this.ruleValidators('internationalResearchEvaluation.*.journal_ISSN'),
+      ],
+      pageCountFrom: [
+        e.pageCountFrom || '',
+        this.ruleValidators('internationalResearchEvaluation.*.pageCountFrom'),
+      ],
+      pageCountTo: [
+        e.pageCountTo || '',
+        this.ruleValidators('internationalResearchEvaluation.*.pageCountTo'),
+      ],
+      DOIFactor: [
+        e.DOIFactor || '',
+        this.ruleValidators('internationalResearchEvaluation.*.DOIFactor'),
+      ],
       financialDetails: this.fb.group({
         isPaidByApplicant: [!!fd.isPaidByApplicant],
         payment: this.fb.group({
-          valueNumber: [p.valueNumber ?? null, [Validators.min(0)]],
+          valueNumber: [
+            p.valueNumber ?? null,
+            this.ruleValidators(
+              'internationalResearchEvaluation.*.financialDetails.payment.valueNumber',
+            ),
+          ],
           valueWords: [p.valueWords || ''],
           currency: [p.currency || 'EGP'],
-          date: [p.date || null],
+          date: [toDateInputValue(p.date)],
           name: [p.name || ''],
           receiptNumber: [p.receiptNumber || ''],
           method: [p.method || 'نقدي'],
@@ -628,32 +753,13 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ الانتقال بين الخطوات:
-   * - **وضع العرض (read-only)**: يسمح بالتنقل بدون تحقق
-   * - **وضع التعديل**:
-   *   - رجوع لورا → مفيش تحقق
-   *   - قدام → يتحقق، ولو في ناقص يوقف ويحدد الحقول
+   * - تنقل حرّ تمامًا بين كل الخطوات (قدام/ورا/رقم خطوة) WITHOUT تحقق.
+   * - التحقق بيحصل بس لما المستخدم يضغط «تقديم» أو «حفظ».
    */
   goToStep(step: number): void {
     if (step < 1 || step > this.TOTAL_STEPS) return;
 
-    // ✅ في وضع العرض: تنقل حر بدون validation
-    if (this.isReadOnly) {
-      this.currentStep = step;
-      this.scrollToTop();
-      return;
-    }
-
-    // الوضع العادي: تحقق قبل المتابعة
-    if (step > this.currentStep) {
-      for (let s = this.currentStep; s < step; s++) {
-        if (!this.validateStep(s)) {
-          this.currentStep = s;
-          this.scrollToTop();
-          return;
-        }
-      }
-    }
-
+    // ✅ تنقل حر بدون validation في كل الأوضاع
     this.currentStep = step;
     this.dismissError();
     this.scrollToTop();
@@ -668,10 +774,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     if (this.currentStep > 1) this.goToStep(this.currentStep - 1);
   }
 
-  private validateStep(step: number): boolean {
-    return !this.showMissingFields([step]);
-  }
-
   /* ============================================================
      تقرير البيانات الناقصة
   ============================================================ */
@@ -679,6 +781,9 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     const report: { key: string; label: string; inline: string }[] = [];
     const labels = new Map<string, string>();
     const bannerLabels = new Map<string, string>();
+    const summary: FormFieldError[] = [];
+    // خريطة: مفتاح الخطأ → رقم الخطوة (عشان الضغط في الملخص ينقل للخطوة الصح)
+    const stepByKey = new Map<string, number>();
 
     for (const step of steps) {
       for (const item of this.collectMissing(step)) {
@@ -687,25 +792,95 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
           steps.length > 1 ? `الخطوة ${step} — ${item.label}` : item.label;
         bannerLabels.set(item.key, bannerLabel);
         report.push({ ...item, label: bannerLabel });
+        summary.push({
+          key: item.key,
+          path: item.key,
+          label: item.label,
+          message: item.inline,
+          hint: '',
+        });
+        stepByKey.set(item.key, step);
       }
     }
 
     this.missingFields = report.map((i) => i.label);
+    this.missingLinks = report.map((i) => ({ key: i.key, text: i.label }));
     this.missingLabels = labels;
     this.missingFieldLabels = bannerLabels;
     this.unmappedLabels = [];
+    this.summaryErrors = summary;
+    this.errorStepByKey = stepByKey;
 
     if (!report.length) return false;
 
+    // ✅ بعد «التالي» أو «تقديم»: الحقول اللي فيها خطأ تتعلّم كـtouched
+    // عشان الخطأ يفضل ظاهر، من غير ما نلمس خطوات تانية.
+    for (const step of steps) this.markStepTouched(step);
+
+    // الانتقال ل أول خطوة فيها أخطاء
     const firstStep =
       steps.find((s) => this.collectMissing(s).length) ?? steps[0];
     this.currentStep = firstStep;
-    this.errorMessage =
-      report.length === 1
-        ? 'في بيان واحد ناقص، اتحدد بالأحمر:'
-        : `في ${report.length} بيانات ناقصة، اتحددوا بالأحمر:`;
+    this.errorMessage = '';
     this.scrollToTop();
+    setTimeout(() => this.focusFirstError(), 80);
     return true;
+  }
+
+  /** يعلّم كل حقول خطوة معيّنة كـtouched (للتحقق عند «التالي»). */
+  private markStepTouched(step: number): void {
+    if (step === 1) {
+      this.personalDataGroup.markAllAsTouched();
+      return;
+    }
+    if (step === 2) {
+      this.entries.controls.forEach((control) => control.markAllAsTouched());
+    }
+  }
+
+  /** مسار الـcontrol جوه كارت البحث من اسم الحقل في مفتاح الخطأ. */
+  private entryControlPath(control: string): string {
+    const map: Record<string, string> = {
+      wosQuartile: 'wosClassification.wosQuartile',
+      scopusQuartile: 'scopusClassification.scopusQuartile',
+      isPaidByApplicant: 'financialDetails.isPaidByApplicant',
+      valueNumber: 'financialDetails.payment.valueNumber',
+      valueWords: 'financialDetails.payment.valueWords',
+      currency: 'financialDetails.payment.currency',
+      paymentDate: 'financialDetails.payment.date',
+      payerName: 'financialDetails.payment.name',
+      receiptNumber: 'financialDetails.payment.receiptNumber',
+      paymentMethod: 'financialDetails.payment.method',
+    };
+    return map[control] || control;
+  }
+
+  /** يرجّع الـcontrol المسؤول عن مفتاح خطأ (لو موجود). */
+  private controlForErrorKey(key: string): AbstractControl | null {
+    const personal = /^personal-(.+)$/.exec(key);
+    if (personal) return this.personalDataGroup.get(personal[1]);
+
+    if (key === 'awardId' || key === 'status') return this.form.get(key);
+
+    const entry = /^entry-(\d+)-(.+)$/.exec(key);
+    if (entry) {
+      const group = this.getEntryGroup(Number(entry[1]));
+      if (!group) return null;
+      return group.get(this.entryControlPath(entry[2]));
+    }
+
+    return this.form.get(key);
+  }
+
+  /** ✅ الخطأ ظاهر بس لما المستخدم يضغط «تقديم» أو «حفظ» (submitAttempted). */
+  private isErrorVisible(key: string): boolean {
+    return this.submitAttempted;
+  }
+
+  /** رسالة الخطأ الحالية للحقل من قواعد الباك (لو الحقل ظاهر). */
+  private inlineError(key: string): string {
+    const step = key.startsWith('entry-') ? 2 : 1;
+    return this.collectMissing(step).find((item) => item.key === key)?.inline || '';
   }
 
   private get(source: any, path: string): any {
@@ -716,181 +891,131 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
   private collectMissing(
     step: number,
-  ): { key: string; label: string; inline: string }[] {
-    const out: { key: string; label: string; inline: string }[] = [];
-    const add = (key: string, label: string, inline: string) =>
-      out.push({ key, label, inline });
+  ): { key: string; label: string; inline: string; message: string; hint: string }[] {
+    const out: {
+      key: string;
+      label: string;
+      inline: string;
+      message: string;
+      hint: string;
+    }[] = [];
+    const add = (
+      key: string,
+      label: string,
+      inline: string,
+      message = inline,
+      hint = '',
+    ) => out.push({ key, label, inline, message, hint });
 
-    if (step === 1) {
-      const pd = this.personalDataGroup;
-      const text = (ctrl: string) => String(pd.get(ctrl)?.value ?? '').trim();
-      const invalid = (ctrl: string) => !!pd.get(ctrl)?.invalid;
+    // الحالة لا يختارها المتقدم من الفورم؛ تُحدَّد برمجيًا عند الحفظ/الإرسال.
+    // لذلك لا نعرض خطأ "حالة الطلب مطلوبة" قبل أن يصل submitApplication
+    // إلى تحديد pending أو grievance.
+    const errors = this.formRules
+      .validateForm('scientificPublishing', this.form, {
+        internationalResearchEvaluation: 'entries',
+      })
+      .filter((error) => error.path !== 'status');
 
-      if (!this.form.get('awardId')?.value) {
-        add('awardId', 'الجائزة المختارة', 'مطلوب: تحديد الجائزة');
-      }
-      if (invalid('fullName')) {
-        add('personal-fullName', 'الاسم الكامل', 'مطلوب: الاسم الكامل');
-      }
-      if (invalid('email')) {
-        add(
-          'personal-email',
-          text('email')
-            ? 'البريد الإلكتروني (صيغته غير صحيحة)'
-            : 'البريد الإلكتروني',
-          text('email')
-            ? 'صيغة البريد الإلكتروني غير صحيحة'
-            : 'مطلوب: البريد الإلكتروني',
-        );
-      }
-      if (invalid('NID'))
-        add('personal-NID', 'الرقم القومي', 'مطلوب: الرقم القومي');
-      if (invalid('phoneNumber')) {
-        add('personal-phoneNumber', 'رقم الهاتف', 'مطلوب: رقم الهاتف');
-      }
-      return out;
+    const isEntryPath = (path: string) =>
+      path.startsWith('internationalResearchEvaluation');
+
+    for (const error of errors) {
+      const inEntries = isEntryPath(error.path);
+      if (step === 1 && inEntries) continue;
+      if (step === 2 && !inEntries) continue;
+
+      const mapped = this.toEntryKey(error.path);
+      const key = mapped?.key || error.path;
+      const label = error.label;
+      const inline = error.hint
+        ? `${error.message} — ${error.hint}`
+        : error.message;
+      add(key, label, inline, error.message, error.hint);
     }
 
     if (step === 2) {
       const journals: any[] = this.entries.value || [];
-
       journals.forEach((j, i) => {
         const prefix = journals.length > 1 ? `البحث رقم ${i + 1}: ` : '';
-        const text = (v: unknown) => String(v ?? '').trim();
-        const empty = (v: unknown) => v === null || v === undefined || v === '';
-
-        const requireText = (ctrl: string, label: string, key = ctrl) => {
-          if (!text(this.get(j, ctrl))) {
-            add(`entry-${i}-${key}`, `${prefix}${label}`, `مطلوب: ${label}`);
-          }
+        const addRule = (path: string, control: string) => {
+          const label = this.formRules.label('scientificPublishing', path);
+          const hint = this.formRules.hint('scientificPublishing', path);
+          const required = this.formRules.message(
+            'scientificPublishing',
+            path,
+            'required',
+          );
+          add(
+            `entry-${i}-${control}`,
+            `${prefix}${label}`,
+            hint ? `${required} — ${hint}` : required,
+            required,
+            hint,
+          );
         };
 
-        // 1) بيانات البحث الأساسية
-        requireText('researchTitle', 'عنوان البحث');
-        requireText('researchUrl', 'رابط البحث');
-        requireText('publishDate', 'تاريخ النشر');
-        requireText('DOIFactor', 'DOI');
-        requireText('pageCountFrom', 'رقم الصفحة الابتدائية');
-        requireText('pageCountTo', 'رقم الصفحة النهائية');
-
-        // ⚠️ نطاق الصفحات — مطابق للباك isInvalidPageRange
-        const pageFrom = String(j?.pageCountFrom ?? '').trim();
-        const pageTo = String(j?.pageCountTo ?? '').trim();
         if (
-          DIGITS_ONLY.test(pageFrom) &&
-          DIGITS_ONLY.test(pageTo) &&
-          Number(pageFrom) > Number(pageTo)
+          j?.isDrafted &&
+          j?.wosClassification?.active &&
+          !String(j.wosClassification.wosQuartile ?? '').trim()
         ) {
-          add(
-            `entry-${i}-pageCountTo`,
-            `${prefix}رقم الصفحة النهائية`,
-            'رقم الصفحة الابتدائية يجب أن يكون أصغر من أو يساوي رقم الصفحة النهائية',
-          );
-        }
-
-        // ✅ المؤلفون
-        const authors = this.getEntryAuthors(i);
-        if (!authors.length || !authors.some((a) => a.trim())) {
-          add(
-            `entry-${i}-researchAuthors`,
-            `${prefix}مؤلف واحد على الأقل`,
-            'لازم تدخل اسم مؤلف واحد على الأقل',
-          );
-        } else {
-          authors.forEach((a, aIdx) => {
-            if (!a.trim()) {
-              add(
-                `entry-${i}-researchAuthors`,
-                `${prefix}اسم المؤلف رقم ${aIdx + 1}`,
-                `مطلوب: اسم المؤلف رقم ${aIdx + 1}`,
-              );
-            }
-          });
-        }
-
-        // ✅ تكرار المؤلفين
-        const authorsArr = (this.getAuthorsArray(i).value || []) as string[];
-        const filteredAuthors = authorsArr
-          .map((a) => String(a ?? '').trim())
-          .filter((a) => a.length > 0);
-        if (new Set(filteredAuthors).size !== filteredAuthors.length) {
-          add(
-            `entry-${i}-researchAuthors`,
-            `${prefix}المؤلفون`,
-            'قائمة المؤلفين فيها تكرار — كل مؤلف يتكتب مرة واحدة',
-          );
-        }
-
-        // 2) بيانات المجلة
-        requireText('journalTitle', 'عنوان المجلة');
-        requireText('journalUrl', 'رابط المجلة');
-        requireText('journal_ISSN', 'رقم المجلة');
-        requireText('journalRole', 'دور الباحث');
-        if (empty(j?.impactFactor)) {
-          add(
-            `entry-${i}-impactFactor`,
-            `${prefix}معامل التأثير`,
-            'مطلوب: معامل التأثير',
-          );
-        } else {
-          const impact = Number(j?.impactFactor);
-          if (Number.isFinite(impact) && impact < 0) {
-            add(
-              `entry-${i}-impactFactor`,
-              `${prefix}معامل التأثير`,
-              'معامل التأثير لا يمكن أن يكون سالباً',
-            );
-          }
-        }
-
-        if (j?.isDrafted && j?.wosClassification?.active) {
-          requireText(
-            'wosClassification.wosQuartile',
-            'تصنيف WOS',
+          addRule(
+            'internationalResearchEvaluation.*.wosClassification.wosQuartile',
             'wosQuartile',
           );
         }
-        if (j?.isDrafted && j?.scopusClassification?.active) {
-          requireText(
-            'scopusClassification.scopusQuartile',
-            'تصنيف Scopus',
+        if (
+          j?.isDrafted &&
+          j?.scopusClassification?.active &&
+          !String(j.scopusClassification.scopusQuartile ?? '').trim()
+        ) {
+          addRule(
+            'internationalResearchEvaluation.*.scopusClassification.scopusQuartile',
             'scopusQuartile',
           );
         }
 
-        // 3) بيانات الدفع
-        {
-          const payment = j?.financialDetails?.payment || {};
-          if (empty(payment.valueNumber)) {
-            add(
-              `entry-${i}-valueNumber`,
-              `${prefix}قيمة الدفع`,
-              'مطلوب: قيمة الدفع',
-            );
-          }
-          const requirePay = (ctrl: string, label: string, key: string) => {
-            if (!text(payment[ctrl])) {
-              add(`entry-${i}-${key}`, `${prefix}${label}`, `مطلوب: ${label}`);
+        if (j?.financialDetails?.isPaidByApplicant) {
+          const payment = j.financialDetails.payment || {};
+          const required: Array<[string, string, string]> = [
+            ['valueNumber', 'valueNumber', 'valueNumber'],
+            ['valueWords', 'valueWords', 'valueWords'],
+            ['currency', 'currency', 'currency'],
+            ['date', 'paymentDate', 'date'],
+            ['name', 'payerName', 'name'],
+            ['receiptNumber', 'receiptNumber', 'receiptNumber'],
+            ['method', 'paymentMethod', 'method'],
+          ];
+          for (const [key, control, api] of required) {
+            const value = payment[key];
+            if (value === null || value === undefined || String(value).trim() === '') {
+              addRule(
+                `internationalResearchEvaluation.*.financialDetails.payment.${api}`,
+                control,
+              );
             }
-          };
-          requirePay('valueWords', 'قيمة الدفع بالحروف', 'valueWords');
-          requirePay('currency', 'العملة', 'currency');
-          requirePay('date', 'تاريخ الدفع', 'paymentDate');
-          requirePay('name', 'اسم المستلم', 'payerName');
-          requirePay('receiptNumber', 'رقم الإيصال', 'receiptNumber');
-          requirePay('method', 'طريقة الدفع', 'paymentMethod');
+          }
         }
 
-        // 4) المرفقات
         FINANCIAL_CATEGORIES.forEach((cat) => {
           if (
             this.isFinancialCategoryRequired(i, cat) &&
             !this.hasFinancialFile(i, cat)
           ) {
+            const path = `internationalResearchEvaluation.*.attachments.${cat}`;
+            const label = this.formRules.label('scientificPublishing', path);
+            const hint = this.formRules.hint('scientificPublishing', path);
+            const required = this.formRules.message(
+              'scientificPublishing',
+              path,
+              'required',
+            );
             add(
               `entry-${i}-${cat}`,
-              `${prefix}${FINANCIAL_CATEGORY_LABELS[cat]}`,
-              `مطلوب: ${FINANCIAL_CATEGORY_LABELS[cat]}`,
+              `${prefix}${label}`,
+              hint ? `${required} — ${hint}` : required,
+              required,
+              hint,
             );
           }
         });
@@ -901,30 +1026,52 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   errorFor(key: string): string {
-    return this.missingLabels.get(key) || '';
+    // ✅ في المعاينة مفيش أخطاء حمرا، وفي الوضع العادي الخطأ يظهر
+    // بعد الخروج من الحقل أو «التالي» أو «تقديم».
+    if (this.previewMode || this.isReadOnly) return '';
+    if (!this.isErrorVisible(key)) return '';
+    return this.inlineError(key) || this.missingLabels.get(key) || '';
   }
 
-  /** ✅ رسالة الخطأ من Angular validators */
+  /** ✅ رسالة الخطأ من Angular validators — النصوص كلها من قواعد الباك */
   private angularValidatorMessage(
     control: AbstractControl | null,
+    path: string,
   ): string {
-    if (!control || !control.errors || !control.touched) return '';
+    if (!this.submitAttempted || !control || !control.errors) return '';
 
     const errors = control.errors;
 
-    if (errors['required']) return 'هذا الحقل مطلوب';
-    if (errors['min']) return 'القيمة لا يمكن أن تكون سالبة';
-    if (errors['invalidHttpUrl']) {
-      return 'يجب أن يكون رابطاً كاملاً يبدأ بـ http:// أو https://';
-    }
     if (errors['invalidPageRange']) {
-      return 'رقم الصفحة الابتدائية يجب أن يكون أصغر من أو يساوي رقم الصفحة النهائية';
+      return this.formRules.errorMessage(
+        'scientificPublishing',
+        path,
+        'invalidPageRange',
+      );
     }
     if (errors['duplicateAuthors']) {
-      return 'قائمة المؤلفين فيها تكرار — كل مؤلف يتكتب مرة واحدة';
+      return this.formRules.errorMessage(
+        'scientificPublishing',
+        path,
+        'duplicateAuthors',
+      );
     }
-    if (errors['maxlength']) {
-      return `الحد الأقصى ${errors['maxlength'].requiredLength} حرف`;
+    if (errors['invalidHttpUrl']) {
+      return this.formRules.errorMessage(
+        'scientificPublishing',
+        path,
+        'invalidHttpUrl',
+      );
+    }
+
+    for (const errorKey of Object.keys(errors)) {
+      const message = this.formRules.errorMessage(
+        'scientificPublishing',
+        path,
+        errorKey,
+        errors[errorKey],
+      );
+      if (message) return message;
     }
 
     return '';
@@ -932,13 +1079,20 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
   /** ✅ عرض أخطاء Angular (مثل URL/pageRange/duplicates) */
   errorForAngular(i: number, controlName: string): string {
+    if (this.previewMode || this.isReadOnly) return '';
     const group = this.getEntryGroup(i);
     if (!group) return '';
 
+    const path = `internationalResearchEvaluation.*.${controlName}`;
+
     // ✅ pageRange على مستوى الـgroup
     if (controlName === 'pageCountFrom' || controlName === 'pageCountTo') {
-      if (group.errors?.['invalidPageRange'] && group.touched) {
-        return 'رقم الصفحة الابتدائية يجب أن يكون أصغر من أو يساوي رقم الصفحة النهائية';
+      if (this.submitAttempted && group.errors?.['invalidPageRange']) {
+        return this.formRules.errorMessage(
+          'scientificPublishing',
+          'internationalResearchEvaluation.*.pageCountTo',
+          'invalidPageRange',
+        );
       }
       return '';
     }
@@ -946,12 +1100,61 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     // ✅ duplicates على مستوى الـFormArray
     if (controlName === 'researchAuthors') {
       const authors = this.getAuthorsArray(i);
-      return this.angularValidatorMessage(authors);
+      return this.angularValidatorMessage(authors, path);
     }
 
     // ✅ control-level (URL, min, maxlength)
     const control = group.get(controlName);
-    return this.angularValidatorMessage(control);
+    return this.angularValidatorMessage(control, path);
+  }
+
+  /** ✅ هينت الحقل من الباك (يتعرض تحت الحقل) */
+  hintFor(i: number, controlName: string): string {
+    return this.formRules.hint(
+      'scientificPublishing',
+      this.entryRulePath(controlName),
+    );
+  }
+
+  /** ✅ تسمية الحقل من الباك */
+  labelFor(controlName: string): string {
+    return this.formRules.label(
+      'scientificPublishing',
+      this.entryRulePath(controlName),
+    );
+  }
+
+  /**
+   * مسار قاعدة الباك لاسم الـcontrol في كارت البحث.
+   * بعض الحقول متداخلة جوّه مجموعات (financialDetails / wosClassification).
+   */
+  private entryRulePath(controlName: string): string {
+    const map: Record<string, string> = {
+      isPaidByApplicant:
+        'internationalResearchEvaluation.*.financialDetails.isPaidByApplicant',
+      valueNumber:
+        'internationalResearchEvaluation.*.financialDetails.payment.valueNumber',
+      valueWords:
+        'internationalResearchEvaluation.*.financialDetails.payment.valueWords',
+      currency:
+        'internationalResearchEvaluation.*.financialDetails.payment.currency',
+      paymentDate:
+        'internationalResearchEvaluation.*.financialDetails.payment.date',
+      payerName:
+        'internationalResearchEvaluation.*.financialDetails.payment.name',
+      receiptNumber:
+        'internationalResearchEvaluation.*.financialDetails.payment.receiptNumber',
+      paymentMethod:
+        'internationalResearchEvaluation.*.financialDetails.payment.method',
+      wosQuartile:
+        'internationalResearchEvaluation.*.wosClassification.wosQuartile',
+      scopusQuartile:
+        'internationalResearchEvaluation.*.scopusClassification.scopusQuartile',
+    };
+    return (
+      map[controlName] ??
+      `internationalResearchEvaluation.*.${controlName}`
+    );
   }
 
   clearFieldError(key: string): void {
@@ -962,6 +1165,13 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     this.missingFields = [
       ...this.unmappedLabels,
       ...this.missingFieldLabels.values(),
+    ];
+    this.missingLinks = [
+      ...this.unmappedLabels.map((text) => ({ key: '', text })),
+      ...Array.from(this.missingFieldLabels.entries()).map(([key, text]) => ({
+        key,
+        text,
+      })),
     ];
 
     if (!this.missingFields.length) {
@@ -982,6 +1192,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   dismissError(): void {
     this.errorMessage = '';
     this.missingFields = [];
+    this.missingLinks = [];
     this.missingLabels.clear();
     this.missingFieldLabels.clear();
     this.unmappedLabels = [];
@@ -1020,9 +1231,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
             (Array.isArray(res) ? res : []);
 
           const sameType = list.filter((a: any) => {
-            return (
-              awardTypeIdOf(a) === this.SCIENTIFIC_PUBLISHING_TYPE_ID
-            );
+            return isScientificPublishingTitle(a?.title || a?.name);
           });
 
           const activeOnes = sameType.filter((a: any) => {
@@ -1249,7 +1458,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   private notifyLocked(): void {
     this.errorMessage =
       `لا يمكن التعديل على الطلب في حالة "${this.currentStatusLabel}". ` +
-      `الطلب متاح للتعديل فقط في حالتي "مسودة" أو "معلّق" أو "تظلم".`;
+      `الطلب متاح للتعديل فقط في حالت "مسودة" أو "معلّق" أو "تظلم".`;
   }
 
   private guardEditable(): boolean {
@@ -1274,8 +1483,8 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   addEntry(): void {
     if (!this.guardEditable()) return;
-    if (this.entries.length >= MAX_JOURNAL_ENTRIES) {
-      this.errorMessage = `لا يمكن إضافة أكثر من ${MAX_JOURNAL_ENTRIES} أبحاث`;
+    if (this.entries.length >= this.MAX_JOURNAL_ENTRIES) {
+      this.errorMessage = `لا يمكن إضافة أكثر من ${this.MAX_JOURNAL_ENTRIES} أبحاث`;
       this.scrollToTop();
       return;
     }
@@ -1374,7 +1583,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     const file = input.files?.[0];
     if (!file) return;
 
-    const result = validateFile(file);
+    const result = this.formRules.validateFile(file);
     if (!result.valid) {
       this.errorMessage = result.error || 'ملف غير صالح';
       input.value = '';
@@ -1511,6 +1720,16 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   saveDraft(): void {
     if (!this.guardEditable()) return;
 
+    // ✅ المسودة بتسمح بالحقول الناقصة، بس بتمنع الصيغ الغلط.
+    const draftErrors = this.collectRuleErrors('draft');
+    if (Object.keys(draftErrors).length > 0) {
+      this.submitAttempted = true;
+      this.applyLocalValidationErrors(draftErrors);
+      this.focusFirstError();
+      this.scrollToTop();
+      return;
+    }
+
     const targetStatus = this.isGrievance
       ? APPLICATION_STATUS.GRIEVANCE_EDITING
       : APPLICATION_STATUS.DRAFT;
@@ -1523,35 +1742,31 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     if (!this.guardEditable()) return;
     this.validationErrors = {};
 
-    if (this.showMissingFields([1, 2])) return;
-
-    const app = this.buildApplicationFromForm();
-    const { valid, errors } = validateApplication(app, {
-      requireComplete: true,
-    });
-
-    if (!valid) {
-      this.applyLocalValidationErrors(errors);
+    // في وضع المعاينة التقديم النهائي متعطّل
+    if (this.previewMode) {
+      this.errorMessage = 'وضع المعاينة مفعّل — ارجع للتعديل قبل التقديم.';
       this.scrollToTop();
       return;
     }
 
-    // ✅ رسالة تأكيد حسب الحالة
-    const confirmMessage = this.isGrievance
-      ? 'هل أنت متأكد من إرسال تعديلات التظلم؟ هيتم حفظ التعديلات وإنهاء مرحلة التعديل وإعادة التظلم للمراجعة.'
-      : 'هل أنت متأكد من تقديم الطلب؟ لن تتمكن من التعديل بعد التقديم.';
+    // ✅ التحقق الكامل (أحمر) بيظهر من هنا بس
+    this.submitAttempted = true;
+    this.form.markAllAsTouched();
 
-    const confirmTitle = this.isGrievance
-      ? 'إرسال تعديلات التظلم'
-      : 'تأكيد تقديم الطلب';
+    if (this.showMissingFields([1, 2])) return;
 
-    const confirmText = this.isGrievance ? 'إرسال التعديلات' : 'تقديم الطلب';
+    const ruleErrors = this.collectRuleErrors();
+    if (Object.keys(ruleErrors).length > 0) {
+      this.applyLocalValidationErrors(ruleErrors);
+      this.focusFirstError();
+      this.scrollToTop();
+      return;
+    }
 
-    const confirmed = await this.confirmationService.confirm(confirmMessage, {
-      title: confirmTitle,
-      confirmText: confirmText,
-      tone: 'primary',
-    });
+    // ✅ رسالة تأكيد حسب الحالة (من ملف الإعدادات المركزي)
+    const confirmed = this.isGrievance
+      ? await this.confirmationService.confirmAction('submitGrievance')
+      : await this.confirmationService.confirmAction('submitApplication');
     if (!confirmed) return;
 
     this.submitting = true;
@@ -1577,46 +1792,127 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         'حدث خطأ أثناء الحفظ، حاول مرة أخرى',
       );
       this.missingFields = [];
+      this.missingLinks = [];
       this.missingLabels.clear();
       this.missingFieldLabels.clear();
       this.unmappedLabels = [];
+      this.summaryErrors = [];
       return;
     }
 
     const labels: string[] = [];
+    const links: { key: string; text: string }[] = [];
     const mapped: Record<string, string> = {};
     const bannerByKey = new Map<string, string>();
     const unmapped: string[] = [];
+    const summary: FormFieldError[] = [];
 
-    for (const { path, message } of fieldErrors) {
-      const human = humanizeValidationMessage(message);
+    for (const { path, message, hint } of fieldErrors) {
+      const base = humanizeValidationMessage(message);
+      const hintText = hint ? humanizeValidationMessage(hint) : '';
+      const human =
+        hintText && hintText !== base ? `${base} ${hintText}` : base;
 
       const entry = this.toEntryKey(path);
       if (!entry) {
         labels.push(human);
+        links.push({ key: '', text: human });
         unmapped.push(human);
+        summary.push({ key: '', path, label: path, message: base, hint: hintText });
         continue;
       }
 
-      const banner = formatValidationMessage(entry.label, message);
+      const ruleLabel = this.formRules.label(
+        'scientificPublishing',
+        path.replace(/\.\d+\./, '.*.'),
+      );
+      const banner = formatValidationMessage(ruleLabel || entry.label, human);
       labels.push(banner);
+      links.push({ key: entry.key, text: banner });
       bannerByKey.set(entry.key, banner);
 
       if (!mapped[entry.key]) mapped[entry.key] = human;
+
+      summary.push({
+        key: entry.key,
+        path,
+        label: ruleLabel || entry.label,
+        message: base,
+        hint: hintText,
+      });
     }
 
     this.validationErrors = mapped;
     this.missingFields = labels;
+    this.missingLinks = links;
     this.missingLabels.clear();
     for (const [key, message] of Object.entries(mapped)) {
       this.missingLabels.set(key, message);
     }
     this.missingFieldLabels = bannerByKey;
     this.unmappedLabels = unmapped;
-    this.errorMessage =
-      labels.length > 1
-        ? `في ${labels.length} بيانات محتاجة تصحيح — اتحدّدوا بالأحمر:`
-        : 'في بيان واحد محتاج تصحيح — اتحدّد بالأحمر:';
+    this.summaryErrors = summary;
+    this.errorMessage = '';
+  }
+
+  private collectRuleErrors(
+    mode: 'draft' | 'submit' = 'submit',
+  ): Record<string, string> {
+    const out: Record<string, string> = {};
+    const errors = this.formRules.validateForm(
+      'scientificPublishing',
+      this.form,
+      { internationalResearchEvaluation: 'entries' },
+      mode,
+    );
+
+    for (const error of errors) {
+      // الحالة ليست control في الواجهة؛ save() يضيفها إلى الحمولة النهائية.
+      if (error.path === 'status') continue;
+      const mapped = this.toEntryKey(error.path);
+      const key = mapped?.key || error.path;
+      out[key] = error.hint ? `${error.message} — ${error.hint}` : error.message;
+    }
+    return out;
+  }
+
+  /** يركّز على أول حقل فيه خطأ (ويفتح البحث لو الخطأ جواه). */
+  focusFirstError(): void {
+    const first = this.missingLinks[0];
+    if (first) this.focusField(first.key);
+  }
+
+  focusField(key: string): void {
+    // لو الخطأ في خطوة تانية → ننتقل لها الأول (مهم للملخص: كل خطأ بيروح لمكانه)
+    const step = this.errorStepByKey.get(key);
+    if (step && step !== this.currentStep) {
+      this.currentStep = step;
+    }
+
+    const match = /^entry-(\d+)-(.+)$/.exec(key);
+    if (match) {
+      const index = Number(match[1]);
+      const control = match[2];
+      this.openEntries.add(index);
+      setTimeout(() => {
+        const card = document.getElementById(`entry-card-${index}`);
+        card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const el = card?.querySelector(
+          `[formcontrolname="${control}"]`,
+        ) as HTMLElement | null;
+        el?.focus();
+      }, 60);
+      return;
+    }
+    const byName = document.querySelector(
+      `[formcontrolname="${key.replace(/^personal-/, '')}"]`,
+    ) as HTMLElement | null;
+    if (byName) {
+      byName.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      byName.focus();
+      return;
+    }
+    this.scrollToTop();
   }
 
   private applyLocalValidationErrors(errors: Record<string, string>): void {
@@ -1645,6 +1941,10 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     }
 
     this.missingFields = [...unmapped, ...bannerByKey.values()];
+    this.missingLinks = [
+      ...unmapped.map((text) => ({ key: '', text })),
+      ...Array.from(bannerByKey.entries()).map(([key, text]) => ({ key, text })),
+    ];
     this.errorMessage =
       this.missingFields.length > 1
         ? `في ${this.missingFields.length} بيانات محتاجة تصحيح — اتحدّدوا بالأحمر:`
@@ -1845,13 +2145,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   goSelectAward(): void {
-    const qp = this.route.snapshot.queryParamMap;
-    this.router.navigate([`/${this.roleArea}/select-award`], {
-      queryParams: {
-        prizeId: qp.get('prizeId') || undefined,
-        categoryId: qp.get('categoryId') || undefined,
-      },
-    });
+    this.router.navigate([`/${this.roleArea}/select-award`]);
   }
 
   async cancel(): Promise<void> {

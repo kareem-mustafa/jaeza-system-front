@@ -24,6 +24,8 @@ import {
   humanizeValidationMessage,
 } from '../../core/utils/backend-validation-errors';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 
 type ModalMode = 'create' | 'edit' | 'view';
 
@@ -42,8 +44,18 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
   private readonly authorService = inject(AuthorService);
   private readonly cdService = inject(CollegeDepartmentService);
   private readonly notificationService = inject(NotificationService);
+  private readonly formRules = inject(FormRulesService);
+  private readonly formValidation = inject(FormValidationService);
   private readonly destroy$ = new Subject<void>();
   private readonly searchInput$ = new Subject<string>();
+
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
+  }
 
   // List
   authors: Author[] = [];
@@ -150,17 +162,18 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
 
   /* ===== Form ===== */
   private buildForm(): void {
+    // ✅ كل القيود من قواعد الباك (GET /api/config/form-rules)
     this.form = this.fb.group({
-      belongsToQU: [true, Validators.required],
-      nationalId: ['', [Validators.pattern(/^\d{14}$/)]],
-      nameAr: ['', [Validators.required, Validators.minLength(3)]],
-      nameEn: ['', [Validators.required, Validators.minLength(3)]],
-      email: ['', [Validators.required, Validators.email]],
-      job: ['', Validators.required],
-      academicDegree: ['', Validators.required],
+      belongsToQU: [true, this.formRules.validators('authorManagement', 'belongsToQU')],
+      nationalId: ['', this.formRules.validators('authorManagement', 'nationalId')],
+      nameAr: ['', this.formRules.validators('authorManagement', 'nameAr')],
+      nameEn: ['', this.formRules.validators('authorManagement', 'nameEn')],
+      email: ['', this.formRules.validators('authorManagement', 'email')],
+      job: ['', this.formRules.validators('authorManagement', 'job')],
+      academicDegree: ['', this.formRules.validators('authorManagement', 'academicDegree')],
       university: [''],
-      college: ['', Validators.required],
-      department: ['', Validators.required],
+      college: ['', this.formRules.validators('authorManagement', 'college')],
+      department: ['', this.formRules.validators('authorManagement', 'department')],
     });
 
     this.form
@@ -184,9 +197,11 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
       control.updateValueAndValidity({ emitEvent: false });
     }
 
-    const nationalIdValidators: ValidatorFn[] = [
-      Validators.pattern(/^\d{14}$/),
-    ];
+    // ✅ نمط الرقم القومي من الباك
+    const nidPattern = this.formRules.regex('nid');
+    const nationalIdValidators: ValidatorFn[] = nidPattern
+      ? [Validators.pattern(nidPattern)]
+      : [];
     if (belongs) nationalIdValidators.unshift(Validators.required);
     const nationalId = this.form.get('nationalId')!;
     nationalId.setValidators(nationalIdValidators);
@@ -205,25 +220,27 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
     return this.fieldErrors[name] || '';
   }
 
+  /** ✅ رسالة الخطأ من الباك. */
   invalidHint(name: string): string {
-    const errors = this.form.get(name)?.errors;
-    if (!errors) return 'قيمة غير صالحة';
+    const control = this.form.get(name);
+    const errors = control?.errors;
+    if (!errors) return '';
 
-    if (errors['required']) {
-      return name === 'nationalId'
-        ? 'الرقم القومي مطلوب إذا كان المؤلف من جامعة قنا'
-        : 'هذا الحقل مطلوب';
+    for (const errorKey of Object.keys(errors)) {
+      const message = this.formRules.errorMessage(
+        'authorManagement',
+        name,
+        errorKey,
+        errors[errorKey],
+      );
+      if (message) return message;
     }
-    if (errors['email']) return 'بريد إلكتروني غير صالح';
-    if (errors['pattern']) {
-      return name === 'nationalId'
-        ? 'الرقم القومي لازم يكون 14 رقم'
-        : 'قيمة غير صالحة';
-    }
-    if (errors['minlength']) {
-      return `القيمة قصيرة (الحد الأدنى ${errors['minlength'].requiredLength} أحرف)`;
-    }
-    return 'قيمة غير صالحة';
+    return '';
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(name: string): string {
+    return this.formRules.hint('authorManagement', name);
   }
 
   /* ===== Load / Filters / Pagination ===== */
@@ -352,6 +369,11 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.form,
+        'authorManagement',
+      );
+      this.formValidation.focusFirstInvalid(this.form);
       return;
     }
 

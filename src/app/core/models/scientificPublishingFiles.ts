@@ -301,15 +301,7 @@ export const JOURNAL_ROLES: JournalRole[] = [
   'غير ذلك',
 ];
 
-export const MAX_JOURNAL_ENTRIES = 3;
-export const MAX_FILE_SIZE = 10 * 1024 * 1024;
-export const ALLOWED_MIME_TYPES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/png',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-];
+/* حدود الملفات والأبحاث بتيجي من FormRulesService (الباك هو المصدر). */
 
 /* ============================================================
    Factories
@@ -617,57 +609,10 @@ export const buildApplicationFormData = (params: {
   return fd;
 };
 
-/* ============================================================
-   Validators
-============================================================ */
-
-export const validateApplication = (
-  application: Application,
-  options: { requireComplete?: boolean } = {},
-): ValidationResult => {
-  const { requireComplete = false } = options;
-  const errors: Record<string, string> = {};
-
-  if (!application.awardId) errors['awardId'] = 'يجب اختيار الجائزة';
-
-  const journals = application.internationalResearchEvaluation || [];
-  if (journals.length === 0) {
-    errors['internationalResearchEvaluation'] = 'يجب إضافة بحث واحد على الأقل';
-  }
-
-  if (requireComplete) {
-    journals.forEach((j, idx) => {
-      // ⭐ المفتاح لازم يكون `entry-<i>-<field>` بالشرطة، عشان يطابق
-      // اللي `errorFor()` في الـHTML بيقراه. كان `entry_<i>_<field>`
-      // فالمخططات دي مكانتش بتتعرض خالص.
-      if (!j.journalTitle)
-        errors[`entry-${idx}-journalTitle`] = 'عنوان المجلة مطلوب';
-      if (!j.researchTitle)
-        errors[`entry-${idx}-researchTitle`] = 'عنوان البحث مطلوب';
-      if (!j.researchAuthors?.filter(Boolean).length)
-        errors[`entry-${idx}-researchAuthors`] =
-          'يجب إضافة مؤلف واحد على الأقل';
-    });
-  }
-
-  return { valid: Object.keys(errors).length === 0, errors };
-};
-
-export const validateFile = (
-  file: File | null,
-): { valid: boolean; error?: string } => {
-  if (!file) return { valid: false, error: 'لم يتم اختيار ملف' };
-  if (file.size > MAX_FILE_SIZE) {
-    return {
-      valid: false,
-      error: `حجم الملف أكبر من ${MAX_FILE_SIZE / 1024 / 1024}MB`,
-    };
-  }
-  if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-    return { valid: false, error: 'نوع الملف غير مدعوم' };
-  }
-  return { valid: true };
-};
+/*
+ * الفاليديشن وحدود الملفات اتشالت من الموديل:
+ * مصدرها الوحيد هو FormRulesService (GET /api/config/form-rules).
+ */
 
 /* ============================================================
    Display Helpers

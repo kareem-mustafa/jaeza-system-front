@@ -1,10 +1,14 @@
-﻿import { of as observableOf, throwError } from 'rxjs';
+import { of as observableOf, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import { PrizesManagementComponent } from './prizes-management.component';
 import { PrizeService } from '../../core/services/prize.service';
 import { PRIZE_TITLES } from '../../core/models/prize';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { loadFormRules } from '../../core/services/form-rules.test-helpers';
+import { ErrorSummaryComponent } from '../../shared/ui/error-summary/error-summary.component';
+import { FieldErrorsComponent } from '../../shared/ui/field-errors/field-errors.component';
 
 describe('PrizesManagementComponent', () => {
   let component: PrizesManagementComponent;
@@ -18,8 +22,8 @@ describe('PrizesManagementComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      declarations: [PrizesManagementComponent],
-      imports: [ReactiveFormsModule],
+      declarations: [PrizesManagementComponent, ErrorSummaryComponent, FieldErrorsComponent],
+      imports: [ReactiveFormsModule, HttpClientTestingModule],
       providers: [{ provide: PrizeService, useValue: prizeServiceStub }],
     })
       .overrideComponent(PrizesManagementComponent, {
@@ -27,6 +31,7 @@ describe('PrizesManagementComponent', () => {
       })
       .compileComponents();
 
+    await loadFormRules();
     const fixture = TestBed.createComponent(PrizesManagementComponent);
     component = fixture.componentInstance;
     component.ngOnInit();

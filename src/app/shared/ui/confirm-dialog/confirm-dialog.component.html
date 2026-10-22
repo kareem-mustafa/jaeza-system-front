@@ -3,16 +3,37 @@
   [title]="title"
   icon="fa-triangle-exclamation"
   size="sm"
-  [danger]="true"
+  [danger]="!reversible"
   (close)="cancel.emit()"
 >
   <div class="modal-body">
     <p class="confirm-text">
       {{ message }}<ng-container *ngIf="targetName"> <strong><ng-container *ngIf="label">{{ label }} </ng-container>"{{ targetName }}"</strong></ng-container>؟
     </p>
-    <div class="confirm-warning-box">
+
+    <!-- الحالة قبل وبعد -->
+    <div class="confirm-status-flow" *ngIf="showStatusFlow">
+      <span class="confirm-status-chip confirm-status-chip--before">
+        <i class="fa-solid fa-circle-dot" aria-hidden="true"></i>
+        <span class="confirm-status-label">قبل:</span>
+        <span class="confirm-status-value">{{ statusBefore || '—' }}</span>
+      </span>
+      <i class="fa-solid fa-arrow-left confirm-status-arrow" aria-hidden="true"></i>
+      <span class="confirm-status-chip confirm-status-chip--after">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        <span class="confirm-status-label">بعد:</span>
+        <span class="confirm-status-value">{{ statusAfter || '—' }}</span>
+      </span>
+    </div>
+
+    <div class="confirm-warning-box" *ngIf="warningText">
       <i class="fa-solid fa-circle-exclamation"></i>
       <span>{{ warningText }}</span>
+    </div>
+
+    <div class="confirm-alternative" *ngIf="showAlternative">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>{{ alternative }}</span>
     </div>
   </div>
 
@@ -28,11 +49,13 @@
     </button>
     <button
       type="button"
-      class="btn btn-danger"
+      class="btn"
+      [class.btn-danger]="!reversible"
+      [class.btn-primary]="reversible"
       (click)="confirm.emit()"
       [disabled]="busy"
     >
-      <i class="fa-solid" [ngClass]="busy ? 'fa-spinner fa-spin' : 'fa-trash-can'"></i>
+      <i class="fa-solid" [ngClass]="busy ? 'fa-spinner fa-spin' : 'fa-check'"></i>
       <span>{{ busy ? busyText : confirmText }}</span>
     </button>
   </div>

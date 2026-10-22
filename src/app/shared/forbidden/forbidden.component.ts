@@ -2,6 +2,7 @@
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { UserRole } from '../../core/models/auth';
+import { globalErrorHint, globalErrorMessage } from '../../core/utils/global-error-messages';
 
 /** صفحة 403 — المستخدم مسجّل لكن دوره غير مسموح له بالمسار. */
 @Component({
@@ -10,6 +11,10 @@ import { UserRole } from '../../core/models/auth';
   styleUrls: ['./forbidden.component.css'],
 })
 export class ForbiddenComponent {
+  /** ✅ الرسالة والهينت من الباك (globalErrors.FORBIDDEN). */
+  readonly title = globalErrorMessage('forbidden');
+  readonly hint = globalErrorHint('forbidden');
+
   constructor(
     private authService: AuthService,
     private router: Router

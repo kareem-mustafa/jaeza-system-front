@@ -1,5 +1,5 @@
 ﻿import { Component, OnInit, OnDestroy } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subject, takeUntil, of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 
@@ -39,7 +39,6 @@ interface QuickAction {
   icon: string;
   route: string;
   color: 'primary' | 'gold' | 'blue' | 'green';
-  withPrizeId?: boolean;
 }
 
 interface RecentApplication {
@@ -91,7 +90,6 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
 
   constructor(
     private router: Router,
-    private route: ActivatedRoute,
     private authService: AuthService,
     private spService: ScientificPublishingService,
     private selectedPrizeService: SelectedPrizeService,
@@ -135,38 +133,20 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.error = '';
 
-    this.route.queryParamMap
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((params) => {
-        const prizeIdFromQuery = params.get('prizeId');
-        const prizeFromService = this.selectedPrizeService.getSelectedPrize();
+    const prize = this.selectedPrizeService.getSelectedPrize();
+    const sector = this.selectedPrizeService.getSelectedSector();
 
-        this.selectedPrizeId =
-          prizeIdFromQuery || prizeFromService?._id || null;
+    this.selectedPrizeId = prize?._id || null;
+    this.prizeTitle = prize?.title || '';
 
-        this.prizeTitle = prizeFromService?.title || '';
+    this.selectedCategoryId =
+      sector && String(sector.typeId) === String(this.selectedPrizeId)
+        ? sector._id
+        : null;
+    this.sectorTitle =
+      this.selectedCategoryId && sector?.title ? sector.title : '';
 
-        if (
-          prizeFromService &&
-          String(prizeFromService._id) === String(this.selectedPrizeId)
-        ) {
-          this.prizeTitle = prizeFromService.title || '';
-        }
-
-        // القطاع كان بيتحدد في `select-sector` وبيروح كـquery param مرة واحدة
-        // وبيتمسح بعدها — دلوقتي محفوظ في الخدمة مع الجائزة.
-        const categoryIdFromQuery = params.get('categoryId');
-        const sectorFromService = this.selectedPrizeService.getSelectedSector();
-
-        this.selectedCategoryId =
-          categoryIdFromQuery || sectorFromService?._id || null;
-        this.sectorTitle =
-          sectorFromService?.title && this.selectedCategoryId === sectorFromService._id
-            ? sectorFromService.title
-            : '';
-
-        this.loadApplications();
-      });
+    this.loadApplications();
   }
 
   /* ============================================================
@@ -342,8 +322,6 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
      Quick Actions
   ============================================================ */
   private buildQuickActions(): void {
-    const startNewRoute = this.buildStartNewRoute();
-
     this.quickActions = [
       {
         label: 'الجوائز المتاحة',
@@ -369,9 +347,10 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
           ? `ابدأ طلب جديد على ${this.prizeTitle}`
           : 'اختر جائزة وابدأ التقديم',
         icon: 'fa-solid fa-plus',
-        route: startNewRoute.route,
+        route: this.selectedPrizeId
+          ? '/applicant/select-award'
+          : '/applicant/select-prize',
         color: 'green',
-        withPrizeId: startNewRoute.withPrizeId,
       },
       {
         label: 'الملف الشخصي',
@@ -383,19 +362,6 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
     ];
   }
 
-  private buildStartNewRoute(): { route: string; withPrizeId: boolean } {
-    if (this.selectedPrizeId) {
-      return {
-        route: '/applicant/select-award',
-        withPrizeId: true,
-      };
-    }
-    return {
-      route: '/applicant/select-prize',
-      withPrizeId: false,
-    };
-  }
-
   /* ============================================================
      Navigation
   ============================================================ */
@@ -405,26 +371,8 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (route === '/applicant/select-award') {
-      if (!this.selectedPrizeId) {
-        this.router.navigate(['/applicant/select-prize']);
-        return;
-      }
-
-      this.router.navigate(['/applicant/select-award'], {
-        queryParams: { prizeId: this.selectedPrizeId },
-      });
-      return;
-    }
-
-    const needsPrizeId =
-      this.selectedPrizeId &&
-      (route.includes('select-') || route.includes('scientific-publishing'));
-
-    if (needsPrizeId) {
-      this.router.navigate([route], {
-        queryParams: { prizeId: this.selectedPrizeId },
-      });
+    if (route === '/applicant/select-award' && !this.selectedPrizeId) {
+      this.router.navigate(['/applicant/select-prize']);
       return;
     }
 
@@ -449,13 +397,9 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
           const hasSectors = !!res?.success && (res.data?.length || 0) > 0;
 
           if (hasSectors) {
-            this.router.navigate(['/applicant/select-sector'], {
-              queryParams: { prizeId: this.selectedPrizeId },
-            });
+            this.router.navigate(['/applicant/select-sector']);
           } else {
-            this.router.navigate(['/applicant/select-award'], {
-              queryParams: { prizeId: this.selectedPrizeId },
-            });
+            this.router.navigate(['/applicant/select-award']);
           }
         },
         error: () => {

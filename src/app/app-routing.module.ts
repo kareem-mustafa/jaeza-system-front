@@ -20,6 +20,7 @@ import { PrizeApplicationDetailsComponent } from './scientific-publishing/applic
 import { PrizeAwardDetailsComponent } from './scientific-publishing/award-details/award-details.component';
 import { PrizeMyApplicationsComponent } from './scientific-publishing/my-applications/my-applications.component';
 import { PrizeScientificPublishingComponent } from './scientific-publishing/scientific-publishing/scientific-publishing.component';
+import { ScientificJudgeApplicationsComponent } from './scientific-publishing/scientific-judge-applications/scientific-judge-applications.component';
 
 // Superiority feature (isolated — right after scientific-publishing)
 import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
@@ -27,6 +28,7 @@ import { SuperiorityMyApplicationsComponent } from './superiority/superiority-my
 import { SuperiorityApplicationDetailsComponent } from './superiority/superiority-application-details/superiority-application-details.component';
 import { SuperiorityEvaluationComponent } from './superiority/superiority-evaluation/superiority-evaluation.component';
 import { AssignedApplicationsComponent } from './judge/assigned-applications/assigned-applications.component';
+import { SuperiorityJudgeApplicationsComponent } from './superiority/superiority-judge-applications/superiority-judge-applications.component';
 import { SuperiorityApplicationFormComponent } from './superiority/superiority-application-form/superiority-application-form.component';
 
 // Admin
@@ -36,7 +38,7 @@ import { CategoriesManagementComponent } from './management/categories-managemen
 import { CollegeDepartmentManagementComponent } from './management/college-department-management/college-department-management.component';
 import { ReportsComponent } from './shared/reports/reports.component';
 import { AwardsManagementComponent } from './management/awards-management/awards-management.component';
-import { ApplicationsManagementComponent } from './management/applications-management/applications-management.component';
+import { ApplicationListComponent } from './scientific-publishing/application-list/application-list.component';
 
 // Supervisor
 import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard.component';
@@ -164,7 +166,7 @@ const routes: Routes = [
       {
         path: 'applications',
         children: [
-          { path: '', component: ApplicationsManagementComponent, data: { roleArea: 'admin' } },
+          { path: '', component: ApplicationListComponent, data: { roleArea: 'admin' } },
           { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'admin' } },
         ],
       },
@@ -174,11 +176,10 @@ const routes: Routes = [
         path: 'superiority-applications',
         children: [
           { path: '', component: SuperiorityListComponent, data: { roleArea: 'admin' } },
+          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'admin' } },
           { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'admin' } },
         ],
       },
-
-      { path: 'grievances', component: GrievanceListComponent },
     ],
   },
 
@@ -206,7 +207,7 @@ const routes: Routes = [
       {
         path: 'applications',
         children: [
-          { path: '', component: ApplicationsManagementComponent, data: { roleArea: 'supervisor' } },
+          { path: '', component: ApplicationListComponent, data: { roleArea: 'supervisor' } },
           { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
         ],
       },
@@ -216,6 +217,7 @@ const routes: Routes = [
         path: 'superiority-applications',
         children: [
           { path: '', component: SuperiorityListComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'supervisor' } },
           { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
         ],
       },
@@ -239,11 +241,28 @@ const routes: Routes = [
       { path: 'authors', component: AuthorsManagementComponent },
 
       {
-        // ⚠️ كان `ApplicationsManagementComponent` (نشر علمي 100%).
+        // ⚠️ كان `ApplicationListComponent` (نشر علمي 100%).
         // دلوقتي component بيوزّع حسب الجائزة المختارة: تفوق → Superiority API،
         // وإلا → نفس سلوك النشر العلمي القديم (من غير تغيير).
+        // ✅ رابط بديل لكل نظام بجائزة مستقلة (دي اللي الـsidebar بيستخدمها):
+        //    - /judge/scientific-judge-applications  → النشر العلمي
+        //    - /judge/superiority-judge-applications → التفوق
         path: 'assigned-applications',
         component: AssignedApplicationsComponent,
+        data: { roleArea: 'judge' },
+      },
+
+      // ✅ الطلبات المسندة للمحكّم — نظام النشر العلمي
+      {
+        path: 'scientific-judge-applications',
+        component: ScientificJudgeApplicationsComponent,
+        data: { roleArea: 'judge' },
+      },
+
+      // ✅ الطلبات المسندة للمحكّم — جائزة التفوق
+      {
+        path: 'superiority-judge-applications',
+        component: SuperiorityJudgeApplicationsComponent,
         data: { roleArea: 'judge' },
       },
 
@@ -280,8 +299,9 @@ const routes: Routes = [
         children: [
           // ✅ الطلبات اللي قدّمها المحكّم **نفسه** (مش المسندة إليه).
           //    الطلبات المسندة للمحكّم لتقييمها موجودة في
-          //    `/judge/assigned-applications`.
+          //    `/judge/superiority-judge-applications`.
           { path: '', component: SuperiorityMyApplicationsComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
           { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
           // ⚠️ تقييم المحكّم — `allowRoles("judge")` في الباك
           //    (GET|POST|PUT /:id/evaluations…)، فالصفحة Judge فقط.

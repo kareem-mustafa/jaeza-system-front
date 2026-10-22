@@ -1,4 +1,4 @@
-<div class="prizes-page" dir="rtl">
+<div class="prizes-page ds-ctx-admin" dir="rtl">
 
   <!-- ================= Header Banner ================= -->
   <header class="page-banner">
@@ -143,6 +143,12 @@
     [editIcon]="modalMode === 'edit'"
     (close)="closeModal()">
     <form [formGroup]="prizeForm" (ngSubmit)="savePrize()">
+      <!-- ملخص الأخطاء -->
+      <app-error-summary
+        [errors]="summaryErrors"
+        [visible]="summaryErrors.length > 0"
+        (focusField)="focusField($event)"
+      ></app-error-summary>
       <div class="modal-body">
         <div class="form-group">
           <label for="title">

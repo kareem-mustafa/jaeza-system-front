@@ -66,7 +66,7 @@
       </li>
 
       <li *ngFor="let item of visibleTopMenuItems; trackBy: trackByRoute">
-        <a class="nav-link" [routerLink]="item.route" [queryParams]="item.queryParams" routerLinkActive="active"
+        <a class="nav-link" [routerLink]="item.route" routerLinkActive="active"
           [title]="item.label" (click)="closeSidebarOnMobile()">
           <span class="nav-icon">
             <i [ngClass]="item.icon"></i>
@@ -102,7 +102,7 @@
 
       <!-- 1) إدارة الجوائز (admin/supervisor) -->
       <li *ngFor="let item of visibleAwardsItems; trackBy: trackByRoute">
-        <a class="nav-link" [routerLink]="item.route" [queryParams]="item.queryParams" routerLinkActive="active"
+        <a class="nav-link" [routerLink]="item.route" routerLinkActive="active"
           [title]="item.label" (click)="closeSidebarOnMobile()">
           <span class="nav-icon">
             <i [ngClass]="item.icon"></i>
@@ -125,7 +125,7 @@
           <li *ngFor="let item of group.items; trackBy: trackByRoute">
 
             <!-- عنصر له route -->
-            <a *ngIf="!isActionItem(item)" class="nav-link" [routerLink]="item.route" [queryParams]="item.queryParams"
+            <a *ngIf="!isActionItem(item)" class="nav-link" [routerLink]="item.route"
               routerLinkActive="active" [title]="item.label" (click)="closeSidebarOnMobile()">
               <span class="nav-icon">
                 <i [ngClass]="item.icon"></i>
@@ -148,7 +148,7 @@
 
       <!-- 3) عناصر ثابتة (التقارير + التظلمات) للمدير/رئيس اللجنة -->
       <li *ngFor="let item of visibleBottomStaticItems; trackBy: trackByRoute">
-        <a class="nav-link" [routerLink]="item.route" [queryParams]="item.queryParams" routerLinkActive="active"
+        <a class="nav-link" [routerLink]="item.route" routerLinkActive="active"
           [title]="item.label" (click)="closeSidebarOnMobile()">
           <span class="nav-icon">
             <i [ngClass]="item.icon"></i>

@@ -1,4 +1,4 @@
-<div class="admin-apps" dir="rtl">
+<div class="admin-apps ds-ctx-admin" dir="rtl">
   <!-- Header -->
   <header class="page-header">
     <div class="header-info">
@@ -17,6 +17,8 @@
       *ngIf="roleArea === 'judge'"
       (click)="refresh()"
       [disabled]="loading"
+      [title]="loading ? 'جارٍ تحديث الطلبات...' : 'تحديث قائمة الطلبات'"
+      aria-label="تحديث الطلبات"
     >
       <i class="fa-solid fa-rotate" [class.fa-spin]="loading"></i>
       <span>تحديث</span>
@@ -143,131 +145,111 @@
     </button>
   </app-empty-state>
 
-  <!-- Table -->
-  <div class="table-card" *ngIf="!loading && filteredApplications.length > 0">
-    <table class="apps-table">
-      <thead>
-        <tr>
-          <th>الكود</th>
-          <th>المتقدم</th>
-          <th>الجائزة</th>
-          <th class="center">الأبحاث</th>
-          <th class="center" *ngIf="roleArea !== 'judge'">المحكّمون</th>
-          <th>الحالة</th>
-          <th>تاريخ التقديم</th>
-          <th class="center">إجراءات</th>
-        </tr>
-      </thead>
+  <!-- Cards -->
+  <div class="sup-grid" *ngIf="!loading && filteredApplications.length > 0">
+    <article
+      class="sup-card is-clickable"
+      *ngFor="let app of paginatedApplications; trackBy: trackByAppId"
+      (click)="viewDetails(app)"
+    >
+      <!-- المتقدم + الحالة -->
+      <div class="sup-top">
+        <div class="sup-owner">
+          <div class="sup-avatar" aria-hidden="true">{{ getApplicantInitial(app) }}</div>
+          <div class="sup-owner-info">
+            <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
+            <span class="sup-owner-email" [title]="getApplicantEmail(app)">{{ getApplicantEmail(app) }}</span>
+          </div>
+        </div>
+        <app-status-badge
+          [tone]="statusTone(getStatusColor(app.status))"
+          icon="circle"
+          [label]="getStatusLabel(app.status)"
+        ></app-status-badge>
+      </div>
 
-      <tbody>
-        <tr
-          *ngFor="let app of paginatedApplications; trackBy: trackByAppId"
-          (click)="viewDetails(app)"
-          class="app-row"
+      <!-- الجائزة -->
+      <p class="sup-award">
+        <i class="fa-solid fa-trophy"></i>
+        <span>{{ getAwardTitle(app) }}</span>
+      </p>
+
+      <!-- الكود + التاريخ + الأبحاث + المحكّمون -->
+      <div class="sup-meta">
+        <span class="sup-ref">{{ app.referenceCode || '—' }}</span>
+        <span class="sup-chip">
+          <i class="fa-regular fa-calendar"></i>
+          {{ formatDate(app.createdAt) }}
+        </span>
+        <span
+          class="sup-chip"
+          *ngIf="roleArea !== 'judge'"
+          [class.sup-chip--warn]="getJudgesCount(app) === 0"
         >
-          <td data-label="الكود">
-            <span class="ref-code">{{ app.referenceCode || "—" }}</span>
-          </td>
+          <i class="fa-solid fa-user-tie"></i>
+          المحكّمون: <strong>{{ getJudgesCount(app) }}</strong>
+        </span>
+      </div>
 
-          <td class="cell-wide">
-            <div class="applicant">
-              <div class="avatar">{{ getApplicantInitial(app) }}</div>
-              <div class="applicant-meta">
-                <span class="name">{{ getApplicantName(app) }}</span>
-                <span class="email">{{ getApplicantEmail(app) }}</span>
-              </div>
-            </div>
-          </td>
+      <!-- الأزرار -->
+      <div class="sup-actions" (click)="$event.stopPropagation()">
+        <ng-container *ngIf="roleArea === 'judge'; else managerActions">
+          <button
+            type="button"
+            class="sup-btn sup-btn--primary"
+            [disabled]="updatingStatusId === app._id"
+            (click)="judgeApplication(app)"
+            title="بدء التحكيم"
+            aria-label="بدء التحكيم"
+          >
+            <i
+              class="fa-solid"
+              [ngClass]="updatingStatusId === app._id ? 'fa-spinner fa-spin' : 'fa-gavel'"
+            ></i>
+            بدء التحكيم
+          </button>
 
-          <td class="cell-wide" data-label="الجائزة">
-            <span class="award-name">{{ getAwardTitle(app) }}</span>
-          </td>
+          <app-upload-signed-report
+            variant="button"
+            [applicationId]="app._id"
+          ></app-upload-signed-report>
+        </ng-container>
 
-          <td class="center" data-label="الأبحاث">
-            <span class="chip">
-              <i class="fa-solid fa-file-lines"></i>
-              {{ getJournalsCount(app) }}
-            </span>
-          </td>
+        <ng-template #managerActions>
+          <button
+            type="button"
+            class="sup-btn sup-btn--primary"
+            (click)="openJudgeModal(app)"
+            title="تعيين محكّمين"
+            aria-label="تعيين محكّمين"
+          >
+            <i class="fa-solid fa-user-tie"></i>
+            تعيين محكّم
+          </button>
 
-          <td class="center" data-label="المحكّمون" *ngIf="roleArea !== 'judge'">
-            <span class="chip" [class.chip-warn]="getJudgesCount(app) === 0">
-              <i class="fa-solid fa-user-tie"></i>
-              {{ getJudgesCount(app) }}
-            </span>
-          </td>
-
-          <td data-label="الحالة">
-            <span class="status" [ngClass]="'status-' + app.status">
-              {{ getStatusLabel(app.status) }}
-            </span>
-          </td>
-
-          <td data-label="تاريخ التقديم">
-            <span class="date">{{ formatDate(app.createdAt) }}</span>
-          </td>
-
-          <td class="center cell-wide cell-actions" (click)="$event.stopPropagation()">
-            <div class="row-actions">
-              <ng-container *ngIf="roleArea === 'judge'; else managerActions">
-                <button
-                  type="button"
-                  class="btn-view-details is-primary"
-                  [disabled]="updatingStatusId === app._id"
-                  (click)="judgeApplication(app)"
-                  title="بدء التحكيم"
-                  aria-label="بدء التحكيم"
-                >
-                  <i
-                    class="fa-solid"
-                    [ngClass]="updatingStatusId === app._id ? 'fa-spinner fa-spin' : 'fa-gavel'"
-                  ></i>
-                  <span>بدء التحكيم</span>
-                </button>
-
-                <app-upload-signed-report
-                  variant="button"
-                  [applicationId]="app._id"
-                ></app-upload-signed-report>
-              </ng-container>
-
-              <ng-template #managerActions>
-                <button
-                  type="button"
-                  class="btn-assign-judge"
-                  (click)="openJudgeModal(app)"
-                  title="تعيين محكّمين"
-                  aria-label="تعيين محكّمين"
-                >
-                  <i class="fa-solid fa-user-tie"></i>
-                  <span>تعيين محكّم</span>
-                </button>
-
-                <button
-                  type="button"
-                  class="btn-view-details"
-                  (click)="viewDetails(app)"
-                  title="عرض التفاصيل"
-                  aria-label="عرض التفاصيل"
-                >
-                  <i class="fa-solid fa-eye"></i>
-                  <span>عرض التفاصيل</span>
-                </button>
-              </ng-template>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <app-pagination
-      [page]="currentPage"
-      [pages]="totalPages"
-      [pageSize]="pageSize"
-      [total]="filteredApplications.length"
-      (pageChange)="goToPage($event)"
-    ></app-pagination>
+          <button
+            type="button"
+            class="sup-btn sup-btn--outline"
+            (click)="viewDetails(app)"
+            title="عرض التفاصيل"
+            aria-label="عرض التفاصيل"
+          >
+            <i class="fa-solid fa-eye"></i>
+            عرض التفاصيل
+          </button>
+        </ng-template>
+      </div>
+    </article>
   </div>
+
+  <app-pagination
+    *ngIf="!loading && filteredApplications.length > 0"
+    [page]="currentPage"
+    [pages]="totalPages"
+    [pageSize]="pageSize"
+    [total]="filteredApplications.length"
+    (pageChange)="goToPage($event)"
+  ></app-pagination>
 
   <!-- Judges modal -->
   <app-modal
@@ -335,7 +317,7 @@
           </div>
         </div>
 
-        <p class="modal-hint">اختر محكّمًا أو أكثر من القائمة، ثم اضغط حفظ.</p>
+        <p class="modal-hint">{{ judgeCountHint }}</p>
 
         <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
           <button
@@ -410,8 +392,24 @@
         <div class="judge-selected-block" *ngIf="selectedJudges.length > 0">
           <div class="block-label">
             <i class="fa-solid fa-users"></i>
-            المحكّمون المختارون ({{ selectedJudges.length }})
+            <span>{{ selectedJudgesTitle }}</span>
+            <span
+              class="judge-count"
+              [class.is-ok]="judgeCountState === 'ok'"
+              [class.is-below]="judgeCountState === 'below'"
+              [class.is-over]="judgeCountState === 'over'"
+            >
+              {{ selectedJudgeIds.length }} / {{ judgeCountRange }}
+            </span>
           </div>
+
+          <p class="judge-count-note" *ngIf="isBelowRecommendedCount">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>
+              أقل من العدد الموصى به ({{ judgeRules.recommended }}) — مسموح، بس
+              التقييم هيتبني على عدد محكّمين أقل.
+            </span>
+          </p>
 
           <div class="judge-chips">
             <span
@@ -438,9 +436,7 @@
 
         <div class="judge-empty-hint" *ngIf="selectedJudges.length === 0">
           <i class="fa-solid fa-circle-info"></i>
-          <span>
-            لم يتم اختيار أي محكّم — لو حفظت كده هيتم إلغاء تعيين المحكّمين من الطلب.
-          </span>
+          <span>{{ judgeCountHint }}</span>
         </div>
       </ng-container>
     </div>
@@ -458,18 +454,14 @@
         type="button"
         class="btn btn-primary"
         (click)="saveJudges()"
-        [disabled]="savingJudges || selectedJudgeIds.length > 1"
+        [disabled]="savingJudges || !isJudgeCountValid"
       >
         <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges"></i>
         <i class="fa-solid fa-check" *ngIf="!savingJudges"></i>
         <span>{{
           savingJudges
             ? "جارٍ الحفظ..."
-            : selectedJudgeIds.length === 0
-            ? "حفظ بدون محكّمين"
-            : selectedJudgeIds.length > 1
-            ? "الحد الأقصى محكّم واحد"
-            : "حفظ (" + selectedJudgeIds.length + ")"
+            : "حفظ (" + selectedJudgeIds.length + " من " + judgeCountRange + ")"
         }}</span>
       </button>
     </div>

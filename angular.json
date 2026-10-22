@@ -29,7 +29,8 @@
             ],
             "styles": [
               "node_modules/ngx-toastr/toastr.css",
-              "src/styles.css"
+              "src/styles.css",
+              "src/styles/design-system.css"
             ],
             "scripts": [],
             "serviceWorker": true,
@@ -40,12 +41,12 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "2.5mb",
+                  "maximumWarning": "2.8mb",
                   "maximumError": "3.5mb"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "48kb",
+                  "maximumWarning": "56kb",
                   "maximumError": "80kb"
                 }
               ],
@@ -97,7 +98,8 @@
             ],
             "styles": [
               "node_modules/ngx-toastr/toastr.css",
-              "src/styles.css"
+              "src/styles.css",
+              "src/styles/design-system.css"
             ],
             "scripts": []
           }

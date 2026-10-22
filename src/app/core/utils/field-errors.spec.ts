@@ -189,9 +189,10 @@ describe('parseFieldErrors', () => {
   });
 
   it('بيتعامل مع error مش object من غير ما يقع', () => {
-    expect(parseFieldErrors(null)).toEqual({ fields: {}, global: '' });
-    expect(parseFieldErrors('نص')).toEqual({ fields: {}, global: '' });
-    expect(parseFieldErrors(undefined)).toEqual({ fields: {}, global: '' });
+    const empty = { fields: {}, hints: {}, list: [], global: '' };
+    expect(parseFieldErrors(null)).toEqual(empty);
+    expect(parseFieldErrors('نص')).toEqual(empty);
+    expect(parseFieldErrors(undefined)).toEqual(empty);
   });
 });
 

@@ -1,0 +1,81 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.app-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-label-gap);
+  min-width: 0;
+}
+
+.app-field--inline {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-md);
+}
+
+.app-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ds-ink-soft);
+  font-size: var(--ds-label-size);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+
+.app-field__required {
+  color: var(--ds-danger);
+  font-weight: var(--fw-bold);
+}
+
+.app-field__control {
+  min-width: 0;
+}
+
+.app-field__hint,
+.app-field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--ds-hint-size);
+  line-height: var(--lh-relaxed);
+  overflow-wrap: anywhere;
+}
+
+.app-field__hint {
+  color: var(--ds-muted);
+}
+
+.app-field__hint i {
+  margin-top: 4px;
+  flex: 0 0 auto;
+  color: var(--ds-muted-2);
+  font-size: 0.85em;
+}
+
+.app-field__error {
+  color: var(--ds-danger-text);
+  font-weight: var(--fw-semibold);
+}
+
+.app-field__error i {
+  margin-top: 4px;
+  flex: 0 0 auto;
+  font-size: 0.85em;
+}
+
+.app-field--invalid .app-field__label {
+  color: var(--ds-danger-text);
+}
+
+@media (max-width: 640px) {
+  .app-field--inline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}

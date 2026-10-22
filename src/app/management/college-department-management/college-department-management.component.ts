@@ -12,6 +12,8 @@ import {
 } from '../../core/models/college-department';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 import { NotificationService } from '../../core/services/notification.service';
 
 type ModalKind = 'university' | 'college' | 'department';
@@ -98,9 +100,19 @@ export class CollegeDepartmentManagementComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
+  }
+
   constructor(
     private cdService: CollegeDepartmentService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {}
 
   ngOnInit(): void {
@@ -118,19 +130,20 @@ export class CollegeDepartmentManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   private initForms(): void {
+    // ✅ كل القيود من قواعد الباك
     this.universityForm = this.fb.group({
-      title: ['', [Validators.required, Validators.maxLength(120)]],
+      title: ['', this.formRules.validators('academicStructure', 'structureTitle')],
     });
 
     this.collegeForm = this.fb.group({
-      university: ['', [Validators.required]],
-      title: ['', [Validators.required, Validators.maxLength(120)]],
+      university: ['', this.formRules.validators('academicStructure', 'university')],
+      title: ['', this.formRules.validators('academicStructure', 'structureTitle')],
     });
 
     this.departmentForm = this.fb.group({
-      university: ['', [Validators.required]],
-      college: ['', [Validators.required]],
-      title: ['', [Validators.required, Validators.maxLength(120)]],
+      university: ['', this.formRules.validators('academicStructure', 'university')],
+      college: ['', this.formRules.validators('academicStructure', 'college')],
+      title: ['', this.formRules.validators('academicStructure', 'structureTitle')],
     });
 
     // تغيير الجامعة داخل فورم القسم يصفّر الكلية
@@ -363,15 +376,28 @@ export class CollegeDepartmentManagementComponent implements OnInit, OnDestroy {
     if (serverError) return serverError;
 
     const control = this.activeForm.get(controlName);
-    if (control?.touched && control.hasError('required')) {
-      switch (controlName) {
-        case 'university': return 'الجامعة مطلوبة';
-        case 'college': return 'الكلية مطلوبة';
-        default: return 'العنوان مطلوب';
-      }
+    if (!control?.touched) return '';
+
+    // ✅ كل الرسايل من الباك
+    for (const errorKey of Object.keys(control.errors || {})) {
+      const message = this.formRules.errorMessage(
+        'academicStructure',
+        controlName === 'title' ? 'structureTitle' : controlName,
+        errorKey,
+        control.errors?.[errorKey],
+      );
+      if (message) return message;
     }
 
     return '';
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(controlName: string): string {
+    return this.formRules.hint(
+      'academicStructure',
+      controlName === 'title' ? 'structureTitle' : controlName,
+    );
   }
 
   onFieldInput(controlName: string): void {
@@ -386,6 +412,12 @@ export class CollegeDepartmentManagementComponent implements OnInit, OnDestroy {
     const form = this.activeForm;
     if (form.invalid) {
       form.markAllAsTouched();
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        form,
+        'academicStructure',
+        { title: 'structureTitle' },
+      );
+      this.formValidation.focusFirstInvalid(form);
       return;
     }
 

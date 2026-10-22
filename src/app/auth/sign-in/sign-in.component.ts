@@ -6,8 +6,10 @@ import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { getUserErrorMessage } from '../../core/utils/user-error-message';
 import { parseAuthFieldErrors } from '../../core/utils/auth-field-errors';
-import { universityEmailValidator } from '../../core/utils/email-pattern';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormRulesService } from '../../core/services/form-rules.service';
+import { FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
+import { FormBuilder, FormGroup } from '@angular/forms';
 
 /**
  * ليه المستخدم اتحوّل لصفحة الدخول حسب `?reason=` اللي الـinterceptor بيبعته.
@@ -34,6 +36,9 @@ export class SignInComponent implements OnInit, OnDestroy {
   showPassword = false;
   // أخطاء الـbackend المرتبطة بحقل معين (تظهر inline تحت الحقل)
   fieldErrors: Record<string, string> = {};
+
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
 
   /**
    * الرسائل العامة (error/success) بتتحوّل للتوستات فور تعيينها —
@@ -66,13 +71,30 @@ export class SignInComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private router: Router,
     private route: ActivatedRoute,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {
     this.loginForm = this.fb.group({
-      email: ['', [Validators.required, universityEmailValidator()]],
-      // الحد الأدنى 6 أحرف (متوافق مع مخطط Mongoose)
-      password: ['', [Validators.required, Validators.minLength(6)]]
+      // ✅ كل القيود من قواعد الباك (GET /api/config/form-rules)
+      email: ['', this.formRules.validators('auth', 'email')],
+      password: ['', this.formRules.validators('auth', 'password')],
     });
+  }
+
+  /** ✅ رسالة الخطأ من الباك (مطلوب / نمط / حد أدنى...). */
+  fieldMessage(field: string, kind: string): string {
+    return this.formRules.errorMessage('auth', field, kind);
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(field: string): string {
+    return this.formRules.hint('auth', field);
+  }
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
   }
 
   get email() { return this.loginForm.get('email'); }
@@ -107,6 +129,11 @@ export class SignInComponent implements OnInit, OnDestroy {
       Object.keys(this.loginForm.controls).forEach(key => {
         this.loginForm.get(key)?.markAsTouched();
       });
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.loginForm,
+        'auth',
+      );
+      this.formValidation.focusFirstInvalid(this.loginForm);
       return;
     }
 
@@ -114,6 +141,7 @@ export class SignInComponent implements OnInit, OnDestroy {
     this.error = '';
     this.success = '';
     this.fieldErrors = {};
+    this.summaryErrors = [];
 
     const { email, password } = this.loginForm.value;
 

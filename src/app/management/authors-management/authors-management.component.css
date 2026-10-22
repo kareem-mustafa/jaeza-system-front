@@ -47,7 +47,7 @@
 .authors-page {
   padding: clamp(12px, 3vw, 28px);
   padding-bottom: clamp(24px, 5vw, 40px);
-  font-family: 'Cairo', 'Tahoma', sans-serif;
+  font-family: var(--font-family);
   background:
     radial-gradient(circle at top right, rgba(31, 65, 104, 0.05), transparent 40%),
     radial-gradient(circle at bottom left, rgba(31, 65, 104, 0.03), transparent 40%),

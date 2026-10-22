@@ -3,6 +3,11 @@ import {
   extractBackendMessage,
   sanitizeErrorMessage,
 } from './error-message';
+import {
+  globalErrorHint,
+  globalErrorMessage,
+  GlobalErrorKey,
+} from './global-error-messages';
 
 /**
  * رسالة الـbackend هي مصدر الحقيقة — بنعرضها زي ما هي.
@@ -11,22 +16,82 @@ import {
  * والأسطر التقنية، عشان ما يوصلش للمستخدم رابط أو كود تقني.
  *
  * الرسايل اللي هنا بتتل استخدام بس لما مفيش أي رسالة راجعة من الباك:
- * فشل الاتصال، timeout، أو رد من غير body.
+ * فشل الاتصال، timeout، أو رد من غير body — وهي نفسها coming من الباك
+ * عبر `globalErrors` (الـFormRulesService بيملا السجل من الـmetadata).
  */
 
+/**
+ * الرسالة العامة لنوع الخطأ — بتتقرأ من سجل الأخطاء العام وقت الاستخدام
+ * (السجل بيتملا من `globalErrors` في الـmetadata اللي الباك بيبعته).
+ */
 export const USER_ERROR_MESSAGES = {
-  network:
-    'تعذّر الاتصال بالإنترنت. تحقّق من الشبكة وحاول مرة أخرى.',
-  timeout: 'استغرق الطلب وقتًا طويلًا. حاول مرة أخرى.',
-  server: 'خدمة النظام غير متاحة حاليًا. حاول بعد قليل.',
-  unauthorized: 'انتهت جلستك أو ليس لديك صلاحية. سجّل الدخول من جديد.',
-  forbidden: 'ليس لديك صلاحية لتنفيذ هذا الإجراء.',
-  conflict: 'البيانات المطلوبة مسجّلة بالفعل أو هناك تعارض في البيانات.',
-  notFound: 'البيانات المطلوبة غير موجودة.',
-  tooManyRequests: 'محاولات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.',
-  invalidData: 'البيانات المدخلة غير صحيحة. راجع الحقول المطلوبة.',
-  duplicate: 'هذه البيانات مسجّلة من قبل.',
-  generic: 'حدث خطأ غير متوقع. حاول مرة أخرى.',
+  get network() {
+    return globalErrorMessage('network');
+  },
+  get timeout() {
+    return globalErrorMessage('timeout');
+  },
+  get server() {
+    return globalErrorMessage('server');
+  },
+  get unauthorized() {
+    return globalErrorMessage('unauthorized');
+  },
+  get forbidden() {
+    return globalErrorMessage('forbidden');
+  },
+  get conflict() {
+    return globalErrorMessage('duplicate');
+  },
+  get notFound() {
+    return globalErrorMessage('notFound');
+  },
+  get tooManyRequests() {
+    return globalErrorMessage('tooManyRequests');
+  },
+  get invalidData() {
+    return globalErrorMessage('invalidData');
+  },
+  get duplicate() {
+    return globalErrorMessage('duplicate');
+  },
+  get generic() {
+    return globalErrorMessage('generic');
+  },
+} as const;
+
+/** الهينت المقابل لكل خطأ عام (من الباك). */
+export const USER_ERROR_HINTS = {
+  get network() {
+    return globalErrorHint('network');
+  },
+  get timeout() {
+    return globalErrorHint('timeout');
+  },
+  get server() {
+    return globalErrorHint('server');
+  },
+  get unauthorized() {
+    return globalErrorHint('unauthorized');
+  },
+  get forbidden() {
+    return globalErrorHint('forbidden');
+  },
+  get notFound() {
+    return globalErrorHint('notFound');
+  },
+  get tooManyRequests() {
+    return globalErrorHint('tooManyRequests');
+  },
+  get invalidData() {
+    return globalErrorHint('invalidData');
+  },
+  get duplicate() {
+    return globalErrorHint('duplicate');
+  },
+  get generic() {
+    return globalErrorHint('generic');
+  },
 } as const;
 
 /** رسائل fallback العامة اللي مش مفيدة للمستخدم. */

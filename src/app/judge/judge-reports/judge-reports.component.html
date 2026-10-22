@@ -1,5 +1,5 @@
 <!-- judge-reports.component.html — نفس شكل reports.component.html (بانر + فلاتر + جداول) لطلبات المحكّم نفسه -->
-<div class="admin-reports" dir="rtl">
+<div class="admin-reports ds-ctx-judge" dir="rtl">
 
   <!-- ================= Page Header ================= -->
   <header class="page-header">
@@ -13,185 +13,125 @@
       </p>
     </div>
 
-    <div class="header-extra" *ngIf="selectedPrize">
-      <span class="prize-badge">
+    <!-- ✅ البانر (سطر واحد) -->
+    <div class="header-context" *ngIf="selectedPrize">
+      <div class="context-prize">
         <i class="fa-solid fa-trophy"></i>
         {{ selectedPrize.title }}
-      </span>
+      </div>
+      <div class="context-sector" *ngIf="selectedSector">
+        <i class="fa-solid fa-layer-group"></i>
+        {{ selectedSector.title }}
+      </div>
     </div>
   </header>
 
   <!-- ================= Filters ================= -->
   <section class="filters-bar">
-    <div class="filter-group">
-      <label class="filter-label">
-        <i class="fa-solid fa-sliders"></i>
-        تصفية التقارير
-      </label>
+    <div class="filter-label">
+      <i class="fa-solid fa-sliders"></i>
+      تصفية التقارير
+    </div>
 
-      <!-- الصف الأول: البحث + نوع الجائزة + إعادة ضبط الفلاتر -->
-      <div class="filter-topbar">
-
-        <div class="filter-dropdown search-filter">
-          <label class="dropdown-label" for="reports-search">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            البحث
-          </label>
-          <div class="filter-input-wrapper">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input
-              id="reports-search"
-              class="filter-input"
-              type="search"
-              [(ngModel)]="searchTerm"
-              (ngModelChange)="onSearchChange()"
-              placeholder="اسم المتقدم، البريد، اسم الملف أو الجائزة"
-            />
-          </div>
-        </div>
-
-        <div class="filter-dropdown type-filter" *ngIf="!selectedPrize">
-          <label class="dropdown-label">
-            <i class="fa-solid fa-layer-group"></i>
-            نوع الجائزة
-          </label>
-          <select
-            class="dropdown-select"
-            [(ngModel)]="selectedTypeId"
-            (change)="onTypeChange()"
-            [disabled]="typesLoading"
-          >
-            <option value="">— كل الأنواع —</option>
-            <option *ngFor="let type of typeOptions" [value]="type.id">
-              {{ type.label }}
-            </option>
-          </select>
-        </div>
-
-        <button
-          type="button"
-          class="btn btn-ghost btn-sm reset-filters-btn"
-          (click)="clearAllFilters()"
-          [disabled]="!hasActiveFilters"
-          title="إعادة ضبط الفلاتر"
+    <!-- ✅ الفلاتر في سطر واحد -->
+    <div 
+      class="filter-dropdowns-grid" 
+      [class.has-extra-filters]="!selectedPrize"
+    >
+      
+      <!-- نوع الجائزة -->
+      <div class="filter-dropdown" *ngIf="!selectedPrize">
+        <label class="dropdown-label">
+          <i class="fa-solid fa-layer-group"></i>
+          نوع الجائزة
+        </label>
+        <select
+          class="dropdown-select"
+          [(ngModel)]="selectedTypeId"
+          (change)="onTypeChange()"
+          [disabled]="typesLoading"
         >
-          <i class="fa-solid fa-rotate-right"></i>
-          إعادة ضبط الفلاتر
-        </button>
-
+          <option value="">— كل الأنواع —</option>
+          <option *ngFor="let type of typeOptions" [value]="type.id">
+            {{ type.label }}
+          </option>
+        </select>
       </div>
 
-      <!-- الصف الثاني: باقي الفلاتر -->
-      <div class="filter-dropdowns-grid">
-
-        <div class="filter-dropdown">
-          <label class="dropdown-label">
-            <i class="fa-solid fa-award"></i>
-            الجائزة
-          </label>
-          <select
-            class="dropdown-select"
-            [(ngModel)]="selectedAwardId"
-            (change)="onAwardChange()"
-            [disabled]="awardsLoading"
-          >
-            <option value="">— كل الجوائز —</option>
-            <option *ngFor="let a of awardOptions" [value]="a.id">
-              {{ a.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="filter-dropdown" *ngIf="!isScientificPublishingSelected">
-          <label class="dropdown-label">
-            <i class="fa-solid fa-folder-tree"></i>
-            الفئة
-          </label>
-          <select
-            class="dropdown-select"
-            [(ngModel)]="selectedCategoryId"
-            (change)="onCategoryChange()"
-            [disabled]="categoriesLoading || categoryOptions.length === 0"
-          >
-            <option value="">— كل الفئات —</option>
-            <option *ngFor="let c of categoryOptions" [value]="c.id">
-              {{ c.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="filter-dropdown filter-notice" *ngIf="isScientificPublishingSelected">
-          <label class="dropdown-label">
-            <i class="fa-solid fa-circle-info"></i>
-            ملاحظة
-          </label>
-          <p class="notice-text">
-            جائزة النشر العلمي لا تتضمن فئات — يتم عرض جميع التقارير المرتبطة بها مباشرة
-          </p>
-        </div>
-
-        <div class="filter-dropdown" *ngIf="!isApplicant">
-          <label class="dropdown-label">
-            <i class="fa-solid fa-user"></i>
-            المتقدم
-          </label>
-          <select
-            class="dropdown-select"
-            [(ngModel)]="selectedApplicantId"
-            (change)="onApplicantChange()"
-            [disabled]="applicantOptions.length === 0"
-          >
-            <option value="">— كل المتقدمين —</option>
-            <option *ngFor="let applicant of applicantOptions" [value]="applicant.id">
-              {{ applicant.label }}
-            </option>
-          </select>
-        </div>
-
-        <div class="filter-dropdown date-filter">
-          <label class="dropdown-label" for="reports-date-filter">
-            <i class="fa-solid fa-calendar-days"></i>
-            تاريخ الإنشاء
-          </label>
-          <select
-            id="reports-date-filter"
-            class="dropdown-select"
-            [(ngModel)]="dateFilter"
-            (change)="onDateFilterChange()"
-          >
-            <option value="all">كل التواريخ</option>
-            <option value="today">اليوم</option>
-            <option value="week">هذا الأسبوع</option>
-            <option value="month">هذا الشهر</option>
-            <option value="year">هذا العام</option>
-            <option value="custom">نطاق مخصص</option>
-          </select>
-
-          <div class="date-range" *ngIf="dateFilter === 'custom'">
-            <input
-              class="filter-input"
-              type="date"
-              [(ngModel)]="fromDate"
-              (ngModelChange)="onCustomDateChange()"
-              aria-label="من تاريخ"
-            />
-            <input
-              class="filter-input"
-              type="date"
-              [(ngModel)]="toDate"
-              (ngModelChange)="onCustomDateChange()"
-              aria-label="إلى تاريخ"
-            />
-          </div>
-        </div>
-
+      <!-- الجائزة -->
+      <div class="filter-dropdown" *ngIf="!selectedPrize">
+        <label class="dropdown-label">
+          <i class="fa-solid fa-award"></i>
+          الجائزة
+        </label>
+        <select
+          class="dropdown-select"
+          [(ngModel)]="selectedAwardId"
+          (change)="onAwardChange()"
+          [disabled]="awardsLoading"
+        >
+          <option value="">— كل الجوائز —</option>
+          <option *ngFor="let a of awardOptions" [value]="a.id">
+            {{ a.label }}
+          </option>
+        </select>
       </div>
 
-      <div class="active-filter" *ngIf="hasActiveFilters">
-        <span class="filter-badge">
-          <i class="fa-solid fa-check"></i>
-          {{ activeFilterLabel }}
-        </span>
+      <!-- البحث -->
+      <div class="filter-dropdown search-filter">
+        <label class="dropdown-label" for="reports-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          البحث
+        </label>
+        <div class="filter-input-wrapper">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input
+            id="reports-search"
+            class="filter-input"
+            type="search"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onSearchChange()"
+            placeholder="اسم المتقدم، البريد، أو اسم الملف"
+          />
+        </div>
+      </div>
+
+      <!-- تاريخ الإنشاء -->
+      <div class="filter-dropdown date-filter">
+        <label class="dropdown-label" for="reports-date-filter">
+          <i class="fa-solid fa-calendar-days"></i>
+          تاريخ الإنشاء
+        </label>
+        <select
+          id="reports-date-filter"
+          class="dropdown-select"
+          [(ngModel)]="dateFilter"
+          (change)="onDateFilterChange()"
+        >
+          <option value="all">كل التواريخ</option>
+          <option value="today">اليوم</option>
+          <option value="week">هذا الأسبوع</option>
+          <option value="month">هذا الشهر</option>
+          <option value="year">هذا العام</option>
+          <option value="custom">نطاق مخصص</option>
+        </select>
+
+        <div class="date-range" *ngIf="dateFilter === 'custom'">
+          <input
+            class="filter-input"
+            type="date"
+            [(ngModel)]="fromDate"
+            (ngModelChange)="onCustomDateChange()"
+            aria-label="من تاريخ"
+          />
+          <input
+            class="filter-input"
+            type="date"
+            [(ngModel)]="toDate"
+            (ngModelChange)="onCustomDateChange()"
+            aria-label="إلى تاريخ"
+          />
+        </div>
       </div>
     </div>
   </section>
@@ -199,13 +139,33 @@
   <!-- Loading -->
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل التقارير..."></app-page-spinner>
 
+  <!-- Error -->
+  <div *ngIf="!loading && error" class="error-state">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button class="btn btn-primary" (click)="loadReports()" title="إعادة تحميل التقارير">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
+  </div>
+
   <!-- Empty -->
   <app-empty-state
     *ngIf="!loading && !error && reports.length === 0"
     icon="fa-inbox"
     title="لا توجد تقارير"
     subtitle="لم يتم إنشاء أي تقارير حتى الآن أو لا توجد نتائج مطابقة للفلاتر"
-  ></app-empty-state>
+  >
+    <button
+      *ngIf="hasActiveFilters"
+      class="btn btn-outline"
+      (click)="clearAllFilters()"
+      title="إزالة البحث وتصفية الحالة المفعّلة"
+    >
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة ضبط الفلاتر
+    </button>
+  </app-empty-state>
 
   <!-- ================= Generated Reports Table ================= -->
   <div class="table-card" *ngIf="!loading && generatedReports.length > 0">
@@ -215,7 +175,6 @@
           <th>المتقدم</th>
           <th *ngIf="displayAwardColumn">نوع الجائزة</th>
           <th>الجائزة</th>
-          <th *ngIf="!isScientificPublishingSelected">الفئة</th>
           <th>اسم الملف</th>
           <th class="center">إجراءات</th>
         </tr>
@@ -256,12 +215,7 @@
 
           <!-- الجائزة -->
           <td>
-            <span class="award-name">{{ getAwardTitle(report) }}</span>
-          </td>
-
-          <!-- الفئة -->
-          <td *ngIf="!isScientificPublishingSelected">
-            <span class="category-name">{{ getCategoryTitle(report) }}</span>
+            <span class="award-name" [title]="getAwardTitle(report)">{{ getAwardTitle(report) }}</span>
           </td>
 
           <!-- اسم الملف -->
@@ -274,13 +228,14 @@
             </span>
           </td>
 
-          <!-- إجراءات — كل الأزرار على نفس السطر -->
+          <!-- إجراءات -->
           <td class="center">
             <div class="row-actions">
 
               <button
                 class="action-btn action-pdf-view"
                 title="عرض التقرير"
+                aria-label="عرض التقرير"
                 (click)="viewReport(report)"
                 [disabled]="!report.filename || isFileLoading(report)"
               >
@@ -291,6 +246,7 @@
               <button
                 class="action-btn action-pdf-download"
                 title="تحميل التقرير"
+                aria-label="تحميل التقرير"
                 (click)="downloadReport(report)"
                 [disabled]="!report.filename || isFileLoading(report)"
               >
@@ -310,6 +266,7 @@
               <button
                 class="action-btn action-view"
                 title="فتح صفحة الطلب"
+                aria-label="فتح صفحة الطلب"
                 (click)="viewApplication(report)"
                 [disabled]="!getApplicationId(report)"
               >
@@ -321,6 +278,7 @@
                 *ngIf="!isApplicant"
                 class="action-btn action-delete"
                 title="حذف التقرير"
+                aria-label="حذف التقرير"
                 (click)="deleteReport(report)"
                 [disabled]="deletingReportId === report._id"
               >

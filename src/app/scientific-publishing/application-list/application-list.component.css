@@ -1,4 +1,4 @@
-/* Applications management — one design for all roles */
+/* Application list — one design for all roles */
 
 :host {
   display: block;
@@ -8,6 +8,12 @@
   --primary-darker: #142f4c;
   --primary-soft: rgba(31, 65, 104, 0.08);
   --primary-soft-2: rgba(31, 65, 104, 0.15);
+
+  /* لون الأزرار: بياخد --ds-accent من الـ design system، ولو مش موجود يستخدم #2f6f8f */
+  --accent: var(--ds-accent, #2f6f8f);
+  --accent-hover: #265a75;
+  --accent-soft: rgba(47, 111, 143, 0.1);
+  --accent-ring: rgba(47, 111, 143, 0.22);
 
   --gray-50: #f8fafc;
   --gray-100: #f1f5f9;
@@ -28,8 +34,6 @@
   --danger: #dc2626;
   --danger-light: #fee2e2;
   --danger-text: #991b1b;
-  --purple: #7c3aed;
-  --purple-light: #ede9fe;
 
   /* Status palette */
   --s-draft-bg: var(--gray-100);
@@ -50,7 +54,7 @@
   --radius-lg: 16px;
   --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 8px 24px rgba(31, 65, 104, 0.1);
-  --ring: 0 0 0 3px rgba(31, 65, 104, 0.14);
+  --ring: 0 0 0 3px var(--accent-ring);
   --ease: 0.18s ease;
 }
 
@@ -59,7 +63,7 @@
   max-width: 1600px;
   margin: 0 auto;
   padding: 24px 28px 40px;
-  font-family: 'Cairo', 'Tahoma', sans-serif;
+  font-family: var(--font-family);
   color: var(--gray-900);
   direction: rtl;
   text-align: right;
@@ -77,11 +81,11 @@
 }
 
 .admin-apps :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* ---------- Status tokens → components ---------- */
+/* ---------- Status tokens → stat cards ---------- */
 .stat-total {
   --bg: var(--primary-soft);
   --fg: var(--primary);
@@ -200,30 +204,30 @@
 
 .admin-apps .btn-ghost:hover:not(:disabled) {
   background: var(--gray-100);
-  color: var(--primary);
+  color: var(--accent);
 }
 
 .admin-apps .btn-outline {
+  color: var(--accent);
   background: #fff;
-  border-color: var(--gray-200);
+  border-color: var(--accent);
 }
 
 .admin-apps .btn-outline:hover:not(:disabled) {
-  background: var(--primary-soft);
-  border-color: var(--primary);
-  color: var(--primary);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .admin-apps .btn-primary {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
 }
 
 .admin-apps .btn-primary:hover:not(:disabled) {
-  background: var(--primary-dark);
-  border-color: var(--primary-dark);
-  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
 /* ---------- Stats ---------- */
@@ -364,267 +368,233 @@
 .admin-apps .search-input input:focus,
 .admin-apps .filter-select:focus {
   background-color: #fff;
-  border-color: var(--primary);
+  border-color: var(--accent);
   box-shadow: var(--ring);
 }
 
-/* ---------- Table ---------- */
-.admin-apps .table-card {
-  overflow-x: auto;
-  overflow-y: hidden;
+/* ---------- Cards (compact) ---------- */
+.admin-apps .sup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-apps .sup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px;
   background: #fff;
   border: 1px solid var(--gray-200);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
+  transition: border-color var(--ease);
 }
 
-.admin-apps .apps-table {
-  width: 100%;
-  min-width: 960px;
-  border-collapse: collapse;
-  font-size: 0.875rem;
-}
-
-.admin-apps .apps-table thead {
-  background: var(--gray-50);
-  border-bottom: 1px solid var(--gray-200);
-}
-
-.admin-apps .apps-table th {
-  padding: 14px 16px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-align: right;
-  white-space: nowrap;
-  color: var(--gray-600);
-}
-
-.admin-apps .apps-table td {
-  padding: 14px 16px;
-  vertical-align: middle;
-  color: var(--gray-700);
-}
-
-.admin-apps .apps-table .center {
-  text-align: center;
-}
-
-.admin-apps .app-row {
-  border-bottom: 1px solid var(--gray-100);
+.admin-apps .sup-card.is-clickable {
   cursor: pointer;
-  transition: background var(--ease);
 }
 
-.admin-apps .app-row:last-child {
-  border-bottom: none;
+.admin-apps .sup-card:hover {
+  border-color: var(--accent);
 }
 
-.admin-apps .app-row:hover {
-  background: var(--primary-soft);
+/* المتقدم + الحالة */
+.admin-apps .sup-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.admin-apps .app-row:hover td:first-child {
-  box-shadow: inset -3px 0 0 var(--primary);
-}
-
-.admin-apps .ref-code {
-  display: inline-block;
-  padding: 4px 10px;
-  white-space: nowrap;
-  font-family: 'Courier New', monospace;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--primary);
-  background: var(--primary-soft);
-  border-radius: 6px;
-}
-
-.admin-apps .award-name {
-  display: -webkit-box;
-  max-width: 260px;
-  overflow: hidden;
-  font-size: 0.82rem;
-  font-weight: 600;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.admin-apps .date {
-  font-size: 0.8rem;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--gray-500);
-}
-
-.admin-apps .applicant {
+.admin-apps .sup-owner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-width: 0;
 }
 
-.admin-apps .avatar {
+.admin-apps .sup-avatar {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 38px;
-  height: 38px;
-  font-size: 0.9rem;
+  width: 40px;
+  height: 40px;
+  font-size: 1rem;
   font-weight: 800;
-  color: #fff;
-  text-transform: uppercase;
-  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
+  color: var(--accent);
+  background: var(--accent-soft);
   border-radius: 50%;
 }
 
-.admin-apps .applicant-meta {
+.admin-apps .sup-owner-info {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
 }
 
-.admin-apps .applicant-meta .name,
-.admin-apps .applicant-meta .email {
-  max-width: 180px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.admin-apps .applicant-meta .name {
-  font-size: 0.85rem;
+.admin-apps .sup-owner-name {
+  font-size: 0.95rem;
   font-weight: 700;
+  line-height: 1.35;
   color: var(--gray-900);
+  overflow-wrap: anywhere;
 }
 
-.admin-apps .applicant-meta .email {
-  font-size: 0.75rem;
+.admin-apps .sup-owner-email {
+  overflow: hidden;
+  font-size: 0.78rem;
   color: var(--gray-500);
   direction: ltr;
   text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.admin-apps .chip {
+/* الجائزة: سطرين بحد أقصى */
+.admin-apps .sup-award {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--gray-700);
+}
+
+.admin-apps .sup-award i {
+  flex-shrink: 0;
+  margin-top: 4px;
+  color: var(--accent);
+}
+
+.admin-apps .sup-award span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+/* شرايح: الكود / التاريخ / الأبحاث / المحكّمون (عمودين متساويين) */
+.admin-apps .sup-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.admin-apps .sup-ref,
+.admin-apps .sup-chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 4px 11px;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
   font-size: 0.78rem;
-  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  border-radius: 999px;
+}
+
+.admin-apps .sup-ref {
+  font-family: 'Courier New', monospace;
+  font-weight: 800;
+  direction: ltr;
+  justify-content: flex-start;
   color: var(--primary);
   background: var(--primary-soft);
-  border: 1px solid var(--primary-soft-2);
-  border-radius: 20px;
+  border: 1px solid transparent;
 }
 
-.admin-apps .chip i {
-  font-size: 0.7rem;
+.admin-apps .sup-chip {
+  font-weight: 600;
+  color: var(--gray-700);
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
 }
 
-.admin-apps .chip.chip-warn {
+.admin-apps .sup-chip i {
+  font-size: 0.8rem;
+  color: var(--accent);
+}
+
+.admin-apps .sup-chip strong {
+  font-weight: 800;
+  color: var(--gray-900);
+}
+
+/* مفيش محكّمين متعيّنين */
+.admin-apps .sup-chip--warn {
   color: var(--s-pending-fg);
   background: var(--s-pending-bg);
   border-color: #fde68a;
 }
 
-.admin-apps .status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  white-space: nowrap;
-  color: var(--fg, var(--gray-600));
-  background: var(--bg, var(--gray-100));
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  border-radius: 20px;
+.admin-apps .sup-chip--warn i,
+.admin-apps .sup-chip--warn strong {
+  color: var(--s-pending-fg);
 }
 
-.admin-apps .status::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  background: currentColor;
-  border-radius: 50%;
-}
-
-/* ---------- Row actions ---------- */
-.admin-apps .apps-table td.cell-actions {
-  width: 1%;
-  white-space: nowrap;
-}
-
-.admin-apps .row-actions,
-.admin-apps .row-actions-inline {
+/* الأزرار */
+.admin-apps .sup-actions {
   display: flex;
-  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--gray-100);
+}
+
+.admin-apps .sup-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-}
-
-.admin-apps .btn-view-details,
-.admin-apps .btn-assign-judge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
+  min-height: 38px;
+  padding: 0 12px;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background var(--ease), color var(--ease), border-color var(--ease), box-shadow var(--ease);
+  transition: background var(--ease), border-color var(--ease), color var(--ease);
 }
 
-.admin-apps .btn-view-details i,
-.admin-apps .btn-assign-judge i {
-  font-size: 0.75rem;
-}
-
-.admin-apps .btn-view-details {
-  color: var(--gray-700);
-  background: #fff;
-  border: 1px solid var(--gray-300);
-}
-
-.admin-apps .btn-view-details.is-primary {
+.admin-apps .sup-btn--primary {
+  flex: 1.3 1 0;
   color: #fff;
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--accent);
+  border: 1px solid var(--accent);
 }
 
-.admin-apps .btn-view-details.is-primary:hover:not(:disabled) {
-  background: var(--primary-dark);
-  border-color: var(--primary-dark);
+.admin-apps .sup-btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 
-.admin-apps .btn-view-details:disabled {
+.admin-apps .sup-btn--outline {
+  flex: 1 1 0;
+  color: var(--accent);
+  background: #fff;
+  border: 1px solid var(--accent);
+}
+
+.admin-apps .sup-btn--outline:hover {
+  background: var(--accent-soft);
+}
+
+.admin-apps .sup-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.admin-apps .btn-view-details:hover:not(:disabled) {
-  color: #fff;
-  background: var(--primary);
-  border-color: var(--primary);
-  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
-}
-
-.admin-apps .btn-assign-judge {
-  color: var(--purple);
-  background: var(--purple-light);
-  border: 1px solid rgba(124, 58, 237, 0.25);
-}
-
-.admin-apps .btn-assign-judge:hover {
-  color: #fff;
-  background: var(--purple);
-  border-color: var(--purple);
-  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
 }
 
 /* ---------- Judges modal ---------- */
@@ -652,8 +622,8 @@ app-modal.judge-modal .modal-body {
   height: 56px;
   margin: 0 auto 12px;
   font-size: 1.4rem;
-  color: var(--purple);
-  background: linear-gradient(135deg, var(--purple-light), #f5f3ff);
+  color: var(--accent);
+  background: var(--accent-soft);
   border-radius: 50%;
 }
 
@@ -684,7 +654,7 @@ app-modal.judge-modal .modal-body {
 
 .admin-apps .icon-btn:hover {
   background: var(--gray-100);
-  color: var(--primary);
+  color: var(--accent);
 }
 
 .admin-apps .modal-body {
@@ -742,8 +712,8 @@ app-modal.judge-modal .modal-body {
   width: 32px;
   height: 32px;
   margin-bottom: 14px;
-  border: 4px solid var(--primary-soft);
-  border-top-color: var(--primary);
+  border: 4px solid var(--accent-soft);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -835,7 +805,7 @@ app-modal.judge-modal .modal-body {
 }
 
 .admin-apps .judge-dropdown.open .judge-dropdown-trigger {
-  border-color: var(--primary);
+  border-color: var(--accent);
   box-shadow: var(--ring);
 }
 
@@ -847,7 +817,7 @@ app-modal.judge-modal .modal-body {
 }
 
 .admin-apps .trigger-text i {
-  color: var(--primary);
+  color: var(--accent);
 }
 
 .admin-apps .trigger-arrow {
@@ -914,7 +884,7 @@ app-modal.judge-modal .modal-body {
 
 .admin-apps .dropdown-search input:focus {
   background: #fff;
-  border-color: var(--primary);
+  border-color: var(--accent);
   box-shadow: var(--ring);
 }
 
@@ -939,7 +909,7 @@ app-modal.judge-modal .modal-body {
 }
 
 .admin-apps .dropdown-option.selected {
-  background: var(--primary-soft);
+  background: var(--accent-soft);
 }
 
 .admin-apps .dropdown-option.unknown,
@@ -956,7 +926,7 @@ app-modal.judge-modal .modal-body {
 }
 
 .admin-apps .dropdown-option.selected .option-check i {
-  color: var(--primary);
+  color: var(--accent);
 }
 
 .admin-apps .option-info {
@@ -1031,7 +1001,60 @@ app-modal.judge-modal .modal-body {
 }
 
 .admin-apps .block-label i {
-  color: var(--primary);
+  color: var(--accent);
+}
+
+/* ✅ عدّاد المحكّمين — بيتلوّن حسب حالة العدد */
+.admin-apps .judge-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  padding: 2px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.7;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid transparent;
+}
+
+.admin-apps .judge-count.is-ok {
+  color: var(--success-text);
+  background: var(--success-bg);
+  border-color: var(--success-border);
+}
+
+.admin-apps .judge-count.is-below {
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+}
+
+.admin-apps .judge-count.is-over {
+  color: var(--danger-text);
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+}
+
+/* ✅ ملاحظة: العدد أقل من المستهدف (مسموح، بس مثالي يبقى العدد كامل) */
+.admin-apps .judge-count-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-sm);
+}
+
+.admin-apps .judge-count-note i {
+  flex-shrink: 0;
+  margin-top: 3px;
 }
 
 .admin-apps .judge-chips {
@@ -1053,8 +1076,8 @@ app-modal.judge-modal .modal-body {
 }
 
 .admin-apps .judge-chip:hover {
-  border-color: var(--primary-soft-2);
-  box-shadow: 0 2px 6px rgba(31, 65, 104, 0.08);
+  border-color: var(--accent);
+  box-shadow: 0 2px 6px rgba(47, 111, 143, 0.12);
 }
 
 .admin-apps .judge-chip.unknown {
@@ -1071,14 +1094,15 @@ app-modal.judge-modal .modal-body {
   height: 26px;
   font-size: 0.72rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--accent);
   text-transform: uppercase;
-  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
+  background: var(--accent-soft);
   border-radius: 50%;
 }
 
 .admin-apps .judge-chip.unknown .chip-avatar {
-  background: linear-gradient(135deg, #f59e0b, var(--warning));
+  color: var(--warning-text);
+  background: #fde68a;
 }
 
 .admin-apps .chip-info {
@@ -1182,7 +1206,6 @@ app-modal.judge-modal .modal-body {
   }
 }
 
-/* Tablet / mobile: header, filters and stats reflow; table becomes cards */
 @media (max-width: 900px) {
   .admin-apps {
     padding: 16px 14px 28px;
@@ -1225,99 +1248,8 @@ app-modal.judge-modal .modal-body {
     width: 100%;
   }
 
-  .admin-apps .table-card {
-    overflow: visible;
-    background: transparent;
-    border: none;
-    box-shadow: none;
-  }
-
-  .admin-apps .apps-table,
-  .admin-apps .apps-table tbody {
-    display: block;
-    min-width: 0;
-  }
-
-  .admin-apps .apps-table thead {
-    display: none;
-  }
-
-  .admin-apps .apps-table tbody {
-    display: grid;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-
-  .admin-apps .app-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px 12px;
-    padding: 16px;
-    background: #fff;
-    border: 1px solid var(--gray-200);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .admin-apps .app-row:last-child {
-    border-bottom: 1px solid var(--gray-200);
-  }
-
-  .admin-apps .app-row:hover {
-    background: #fff;
-  }
-
-  .admin-apps .app-row:hover td:first-child {
-    box-shadow: none;
-  }
-
-  .admin-apps .apps-table td,
-  .admin-apps .apps-table .center {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    min-width: 0;
-    padding: 0;
-    text-align: right;
-  }
-
-  .admin-apps .apps-table td[data-label]::before {
-    content: attr(data-label);
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: var(--gray-500);
-  }
-
-  .admin-apps .apps-table .cell-wide {
-    grid-column: 1 / -1;
-  }
-
-  .admin-apps .applicant-meta .name,
-  .admin-apps .applicant-meta .email {
-    max-width: 100%;
-  }
-
-  .admin-apps .award-name {
-    max-width: none;
-  }
-
-  .admin-apps .apps-table td.cell-actions {
-    width: auto;
-    white-space: normal;
-    padding-top: 14px;
-    border-top: 1px dashed var(--gray-200);
-  }
-
-  .admin-apps .row-actions {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: stretch;
-  }
-
-  .admin-apps .row-actions > * {
-    flex: 1 1 140px;
-    justify-content: center;
+  .admin-apps .sup-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1364,6 +1296,16 @@ app-modal.judge-modal .modal-body {
 
   .admin-apps .chip-info {
     max-width: 130px;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-apps .sup-actions {
+    flex-wrap: wrap;
+  }
+
+  .admin-apps .sup-btn--primary {
+    flex: 1 1 100%;
   }
 }
 

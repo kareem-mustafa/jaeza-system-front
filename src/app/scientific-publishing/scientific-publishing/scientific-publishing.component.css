@@ -1,118 +1,15 @@
-/* ============================================================
-   Scientific Publishing — Single Hue Modern Design
-   Palette: Indigo (brand) + Slate (neutrals) + Rose (errors only)
+﻿/* ============================================================
+   Scientific Publishing
+   ============================================================
+   الهوية البصرية موحّدة من src/styles/design-system.css
    ============================================================ */
-
-:host {
-  --brand-900: #2e1065;
-  --brand-800: #3730a3;
-  --brand-700: #4338ca;
-  --brand-600: #4f46e5;
-  --brand-500: #6366f1;
-  --brand-300: #a5b4fc;
-  --brand-200: #c7d2fe;
-  --brand-100: #e0e7ff;
-  --brand-50: #eef2ff;
-
-  --ink: #0f172a;
-  --ink-soft: #334155;
-  --muted: #64748b;
-  --muted-2: #94a3b8;
-
-  --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --canvas: #f5f6fb;
-  --line: #e6e9f2;
-  --line-2: #dbe1ee;
-
-  --rose: #e11d48;
-  --rose-50: #fff1f3;
-  --rose-100: #ffe4e8;
-  --rose-200: #fecdd6;
-
-  --r-xl: 22px;
-  --r-lg: 16px;
-  --r-md: 12px;
-  --r-sm: 10px;
-
-  --sh-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --sh-sm: 0 4px 14px rgba(15, 23, 42, 0.06);
-  --sh-md: 0 12px 30px rgba(15, 23, 42, 0.08);
-  --sh-lg: 0 22px 50px rgba(15, 23, 42, 0.12);
-
-  --ease: 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-
-  /* نظام الفيلدات الموحّد — بنفس هوية الصفحة (Indigo) */
-  --input-radius: var(--r-md);
-  --input-bg: var(--surface);
-  --input-border: var(--line-2);
-  --input-border-hover: var(--brand-300);
-  --input-text: var(--ink);
-  --input-placeholder: var(--muted-2);
-  --input-focus: var(--brand-600);
-  --input-ring: rgba(79, 70, 229, 0.14);
-  --input-disabled-bg: var(--surface-2);
-  --input-shadow: var(--sh-xs);
-}
 
 /* ============================================================
    Page Shell
    ============================================================ */
 .app-form-container {
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 30px clamp(16px, 3vw, 44px) 60px;
-  font-family: var(--font-arabic, "Tajawal", "Cairo", system-ui, sans-serif);
-  color: var(--ink);
-  background:
-    radial-gradient(900px 380px at 100% -8%, rgba(99, 102, 241, 0.14), transparent 62%),
-    radial-gradient(760px 340px at 0% 0%, rgba(67, 56, 202, 0.1), transparent 60%),
-    linear-gradient(180deg, #fbfbfe 0%, var(--canvas) 46%, #f7f8fc 100%);
-  border-radius: 0 0 28px 28px;
-}
-
-/* ============================================================
-   Header
-   ============================================================ */
-.page-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
-  padding: 0 2px;
-}
-
-.page-header h1 {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0;
-  font-size: clamp(20px, 2.1vw, 27px);
-  font-weight: 800;
-  letter-spacing: -0.4px;
-  color: var(--ink);
-  line-height: 1.35;
-}
-
-.page-header h1 i {
-  width: 48px;
-  height: 48px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  border-radius: 15px;
-  background: linear-gradient(140deg, var(--brand-700), var(--brand-900));
-  color: #fff;
-  font-size: 20px;
-  box-shadow: 0 10px 22px rgba(55, 48, 163, 0.28);
-}
-
-.page-header .subtitle {
-  margin: 0;
-  padding-inline-start: 62px;
-  margin-top: -12px;
-  font-size: 13.5px;
-  color: var(--muted);
+  font-family: var(--ds-font);
+  color: var(--ds-ink-soft);
 }
 
 /* ============================================================
@@ -124,13 +21,10 @@
   gap: 14px;
   padding: 16px 18px;
   margin-bottom: 20px;
-  border: 1px solid var(--brand-200);
+  border: 1px solid var(--ds-banner-line);
   border-radius: var(--r-xl);
-  background:
-    radial-gradient(420px 120px at 100% 0%, rgba(99, 102, 241, 0.14), transparent 62%),
-    linear-gradient(135deg, #ffffff 0%, var(--brand-50) 100%);
+  background: var(--ds-banner-tint);
   box-shadow: var(--sh-sm);
-  animation: slideIn var(--ease);
 }
 
 .lock-banner > i {
@@ -140,10 +34,10 @@
   place-items: center;
   flex-shrink: 0;
   border-radius: 13px;
-  background: linear-gradient(140deg, var(--brand-600), var(--brand-900));
+  background: var(--ds-banner);
   color: #fff;
   font-size: 17px;
-  box-shadow: 0 8px 18px rgba(55, 48, 163, 0.26);
+  box-shadow: 0 8px 18px rgba(16, 38, 61, 0.26);
 }
 
 .lock-content {
@@ -175,7 +69,7 @@
   font-weight: 800;
   white-space: nowrap;
   flex-shrink: 0;
-  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.24);
+  box-shadow: 0 6px 14px rgba(31, 65, 104, 0.24);
 }
 
 .actions-locked {
@@ -239,7 +133,6 @@
   line-height: 1.75;
   box-shadow: var(--sh-sm);
   overflow-wrap: anywhere;
-  animation: slideIn var(--ease);
 }
 
 .alert-icon {
@@ -254,7 +147,7 @@
 }
 
 .alert.alert-error {
-  background: linear-gradient(135deg, #fff 0%, var(--rose-50) 100%);
+  background: var(--rose-50);
   border-color: var(--rose-200);
   border-inline-start-color: var(--rose);
   color: #9f1239;
@@ -265,7 +158,7 @@
 }
 
 .alert.alert-success {
-  background: linear-gradient(135deg, #fff 0%, var(--brand-50) 100%);
+  background: var(--brand-50);
   border-color: var(--brand-200);
   border-inline-start-color: var(--brand-600);
   color: var(--brand-900);
@@ -284,7 +177,7 @@
   background: rgba(15, 23, 42, 0.05);
   color: var(--muted);
   cursor: pointer;
-  transition: background var(--ease), color var(--ease);
+  transition: background var(--duration-base) var(--ease), color var(--duration-base) var(--ease);
 }
 
 .alert-close:hover {
@@ -322,183 +215,20 @@
 }
 
 /* ============================================================
-   Stepper
-   ============================================================ */
-.stepper {
-  display: flex;
-  align-items: center;
-  padding: 22px clamp(14px, 2.4vw, 28px);
-  margin-bottom: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: rgba(255, 255, 255, 0.86);
-  box-shadow: var(--sh-md);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-.step-wrapper {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-
-.step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  cursor: pointer;
-  padding: 4px 6px;
-  border-radius: var(--r-lg);
-  transition: transform var(--ease), background var(--ease);
-}
-
-.step:hover {
-  background: var(--brand-50);
-}
-
-.step-icon {
-  width: 46px;
-  height: 46px;
-  display: grid;
-  place-items: center;
-  border-radius: 15px;
-  background: var(--surface-2);
-  border: 1px solid var(--line-2);
-  color: var(--muted-2);
-  font-size: 16px;
-  transition: all var(--ease);
-}
-
-.step-num {
-  position: absolute;
-  transform: translate(18px, -16px);
-  min-width: 20px;
-  height: 20px;
-  display: grid;
-  place-items: center;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--line-2);
-  font-size: 10.5px;
-  font-weight: 800;
-  color: var(--muted);
-}
-
-.step-label {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.step.active .step-icon {
-  background: linear-gradient(140deg, var(--brand-600), var(--brand-800));
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 0 0 5px var(--brand-100), 0 10px 20px rgba(79, 70, 229, 0.3);
-}
-
-.step.active .step-num {
-  background: var(--brand-600);
-  border-color: var(--brand-600);
-  color: #fff;
-}
-
-.step.active .step-label {
-  color: var(--brand-800);
-  font-weight: 800;
-}
-
-.step.completed .step-icon {
-  background: linear-gradient(140deg, var(--brand-700), var(--brand-900));
-  border-color: transparent;
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(46, 16, 101, 0.26);
-}
-
-.step.completed .step-num {
-  display: none;
-}
-
-.step.completed .step-label {
-  color: var(--brand-800);
-  font-weight: 700;
-}
-
-.step-connector {
-  flex: 1;
-  height: 3px;
-  margin: 0 10px 26px;
-  border-radius: 999px;
-  background: var(--line-2);
-}
-
-/* ============================================================
-   Card
+   Card — الشكل من نظام التصميم الموحّد
    ============================================================ */
 .card {
-  position: relative;
-  padding: 26px clamp(18px, 2.2vw, 30px) 28px;
-  margin-bottom: 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: var(--surface);
-  box-shadow: var(--sh-md);
-  animation: slideIn var(--ease);
-  overflow: hidden;
-}
-
-.card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  inset-inline: 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--brand-900), var(--brand-600), var(--brand-300));
+  padding: var(--ds-space-card-pad);
+  margin-bottom: var(--ds-space-section);
 }
 
 .card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--space-base);
+  padding-bottom: var(--space-md);
 }
 
 .card-title {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 16px;
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--ink);
-  letter-spacing: -0.2px;
-}
-
-.card-header .card-title {
   margin: 0;
-}
-
-.card-title i {
-  width: 38px;
-  height: 38px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  border-radius: 12px;
-  background: var(--brand-50);
-  border: 1px solid var(--brand-100);
-  color: var(--brand-700);
-  font-size: 16px;
 }
 
 .badge {
@@ -506,25 +236,25 @@
   align-items: center;
   gap: 6px;
   padding: 6px 13px;
-  border-radius: 999px;
-  background: var(--brand-600);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 800;
-  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.24);
+  border-radius: var(--ds-radius-chip);
+  background: var(--ds-brand);
+  color: var(--text-white);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-extrabold);
+  box-shadow: var(--ds-shadow-raised);
 }
 
 .hint {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 12.5px;
-  color: var(--muted);
+  font-size: var(--fs-sm);
+  color: var(--ds-muted);
 }
 
 .hint.small {
   margin: 0 0 16px;
-  font-size: 12px;
+  font-size: var(--fs-xs);
 }
 
 .hint i {
@@ -532,18 +262,18 @@
 }
 
 /* ============================================================
-   Forms
+   Forms — الشكل من نظام التصميم الموحّد
    ============================================================ */
 .grid-2 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--ds-gap);
 }
 
 .grid-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--ds-gap);
 }
 
 .form-group {
@@ -553,43 +283,23 @@
 }
 
 .form-group label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--ink-soft);
+  font-size: var(--ds-label-size);
+  font-weight: var(--fw-semibold);
+  color: var(--ds-ink-soft);
 }
 
 .form-group .required {
-  color: var(--rose);
-  font-weight: 800;
-}
-
-.form-control {
-  width: 100%;
-  min-height: 46px;
-  padding: 11px 14px;
-  border: 1.5px solid var(--line-2);
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 14px;
-  transition: border-color var(--ease), box-shadow var(--ease), background var(--ease);
+  color: var(--ds-danger);
+  font-weight: var(--fw-bold);
 }
 
 .form-control::placeholder {
-  color: var(--muted-2);
+  color: var(--input-placeholder);
 }
 
 .form-control:hover:not(:disabled) {
-  border-color: var(--brand-300);
-  background: var(--surface);
-}
-
-.form-control:focus {
-  outline: none;
-  border-color: var(--brand-600);
-  background: var(--surface);
-  box-shadow: 0 0 0 4px var(--brand-100);
+  border-color: var(--input-border-hover);
+  background: var(--input-bg);
 }
 
 .form-control:disabled {
@@ -691,7 +401,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   border: 1.5px solid var(--line-2);
   border-radius: var(--r-md);
   background: var(--surface-2);
-  transition: border-color var(--ease), background var(--ease);
+  transition: border-color var(--duration-base) var(--ease), background var(--duration-base) var(--ease);
 }
 
 .form-check:hover {
@@ -766,7 +476,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   padding: 18px;
   border: 1px dashed var(--brand-200);
   border-radius: var(--r-lg);
-  background: linear-gradient(180deg, #fcfcff 0%, var(--brand-50) 100%);
+  background: var(--brand-50);
 }
 
 .subsection .subsection-title {
@@ -824,7 +534,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   width: 4px;
   height: 18px;
   border-radius: 999px;
-  background: linear-gradient(180deg, var(--brand-600), var(--brand-900));
+  background: var(--primary);
 }
 
 /* ============================================================
@@ -862,7 +572,6 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   background: var(--surface);
   box-shadow: var(--sh-md);
   overflow: hidden;
-  animation: slideIn var(--ease);
 }
 
 .research-card:last-child {
@@ -871,11 +580,11 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
 
 /* ✅ لون مختلف لكل بحث —-research #1 indigo / #2 teal / #3 amber */
 .research-card.tone-0 {
-  --rc-hue: #4f46e5;
-  --rc-hue-dark: #2e1065;
-  --rc-hue-soft: #eef2ff;
-  --rc-hue-line: #c7d2fe;
-  --rc-hue-100: #e0e7ff;
+  --rc-hue: var(--brand-600);
+  --rc-hue-dark: var(--brand-900);
+  --rc-hue-soft: var(--brand-50);
+  --rc-hue-line: var(--brand-200);
+  --rc-hue-100: var(--brand-100);
 }
 
 .research-card.tone-1 {
@@ -902,7 +611,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   flex-wrap: wrap;
   gap: 12px;
   padding: 18px clamp(14px, 1.8vw, 20px);
-  background: linear-gradient(135deg, var(--rc-hue-soft) 0%, #ffffff 100%);
+  background: var(--rc-hue-soft);
   border-bottom: 2px solid var(--rc-hue-line);
 }
 
@@ -921,7 +630,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   place-items: center;
   flex-shrink: 0;
   border-radius: 14px;
-  background: linear-gradient(140deg, var(--rc-hue), var(--rc-hue-dark));
+  background: var(--rc-hue);
   color: #fff;
   font-size: 21px;
   font-weight: 900;
@@ -988,8 +697,8 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   font-size: 13px;
 }
 
-.rc-cat-1 b { background: #4f46e5; }
-.rc-cat-1 i { color: #4f46e5; }
+.rc-cat-1 b { background: var(--brand-600); }
+.rc-cat-1 i { color: var(--brand-600); }
 .rc-cat-2 b { background: #0284c7; }
 .rc-cat-2 i { color: #0284c7; }
 .rc-cat-3 b { background: #c2410c; }
@@ -1018,7 +727,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   background: var(--cat-color);
 }
 
-.cat-block-1 { --cat-color: #4f46e5; }
+.cat-block-1 { --cat-color: var(--brand-600); }
 .cat-block-2 { --cat-color: #0284c7; }
 .cat-block-3 { --cat-color: #c2410c; }
 .cat-block-4 { --cat-color: #15803d; }
@@ -1179,9 +888,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   margin-bottom: 8px;
   border: 1px solid var(--brand-200);
   border-radius: var(--r-xl);
-  background:
-    radial-gradient(420px 120px at 100% 0%, rgba(99, 102, 241, 0.14), transparent 65%),
-    linear-gradient(135deg, #ffffff 0%, var(--brand-50) 100%);
+  background: var(--brand-50);
   box-shadow: var(--sh-sm);
   overflow: hidden;
 }
@@ -1193,10 +900,10 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   place-items: center;
   flex-shrink: 0;
   border-radius: 16px;
-  background: linear-gradient(140deg, var(--brand-600), var(--brand-900));
+  background: var(--primary);
   color: #fff;
   font-size: 22px;
-  box-shadow: 0 10px 22px rgba(55, 48, 163, 0.28);
+  box-shadow: 0 10px 22px rgba(16, 38, 61, 0.28);
 }
 
 .award-locked-info {
@@ -1263,7 +970,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   border: 1.5px dashed var(--line-2);
   border-radius: var(--r-lg);
   background: var(--surface);
-  transition: border-color var(--ease), box-shadow var(--ease), transform var(--ease);
+  transition: border-color var(--duration-base) var(--ease), box-shadow var(--duration-base) var(--ease), transform var(--duration-base) var(--ease);
 }
 
 .attachment-card:hover {
@@ -1321,9 +1028,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   padding: 20px;
   border: 1px solid var(--brand-200);
   border-radius: var(--r-xl);
-  background:
-    radial-gradient(520px 160px at 0% 0%, rgba(99, 102, 241, 0.12), transparent 62%),
-    linear-gradient(150deg, #fbfbff 0%, var(--brand-50) 100%);
+  background: var(--brand-50);
   box-shadow: inset 4px 0 0 var(--brand-600), var(--sh-sm);
 }
 
@@ -1371,7 +1076,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   border-radius: var(--r-md);
   background: var(--surface-2);
   cursor: pointer;
-  transition: all var(--ease);
+  transition: all var(--duration-base) var(--ease);
 }
 
 .file-drop i {
@@ -1434,7 +1139,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   border-radius: 9px;
   cursor: pointer;
   font-size: 13px;
-  transition: all var(--ease);
+  transition: all var(--duration-base) var(--ease);
 }
 
 .btn-icon-view {
@@ -1555,92 +1260,8 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
 }
 
 /* ============================================================
-   Buttons
+   Buttons — الشكل من النظام العام (src/styles.css)
    ============================================================ */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 20px;
-  border: 1.5px solid transparent;
-  border-radius: var(--r-md);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: transform var(--ease), box-shadow var(--ease), background var(--ease),
-    border-color var(--ease), color var(--ease);
-}
-
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  transform: none !important;
-  box-shadow: none !important;
-}
-
-.btn-sm {
-  min-height: 36px;
-  padding: 6px 14px;
-  font-size: 12.5px;
-  border-radius: var(--r-sm);
-}
-
-.btn-primary,
-.btn-success {
-  background: linear-gradient(140deg, var(--brand-600), var(--brand-800));
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.24);
-}
-
-.btn-primary:hover:not(:disabled),
-.btn-success:hover:not(:disabled) {
-  background: linear-gradient(140deg, var(--brand-700), var(--brand-900));
-  transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(55, 48, 163, 0.3);
-}
-
-.btn-secondary {
-  background: #eef1f8;
-  color: var(--ink-soft);
-  border-color: var(--line-2);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: #e4e8f2;
-  color: var(--ink);
-}
-
-.btn-outline {
-  background: var(--surface);
-  color: var(--brand-700);
-  border-color: var(--brand-300);
-}
-
-.btn-outline:hover:not(:disabled) {
-  background: var(--brand-600);
-  border-color: var(--brand-600);
-  color: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22);
-}
-
-.btn-danger {
-  background: var(--rose-50);
-  color: #9f1239;
-  border-color: var(--rose-200);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: var(--rose);
-  border-color: var(--rose);
-  color: #fff;
-  transform: translateY(-1px);
-  box-shadow: 0 8px 18px rgba(225, 29, 72, 0.24);
-}
 
 /* ============================================================
    Actions Bar
@@ -1652,14 +1273,12 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-xl);
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: var(--sh-lg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  gap: var(--space-md);
+  padding: var(--space-base) var(--ds-space-card-pad);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-panel);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-float);
 }
 
 .form-actions .spacer {
@@ -1672,17 +1291,6 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
 @keyframes spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -1970,7 +1578,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   place-items: center;
   flex-shrink: 0;
   border-radius: 9px;
-  background: #4f46e5;
+  background: var(--brand-600);
   color: #fff;
   font-size: 13px;
   font-weight: 900;
@@ -2039,7 +1647,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   border: 1px solid var(--rose-200);
   border-inline-start: 5px solid var(--rose);
   border-radius: var(--r-md);
-  background: linear-gradient(135deg, #ffffff 0%, var(--rose-50) 100%);
+  background: var(--rose-50);
   color: #9f1239;
 }
 
@@ -2091,7 +1699,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
 
 /* تنبيه حالة التظلم */
 .alert.alert-info {
-  background: linear-gradient(135deg, #fff 0%, #eff6ff 100%);
+  background: var(--info-bg);
   border-color: #bfdbfe;
   border-inline-start-color: #2563eb;
   color: #1e40af;
@@ -2155,7 +1763,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+  background: var(--success-bg);
   color: #166534;
   border: 1px solid #86efac;
   border-radius: 999px;
@@ -2174,7 +1782,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  background: linear-gradient(135deg, #fef3c7, #fde68a);
+  background: var(--warning-bg);
   color: #92400e;
   border: 1px solid #fcd34d;
   border-radius: 999px;
@@ -2202,7 +1810,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
    6) تنبيه حالة التظلم
    ============================================================ */
 .alert.alert-info {
-  background: linear-gradient(135deg, #fff 0%, #eff6ff 100%);
+  background: var(--info-bg);
   border-color: #bfdbfe;
   border-inline-start-color: #2563eb;
   color: #1e40af;
@@ -2260,4 +1868,11 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
     min-width: auto;
     flex: 1;
   }
+}
+/* شارات حالة التظلم (من فوق التخطيط المشترك) */
+.sp-status-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
 }

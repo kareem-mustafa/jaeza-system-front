@@ -2,6 +2,7 @@
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { UserRole } from '../../core/models/auth';
+import { globalErrorHint, globalErrorMessage } from '../../core/utils/global-error-messages';
 
 /** صفحة 404 — أي مسار غير معروف في التطبيق يقع هنا. */
 @Component({
@@ -10,6 +11,10 @@ import { UserRole } from '../../core/models/auth';
   styleUrls: ['./not-found.component.css'],
 })
 export class NotFoundComponent {
+  /** ✅ الرسالة والهينت من الباك (globalErrors.NOT_FOUND). */
+  readonly title = globalErrorMessage('notFound');
+  readonly hint = globalErrorHint('notFound');
+
   constructor(
     private authService: AuthService,
     private router: Router

@@ -39,6 +39,23 @@ export class ConfirmDialogComponent {
   @Input() busyText = 'جارٍ الحذف...';
   @Input() busy = false;
 
+  /** الحالة قبل الإجراء (اختياري) */
+  @Input() statusBefore: string | null | undefined = '';
+  /** الحالة بعد الإجراء (اختياري) */
+  @Input() statusAfter: string | null | undefined = '';
+  /** هل الإجراء قابل للتراجع؟ */
+  @Input() reversible = true;
+  /** البديل لو المستخدم مش عايز يعمل الإجراء */
+  @Input() alternative: string | null | undefined = '';
+
   @Output() confirm = new EventEmitter<void>();
   @Output() cancel = new EventEmitter<void>();
+
+  get showStatusFlow(): boolean {
+    return Boolean(this.statusBefore || this.statusAfter);
+  }
+
+  get showAlternative(): boolean {
+    return Boolean(this.alternative && this.alternative.trim());
+  }
 }

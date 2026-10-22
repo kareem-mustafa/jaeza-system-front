@@ -15,6 +15,8 @@ import {
 } from '../../core/models/college-department';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 
 type ModalMode = 'create' | 'edit' | 'view' | null;
 
@@ -236,11 +238,21 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
+  }
+
   constructor(
     private authService: AuthService,
     private fb: FormBuilder,
     private notificationService: NotificationService,
-    private cdService: CollegeDepartmentService
+    private cdService: CollegeDepartmentService,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {}
 
   ngOnInit(): void {
@@ -468,14 +480,19 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     collegeCtrl?.clearValidators();
     departmentCtrl?.clearValidators();
 
+    // ✅ الأنماط من الباك (مش regex مكتوبة في الواجهة)
+    const phonePattern = this.formRules.regex('phone');
+    const nidPattern = this.formRules.regex('nid');
+    const emailPattern = this.formRules.regex('universityEmail');
+
     emailCtrl?.setValidators([
       Validators.required,
       Validators.email,
-      this.universityEmailValidator()
+      ...(emailPattern ? [Validators.pattern(emailPattern)] : []),
     ]);
     passwordCtrl?.setValidators([
       Validators.required,
-      Validators.minLength(6)
+      Validators.minLength(this.formRules.safeRules.passwordMinLength || 6),
     ]);
 
     switch (role) {
@@ -483,23 +500,21 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       case 'supervisor':
         // الاسم الكامل إجباري للأدمن/رئيس اللجنة (الباك بيرفض التسجيل بلاه)
         fullNameCtrl?.setValidators([Validators.required]);
-        phoneCtrl?.setValidators([
-          Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)
-        ]);
-        nidCtrl?.setValidators([
-          Validators.pattern(/^\d{14}$/)
-        ]);
+        phoneCtrl?.setValidators(
+          phonePattern ? [Validators.pattern(phonePattern)] : []
+        );
+        nidCtrl?.setValidators(nidPattern ? [Validators.pattern(nidPattern)] : []);
         break;
 
       case 'judge':
         fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators([
           Validators.required,
-          Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)
+          ...(phonePattern ? [Validators.pattern(phonePattern)] : []),
         ]);
         nidCtrl?.setValidators([
           Validators.required,
-          Validators.pattern(/^\d{14}$/)
+          ...(nidPattern ? [Validators.pattern(nidPattern)] : []),
         ]);
         universityCtrl?.setValidators([Validators.required]);
         collegeCtrl?.setValidators([Validators.required]);
@@ -511,11 +526,11 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators([
           Validators.required,
-          Validators.pattern(/^(01)(0|1|2|5)[0-9]{8}$/)
+          ...(phonePattern ? [Validators.pattern(phonePattern)] : []),
         ]);
         nidCtrl?.setValidators([
           Validators.required,
-          Validators.pattern(/^\d{14}$/)
+          ...(nidPattern ? [Validators.pattern(nidPattern)] : []),
         ]);
         universityCtrl?.setValidators([Validators.required]);
         collegeCtrl?.setValidators([Validators.required]);
@@ -528,14 +543,6 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     });
   }
 
-  private universityEmailValidator() {
-    return (control: AbstractControl): { [key: string]: any } | null => {
-      if (!control.value) return null;
-      const email = control.value.toLowerCase();
-      const isValidDomain = email.endsWith('svu.edu.eg') || email.endsWith('svnu.edu.eg');
-      return isValidDomain ? null : { invalidUniversityEmail: true };
-    };
-  }
 
   private setupInputSanitizers(): void {
     const phoneCtrl = this.userForm.get('phoneNumber');
@@ -876,12 +883,18 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
 
     if (this.userForm.invalid) {
       this.userForm.markAllAsTouched();
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.userForm,
+        'usersManagement',
+      );
+      this.formValidation.focusFirstInvalid(this.userForm);
       return;
     }
 
     const v = this.userForm.value;
     this.isSaving = true;
     this.modalErrorMessage = '';
+    this.summaryErrors = [];
 
     if (this.modalMode === 'create') {
       this.createUserByRole(v);
@@ -1173,34 +1186,11 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     'role',
   ] as const;
 
-  private static readonly CLIENT_MESSAGES: Record<string, Partial<Record<string, string>>> = {
-    email: {
-      required: 'البريد الإلكتروني مطلوب',
-      email: 'بريد إلكتروني غير صحيح',
-      invalidUniversityEmail: 'يجب أن ينتهي البريد بـ svu.edu.eg أو svnu.edu.eg',
-    },
-    password: {
-      required: 'كلمة المرور مطلوبة',
-      minlength: 'كلمة المرور 6 أحرف على الأقل',
-    },
-    fullName: { required: 'الاسم الكامل مطلوب' },
-    phoneNumber: {
-      required: 'رقم الهاتف مطلوب',
-      pattern: 'رقم الهاتف يجب أن يكون 11 رقم ويبدأ بـ 010 أو 011 أو 012 أو 015',
-    },
-    NID: {
-      required: 'الرقم القومي مطلوب',
-      pattern: 'الرقم القومي يجب أن يكون 14 رقم بالضبط',
-    },
-    university: { required: 'الجامعة مطلوبة' },
-    college: { required: 'الكلية مطلوبة' },
-    department: { required: 'القسم مطلوب' },
-    role: { required: 'الدور مطلوب' },
-  };
+  private static readonly CLIENT_MESSAGES: Record<string, Partial<Record<string, string>>> = {};
 
   /**
    * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
-   * وبعده خطأ الـclient لو الـbackend مدافيش حاجة.
+   * وبعده خطأ الـclient — برسائل الباك (مش مكتوبة يدوي في الواجهة).
    *
    * كمان بنستخدمها للـred border عشان يبقى لكل حقل رسالة واحدة
    * بدل عدة عناصر `<small>` شرطية متلخبطة.
@@ -1212,15 +1202,21 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     const ctrl = this.userForm.get(field);
     if (!ctrl || !ctrl.touched) return '';
 
-    const messages = UsersManagementComponent.CLIENT_MESSAGES[field];
-    if (!messages) return '';
-
-    // ترتيب الثبات: required الأول، بعدين أي error تاني معروف
-    const keys = Object.keys(messages);
-    for (const key of keys) {
-      if (ctrl.hasError(key)) return messages[key]!;
+    for (const key of Object.keys(ctrl.errors || {})) {
+      const message = this.formRules.errorMessage(
+        'usersManagement',
+        field,
+        key,
+        ctrl.errors?.[key],
+      );
+      if (message) return message;
     }
     return '';
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(field: string): string {
+    return this.formRules.hint('usersManagement', field);
   }
 
   /** المستخدم عدّل الحقل → الخطأ يتحمل على طول */

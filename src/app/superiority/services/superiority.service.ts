@@ -11,7 +11,6 @@ import {
   SuperiorityDeleteResponse,
   SuperiorityAssignJudgersParams,
   SuperiorityStatusParams,
-  SuperiorityResearchStatusParams,
   SuperiorityCreateParams,
   SuperiorityUpdateParams,
   SuperiorityEvaluation,
@@ -22,27 +21,13 @@ import {
   SuperiorityMyEvaluation,
 } from '../models/superiority.models';
 
-/* ---------------------- ApiResponse Wrapper ---------------------- */
-
 interface SimpleResponse {
   success: boolean;
   message: string;
 }
 
-/**
- * ✅ SuperiorityService — طبقة التواصل مع Backend جائزة التفوق (القطاع العام).
- *
- * المسار الأساسي مطابق لوثائق Apidog (folder: superiority/general-app):
- *   http://localhost:3000/api/superiority/general/applications
- *
- * جميع الطلبات تمر عبر الـ interceptors القائمة (AuthInterceptor يضيف Bearer token،
- * وGlobalErrorInterceptor يحول أي رد success === false إلى خطأ ويعرض إشعاراً تلقائياً).
- */
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class SuperiorityService {
-  /** ⚠️ تأكد إن المسار مطابق للم mount path في الـ backend (app.js) */
   private readonly BASE = `${environment.apiUrl}/superiority/general/applications`;
 
   constructor(private http: HttpClient) {}
@@ -51,24 +36,12 @@ export class SuperiorityService {
      CRUD
      ============================================================ */
 
-  /**
-   * POST /
-   * Body: multipart/form-data (مطابق لوثيقة create-superiority-application)
-   * Response: 201 { success, data: SuperiorityApplication }
-   * ⚠️ متاح للمتقدم (applicant)
-   */
   createApplication(params: SuperiorityCreateParams): Observable<SuperiorityApplication> {
     return this.http
       .post<SuperiorityApiResponse<SuperiorityApplication>>(this.BASE, params.formData)
       .pipe(map((res) => res.data));
   }
 
-  /**
-   * PUT /:id
-   * Body: multipart/form-data (مطابق لوثيقة update-superiority-application)
-   * Response: { success, data: SuperiorityApplication }
-   * ⚠️ متاح للمتقدم/المشرف/المدير (على الطلبات المسودة)
-   */
   updateApplication(params: SuperiorityUpdateParams): Observable<SuperiorityApplication> {
     return this.http
       .put<SuperiorityApiResponse<SuperiorityApplication>>(
@@ -78,11 +51,6 @@ export class SuperiorityService {
       .pipe(map((res) => res.data));
   }
 
-  /**
-   * DELETE /:id
-   * Response: { success, message, data: null }
-   * ⚠️ متاح للمتقدم/المشرف/المدير (لا يمكن حذف طلب مقدّم أو فيه تظلم)
-   */
   deleteApplication(id: string): Observable<SimpleResponse> {
     return this.http.delete<SimpleResponse>(`${this.BASE}/${id}`);
   }
@@ -91,33 +59,18 @@ export class SuperiorityService {
      Queries
      ============================================================ */
 
-  /**
-   * GET /:id
-   * Response: { success, data: SuperiorityApplication }
-   * ⚠️ متاح لأي مستخدم مسجّل (الباك يفحص الملكية/التعيين)
-   */
   getApplication(id: string): Observable<SuperiorityApplication> {
     return this.http
       .get<SuperiorityApiResponse<SuperiorityApplication>>(`${this.BASE}/${id}`)
       .pipe(map((res) => res.data));
   }
 
-  /**
-   * GET /all
-   * Response: { success, data: SuperiorityApplication[] }
-   * ⚠️ متاح فقط للمدير/رئيس اللجنة
-   */
   getAllApplications(): Observable<SuperiorityApplication[]> {
     return this.http
       .get<SuperiorityApiResponse<SuperiorityApplication[]>>(`${this.BASE}/all`)
       .pipe(map((res) => res.data || []));
   }
 
-  /**
-   * GET /user/:userId
-   * Response: { success, data: SuperiorityApplication[] }
-   * ⚠️ متاح للمدير/رئيس اللجنة/المتقدم/المحكّم
-   */
   getApplicationsByUserId(userId: string): Observable<SuperiorityApplication[]> {
     return this.http
       .get<SuperiorityApiResponse<SuperiorityApplication[]>>(
@@ -126,11 +79,6 @@ export class SuperiorityService {
       .pipe(map((res) => res.data || []));
   }
 
-  /**
-   * GET /judge
-   * Response: { success, data: SuperiorityApplication[] }
-   * ⚠️ متاح فقط للمحكّم (الطلبات المسندة إليه)
-   */
   getApplicationsByJudge(): Observable<SuperiorityApplication[]> {
     return this.http
       .get<SuperiorityApiResponse<SuperiorityApplication[]>>(
@@ -143,12 +91,6 @@ export class SuperiorityService {
      Status Actions
      ============================================================ */
 
-  /**
-   * PATCH /:id/status
-   * Body: { status, reason? }
-   * Response: { success, data: SuperiorityApplication }
-   * ⚠️ متاح للمدير/رئيس اللجنة/المحكّم
-   */
   updateApplicationStatus(
     params: SuperiorityStatusParams,
   ): Observable<SuperiorityApplication> {
@@ -160,19 +102,17 @@ export class SuperiorityService {
       .pipe(map((res) => res.data));
   }
 
-  /**
-   * PATCH /:id/judges
-   * Body: { judgeIds: string[] } (أقصى حد 3 محكمين، غير مكرر)
-   * Response: { success, data: SuperiorityApplication }
-   * ⚠️ متاح فقط للمدير/رئيس اللجنة
-   */
   assignJudgers(
     params: SuperiorityAssignJudgersParams,
   ): Observable<SuperiorityApplication> {
     return this.http
       .patch<SuperiorityApiResponse<SuperiorityApplication>>(
         `${this.BASE}/${params.applicationId}/judges`,
-        { judgeIds: params.judgeIds },
+        {
+          judgeIds: params.judgeIds,
+          // سبب الاستبدال (مطلوب في الباك لو فيه محكّم بيتشال)
+          reason: params.reason,
+        },
       )
       .pipe(map((res) => res.data));
   }
@@ -181,11 +121,6 @@ export class SuperiorityService {
      Research Entry Actions
      ============================================================ */
 
-  /**
-   * DELETE /:id/researches/:research_id
-   * Response: { success, message, data: SuperiorityApplication }
-   * ⚠️ حذف بحث من طلب التفوق
-   */
   deleteResearchEntry(
     applicationId: string,
     researchId: string,
@@ -195,41 +130,10 @@ export class SuperiorityService {
     );
   }
 
-  /**
-   * PATCH /:id/researches/:research_id/status
-   * Body: { status, reason? } (status: pending | approved | rejected)
-   * Response: { success, data: SuperiorityApplication }
-   * ⚠️ تحديث حالة بحث داخل طلب التفوق
-   */
-  updateResearchEntryStatus(
-    params: SuperiorityResearchStatusParams,
-  ): Observable<SuperiorityApplication> {
-    return this.http
-      .patch<SuperiorityApiResponse<SuperiorityApplication>>(
-        `${this.BASE}/${params.applicationId}/researches/${params.researchId}/status`,
-        { status: params.status, reason: params.reason },
-      )
-      .pipe(map((res) => res.data));
-  }
-
   /* ============================================================
-     التقييمات (Evaluations)
-     ------------------------------------------------------------
-     ⚠️ الأدوار من `routes/superiority/general/application.js`:
-       GET    /:id/evaluations              → admin, supervisor فقط
-       GET    /:id/evaluations/summary     → admin, supervisor, judge
-       PATCH  /:id/evaluations/:eid/status → admin, supervisor
-       DELETE /:id/evaluations/:eid        → admin, supervisor
-       POST/PUT  التقييم                    → **judge فقط** (مش أدمن)
+     Evaluations
      ============================================================ */
 
-  /**
-   * GET /:id/evaluations
-   * كل تقييمات المحكّمين على الطلب **+ الملخص في نفس الرد**.
-   * ⚠️ الباك بيرجّع `{ evaluations, summary }` — مش مصفوفة
-   *    (`controller/superiority/general/evaluation.js:430`).
-   * ⚠️ متاح للمدير/رئيس اللجنة بس.
-   */
   getEvaluations(
     applicationId: string,
   ): Observable<SuperiorityEvaluationsResponse> {
@@ -245,10 +149,6 @@ export class SuperiorityService {
       );
   }
 
-  /**
-   * GET /:id/evaluations/summary
-   * ملخص التقييمات (المتوسط النهائي + الأعداد + المقترحات).
-   */
   getEvaluationSummary(
     applicationId: string,
   ): Observable<SuperiorityEvaluationSummary> {
@@ -259,13 +159,6 @@ export class SuperiorityService {
       .pipe(map((res) => res.data as SuperiorityEvaluationSummary));
   }
 
-  /**
-   * GET /:id/grades
-   *
-   * ⚠️ ردّه **مختلف** عن `/:id/evaluations/summary`:
-   *    `{ evaluation, scoreDetails, limits, status, referenceCode, finalAvgScore }`
-   *    (مافيش `suggested` ولا `evaluationsCount`).
-   */
   getSuggestedGrades(
     applicationId: string,
   ): Observable<SuperioritySuggestedGrades> {
@@ -276,15 +169,6 @@ export class SuperiorityService {
       .pipe(map((res) => res.data as SuperioritySuggestedGrades));
   }
 
-  /**
-   * PATCH /:id/evaluations/:evaluationId/status
-   * Body: `{ statusOfJudgment }`
-   * ⚠️ اسم الحقل **`statusOfJudgment`** — مش `status`
-   *    (`validators/superiority/generalEvaluationValidators.js:99`:
-   *     `z.object({ statusOfJudgment: enumOf(JUDGMENT_STATUSES, ...) })`).
-   *    والـZod بيرفض أي حقل تاني، فمافيش `reason`.
-   * ⚠️ متاح للمدير/رئيس اللجنة.
-   */
   updateEvaluationStatus(
     applicationId: string,
     evaluationId: string,
@@ -298,10 +182,6 @@ export class SuperiorityService {
       .pipe(map((res) => res.data));
   }
 
-  /**
-   * DELETE /:id/evaluations/:evaluationId
-   * ⚠️ متاح للمدير/رئيس اللجنة.
-   */
   deleteEvaluation(
     applicationId: string,
     evaluationId: string,
@@ -312,41 +192,52 @@ export class SuperiorityService {
   }
 
   /* ============================================================
-     تقييم المحكّم (Judge evaluation)
-     ------------------------------------------------------------
-     ⚠️ الأدوار من `routes/superiority/general/application.js`:
-       GET  /:id/evaluations/mine → **judge فقط**
-       POST /:id/evaluations        → **judge فقط**
-       PUT  /:id/evaluations/:eid   → **judge فقط**
-
-     ⚠️ الـbody contract من
-        `validators/superiority/generalEvaluationValidators.js`:
-       ```
-       { evaluation: {
-           scipScore: { hindexScore?, citationsScore? },
-           internationalResearchEvaluationScore: { researchRoleScore?, quartileScore? },
-           scientificActivity: { awardsGrantsPatents?, ... },
-       }}
-       ```
-       - **مافيش `status`** → الباك بيسجّل "قيد المراجعة" أوتوماتيك.
-       - **مافيش `total` / `finalScore`** → الإجماليات بيتحسب **في السيرفر**
-         ("الإجماليات بتتحسب في السيرفر ومش تُقرأ من العميل").
-         فمبنبعتش أي إجمالي من الـAngular خالص.
+     بدء / إنهاء التحكيم
      ============================================================ */
 
-  /**
-   * GET /:id/evaluations/mine
-   * تقييم المحكّم الحالي على الطلب ده.
-   *
-   * ⚠️ الباك بيرجّع **404 "التقييم غير موجود"** لما المحكّم مابدّعش بعد
-   *    (مش `{ evaluation: null }` زي ما متوقع أول مرة).
-   *    فبنمسك الـ404 هنا ونرجّع `{ evaluation: null }` — لأن "لسه مافيش
-   *    تقييم" **حالة طبيعية** مش خطأ.
-   *
-   * ⚠️ وبيطلب `X-Silent-Error` عشان الـGlobalErrorInterceptor
-   *    متعملش toast خطأ لكل زارة لصفحة التقييم.
-   * ⚠️ judge فقط.
-   */
+  /** بدء التحكيم (PATCH /:id/judges/me/start) */
+  startJudging(applicationId: string): Observable<SuperiorityApplication> {
+    return this.http
+      .patch<SuperiorityApiResponse<SuperiorityApplication>>(
+        `${this.BASE}/${applicationId}/judges/me/start`,
+        {},
+      )
+      .pipe(map((res) => res.data));
+  }
+
+  /** إنهاء التحكيم (PATCH /:id/judges/me/finish) */
+  finishJudging(applicationId: string): Observable<SuperiorityApplication> {
+    return this.http
+      .patch<SuperiorityApiResponse<SuperiorityApplication>>(
+        `${this.BASE}/${applicationId}/judges/me/finish`,
+        {},
+      )
+      .pipe(map((res) => res.data));
+  }
+
+  /* ============================================================
+     تقرير التقييم (PDF)
+     — بيتنزل بـ HttpClient (blob) عشان الـauth ماشي مع الطلب
+     ============================================================ */
+
+  /** تقرير التقييم للمحكّم (GET /:applicationId/judge-pdf) */
+  getJudgeEvaluationPdf(applicationId: string): Observable<Blob> {
+    return this.http.get(`${this.BASE}/${applicationId}/judge-pdf`, {
+      responseType: 'blob',
+    });
+  }
+
+  /** تقرير التقييم لرئيس اللجنة (GET /:applicationId/supervisor-pdf) */
+  getSupervisorEvaluationPdf(applicationId: string): Observable<Blob> {
+    return this.http.get(`${this.BASE}/${applicationId}/supervisor-pdf`, {
+      responseType: 'blob',
+    });
+  }
+
+  /* ============================================================
+     Judge evaluation
+     ============================================================ */
+
   getMyEvaluation(
     applicationId: string,
   ): Observable<SuperiorityMyEvaluation> {
@@ -366,7 +257,6 @@ export class SuperiorityService {
       );
   }
 
-  /** ✅ هل الخطأ ده = "مش موجود"؟ */
   private isNotFound(err: unknown): boolean {
     const status = (err as { status?: number })?.status;
     if (status === 404) return true;
@@ -374,11 +264,6 @@ export class SuperiorityService {
     return !!body?.message && body.message.includes('التقييم غير موجود');
   }
 
-  /**
-   * POST /:id/evaluations
-   * إنشاء تقييم جديد. الـbackend بيرفض التقييم مرتين ( locking ).
-   * ⚠️ judge فقط.
-   */
   createEvaluation(
     applicationId: string,
     evaluation: SuperiorityEvaluationInput,
@@ -387,15 +272,11 @@ export class SuperiorityService {
       .post<SuperiorityApiResponse<{ evaluation: SuperiorityEvaluation; summary: unknown }>>(
         `${this.BASE}/${applicationId}/evaluations`,
         { evaluation },
+        { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(map((res) => res.data?.evaluation as SuperiorityEvaluation));
   }
 
-  /**
-   * PUT /:id/evaluations/:evaluationId
-   * تعديل تقييم المحكّم الحالي — بس لو لسه "قيد المراجعة".
-   * ⚠️ judge فقط.
-   */
   updateMyEvaluation(
     applicationId: string,
     evaluationId: string,
@@ -405,6 +286,7 @@ export class SuperiorityService {
       .put<SuperiorityApiResponse<{ evaluation: SuperiorityEvaluation; summary: unknown }>>(
         `${this.BASE}/${applicationId}/evaluations/${evaluationId}`,
         { evaluation },
+        { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(map((res) => res.data?.evaluation as SuperiorityEvaluation));
   }

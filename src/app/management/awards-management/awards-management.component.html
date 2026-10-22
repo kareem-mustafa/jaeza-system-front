@@ -1,4 +1,4 @@
-<div class="awards-page" dir="rtl">
+<div class="awards-page ds-ctx-admin" dir="rtl">
 
   <!-- ==================== Header ==================== -->
   <div class="page-header">
@@ -342,6 +342,12 @@
     size="lg"
     (close)="closeModal()">
     <form [formGroup]="awardForm" (ngSubmit)="saveAward()" autocomplete="off">
+      <!-- ملخص الأخطاء -->
+      <app-error-summary
+        [errors]="summaryErrors"
+        [visible]="summaryErrors.length > 0"
+        (focusField)="focusField($event)"
+      ></app-error-summary>
         <div class="modal-body">
 
           <div class="form-row">

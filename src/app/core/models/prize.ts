@@ -1,3 +1,5 @@
+import { isScientificPublishingTitle } from '../utils/prize-kind';
+
 /* ------------------------- Prize Titles ------------------------- */
 
 /**
@@ -29,11 +31,7 @@ export const SCIENTIFIC_PUBLISHING_TITLE: PrizeTitle =
  */
 export const isScientificPublishingPrize = (
   prize: { title?: string } | null | undefined,
-): boolean => {
-  const title = (prize?.title || '').trim();
-  if (!title) return false;
-  return title === SCIENTIFIC_PUBLISHING_TITLE || title.includes('النشر العلم');
-};
+): boolean => isScientificPublishingTitle(prize?.title);
 
 /* ------------------------- Prize Entity ------------------------- */
 

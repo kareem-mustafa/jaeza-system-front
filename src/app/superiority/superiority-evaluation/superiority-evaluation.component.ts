@@ -8,40 +8,83 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup } from '@angular/forms';
-import { Subject, of } from 'rxjs';
-import { catchError, finalize, switchMap, takeUntil } from 'rxjs/operators';
+import { Subject, forkJoin, of } from 'rxjs';
+import { catchError, finalize, takeUntil } from 'rxjs/operators';
 
 import { SuperiorityService } from '../services/superiority.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
-import { getComponentErrorMessage, isErrorPresentedGlobally } from '../../core/utils/error-presentation';
+import { FormRulesService } from '../../core/services/form-rules.service';
+import { AuthService } from '../../core/services/auth.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
+import {
+  getComponentErrorMessage,
+  getErrorCode,
+  isErrorPresentedGlobally,
+} from '../../core/utils/error-presentation';
 
 import {
   SuperiorityApplication,
+  SuperiorityAttachment,
   SuperiorityEvaluationGroup,
   SuperiorityEvaluationInput,
+  SuperiorityJournalEntry,
+  SuperiorityJudgeProgress,
+  SuperiorityResearchAuthor,
+  SuperiorityScoreDetail,
+  SuperioritySuggestedGrades,
   SUPERIORITY_EVALUATION_GROUPS,
   SUPERIORITY_STATUS_LABELS,
   SuperiorityStatus,
 } from '../models/superiority.models';
 import { superiorityEvaluationRoute } from '../utils/superiority-routes';
 
-/**
- * ✅ SuperiorityEvaluationComponent — نموذج تقييم المحكّم
- * ==================================================================
- * مبني **على الـcontract الحقيقي** من
- * `validators/superiority/generalEvaluationValidators.js`:
- *
- *   • 3 أقسام، 12 معيار
- *   • كل الدرجات **اختيارية** (`.optional()`) وبين 0 والحد الأقصى
- *   • **مافيش `total` ولا `finalScore`** — السيرفر بيحسب الإجماليات،
- *     فما بنحسبهاش ولا بنبعتها
- *   • **مافيش حالة** — الباك بيسجّل "قيد المراجعة" أوتوماتيك
- *
- * ⚠️ بعتمد على `GET|POST|PUT /:id/evaluations…` بتوع الـSuperiority
- *    بس (مافيش أي استدعاء للنشر العلمي هنا).
- */
+type ActionBannerTone = 'info' | 'neutral';
+
+const JOURNAL_ROLE_LABELS: Record<string, string> = {
+  'باحث اول': 'الباحث الأول',
+  'باحث مراسل': 'الباحث المراسل',
+  'غير ذلك': 'مشارك',
+};
+
+const WOS_QUARTILE_LABELS: Record<string, string> = {
+  Q1: 'الربع الأول (Q1)',
+  Q2: 'الربع الثاني (Q2)',
+  Q3: 'الربع الثالث (Q3)',
+  Q4: 'الربع الرابع (Q4)',
+  OTHER: 'أخرى',
+};
+const AWARD_SCOPE_LABELS: Record<string, string> = {
+  isGlobal: 'عالمية',
+  isRegional: 'إقليمية',
+  isLocal: 'محلية',
+};
+const ITEM_TYPE_LABELS: Record<string, string> = {
+  award: 'جوائز',
+  grants: 'منح',
+  patents: 'براءات اختراع',
+  isInternational: 'هيئة علمية دولية',
+  isSpecial: 'هيئة علمية متخصصة',
+  isLocal: 'هيئة علمية محلية',
+  isInternationalConference: 'مؤتمر دولي',
+  isLocalConference: 'مؤتمر محلي',
+  isParticipatingConference: 'مشاركة بمؤتمر',
+  isInternationalArtsExhibition: 'معرض فني دولي',
+  isLocalArtsExhibition: 'معرض فني محلي',
+  internationalPublishing: 'نشر دولي',
+  isSupervised: 'إشراف على رسائل',
+  isThesis: 'تحكيم رسائل',
+  isBook: 'تحكيم كتب',
+  isMain: 'باحث رئيسي',
+  isParticipant: 'باحث مشارك',
+  isCenterOrLab: 'مركز/معمل',
+  isUni: 'مشروع جامعي',
+  publishedWorks: 'مؤلفات علمية',
+  communityActivities: 'أنشطة مجتمعية',
+  administrativePositions: 'مناصب إدارية',
+};
+
 @Component({
   selector: 'app-superiority-evaluation',
   templateUrl: './superiority-evaluation.component.html',
@@ -56,83 +99,71 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
   private readonly notificationService = inject(NotificationService);
   private readonly fileService = inject(FileService);
   private readonly previewService = inject(AttachmentPreviewService);
+  private readonly formRules = inject(FormRulesService);
+  private readonly authService = inject(AuthService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
   applicationId: string | null = null;
   application: SuperiorityApplication | null = null;
-  /** ✅ معرّف تقييم المحكّم الحالي (لو بيعدّل) */
   myEvaluationId: string | null = null;
 
   loading = true;
   saving = false;
   error: string | null = null;
 
-  /** ✅ الأقسام من الـmodels — مصدر واحد للحقيقة */
-  readonly groups: readonly SuperiorityEvaluationGroup[] = SUPERIORITY_EVALUATION_GROUPS;
+  currentStep = 1;
 
-  /**
-   * ✅ حالة التقييم بتاعة المحكّم (عربي، من `statusOfJudgment`).
-   * - `null` = لسه مابداعش تقييم
-   * - `'قيد المراجعة'` = بيقدر يعدّل
-   * - غير كده = مقفول (الباك بيرفض PUT بـ403)
-   */
+  readonly STEPS = [
+    { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
+    { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
+    { num: 3, label: 'النشر الدولي', icon: 'fa-solid fa-chart-line' },
+    { num: 4, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
+    { num: 5, label: 'المراجعة والحفظ', icon: 'fa-solid fa-clipboard-check' },
+  ];
+
+  groups: SuperiorityEvaluationGroup[] = SUPERIORITY_EVALUATION_GROUPS.map((g) => ({
+    ...g,
+    title: this.groupTitle(g.key, g.title),
+    maxTotal: this.groupMaxTotal(g.key, g.maxTotal),
+    criteria: g.criteria.map((c) => ({ ...c })),
+  }));
+
+  private groupTitle(key: string, fallback: string): string {
+    const groups = this.formRules.form('superiorityEvaluation')?.groups ?? [];
+    return groups.find((g) => g.key === key)?.title || fallback;
+  }
+
+  private groupMaxTotal(key: string, fallback: number): number {
+    const groups = this.formRules.form('superiorityEvaluation')?.groups ?? [];
+    const found = groups.find((g) => g.key === key);
+    return typeof found?.maxTotal === 'number' ? found.maxTotal : fallback;
+  }
+  private readonly detailByKey = new Map<string, SuperiorityScoreDetail>();
+
+  quartileBreakdown: Record<string, number> | null = null;
+
+  actionBanner: { tone: ActionBannerTone; title: string; message: string } | null = null;
+
   judgmentStatus: string | null = null;
   readonly editableJudgmentStatuses = ['قيد المراجعة'];
 
+  attachmentsOpen = false;
+
+  journalsExpanded = false;
+  private journalsAutoSet = false;
+
+  readonly activityFilesGroupKey = 'scientificActivity';
+
   form!: FormGroup;
 
-  /* ============================================================
-     Lifecycle
-     ============================================================ */
-
   ngOnInit(): void {
-    this.buildForm();
-
-    this.route.paramMap
-      .pipe(
-        takeUntil(this.destroy$),
-        switchMap((params) => {
-          const id = params.get('id');
-          this.applicationId = id;
-          if (!id) {
-            this.loading = false;
-            this.error = 'معرّف الطلب غير موجود';
-            return of(null);
-          }
-          this.loading = true;
-          this.error = null;
-          // ⚠️ بالتوازي: الطلب + تقييمي
-          return of(id);
-        }),
-        switchMap((id) =>
-          id
-            ? this.service.getApplication(id).pipe(
-                switchMap((app) => {
-                  this.application = app;
-                  return this.service.getMyEvaluation(id);
-                }),
-                catchError((err) => {
-                  if (!isErrorPresentedGlobally(err)) {
-                    this.error = getComponentErrorMessage(
-                      err,
-                      'تعذر تحميل بيانات التقييم',
-                    );
-                  }
-                  return of(null);
-                }),
-                finalize(() => {
-                  this.loading = false;
-                  this.cdr.markForCheck();
-                })
-              )
-            : of(null)
-        )
-      )
-      .subscribe((payload) => {
-        if (payload) this.applyMyEvaluation(payload);
-        this.cdr.markForCheck();
-      });
+    this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
+      const id = params.get('id');
+      this.applicationId = id;
+      if (id) this.load(id);
+    });
   }
 
   ngOnDestroy(): void {
@@ -140,19 +171,66 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  /* ============================================================
-     Form
-     ============================================================ */
+  private load(id: string): void {
+    this.loading = true;
+    this.error = null;
 
-  /**
- * ✅ يبني الـForm من نفس الـgroups اللي بتعرض في الـtemplate.
- *
- * ⚠️ لازم نستخدم `fb.group(fields)` **صريح** لكل قسم.
- *    لو حدّى الـobject العادي `{ hindexScore: FormControl }` جوه
- *    `fb.group({...})`،Angular بيعتبره **قيمة واحدة** (FormControl
- *    وقيمته الـobject كله) مش FormGroup — فـ`[formGroupName]`
- *    و`formControlName` ميتملوش، والـform يبقى ميّتة.
- */
+    forkJoin({
+      app: this.service.getApplication(id),
+      mine: this.service.getMyEvaluation(id),
+      grades: this.service.getSuggestedGrades(id).pipe(catchError(() => of(null))),
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.loading = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: ({ app, mine, grades }) => {
+          this.application = app;
+          this.applyGrades(grades);
+          this.buildForm();
+          this.applyMyEvaluation(mine);
+          this.initJournalsExpanded();
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          if (!isErrorPresentedGlobally(err)) {
+            this.error = getComponentErrorMessage(err, 'تعذر تحميل بيانات التقييم');
+          }
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private applyGrades(grades: SuperioritySuggestedGrades | null): void {
+    this.detailByKey.clear();
+    this.quartileBreakdown = null;
+    const details = grades?.scoreDetails ?? [];
+    if (!details.length) return;
+
+    const byKey = new Map<string, SuperiorityScoreDetail>();
+    for (const detail of details) {
+      if (detail.key) byKey.set(detail.key, detail);
+    }
+
+    for (const group of this.groups) {
+      for (const criterion of group.criteria) {
+        const detail = byKey.get(`${group.key}.${criterion.path}`);
+        if (!detail) continue;
+        this.detailByKey.set(`${group.key}.${criterion.path}`, detail);
+        if (detail.label) criterion.label = detail.label;
+        if (detail.hint) criterion.hint = detail.hint;
+        if (typeof detail.max === 'number') criterion.max = detail.max;
+        if (detail.breakdown) this.quartileBreakdown = detail.breakdown;
+      }
+      const total = byKey.get(`${group.key}.total`);
+      if (total && typeof total.max === 'number') group.maxTotal = total.max;
+    }
+  }
+
   private buildForm(): void {
     const groups: Record<string, FormGroup> = {};
 
@@ -160,7 +238,7 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       const fields: Record<string, ReturnType<FormBuilder['control']>> = {};
       for (const c of g.criteria) {
         fields[c.path] = this.fb.control<number | null>(null, {
-          validators: [this.scoreValidator(c.max)],
+          validators: [this.scoreValidator(c.path)],
         });
       }
       groups[g.key] = this.fb.group(fields);
@@ -169,21 +247,41 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     this.form = this.fb.group(groups);
   }
 
-  /** ✅ 0 ≤ score ≤ max (ويسمح بـnull/فاضي لأن الحقل optional في الباك) */
-  private scoreValidator(max: number) {
+  maxFor(path: string, fallback: number): number {
+    const rule = this.formRules.field('superiorityEvaluation', path);
+    return typeof rule?.max === 'number' ? rule.max : fallback;
+  }
+
+  hintFor(path: string, fallback: string): string {
+    return this.formRules.hint('superiorityEvaluation', path) || fallback;
+  }
+
+  private scoreValidator(path: string) {
     return (control: { value: unknown }): Record<string, string> | null => {
       const raw = control.value;
       if (raw === null || raw === undefined || raw === '') return null;
 
+      const max = this.maxFor(
+        path,
+        this.groups
+          .flatMap((g) => g.criteria)
+          .find((c) => c.path === path)?.max ?? 0,
+      );
+
       const value = Number(raw);
-      if (!Number.isFinite(value)) return { numeric: 'أدخل رقم صحيح' };
-      if (value < 0) return { min: 'الدرجة لا يمكن أن تكون سالبة' };
-      if (value > max) return { max: `الدرجة أكبر من الحد المسموح (${max})` };
+      if (!Number.isFinite(value)) {
+        return { numeric: this.formRules.errorMessage('superiorityEvaluation', path, 'type') };
+      }
+      if (value < 0) {
+        return { min: this.formRules.errorMessage('superiorityEvaluation', path, 'min') };
+      }
+      if (value > max) {
+        return { max: this.formRules.errorMessage('superiorityEvaluation', path, 'max') };
+      }
       return null;
     };
   }
 
-  /** ✅ القيمة الحالية لمعيار معيّن */
   scoreOf(groupKey: string, path: string): number | null {
     const control = this.form.get(`${groupKey}.${path}`);
     if (!control) return null;
@@ -191,23 +289,107 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return value === null || value === undefined || value === '' ? null : Number(value);
   }
 
-  /**
-   * ✅ مجموع القسم — **للعرض فقط**.
-   *
-   * ⚠️ السيرفر هو اللي بيحسب الإجماليات
-   *    ("الإجماليات بتتحسب في السيرفر")، فده مجرد
-   *    feedback للمستخدم وهو بيكتب، ومش بنبعته في الـpayload.
-   */
+  maxOf(groupKey: string, path: string): number {
+    const group = this.groups.find((g) => g.key === groupKey);
+    const criterion = group?.criteria.find((c) => c.path === path);
+    return this.maxFor(path, criterion?.max ?? 0);
+  }
+
+  criterionHint(path: string, fallback: string): string {
+    return this.hintFor(path, fallback);
+  }
+
+  scoreError(groupKey: string, path: string): string {
+    const control = this.form.get(`${groupKey}.${path}`);
+    if (!control?.errors) return '';
+    for (const errorKey of Object.keys(control.errors)) {
+      const message = this.formRules.errorMessage(
+        'superiorityEvaluation',
+        path,
+        errorKey,
+        control.errors[errorKey],
+      );
+      if (message) return message;
+    }
+    return '';
+  }
+
+  suggestedOf(groupKey: string, path: string): number | null {
+    const value = this.detailByKey.get(`${groupKey}.${path}`)?.suggested;
+    return typeof value === 'number' ? value : null;
+  }
+
+  quantityOf(groupKey: string, path: string): number | null {
+    if (groupKey === 'scipScore') {
+      if (path === 'hindexScore') {
+        const val = this.application?.internationalPublishing?.hIndex;
+        return typeof val === 'number' ? val : null;
+      }
+      if (path === 'citationsScore') {
+        const val = this.application?.internationalPublishing?.citations;
+        return typeof val === 'number' ? val : null;
+      }
+    }
+
+    const value = this.detailByKey.get(`${groupKey}.${path}`)?.quantity;
+    return typeof value === 'number' ? value : null;
+  }
+
+  get suggestedCount(): number {
+    return this.groups.reduce(
+      (n, g) => n + g.criteria.filter((c) => this.suggestedOf(g.key, c.path) !== null).length,
+      0
+    );
+  }
+
+  useSuggestion(groupKey: string, path: string): void {
+    const value = this.suggestedOf(groupKey, path);
+    if (value === null || !this.canEdit) return;
+    const clamped = Math.min(Math.max(value, 0), this.maxOf(groupKey, path));
+    this.form.get(`${groupKey}.${path}`)?.setValue(clamped);
+    this.form.get(`${groupKey}.${path}`)?.markAsDirty();
+  }
+
+  applyAllSuggestions(): void {
+    if (!this.canEdit) return;
+    for (const group of this.groups) {
+      for (const criterion of group.criteria) {
+        if (this.suggestedOf(group.key, criterion.path) !== null) {
+          this.useSuggestion(group.key, criterion.path);
+        }
+      }
+    }
+  }
+
+  onScoreInput(groupKey: string, path: string, event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    const control = this.form.get(`${groupKey}.${path}`);
+    if (!input || !control) return;
+    if (input.value === '') {
+      control.setValue(null);
+      return;
+    }
+    const value = Number(input.value);
+    if (!Number.isFinite(value)) return;
+    const clamped = Math.min(Math.max(value, 0), this.maxOf(groupKey, path));
+    if (clamped !== value) {
+      control.setValue(clamped);
+      input.value = String(clamped);
+    }
+  }
+
+  dismissBanner(): void {
+    this.actionBanner = null;
+  }
+
   groupTotal(group: SuperiorityEvaluationGroup): number {
     return group.criteria.reduce((sum, c) => sum + (this.scoreOf(group.key, c.path) ?? 0), 0);
   }
 
-  /** ✅ المجموع الكلي — للعرض فقط (مش بنبعته) */
   get draftTotal(): number {
     return this.groups.reduce((sum, g) => sum + this.groupTotal(g), 0);
   }
 
-  /** ✅ كل المعايير اللي اتملأت */
   get filledCount(): number {
     return this.groups.reduce(
       (n, g) => n + g.criteria.filter((c) => this.scoreOf(g.key, c.path) !== null).length,
@@ -219,28 +401,179 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return this.groups.reduce((n, g) => n + g.criteria.length, 0);
   }
 
-  /* ============================================================
-     Evaluation state
-     ============================================================ */
-
-  /** ✅ في تقييم محفوظ؟ */
   get hasEvaluation(): boolean {
     return !!this.myEvaluationId;
   }
 
-  /** ✅ التقييم قابل للتعديل؟ (لسه "قيد المراجعة") */
   get canEdit(): boolean {
+    if (!this.canEditDuringJudging) return false;
     return !this.hasEvaluation || this.editableJudgmentStatuses.includes(this.judgmentStatus ?? '');
   }
 
-  /** ✅ سبب القفل (لعرضه للمستخدم بدل ما يفهم إن في bug) */
-  get lockedMessage(): string | null {
-    if (!this.hasEvaluation) return null;
-    if (this.canEdit) return null;
-    return `التقييم تم اعتماده بحالة "${this.judgmentStatus}" — مش مسموح التعديل بعد كده.`;
+  get myJudgeProgress(): string {
+    const judgeId = String(this.authService.getCurrentUser()?.id || '');
+    const mine = (this.application?.judgeProgress || []).find((p: SuperiorityJudgeProgress) => {
+      const raw = p.judgeId as unknown;
+      const id =
+        raw && typeof raw === 'object'
+          ? String((raw as { _id?: string })._id || '')
+          : String(raw || '');
+      return id === judgeId;
+    });
+    return mine?.status || 'not_started';
   }
 
-  /** ✅ يملأ الـForm من تقييم المحكّم المحفوظ */
+  get canEditDuringJudging(): boolean {
+    return this.myJudgeProgress === 'started';
+  }
+
+  get judgeProgressLabel(): string {
+    return this.formRules.judgeProgressLabel(this.myJudgeProgress);
+  }
+
+  get judgeProgressColor(): string {
+    return this.formRules.judgeProgressColor(this.myJudgeProgress);
+  }
+
+  get lockedMessage(): string | null {
+    if (this.myJudgeProgress === 'not_started') {
+      return 'لازم تبدأ التحكيم الأول من صفحة تفاصيل الطلب قبل تقدير الدرجات.';
+    }
+    if (this.myJudgeProgress === 'finished') {
+      return 'أنت خلصت التحكيم على الطلب ده — مش هينفع تعدّل التقييم.';
+    }
+    if (!this.hasEvaluation) return null;
+    if (this.canEdit) return null;
+    return `التقييم تم اعتماده بحالة "${this.judgmentStatus}" — غير مسموح بالتعديل بعد ذلك.`;
+  }
+
+  toggleAttachments(): void {
+    this.attachmentsOpen = !this.attachmentsOpen;
+  }
+
+  toggleJournals(): void {
+    this.journalsExpanded = !this.journalsExpanded;
+  }
+
+  private initJournalsExpanded(): void {
+    if (this.journalsAutoSet) return;
+    this.journalsExpanded = this.getJournals().length < 4;
+    this.journalsAutoSet = true;
+  }
+
+  attachmentPrimary(file: SuperiorityAttachment): string {
+    return file.originalName || file.category || 'ملف';
+  }
+
+  attachmentSecondary(file: SuperiorityAttachment): string {
+    if (file.kind === 'research') {
+      const label = `بحث ${(file.entryIndex ?? 0) + 1}`;
+      return file.researchTitle ? `${label} — ${file.researchTitle}` : label;
+    }
+    const typeLabel = ITEM_TYPE_LABELS[file.itemType || ''] || file.category || '';
+    return typeLabel;
+  }
+
+  authorName(author: SuperiorityResearchAuthor | string): string {
+    if (typeof author === 'string') return author || '—';
+    return author.nameAr || author.nameEn || author.email || '—';
+  }
+
+  authorMeta(author: SuperiorityResearchAuthor | string): string {
+    if (typeof author === 'string') return '';
+    const parts = [author.college, author.department, author.job, author.academicDegree]
+      .filter((part): part is string => !!part && String(part).trim().length > 0);
+    return parts.join(' — ');
+  }
+
+  getJournals(): SuperiorityJournalEntry[] {
+    return this.application?.internationalResearchEvaluation || [];
+  }
+
+  journalFiles(index: number): SuperiorityAttachment[] {
+    return this.getAttachments().filter(
+      (file) => file.kind === 'research' && file.entryIndex === index
+    );
+  }
+
+  getItemAttachments(): SuperiorityAttachment[] {
+    return this.getAttachments().filter((file) => file.kind === 'item');
+  }
+
+  groupHasJournals(groupKey: string): boolean {
+    return groupKey === 'internationalResearchEvaluationScore';
+  }
+
+  /* ══════════ جدول موحّد: الأنشطة + مرفقاتها ══════════ */
+
+  get activitiesWithAttachments(): Array<{
+    label: string;
+    active: boolean;
+    count: number | null;
+    key: string;
+    path: string;
+    attachments: SuperiorityAttachment[];
+  }> {
+    const all = this.activeActivities;
+    const typeOf = (f: SuperiorityAttachment) => (f.itemType || f.category || '').trim();
+
+    // نستبعد الحاويات (isGlobal / isRegional / ...) ونحتفظ بالأوراق بس
+    const leaves = all.filter((a) => !all.some((o) => o.path.startsWith(a.path + '.')));
+
+    const rows = leaves.map((a) => {
+      const parts = a.path.split('.');
+      const scope =
+        parts[0] === 'awardsGrantsPatents' && parts.length === 3
+          ? AWARD_SCOPE_LABELS[parts[1]]
+          : null;
+      return {
+        ...a,
+        label: scope ? `${a.label} — ${scope}` : a.label,
+        attachments: [] as SuperiorityAttachment[],
+      };
+    });
+
+    // طابور ملفات لكل itemType بنفس ترتيب الـ backend
+    const queues = new Map<string, SuperiorityAttachment[]>();
+    for (const file of this.getItemAttachments()) {
+      const t = typeOf(file);
+      if (!queues.has(t)) queues.set(t, []);
+      queues.get(t)!.push(file);
+    }
+
+    // كل صف ياخد ملف واحد من طابور نوعه
+    for (const row of rows) {
+      const file = queues.get(row.key)?.shift();
+      if (file) row.attachments.push(file);
+    }
+
+    // اللي فضل من غير نشاط مطابق (publishedWorks, communityActivities, ...)
+    const orphans = [...queues.values()].flat().map((file) => {
+      const t = typeOf(file);
+      return {
+        label: ITEM_TYPE_LABELS[t] || t || 'مرفق نشاط',
+        active: true,
+        count: null,
+        key: t,
+        path: t,
+        attachments: [file],
+      };
+    });
+
+    return [...rows, ...orphans];
+  }
+
+  journalRoleLabel(role: string | null | undefined): string {
+    if (!role) return '—';
+    return JOURNAL_ROLE_LABELS[role] ?? role;
+  }
+
+  wosQuartileLabel(quartile: string | null | undefined): string {
+    if (!quartile) return '—';
+    const key = String(quartile).toUpperCase();
+    return WOS_QUARTILE_LABELS[key] ?? quartile;
+  }
+
   private applyMyEvaluation(payload: any): void {
     const evaluation = payload?.evaluation ?? payload ?? null;
     if (!evaluation?._id) {
@@ -264,23 +597,119 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     }
   }
 
-  /* ============================================================
-     Save
-     ============================================================ */
+  groupsForStep(step: number): SuperiorityEvaluationGroup[] {
+    if (step === 2) {
+      return this.groups.filter(
+        (g) => g.key === 'internationalResearchEvaluationScore'
+      );
+    }
+    if (step === 3) {
+      return this.groups.filter((g) => g.key === 'scipScore');
+    }
+    if (step === 4) {
+      return this.groups.filter((g) => g.key === 'scientificActivity');
+    }
+    return [];
+  }
+
+  goToStep(step: number): void {
+    if (step < 1 || step > this.STEPS.length || step === this.currentStep) {
+      return;
+    }
+
+    if (step > this.currentStep) {
+      for (let s = this.currentStep; s < step; s++) {
+        if (!this.validateStep(s)) {
+          this.currentStep = s;
+          this.focusFirstInvalidInStep(s);
+          this.scrollToTop();
+          this.cdr.markForCheck();
+          return;
+        }
+      }
+    }
+
+    this.currentStep = step;
+    this.scrollToTop();
+    this.cdr.markForCheck();
+  }
+
+  nextStep(): void {
+    if (this.currentStep < this.STEPS.length) {
+      this.goToStep(this.currentStep + 1);
+    }
+  }
+
+  prevStep(): void {
+    if (this.currentStep > 1) {
+      this.goToStep(this.currentStep - 1);
+    }
+  }
+
+  private firstInvalidStep(): number | null {
+    for (const step of [2, 3, 4]) {
+      if (!this.validateStep(step)) return step;
+    }
+    return null;
+  }
+
+  private validateStep(step: number): boolean {
+    const groups = this.groupsForStep(step);
+    if (!groups.length) return true;
+
+    let valid = true;
+    for (const group of groups) {
+      const control = this.form.get(group.key);
+      if (!control) continue;
+      control.markAllAsTouched();
+      if (control.invalid) valid = false;
+    }
+    return valid;
+  }
+
+  private focusFirstInvalidInStep(step: number): void {
+    const groups = this.groupsForStep(step);
+    for (const group of groups) {
+      for (const criterion of group.criteria) {
+        const control = this.form.get(`${group.key}.${criterion.path}`);
+        if (!control?.invalid) continue;
+        const selector = `[formcontrolname="${criterion.path}"]`;
+        const container = document.querySelector(
+          `[data-eval-group="${group.key}"]`
+        );
+        const input = container?.querySelector<HTMLElement>(selector);
+        input?.focus();
+        input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+    }
+  }
+
+  scrollToTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   submit(): void {
     if (!this.applicationId || this.saving || !this.canEdit) return;
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      const step = this.firstInvalidStep();
+      if (step) {
+        this.currentStep = step;
+        this.focusFirstInvalidInStep(step);
+        this.scrollToTop();
+      }
       this.notificationService.showWarning(
-        'في درجات خارج النطاق المسموح — راجع الحقول المميزة.',
+        'في درجات خارج النطاق المسموح — يرجى مراجعة الحقول المميزة.',
         'التقييم غير صالح'
       );
+      this.cdr.markForCheck();
       return;
     }
 
     this.saving = true;
+    this.actionBanner = null;
     const payload = this.buildPayload();
     const applicationId = this.applicationId;
     const existingId = this.myEvaluationId;
@@ -299,7 +728,6 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (evaluation) => {
-          // ⚠️ بعد الحفظ بيرجع نفس التقييم بحالة "قيد المراجعة"
           this.myEvaluationId = evaluation?._id ?? existingId ?? null;
           this.judgmentStatus = evaluation?.statusOfJudgment ?? 'قيد المراجعة';
 
@@ -308,10 +736,34 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
             'تم بنجاح'
           );
 
-          // ✅ نرجع للتفاصيل (الـstate اتحدّث في السيرفر)
           this.router.navigateByUrl(superiorityEvaluationRoute('judge', applicationId));
         },
         error: (err) => {
+          const code = getErrorCode(err);
+          const status = (err as { status?: number })?.status;
+
+          if (code === 'ALREADY_EVALUATED' || (!code && status === 409)) {
+            this.actionBanner = {
+              tone: 'info',
+              title: 'يوجد تقييم محفوظ بالفعل',
+              message: 'تم حفظ تقييم لهذا الطلب من قبل. جارٍ تحديث الشاشة لعرض تقييمك.',
+            };
+            this.cdr.markForCheck();
+            this.reload();
+            return;
+          }
+
+          if (code === 'EVALUATION_LOCKED') {
+            this.actionBanner = {
+              tone: 'neutral',
+              title: 'التقييم مقفول',
+              message: 'تم اعتماد تقييمك ولا يمكن تعديله بعد الآن.',
+            };
+            this.cdr.markForCheck();
+            this.reload();
+            return;
+          }
+
           if (!isErrorPresentedGlobally(err)) {
             this.notificationService.showError(
               getComponentErrorMessage(err, 'فشل حفظ التقييم')
@@ -322,13 +774,6 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
-  /**
-   * ✅ يبني الـpayload **بالضبط** كما الـZod متوقع:
-   *   `{ evaluation: { scipScore, internationalResearchEvaluationScore, scientificActivity } }`
-   *
-   * ⚠️ بنشيل الحقول الفاضية (null) لأن الحقول optional، وبنضمن إن
-   *    **مافيش** `total` / `finalScore` / `status` في الـbody.
-   */
   private buildPayload(): SuperiorityEvaluationInput {
     const out: Record<string, Record<string, number>> = {};
 
@@ -338,16 +783,11 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
         const value = this.scoreOf(g.key, c.path);
         if (value !== null) bucket[c.path] = value;
       }
-      // ⚠️ لو القسم فاضي خالص، سيبه مش موجود (optional)
       if (Object.keys(bucket).length > 0) out[g.key] = bucket;
     }
 
     return out as SuperiorityEvaluationInput;
   }
-
-  /* ============================================================
-     Display helpers
-     ============================================================ */
 
   getStatusLabel(status: SuperiorityStatus): string {
     return SUPERIORITY_STATUS_LABELS[status] ?? status;
@@ -376,12 +816,83 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       : '—';
   }
 
-  getJournals(): any[] {
-    return this.application?.internationalResearchEvaluation || [];
+  getAttachments(): SuperiorityAttachment[] {
+    return this.application?.attachments || [];
   }
 
-  getAttachments(): any[] {
-    return this.application?.attachments || [];
+  getPublishingImage(): string | null {
+    return this.application?.internationalPublishing?.image || null;
+  }
+
+
+  /* ══════════ عرض البيانات (أنشطة / مناصب / محكمون) ══════════ */
+
+  get activeActivities(): {
+    label: string; count: number | null; active: boolean;
+    key: string; path: string; entryIndex: number | null;
+  }[] {
+    const activity = (this.application as any)?.scientificActivity;
+    if (!activity || typeof activity !== 'object') return [];
+
+    const out: any[] = [];
+    const visit = (node: any, path: string[], entryIndex: number | null) => {
+      if (!node || typeof node !== 'object') return;
+      if (Array.isArray(node)) {
+        node.forEach((item, i) => visit(item, path, i));
+        return;
+      }
+      if (typeof node.active === 'boolean') {
+        const key = path[path.length - 1];
+        out.push({
+          label: ITEM_TYPE_LABELS[key] || key || 'نشاط',
+          count: typeof node.count === 'number' ? node.count : null,
+          active: node.active,
+          key,
+          path: path.join('.'),
+          entryIndex,
+        });
+      }
+      for (const [k, value] of Object.entries(node)) {
+        if (k === 'active' || k === 'count') continue;
+        visit(value, [...path, k], null);
+      }
+    };
+    visit(activity, [], null);
+    return out;
+  }
+
+  get administrativePositions(): { title: string; pdf: string | null }[] {
+    const positions = (this.application as any)?.scientificActivity?.administrativePositions;
+    if (!Array.isArray(positions)) return [];
+    return positions.map((p: any) => ({
+      title: Array.isArray(p?.title) ? p.title.join('، ') : p?.title || '—',
+      pdf: p?.pdf || null,
+    }));
+  }
+
+  get judgesList(): { name: string; email: string | null; status: string; statusLabel: string }[] {
+    const list = this.application?.judgmentIds || [];
+    return list
+      .map((entry: any) => (typeof entry === 'string' ? { _id: entry } : entry))
+      .filter((j: any) => j && j._id)
+      .map((j: any) => {
+        const id = String(j._id);
+        const progress = (this.application?.judgeProgress || []).find((p) => {
+          const raw = p.judgeId as unknown;
+          const pid =
+            raw && typeof raw === 'object'
+              ? String((raw as { _id?: string })._id || '')
+              : String(raw || '');
+          return pid === id;
+        });
+        const status = progress?.status || 'not_started';
+        return {
+          name: j.fullName || '—',
+          email: j.email || null,
+          status,
+          statusLabel: this.formRules.judgeProgressLabel(status),
+        };
+      });
   }
 
   viewFile(url?: string | null, name?: string): void {
@@ -406,43 +917,60 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       this.router.navigateByUrl('/judge/superiority-applications');
       return;
     }
-    this.router.navigateByUrl(
-      `/judge/superiority-applications/${id}`
-    );
+    this.router.navigateByUrl(`/judge/superiority-applications/${id}`);
   }
 
-  /** ✅ إعادة تحميل الطلب + تقييمي (من غير تغيير المسار) */
   reload(): void {
     const id = this.applicationId;
     if (!id) return;
+    this.load(id);
+  }
+  /** ✅ هل المعيار ده بيخص النشاط ده؟ (للمطابقة في الخطوة 4) */
+isCriterionForRow(
+    row: { key: string; path: string },
+    criterion: { path: string },
+  ): boolean {
+    if (!criterion.path) return false;
+    // المطابقة على الـ key الأخير (زي award, grants, patents, isSupervised, ...)
+    const criterionKey = criterion.path.split('.').pop() || criterion.path;
+    return (
+      row.key === criterionKey ||
+      row.key === criterion.path ||
+      row.path === criterion.path ||
+      row.path.endsWith(criterion.path)
+    );
+  }
 
-    this.loading = true;
-    this.error = null;
+  /** ✅ هل فيه معايير في المجموعة دي لم تظهر في الأنشطة؟ */
+  groupHasRemainingCriteria(group: SuperiorityEvaluationGroup): boolean {
+    if (group.key !== 'scientificActivity') return false;
+    return group.criteria.some((c) => !this.isCriterionUsedInActivities(group, c));
+  }
 
-    this.service
-      .getApplication(id)
-      .pipe(
-        takeUntil(this.destroy$),
-        switchMap((app) => {
-          this.application = app;
-          return this.service.getMyEvaluation(id);
-        }),
-        finalize(() => {
-          this.loading = false;
-          this.cdr.markForCheck();
-        })
-      )
-      .subscribe({
-        next: (payload) => {
-          this.applyMyEvaluation(payload);
-          this.cdr.markForCheck();
-        },
-        error: (err) => {
-          if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(err, 'تعذر تحميل بيانات التقييم');
-          }
-          this.cdr.markForCheck();
-        },
-      });
+  /** ✅ هل المعيار ده تم استخدامه في الأنشطة؟ */
+  isCriterionUsedInActivities(
+    group: SuperiorityEvaluationGroup,
+    criterion: { path: string },
+  ): boolean {
+    if (!group || group.key !== 'scientificActivity') return false;
+    return this.activitiesWithAttachments.some((row) =>
+      this.isCriterionForRow(row, criterion),
+    );
+  }
+
+  /** ✅ التقييم المقترح الإجمالي للأنشطة (للخطوة الرابعة) */
+  get suggestedCountForStep4(): number {
+    const group = this.groups.find((g) => g.key === 'scientificActivity');
+    if (!group) return 0;
+    return group.criteria.filter(
+      (c) => this.suggestedOf(group.key, c.path) !== null,
+    ).length;
+  }
+  trackByRow(index: number, row: any): string {
+    return `${row.path}_${index}`;
+  }
+
+  trackByFile(index: number, file: SuperiorityAttachment): string {
+    return file.url || String(index);
   }
 }

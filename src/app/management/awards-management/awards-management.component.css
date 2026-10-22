@@ -62,7 +62,7 @@
 
 .awards-page {
   padding: 28px;
-  font-family: 'Cairo', 'Tajawal', system-ui, sans-serif;
+  font-family: var(--font-family);
   background: linear-gradient(135deg, #f5f8fc 0%, #eef3f9 100%);
   min-height: 100vh;
   direction: rtl;
@@ -1028,7 +1028,7 @@ textarea.form-control {
   color: var(--gray-400);
   font-weight: 700;
   font-size: 13px;
-  font-family: 'Cairo', monospace;
+  font-family: var(--font-family);
 }
 
 .awards-table tbody tr:hover .index-badge { color: var(--primary); }
@@ -1353,7 +1353,7 @@ app-modal.view-modal { --app-modal-max-width: 720px; }
   font-weight: 600;
   color: var(--primary);
   word-break: break-all;
-  font-family: 'Cairo', monospace;
+  font-family: var(--font-family);
   background: var(--primary-soft);
   padding: 3px 8px;
   border-radius: 6px;

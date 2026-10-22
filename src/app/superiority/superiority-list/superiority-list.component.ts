@@ -8,18 +8,14 @@ import {
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
-import {
-  Subject,
-  takeUntil,
-  finalize,
-  of,
-} from 'rxjs';
+import { Subject, takeUntil, finalize, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
 import { SuperiorityService } from '../services/superiority.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { FormRulesService, JudgeAssignmentRules } from '../../core/services/form-rules.service';
 import {
   SuperiorityApplication,
   SuperiorityStatus,
@@ -29,8 +25,10 @@ import {
   SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { statusTone } from '../../core/utils/status-tone';
 import { UserRole } from '../../core/models/auth';
 import { superiorityDetailsRoute } from '../utils/superiority-routes';
+import { Prize } from '../../core/models/prize';
 
 @Component({
   selector: 'app-superiority-list',
@@ -45,6 +43,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   private readonly service = inject(SuperiorityService);
   private readonly notificationService = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly formRules = inject(FormRulesService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
@@ -55,9 +54,12 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   loading = false;
   error: string | null = null;
 
-  // Filters
   searchControl = new FormControl('');
   selectedStatus: SuperiorityStatus | 'all' = 'all';
+
+  // ✅ دروداون الجوائز
+  prizeControl = new FormControl<string>('all');
+  availablePrizes: Prize[] = [];
 
   readonly statusOptions: Array<{
     value: SuperiorityStatus | 'all';
@@ -70,12 +72,10 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
   ];
 
-  // Pagination
   currentPage = 1;
   readonly pageSize = 10;
   totalPages = 0;
 
-  // Delete
   deletingId: string | null = null;
   actionError: string | null = null;
 
@@ -87,19 +87,24 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return SUPERIORITY_STATUS_COLORS[status];
   }
 
-  readonly currentUserRole: UserRole | null = this.authService
-    .getCurrentUser()
-    ?.role ?? null;
+  readonly statusTone = statusTone;
+
+  readonly currentUserRole: UserRole | null =
+    this.authService.getCurrentUser()?.role ?? null;
 
   constructor() {
-    // ✅ takeUntil هنا مهم عشان نمنع الـmemory leak لو الـcomponent اتدمر
     this.searchControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.applyFilters());
+
+    this.prizeControl.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.applyFilters());
   }
 
   ngOnInit(): void {
     this.loadApplications();
+    // ✅ ملاحظة: لا نستدعي loadPrizes هنا لأنها تعتمد على applications بعد تحميلها
   }
 
   ngOnDestroy(): void {
@@ -107,9 +112,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  /* ============================================================
-     Role resolution
-     ============================================================ */
   private resolveRoleArea(): 'admin' | 'supervisor' {
     const area = this.route.snapshot.data['roleArea'];
     if (area === 'admin' || area === 'supervisor') return area;
@@ -118,9 +120,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       : 'admin';
   }
 
-  /* ============================================================
-     Load Applications
-     ============================================================ */
   loadApplications(): void {
     this.loading = true;
     this.error = null;
@@ -132,10 +131,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
         catchError((err) => {
           this.loading = false;
-          this.error = getComponentErrorMessage(
-            err,
-            'فشل تحميل طلبات التفوق',
-          );
+          this.error = getComponentErrorMessage(err, 'فشل تحميل طلبات التفوق');
           this.cdr.markForCheck();
           return of([] as SuperiorityApplication[]);
         }),
@@ -143,14 +139,36 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       .subscribe((apps) => {
         this.loading = false;
         this.applications = apps || [];
+        // ✅ نعيد بناء قائمة الجوائز بعد تحميل الطلبات
+        this.availablePrizes = this.extractUniquePrizes(this.applications);
         this.applyFilters();
         this.cdr.markForCheck();
       });
   }
 
-  /* ============================================================
-     Stats (للـStats cards في الـheader)
-     ============================================================ */
+  /**
+   * ✅ جلب الجوائز المتاحة للدروداون.
+   * نستخرج الـ unique من الطلبات نفسها.
+   */
+  loadPrizes(): void {
+    this.availablePrizes = this.extractUniquePrizes(this.applications);
+  }
+
+  private extractUniquePrizes(apps: SuperiorityApplication[]): Prize[] {
+    const map = new Map<string, Prize>();
+    for (const app of apps) {
+      const award = (app.awardId as any) || (app as any).award;
+      if (!award || typeof award === 'string') continue;
+      if (!map.has(award._id)) {
+        map.set(award._id, {
+          _id: award._id,
+          title: award.title || award.name || 'جائزة بدون اسم',
+        } as Prize);
+      }
+    }
+    return Array.from(map.values());
+  }
+
   get stats() {
     const count = (status: SuperiorityStatus) =>
       this.applications.filter((a) => a.status === status).length;
@@ -164,31 +182,39 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     };
   }
 
-  /* ============================================================
-     Filters
-     ============================================================ */
   applyFilters(): void {
     const term = (this.searchControl.value || '').trim().toLowerCase();
+    const selectedPrizeId = this.prizeControl.value;
 
     this.filteredApplications = this.applications.filter((app) => {
+      // فلتر الحالة
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
       }
 
+      // ✅ فلتر الجائزة
+      if (selectedPrizeId && selectedPrizeId !== 'all') {
+        const award = (app.awardId as any) || (app as any).award;
+        const awardId =
+          award && typeof award === 'object' ? award._id : (award || null);
+        if (awardId !== selectedPrizeId) return false;
+      }
+
+      // فلتر البحث النصي
       if (term) {
         const code = (app.referenceCode || '').toLowerCase();
         const awardTitle =
           typeof app.awardId === 'object' && app.awardId
-            ? (app.awardId.title || '')
+            ? (app.awardId.title || '').toLowerCase()
             : '';
         const applicantName =
           typeof app.applicantId === 'object' && app.applicantId
-            ? (app.applicantId.fullName || '')
+            ? (app.applicantId.fullName || '').toLowerCase()
             : '';
         if (
           !code.includes(term) &&
-          !awardTitle.toLowerCase().includes(term) &&
-          !applicantName.toLowerCase().includes(term)
+          !awardTitle.includes(term) &&
+          !applicantName.includes(term)
         ) {
           return false;
         }
@@ -216,6 +242,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
     this.selectedStatus = 'all';
+    this.prizeControl.setValue('all', { emitEvent: false });
     this.currentPage = 1;
     this.applyFilters();
   }
@@ -227,22 +254,18 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
 
   get hasActiveFilters(): boolean {
     return (
-      !!this.searchControl.value?.trim() || this.selectedStatus !== 'all'
+      !!this.searchControl.value?.trim() ||
+      this.selectedStatus !== 'all' ||
+      (!!this.prizeControl.value && this.prizeControl.value !== 'all')
     );
   }
 
-  /* ============================================================
-     Actions
-     ============================================================ */
   viewApplication(app: SuperiorityApplication): void {
     if (!app._id) return;
-    this.router.navigateByUrl(
-      superiorityDetailsRoute(this.roleArea, app._id),
-    );
+    this.router.navigateByUrl(superiorityDetailsRoute(this.roleArea, app._id));
   }
 
   canDelete(app: SuperiorityApplication): boolean {
-    // لا يمكن حذف الطلب المقدّم (غير المسودة)
     return app.status === 'draft';
   }
 
@@ -277,11 +300,10 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.applications = this.applications.filter((a) => a._id !== id);
+          // ✅ تحديث قائمة الجوائز بعد الحذف
+          this.availablePrizes = this.extractUniquePrizes(this.applications);
           this.applyFilters();
-          this.notificationService.showSuccess(
-            'تم حذف طلب التفوق بنجاح',
-            'تم بنجاح',
-          );
+          this.notificationService.showSuccess('تم حذف طلب التفوق بنجاح', 'تم بنجاح');
         },
         error: (err) => {
           this.actionError = getComponentErrorMessage(
@@ -293,9 +315,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       });
   }
 
-  /* ============================================================
-     Track by
-     ============================================================ */
   trackById(_: number, app: SuperiorityApplication): string {
     return app._id || String(_);
   }
@@ -304,8 +323,13 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return value;
   }
 
+  // ✅ trackBy لدروب داون الجوائز
+  trackByPrizeId(_: number, prize: Prize): string {
+    return prize._id;
+  }
+
   /* ============================================================
-     Assign Judges (تعيين المحكمين)
+     Assign Judges
      ============================================================ */
   showJudgeModal = false;
   judgeModalApp: SuperiorityApplication | null = null;
@@ -317,12 +341,10 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   savingJudges = false;
   judgeAssignmentError: string | null = null;
 
-  /** ✅ عدد المحكمين المعيَّنين على الطلب */
   getJudgesCount(app: SuperiorityApplication): number {
     return Array.isArray(app?.judgmentIds) ? app.judgmentIds.length : 0;
   }
 
-  /** عبارة ودية لعدد المحكمين (0 / 1 / 2 / أكثر) */
   judgesCountLabel(count: number): string {
     if (count === 0) return 'غير معيَّن';
     if (count === 1) return 'محكّم واحد';
@@ -330,7 +352,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return `${count} محكمين`;
   }
 
-  /** أسماء المحكمين — للـtooltip فوق الشريحة */
   getJudgeNames(app: SuperiorityApplication): string {
     const entries = Array.isArray(app?.judgmentIds) ? app.judgmentIds : [];
     const names = entries
@@ -371,10 +392,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       .pipe(
         takeUntil(this.destroy$),
         catchError((err) => {
-          this.judgesError = getComponentErrorMessage(
-            err,
-            'فشل تحميل قائمة المحكمين',
-          );
+          this.judgesError = getComponentErrorMessage(err, 'فشل تحميل قائمة المحكمين');
           return of({ users: [] });
         }),
         finalize(() => {
@@ -425,14 +443,63 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return this.selectedJudgeIds.includes(judgeId);
   }
 
+  /**
+   * ✅ قواعد تعيين المحكّمين لجائزة التفوق — من الباك (`judgeAssignment`).
+   *    النطاق بييجي من الـmetadata (0 - 3)، فالأقل من 3 مسموح.
+   */
+  get judgeRules(): JudgeAssignmentRules {
+    return this.formRules.judgeAssignmentRules('superiority');
+  }
+
+  /** أقصى عدد محكّمين مسموح (العدد الموصى به من الباك). */
+  get requiredJudgesCount(): number {
+    return this.judgeRules.max;
+  }
+
+  /** أقل عدد مسموح. */
+  get minJudgesCount(): number {
+    return this.judgeRules.min;
+  }
+
+  get judgeCountError(): string {
+    return this.judgeRules.countMessage;
+  }
+
+  get judgeCountHint(): string {
+    return this.judgeRules.hint;
+  }
+
+  get isJudgeCountValid(): boolean {
+    const count = this.selectedJudgeIds.length;
+    return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
+  }
+
+  /** ✅ المدى المسموح للعرض: "3" لو محدّد، "0 - 3" لو نطاق. */
+  get judgeCountRange(): string {
+    return this.judgeRules.isExact
+      ? `${this.judgeRules.max}`
+      : `${this.judgeRules.min} - ${this.judgeRules.max}`;
+  }
+
+  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح بس أقل من المثالي) */
+  get isBelowRecommendedCount(): boolean {
+    return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
+  }
+
+  /** ✅ حالة العدّاد للستايل. */
+  get judgeCountState(): 'ok' | 'below' | 'over' {
+    const count = this.selectedJudgeIds.length;
+    if (count > this.requiredJudgesCount) return 'over';
+    if (this.isBelowRecommendedCount) return 'below';
+    return 'ok';
+  }
+
   toggleJudgeSelection(judgeId: string): void {
     if (this.isJudgeSelected(judgeId)) {
-      this.selectedJudgeIds = this.selectedJudgeIds.filter(
-        (id) => id !== judgeId,
-      );
+      this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
       this.judgeAssignmentError = null;
-    } else if (this.selectedJudgeIds.length >= 3) {
-      this.judgeAssignmentError = 'لا يمكن تعيين أكثر من 3 محكمين.';
+    } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
+      this.judgeAssignmentError = this.judgeCountError;
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judgeId];
       this.judgeAssignmentError = null;
@@ -441,13 +508,10 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   removeSelectedJudge(judgeId: string): void {
-    this.selectedJudgeIds = this.selectedJudgeIds.filter(
-      (id) => id !== judgeId,
-    );
+    this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
     this.cdr.markForCheck();
   }
 
-  /** اسم المحكّم في الـchip — من القائمة أو من البيانات المعيَّنة على الطلب */
   getJudgeOptionName(judgeId: string): string {
     const option = this.judgeOptions.find((j) => j.id === judgeId);
     if (option) return option.fullName;
@@ -465,8 +529,8 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     const app = this.judgeModalApp;
     if (!app?._id || this.savingJudges) return;
 
-    if (this.selectedJudgeIds.length > 3) {
-      this.judgeAssignmentError = 'لا يمكن تعيين أكثر من 3 محكمين.';
+    if (!this.isJudgeCountValid) {
+      this.judgeAssignmentError = this.judgeCountError;
       this.cdr.markForCheck();
       return;
     }
@@ -489,23 +553,9 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: () => {
-          /**
-           * ⚠️ رد الـPATCH بيرجّع `judgmentIds` ObjectId نصّي (مش متـpopulate)
-           *    فبنبني المحكمين من الاختيار الحالي بنفس الأسماء المعروضة.
-           */
-          const idx = this.applications.findIndex((a) => a._id === app._id);
-          if (idx !== -1) {
-            this.applications[idx] = {
-              ...this.applications[idx],
-              judgmentIds: this.buildJudgeEntries(app),
-            };
-          }
-          this.applyFilters();
-          this.notificationService.showSuccess(
-            'تم تعيين المحكمين بنجاح',
-            'تم بنجاح',
-          );
+          this.notificationService.showSuccess('تم تعيين المحكمين بنجاح', 'تم بنجاح');
           this.closeJudgeModal();
+          this.loadApplications();
         },
         error: (err) => {
           this.judgeAssignmentError = getComponentErrorMessage(
@@ -515,24 +565,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
       });
-  }
-
-  private buildJudgeEntries(
-    app: SuperiorityApplication,
-  ): SuperiorityJudgeEntry[] {
-    const previous = Array.isArray(app.judgmentIds) ? app.judgmentIds : [];
-    return this.selectedJudgeIds.map((id) => {
-      const existing = previous.find((e) =>
-        typeof e === 'string' ? e === id : e?._id === id,
-      );
-      if (existing) return existing;
-      const option = this.judgeOptions.find((o) => o.id === id);
-      return {
-        _id: id,
-        fullName: option?.fullName || 'محكّم',
-        email: option?.email || '',
-      } as SuperiorityJudgeEntry;
-    });
   }
 
   /* ============================================================
@@ -550,20 +582,44 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return applicant.fullName || applicant.email || 'غير معروف';
   }
 
-  /** ✅ إيميل المتقدم — للعرض في الجدول */
   getApplicantEmail(app: SuperiorityApplication): string {
     const applicant = (app.applicantId as any) || (app as any).applicant;
     if (!applicant || typeof applicant === 'string') return '—';
     return applicant.email || '—';
   }
 
-  /** ✅ الحرف الأول من اسم المتقدم — للأفاتار */
   getApplicantInitial(app: SuperiorityApplication): string {
     const name = this.getApplicantName(app);
     if (name === 'غير معروف') return '?';
-    // إزالة الألقاب زي "أ.د" و"د" من أول الاسم
     const clean = name.replace(/^\s*(?:أ\.?\s*د|د|أ|م)\s*[\/.]\s*/, '');
     return (clean || name).charAt(0).toUpperCase();
+  }
+
+  getApplicantDegree(app: SuperiorityApplication): string {
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (!applicant || typeof applicant === 'string') return '—';
+    return applicant.scientificDegree || '—';
+  }
+
+  getResearchCount(app: SuperiorityApplication): number {
+    return Array.isArray(app.internationalResearchEvaluation)
+      ? app.internationalResearchEvaluation.length
+      : 0;
+  }
+
+  getHIndex(app: SuperiorityApplication): string {
+    const value = app.internationalPublishing?.hIndex;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  getCitations(app: SuperiorityApplication): string {
+    const value = app.internationalPublishing?.citations;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  getFinalScore(app: SuperiorityApplication): string {
+    const score = app.finalAvgScore;
+    return score === null || score === undefined ? '—' : String(score);
   }
 
   formatDate(value: string | null, fallback = '—'): string {

@@ -1,5 +1,5 @@
 // app.module.ts
-import { NgModule, LOCALE_ID, ErrorHandler } from '@angular/core';                       // ← ضيف LOCALE_ID
+import { NgModule, LOCALE_ID, ErrorHandler, APP_INITIALIZER } from '@angular/core';                       // ← ضيف LOCALE_ID
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
 import { CommonModule, registerLocaleData } from '@angular/common';        // ← ضيف registerLocaleData
@@ -20,6 +20,7 @@ import { AuthInterceptor } from './core/interceptors/auth.interceptor';
 import { GlobalErrorInterceptor } from './core/interceptors/global-error.interceptor';
 import { GlobalErrorHandler } from './core/handlers/global-error.handler';
 import { AuthService } from './core/services/auth.service';
+import { FormRulesService } from './core/services/form-rules.service';
 import { SelectAwardComponent } from './components/select-award/select-award.component';
 import { SelectSectorComponent } from './components/select-sector/select-sector.component';
 import { SelectPrizeComponent } from './components/select-prize/select-prize.component';
@@ -42,7 +43,7 @@ import { ToggleSwitchComponent } from './components/toggle-switch/toggle-switch.
 import { AuthorMultiSelectComponent } from './components/author-multi-select/author-multi-select.component';
 import { NotificationsComponent } from './shared/notifications/notifications.component';
 import { AuthorsManagementComponent } from './management/authors-management/authors-management.component';
-import { ApplicationsManagementComponent } from './management/applications-management/applications-management.component';
+import { ApplicationListComponent } from './scientific-publishing/application-list/application-list.component';
 import { ServiceWorkerModule } from '@angular/service-worker';
 import { ToastrModule } from 'ngx-toastr';
 import { environment } from './environments/environment';
@@ -55,9 +56,20 @@ import { EmptyStateComponent } from './shared/ui/empty-state/empty-state.compone
 import { PaginationComponent } from './shared/ui/pagination/pagination.component';
 import { ModalComponent } from './shared/ui/modal/modal.component';
 import { ConfirmDialogComponent } from './shared/ui/confirm-dialog/confirm-dialog.component';
+import { ErrorSummaryComponent } from './shared/ui/error-summary/error-summary.component';
+import { FieldErrorsComponent } from './shared/ui/field-errors/field-errors.component';
+import { StatusBadgeComponent } from './shared/ui/status-badge/status-badge.component';
+import { PageLayoutComponent } from './shared/ui/page-layout/page-layout.component';
 import { GrievanceListComponent } from './scientific-publishing/grievance-list/grievance-list.component';
 import { GrievanceSubmitComponent } from './scientific-publishing/grievance-submit/grievance-submit.component';
 import { UploadSignedReportComponent } from './shared/ui/upload-signed-report/upload-signed-report.component';
+import { StepperComponent } from './shared/ui/stepper/stepper.component';
+import { SectionCardComponent } from './shared/ui/section-card/section-card.component';
+import { FormFieldComponent } from './shared/ui/form-field/form-field.component';
+import { DataListComponent } from './shared/ui/data-list/data-list.component';
+import { DataTableComponent } from './shared/ui/data-table/data-table.component';
+import { FileItemComponent } from './shared/ui/file-item/file-item.component';
+import { FileUploadComponent } from './shared/ui/file-upload/file-upload.component';
 
 // Superiority feature (isolated)
 import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
@@ -73,6 +85,7 @@ import { PrizeApplicationDetailsComponent } from './scientific-publishing/applic
 import { PrizeAwardDetailsComponent } from './scientific-publishing/award-details/award-details.component';
 import { PrizeMyApplicationsComponent } from './scientific-publishing/my-applications/my-applications.component';
 import { PrizeScientificPublishingComponent } from './scientific-publishing/scientific-publishing/scientific-publishing.component';
+import { ScientificJudgeApplicationsComponent } from './scientific-publishing/scientific-judge-applications/scientific-judge-applications.component';
 
 
 @NgModule({
@@ -101,11 +114,12 @@ import { PrizeScientificPublishingComponent } from './scientific-publishing/scie
     AttachmentPreviewComponent,
     ToggleSwitchComponent,
     AuthorMultiSelectComponent,
-    ApplicationsManagementComponent,
+    ApplicationListComponent,
     PrizeApplicationDetailsComponent,
     PrizeAwardDetailsComponent,
     PrizeMyApplicationsComponent,
     PrizeScientificPublishingComponent,
+    ScientificJudgeApplicationsComponent,
     ReportsComponent,
     JudgeReportsComponent,
     NotificationsComponent,
@@ -117,9 +131,20 @@ import { PrizeScientificPublishingComponent } from './scientific-publishing/scie
     PaginationComponent,
     ModalComponent,
     ConfirmDialogComponent,
+    ErrorSummaryComponent,
+    FieldErrorsComponent,
+    StatusBadgeComponent,
+    PageLayoutComponent,
     GrievanceListComponent,
     GrievanceSubmitComponent,
     UploadSignedReportComponent,
+    StepperComponent,
+    SectionCardComponent,
+    FormFieldComponent,
+    DataListComponent,
+    DataTableComponent,
+    FileItemComponent,
+    FileUploadComponent,
     SuperiorityListComponent,
     SuperiorityMyApplicationsComponent,
     SuperiorityJudgeApplicationsComponent,
@@ -155,6 +180,15 @@ import { PrizeScientificPublishingComponent } from './scientific-publishing/scie
   ],
   providers: [
     AuthService,
+    {
+      provide: APP_INITIALIZER,
+      useFactory: (formRules: FormRulesService) => () =>
+        formRules.load().catch((err) => {
+          console.error('تعذّر تحميل قواعد الفورمات من الباك', err);
+        }),
+      deps: [FormRulesService],
+      multi: true
+    },
     {
       provide: HTTP_INTERCEPTORS,
       useClass: AuthInterceptor,

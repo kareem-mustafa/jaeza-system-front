@@ -1,4 +1,4 @@
-<div class="categories-page" dir="rtl">
+<div class="categories-page ds-ctx-admin" dir="rtl">
 
   <!-- ================= Header Banner ================= -->
   <header class="page-banner">
@@ -175,6 +175,12 @@
     [editIcon]="modalMode === 'edit'"
     (close)="closeModal()">
     <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()">
+      <!-- ملخص الأخطاء -->
+      <app-error-summary
+        [errors]="summaryErrors"
+        [visible]="summaryErrors.length > 0"
+        (focusField)="focusField($event)"
+      ></app-error-summary>
       <div class="modal-body">
 
         <!-- اسم الفئة -->

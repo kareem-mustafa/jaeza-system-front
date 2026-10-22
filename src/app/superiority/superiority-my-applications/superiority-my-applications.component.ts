@@ -27,6 +27,7 @@ import {
   SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { statusTone } from '../../core/utils/status-tone';
 import {
   superiorityDetailsRoute,
   SuperiorityRoleArea,
@@ -48,10 +49,6 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
-  /**
-   * ✅ الدور من `data.roleArea` — "طلبـاتي" مشتركة بين المتقدم والمحكّم
-   *    (المحكّم بيقدّم طلبات تفوق برضه). بتحدّد مسارات التفاصيل/الجديد.
-   */
   readonly roleArea: SuperiorityRoleArea =
     this.route.snapshot.data['roleArea'] === 'judge' ? 'judge' : 'applicant';
 
@@ -60,7 +57,6 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
   loading = false;
   error: string | null = null;
 
-  // Filters
   searchControl = new FormControl('');
   selectedStatus: SuperiorityStatus | 'all' = 'all';
 
@@ -75,12 +71,10 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
   ];
 
-  // Pagination
   currentPage = 1;
   readonly pageSize = 10;
   totalPages = 0;
 
-  // Delete
   deletingId: string | null = null;
   actionError: string | null = null;
 
@@ -91,6 +85,8 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
   getStatusColor(status: SuperiorityStatus): string {
     return SUPERIORITY_STATUS_COLORS[status];
   }
+
+  readonly statusTone = statusTone;
 
   constructor() {
     this.searchControl.valueChanges.subscribe(() => this.applyFilters());
@@ -105,9 +101,6 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  /* ============================================================
-     Load Applications (by current user)
-     ============================================================ */
   private get currentUserId(): string | null {
     return this.authService.getUserId();
   }
@@ -146,9 +139,6 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
       });
   }
 
-  /* ============================================================
-     Filters
-     ============================================================ */
   applyFilters(): void {
     const term = (this.searchControl.value || '').trim().toLowerCase();
 
@@ -203,23 +193,16 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     );
   }
 
-  /* ============================================================
-     Actions
-     ============================================================ */
   viewApplication(app: SuperiorityApplication): void {
     if (!app._id) return;
-    // ✅ applicant → الـform (`:id/edit`) لأنه مالوش صفحة تفاصيل
-    //    judge → صفحة التفاصيل
     this.router.navigateByUrl(superiorityDetailsRoute(this.roleArea, app._id));
   }
 
   createNewApplication(): void {
-    // ✅ المتقدم: `/applicant/superiority-applications/new`
-    //    المحكّم: `/judge/superiority/new` (المسار المتاح في الـrouting)
     const base =
       this.roleArea === 'judge'
-        ? `/${this.roleArea}/superiority/new`
-        : `/${this.roleArea}/superiority-applications/new`;
+        ? `/${this.roleArea}/select-award`
+        : `/${this.roleArea}/select-award`;
     this.router.navigate([base]);
   }
 
@@ -284,6 +267,13 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
       (app.awardId as any) || (app as any).award;
     if (!award || typeof award === 'string') return 'جائزة بدون اسم';
     return award.title || award.name || 'جائزة بدون اسم';
+  }
+
+  /** 📚 عدد الأبحاث الدولية المسجّلة في الطلب. */
+  getResearchCount(app: SuperiorityApplication): number {
+    return Array.isArray(app.internationalResearchEvaluation)
+      ? app.internationalResearchEvaluation.length
+      : 0;
   }
 
   formatDate(value: string | null, fallback = '—'): string {

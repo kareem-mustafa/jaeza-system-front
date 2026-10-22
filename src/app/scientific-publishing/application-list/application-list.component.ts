@@ -26,22 +26,24 @@ import {
   APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
   getStatusLabel,
+  getStatusColor,
 } from '../../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AuthService } from '../../core/services/auth.service';
+import { FormRulesService } from '../../core/services/form-rules.service';
+import { JudgeAssignmentRules } from '../../core/services/form-rules.service';
 import { SelectedPrizeService, SelectedSector } from '../../core/services/selected-prize.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { UserRole } from '../../core/models/auth';
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
-import { matchesApplicationScope, awardTypeIdOf } from '../../core/utils/award-scope';
+import { matchesApplicationScope } from '../../core/utils/award-scope';
+import { isScientificPublishingTitle } from '../../core/utils/prize-kind';
+import { statusTone } from '../../core/utils/status-tone';
 import {
   AcademicRefLike,
   academicTitle,
 } from '../../core/models/college-department';
-
-const TARGET_AWARD_TYPE_ID = '6aa204e7e33a70ce12fe093e';
-const TARGET_AWARD_TITLE = 'جائزة مساهمة تكليف النشر العلمى';
 
 type RoleArea = 'admin' | 'supervisor' | 'judge';
 
@@ -55,15 +57,16 @@ export interface JudgeOption {
 }
 
 @Component({
-  selector: 'app-applications-management',
-  templateUrl: './applications-management.component.html',
-  styleUrls: ['./applications-management.component.css'],
+  selector: 'app-application-list',
+  templateUrl: './application-list.component.html',
+  styleUrls: ['./application-list.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ApplicationsManagementComponent implements OnInit, OnDestroy {
+export class ApplicationListComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private readonly service = inject(ScientificPublishingService);
   private readonly auth = inject(AuthService);
+  private readonly formRules = inject(FormRulesService);
   private readonly selectedPrizeService = inject(SelectedPrizeService);
   private readonly notificationService = inject(NotificationService);
   private readonly router = inject(Router);
@@ -72,6 +75,8 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
 
   readonly academicTitle = academicTitle;
   readonly getStatusLabel = getStatusLabel;
+  readonly getStatusColor = getStatusColor;
+  readonly statusTone = statusTone;
 
   readonly roleArea: RoleArea = this.resolveRoleArea();
   selectedPrize: Prize | null = null;
@@ -121,6 +126,17 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
   judgeDropdownOpen = false;
   judgeSearchTerm = '';
   savingJudges = false;
+  private _judgeAssignmentError: string | null = null;
+
+  // ✅ getters/setters عشان يشتغل مع FormRulesService
+  set judgeAssignmentError(value: string | null) {
+    this._judgeAssignmentError = value;
+    this.cdr.markForCheck();
+  }
+
+  get judgeAssignmentError(): string | null {
+    return this._judgeAssignmentError;
+  }
 
   ngOnInit(): void {
     this.applyStatusFromRoute();
@@ -251,13 +267,9 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
 
   private matchesTargetAward(app: Application): boolean {
     const award = this.getAward(app);
-    if (!award) return false;
-    if (typeof award === 'string') return award === TARGET_AWARD_TYPE_ID;
+    if (!award || typeof award === 'string') return false;
 
-    return (
-      awardTypeIdOf(award) === TARGET_AWARD_TYPE_ID ||
-      (award.title || '').trim() === TARGET_AWARD_TITLE
-    );
+    return isScientificPublishingTitle(award.title);
   }
 
   /* ===== Filters ===== */
@@ -564,9 +576,16 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     event?.stopPropagation();
     if (judge.isUnknown) return;
 
-    this.selectedJudgeIds = this.isJudgeSelected(judge._id)
-      ? this.selectedJudgeIds.filter((id) => id !== judge._id)
-      : [...this.selectedJudgeIds, judge._id];
+    if (this.isJudgeSelected(judge._id)) {
+      this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judge._id);
+    } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
+      // ✅已达ى الحد المسموح — مش بنسمح بالزيادة.
+      this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
+    } else {
+      this.selectedJudgeIds = [...this.selectedJudgeIds, judge._id];
+    }
     this.cdr.markForCheck();
   }
 
@@ -610,8 +629,76 @@ export class ApplicationsManagementComponent implements OnInit, OnDestroy {
     return this.unknownJudgesCount > 0;
   }
 
+  /**
+   * ✅ قواعد تعيين المحكّمين لنظام النشر العلمي — من الباك
+   *    (`scientificPublishingJudgeAssignment`): محكّم واحد ثابت.
+   *    الـgetter مش field عشان القواعد بتيجي من الـAPI بعد ما الـcomponent
+   *    يتبني — فبتبقى محدّثة أول ما توصل.
+   */
+  get judgeRules(): JudgeAssignmentRules {
+    return this.formRules.judgeAssignmentRules('scientificPublishing');
+  }
+
+  /** أقصى عدد محكّمين مسموح (العدد المطلوب من الباك). */
+  get requiredJudgesCount(): number {
+    return this.judgeRules.max;
+  }
+
+  /** أقل عدد مسموح. */
+  get minJudgesCount(): number {
+    return this.judgeRules.min;
+  }
+
+  /** رسالة الباك لو العدد مش مظبوط. */
+  get judgeCountError(): string {
+    return this.judgeRules.countMessage;
+  }
+
+  /** هينت الباك للعدد المطلوب. */
+  get judgeCountHint(): string {
+    return this.judgeRules.hint;
+  }
+
+  /** هل العدد الحالي مظبوط؟ */
+  get isJudgeCountValid(): boolean {
+    const count = this.selectedJudgeIds.length;
+    return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
+  }
+
+  /** ✅ العنوان: مفرد لو محكّم واحد، جمع لو أكتر. */
+  get selectedJudgesTitle(): string {
+    return this.requiredJudgesCount === 1 ? 'المحكّم المختار' : 'المحكّمون المختارون';
+  }
+
+  /** ✅ المدى المسموح للعرض: "1" لو محدّد، "0 - 3" لو نطاق. */
+  get judgeCountRange(): string {
+    return this.judgeRules.isExact
+      ? `${this.judgeRules.max}`
+      : `${this.judgeRules.min} - ${this.judgeRules.max}`;
+  }
+
+  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح بس أقل من المثالي) */
+  get isBelowRecommendedCount(): boolean {
+    return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
+  }
+
+  /** ✅ حالة العدّاد للستايل. */
+  get judgeCountState(): 'ok' | 'below' | 'over' {
+    const count = this.selectedJudgeIds.length;
+    if (count > this.requiredJudgesCount) return 'over';
+    if (this.isBelowRecommendedCount) return 'below';
+    return 'ok';
+  }
+
   saveJudges(): void {
     if (this.savingJudges) return;
+
+    // ✅ العدد المطلوب من الباك — الخطأ بيتبعت زي ما الباك بيبعته.
+    if (!this.isJudgeCountValid) {
+      this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
+    }
 
     if (this.hasUnknownJudges) {
       this.showUnknownConfirm = true;

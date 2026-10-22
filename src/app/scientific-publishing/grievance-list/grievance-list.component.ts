@@ -147,7 +147,7 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** ✅ بنجيب الجوائز علشان نعرف كل جائزة تابعة لأنهى prize / sector */
+  /** ✅ بنجيب الجوائز علشان نعرف كل جائزة تابعة إنهى prize / sector */
   private loadAwards(): void {
     this.awardsLoaded = false;
 
@@ -244,7 +244,6 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
     return list.filter((app) =>
       [
         app.referenceCode,
-        this.getAwardTitle(app),
         this.getApplicantName(app),
         this.getApplicantEmail(app),
         app.grievanceReason,
@@ -418,15 +417,15 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
     return name.charAt(0).toUpperCase();
   }
 
-  getAwardTitle(app: Application): string {
-    const award: any = (app as any).award || (app as any).awardId;
-    return award?.title || '—';
-  }
-
   private getAwardId(app: Application): string {
     const award: any = (app as any).award || (app as any).awardId;
     if (!award) return '';
     return typeof award === 'string' ? award : award._id || '';
+  }
+
+  getAwardTitle(app: Application): string {
+    const award: any = (app as any).award || (app as any).awardId;
+    return award?.title || '—';
   }
 
   getStatusBeforeLabel(app: Application): string {

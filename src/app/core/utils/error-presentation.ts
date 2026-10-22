@@ -57,6 +57,11 @@ const readStatus = (error: unknown): string => {
   return firstString(error['status']);
 };
 
+export const getErrorCode = (error: unknown): string => {
+  const body = readBody(error);
+  return readCode(body) || readCode(error);
+};
+
 const normalizeUrl = (value: string): string => {
   if (!value) return '';
 

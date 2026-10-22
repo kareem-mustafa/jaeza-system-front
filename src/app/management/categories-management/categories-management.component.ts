@@ -7,6 +7,8 @@ import { Category, CategoryTitle, CATEGORY_TITLES } from '../../core/models/cate
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   awardTypeIdOf,
@@ -95,10 +97,20 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private successTimeout?: ReturnType<typeof setTimeout>;
 
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
+  }
+
   constructor(
     private categoryService: CategoryService,
     private prizeService: PrizeService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {}
 
   ngOnInit(): void {
@@ -121,8 +133,9 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
 
   private initForm(): void {
     this.categoryForm = this.fb.group({
-      title: ['', [Validators.required]],
-      type:  ['', [Validators.required]]
+      // ✅ القيود من قواعد الباك
+      title: ['', this.formRules.validators('categoryManagement', 'categoryTitle')],
+      type:  ['', this.formRules.validators('categoryManagement', 'prize')],
     });
   }
 
@@ -357,11 +370,28 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
     if (serverError) return serverError;
 
     const control = this.categoryForm.get(controlName);
-    if (control?.touched && control.hasError('required')) {
-      return controlName === 'title' ? 'اسم الفئة مطلوب' : 'الجائزة مطلوبة';
+    if (!control?.touched) return '';
+
+    // ✅ كل الرسايل من الباك
+    for (const errorKey of Object.keys(control.errors || {})) {
+      const message = this.formRules.errorMessage(
+        'categoryManagement',
+        controlName === 'title' ? 'categoryTitle' : 'prize',
+        errorKey,
+        control.errors?.[errorKey],
+      );
+      if (message) return message;
     }
 
     return '';
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(controlName: 'title' | 'type'): string {
+    return this.formRules.hint(
+      'categoryManagement',
+      controlName === 'title' ? 'categoryTitle' : 'prize',
+    );
   }
 
   onFieldInput(controlName: 'title' | 'type'): void {
@@ -375,6 +405,12 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   saveCategory(): void {
     if (this.categoryForm.invalid) {
       this.categoryForm.markAllAsTouched();
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.categoryForm,
+        'categoryManagement',
+        { title: 'categoryTitle', type: 'prize' },
+      );
+      this.formValidation.focusFirstInvalid(this.categoryForm);
       return;
     }
 

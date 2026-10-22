@@ -1,4 +1,4 @@
-<div class="users-page" dir="rtl">
+<div class="users-page ds-ctx-admin" dir="rtl">
 
   <!-- Header -->
   <div class="page-header">
@@ -433,6 +433,13 @@
         <form *ngIf="modalMode === 'edit' || roleSelected"
               [formGroup]="userForm"
               class="user-form-fields">
+
+          <!-- ملخص الأخطاء -->
+          <app-error-summary
+            [errors]="summaryErrors"
+            [visible]="summaryErrors.length > 0"
+            (focusField)="focusField($event)"
+          ></app-error-summary>
 
           <div class="selected-role-bar" [ngClass]="'role-' + selectedRole">
             <div class="selected-role-info">

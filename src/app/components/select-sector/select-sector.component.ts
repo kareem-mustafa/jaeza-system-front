@@ -1,5 +1,5 @@
 ﻿import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 
 import { AuthService } from '../../core/services/auth.service';
 import { CategoryService } from '../../core/services/category.service';
@@ -50,7 +50,6 @@ export class SelectSectorComponent implements OnInit {
   error = '';
 
   constructor(
-    private route: ActivatedRoute,
     private router: Router,
     private authService: AuthService,
     private categoryService: CategoryService,
@@ -58,18 +57,16 @@ export class SelectSectorComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParams.subscribe((params) => {
-      this.prizeId = params['prizeId'] ?? '';
-      this.prizeTitle = params['prizeTitle'] ?? '';
+    const prize = this.selectedPrizeService.getSelectedPrize();
+    this.prizeId = prize?._id || '';
+    this.prizeTitle = prize?.title || '';
 
-      if (!this.prizeId) {
-        this.error = 'لم يتم تحديد الجائزة';
-        this.isLoading = false;
-        return;
-      }
+    if (!this.prizeId) {
+      this.router.navigate(['/select-prize']);
+      return;
+    }
 
-      this.loadSectors();
-    });
+    this.loadSectors();
   }
 
   loadSectors(): void {
@@ -111,9 +108,7 @@ export class SelectSectorComponent implements OnInit {
 
     this.selectedPrizeService.selectSector(category);
 
-    this.router.navigate([`/${role}/dashboard`], {
-      queryParams: { prizeId: this.prizeId, categoryId: category._id },
-    });
+    this.router.navigate([`/${role}/dashboard`]);
   }
 
   retry(): void {

@@ -4,17 +4,22 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { SignUpComponent } from './sign-up.component';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { loadFormRules } from '../../core/services/form-rules.test-helpers';
+import { ErrorSummaryComponent } from '../../shared/ui/error-summary/error-summary.component';
+import { FieldErrorsComponent } from '../../shared/ui/field-errors/field-errors.component';
 
 describe('SignUpComponent', () => {
   let component: SignUpComponent;
   let fixture: ComponentFixture<SignUpComponent>;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     TestBed.configureTestingModule({
-      declarations: [SignUpComponent],
-      imports: [FormsModule, ReactiveFormsModule],
+      declarations: [SignUpComponent, ErrorSummaryComponent, FieldErrorsComponent],
+      imports: [FormsModule, ReactiveFormsModule, HttpClientTestingModule],
       providers: [provideHttpClient(), provideHttpClientTesting()]
     });
+    await loadFormRules();
     fixture = TestBed.createComponent(SignUpComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();

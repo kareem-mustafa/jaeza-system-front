@@ -1,4 +1,4 @@
-<div class="authors-page" dir="rtl">
+<div class="authors-page ds-ctx-admin" dir="rtl">
   <!-- Header -->
   <div class="page-header">
     <div class="header-text">
@@ -305,6 +305,13 @@
         class="author-form"
         (ngSubmit)="saveAuthor()"
       >
+        <!-- ملخص الأخطاء -->
+        <app-error-summary
+          [errors]="summaryErrors"
+          [visible]="summaryErrors.length > 0"
+          (focusField)="focusField($event)"
+        ></app-error-summary>
+
         <section class="form-section">
           <h4 class="form-section-title">
             <span class="section-icon"><i class="fas fa-building-columns"></i></span>

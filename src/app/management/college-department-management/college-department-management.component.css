@@ -55,7 +55,7 @@
 
 .cdm-page {
   padding: 28px;
-  font-family: 'Cairo', 'Tahoma', sans-serif;
+  font-family: var(--font-family);
   background:
     radial-gradient(circle at top left, rgba(31, 65, 104, 0.04), transparent 40%),
     linear-gradient(180deg, #f9fbfd 0%, #eef3f9 100%);

@@ -3,7 +3,7 @@
    نظام إدارة الجوائز
    ============================================ */
 @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css');
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 
 /* ============================================
    1) DESIGN TOKENS (Variables)
@@ -58,11 +58,31 @@
   --info-border:        #bfdbfe;
   --info-text:          #1e40af;
 
+  --amber:              #f2c14e;
+  --amber-border:       #e0b64a;
+  --amber-bg:           #fff6dd;
+  --amber-text:         #7a5200;
+
+  --chip-bg:            #e8eef7;
+  --brand-700:          #1f4168;
+  --brand-100:          #e8eef7;
+  --purple:             #7c3aed;
+  --purple-light:       #ede9fe;
+  --divider:            #e6ebf3;
+  --surface-page:       #f4f6fa;
+  --surface-card:       #ffffff;
+  --card-border:        #dce3ee;
+
+  --error-strong:       #b42318;
+  --error-surface:      #fef3f2;
+  --error-border-soft:  #f0b4ae;
+
+  --btn-min-h:          44px;
+  --btn-radius-soft:    8px;
+
   /* ===== Typography ===== */
-  /* Cairo هو خط الموقع الموحّد (محمّل من Google Fonts في أول الملف).
-     Tahoma بيفضل كـfallback لو الخط ما تحميلش. */
-  --font-family:        'Cairo', 'Tahoma', 'Arial', sans-serif;
-  --font-arabic:        'Cairo', 'Tahoma', sans-serif;
+  --font-family:        'IBM Plex Sans Arabic', 'Tahoma', 'Arial', sans-serif;
+  --font-arabic:        'IBM Plex Sans Arabic', 'Tahoma', sans-serif;
 
   --fs-xs:              11px;
   --fs-sm:              13px;
@@ -170,6 +190,20 @@
   --z-modal:         9999;
   --z-confirm:       11000;
   --z-toast:         12000;
+
+
+    --text-on-amber:       #1e2a3a;
+  --error-text-strong:   #8c1b12;
+  --gray-bg:             #eef1f6;
+  --gray-border:         #cbd3e0;
+  --gray-text:           #3c4a63;
+  --disabled-bg:         #e3e8f0;
+  --disabled-text:       #4a5870;
+  --border-strong:       #c5d0e0;
+  --input-border-strong: #9fb0c8;
+  --rail-track:          rgba(255, 255, 255, 0.2);
+  --rail-file-bg:        rgba(255, 255, 255, 0.08);
+  --rail-file-border:    rgba(255, 255, 255, 0.2);
 }
 
 /* ============================================
@@ -1625,6 +1659,45 @@ body.app-confirm-open {
   margin-top: 24px;
 }
 
+/* ===== التحذير والبديل (في مودال التأكيد) ===== */
+.app-confirm-warning,
+.app-confirm-alternative {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  line-height: 1.7;
+}
+
+.app-confirm-warning {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.app-confirm-warning i {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--danger);
+}
+
+.app-confirm-alternative {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+
+.app-confirm-alternative i {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--info-text);
+}
+
 .app-confirm-button {
   min-width: 104px;
   padding: 10px 18px;
@@ -1984,4 +2057,905 @@ html.attachment-preview-open {
   overflow: hidden !important;
   /* عشان الصفحة مايهزش لما الـscrollbar يختفي */
   padding-right: var(--scrollbar-width, 0) !important;
+}
+/* ============================================================================
+   17) EXTENDED DESIGN TOKENS
+   ----------------------------------------------------------------------------
+   طبقة توحيد فوق التوكنز الأساسية. كل القيم هنا مأخوذة حرفيًا من القيم
+   الموجودة في صفحات المشروع (مفيش لون جديد ولا تغيير في أي لون قائم).
+
+   الهدف: أي صفحة تاخد المسافات/الأحجام/الظلال/الأنصاف من هنا بدل ما تكرر
+   أرقام مبعثرة جوه الـCSS الخاص بيها.
+   ========================================================================== */
+:root {
+  /* ===== Typography scale (قيم موجودة فعلًا في الصفحات) ===== */
+  --fs-2xs:            10px;
+  --fs-xs:             11px;   /* مكرّر من الأساسي */
+  --fs-2sm:            11.5px;
+  --fs-sm:             13px;   /* مكرّر من الأساسي */
+  --fs-3sm:            12.5px;
+  --fs-4sm:            13.5px;
+  --fs-base:           14px;   /* مكرّر من الأساسي */
+  --fs-md:             15px;   /* مكرّر من الأساسي */
+  --fs-lg:             16px;   /* مكرّر من الأساسي */
+  --fs-xl:             18px;   /* مكرّر من الأساسي */
+  --fs-2lg:            20px;
+  --fs-2xl:            22px;   /* مكرّر من الأساسي */
+  --fs-3xl:            26px;   /* مكرّر من الأساسي */
+  --fs-4xl:            28px;   /* مكرّر من الأساسي */
+
+  --lh-tight:          1.25;
+  --lh-snug:           1.4;
+  --lh-normal:         1.5;
+  --lh-relaxed:        1.7;
+
+  --ls-wide:           0.5px;
+  --ls-wider:          1px;
+
+  /* ===== Radii (قيم موجودة فعلًا) ===== */
+  --radius-xs:         3px;
+  --radius-sm:         6px;    /* مكرّر من الأساسي */
+  --radius-md:         8px;    /* مكرّر من الأساسي */
+  --radius-base:       10px;   /* مكرّر من الأساسي */
+  --radius-lg:         11px;   /* مكرّر من الأساسي */
+  --radius-xl:         12px;   /* مكرّر من الأساسي */
+  --radius-2xl:        16px;   /* مكرّر من الأساسي */
+  --radius-3xl:        20px;
+  --radius-pill:       999px;
+  --radius-full:       9999px; /* مكرّر من الأساسي */
+
+  /* ===== Spacing (تكملة للسلّم الأساسي) ===== */
+  --space-4xl:         48px;
+  --space-5xl:         64px;
+  --space-px:          1px;
+
+  /* ===== Surfaces & text (نفس ألوان المشروع) ===== */
+  --surface-raised:    #ffffff;
+  --surface-sunken:    #f1f5f9;
+  --surface-muted:     #f8fafc;
+  --surface-overlay:   rgba(15, 23, 42, 0.55);
+  --surface-overlay-strong: rgba(15, 23, 42, 0.58);
+
+  --text-secondary:    #475569;
+  --text-placeholder:  #9aa7b8;
+  --text-on-primary:   #ffffff;
+
+  --border-subtle:     #eef1f6;
+  --border-default:    #d7dee8;
+  --border-strong:     #c5d0e0;
+
+  /* ===== Shadows & rings (قيم موجودة فعلًا) ===== */
+  --shadow-xs:         0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm:         0 1px 3px rgba(0, 0, 0, 0.06);          /* مكرّر */
+  --shadow-base:       0 4px 12px rgba(31, 65, 104, 0.2);        /* مكرّر */
+  --shadow-md:         0 6px 20px rgba(31, 65, 104, 0.25);       /* مكرّر */
+  --shadow-lg:         0 12px 32px rgba(0, 0, 0, 0.12);         /* مكرّر */
+  --shadow-xl:         0 20px 60px rgba(0, 0, 0, 0.2);          /* مكرّر */
+  --shadow-nav:        0 4px 12px rgba(31, 65, 104, 0.25);
+  --shadow-primary:    0 4px 12px rgba(31, 65, 104, 0.25);
+  --shadow-primary-strong: 0 12px 32px rgba(31, 65, 104, 0.28);
+
+  --ring-primary:      0 0 0 3px rgba(31, 65, 104, 0.12);
+  --ring-primary-soft: 0 0 0 4px rgba(31, 65, 104, 0.08);
+  --ring-danger:       0 0 0 3px rgba(220, 38, 38, 0.15);
+  --ring-danger-soft:  0 0 0 4px rgba(220, 38, 38, 0.14);
+
+  /* ===== Layout ===== */
+  --container-max:     1400px;
+  --content-max:       1200px;
+  --form-max:          900px;
+  --table-min-width:   640px;
+
+  /* ===== Icon sizes ===== */
+  --icon-xs:           12px;
+  --icon-sm:           14px;
+  --icon-md:           16px;
+  --icon-lg:           20px;
+  --icon-xl:           24px;
+  --icon-2xl:          32px;
+
+  /* ===== Motion ===== */
+  --duration-fast:     150ms;
+  --duration-base:     220ms;
+  --duration-slow:     320ms;
+  --ease-out:          cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out:       cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================================
+   18) SHARED COMPONENT LAYER
+   ----------------------------------------------------------------------------
+   أنماط مشتركة لكل الموقع (بتتكامل مع الـcomponents في shared/ui).
+   ========================================================================== */
+
+/* ===== Focus واضح لكل العناصر التفاعلية ===== */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--btn-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+:where(.btn-danger, .btn-confirm):focus-visible {
+  outline-color: var(--btn-ring-danger);
+}
+
+/* ===== هينت الحقل (من الباك) — شكل موحّد ===== */
+.field-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.field-hint i {
+  margin-top: 3px;
+  flex: 0 0 auto;
+  font-size: 0.85em;
+  color: var(--text-light);
+}
+
+/* ===== كارت مشترك ===== */
+.app-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  padding: var(--space-xl);
+}
+
+.app-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-base);
+  margin-bottom: var(--space-base);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.app-card__title {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  color: var(--text-dark);
+}
+
+.app-card__subtitle {
+  margin: 4px 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.app-card__body {
+  min-width: 0;
+}
+
+.app-card__footer {
+  margin-top: var(--space-base);
+  padding-top: var(--space-base);
+  border-top: 1px solid var(--border-light);
+}
+
+/* ===== جدول مشترك ===== */
+.app-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-sm);
+}
+
+.app-table {
+  width: 100%;
+  min-width: var(--table-min-width);
+  border-collapse: collapse;
+}
+
+.app-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-md) var(--space-base);
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  text-align: right;
+  letter-spacing: var(--ls-wide);
+  white-space: nowrap;
+}
+
+.app-table tbody td {
+  padding: var(--space-base);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-body);
+  font-size: var(--fs-base);
+  vertical-align: middle;
+}
+
+.app-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.app-table tbody tr {
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.app-table tbody tr:hover {
+  background: var(--bg-page);
+}
+
+/* ===== Status chips (بديل موحّد لصفوف البادج المتكررة) ===== */
+.app-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: 1.6;
+  white-space: nowrap;
+}
+
+.app-chip i {
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.app-chip--neutral { background: var(--bg-soft);       border-color: var(--border-light);  color: var(--text-body); }
+.app-chip--primary { background: var(--chip-bg);       border-color: var(--border-navy);   color: var(--primary); }
+.app-chip--success { background: var(--success-bg);    border-color: var(--success-border); color: var(--success-text); }
+.app-chip--warning { background: var(--warning-bg);    border-color: var(--warning-border); color: var(--warning-text); }
+.app-chip--danger  { background: var(--danger-bg);     border-color: var(--danger-border);  color: var(--danger-text); }
+.app-chip--info    { background: var(--info-bg);       border-color: var(--info-border);    color: var(--info-text); }
+.app-chip--purple  { background: var(--purple-light);  border-color: var(--divider);        color: var(--purple); }
+
+
+/* ===== Loader مشترك ===== */
+.app-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.app-loader__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: app-spin 0.7s linear infinite;
+}
+
+@keyframes app-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ===== Empty state مشترك ===== */
+.app-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-3xl) var(--space-xl);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.app-empty-state i {
+  font-size: 48px;
+  color: var(--text-light);
+  margin-bottom: var(--space-sm);
+}
+
+.app-empty-state h3 {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-bold);
+  color: var(--text-dark);
+}
+
+.app-empty-state p {
+  margin: 0;
+  font-size: var(--fs-base);
+  max-width: 46ch;
+}
+
+/* ===== Message row مشترك (رسالة + هينت) ===== */
+.app-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.65;
+  color: var(--text-body);
+}
+
+.app-message--error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.app-message--success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
+}
+
+.app-message--warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+
+.app-message--info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+
+.app-message i {
+  margin-top: 3px;
+  flex: 0 0 auto;
+}
+
+/* ===== تطبيع الـRTL: الأيقونات والbadges ===== */
+[dir="rtl"] .app-table thead th {
+  text-align: right;
+}
+
+[dir="rtl"] .app-empty-state,
+[dir="rtl"] .app-message {
+  text-align: right;
+}
+
+/* ===== Reduced motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+/* ============================================================================
+   19) وضع المعاينة (Preview Mode) — مشترك لكل فورمات الطلبات
+   ----------------------------------------------------------------------------
+   التحقق متعطّل والرسايل بتظهر كتعليمات محايدة (مش أخطاء حمرا).
+   ========================================================================== */
+.preview-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+  padding: var(--space-md) var(--space-base);
+  background: var(--ds-banner-tint);
+  border: 1px solid var(--ds-banner-line);
+  border-radius: var(--radius-xl);
+}
+
+.preview-banner-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  background: var(--ds-banner);
+  color: #ffffff;
+  font-size: var(--fs-base);
+}
+
+.preview-banner-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ds-banner-text);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+}
+
+.preview-banner-text strong {
+  font-weight: var(--fw-bold);
+}
+
+.preview-toggle {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-sm);
+}
+
+/* ===== رسالة محايدة (وضع المعاينة) — مش خطأ ===== */
+.field-errors--neutral .field-errors__hint {
+  color: var(--text-muted);
+}
+
+/* ============================================================================
+   20) DESIGN UNIFICATION LAYER
+   ----------------------------------------------------------------------------
+   طبقة موحّدة للأنماط المشتركة بين الصفحات (Forms / Details / Lists / Reports).
+   القيم كلها مشتقة من نفس لوحة الهوية (Navy + Slate) بدون ألوان جديدة.
+   ========================================================================== */
+:root {
+  /* ===== Neutral scale (نفس تدرجات الصفحات الحالية) ===== */
+  --gray-50:            #f8fafc;
+  --gray-100:           #f1f5f9;
+  --gray-200:           #e2e8f0;
+  --gray-300:           #cbd5e1;
+  --gray-400:           #94a3b8;
+  --gray-500:           #64748b;
+  --gray-600:           #475569;
+  --gray-700:           #334155;
+  --gray-800:           #1e293b;
+  --gray-900:           #0f172a;
+
+  --gray-bg:            var(--gray-100);
+  --gray-border:        var(--gray-200);
+  --gray-text:          var(--gray-600);
+
+  /* ===== Navy brand scale (مشتقة من --primary) ===== */
+  --brand-900:          #10263d;
+  --brand-800:          #142f4c;
+  --brand-700:          #163350;
+  --brand-600:          #1f4168;
+  --brand-500:          #2a527f;
+  --brand-400:          #7fa0c4;
+  --brand-300:          #b6c4d6;
+  --brand-200:          #d7dee8;
+  --brand-100:          #e8eef7;
+  --brand-50:           #f0f5fa;
+
+  --primary-soft:       rgba(31, 65, 104, 0.08);
+  --primary-soft-2:     rgba(31, 65, 104, 0.15);
+
+  /* ===== Aliases كانت مستخدمة في الصفحات ومش معرّفة عالمياً ===== */
+  --bg-muted:           var(--bg-soft);
+  --danger-light:       var(--danger-bg);
+  --success-light:      var(--success-bg);
+  --warning-light:      var(--warning-bg);
+  --info:               #2563eb;
+  --info-light:         var(--info-bg);
+  --ink:                var(--text-dark);
+  --ink-soft:           var(--text-body);
+  --muted:              var(--text-muted);
+  --line:               var(--border-light);
+  --line-2:             var(--border);
+  --surface:            var(--surface-raised);
+  --surface-2:          var(--bg-soft);
+  --radius:             var(--radius-xl);
+  --shadow:             var(--shadow-sm);
+  --canvas:             var(--bg-page);
+  --muted-2:            var(--text-light);
+  --rose:               var(--danger);
+  --rose-50:            var(--danger-bg);
+  --rose-100:           var(--danger-border);
+  --rose-200:           var(--danger-border);
+  --r-xl:               var(--radius-2xl);
+  --r-lg:               var(--radius-xl);
+  --r-md:               var(--radius-base);
+  --r-sm:               var(--radius-md);
+  --sh-xs:              var(--shadow-xs);
+  --sh-sm:              var(--shadow-sm);
+  --sh-md:              var(--shadow-md);
+  --sh-lg:              var(--shadow-lg);
+  --ease:               var(--ease-out);
+}
+
+/* ===== 1) Page shell ===== */
+body .app-form-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding: var(--space-xl) clamp(14px, 3vw, var(--space-2xl)) var(--space-4xl);
+  background: var(--bg-page);
+  color: var(--text-body);
+  border-radius: 0;
+  min-height: 100%;
+}
+
+body .app-details,
+body .superiority-application-details,
+body .admin-reports {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding: var(--space-xl) clamp(14px, 3vw, var(--space-2xl)) var(--space-4xl);
+  background: var(--bg-page);
+  color: var(--text-body);
+}
+
+/* Reports/judge-reports header: نفس لغة صفحات الفورم والتفاصيل */
+body .admin-reports .page-header {
+  padding: var(--space-lg);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
+  color: var(--text-dark);
+}
+
+body .admin-reports .page-header::before {
+  display: none;
+}
+
+/* صفحات الإدارة: نفس شكل الهيدر بدون زخارف */
+body .users-page .page-header,
+body .authors-page .page-header,
+body .admin-apps .page-header {
+  padding: var(--space-lg);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
+}
+
+body .users-page .page-header::after,
+body .authors-page .page-header::after {
+  display: none;
+}
+
+body .admin-reports .header-info h1 {
+  color: var(--text-dark);
+}
+
+body .admin-reports .header-info h1 i {
+  width: auto;
+  height: auto;
+  display: inline-block;
+  background: transparent;
+  color: var(--primary);
+  font-size: var(--fs-xl);
+  opacity: 1;
+}
+
+body .admin-reports .subtitle {
+  padding-inline-start: 0;
+  color: var(--text-muted);
+}
+
+body .admin-reports .reports-table thead {
+  background: var(--bg-soft);
+}
+
+body .admin-reports .reports-table th {
+  color: var(--text-muted);
+  border-bottom-color: var(--border-light);
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+body .admin-reports .reports-table tbody tr:hover {
+  background: var(--bg-page);
+}
+
+body .page-header {
+  margin-bottom: var(--space-lg);
+}
+
+body .page-header h1 {
+  margin: 0;
+  color: var(--text-dark);
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: var(--fw-extrabold);
+  line-height: var(--lh-snug);
+  letter-spacing: 0;
+}
+
+body .page-header h1 i {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-xl);
+  background: var(--primary);
+  color: var(--text-white);
+  font-size: var(--fs-xl);
+  box-shadow: none;
+}
+
+body .page-header .subtitle {
+  margin: 6px 0 0;
+  padding-inline-start: 58px;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+}
+
+/* ===== 2) Section cards ===== */
+body .section-card,
+body .card,
+body .table-card,
+body .form-section {
+  background: var(--surface-raised);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
+}
+
+body .section-card,
+body .form-section {
+  margin-bottom: var(--space-lg);
+  overflow: hidden;
+}
+
+body .card {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+}
+
+body .section-card > .section-title,
+body .card > .card-header,
+body .form-section > .form-section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  padding: var(--space-base) var(--space-lg);
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--primary);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+
+body .section-card > .section-title i,
+body .card > .card-header .card-title i {
+  color: var(--primary);
+  font-size: var(--fs-base);
+}
+
+body .section-card > .section-title .section-count {
+  margin-inline-start: auto;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg-white);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+}
+
+body .card > .card-header {
+  justify-content: space-between;
+}
+
+body .card > .card-header .card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  color: var(--primary);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-bold);
+}
+
+body .card > .card-body {
+  padding: var(--space-lg);
+}
+
+/* ===== 3) Forms ===== */
+body .form-group,
+body .app-field {
+  min-width: 0;
+}
+
+body .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: var(--space-base);
+}
+
+body .form-group > label,
+body .form-label {
+  margin: 0;
+  color: var(--text-body);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-snug);
+}
+
+body .form-group > label .required,
+body .form-group > label .req {
+  color: var(--danger);
+}
+
+body .form-control,
+body .form-select,
+body textarea.form-control {
+  width: 100%;
+  min-height: var(--input-h);
+  padding: var(--input-pad-y) var(--input-pad-right);
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-base);
+  background: var(--input-bg);
+  color: var(--input-text);
+  font-family: inherit;
+  font-size: var(--fs-base);
+  line-height: var(--lh-normal);
+  box-shadow: var(--input-shadow);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+body .form-control::placeholder,
+body textarea.form-control::placeholder {
+  color: var(--input-placeholder);
+}
+
+body .form-control:hover:not(:disabled),
+body .form-select:hover:not(:disabled) {
+  border-color: var(--input-border-hover);
+}
+
+body .form-control:focus,
+body .form-select:focus,
+body textarea.form-control:focus {
+  outline: none;
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 3px var(--input-ring);
+}
+
+body .form-control:disabled,
+body .form-select:disabled {
+  background: var(--input-disabled-bg);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+body .form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--border-light);
+}
+
+body .section-hint,
+body .form-hint {
+  margin: 0 0 var(--space-base);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+}
+
+/* ===== 4) Filters / toolbars ===== */
+body .filters-bar,
+body .filters {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  padding: var(--space-base);
+  margin-bottom: var(--space-lg);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-xs);
+}
+
+/* ===== 5) Tables ===== */
+body .table-card,
+body .table-wrapper,
+body .table-wrap,
+body .research-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+body .table-wrapper,
+body .table-wrap,
+body .research-table-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+body :is(.reports-table, .research-table, .data-table, .applications-table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+body :is(.reports-table, .research-table, .data-table, .applications-table) thead th {
+  padding: var(--space-md) var(--space-base);
+  background: var(--bg-soft);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  text-align: start;
+  white-space: nowrap;
+}
+
+body :is(.reports-table, .research-table, .data-table, .applications-table) tbody td {
+  padding: var(--space-base);
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text-body);
+  font-size: var(--fs-base);
+  vertical-align: middle;
+}
+
+body :is(.reports-table, .research-table, .data-table, .applications-table) tbody tr:last-child td {
+  border-bottom: none;
+}
+
+body :is(.reports-table, .research-table, .data-table, .applications-table) tbody tr:hover {
+  background: var(--bg-page);
+}
+
+/* ===== 6) Alerts ===== */
+body .alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-md) var(--space-base);
+  margin-bottom: var(--space-lg);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  background: var(--bg-soft);
+  color: var(--text-body);
+  font-size: var(--fs-sm);
+  line-height: var(--lh-relaxed);
+}
+
+body .alert-error {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+body .alert-info {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  color: var(--info-text);
+}
+
+/* ===== 7) Accessibility & motion ===== */
+body :where(.section-card, .card, .form-section) {
+  animation: none;
+}
+
+@media (max-width: 640px) {
+  body .app-form-container {
+    padding-inline: var(--space-base);
+  }
+
+  body .page-header .subtitle {
+    padding-inline-start: 0;
+  }
+
+  body .form-actions {
+    justify-content: stretch;
+  }
+
+  body .form-actions > .btn,
+  body .form-actions > button {
+    flex: 1 1 100%;
+  }
 }

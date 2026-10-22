@@ -1,4 +1,4 @@
-﻿import { of as observableOf, throwError } from 'rxjs';
+import { of as observableOf, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -9,6 +9,10 @@ import { AwardService } from '../../core/services/award.service';
 import { CategoryService } from '../../core/services/category.service';
 import { PrizeService } from '../../core/services/prize.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { loadFormRules } from '../../core/services/form-rules.test-helpers';
+import { ErrorSummaryComponent } from '../../shared/ui/error-summary/error-summary.component';
+import { FieldErrorsComponent } from '../../shared/ui/field-errors/field-errors.component';
 
 describe('AwardsManagementComponent', () => {
   let component: AwardsManagementComponent;
@@ -45,8 +49,8 @@ describe('AwardsManagementComponent', () => {
     awardsReturn = observableOf({ data: [] });
 
     await TestBed.configureTestingModule({
-      declarations: [AwardsManagementComponent],
-      imports: [ReactiveFormsModule],
+      declarations: [AwardsManagementComponent, ErrorSummaryComponent, FieldErrorsComponent],
+      imports: [ReactiveFormsModule, HttpClientTestingModule],
       providers: [
         { provide: AwardService, useValue: awardServiceStub },
         { provide: CategoryService, useValue: categoryServiceStub },
@@ -63,6 +67,7 @@ describe('AwardsManagementComponent', () => {
       })
       .compileComponents();
 
+    await loadFormRules();
     const fixture = TestBed.createComponent(AwardsManagementComponent);
     component = fixture.componentInstance;
     component.ngOnInit();
@@ -170,7 +175,8 @@ describe('AwardsManagementComponent', () => {
       ctrl!.setValue('قصير');
       ctrl!.markAsTouched();
 
-      expect(component.getFieldError('description')).toContain('الوصف');
+      // ✅ الرسالة من قواعد الباك (اسم الحقل + الحد الأدنى)
+      expect(component.getFieldError('description')).toContain('وصف الجائزة');
     });
 
     it('مايعرضش خطأ قبل ما المستخدم يلمس الحقل', () => {
@@ -221,7 +227,7 @@ describe('AwardsManagementComponent', () => {
   });
 
   describe('تنظيف الأخطاء', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       component.openAddModal();
       component.serverErrors.apply({
         error: { errorsByField: { title: 'خطأ', description: 'خطأ' } },

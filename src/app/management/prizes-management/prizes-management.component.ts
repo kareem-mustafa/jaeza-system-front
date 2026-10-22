@@ -5,6 +5,8 @@ import { PrizeService } from '../../core/services/prize.service';
 import { Prize, PrizeTitle, PRIZE_TITLES } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 import { NotificationService } from '../../core/services/notification.service';
 
 @Component({
@@ -94,9 +96,19 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
+  /** ملخص الأخطاء (للـapp-error-summary). */
+  summaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusField(key: string): void {
+    this.formValidation.focusControl(key);
+  }
+
   constructor(
     private prizeService: PrizeService,
-    private fb: FormBuilder
+    private fb: FormBuilder,
+    private formRules: FormRulesService,
+    private formValidation: FormValidationService
   ) {}
 
   ngOnInit(): void {
@@ -115,7 +127,8 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
 
   private initForm(): void {
     this.prizeForm = this.fb.group({
-      title: ['', [Validators.required]]
+      // ✅ القيود من قواعد الباك
+      title: ['', this.formRules.validators('prizeManagement', 'prizeTitle')],
     });
   }
 
@@ -239,11 +252,25 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
     if (serverError) return serverError;
 
     const control = this.prizeForm.get(controlName);
-    if (control?.touched && control.hasError('required')) {
-      return 'اسم الجائزة مطلوب';
+    if (!control?.touched) return '';
+
+    // ✅ كل الرسايل من الباك
+    for (const errorKey of Object.keys(control.errors || {})) {
+      const message = this.formRules.errorMessage(
+        'prizeManagement',
+        'prizeTitle',
+        errorKey,
+        control.errors?.[errorKey],
+      );
+      if (message) return message;
     }
 
     return '';
+  }
+
+  /** ✅ هينت الحقل من الباك. */
+  fieldHint(controlName: 'title'): string {
+    return this.formRules.hint('prizeManagement', 'prizeTitle');
   }
 
   onFieldInput(controlName: 'title'): void {
@@ -257,6 +284,12 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
   savePrize(): void {
     if (this.prizeForm.invalid) {
       this.prizeForm.markAllAsTouched();
+      this.summaryErrors = this.formValidation.summaryFromForm(
+        this.prizeForm,
+        'prizeManagement',
+        { title: 'prizeTitle' },
+      );
+      this.formValidation.focusFirstInvalid(this.prizeForm);
       return;
     }
 

@@ -22,6 +22,10 @@ export interface BackendFieldError {
   path: string;
   /** السبب كما جاء، بدون البادئة التقنية */
   message: string;
+  /** كود الخطأ الموحّد من الباك (VALIDATION_ERROR...) */
+  code?: string;
+  /** تلميح إضافي من الباك لعرضه تحت الحقل */
+  hint?: string;
 }
 
 const isRecord = (value: unknown): value is Record<string, any> =>
@@ -53,7 +57,11 @@ const splitPathAndMessage = (raw: string): BackendFieldError | null => {
   return null;
 };
 
-/** صيغة Zod الكاملة: [{ path: [...], message }] */
+/**
+ * صيغتان:
+ * - الموحّدة: [{ code, field, message, hint }]
+ * - Zod القديمة: [{ path: [...], message }]
+ */
 const fromIssues = (issues: unknown[]): BackendFieldError[] => {
   const out: BackendFieldError[] = [];
 
@@ -62,14 +70,19 @@ const fromIssues = (issues: unknown[]): BackendFieldError[] => {
     const message = typeof issue['message'] === 'string' ? issue['message'].trim() : '';
     if (!message) continue;
 
-    const rawPath = issue['path'];
+    const rawPath = issue['field'] ?? issue['path'];
     const path = Array.isArray(rawPath)
       ? rawPath.map((p) => String(p)).join('.')
       : typeof rawPath === 'string'
         ? rawPath
         : '';
 
-    out.push({ path, message });
+    out.push({
+      path,
+      message,
+      code: typeof issue['code'] === 'string' ? issue['code'] : undefined,
+      hint: typeof issue['hint'] === 'string' ? issue['hint'].trim() : undefined,
+    });
   }
 
   return out;
@@ -94,6 +107,18 @@ export function extractBackendFieldErrors(error: unknown): BackendFieldError[] {
    *
    *    فلازم نقرأ `errorsByField` الأول، وإلا هنضيّع كل reasons الحقول.
    */
+  // الشكل الموحّد الجديد: { errors: [{ code, field, message, hint }] }
+  const unified = body['errors'];
+  if (
+    Array.isArray(unified) &&
+    unified.some(
+      (item) => isRecord(item) && ('field' in item || 'hint' in item),
+    )
+  ) {
+    const fromUnified = fromIssues(unified);
+    if (fromUnified.length) return fromUnified;
+  }
+
   const errorsByField = body['errorsByField'];
   if (isRecord(errorsByField)) {
     const fromMap = Object.keys(errorsByField)

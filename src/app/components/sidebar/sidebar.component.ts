@@ -6,7 +6,7 @@
   Output,
   EventEmitter,
 } from '@angular/core';
-import { Params, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subject, takeUntil, combineLatest } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
 import {
@@ -30,7 +30,6 @@ interface MenuItem {
   label: string;
   icon: string;
   route?: string;
-  queryParams?: Params;
   action?: () => void;
   roles: UserRole[];
   /** متاح بس لما الجائزة المختارة تكون نظام النشر العلمي */
@@ -171,15 +170,23 @@ export class SidebarComponent implements OnInit, OnDestroy {
         {
           label: 'الطلبات المسندة إليّ',
           icon: 'fa-solid fa-gavel',
-          route: '/judge/assigned-applications',
+          route: '/judge/scientific-judge-applications',
           roles: ['judge'],
+          spOnly: true, // ✅ تظهر بس في النشر العلمي
+        },
+        {
+          label: 'الطلبات المسندة إليّ في التفوق',
+          icon: 'fa-solid fa-gavel',
+          route: '/judge/superiority-judge-applications',
+          roles: ['judge'],
+          superiorityOnly: true, // ✅ تظهر بس في التفوق
         },
         {
           label: 'تظلمات مسندة إليّ',
           icon: 'fa-solid fa-scale-balanced',
           route: '/judge/grievances',
           roles: ['judge'],
-          spOnly: true,
+          spOnly: true, // ✅ تظهر بس في النشر العلمي
         },
         {
           label: 'تقارير المحكّم',
@@ -224,7 +231,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-scale-balanced',
           route: '/judge/my-grievances',
           roles: ['judge'],
-          spOnly: true,
+          spOnly: true, // ✅ تظهر بس في النشر العلمي
         },
       ],
     },
@@ -267,7 +274,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-scale-balanced',
           route: '/applicant/grievances',
           roles: ['applicant'],
-          spOnly: true,
+          spOnly: true, // ✅ تظهر بس في النشر العلمي
         },
       ],
     },
@@ -389,7 +396,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
         label: 'إدارة الجوائز',
         icon: 'fa-solid fa-award',
         route: this.getAwardsRoute(),
-        queryParams: this.scopeParams(),
         roles: ['admin', 'supervisor'],
       },
     ];
@@ -421,31 +427,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return route;
   }
 
-  /**
-   * نطاق العرض الحالي: الجائزة + القطاع اللي المستخدم اختارهم.
-   */
-  private scopeParams(): Params {
-    const params: Params = {};
-
-    const prizeId = this.selectedPrize?._id;
-    const sectorId = this.selectedSector?._id;
-
-    if (prizeId) params['prizeId'] = String(prizeId);
-    if (sectorId) params['categoryId'] = String(sectorId);
-
-    return params;
-  }
-
-  /** تصفية الأهلية + إعادة توجيه مسارات الدور + حقن نطاق العرض. */
+  /** تصفية الأهلية + إعادة توجيه مسارات الدور. */
   private withScope(items: MenuItem[], role: UserRole): MenuItem[] {
-    const queryParams = this.scopeParams();
-
     return items
       .filter((item) => item.roles.includes(role) && this.isVisibleForPrize(item))
       .map((item) => ({
         ...item,
         route: this.resolveSystemRoute(item.route, role),
-        queryParams,
       }));
   }
 
@@ -458,9 +446,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.router.navigate(['/applicant/select-award'], {
-      queryParams: this.scopeParams(),
-    });
+    this.router.navigate(['/applicant/select-award']);
 
     this.closeSidebarOnMobile();
   }
@@ -474,9 +460,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.router.navigate(['/judge/select-award'], {
-      queryParams: this.scopeParams(),
-    });
+    this.router.navigate(['/judge/select-award']);
 
     this.closeSidebarOnMobile();
   }
@@ -497,7 +481,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     if (title.includes('تقديرية')) return `${prefix}/awards/appreciation`;
     if (title.includes('تشجيعية')) return `${prefix}/awards/encouraging`;
     if (title.includes('تفوق'))    return `${prefix}/awards/superiority`;
-    if (title.includes('النشر العلم') || title.includes('النشر العلمى'))
+    if (isScientificPublishingPrize(this.selectedPrize))
       return `${prefix}/awards/scientific-publishing`;
 
     return `${prefix}/awards/scientific-publishing`;

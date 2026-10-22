@@ -36,7 +36,6 @@ import {
   canDeleteJournalEntry,
   getStatusLabel,
   getStatusColor,
-  validateApplication,
 } from '../../core/models/scientificPublishingFiles';
 
 type RoleArea = 'applicant' | 'judge';
@@ -229,8 +228,8 @@ ngOnInit(): void {
     .pipe(takeUntil(this.destroy$))
     .subscribe((params) => {
       this.awardId = params['awardId'] || '';
-      this.categoryId = params['categoryId'] || '';
-      this.prizeId = params['prizeId'] || '';
+      this.categoryId = '';
+      this.prizeId = '';
 
       if (!this.awardId) {
         this.error = 'لم يتم تحديد الجائزة';
@@ -705,12 +704,10 @@ private matchesCurrentContext(award: Award): boolean {
     // (`award.type` بيتـpopulate في endpoints الجوائز، فالعنوان متاح.)
     const isSuperiority = this.prizeKindResolver.prizeKindOfRef(this.award) === 'superiority';
 
-    this.router.navigate([`/${this.roleArea}/${isSuperiority ? 'superiority' : 'scientific-publishing'}/new`], {
-      queryParams: {
-        awardId: this.awardId,
-        prizeId: this.prizeId || this.getPrizeId(),
-        categoryId: this.categoryId || undefined,
-      },
+    this.router.navigate([
+      `/${this.roleArea}/${isSuperiority ? 'superiority' : 'scientific-publishing'}/new`,
+    ], {
+      queryParams: { awardId: this.awardId },
     });
   }
 
@@ -744,26 +741,16 @@ private matchesCurrentContext(award: Award): boolean {
     }
 
     this.router.navigate([`/${this.roleArea}/award-details`], {
-      queryParams: {
-        awardId: item._id,
-        prizeId: this.prizeId || this.getPrizeId() || undefined,
-        categoryId: this.categoryId || undefined,
-      },
+      queryParams: { awardId: item._id },
     });
   }
 
   goToSelectAward(): void {
-    const prize = this.prizeId || this.getPrizeId();
-    if (!prize) {
+    if (!this.prizeId && !this.getPrizeId()) {
       this.router.navigate([`/${this.roleArea}/select-prize`]);
       return;
     }
-    this.router.navigate([`/${this.roleArea}/select-award`], {
-      queryParams: {
-        prizeId: prize,
-        categoryId: this.categoryId || undefined,
-      },
-    });
+    this.router.navigate([`/${this.roleArea}/select-award`]);
   }
 
   /* ============================================================
@@ -809,15 +796,6 @@ private matchesCurrentContext(award: Award): boolean {
   ============================================================ */
   submitPending(): void {
     if (!this.application || !this.isAwardOpen) return;
-
-    const { valid, errors } = validateApplication(this.application, {
-      requireComplete: true,
-    });
-
-    if (!valid) {
-      this.errors = errors;
-      return;
-    }
 
     this.isSaving = true;
     this.errors = {};
@@ -947,12 +925,7 @@ private matchesCurrentContext(award: Award): boolean {
      Navigation
   ============================================================ */
   goBack(): void {
-    this.router.navigate([`/${this.roleArea}/select-award`], {
-      queryParams: {
-        prizeId: this.prizeId || this.getPrizeId(),
-        categoryId: this.categoryId || undefined,
-      },
-    });
+    this.router.navigate([`/${this.roleArea}/select-award`]);
   }
 
   private getPrizeId(): string {

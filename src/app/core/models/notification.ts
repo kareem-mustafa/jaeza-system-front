@@ -14,12 +14,12 @@
  */
 export type NotificationType =
   | 'NEW_APPLICATION'
-  | 'APPLICATION_STATUS'
-  | 'JUDGMENT_ASSIGNED'
-  | 'JUDGMENT_SUBMITTED'
-  | 'AWARD'
-  | 'AWARD_STATUS'
-  | 'REPORT'
+  | 'APPLICATION_ENTRY_ADDED'
+  | 'APPLICATION_GRIEVANCE_SUBMITTED'
+  | 'APPLICATION_STATUS_CHANGED'
+  | 'AWARD_CREATED'
+  | 'JOURNAL_ENTRY_STATUS_CHANGED'
+  | 'JUDGERS_ASSIGNED'
   | 'SYSTEM';
 
 export interface Notification {
@@ -103,35 +103,35 @@ export const NOTIFICATION_TYPE_META: Record<
     color: 'var(--brand-700)',
     bg: 'var(--brand-100)',
   },
-  APPLICATION_STATUS: {
+  APPLICATION_ENTRY_ADDED: {
+    icon: 'fa-solid fa-file-circle-plus',
+    color: 'var(--brand-700)',
+    bg: 'var(--brand-100)',
+  },
+  APPLICATION_GRIEVANCE_SUBMITTED: {
+    icon: 'fa-solid fa-scale-balanced',
+    color: 'var(--warning-text)',
+    bg: 'var(--warning-bg)',
+  },
+  APPLICATION_STATUS_CHANGED: {
     icon: 'fa-solid fa-arrows-rotate',
     color: 'var(--brand-700)',
     bg: 'var(--brand-100)',
   },
-  JUDGMENT_ASSIGNED: {
+  AWARD_CREATED: {
+    icon: 'fa-solid fa-trophy',
+    color: 'var(--warning-text)',
+    bg: 'var(--warning-bg)',
+  },
+  JOURNAL_ENTRY_STATUS_CHANGED: {
+    icon: 'fa-solid fa-book-open',
+    color: 'var(--purple)',
+    bg: 'var(--purple-light)',
+  },
+  JUDGERS_ASSIGNED: {
     icon: 'fa-solid fa-gavel',
     color: 'var(--purple)',
     bg: 'var(--purple-light)',
-  },
-  JUDGMENT_SUBMITTED: {
-    icon: 'fa-solid fa-clipboard-check',
-    color: 'var(--purple)',
-    bg: 'var(--purple-light)',
-  },
-  AWARD: {
-    icon: 'fa-solid fa-trophy',
-    color: 'var(--warning-text)',
-    bg: 'var(--warning-bg)',
-  },
-  AWARD_STATUS: {
-    icon: 'fa-solid fa-trophy',
-    color: 'var(--warning-text)',
-    bg: 'var(--warning-bg)',
-  },
-  REPORT: {
-    icon: 'fa-solid fa-file-pdf',
-    color: 'var(--danger-text)',
-    bg: 'var(--danger-bg)',
   },
   SYSTEM: {
     icon: 'fa-solid fa-bell',

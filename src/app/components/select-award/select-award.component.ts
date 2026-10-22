@@ -1,5 +1,5 @@
 ﻿import { Component, OnInit, OnDestroy } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
 import { AwardService } from '../../core/services/award.service';
@@ -16,6 +16,7 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import {
   awardCategoryTitleOf,
   awardTypeTitleOf,
+  matchesAwardScope,
 } from '../../core/utils/award-scope';
 
 @Component({
@@ -39,27 +40,25 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     private awardService: AwardService,
     private prizeService: PrizeService,
     private selectedPrizeService: SelectedPrizeService,
-    private route: ActivatedRoute,
     private router: Router
   ) {}
 
   ngOnInit(): void {
-    this.route.queryParams
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((params) => {
-        this.prizeId =
-          params['prizeId'] ||
-          this.selectedPrizeService.getSelectedPrize()?._id ||
-          '';
-        this.categoryId = params['categoryId'] || '';
+    const prize = this.selectedPrizeService.getSelectedPrize();
+    const sector = this.selectedPrizeService.getSelectedSector();
 
-        if (!this.prizeId) {
-          this.error = 'لم يتم تحديد الجائزة';
-          return;
-        }
+    this.prizeId = prize?._id || '';
+    this.categoryId =
+      sector && String(sector.typeId) === String(this.prizeId)
+        ? sector._id
+        : '';
 
-        this.loadPrizeThenAwards();
-      });
+    if (!this.prizeId) {
+      this.error = 'لم يتم تحديد الجائزة';
+      return;
+    }
+
+    this.loadPrizeThenAwards();
   }
 
   ngOnDestroy(): void {
@@ -130,7 +129,12 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
         this.isLoading = false;
 
         if (response.success) {
-          this.awards = response.data || [];
+          this.awards = (response.data || []).filter((award) =>
+            matchesAwardScope(award, {
+              prizeId: this.prizeId,
+              categoryId: this.categoryId || undefined,
+            })
+          );
         } else {
           this.awards = [];
           this.error = response.message || 'تعذر تحميل الجوائز الفرعية';
@@ -156,11 +160,7 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     // جميع الجوائز (بما في ذلك جائزة التفوق) → الانتقال إلى تفاصيل الجائزة أولاً
     // المستخدم يرى تفاصيل الجائزة، ثم يضغط "تقديم" للذهاب إلى نموذج الطلب
     this.router.navigate([`${this.basePath}/award-details`], {
-      queryParams: {
-        awardId,
-        prizeId: this.prizeId,
-        categoryId: this.categoryId || undefined,
-      },
+      queryParams: { awardId },
     });
   }
 

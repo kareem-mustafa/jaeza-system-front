@@ -1,22 +1,29 @@
 <!-- my-applications.component.html — مشترك بين Applicant و Judge -->
-<div class="my-applications" dir="rtl">
+<div class="my-applications ds-ctx-scientific" dir="rtl">
 
   <!-- ============================================================
        Page Header
   ============================================================ -->
   <header class="page-header">
-    <div class="header-left">
+    <div class="header-info">
       <h1>
         <i class="fa-solid fa-clipboard-list"></i>
-        طلباتي
+        <span>طلباتي</span>
       </h1>
-      <p>تابع جميع طلبات التقديم الخاصة بك</p>
+      <p class="subtitle">تابع جميع طلبات التقديم الخاصة بك</p>
     </div>
 
-    <button class="btn btn-primary" (click)="createNewApplication()">
-      <i class="fa-solid fa-plus"></i>
-      بدء طلب جديد
-    </button>
+    <div class="header-actions">
+      <button
+        class="btn btn-primary"
+        (click)="createNewApplication()"
+        title="بدء طلب تقديم جديد"
+        aria-label="بدء طلب جديد"
+      >
+        <i class="fa-solid fa-plus"></i>
+        بدء طلب جديد
+      </button>
+    </div>
   </header>
 
   <!-- ============================================================
@@ -109,7 +116,7 @@
   <div *ngIf="!isLoading && error" class="error-state">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="retry()">
+    <button class="btn btn-primary" (click)="retry()" title="إعادة تحميل الطلبات">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
@@ -124,25 +131,47 @@
     <div *ngIf="actionError" class="action-error" role="alert">
       <i class="fa-solid fa-circle-exclamation"></i>
       <span>{{ actionError }}</span>
-      <button type="button" class="link-btn" (click)="actionError = ''">
+      <button
+        type="button"
+        class="link-btn"
+        (click)="actionError = ''"
+        title="إخفاء رسالة الخطأ"
+        aria-label="إغلاق الرسالة"
+      >
         إغلاق
       </button>
     </div>
 
     <!-- ============ Empty State ============ -->
-    <section *ngIf="filteredApplications.length === 0" class="empty-state">
-      <div class="empty-icon">
-        <i class="fa-regular fa-file-lines"></i>
-      </div>
-
-      <h3>لا توجد طلبات حتى الآن</h3>
-      <p>ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة</p>
-
-      <button class="btn btn-primary" (click)="createNewApplication()">
+    <app-empty-state
+      *ngIf="filteredApplications.length === 0"
+      icon="fa-file-lines"
+      title="لا توجد طلبات حتى الآن"
+      [subtitle]="
+        hasActiveFilters
+          ? 'لا نتائج مطابقة للفلاتر الحالية'
+          : 'ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة'
+      "
+    >
+      <button
+        *ngIf="!hasActiveFilters"
+        class="btn btn-primary"
+        (click)="createNewApplication()"
+        title="بدء طلب تقديم جديد"
+      >
         <i class="fa-solid fa-plus"></i>
         بدء طلب جديد
       </button>
-    </section>
+      <button
+        *ngIf="hasActiveFilters"
+        class="btn btn-outline"
+        (click)="clearFilters()"
+        title="إزالة البحث وتصفية الحالة المفعّلة"
+      >
+        <i class="fa-solid fa-xmark"></i>
+        مسح الفلاتر
+      </button>
+    </app-empty-state>
 
     <!-- ============ Applications List ============ -->
     <section *ngIf="filteredApplications.length > 0" class="applications-list">
@@ -159,13 +188,11 @@
             <span>{{ app.referenceCode || "بدون رقم" }}</span>
           </div>
 
-          <span
-            class="status-badge"
-            [ngClass]="'status-' + getStatusColor(app.status)"
-          >
-            <i class="fa-solid fa-circle"></i>
-            {{ getStatusLabel(app.status) }}
-          </span>
+          <app-status-badge
+            [tone]="statusTone(getStatusColor(app.status))"
+            icon="circle"
+            [label]="getStatusLabel(app.status)"
+          ></app-status-badge>
         </div>
 
         <!-- ============ Award Title ============ -->
@@ -195,6 +222,11 @@
             <i class="fa-regular fa-file-lines"></i>
             <span>{{ getJournalsCount(app) }} أبحاث</span>
           </div>
+
+          <div class="app-info">
+            <i class="fa-solid fa-paperclip"></i>
+            <span>{{ getAttachmentsCount(app) }} مرفقات</span>
+          </div>
         </div>
 
         <!-- ============ Grievance Section ============ -->
@@ -210,12 +242,11 @@
               </div>
             </div>
 
-            <span
-              class="grievance-status-badge"
-              [ngClass]="'status-' + getGrievanceStatusColor(app)"
-            >
-              {{ getGrievanceStatusLabel(app) }}
-            </span>
+            <app-status-badge
+              [tone]="statusTone(getGrievanceStatusColor(app))"
+              icon="gavel"
+              [label]="getGrievanceStatusLabel(app)"
+            ></app-status-badge>
           </div>
 
           <div *ngIf="getGrievanceReason(app) as grReason" class="grievance-reason">
@@ -255,6 +286,12 @@
             class="btn-delete"
             [disabled]="deletingId === app._id"
             (click)="$event.stopPropagation(); deleteApplication(app)"
+            [title]="
+              deletingId === app._id
+                ? 'جارٍ حذف المسودة...'
+                : 'حذف المسودة نهائيًا (يتطلب تأكيد)'
+            "
+            aria-label="حذف المسودة"
           >
             <i
               class="fa-solid"
@@ -278,7 +315,7 @@
           </button>
 
           <!-- View details -->
-          <span class="view-details">
+          <span class="view-details" title="فتح صفحة تفاصيل الطلب">
             <span>عرض التفاصيل</span>
             <i class="fa-solid fa-chevron-left"></i>
           </span>
@@ -362,17 +399,23 @@
               <i class="fa-solid fa-circle-info"></i>
               الحالة الحالية
             </span>
-            <span
-              class="status-badge"
-              [ngClass]="'status-' + getStatusColor(grievanceTarget.status)"
-            >
-              {{ getStatusLabel(grievanceTarget.status) }}
-            </span>
+            <app-status-badge
+              [tone]="statusTone(getStatusColor(grievanceTarget.status))"
+              icon="circle"
+              [label]="getStatusLabel(grievanceTarget.status)"
+            ></app-status-badge>
           </div>
         </div>
 
         <!-- Form -->
         <form [formGroup]="grievanceForm" (ngSubmit)="submitGrievance()">
+          <!-- ملخص الأخطاء -->
+          <app-error-summary
+            [errors]="grievanceSummaryErrors"
+            [visible]="grievanceSummaryErrors.length > 0"
+            (focusField)="focusGrievanceField($event)"
+          ></app-error-summary>
+
           <div class="form-group">
             <label for="grievance-reason" class="form-label">
               <i class="fa-solid fa-pen"></i>
@@ -407,6 +450,10 @@
                 {{ grievanceForm.value.reason?.length || 0 }} / 1000
               </span>
             </div>
+            <app-field-errors
+              *ngIf="!grievanceFieldError('reason')"
+              [hint]="grievanceFieldHint('reason')"
+            ></app-field-errors>
           </div>
         </form>
       </div>

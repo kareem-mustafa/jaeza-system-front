@@ -1,3 +1,7 @@
+/* =========================================================
+   زر رفع التقرير الموقّع — نفس شكل أزرار صفحات التقارير
+   ========================================================= */
+
 :host {
   display: inline-flex;
   align-items: center;
@@ -9,51 +13,52 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 0;
+  gap: 6px;
+  padding: 5px 12px;
   margin: 0;
-  background: #fff;
-  border: 1px solid var(--gray-200, #e2e8f0);
-  color: var(--gray-700, #334155);
+  min-height: 34px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-control);
+  color: var(--ds-ink-soft);
   font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
   line-height: inherit;
   cursor: pointer;
-  transition: all 0.18s ease;
+  white-space: nowrap;
+  transition: background-color var(--ds-duration) var(--ds-ease),
+    color var(--ds-duration) var(--ds-ease),
+    border-color var(--ds-duration) var(--ds-ease);
 }
 
-/* ===== Icon variant — مطابق لـ `.action-btn` في صفحات التقارير ===== */
+/* ===== Icon variant — زر أيقونة فقط ===== */
 :host(.upload-variant-icon) .upload-report-btn {
   width: 34px;
   height: 34px;
   padding: 0;
-  border-radius: 9px;
   font-size: 0.85rem;
-  color: var(--gray-600, #475569);
+  color: var(--ds-muted);
 }
 
-/* ===== Button variant — مطابق لـ `.btn.btn-outline` في صفحات التفاصيل ===== */
+/* ===== Button variant — زر كامل ===== */
 :host(.upload-variant-button) .upload-report-btn {
-  padding: 8px 14px;
-  border-radius: var(--radius-sm, 6px);
+  padding: 5px 12px;
 }
 
 .upload-report-btn:hover:not(:disabled) {
-  background: var(--primary-soft, #eef2f8);
-  border-color: var(--primary, #1f4168);
-  color: var(--primary, #1f4168);
-  transform: translateY(-1px);
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent-deep);
 }
 
 .upload-report-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
-  transform: none;
 }
 
 .upload-report-btn i {
-  font-size: 0.9em;
+  font-size: 0.95em;
 }
 
 :host(.upload-variant-icon) .upload-report-btn i {

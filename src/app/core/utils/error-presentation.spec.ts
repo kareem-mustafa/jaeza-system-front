@@ -1,3 +1,4 @@
+import { USER_ERROR_MESSAGES } from './user-error-message';
 import {
   copyErrorPresentationMetadata,
   getComponentErrorMessage,
@@ -33,7 +34,7 @@ describe('error presentation ownership', () => {
     const error: any = { status: 500, error: null, message: 'Http failure response for https://internal.example.com' };
 
     expect(getComponentErrorMessage(error, 'فشل تحميل')).toBe(
-      'خدمة النظام غير متاحة حاليًا. حاول بعد قليل.'
+      USER_ERROR_MESSAGES.server
     );
   });
 

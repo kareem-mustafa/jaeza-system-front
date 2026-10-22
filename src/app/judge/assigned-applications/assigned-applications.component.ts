@@ -7,33 +7,37 @@ import {
   inject,
 } from '@angular/core';
 import { Subject, combineLatest } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { distinctUntilChanged, map, takeUntil } from 'rxjs/operators';
 
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { isSuperiorityPrizeRef } from '../../core/utils/prize-kind';
 
 /**
- * ✅ AssignedApplicationsComponent — موزّع "الطلبات المسندة إليه"
+ * AssignedApplicationsComponent — موزّع "الطلبات المسندة إليه"
  * ==================================================================
- * ⚠️ ليه الملف ده موجود؟
- * `/judge/assigned-applications` كان بيعرض
- * `ApplicationsManagementComponent` ودي **النشر العلمي 100%**
- * (`ScientificPublishingService.getJudgeApplications()`)،
- * فمحكّم بيشوف طلبات تفوق مكانها غلط أو تفص��ل صفحة النشر العلمي.
+ * ليه الملف ده موجود؟
+ * `/judge/assigned-applications` كان بيعرض `ApplicationListComponent`
+ * ودي النشر العلمي 100% (`ScientificPublishingService.getJudgeApplications()`)،
+ * فالمحكّم كان بيشوف طلبات تفوق في المكان الغلط، أو تظهر له صفحة النشر العلمي.
  *
- * ✅ الحل: component صغير بيقرّر حسب **الجائزة المختارة**
- *    ويعرض المكوّن الصح:
- *      • جائزة تفوق        → `SuperiorityJudgeApplicationsComponent`
- *                             (SuperiorityService.getApplicationsByJudge())
- *      • أي حاجة تانية     → `ApplicationsManagementComponent`
- *                             (ScientificPublishingService.getJudgeApplications())
+ * الحل: component صغير بيقرّر حسب الجائزة المختارة ويعرض المكوّن الصح:
+ *   • جائزة تفوق    → `SuperiorityJudgeApplicationsComponent`
+ *                      (SuperiorityService.getApplicationsByJudge())
+ *   • أي حاجة تانية → `ScientificJudgeApplicationsComponent`
+ *                      (ScientificPublishingService.getJudgeApplications())
  *
- * ⚠️ **مافيش business logic هنا خالص** — كل حاجة.feature-specific
- *    جوّه المكوّن الخاص بها. الملف ده routing/feature-dispatch بس.
+ * ⚠️ الـsidebar بقى بيستخدم رابط لكل نظام بجائزة مستقلة:
+ *   `/judge/scientific-judge-applications` (النشر العلمي) و
+ *   `/judge/superiority-judge-applications` (التفوق).
+ *   المسار ده بيفضل شغّال كـfallback.
+ *
+ * مفيش business logic هنا: كل حاجة خاصة بالـ feature جوّه المكوّن بتاعها،
+ * والملف ده للتوزيع (dispatch) بس.
  */
 @Component({
   selector: 'app-assigned-applications',
   templateUrl: './assigned-applications.component.html',
+  styles: [':host { display: block; }'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AssignedApplicationsComponent implements OnInit, OnDestroy {
@@ -41,7 +45,7 @@ export class AssignedApplicationsComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
-  /** ✅ `null` = لسه بنقرّر (لحظات) */
+  /** `null` = لسه بنقرّر (لحظات) */
   isSuperiority: boolean | null = null;
 
   ngOnInit(): void {
@@ -49,9 +53,14 @@ export class AssignedApplicationsComponent implements OnInit, OnDestroy {
       this.selectedPrizeService.selectedPrize$,
       this.selectedPrizeService.selectedSector$,
     ])
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(([prize]) => {
-        this.isSuperiority = prize ? isSuperiorityPrizeRef(prize) : false;
+      .pipe(
+        map(([prize]) => (prize ? isSuperiorityPrizeRef(prize) : false)),
+        // مانعيدش الرسم لو القيمة ما اتغيرتش (مثلاً لما القطاع بس هو اللي اتغيّر)
+        distinctUntilChanged(),
+        takeUntil(this.destroy$),
+      )
+      .subscribe((isSuperiority) => {
+        this.isSuperiority = isSuperiority;
         this.cdr.markForCheck();
       });
   }

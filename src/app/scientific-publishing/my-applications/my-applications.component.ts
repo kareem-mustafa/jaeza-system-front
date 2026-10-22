@@ -18,6 +18,8 @@ import { CategoryService } from '../../core/services/category.service';
 import { PrizeService } from '../../core/services/prize.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
+import { FormValidationService } from '../../core/services/form-validation.service';
 import {
   Application,
   ApplicationStatus,
@@ -33,6 +35,7 @@ import {
   isErrorPresentedGlobally,
 } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
+import { statusTone } from '../../core/utils/status-tone';
 import {
   applicationAwardOf,
   applicationCategoryIdOf,
@@ -69,6 +72,8 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly categoryService = inject(CategoryService);
   private readonly prizeService = inject(PrizeService);
+  private readonly formRules = inject(FormRulesService);
+  private readonly formValidation = inject(FormValidationService);
 
   readonly roleArea: RoleArea = this.resolveRoleArea();
 
@@ -134,6 +139,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
   readonly getStatusLabel = getStatusLabel;
   readonly getStatusColor = getStatusColor;
+  readonly statusTone = statusTone;
 
   constructor() {
     this.initGrievanceForm();
@@ -379,8 +385,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
       if (term) {
         const code = (app.referenceCode || '').toLowerCase();
-        const awardTitle = this.getAwardTitle(app).toLowerCase();
-        if (!code.includes(term) && !awardTitle.includes(term)) return false;
+        if (!code.includes(term)) return false;
       }
 
       return true;
@@ -486,7 +491,8 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
   private initGrievanceForm(): void {
     this.grievanceForm = this.fb.group({
-      reason: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000)]],
+      // ✅ القيود من قواعد الباك
+      reason: ['', this.formRules.validators('grievance', 'reason')],
     });
   }
 
@@ -538,7 +544,7 @@ closeGrievanceModal(force = false): void {
     return !!this.grievanceFieldError(field);
   }
 
-  /** ✅ رسالة الخطأ للحقل */
+  /** ✅ رسالة الخطأ للحقل — من الباك */
   grievanceFieldError(field: string): string {
     const serverError = this.grievanceServerErrors.message(field);
     if (serverError) return serverError;
@@ -546,14 +552,29 @@ closeGrievanceModal(force = false): void {
     const ctrl = this.grievanceForm.get(field);
     if (!ctrl || !ctrl.touched || !ctrl.errors) return '';
 
-    if (ctrl.errors['required']) return 'سبب التظلم مطلوب';
-    if (ctrl.errors['minlength']) {
-      return `سبب التظلم يجب ألا يقل عن ${ctrl.errors['minlength'].requiredLength} أحرف`;
-    }
-    if (ctrl.errors['maxlength']) {
-      return `سبب التظلم يجب ألا يزيد عن ${ctrl.errors['maxlength'].requiredLength} حرف`;
+    for (const errorKey of Object.keys(ctrl.errors)) {
+      const message = this.formRules.errorMessage(
+        'grievance',
+        field,
+        errorKey,
+        ctrl.errors[errorKey],
+      );
+      if (message) return message;
     }
     return '';
+  }
+
+  /** ✅ هينت الحقل — من الباك */
+  grievanceFieldHint(field: string): string {
+    return this.formRules.hint('grievance', field);
+  }
+
+  /** ملخص أخطاء التظلم (للـapp-error-summary). */
+  grievanceSummaryErrors: FormFieldError[] = [];
+
+  /** يركّز على حقل (من ملخص الأخطاء). */
+  focusGrievanceField(key: string): void {
+    this.formValidation.focusControl(key);
   }
 
   /** ✅ عند الكتابة في الحقل — امسح خطأ الـbackend */
@@ -568,7 +589,15 @@ submitGrievance(): void {
 
   this.grievanceForm.markAllAsTouched();
 
-  if (this.grievanceForm.invalid) return;
+  if (this.grievanceForm.invalid) {
+    this.grievanceSummaryErrors = this.formValidation.summaryFromForm(
+      this.grievanceForm,
+      'grievance',
+    );
+    this.formValidation.focusFirstInvalid(this.grievanceForm);
+    return;
+  }
+  this.grievanceSummaryErrors = [];
 
   const reason = String(this.grievanceForm.value.reason || '').trim();
   if (!reason) {
@@ -654,6 +683,11 @@ submitGrievance(): void {
     const evalData: any = app.internationalResearchEvaluation;
     if (Array.isArray(evalData)) return evalData.length;
     return evalData?.journals?.length || 0;
+  }
+
+  /** 📎 عدد المرفقات المرفوعة مع الطلب. */
+  getAttachmentsCount(app: Application): number {
+    return Array.isArray(app.attachments) ? app.attachments.length : 0;
   }
 
   getStatusReason(app: Application): string | null {

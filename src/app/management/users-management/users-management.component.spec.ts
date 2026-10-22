@@ -1,4 +1,4 @@
-﻿import { of as observableOf, throwError } from 'rxjs';
+import { of as observableOf, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,6 +8,11 @@ import { UsersManagementComponent } from './users-management.component';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { User } from '../../core/models/auth';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { ActivatedRoute } from '@angular/router';
+import { loadFormRules } from '../../core/services/form-rules.test-helpers';
+import { ErrorSummaryComponent } from '../../shared/ui/error-summary/error-summary.component';
+import { FieldErrorsComponent } from '../../shared/ui/field-errors/field-errors.component';
 
 describe('UsersManagementComponent', () => {
   let component: UsersManagementComponent;
@@ -61,11 +66,12 @@ describe('UsersManagementComponent', () => {
     createApplicantReturn = observableOf({ message: 'تم الإضافة' });
 
     await TestBed.configureTestingModule({
-      declarations: [UsersManagementComponent],
-      imports: [ReactiveFormsModule],
+      declarations: [UsersManagementComponent, ErrorSummaryComponent, FieldErrorsComponent],
+      imports: [ReactiveFormsModule, HttpClientTestingModule],
       providers: [
         { provide: AuthService, useValue: authServiceStub },
         { provide: NotificationService, useValue: notificationStub },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: {} } } },
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -75,6 +81,7 @@ describe('UsersManagementComponent', () => {
       })
       .compileComponents();
 
+    await loadFormRules();
     const fixture = TestBed.createComponent(UsersManagementComponent);
     component = fixture.componentInstance;
     component.ngOnInit();
@@ -102,7 +109,7 @@ describe('UsersManagementComponent', () => {
       });
     };
 
-    beforeEach(() => {
+    beforeEach(async () => {
       component.openCreateModal();
       component.roleSelected = true;
       component.selectedRole = 'applicant';

@@ -1,49 +1,46 @@
 <!-- award-details.component.html -->
-<div class="applicant-dashboard" dir="rtl">
+<div class="award-selection-page ds-ctx-scientific" dir="rtl">
 
   <!-- ============================================================
-       Top Header
+       Page Header
   ============================================================ -->
-
-  <!-- ============================================================
-       Toolbar
-  ============================================================ -->
-  <div class="toolbar">
-    <button class="btn-back" (click)="goBack()">
-      <i class="fa-solid fa-rotate"></i>
-      <span>تغيير جائزة</span>
-    </button>
-
-    <div class="toolbar-info">
-      <div class="toolbar-text">
-        <strong>{{ award?.title || 'جائزة الجامعة التقديرية 2026' }}</strong>
-        <small>{{ award?.description || 'قطاع العلوم والبحوث العلمية' }}</small>
-      </div>
-
-      <!-- Badge الحالة الفعلية -->
-      <span class="status-badge-toolbar" [ngClass]="awardStatusClass">
-        <i [ngClass]="awardStatusIcon"></i>
-        {{ awardStatusLabel }}
-      </span>
-
-      <!-- Badge "لديك مسودة" -->
-      <span class="draft-badge" *ngIf="hasExistingApplication">
-        <i class="fa-solid fa-file-pen"></i>
-        لديك مسودة
-      </span>
-
-      <!-- Badge "تم التقديم" + عدد الطلبات -->
-      <span class="applied-badge"
-            *ngIf="!hasExistingApplication && hasSubmittedBefore">
-        <i class="fa-solid fa-check-circle"></i>
-        تم التقديم ({{ previousApplicationsCount }})
-      </span>
-
-      <div class="award-icon">
+  <header class="page-header">
+    <div class="header-info">
+      <h1>
         <i class="fa-solid fa-award"></i>
+        <span>{{ award?.title || 'جائزة الجامعة التقديرية 2026' }}</span>
+      </h1>
+      <p class="subtitle">{{ award?.description || 'قطاع العلوم والبحوث العلمية' }}</p>
+
+      <div class="header-badges">
+        <!-- Badge الحالة الفعلية -->
+        <span class="ds-chip" [ngClass]="awardStatusClass">
+          <i [ngClass]="awardStatusIcon"></i>
+          {{ awardStatusLabel }}
+        </span>
+
+        <!-- Badge "لديك مسودة" -->
+        <span class="ds-chip ds-chip--warning" *ngIf="hasExistingApplication">
+          <i class="fa-solid fa-file-pen"></i>
+          لديك مسودة
+        </span>
+
+        <!-- Badge "تم التقديم" + عدد الطلبات -->
+        <span class="ds-chip ds-chip--success"
+              *ngIf="!hasExistingApplication && hasSubmittedBefore">
+          <i class="fa-solid fa-check-circle"></i>
+          تم التقديم ({{ previousApplicationsCount }})
+        </span>
       </div>
     </div>
-  </div>
+
+    <div class="header-actions">
+      <button class="btn btn-outline" (click)="goBack()">
+        <i class="fa-solid fa-rotate"></i>
+        <span>تغيير جائزة</span>
+      </button>
+    </div>
+  </header>
 
   <!-- ============================================================
        Loading / Error
@@ -53,7 +50,10 @@
   <div *ngIf="!isLoading && error" class="error-state">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="retry()">إعادة المحاولة</button>
+    <button class="btn btn-primary" (click)="retry()" title="إعادة تحميل بيانات الجائزة">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
   </div>
 
   <!-- ============================================================
@@ -100,7 +100,9 @@
           <button *ngIf="isDescOverflowing || isDescExpanded"
                   type="button"
                   class="desc-toggle"
-                  (click)="toggleDesc()">
+                  (click)="toggleDesc()"
+                  [title]="isDescExpanded ? 'إخفاء تفاصيل الجائزة' : 'عرض تفاصيل الجائزة كاملة'"
+                  [attr.aria-label]="isDescExpanded ? 'اقرأ أقل' : 'اقرأ المزيد'">
             <i class="fa-solid"
                [ngClass]="isDescExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
             <span>{{ isDescExpanded ? 'اقرأ أقل' : 'اقرأ المزيد' }}</span>
@@ -165,7 +167,8 @@
 
             <button type="button"
                     class="btn btn-primary btn-block"
-                    (click)="startNewApplication()">
+                    (click)="startNewApplication()"
+                    title="بدء أو استكمال طلب التقديم على هذه الجائزة">
               <i class="fa-solid fa-arrow-left"></i>
               استكمال / بدء طلب
             </button>
@@ -194,14 +197,16 @@
 
             <button type="button"
                     class="btn btn-primary btn-block"
-                    (click)="startNewApplication()">
+                    (click)="startNewApplication()"
+                    title="بدء أو استكمال طلب التقديم على هذه الجائزة">
               <i class="fa-solid fa-plus"></i>
               تقديم طلب جديد
             </button>
 
             <button type="button"
                     class="btn btn-outline btn-block"
-                    (click)="navigateTo('/' + roleArea + '/my-applications')">
+                    (click)="navigateTo('/' + roleArea + '/my-applications')"
+                    title="الانتقال إلى صفحة طلباتي">
               <i class="fa-solid fa-list-check"></i>
               متابعة طلباتي
             </button>
@@ -230,7 +235,8 @@
 
             <button type="button"
                     class="btn btn-primary btn-block"
-                    (click)="startNewApplication()">
+                    (click)="startNewApplication()"
+                    title="بدء أو استكمال طلب التقديم على هذه الجائزة">
               <i class="fa-solid fa-plus"></i>
               بدء طلبك جديد
             </button>
@@ -273,7 +279,8 @@
 
             <button type="button"
                     class="btn btn-outline btn-block"
-                    (click)="goToSelectAward()">
+                    (click)="goToSelectAward()"
+                    title="العودة لاختيار الجائزة">
               <i class="fa-solid fa-trophy"></i>
               تصفح الجوائز الأخرى
             </button>
@@ -286,7 +293,7 @@
     <!-- ============================================================
          Awards List
     ============================================================ -->
-    <!-- <section class="awards-section">
+   <section class="awards-section">
       <header class="awards-header">
         <div class="awards-title">
           <h2>
@@ -357,12 +364,12 @@
           <p>لا توجد جوائز متاحة حالياً</p>
         </div>
       </div>
-    </section> -->
+    </section> 
 
     <!-- ============================================================
          Quick Actions
     ============================================================ -->
-    <!-- <section class="quick-actions">
+     <section class="quick-actions">
       <h2 class="section-title">
         <i class="fa-solid fa-bolt"></i>
         إجراءات سريعة
@@ -382,7 +389,8 @@
 
         <button *ngIf="roleArea === 'applicant'"
                 class="action-card"
-                (click)="navigateTo('/' + roleArea + '/my-applications')">
+                (click)="navigateTo('/' + roleArea + '/my-applications')"
+                    title="الانتقال إلى صفحة طلباتي">
           <div class="action-icon">
             <i class="fa-solid fa-file-lines"></i>
           </div>
@@ -404,7 +412,8 @@
           </div>
         </button>
 
-        <button class="action-card" (click)="goToSelectAward()">
+        <button class="action-card" (click)="goToSelectAward()"
+                    title="العودة لاختيار الجائزة">
           <div class="action-icon">
             <i class="fa-solid fa-award"></i>
           </div>
@@ -429,7 +438,7 @@
           </div>
         </button>
       </div>
-    </section> -->
+    </section>
 
   </ng-container>
 

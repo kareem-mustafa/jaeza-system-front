@@ -1,5 +1,5 @@
 <!-- application-details.component.html -->
-<div class="app-details" dir="rtl">
+<div class="app-details ds-ctx-scientific" dir="rtl">
 
   <!-- ============ Loading ============ -->
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
@@ -8,7 +8,7 @@
   <div class="alert-error" *ngIf="!loading && error">
     <i class="fa-solid fa-triangle-exclamation"></i>
     <span>{{ error }}</span>
-    <button class="btn btn-ghost" (click)="refresh()">
+    <button class="btn btn-ghost" (click)="refresh()" title="إعادة تحميل تفاصيل الطلب">
       <i class="fa-solid fa-rotate"></i> إعادة المحاولة
     </button>
   </div>
@@ -19,7 +19,12 @@
     <!-- ============ Header ============ -->
     <header class="page-header">
       <div class="header-left">
-        <button class="btn btn-ghost btn-icon" (click)="goBack()" aria-label="رجوع">
+        <button
+          class="btn btn-ghost btn-icon"
+          (click)="goBack()"
+          aria-label="رجوع"
+          title="الرجوع للصفحة السابقة"
+        >
           <i class="fa-solid fa-arrow-right"></i>
         </button>
 
@@ -110,7 +115,8 @@
           class="btn btn-danger-ghost"
           *ngIf="canDeleteApplication"
           (click)="openDeleteConfirm()"
-          aria-label="حذف"
+          aria-label="حذف الطلب"
+          title="حذف الطلب نهائيًا — مش هينفع ترجعه"
         >
           <i class="fa-solid fa-trash"></i>
         </button>
@@ -156,6 +162,26 @@
         <div class="qs-body">
           <strong class="qs-small">{{ formatDate(application.createdAt) }}</strong>
           <span>تاريخ التقديم</span>
+        </div>
+      </div>
+
+      <div class="quick-stat">
+        <div class="qs-icon qs-icon-blue">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <div class="qs-body">
+          <strong class="qs-small">{{ getAwardTitle() }}</strong>
+          <span>الجائزة</span>
+        </div>
+      </div>
+
+      <div class="quick-stat">
+        <div class="qs-icon qs-icon-green">
+          <i class="fa-solid fa-user"></i>
+        </div>
+        <div class="qs-body">
+          <strong class="qs-small">{{ getApplicantName() }}</strong>
+          <span>المتقدم</span>
         </div>
       </div>
     </section>
@@ -554,14 +580,14 @@
               </div>
 
               <div class="classifications">
-                <div class="classification-chip" [class.active]="journal.wosClassification?.active">
+                <div class="classification-chip" [class.active]="journal.wosClassification.active">
                   <i class="fa-solid fa-award"></i>
                   <span>WOS</span>
                   <strong *ngIf="journal.wosClassification?.wosQuartile">
                     {{ journal.wosClassification.wosQuartile | uppercase }}
                   </strong>
                 </div>
-                <div class="classification-chip" [class.active]="journal.scopusClassification?.active">
+                <div class="classification-chip" [class.active]="journal.scopusClassification.active">
                   <i class="fa-solid fa-award"></i>
                   <span>Scopus</span>
                   <strong *ngIf="journal.scopusClassification?.scopusQuartile">
@@ -819,7 +845,7 @@
           </div>
         </div>
 
-        <p class="text-muted small">اختر محكّمًا أو أكثر من القائمة، ثم اضغط حفظ.</p>
+        <p class="text-muted small">{{ judgeCountHint }}</p>
 
         <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
           <button
@@ -889,8 +915,24 @@
         <div class="judge-selected-block" *ngIf="selectedJudges.length > 0">
           <div class="block-label">
             <i class="fa-solid fa-users"></i>
-            المحكّمون المختارون ({{ selectedJudges.length }})
+            <span>{{ selectedJudgesTitle }}</span>
+            <span
+              class="judge-count"
+              [class.is-ok]="judgeCountState === 'ok'"
+              [class.is-below]="judgeCountState === 'below'"
+              [class.is-over]="judgeCountState === 'over'"
+            >
+              {{ selectedJudgeIds.length }} / {{ judgeCountRange }}
+            </span>
           </div>
+
+          <p class="judge-count-note" *ngIf="isBelowRecommendedCount">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>
+              أقل من العدد الموصى به ({{ judgeRules.recommended }}) — مسموح، بس
+              التقييم هيتبني على عدد محكّمين أقل.
+            </span>
+          </p>
 
           <div class="judge-chips">
             <span
@@ -917,7 +959,7 @@
 
         <div class="judge-empty-hint" *ngIf="selectedJudges.length === 0">
           <i class="fa-solid fa-circle-info"></i>
-          <span>لم يتم اختيار أي محكّم — لو حفظت كده هيتم إلغاء تعيين المحكّمين من الطلب.</span>
+          <span>{{ judgeCountHint }}</span>
         </div>
       </ng-container>
     </div>
@@ -929,18 +971,14 @@
       <button
         class="btn btn-primary"
         (click)="saveJudges()"
-        [disabled]="savingJudges || selectedJudgeIds.length > 1"
+        [disabled]="savingJudges || !isJudgeCountValid"
       >
         <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges"></i>
         <i class="fa-solid fa-check" *ngIf="!savingJudges"></i>
         <span>{{
           savingJudges
             ? "جارٍ الحفظ..."
-            : selectedJudgeIds.length === 0
-              ? "حفظ بدون محكّمين"
-              : selectedJudgeIds.length > 1
-                ? "الحد الأقصى محكّم واحد"
-                : "حفظ (" + selectedJudgeIds.length + ")"
+            : "حفظ (" + selectedJudgeIds.length + " من " + judgeCountRange + ")"
         }}</span>
       </button>
     </div>

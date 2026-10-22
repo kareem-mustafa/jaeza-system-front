@@ -1,4 +1,4 @@
-﻿<!-- auth/sign-up/sign-up.component.html -->
+<!-- auth/sign-up/sign-up.component.html -->
 <div class="page-container" dir="rtl">
   <!-- ===== RIGHT SIDE - UNIVERSITY ===== -->
   <section class="university-section">
@@ -163,9 +163,9 @@
               role="alert"
             >
               <i class="fa-solid fa-circle-exclamation"></i>
-              <span *ngIf="emailCtrl.errors?.['required']">البريد الإلكتروني مطلوب</span>
+              <span *ngIf="emailCtrl.errors?.['required']">{{ fieldMessage('email', 'required') }}</span>
               <span *ngIf="emailCtrl.errors?.['pattern']">
-                البريد الإلكتروني يجب أن ينتهي بـ svu.edu.eg أو svnu.edu.eg
+                {{ fieldMessage('email', 'pattern') }}
               </span>
             </div>
           </div>
@@ -262,6 +262,13 @@
         </div>
 
         <form [formGroup]="personalForm" (ngSubmit)="onSubmitPersonalData()">
+          <!-- ملخص الأخطاء -->
+          <app-error-summary
+            [errors]="summaryErrors"
+            [visible]="summaryErrors.length > 0"
+            (focusField)="focusField($event)"
+          ></app-error-summary>
+
           <!-- ===== ROW 1: Full Name ===== -->
           <div class="form-row">
             <div class="form-group">
@@ -288,7 +295,7 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="fullName!.errors?.['required']">الاسم الكامل مطلوب</span>
+                <span *ngIf="fullName!.errors?.['required']">{{ fieldMessage('fullName', 'required') }}</span>
               </div>
               <div
                 *ngIf="serverError('fullName')"
@@ -332,7 +339,7 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="password!.errors?.['required']">كلمة المرور مطلوبة</span>
+                <span *ngIf="password!.errors?.['required']">{{ fieldMessage('password', 'required') }}</span>
                 <span *ngIf="password!.errors?.['minlength']">6 أحرف على الأقل</span>
               </div>
               <div
@@ -374,7 +381,7 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="confirmPassword!.errors?.['required']">تأكيد كلمة المرور مطلوب</span>
+                <span *ngIf="confirmPassword!.errors?.['required']">{{ fieldMessage('confirmPassword', 'required') }}</span>
               </div>
               <div
                 *ngIf="personalForm.errors?.['mismatch'] && confirmPassword!.touched"
@@ -382,7 +389,7 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span>كلمة المرور غير متطابقة</span>
+                <span>{{ passwordMismatchMessage }}</span>
               </div>
               <div
                 *ngIf="serverError('confirmPassword')"
@@ -419,9 +426,9 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="phoneNumber!.errors?.['required']">رقم الهاتف مطلوب</span>
+                <span *ngIf="phoneNumber!.errors?.['required']">{{ fieldMessage('phoneNumber', 'required') }}</span>
                 <span *ngIf="phoneNumber!.errors?.['pattern']">
-                  رقم الهاتف غير صالح (يجب أن يبدأ بـ 010، 011، 012، 015 ويتبعه 8 أرقام)
+                  {{ fieldMessage('phoneNumber', 'pattern') }}
                 </span>
               </div>
               <div
@@ -456,8 +463,8 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="NID!.errors?.['required']">الرقم القومي مطلوب</span>
-                <span *ngIf="NID!.errors?.['pattern']">الرقم القومي يجب أن يكون 14 رقمًا</span>
+                <span *ngIf="NID!.errors?.['required']">{{ fieldMessage('NID', 'required') }}</span>
+                <span *ngIf="NID!.errors?.['pattern']">{{ fieldMessage('NID', 'pattern') }}</span>
               </div>
               <div
                 *ngIf="serverError('NID')"
@@ -498,7 +505,7 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="university!.errors?.['required']">الجامعة مطلوبة</span>
+                <span *ngIf="university!.errors?.['required']">{{ fieldMessage('university', 'required') }}</span>
               </div>
               <div
                 *ngIf="serverError('university')"
@@ -566,7 +573,7 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="college!.errors?.['required']">الكلية مطلوبة</span>
+                <span *ngIf="college!.errors?.['required']">{{ fieldMessage('college', 'required') }}</span>
               </div>
               <div
                 *ngIf="serverError('college')"
@@ -604,7 +611,7 @@
                 role="alert"
               >
                 <i class="fa-solid fa-circle-exclamation"></i>
-                <span *ngIf="department!.errors?.['required']">القسم مطلوب</span>
+                <span *ngIf="department!.errors?.['required']">{{ fieldMessage('department', 'required') }}</span>
               </div>
               <div
                 *ngIf="serverError('department')"
