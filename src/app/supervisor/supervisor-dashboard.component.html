@@ -20,6 +20,18 @@
             <p>متابعة المتقدمين والمحكّمين والطلبات</p>
           </div>
         </div>
+
+        <!-- سياق الجائزة/القطاع -->
+        <div class="welcome-meta">
+          <span class="meta-chip" *ngIf="selectedPrize">
+            <i class="fas fa-trophy" aria-hidden="true"></i>
+            {{ selectedPrize.title }}
+          </span>
+          <span class="meta-chip" *ngIf="selectedSector">
+            <i class="fas fa-folder-tree" aria-hidden="true"></i>
+            {{ selectedSector.title }}
+          </span>
+        </div>
       </header>
 
       <!-- Loading -->
@@ -54,41 +66,63 @@
         </div>
 
         <!-- =========================================================
-             Row Grid: Status Breakdown + Quick Actions
+             Row Grid: Recent Applications + Quick Actions
         ========================================================= -->
         <div class="row-grid">
 
-          <!-- Applications by status -->
+          <!-- أحدث الطلبات -->
           <div class="panel">
             <div class="panel-header">
               <h2>
-                <i class="fas fa-chart-bar"></i>
-                حالة الطلبات
+                <i class="fas fa-medal"></i>
+                أحدث الطلبات
               </h2>
-              <a class="link-btn" routerLink="/supervisor/applications">
+              <a class="link-btn" [routerLink]="getApplicationsRoute()">
                 عرض الكل <i class="fas fa-arrow-left"></i>
               </a>
             </div>
             <div class="panel-body">
-              <a class="status-row"
-                 *ngFor="let item of applicationsByStatus; trackBy: trackByStatus"
-                 [routerLink]="item.route"
-                 [queryParams]="item.queryParams || {}">
-                <div class="status-info">
-                  <span class="status-dot" [ngClass]="'dot-' + item.color"></span>
-                  <span class="status-label">{{ item.label }}</span>
-                </div>
-                <div class="status-bar-wrapper">
-                  <div class="status-bar"
-                       [ngClass]="'bar-' + item.color"
-                       [style.width]="getStatusBarWidth(item.count)">
+              <div class="applications-list" *ngIf="applications.length > 0">
+                <div class="application-item"
+                     *ngFor="let app of applications.slice(0, 5); trackBy: trackByAppId"
+                     (click)="navigateTo(getApplicationDetailsRoute(app._id))"
+                     (keydown.enter)="navigateTo(getApplicationDetailsRoute(app._id))"
+                     (keydown.space)="navigateTo(getApplicationDetailsRoute(app._id)); $event.preventDefault()"
+                     role="button"
+                     tabindex="0">
+
+                  <div class="app-avatar">
+                    {{ getApplicantName(app).charAt(0) }}
                   </div>
+
+                  <div class="app-info">
+                    <div class="app-title" [title]="getApplicantName(app)">
+                      {{ getApplicantName(app) }}
+                    </div>
+                    <div class="app-meta">
+                      <span class="app-meta-item">
+                        <i class="fas fa-award"></i>
+                        {{ getAwardTitle(app) }}
+                      </span>
+                      <span class="app-meta-item">
+                        <i class="far fa-calendar-alt"></i>
+                        {{ formatDate(app.updatedAt) }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="app-actions">
+                    <span class="status-pill"
+                          [ngClass]="'pill-' + getStatusColor(app.status)">
+                      {{ getStatusLabel(app.status) }}
+                    </span>
+                  </div>
+
                 </div>
-                <span class="status-count">{{ item.count }}</span>
-              </a>
+              </div>
 
               <app-empty-state
-                *ngIf="totalApplications === 0"
+                *ngIf="applications.length === 0"
                 size="sm"
                 icon="fa-inbox"
                 title="لا توجد طلبات بعد"
@@ -107,7 +141,7 @@
             <div class="panel-body">
               <div class="quick-actions-grid">
 
-                <a class="quick-action" routerLink="/supervisor/applications">
+                <a class="quick-action" [routerLink]="getApplicationsRoute()">
                   <i class="fas fa-clipboard-list"></i>
                   <span>الطلبات</span>
                 </a>
@@ -134,63 +168,8 @@
         </div>
 
         <!-- =========================================================
-             Recent Applications — Panel كامل العرض
+             Recent Applications
         ========================================================= -->
-        <div class="panel panel-full">
-          <div class="panel-header">
-            <h2>
-              <i class="fas fa-medal"></i>
-              أحدث الطلبات
-            </h2>
-            <a class="link-btn" routerLink="/supervisor/applications">
-              عرض الكل <i class="fas fa-arrow-left"></i>
-            </a>
-          </div>
-          <div class="panel-body">
-
-            <div class="applications-list" *ngIf="applications.length > 0">
-              <div class="application-item"
-                   *ngFor="let app of applications.slice(0, 5); trackBy: trackByAppId"
-                   (click)="navigateTo('/supervisor/applications/' + app._id)">
-
-                <div class="app-avatar">
-                  {{ getApplicantName(app).charAt(0) }}
-                </div>
-
-                <div class="app-info">
-                  <div class="app-title" [title]="getApplicantName(app)">
-                    {{ getApplicantName(app) }}
-                  </div>
-                  <div class="app-meta">
-                    <span class="app-meta-item">
-                      <i class="fas fa-award"></i>
-                      {{ getAwardTitle(app) }}
-                    </span>
-                    <span class="app-meta-item">
-                      <i class="far fa-calendar-alt"></i>
-                      {{ formatDate(app.updatedAt) }}
-                    </span>
-                  </div>
-                </div>
-
-                <div class="app-actions">
-                  <span class="status-pill"
-                        [ngClass]="'pill-' + getStatusColor(app.status)">
-                    {{ getStatusLabel(app.status) }}
-                  </span>
-                </div>
-
-              </div>
-            </div>
-
-            <app-empty-state
-              *ngIf="applications.length === 0"
-              size="sm"
-              icon="fa-inbox"
-              title="لا توجد طلبات بعد"
-            ></app-empty-state>
-          </div>
-        </div>
 
         <!-- =========================================================
              Recent Users — Panel كامل العرض

@@ -13,114 +13,63 @@
     </div>
 
     <div class="header-actions">
-      <button
-        *ngIf="canEvaluate"
-        type="button"
-        class="btn btn-outline"
-        (click)="startJudging()"
-        [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed"
-        [title]="allowedActions.canStartJudging.allowed
+      <button *ngIf="canEvaluate" type="button" class="btn btn-outline" (click)="startJudging()"
+        [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed" [title]="allowedActions.canStartJudging.allowed
           ? 'بدء التحكيم على الطلب'
-          : allowedActions.canStartJudging.reason"
-      >
+          : allowedActions.canStartJudging.reason">
         <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'"></i>
         بدء التحكيم
       </button>
 
-      <button
-        *ngIf="canEvaluate"
-        type="button"
-        class="btn btn-outline"
-        (click)="finishJudging()"
-        [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed"
-        [title]="allowedActions.canFinishJudging.allowed
+      <button *ngIf="canEvaluate" type="button" class="btn btn-outline" (click)="finishJudging()"
+        [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed" [title]="allowedActions.canFinishJudging.allowed
           ? 'إنهاء التحكيم على الطلب'
-          : allowedActions.canFinishJudging.reason"
-      >
+          : allowedActions.canFinishJudging.reason">
         <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'"></i>
         إنهاء التحكيم
       </button>
 
-      <button
-        *ngIf="canEvaluate"
-        type="button"
-        class="btn btn-primary"
-        (click)="openEvaluation()"
-        [title]="myJudgeProgress === 'finished'
+      <button *ngIf="canEvaluate" type="button" class="btn btn-primary" (click)="openEvaluation()" [title]="myJudgeProgress === 'finished'
           ? 'عرض تفاصيل التقييم الخاص بي'
-          : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب'"
-      >
-        <i class="fa-solid"
-           [ngClass]="myJudgeProgress === 'finished' ? 'fa-eye' : 'fa-clipboard-check'"></i>
+          : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب'">
+        <i class="fa-solid" [ngClass]="myJudgeProgress === 'finished' ? 'fa-eye' : 'fa-clipboard-check'"></i>
         {{ myJudgeProgress === 'finished'
-            ? 'عرض تفاصيل التقييم الخاص بي'
-            : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب' }}
+        ? 'عرض تفاصيل التقييم الخاص بي'
+        : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب' }}
       </button>
 
-      <button
-        *ngIf="currentRole === 'judge' || currentRole === 'supervisor'"
-        type="button"
-        class="btn btn-outline"
-        (click)="downloadEvaluationReport()"
-        [disabled]="reportLoading"
-        title="إنشاء تقرير التقييم وتحميله (PDF)"
-      >
+      <button *ngIf="currentRole === 'judge' || currentRole === 'supervisor'" type="button" class="btn btn-outline"
+        (click)="downloadEvaluationReport()" [disabled]="reportLoading" title="إنشاء تقرير التقييم وتحميله (PDF)">
         <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
         إنشاء التقرير
       </button>
 
-      <button
-        *ngIf="currentRole === 'judge' || currentRole === 'supervisor'"
-        type="button"
-        class="btn btn-outline"
-        (click)="viewEvaluationReport()"
-        [disabled]="reportViewLoading"
-        title="عرض تقرير التقييم (PDF)"
-      >
+      <button *ngIf="currentRole === 'judge' || currentRole === 'supervisor'" type="button" class="btn btn-outline"
+        (click)="viewEvaluationReport()" [disabled]="reportViewLoading" title="عرض تقرير التقييم (PDF)">
         <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
         عرض التقرير
       </button>
 
-      <button
-        *ngIf="currentRole === 'supervisor'"
-        type="button"
-        class="btn btn-outline"
-        (click)="editApplication()"
-        title="تعديل الطلب"
-      >
+      <button *ngIf="currentRole === 'supervisor'" type="button" class="btn btn-outline" (click)="editApplication()"
+        title="تعديل الطلب">
         <i class="fa-solid fa-pen"></i>
         تعديل
       </button>
 
-      <button
-        *ngIf="canManageStatus && currentRole !== 'judge'"
-        type="button"
-        class="btn btn-outline"
-        (click)="openStatusModal()"
-        title="تغيير الحالة"
-      >
+      <button *ngIf="canManageStatus && currentRole !== 'judge'" type="button" class="btn btn-outline"
+        (click)="openStatusModal()" title="تغيير الحالة">
         <i class="fa-solid fa-arrows-rotate"></i>
         تغيير الحالة
       </button>
 
-      <button
-        *ngIf="canAssignJudges"
-        type="button"
-        class="btn btn-outline"
-        (click)="openJudgeModal()"
-        title="تعيين المحكمين"
-      >
+      <button *ngIf="canAssignJudges" type="button" class="btn btn-outline" (click)="openJudgeModal()"
+        title="تعيين المحكمين">
         <i class="fa-solid fa-users-gear"></i>
         المحكمون
       </button>
 
-      <button
-        *ngIf="canDeleteApplication && application?.status === 'draft'"
-        type="button"
-        class="btn btn-outline btn-delete"
-        (click)="openDeleteConfirm()"
-        title="حذف الطلب"
-      >
+      <button *ngIf="canDeleteApplication && application?.status === 'draft'" type="button"
+        class="btn btn-outline btn-delete" (click)="openDeleteConfirm()" title="حذف الطلب">
         <i class="fa-solid fa-trash"></i>
         حذف
       </button>
@@ -135,13 +84,9 @@
       <i class="fa-solid fa-gauge"></i>
       حالة تحكيمي:
     </span>
-    <app-status-badge
-      [label]="judgeProgressLabel"
-      [tone]="judgeProgressColor === 'green'
+    <app-status-badge [label]="judgeProgressLabel" [tone]="judgeProgressColor === 'green'
         ? 'success'
-        : judgeProgressColor === 'yellow' ? 'warning' : 'neutral'"
-      icon="gauge"
-    ></app-status-badge>
+        : judgeProgressColor === 'yellow' ? 'warning' : 'neutral'" icon="gauge"></app-status-badge>
     <span class="judge-progress-hint" *ngIf="judgeProgressDescription">
       {{ judgeProgressDescription }}
     </span>
@@ -287,9 +232,8 @@
               <ng-container *ngIf="judge.department">{{ judge.department }}</ng-container>
             </span>
           </div>
-          <div class="judge-eval-state"
-               [class.eval-done]="!!getJudgeEvaluationStatus(judge.id)"
-               [class.eval-pending]="!getJudgeEvaluationStatus(judge.id)">
+          <div class="judge-eval-state" [class.eval-done]="!!getJudgeEvaluationStatus(judge.id)"
+            [class.eval-pending]="!getJudgeEvaluationStatus(judge.id)">
             <i class="fa-solid fa-clipboard-check"></i>
             <ng-container *ngIf="getJudgeEvaluationStatus(judge.id); else noEvalState">
               {{ getJudgeEvaluationStatus(judge.id) }}
@@ -308,7 +252,7 @@
 
     <!-- ─── Reports section ─── -->
     <div class="section-card reports-section"
-         *ngIf="allowedActions.canViewReports.allowed || applicationReports.length > 0">
+      *ngIf="allowedActions.canViewReports.allowed || applicationReports.length > 0">
       <h3 class="section-title">
         <i class="fa-solid fa-file-lines"></i>
         تقارير الطلب
@@ -324,8 +268,7 @@
         <i class="fa-solid fa-circle-exclamation"></i> {{ reportsError }}
       </div>
 
-      <div *ngIf="!reportsLoading && !reportsError && applicationReports.length === 0"
-           class="empty-state">
+      <div *ngIf="!reportsLoading && !reportsError && applicationReports.length === 0" class="empty-state">
         <i class="fa-solid fa-file-circle-xmark"></i>
         <p>لا توجد تقارير لهذا الطلب.</p>
       </div>
@@ -347,26 +290,22 @@
                 <span dir="ltr">{{ report.filename || report._id }}</span>
               </td>
               <td>
-                <app-status-badge
-                  [label]="report.fileType === 'upload' ? 'موقّع مرفوع' : 'مولّد'"
-                  [tone]="report.fileType === 'upload' ? 'info' : 'neutral'"
-                  icon="file"
-                ></app-status-badge>
+                <app-status-badge [label]="report.fileType === 'upload' ? 'موقّع مرفوع' : 'مولّد'"
+                  [tone]="report.fileType === 'upload' ? 'info' : 'neutral'" icon="file"></app-status-badge>
               </td>
               <td>{{ formatDateTime(report.createdAt) }}</td>
               <td class="center">
                 <div class="row-actions">
-                  <button type="button" class="action-btn" title="عرض التقرير"
-                          (click)="viewStoredReport(report)" [disabled]="!report.filename">
+                  <button type="button" class="action-btn" title="عرض التقرير" (click)="viewStoredReport(report)"
+                    [disabled]="!report.filename">
                     <i class="fa-solid fa-eye"></i>
                     <span>عرض</span>
                   </button>
-                  <button *ngIf="allowedActions.canDeleteReports.allowed"
-                          type="button" class="action-btn action-delete" title="حذف التقرير"
-                          (click)="deleteStoredReport(report)"
-                          [disabled]="deletingReportId === report._id">
+                  <button *ngIf="allowedActions.canDeleteReports.allowed" type="button" class="action-btn action-delete"
+                    title="حذف التقرير" (click)="deleteStoredReport(report)"
+                    [disabled]="deletingReportId === report._id">
                     <i class="fa-solid"
-                       [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+                      [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
                     <span>حذف</span>
                   </button>
                 </div>
@@ -378,8 +317,7 @@
     </div>
 
     <!-- ─── Evaluation summary ─── -->
-    <div class="section-card"
-         *ngIf="canViewEvaluations || currentRole === 'judge' || currentRole === 'applicant'">
+    <div class="section-card" *ngIf="canViewEvaluations || currentRole === 'judge' || currentRole === 'applicant'">
       <h3 class="section-title">
         <i class="fa-solid" [ngClass]="currentRole === 'judge' ? 'fa-scale-balanced' : 'fa-chart-pie'"></i>
         {{ currentRole === 'judge' ? 'طريقة التقييم' : 'ملخص التقييمات والدرجات' }}
@@ -399,8 +337,7 @@
         </div>
       </ng-container>
 
-      <div *ngIf="canViewEvaluations && !summaryLoading && !summaryError && evaluationSummary"
-           class="summary-card">
+      <div *ngIf="canViewEvaluations && !summaryLoading && !summaryError && evaluationSummary" class="summary-card">
         <div class="summary-score">
           <span class="summary-score-label">متوسط التقييم النهائي</span>
           <span class="summary-score-value">{{ evaluationSummary.finalAvgScore ?? 0 }}</span>
@@ -430,7 +367,7 @@
       </div>
 
       <div *ngIf="canViewEvaluations && evaluationSummary?.suggested?.scoreDetails?.length"
-           class="score-details-table-wrap">
+        class="score-details-table-wrap">
         <table class="research-table">
           <thead>
             <tr>
@@ -443,7 +380,7 @@
           </thead>
           <tbody>
             <tr *ngFor="let detail of evaluationSummary?.suggested?.scoreDetails; trackBy: trackByIndex"
-                [class.row-total]="isTotalKey(detail.key)">
+              [class.row-total]="isTotalKey(detail.key)">
               <td class="font-bold">{{ getScoreDetailLabel(detail.key) }}</td>
               <td class="method-cell">
                 <ul class="method-list">
@@ -498,8 +435,7 @@
         <p>{{ evaluationsError }}</p>
         <button type="button" class="btn btn-outline" (click)="loadEvaluations()">إعادة المحاولة</button>
       </div>
-      <div *ngIf="!evaluationsLoading && !evaluationsError && evaluations.length === 0"
-           class="empty-state">
+      <div *ngIf="!evaluationsLoading && !evaluationsError && evaluations.length === 0" class="empty-state">
         <i class="fa-solid fa-inbox"></i>
         <p>لا توجد تقييمات حتى الآن.</p>
       </div>
@@ -623,9 +559,10 @@
       </h3>
       <div class="research-accordion-wrap">
         <div class="research-accordion" *ngFor="let journal of getJournals(); let i = index; trackBy: trackByIndex">
-          
+
           <!-- رأس البحث (قابل للضغط) -->
-          <div class="research-accordion-header" (click)="toggleResearch(i)" [class.is-open]="expandedResearchIndex === i">
+          <div class="research-accordion-header" (click)="toggleResearch(i)"
+            [class.is-open]="expandedResearchIndex === i">
             <div class="research-title-group">
               <span class="research-index">{{ i + 1 }}</span>
               <div class="research-title-text">
@@ -650,7 +587,8 @@
               </div>
               <div class="research-detail-item">
                 <span class="detail-label">رابط البحث</span>
-                <a *ngIf="journal.researchUrl" [href]="journal.researchUrl" target="_blank" class="detail-value" dir="ltr" style="color: var(--primary); text-decoration: underline;">
+                <a *ngIf="journal.researchUrl" [href]="journal.researchUrl" target="_blank" class="detail-value"
+                  dir="ltr" style="color: var(--primary); text-decoration: underline;">
                   {{ journal.researchUrl }}
                 </a>
                 <span *ngIf="!journal.researchUrl" class="detail-value">—</span>
@@ -661,7 +599,8 @@
               </div>
               <div class="research-detail-item">
                 <span class="detail-label">رابط المجلة</span>
-                <a *ngIf="journal.journalUrl" [href]="journal.journalUrl" target="_blank" class="detail-value" dir="ltr" style="color: var(--primary); text-decoration: underline;">
+                <a *ngIf="journal.journalUrl" [href]="journal.journalUrl" target="_blank" class="detail-value" dir="ltr"
+                  style="color: var(--primary); text-decoration: underline;">
                   {{ journal.journalUrl }}
                 </a>
                 <span *ngIf="!journal.journalUrl" class="detail-value">—</span>
@@ -697,13 +636,15 @@
               <div class="research-detail-item">
                 <span class="detail-label">تصنيف WOS</span>
                 <span class="detail-value">
-                  {{ journal.wosClassification?.active ? (journal.wosClassification.wosQuartile | uppercase) : 'غير مفعل' }}
+                  {{ journal.wosClassification?.active ? (journal.wosClassification.wosQuartile | uppercase) : 'غير
+                  مفعل' }}
                 </span>
               </div>
             </div>
 
             <!-- المرفقات -->
-            <div class="research-attachments" *ngIf="journal.pdf || getAttachmentEntries(journal.attachments).length > 0; else noAttachments">
+            <div class="research-attachments"
+              *ngIf="journal.pdf || getAttachmentEntries(journal.attachments).length > 0; else noAttachments">
               <h5 class="attachments-title"><i class="fa-solid fa-paperclip"></i> المرفقات:</h5>
               <div class="attachments-list">
                 <!-- لو فيه ملف PDF مباشر للبحث -->
@@ -713,26 +654,37 @@
                     <span class="file-name">{{ fileNameFromUrl(journal.pdf) }}</span>
                   </div>
                   <div class="attachment-actions">
-                    <button type="button" class="btn btn-sm btn-outline" (click)="viewFile(journal.pdf, fileNameFromUrl(journal.pdf))" [disabled]="isFileLoading(journal.pdf)">
-                      <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(journal.pdf)" [class.fa-spin]="isFileLoading(journal.pdf)"></i> عرض
+                    <button type="button" class="btn btn-sm btn-outline"
+                      (click)="viewFile(journal.pdf, fileNameFromUrl(journal.pdf))"
+                      [disabled]="isFileLoading(journal.pdf)">
+                      <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(journal.pdf)"
+                        [class.fa-spin]="isFileLoading(journal.pdf)"></i> عرض
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline" (click)="downloadFile(journal.pdf, fileNameFromUrl(journal.pdf))" [disabled]="isFileLoading(journal.pdf)">
+                    <button type="button" class="btn btn-sm btn-outline"
+                      (click)="downloadFile(journal.pdf, fileNameFromUrl(journal.pdf))"
+                      [disabled]="isFileLoading(journal.pdf)">
                       <i class="fa-solid fa-download"></i> تحميل
                     </button>
                   </div>
                 </div>
 
                 <!-- مرفقات إضافية من الـ Object -->
-                <div class="attachment-card" *ngFor="let att of getAttachmentEntries(journal.attachments); trackBy: trackByIndex">
+                <div class="attachment-card"
+                  *ngFor="let att of getAttachmentEntries(journal.attachments); trackBy: trackByIndex">
                   <div class="attachment-info">
                     <i class="fa-solid fa-file-pdf file-icon"></i>
                     <span class="file-name">{{ att.key || fileNameFromUrl(att.value) }}</span>
                   </div>
                   <div class="attachment-actions">
-                    <button type="button" class="btn btn-sm btn-outline" (click)="viewFile(att.value, att.key || fileNameFromUrl(att.value))" [disabled]="isFileLoading(att.value)">
-                      <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(att.value)" [class.fa-spin]="isFileLoading(att.value)"></i> عرض
+                    <button type="button" class="btn btn-sm btn-outline"
+                      (click)="viewFile(att.value, att.key || fileNameFromUrl(att.value))"
+                      [disabled]="isFileLoading(att.value)">
+                      <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(att.value)"
+                        [class.fa-spin]="isFileLoading(att.value)"></i> عرض
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline" (click)="downloadFile(att.value, att.key || fileNameFromUrl(att.value))" [disabled]="isFileLoading(att.value)">
+                    <button type="button" class="btn btn-sm btn-outline"
+                      (click)="downloadFile(att.value, att.key || fileNameFromUrl(att.value))"
+                      [disabled]="isFileLoading(att.value)">
                       <i class="fa-solid fa-download"></i> تحميل
                     </button>
                   </div>
@@ -749,7 +701,7 @@
             <!-- زر الحذف -->
             <div class="research-actions-footer" *ngIf="canDeleteResearch">
               <button type="button" class="btn btn-outline btn-delete btn-sm"
-                      (click)="openDeleteResearchConfirm(i, journal._id || '')">
+                (click)="openDeleteResearchConfirm(i, journal._id || '')">
                 <i class="fa-solid fa-trash"></i> حذف هذا البحث
               </button>
             </div>
@@ -780,26 +732,19 @@
               <div *ngFor="let field of group.fields; trackBy: trackByIndex" class="activity-field-row">
                 <div class="field-info">
                   <span class="field-label">{{ field.label }}</span>
-                  <span class="toggle-state"
-                        [class.toggle-on]="field.active"
-                        [class.toggle-off]="!field.active">
+                  <span class="toggle-state" [class.toggle-on]="field.active" [class.toggle-off]="!field.active">
                     {{ field.active ? 'مفعل' : 'غير مفعل' }}
                   </span>
                   <span class="field-count" *ngIf="field.count !== null">({{ field.count }})</span>
                 </div>
                 <div class="field-actions" *ngIf="field.pdf">
-                  <button type="button" class="btn btn-icon btn-sm"
-                          [disabled]="isFileLoading(field.pdf)"
-                          (click)="viewFile(field.pdf, fileNameFromUrl(field.pdf))"
-                          title="عرض الملف">
-                    <i class="fa-solid fa-eye"
-                       [class.fa-spinner]="isFileLoading(field.pdf)"
-                       [class.fa-spin]="isFileLoading(field.pdf)"></i>
+                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(field.pdf)"
+                    (click)="viewFile(field.pdf, fileNameFromUrl(field.pdf))" title="عرض الملف">
+                    <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(field.pdf)"
+                      [class.fa-spin]="isFileLoading(field.pdf)"></i>
                   </button>
-                  <button type="button" class="btn btn-icon btn-sm"
-                          [disabled]="isFileLoading(field.pdf)"
-                          (click)="downloadFile(field.pdf, fileNameFromUrl(field.pdf))"
-                          title="تحميل الملف">
+                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(field.pdf)"
+                    (click)="downloadFile(field.pdf, fileNameFromUrl(field.pdf))" title="تحميل الملف">
                     <i class="fa-solid fa-download"></i>
                   </button>
                 </div>
@@ -815,7 +760,7 @@
           </div>
           <div class="activity-card-body">
             <div *ngFor="let work of getPublishedWorks(); let i = index; trackBy: trackByIndex"
-                 class="activity-field-row">
+              class="activity-field-row">
               <div class="field-info">
                 <span class="field-label">{{ work.publishingHousesName || '—' }}</span>
                 <span class="field-meta">{{ work.publisherName || '—' }}</span>
@@ -823,14 +768,12 @@
                 <a *ngIf="work.link" [href]="work.link" target="_blank" class="field-link" dir="ltr">{{ work.link }}</a>
               </div>
               <div class="field-actions" *ngIf="work.pdf">
-                <button type="button" class="btn btn-icon btn-sm"
-                        [disabled]="isFileLoading(work.pdf)"
-                        (click)="viewFile(work.pdf, fileNameFromUrl(work.pdf))" title="عرض">
+                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(work.pdf)"
+                  (click)="viewFile(work.pdf, fileNameFromUrl(work.pdf))" title="عرض">
                   <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(work.pdf)"></i>
                 </button>
-                <button type="button" class="btn btn-icon btn-sm"
-                        [disabled]="isFileLoading(work.pdf)"
-                        (click)="downloadFile(work.pdf, fileNameFromUrl(work.pdf))" title="تحميل">
+                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(work.pdf)"
+                  (click)="downloadFile(work.pdf, fileNameFromUrl(work.pdf))" title="تحميل">
                   <i class="fa-solid fa-download"></i>
                 </button>
               </div>
@@ -845,7 +788,7 @@
           </div>
           <div class="activity-card-body">
             <div *ngFor="let item of getCommunityActivities(); let i = index; trackBy: trackByIndex"
-                 class="activity-field-row">
+              class="activity-field-row">
               <div class="field-info">
                 <span class="field-label">{{ item.title?.join('، ') || '—' }}</span>
                 <span class="field-meta" *ngIf="item.count !== undefined && item.count !== null">
@@ -853,14 +796,12 @@
                 </span>
               </div>
               <div class="field-actions" *ngIf="item.pdf">
-                <button type="button" class="btn btn-icon btn-sm"
-                        [disabled]="isFileLoading(item.pdf)"
-                        (click)="viewFile(item.pdf, fileNameFromUrl(item.pdf))" title="عرض">
+                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
+                  (click)="viewFile(item.pdf, fileNameFromUrl(item.pdf))" title="عرض">
                   <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(item.pdf)"></i>
                 </button>
-                <button type="button" class="btn btn-icon btn-sm"
-                        [disabled]="isFileLoading(item.pdf)"
-                        (click)="downloadFile(item.pdf, fileNameFromUrl(item.pdf))" title="تحميل">
+                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
+                  (click)="downloadFile(item.pdf, fileNameFromUrl(item.pdf))" title="تحميل">
                   <i class="fa-solid fa-download"></i>
                 </button>
               </div>
@@ -875,19 +816,17 @@
           </div>
           <div class="activity-card-body">
             <div *ngFor="let item of getAdministrativePositions(); let i = index; trackBy: trackByIndex"
-                 class="activity-field-row">
+              class="activity-field-row">
               <div class="field-info">
                 <span class="field-label">{{ item.title?.join('، ') || '—' }}</span>
               </div>
               <div class="field-actions" *ngIf="item.pdf">
-                <button type="button" class="btn btn-icon btn-sm"
-                        [disabled]="isFileLoading(item.pdf)"
-                        (click)="viewFile(item.pdf, fileNameFromUrl(item.pdf))" title="عرض">
+                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
+                  (click)="viewFile(item.pdf, fileNameFromUrl(item.pdf))" title="عرض">
                   <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(item.pdf)"></i>
                 </button>
-                <button type="button" class="btn btn-icon btn-sm"
-                        [disabled]="isFileLoading(item.pdf)"
-                        (click)="downloadFile(item.pdf, fileNameFromUrl(item.pdf))" title="تحميل">
+                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
+                  (click)="downloadFile(item.pdf, fileNameFromUrl(item.pdf))" title="تحميل">
                   <i class="fa-solid fa-download"></i>
                 </button>
               </div>
@@ -947,7 +886,10 @@
           <label class="form-label">الحالة الجديدة</label>
           <div class="select-wrapper">
             <select class="form-select" [(ngModel)]="newStatus">
-              <option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</option>
+              <option *ngFor="let opt of statusOptions" [value]="opt.value"
+                [disabled]="opt.value === application!.status">
+                {{ opt.label }}{{ opt.value === application!.status ? ' (الحالية)' : '' }}
+              </option>
             </select>
             <i class="fa-solid fa-chevron-down select-arrow"></i>
           </div>
@@ -956,8 +898,8 @@
           <label class="form-label">
             سبب التغيير <span class="form-label-hint">(اختياري)</span>
           </label>
-          <textarea class="form-textarea" [(ngModel)]="statusReason"
-                    placeholder="اكتب سبب تغيير الحالة هنا..." maxlength="1000" rows="3"></textarea>
+          <textarea class="form-textarea" [(ngModel)]="statusReason" placeholder="اكتب سبب تغيير الحالة هنا..."
+            maxlength="1000" rows="3"></textarea>
           <div class="form-counter">{{ (statusReason || '').length }} / 1000</div>
         </div>
         <div *ngIf="error" class="form-error">
@@ -1000,21 +942,20 @@
             سبب استبدال المحكّم
             <span class="required">*</span>
           </label>
-          <textarea id="replacementReason" name="replacementReason" class="form-control"
-                    rows="2" maxlength="500" [(ngModel)]="replacementReason"
-                    [placeholder]="replacementReasonHint"></textarea>
+          <textarea id="replacementReason" name="replacementReason" class="form-control" rows="2" maxlength="500"
+            [(ngModel)]="replacementReason" [placeholder]="replacementReasonHint"></textarea>
         </div>
 
         <div class="judge-search">
           <i class="fa-solid fa-magnifying-glass"></i>
           <input type="text" [(ngModel)]="judgeSearch" name="judgeSearch"
-                 placeholder="ابحث بالاسم أو البريد أو الكلية..." aria-label="بحث عن محكّم" />
+            placeholder="ابحث بالاسم أو البريد أو الكلية..." aria-label="بحث عن محكّم" />
         </div>
         <div class="judge-chips" *ngIf="selectedJudgeIds.length > 0">
           <span class="judge-chip" *ngFor="let id of selectedJudgeIds; trackBy: trackByIndex">
             {{ getJudgeOptionName(id) }}
             <button type="button" class="judge-chip-remove" (click)="toggleJudge(id)"
-                    [attr.aria-label]="'إزالة ' + getJudgeOptionName(id)">
+              [attr.aria-label]="'إزالة ' + getJudgeOptionName(id)">
               <i class="fa-solid fa-xmark"></i>
             </button>
           </span>
@@ -1034,10 +975,8 @@
           <i class="fa-solid fa-user-slash"></i>
           <p>لا يوجد محكمون مطابقون للبحث.</p>
         </div>
-        <div class="judge-count"
-             [class.is-ok]="judgeCountState === 'ok'"
-             [class.is-below]="judgeCountState === 'below'"
-             [class.is-over]="judgeCountState === 'over'">
+        <div class="judge-count" [class.is-ok]="judgeCountState === 'ok'" [class.is-below]="judgeCountState === 'below'"
+          [class.is-over]="judgeCountState === 'over'">
           محدد: {{ selectedJudgeIds.length }} من {{ judgeCountRange }}
         </div>
 
@@ -1053,8 +992,7 @@
         <button class="btn btn-outline" (click)="closeJudgeModal()">
           <i class="fa-solid fa-xmark"></i> إلغاء
         </button>
-        <button class="btn btn-primary" (click)="saveJudges()"
-                [disabled]="savingJudges || !isJudgeCountValid">
+        <button class="btn btn-primary" (click)="saveJudges()" [disabled]="savingJudges || !isJudgeCountValid">
           <i *ngIf="savingJudges" class="fa-solid fa-circle-notch fa-spin"></i>
           <i *ngIf="!savingJudges" class="fa-solid fa-check"></i>
           تأكيد التعيين

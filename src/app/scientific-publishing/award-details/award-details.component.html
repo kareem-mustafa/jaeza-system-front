@@ -364,81 +364,8 @@
           <p>لا توجد جوائز متاحة حالياً</p>
         </div>
       </div>
-    </section> 
-
-    <!-- ============================================================
-         Quick Actions
-    ============================================================ -->
-     <section class="quick-actions">
-      <h2 class="section-title">
-        <i class="fa-solid fa-bolt"></i>
-        إجراءات سريعة
-      </h2>
-
-      <div class="actions-grid">
-        <button class="action-card"
-                (click)="navigateTo('/' + roleArea + '/select-prize')">
-          <div class="action-icon">
-            <i class="fa-solid fa-clipboard-list"></i>
-          </div>
-          <div>
-            <strong>استعراض الجوائز</strong>
-            <small>تصفح جوائز الجامعة المتاحة</small>
-          </div>
-        </button>
-
-        <button *ngIf="roleArea === 'applicant'"
-                class="action-card"
-                (click)="navigateTo('/' + roleArea + '/my-applications')"
-                    title="الانتقال إلى صفحة طلباتي">
-          <div class="action-icon">
-            <i class="fa-solid fa-file-lines"></i>
-          </div>
-          <div>
-            <strong>طلباتي</strong>
-            <small>متابعة طلبات التقديم</small>
-          </div>
-        </button>
-
-        <button *ngIf="roleArea === 'judge'"
-                class="action-card"
-                (click)="navigateTo('/' + roleArea + '/dashboard')">
-          <div class="action-icon">
-            <i class="fa-solid fa-file-lines"></i>
-          </div>
-          <div>
-            <strong>لوحة المحكّم</strong>
-            <small>متابعة الطلبات الموكلة إليك</small>
-          </div>
-        </button>
-
-        <button class="action-card" (click)="goToSelectAward()"
-                    title="العودة لاختيار الجائزة">
-          <div class="action-icon">
-            <i class="fa-solid fa-award"></i>
-          </div>
-          <div>
-            <strong>جوائز هذه الفئة</strong>
-            <small>عرض جوائز الجائزة الحالية</small>
-          </div>
-        </button>
-
-        <button class="action-card"
-                (click)="navigateTo('/' + roleArea + '/profile')">
-          <div class="action-icon">
-            <i class="fa-solid fa-user"></i>
-          </div>
-          <div>
-            <strong>الملف الشخصي</strong>
-            <small>
-              {{ roleArea === 'judge'
-                ? 'بيانات المحكّم الشخصية'
-                : 'بيانات المتقدم الشخصية' }}
-            </small>
-          </div>
-        </button>
-      </div>
     </section>
+
 
   </ng-container>
 

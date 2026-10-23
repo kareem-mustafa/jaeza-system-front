@@ -340,6 +340,9 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   selectedJudgeIds: string[] = [];
   savingJudges = false;
   judgeAssignmentError: string | null = null;
+  originalJudgeIds: string[] = [];
+  replacementReason = '';
+  showReplacementReason = false;
 
   getJudgesCount(app: SuperiorityApplication): number {
     return Array.isArray(app?.judgmentIds) ? app.judgmentIds.length : 0;
@@ -367,6 +370,9 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     if (!app?._id) return;
     this.judgeModalApp = app;
     this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
+    this.originalJudgeIds = [...this.selectedJudgeIds];
+    this.replacementReason = '';
+    this.showReplacementReason = false;
     this.judgeSearch = '';
     this.judgeAssignmentError = null;
     this.showJudgeModal = true;
@@ -380,6 +386,9 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     this.savingJudges = false;
     this.judgeAssignmentError = null;
     this.judgeSearch = '';
+    this.originalJudgeIds = [];
+    this.replacementReason = '';
+    this.showReplacementReason = false;
     this.cdr.markForCheck();
   }
 
@@ -498,17 +507,36 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     if (this.isJudgeSelected(judgeId)) {
       this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
       this.judgeAssignmentError = null;
+      this.checkReplacement();
     } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
       this.judgeAssignmentError = this.judgeCountError;
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judgeId];
       this.judgeAssignmentError = null;
+      this.checkReplacement();
     }
     this.cdr.markForCheck();
   }
 
+  private checkReplacement(): void {
+    const orig = new Set(this.originalJudgeIds);
+    const curr = new Set(this.selectedJudgeIds);
+    if (orig.size === 0) {
+      this.showReplacementReason = false;
+      this.replacementReason = '';
+      return;
+    }
+    // سبب الاستبدال مطلوب فقط عند إزالة محكم موجود (replaced)
+    // إضافة محكم جديد فقط لا يتطلب سبب استبدال
+    let replaced = false;
+    orig.forEach(id => { if (!curr.has(id)) replaced = true; });
+    this.showReplacementReason = replaced;
+    if (!replaced) this.replacementReason = '';
+  }
+
   removeSelectedJudge(judgeId: string): void {
     this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
+    this.checkReplacement();
     this.cdr.markForCheck();
   }
 
@@ -535,6 +563,12 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (this.showReplacementReason && !this.replacementReason?.trim()) {
+      this.judgeAssignmentError = 'سبب استبدال المحكّم مطلوب';
+      this.cdr.markForCheck();
+      return;
+    }
+
     this.savingJudges = true;
     this.judgeAssignmentError = null;
     this.cdr.markForCheck();
@@ -543,6 +577,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       .assignJudgers({
         applicationId: app._id,
         judgeIds: this.selectedJudgeIds,
+        reason: this.showReplacementReason ? this.replacementReason.trim() : undefined,
       })
       .pipe(
         takeUntil(this.destroy$),

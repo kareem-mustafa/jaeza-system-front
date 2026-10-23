@@ -21,7 +21,7 @@
 .admin-reports .page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center; 
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--space-md);
   margin-bottom: var(--ds-space-section);
@@ -50,7 +50,7 @@
 /* ✅ البانر (سطر واحد) */
 .admin-reports .header-context {
   display: flex;
-  flex-direction: row; /* في سطر واحد */
+  flex-direction: row;
   align-items: center;
   gap: 12px;
   padding: 10px 20px;
@@ -76,7 +76,7 @@
   align-items: center;
   gap: 6px;
   padding-right: 12px;
-  border-right: 1px solid var(--ds-accent-line); /* فاصل بين الجائزة والقطاع */
+  border-right: 1px solid var(--ds-accent-line);
 }
 
 .admin-reports .context-sector i,
@@ -85,7 +85,7 @@
 }
 
 /* =========================================================
-   الفلاتر — Filters (كلها في سطر واحد بالظبط)
+   الفلاتر — Filters
    ========================================================= */
 
 .admin-reports .filters-bar {
@@ -97,6 +97,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
+  align-items: stretch;   /* ✅ يضمن إن كل العناصر تاخد العرض الكامل */
 }
 
 .admin-reports .filter-label {
@@ -113,18 +114,17 @@
   font-size: 0.95em;
 }
 
-/* ✅ استخدام Grid لضمان سطر واحد وترتيب صحيح */
+/* ✅ Grid الفلاتر */
 .admin-reports .filter-dropdowns-grid {
   display: grid;
-  grid-template-columns: 1.5fr 2.5fr 1.5fr; /* المتقدم 1.5 | البحث 2.5 | التاريخ 1.5 */
+  grid-template-columns: 1.5fr 2.5fr 1.5fr;
   gap: var(--space-md);
   align-items: end;
   width: 100%;
 }
 
-/* في حالة إن الـ Dropdowns التانية (نوع الجائزة والجائزة) ظاهرة */
 .admin-reports .filter-dropdowns-grid.has-extra-filters {
-  grid-template-columns: 1fr 1fr 1.5fr 2.5fr 1.5fr; 
+  grid-template-columns: 1fr 1fr 1.5fr 2.5fr 1.5fr;
 }
 
 .admin-reports .filter-dropdown {
@@ -194,23 +194,112 @@
   color: var(--ds-ink);
 }
 
-.admin-reports .date-range {
+/* =========================================================
+   نطاق التاريخ المخصص — صف مستقل بعرض كامل (مكبّر)
+   ========================================================= */
+
+.admin-reports .date-range-row {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  flex: 1 1 100%;
+  align-self: stretch;
+
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  margin-top: var(--space-md);
+
+  background: var(--ds-surface-sunken);
+  border: 1px dashed var(--ds-accent-line);
+  border-radius: var(--ds-radius-control);
+
+  box-sizing: border-box;
+}
+
+.admin-reports .date-range-row .dropdown-label {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-bold);
+  color: var(--ds-accent-deep);
 }
 
-.admin-reports .date-range .filter-input {
+.admin-reports .date-range-row .dropdown-label i {
+  color: var(--ds-accent);
+  font-size: 1.05em;
+}
+
+.admin-reports .date-range-row .date-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-lg);
+  width: 100%;
+  min-width: 100%;
+}
+
+.admin-reports .date-range-row .date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   min-width: 0;
-  flex: 1;
-  height: 42px;
+  width: 100%;
+}
+
+.admin-reports .date-range-row .date-field-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--ds-ink-soft);
+}
+
+.admin-reports .date-range-row .date-field-label i {
+  color: var(--ds-accent);
+  font-size: 1em;
+}
+
+.admin-reports .date-range-row .filter-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-control);
+  background-color: var(--ds-surface);
+  color: var(--ds-ink);
+  font-family: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-semibold);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.admin-reports .date-range-row .filter-input:focus {
+  outline: none;
+  border-color: var(--ds-accent);
+  box-shadow: 0 0 0 3px var(--ds-accent-soft);
+}
+
+@media (max-width: 768px) {
+  .admin-reports .date-range-row {
+    padding: var(--space-md);
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-reports .date-range-row .date-range {
+    grid-template-columns: 1fr;
+    gap: var(--space-md);
+  }
 }
 
 /* التجاوب مع الشاشات الصغيرة */
 @media (max-width: 992px) {
   .admin-reports .filter-dropdowns-grid,
   .admin-reports .filter-dropdowns-grid.has-extra-filters {
-    grid-template-columns: 1fr; /* ينزلوا تحت بعض في الموبايل */
+    grid-template-columns: 1fr;
   }
 }
 
@@ -280,7 +369,6 @@
   white-space: nowrap;
 }
 
-/* خلية الإجراءات */
 .admin-reports .reports-table td.center:last-child {
   min-width: 360px;
   white-space: nowrap;

@@ -23,47 +23,130 @@
 
   <!-- Filters -->
   <div class="filters-bar">
-    <div class="filter-group search-group">
-      <label class="filter-label">
-        <i class="fas fa-search"></i> البحث
-      </label>
-      <div class="input-wrapper">
-        <i class="fas fa-search search-icon"></i>
-        <input
-          type="text"
-          class="form-control"
-          placeholder="بحث بالاسم أو البريد الإلكتروني أو الرقم القومي..."
-          [value]="searchTerm"
-          (input)="onSearchInput($event)"
-        />
+    <!-- رأس القسم -->
+    <div class="filters-header">
+      <div class="filters-title">
+        <span class="filters-title-icon"><i class="fas fa-filter"></i></span>
+        <div>
+          <h2>تصفية النتائج</h2>
+          <p class="filters-subtitle">ابحث وصفِّ قائمة المؤلفين حسب احتياجك</p>
+        </div>
+      </div>
+
+      <!-- شارة عدد النتائج -->
+      <span class="results-badge" *ngIf="!isLoading">
+        <i class="fas fa-users"></i>
+        <strong>{{ total }}</strong>
+        <span>نتيجة</span>
+      </span>
+    </div>
+
+    <!-- الحقول -->
+    <div class="filters-body">
+      <!-- البحث -->
+      <div class="filter-field filter-search">
+        <div class="input-wrapper">
+          <i class="fas fa-search search-icon"></i>
+          <input
+            id="authors-search"
+            type="text"
+            class="form-control"
+            placeholder="بحث بالاسم أو البريد الإلكتروني أو الرقم القومي..."
+            [value]="searchTerm"
+            (input)="onSearchInput($event)"
+          />
+          <button
+            type="button"
+            class="clear-btn"
+            *ngIf="searchTerm"
+            (click)="onSearchInput($any({ target: { value: '' } }))"
+            title="مسح البحث"
+            aria-label="مسح البحث"
+          >
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- الانتساب -->
+      <div class="filter-field filter-affiliation">
+        <div class="select-wrapper">
+          <select
+            id="authors-affiliation"
+            class="form-control"
+            [value]="
+              belongsToQUFilter === null
+                ? 'all'
+                : belongsToQUFilter
+                  ? 'true'
+                  : 'false'
+            "
+            (change)="onBelongsFilterChange($any($event.target).value)"
+          >
+            <option value="all">كل المؤلفين</option>
+            <option value="true">من جامعة قنا</option>
+            <option value="false">خارج الجامعة</option>
+          </select>
+          <i class="fas fa-chevron-down select-arrow"></i>
+        </div>
+      </div>
+
+      <!-- زر إعادة التعيين -->
+      <div class="filter-field filter-reset">
+        <button
+          class="btn btn-outline reset-btn"
+          (click)="resetFilters()"
+          [disabled]="!searchTerm && belongsToQUFilter === null"
+        >
+          <i class="fas fa-redo-alt"></i>
+          <span>إعادة تعيين</span>
+        </button>
       </div>
     </div>
 
-    <div class="filter-group">
-      <label class="filter-label">
-        <i class="fas fa-building-columns"></i> الانتساب
-      </label>
-      <select
-        class="form-control"
-        [value]="
-          belongsToQUFilter === null
-            ? 'all'
-            : belongsToQUFilter
-              ? 'true'
-              : 'false'
-        "
-        (change)="onBelongsFilterChange($any($event.target).value)"
-      >
-        <option value="all">الكل</option>
-        <option value="true">من جامعة قنا</option>
-        <option value="false">خارج الجامعة</option>
-      </select>
-    </div>
+    <!-- شرائح الفلاتر النشطة -->
+    <div class="active-filters" *ngIf="searchTerm || belongsToQUFilter !== null">
+      <span class="active-filters-label">
+        <i class="fas fa-circle-check"></i>
+        فلاتر نشطة:
+      </span>
 
-    <button class="btn btn-outline reset-btn" (click)="resetFilters()">
-      <i class="fas fa-redo-alt"></i>
-      <span>إعادة تعيين</span>
-    </button>
+      <span class="filter-chip" *ngIf="searchTerm">
+        <i class="fas fa-search"></i>
+        <span class="chip-text">{{ searchTerm }}</span>
+        <button
+          type="button"
+          class="chip-remove"
+          (click)="onSearchInput($any({ target: { value: '' } }))"
+          aria-label="إزالة فلتر البحث"
+        >
+          <i class="fas fa-times"></i>
+        </button>
+      </span>
+
+      <span class="filter-chip" *ngIf="belongsToQUFilter !== null">
+        <i
+          class="fas"
+          [ngClass]="belongsToQUFilter ? 'fa-building' : 'fa-earth-africa'"
+        ></i>
+        <span class="chip-text">
+          {{ belongsToQUFilter ? "جامعة قنا" : "خارج الجامعة" }}
+        </span>
+        <button
+          type="button"
+          class="chip-remove"
+          (click)="onBelongsFilterChange('all')"
+          aria-label="إزالة فلتر الانتساب"
+        >
+          <i class="fas fa-times"></i>
+        </button>
+      </span>
+
+      <button class="clear-all-btn" (click)="resetFilters()">
+        <i class="fas fa-broom"></i>
+        مسح الكل
+      </button>
+    </div>
   </div>
 
   <!-- Table -->

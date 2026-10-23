@@ -8,11 +8,14 @@ import {
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil, finalize, forkJoin, of } from 'rxjs';
+import { Subject, takeUntil, finalize, forkJoin, of, combineLatest, Observable } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
+import { SuperiorityService } from '../../superiority/services/superiority.service';
+import { SelectedPrizeService } from '../../core/services/selected-prize.service';
+import { AwardService } from '../../core/services/award.service';
 
 import { User } from '../../core/models/auth';
 import {
@@ -25,6 +28,7 @@ import {
 } from '../../core/models/scientificPublishingFiles';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { NotificationService } from '../../core/services/notification.service';
+import { applicationAwardOf, matchesAwardScope, refId } from '../../core/utils/award-scope';
 
 interface JudgeCard {
   title: string;
@@ -54,6 +58,8 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   // State
   // ============================================================
   currentUser: User | null = null;
+  selectedPrize: any = null;
+  selectedSector: any = null;
 
   applications: Application[] = [];
   recentApplications: Application[] = [];
@@ -83,6 +89,9 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   constructor(
     private authService: AuthService,
     private scientificService: ScientificPublishingService,
+    private superiorityService: SuperiorityService,
+    private selectedPrizeService: SelectedPrizeService,
+    private awardService: AwardService,
     private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
@@ -93,10 +102,16 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.currentUser = this.authService.getCurrentUser();
 
-    this.authService.currentUser$
+    combineLatest([
+      this.authService.currentUser$,
+      this.selectedPrizeService.selectedPrize$,
+      this.selectedPrizeService.selectedSector$,
+    ])
       .pipe(takeUntil(this.destroy$))
-      .subscribe((user) => {
+      .subscribe(([user, prize, sector]: [User | null, any, any]) => {
         this.currentUser = user;
+        this.selectedPrize = prize;
+        this.selectedSector = sector;
         this.loadDashboard();
       });
   }
@@ -106,6 +121,14 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  private isSuperiorityPrize(): boolean {
+    return (this.selectedPrize?.title || '').trim().includes('تفوق');
+  }
+
+  getBaseRoute(): string {
+    return this.isSuperiorityPrize() ? '/judge/superiority-judge-applications' : '/judge/scientific-judge-applications';
+  }
+
   // ============================================================
   // Load Dashboard
   // ============================================================
@@ -113,10 +136,13 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.errorMessage = '';
 
+    const apps$: Observable<any[]> = this.isSuperiorityPrize()
+      ? this.superiorityService.getApplicationsByJudge()
+      : this.scientificService.getJudgeApplications();
+
     forkJoin({
-      applications: this.scientificService
-        .getJudgeApplications()
-        .pipe(catchError(() => of([] as Application[]))),
+      applications: apps$.pipe(catchError(() => of([] as any[]))),
+      awards: this.awardService.getAwards().pipe(catchError(() => of([] as any[]))),
     })
       .pipe(
         takeUntil(this.destroy$),
@@ -127,7 +153,16 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res) => {
-          this.applications = res.applications || [];
+          const appsArr = Array.isArray(res.applications) ? res.applications : (res.applications as any)?.data || [];
+          let raw = appsArr
+            .filter((app: any) => !!app?._id)
+            .map((app: any) => this.isSuperiorityPrize() ? this.toDashboardApplication(app) : app);
+
+          const awardsRaw: any = res.awards;
+          const awardsList: any[] = Array.isArray(awardsRaw) ? awardsRaw : (awardsRaw?.data ?? []);
+          let filtered = this.filterApplicationsByScope(raw, awardsList);
+          if (filtered.length === 0 && raw.length > 0) filtered = raw;
+          this.applications = filtered;
 
           this.computeStats();
           this.computeStatusBreakdown();
@@ -182,6 +217,43 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     }));
   }
 
+  private filterApplicationsByScope(apps: Application[], awards: any[]): Application[] {
+    const prizeId = this.selectedPrize?._id || null;
+    const categoryId = this.selectedSector?._id || null;
+    if (!prizeId) return apps;
+
+    const awardById = new Map<string, any>();
+    awards.forEach((award: any) => { if (award?._id) awardById.set(String(award._id), award); });
+
+    return apps.filter((app) => {
+      const award = applicationAwardOf(app);
+      if (award && typeof award === 'object') {
+        return matchesAwardScope(award, { prizeId, categoryId });
+      }
+      const resolved = awardById.get(refId(award));
+      return !!resolved && matchesAwardScope(resolved, { prizeId, categoryId });
+    });
+  }
+
+  private toDashboardApplication(app: any): Application {
+    const award = typeof app?.awardId === 'object' ? app.awardId : null;
+    const applicant = typeof app?.applicantId === 'object' ? app.applicantId : null;
+    return {
+      _id: app._id,
+      awardId: refId(app.awardId) || null,
+      award,
+      applicantId: refId(app.applicantId) || null,
+      applicant,
+      judgmentIds: app.judgmentIds || [],
+      referenceCode: app.referenceCode ?? null,
+      status: (app.effectiveStatus || app.status) as ApplicationStatus,
+      statusReason: app.statusReason ?? null,
+      internationalResearchEvaluation: app.internationalResearchEvaluation || [],
+      createdAt: app.createdAt,
+      updatedAt: app.updatedAt,
+    };
+  }
+
   private pickRecentApplications(): void {
     this.recentApplications = [...this.applications]
       .sort((a, b) => {
@@ -200,7 +272,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   // Cards — كل الحالات
   // ============================================================
   private buildCards(): void {
-    const base = '/judge/scientific-judge-applications';
+    const base = this.getBaseRoute();
     const count = (status: string) =>
       this.applications.filter(
         (a) => this.getApplicationStatus(a) === status
@@ -280,11 +352,14 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
 
   openApplication(app: Application): void {
     const id = (app as any)._id || (app as any).id;
-    if (id) {
-      this.router.navigate(['/judge/scientific-judge-applications'], {
-        queryParams: { id },
-      });
+    if (!id) return;
+    if (this.isSuperiorityPrize()) {
+      this.router.navigate([`/judge/superiority-applications/${id}`]);
+      return;
     }
+    this.router.navigate(['/judge/scientific-judge-applications'], {
+      queryParams: { id },
+    });
   }
 
   downloadReport(app: Application, event: Event): void {

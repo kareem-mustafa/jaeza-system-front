@@ -25,9 +25,6 @@
       <p class="subtitle" *ngIf="roleArea === 'judge'">
         التقارير المرتبطة بالطلبات التي تم تعيينك كمحكّم عليها
       </p>
-      <p class="subtitle" *ngIf="roleArea === 'admin' || roleArea === 'supervisor'">
-        متابعة وتحميل وإدارة جميع تقارير النظام
-      </p>
     </div>
 
     <!-- ✅ البانر (سطر واحد) -->
@@ -45,17 +42,13 @@
 
   <!-- ================= Filters ================= -->
   <section class="filters-bar">
-    <div class="filter-label">
-      <i class="fa-solid fa-sliders"></i>
-      تصفية التقارير
-    </div>
 
-    <!-- ✅ إضافة شرط الكلاس عشان لو الجائزة مش مختارة يوسع الـ Grid -->
-    <div 
-      class="filter-dropdowns-grid" 
+    <!-- ✅ الـ grid بتاع الفلاتر -->
+    <div
+      class="filter-dropdowns-grid"
       [class.has-extra-filters]="!selectedPrize"
     >
-      
+
       <!-- نوع الجائزة -->
       <div class="filter-dropdown" *ngIf="!selectedPrize">
         <label class="dropdown-label">
@@ -132,7 +125,7 @@
         </div>
       </div>
 
-      <!-- تاريخ الإنشاء -->
+      <!-- تاريخ الإنشاء (الـ select بس — بدون date-range جواه) -->
       <div class="filter-dropdown date-filter">
         <label class="dropdown-label" for="reports-date-filter">
           <i class="fa-solid fa-calendar-days"></i>
@@ -151,8 +144,19 @@
           <option value="year">هذا العام</option>
           <option value="custom">نطاق مخصص</option>
         </select>
+      </div>
 
-        <div class="date-range" *ngIf="dateFilter === 'custom'">
+    </div>
+
+    <!-- ✅ نطاق التاريخ المخصص — صف جديد مستقل بعرض كامل -->
+    <div class="date-range-row" *ngIf="dateFilter === 'custom'">
+
+      <div class="date-range">
+        <div class="date-field">
+          <span class="date-field-label">
+            <i class="fa-solid fa-calendar-check"></i>
+            من تاريخ
+          </span>
           <input
             class="filter-input"
             type="date"
@@ -160,6 +164,12 @@
             (ngModelChange)="onCustomDateChange()"
             aria-label="من تاريخ"
           />
+        </div>
+        <div class="date-field">
+          <span class="date-field-label">
+            <i class="fa-solid fa-calendar-xmark"></i>
+            إلى تاريخ
+          </span>
           <input
             class="filter-input"
             type="date"
@@ -170,6 +180,7 @@
         </div>
       </div>
     </div>
+
   </section>
 
   <!-- Loading -->

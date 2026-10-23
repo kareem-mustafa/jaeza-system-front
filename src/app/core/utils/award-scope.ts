@@ -91,7 +91,14 @@ export const buildRefTitleMap = (
  */
 export const applicationAwardOf = (app: unknown): unknown => {
   const record = app as Record<string, unknown> | null | undefined;
-  return record?.['awardId'] ?? record?.['award'] ?? null;
+  if (!record) return null;
+
+  // بعد `normalizeApplication` بقى `awardId` مجرد string و`award` هو الكائن
+  // المعبّأ — فبنفضّل `award` لو موجود، وإلا نرجع للشكل الخام (`awardId` object).
+  const award = record['award'];
+  if (award && typeof award === 'object') return award;
+
+  return record['awardId'] ?? award ?? null;
 };
 
 /** الجائزة (Prize) من الطلب — بنفس منطق الفلترة القديم. */

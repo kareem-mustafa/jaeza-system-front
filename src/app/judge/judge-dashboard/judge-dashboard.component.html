@@ -59,7 +59,7 @@
                 <i class="fas fa-chart-bar"></i>
                 توزيع الطلبات حسب الحالة
               </h2>
-              <button class="link-btn" (click)="goTo('/judge/scientific-judge-applications')">
+              <button class="link-btn" (click)="goTo(getBaseRoute())">
                 عرض الكل <i class="fas fa-arrow-left"></i>
               </button>
             </div>
@@ -101,7 +101,7 @@
 
                 <button class="quick-action"
                         type="button"
-                        (click)="goTo('/judge/scientific-judge-applications')">
+                        (click)="goTo(getBaseRoute())">
                   <i class="fas fa-clipboard-list"></i>
                   <span>الطلبات المسندة إليّ</span>
                 </button>
@@ -156,7 +156,7 @@
               <i class="fas fa-file-alt"></i>
               أحدث الطلبات المسندة إليّ
             </h2>
-            <button class="link-btn" (click)="goTo('/judge/scientific-judge-applications')">
+            <button class="link-btn" (click)="goTo(getBaseRoute())">
               عرض الكل <i class="fas fa-arrow-left"></i>
             </button>
           </div>

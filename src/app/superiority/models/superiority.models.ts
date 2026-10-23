@@ -525,6 +525,7 @@ export interface SuperiorityScoreDetail {
   max?: number | null;
   suggested?: number | null;
   breakdown?: Record<string, number> | null;
+  
 }
 
 export interface SuperiorityEvaluationSummary {

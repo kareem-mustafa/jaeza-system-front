@@ -30,7 +30,6 @@ import {
   awardTypeTitleWithMap,
   buildRefTitleMap,
 } from '../../core/utils/award-scope';
-
 interface PrizePageConfig {
   title: string;
   aliases: string[];
@@ -133,10 +132,8 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   showModal = false;
-  modalMode: 'add' | 'edit' = 'add';
+  modalMode: 'add' | 'edit' | 'view' = 'add';
   editingAward: Award | null = null;
-
-  showViewModal = false;
   viewingAward: Award | null = null;
 
   showDeleteConfirm = false;
@@ -257,6 +254,11 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   get startDateControl()   { return this.awardForm.get('startDate'); }
   get endDateControl()     { return this.awardForm.get('endDate'); }
   get statusControl()      { return this.awardForm.get('status'); }
+
+  /** هل النموذج في وضع القراءة فقط (عرض)؟ */
+  get isFormReadonly(): boolean {
+    return this.modalMode === 'view';
+  }
 
   getFieldError(field: string): string | null {
     const serverError = this.serverErrors.message(field);
@@ -592,6 +594,10 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.errorMessage = this.serverErrors.apply(err, 'فشل تحديث حالة الجائزة');
   }
 
+  // ============================================================
+  //  Modal: Add / Edit / View — Unified
+  // ============================================================
+
   openAddModal(): void {
     if (!this.fixedPrize) {
       this.errorMessage = `لم يتم العثور على جائزة "${this.prizeConfig.title}" في النظام`;
@@ -600,6 +606,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
     this.modalMode = 'add';
     this.editingAward = null;
+    this.viewingAward = null;
     this.serverErrors.clearAll();
     this.errorMessage = '';
     this.modalErrorMessage = '';
@@ -614,7 +621,13 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       status: 'draft'
     });
 
+    // الجائزة ثابتة دائماً — الباقي مفتوح للإضافة
     this.prizeControl?.disable();
+    this.titleControl?.enable();
+    this.descriptionControl?.enable();
+    this.startDateControl?.enable();
+    this.endDateControl?.enable();
+    this.statusControl?.enable();
     this.categoryControl?.enable();
 
     this.showModal = true;
@@ -624,6 +637,39 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     if (!this.fixedPrize) return;
 
     this.modalMode = 'edit';
+    this.editingAward = award;
+    this.viewingAward = null;
+    this.serverErrors.clearAll();
+    this.errorMessage = '';
+    this.modalErrorMessage = '';
+
+    this.awardForm.reset({
+      title:       award.title,
+      description: award.description,
+      prize:       this.fixedPrize._id,
+      category:    this.getCategoryId(award),
+      startDate:   toDateInputValue(award.startDate),
+      endDate:     toDateInputValue(award.endDate),
+      status:      award.status
+    });
+
+    // فتح كل الحقول القابلة للتعديل — الجائزة تبقى مقفلة
+    this.prizeControl?.disable();
+    this.titleControl?.enable();
+    this.descriptionControl?.enable();
+    this.startDateControl?.enable();
+    this.endDateControl?.enable();
+    this.statusControl?.enable();
+    this.categoryControl?.enable();
+
+    this.showModal = true;
+  }
+
+  openViewModal(award: Award): void {
+    if (!this.fixedPrize) return;
+
+    this.modalMode = 'view';
+    this.viewingAward = award;
     this.editingAward = award;
     this.serverErrors.clearAll();
     this.errorMessage = '';
@@ -639,37 +685,56 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       status:      award.status
     });
 
+    // قفل كل الحقول في وضع العرض
     this.prizeControl?.disable();
-    this.categoryControl?.enable();
+    this.titleControl?.disable();
+    this.descriptionControl?.disable();
+    this.startDateControl?.disable();
+    this.endDateControl?.disable();
+    this.statusControl?.disable();
+    this.categoryControl?.disable();
 
     this.showModal = true;
+  }
+
+  /** التبديل من وضع العرض إلى وضع التعديل مع فتح الحقول */
+  switchToEditMode(): void {
+    if (!this.viewingAward || !this.fixedPrize) return;
+
+    const award = this.viewingAward;
+
+    this.modalMode = 'edit';
+    this.editingAward = award;
+
+    this.awardForm.reset({
+      title:       award.title,
+      description: award.description,
+      prize:       this.fixedPrize._id,
+      category:    this.getCategoryId(award),
+      startDate:   toDateInputValue(award.startDate),
+      endDate:     toDateInputValue(award.endDate),
+      status:      award.status
+    });
+
+    // نفتح الحقول القابلة للتعديل — الجائزة تبقى مقفلة
+    this.prizeControl?.disable();
+    this.titleControl?.enable();
+    this.descriptionControl?.enable();
+    this.startDateControl?.enable();
+    this.endDateControl?.enable();
+    this.statusControl?.enable();
+    this.categoryControl?.enable();
   }
 
   closeModal(): void {
     this.showModal = false;
     this.editingAward = null;
+    this.viewingAward = null;
+    this.modalMode = 'add';
     this.serverErrors.clearAll();
     this.errorMessage = '';
     this.modalErrorMessage = '';
     this.awardForm.reset();
-  }
-
-  openViewModal(award: Award): void {
-    this.viewingAward = award;
-    this.showViewModal = true;
-  }
-
-  closeViewModal(): void {
-    this.showViewModal = false;
-    this.viewingAward = null;
-  }
-
-  editFromView(): void {
-    const award = this.viewingAward;
-    this.closeViewModal();
-    if (award) {
-      this.openEditModal(award);
-    }
   }
 
   getDurationInDays(award: Award | null): number {
@@ -722,6 +787,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   saveAward(): void {
+    // حماية إضافية: لا حفظ في وضع العرض
+    if (this.modalMode === 'view') return;
+
     if (this.awardForm.invalid) {
       this.awardForm.markAllAsTouched();
       this.summaryErrors = this.formValidation.summaryFromForm(

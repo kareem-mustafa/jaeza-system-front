@@ -424,12 +424,21 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
   }
 
   // ─────────────────────────────── Status update ────────────────────
-  openStatusModal(): void {
-    if (!this.canManageStatus || !this.application) return;
-    this.newStatus = this.statusOptions[0]?.value ?? 'pending';
-    this.statusReason = this.application.statusReason || '';
-    this.showStatusModal = true;
-  }
+ openStatusModal(): void {
+  if (!this.canManageStatus || !this.application) return;
+
+  // ✅ يبدأ من الحالة الحالية للطلب
+  this.newStatus = this.application.status as SuperiorityStatus;
+  this.statusReason = this.application.statusReason || '';
+  this.showStatusModal = true;
+  this.cdr.markForCheck();
+}
+
+/** الحالات المتاحة للتغيير — مع استبعاد الحالة الحالية */
+get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }> {
+  const current = this.application?.status;
+  return this.statusOptions.filter((opt) => opt.value !== current);
+}
 
   closeStatusModal(): void {
     this.showStatusModal = false;
