@@ -74,6 +74,9 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   filteredApplications: Application[] = [];
   recentApplications: RecentApplication[] = [];
 
+  // ✅ هل الفلترة حسب القطاع مفعّلة؟
+  sectorFilterActive = false;
+
   isLoading = false;
   error = '';
 
@@ -139,12 +142,21 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
     this.selectedPrizeId = prize?._id || null;
     this.prizeTitle = prize?.title || '';
 
-    this.selectedCategoryId =
-      sector && String(sector.typeId) === String(this.selectedPrizeId)
-        ? sector._id
-        : null;
-    this.sectorTitle =
-      this.selectedCategoryId && sector?.title ? sector.title : '';
+    // ✅ نتحقّق أنّ القطاع يخصّ الجائزة المختارة فعلاً
+    const sectorBelongsToPrize =
+      sector &&
+      this.selectedPrizeId &&
+      String(sector.typeId) === String(this.selectedPrizeId);
+
+    if (sectorBelongsToPrize) {
+      this.selectedCategoryId = sector._id;
+      this.sectorTitle = sector.title || '';
+      this.sectorFilterActive = true;
+    } else {
+      this.selectedCategoryId = null;
+      this.sectorTitle = '';
+      this.sectorFilterActive = false;
+    }
 
     this.loadApplications();
   }
@@ -211,20 +223,33 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
      Filter by Prize + Sector
   ============================================================ */
   private applyPrizeFilter(): void {
+    // لا جائزة مختارة → عرض كل الطلبات
     if (!this.selectedPrizeId) {
       this.filteredApplications = this.applications;
       return;
     }
 
-    const categoryId = this.selectedCategoryId;
     const scope = {
       prizeId: this.selectedPrizeId,
-      categoryId: categoryId || undefined,
+      // ✅ نمرّر categoryId فقط عندما تكون الفلترة حسب القطاع مفعّلة
+      categoryId:
+        this.sectorFilterActive && this.selectedCategoryId
+          ? this.selectedCategoryId
+          : undefined,
     };
 
     this.filteredApplications = this.applications.filter((app: any) =>
       matchesApplicationScope(app, scope)
     );
+  }
+
+  /* ============================================================
+     Re-filter when prize/sector changes (called externally if needed)
+  ============================================================ */
+  private refreshFilter(): void {
+    this.applyPrizeFilter();
+    this.computeStats();
+    this.buildRecentApplications();
   }
 
   /* ============================================================
@@ -322,11 +347,15 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
      Quick Actions
   ============================================================ */
   private buildQuickActions(): void {
+    const scopeLabel = this.sectorTitle
+      ? `${this.prizeTitle} — ${this.sectorTitle}`
+      : this.prizeTitle;
+
     this.quickActions = [
       {
         label: 'الجوائز المتاحة',
-        description: this.prizeTitle
-          ? `تابع اختيار القطاع أو الجائزة الفرعية على ${this.prizeTitle}`
+        description: scopeLabel
+          ? `تابع اختيار الجائزة الفرعية على ${scopeLabel}`
           : 'استعرض جميع الجوائز المتاحة واختر قطاعك',
         icon: 'fa-solid fa-trophy',
         route: '/applicant/select-prize',
@@ -334,8 +363,8 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
       },
       {
         label: 'طلباتي',
-        description: this.prizeTitle
-          ? `تابع طلباتك على ${this.prizeTitle}`
+        description: scopeLabel
+          ? `تابع طلباتك على ${scopeLabel}`
           : 'تابع جميع طلبات التقديم الخاصة بك',
         icon: 'fa-solid fa-clipboard-list',
         route: '/applicant/my-applications',
@@ -343,8 +372,8 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
       },
       {
         label: 'بدء طلب جديد',
-        description: this.prizeTitle
-          ? `ابدأ طلب جديد على ${this.prizeTitle}`
+        description: scopeLabel
+          ? `ابدأ طلب جديد على ${scopeLabel}`
           : 'اختر جائزة وابدأ التقديم',
         icon: 'fa-solid fa-plus',
         route: this.selectedPrizeId
@@ -365,23 +394,31 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   /* ============================================================
      Navigation
   ============================================================ */
-  navigateTo(route: string): void {
-    if (route === '/applicant/select-prize') {
-      this.openAvailablePrizes();
-      return;
-    }
-
-    if (route === '/applicant/select-award' && !this.selectedPrizeId) {
+  /* ============================================================
+   Navigation
+============================================================ */
+navigateTo(route: string): void {
+  // ✅ الجوائز المتاحة → ندخل مباشرة على select-award
+  if (route === '/applicant/select-prize') {
+    if (!this.selectedPrizeId) {
       this.router.navigate(['/applicant/select-prize']);
       return;
     }
-
-    this.router.navigate([route]);
+    this.router.navigate(['/applicant/select-award']);
+    return;
   }
+
+  if (route === '/applicant/select-award' && !this.selectedPrizeId) {
+    this.router.navigate(['/applicant/select-prize']);
+    return;
+  }
+
+  this.router.navigate([route]);
+}
 
   openAvailablePrizes(): void {
     if (!this.selectedPrizeId) {
-      this.router.navigate(['/applicant/select-prize']);
+      this.router.navigate(['/applicant/select-award']);
       return;
     }
 

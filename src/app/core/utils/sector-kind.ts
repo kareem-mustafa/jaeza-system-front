@@ -1,0 +1,67 @@
+/**
+ * نوع القطاع (Sector) داخل جائزة واحدة
+ * ==================================================================
+ * جائزة الجامعة للتفوق ليها قطاعين (Categories من الـDB):
+ *   • "العلوم والبحث العلمى التطبيقى"      → المسار العام (general)
+ *   • "العلوم الإنسانية والتربوية والتجارية" → المسار الإنساني (human)
+ *
+ * وكل قطاع ليه مسار API مستقل في الباك:
+ *   • general → /api/superiority/general/applications
+ *   • human   → /api/superiority/human/applications
+ *
+ * الحكم بيجري على **اسم القطاع** من الـDB (مش ObjectId مكتوب في الكود)،
+ * وبنوحّد الحروف (أ/ا، ى/ي، ة/ه) زي ما معمول في prize-kind.ts.
+ */
+
+/** نوع القطاع — بيحدد أي مسار تطبيق نشغّله داخل جائزة التفوق. */
+export type SectorKind = 'general' | 'human';
+
+/** قراءة `title` من ref بعد الـpopulate (أو النص نفسه). */
+const readTitle = (value: unknown): string => {
+  if (typeof value === 'string') return value;
+  if (!value || typeof value !== 'object') return '';
+  const title = (value as Record<string, unknown>)['title'];
+  return title ? String(title) : '';
+};
+
+/** توحيد الحروف عشان اختلاف الإملاء ميأثرش على المطابقة. */
+export const normalizeArabicTitle = (text: string): string =>
+  (text || '')
+    .replace(/[\u064B-\u0652]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** ✅ هل العنوان ده لقطاع العلوم الإنسانية والتربوية والتجارية؟ */
+export const isHumanitiesSectorTitle = (title: unknown): boolean => {
+  const raw = readTitle(title);
+  if (!raw) return false;
+  return normalizeArabicTitle(raw).includes('الانسانيه');
+};
+
+/** ✅ نوع القطاع من العنوان (null = مش معروف). */
+export const sectorKindOfTitle = (title: unknown): SectorKind | null => {
+  const raw = readTitle(title);
+  if (!raw) return null;
+  return isHumanitiesSectorTitle(raw) ? 'human' : 'general';
+};
+
+/** ✅ عنوان قطاع الجائزة (award.category بعد الـpopulate). */
+export const awardCategoryTitle = (award: unknown): string => {
+  if (!award || typeof award !== 'object') return '';
+  return readTitle((award as Record<string, unknown>)['category']);
+};
+
+/**
+ * ✅ نوع قطاع الجائزة.
+ *
+ * ⚠️ بترجع `null` لو الـcategory مش متعلم أو مش متـpopulate —
+ *    والـcaller بيقرر الـfallback (عادة القطاع المختار حالياً أو general).
+ */
+export const sectorKindOfAward = (award: unknown): SectorKind | null => {
+  const title = awardCategoryTitle(award);
+  if (!title) return null;
+  return isHumanitiesSectorTitle(title) ? 'human' : 'general';
+};

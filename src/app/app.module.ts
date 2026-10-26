@@ -1,8 +1,8 @@
 // app.module.ts
-import { NgModule, LOCALE_ID, ErrorHandler, APP_INITIALIZER } from '@angular/core';                       // ← ضيف LOCALE_ID
+import { NgModule, LOCALE_ID, ErrorHandler, APP_INITIALIZER } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
-import { CommonModule, registerLocaleData } from '@angular/common';        // ← ضيف registerLocaleData
+import { CommonModule, registerLocaleData } from '@angular/common';
 import { HttpClientModule, HTTP_INTERCEPTORS } from '@angular/common/http';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 
@@ -80,6 +80,14 @@ import { SuperiorityEvaluationComponent } from './superiority/superiority-evalua
 import { AssignedApplicationsComponent } from './judge/assigned-applications/assigned-applications.component';
 import { SuperiorityApplicationFormComponent } from './superiority/superiority-application-form/superiority-application-form.component';
 
+// ✅ Superiority Human feature (القطاع الإنساني)
+import { HumanSuperiorityApplicationFormComponent } from './superiority-human/superiority-human-application-form/human-superiority-application-form.component';
+import { HumanSuperiorityMyApplicationsComponent } from './superiority-human/superiority-human-my-applications/human-superiority-my-applications.component';
+import { HumanSuperiorityListComponent } from './superiority-human/superiority-human-list/human-superiority-list.component';
+import { HumanSuperiorityApplicationDetailsComponent } from './superiority-human/superiority-human-application-details/human-superiority-application-details.component';
+import { HumanSuperiorityJudgeApplicationsComponent } from './superiority-human/superiority-human-judge-applications/human-superiority-judge-applications.component';
+import { HumanSuperiorityEvaluationComponent } from './superiority-human/superiority-human-evaluation/human-superiority-evaluation.component';
+
 // Prize screens (shared across roles)
 import { PrizeApplicationDetailsComponent } from './scientific-publishing/application-details/application-details.component';
 import { PrizeAwardDetailsComponent } from './scientific-publishing/award-details/award-details.component';
@@ -145,6 +153,8 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     DataTableComponent,
     FileItemComponent,
     FileUploadComponent,
+
+    // Superiority (القطاع العلمي)
     SuperiorityListComponent,
     SuperiorityMyApplicationsComponent,
     SuperiorityJudgeApplicationsComponent,
@@ -152,6 +162,14 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     SuperiorityEvaluationComponent,
     AssignedApplicationsComponent,
     SuperiorityApplicationFormComponent,
+
+    // ✅ Superiority Human (القطاع الإنساني)
+    HumanSuperiorityApplicationFormComponent,
+    HumanSuperiorityMyApplicationsComponent,
+    HumanSuperiorityListComponent,
+    HumanSuperiorityApplicationDetailsComponent,
+    HumanSuperiorityJudgeApplicationsComponent,
+    HumanSuperiorityEvaluationComponent,
   ],
   imports: [
     BrowserModule,
@@ -174,9 +192,9 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     FormsModule,
     ReactiveFormsModule,
     ServiceWorkerModule.register('ngsw-worker.js', {
-    enabled: environment.production,
-    registrationStrategy: 'registerWhenStable:30000'
-  })
+      enabled: environment.production,
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
   providers: [
     AuthService,
@@ -187,27 +205,27 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
           console.error('تعذّر تحميل قواعد الفورمات من الباك', err);
         }),
       deps: [FormRulesService],
-      multi: true
+      multi: true,
     },
     {
       provide: HTTP_INTERCEPTORS,
       useClass: AuthInterceptor,
-      multi: true
+      multi: true,
     },
     {
       provide: HTTP_INTERCEPTORS,
       useClass: GlobalErrorInterceptor,
-      multi: true
+      multi: true,
     },
     {
       provide: ErrorHandler,
-      useClass: GlobalErrorHandler
+      useClass: GlobalErrorHandler,
     },
     {
       provide: LOCALE_ID,
-      useValue: 'ar-EG'
-    }
+      useValue: 'ar-EG',
+    },
   ],
-  bootstrap: [AppComponent]
+  bootstrap: [AppComponent],
 })
-export class AppModule { }
+export class AppModule {}

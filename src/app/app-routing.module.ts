@@ -31,6 +31,14 @@ import { AssignedApplicationsComponent } from './judge/assigned-applications/ass
 import { SuperiorityJudgeApplicationsComponent } from './superiority/superiority-judge-applications/superiority-judge-applications.component';
 import { SuperiorityApplicationFormComponent } from './superiority/superiority-application-form/superiority-application-form.component';
 
+// ✅ Superiority Human feature (قطاع العلوم الإنسانية)
+import { HumanSuperiorityApplicationFormComponent } from './superiority-human/superiority-human-application-form/human-superiority-application-form.component';
+import { HumanSuperiorityApplicationDetailsComponent } from './superiority-human/superiority-human-application-details/human-superiority-application-details.component';
+import { HumanSuperiorityListComponent } from './superiority-human/superiority-human-list/human-superiority-list.component';
+import { HumanSuperiorityMyApplicationsComponent } from './superiority-human/superiority-human-my-applications/human-superiority-my-applications.component';
+import { HumanSuperiorityJudgeApplicationsComponent } from './superiority-human/superiority-human-judge-applications/human-superiority-judge-applications.component';
+import { HumanSuperiorityEvaluationComponent } from './superiority-human/superiority-human-evaluation/human-superiority-evaluation.component';
+
 // Admin
 import { AdminDashboardComponent } from './Admin/admin-dashboard.component';
 import { PrizesManagementComponent } from './management/prizes-management/prizes-management.component';
@@ -135,6 +143,25 @@ const routes: Routes = [
         ],
       },
 
+      // ==================== Superiority Human (Applicant) ====================
+      {
+        path: 'superiority-human',
+        children: [
+          { path: 'new', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'applicant' } },
+        ],
+      },
+
+      {
+        path: 'superiority-human-applications',
+        children: [
+          { path: '', component: HumanSuperiorityMyApplicationsComponent, data: { roleArea: 'applicant' } },
+          { path: 'new', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+        ],
+      },
+
       { path: 'select-award', component: SelectAwardComponent },
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-sector', component: SelectSectorComponent },
@@ -180,6 +207,16 @@ const routes: Routes = [
           { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'admin' } },
         ],
       },
+
+      // ==================== Superiority Human (Admin) ====================
+      {
+        path: 'superiority-human-applications',
+        children: [
+          { path: '', component: HumanSuperiorityListComponent, data: { roleArea: 'admin' } },
+          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'admin' } },
+          { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'admin' } },
+        ],
+      },
     ],
   },
 
@@ -222,6 +259,16 @@ const routes: Routes = [
         ],
       },
 
+      // ==================== Superiority Human (Supervisor) ====================
+      {
+        path: 'superiority-human-applications',
+        children: [
+          { path: '', component: HumanSuperiorityListComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+        ],
+      },
+
       { path: 'grievances', component: GrievanceListComponent },
     ],
   },
@@ -244,9 +291,6 @@ const routes: Routes = [
         // ⚠️ كان `ApplicationListComponent` (نشر علمي 100%).
         // دلوقتي component بيوزّع حسب الجائزة المختارة: تفوق → Superiority API،
         // وإلا → نفس سلوك النشر العلمي القديم (من غير تغيير).
-        // ✅ رابط بديل لكل نظام بجائزة مستقلة (دي اللي الـsidebar بيستخدمها):
-        //    - /judge/scientific-judge-applications  → النشر العلمي
-        //    - /judge/superiority-judge-applications → التفوق
         path: 'assigned-applications',
         component: AssignedApplicationsComponent,
         data: { roleArea: 'judge' },
@@ -259,10 +303,17 @@ const routes: Routes = [
         data: { roleArea: 'judge' },
       },
 
-      // ✅ الطلبات المسندة للمحكّم — جائزة التفوق
+      // ✅ الطلبات المسندة للمحكّم — جائزة التفوق (القطاع العلمي)
       {
         path: 'superiority-judge-applications',
         component: SuperiorityJudgeApplicationsComponent,
+        data: { roleArea: 'judge' },
+      },
+
+      // ✅ الطلبات المسندة للمحكّم — جائزة التفوق (القطاع الإنساني)
+      {
+        path: 'superiority-human-judge-applications',
+        component: HumanSuperiorityJudgeApplicationsComponent,
         data: { roleArea: 'judge' },
       },
 
@@ -293,27 +344,17 @@ const routes: Routes = [
         ],
       },
 
-      
       // ==================== Superiority (Judge) ====================
       {
         path: 'superiority-applications',
         children: [
-          // ✅ الطلبات اللي قدّمها المحكّم **نفسه** (مش المسندة إليه).
-          //    الطلبات المسندة للمحكّم لتقييمها موجودة في
-          //    `/judge/superiority-judge-applications`.
           { path: '', component: SuperiorityMyApplicationsComponent, data: { roleArea: 'judge' } },
           { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
           { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
-          // ⚠️ تقييم المحكّم — `allowRoles("judge")` في الباك
-          //    (GET|POST|PUT /:id/evaluations…)، فالصفحة Judge فقط.
-          //    ⚠️ لازم **بعد** `:id` وإلا الـ`:id` كان هيبلع الـ`evaluate`.
           { path: ':id/evaluate', component: SuperiorityEvaluationComponent, data: { roleArea: 'judge' } },
         ],
       },
 
-      // ✅ تقديم طلب تفوق كمحكّم — `allowRoles("applicant", "judge")` على
-      //    `POST /superiority/general/applications` في الباك، و
-      //    `startNewApplication()` في award-details بينادي `/${roleArea}/superiority/new`.
       {
         path: 'superiority',
         children: [
@@ -321,11 +362,31 @@ const routes: Routes = [
           { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
         ],
       },
+
+      // ==================== Superiority Human (Judge) ====================
+      {
+        path: 'superiority-human-applications',
+        children: [
+          // ✅ الطلبات اللي قدّمها المحكّم **نفسه**
+          { path: '', component: HumanSuperiorityMyApplicationsComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
+          { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          // ⚠️ لازم بعد `:id` عشان ما يبلعش الـ`evaluate`
+          { path: ':id/evaluate', component: HumanSuperiorityEvaluationComponent, data: { roleArea: 'judge' } },
+        ],
+      },
+
+      {
+        path: 'superiority-human',
+        children: [
+          { path: 'new', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
+        ],
+      },
     ],
   },
 
   // ==================== In-App Notifications (كل الأدوار) ====================
-  // ⚠️ متضافش المسار ده لـ AppComponent.blankRoutes، وإلا الـsidebar والـnavbar (والـbell) هيختفوا.
   {
     path: 'notifications',
     component: NotificationsComponent,
@@ -334,7 +395,6 @@ const routes: Routes = [
   },
 
   // ==================== Error pages ====================
-  // 403: RoleGuard بيحوّل لها لما الدور غير مسموح
   { path: 'forbidden', component: ForbiddenComponent, canActivate: [AuthGuard] },
 
   { path: '', redirectTo: '/sign-in', pathMatch: 'full' },

@@ -21,6 +21,7 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
 import { PrizeKindResolver } from '../../core/services/prize-kind-resolver.service';
+import { CategoryService } from '../../core/services/category.service';
 import {
   awardCategoryIdOf,
   awardTypeIdOf,
@@ -40,7 +41,6 @@ import {
 
 type RoleArea = 'applicant' | 'judge';
 
-/** حالة الجائزة الفعلية بناءً على isActive + status + التواريخ */
 export type AwardAvailability =
   | 'open'
   | 'closed'
@@ -54,17 +54,12 @@ interface AwardItem {
   description: string;
   icon: string;
   isOpen: boolean;
-  /** حالة الجائزة الفعلية */
   availability: AwardAvailability;
-  /** هل المستخدم قدّم طلب مُقدَّم (مش مسودة)؟ */
   hasApplied: boolean;
-  /** هل فيه مسودة قابلة للاستكمال؟ */
   hasDraft: boolean;
-  /** 'submitted' | 'draft' | undefined */
   applicationStatus?: string;
 }
 
-/** أسماء الحقول بالعربي، علشان كل سبب يوصل للمستخدم بجملة مفهومة. */
 const FIELD_LABELS: Record<string, string> = {
   awardId: 'الجائزة',
   internationalResearchEvaluation: 'الأبحاث الدولية',
@@ -84,12 +79,6 @@ const FIELD_LABELS: Record<string, string> = {
 
 const ENTRY_PREFIX = 'internationalResearchEvaluation';
 
-/**
- * يحوّل أي مفتاح لاسم عربي مقروء.
- * بنقبل تلات أشكال: مفاتيح الـclient بالشرطة `entry-0-journalTitle`،
- * والنسخة القديمة بالشرطة السفلية `entry_0_journalTitle`،
- * ومسارات الباك زي `internationalResearchEvaluation.0.journalTitle`.
- */
 function describeField(path: string): string {
   const client = path.match(/^entry[-_](\d+)[-_](.+)$/);
   if (client) {
@@ -133,8 +122,8 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   isSaving = false;
   error = '';
   private readonly notificationService = inject(NotificationService);
-  /** ✅ تحديد نوع الجائزة (تفوق / نشر علمي) من الـDB بدل ObjectId مكتوب */
   private readonly prizeKindResolver = inject(PrizeKindResolver);
+  private readonly categoryService = inject(CategoryService);
   private _successMessage = '';
 
   get successMessage(): string {
@@ -149,27 +138,20 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   }
 
   errors: Record<string, string> = {};
-
-  /** أخطاء الحقول من الباك — مفيش فورم هنا، فبتتعرض كقائمة */
   readonly serverErrors = new ServerFieldErrorState();
 
   fullName = 'مرحباً بك';
   isSubmitted = false;
 
-  /** ✅ حالة الجائزة الحالية (open/closed/not_started/ended/inactive) */
   awardAvailability: AwardAvailability = 'open';
-
-  /** ✅ فيه مسودة قابلة للاستكمال على الجائزة الحالية؟ */
   hasExistingApplication = false;
-
-  /** ✅ قائمة الطلبات السابقة للمستخدم (لكل الجوائز) */
   private userApplications: Application[] = [];
 
   /* -------------------- Awards List -------------------- */
   awards: AwardItem[] = [];
   showAllAwards = false;
 
-  /* -------------------- وصف الجائزة (مختصر / كامل) -------------------- */
+  /* -------------------- وصف الجائزة -------------------- */
   @ViewChild('descEl') descEl?: ElementRef<HTMLElement>;
   isDescOverflowing = false;
   isDescExpanded = false;
@@ -177,6 +159,12 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
   private currentUserId = '';
+
+  /**
+   * ✅ اسم القطاع المستخرج من الكاتيجوري (`category.title`).
+   * مثال: "العلوم الإنسانية والتربوية والتجارية"
+   */
+  currentSectorName = '';
 
   /* -------------------- Constants (للـ template) -------------------- */
   readonly APPLICATION_STATUS = APPLICATION_STATUS;
@@ -212,35 +200,34 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   /* ============================================================
      Lifecycle
   ============================================================ */
-ngOnInit(): void {
-  this.authService.currentUser$
-    .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
-    .subscribe((user: any) => {
-      this.currentUserId = String(user?.id || user?._id || '');
-      this.fullName = user?.fullName || 'مرحباً بك';
+  ngOnInit(): void {
+    this.authService.currentUser$
+      .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
+      .subscribe((user: any) => {
+        this.currentUserId = String(user?.id || user?._id || '');
+        this.fullName = user?.fullName || 'مرحباً بك';
 
-      if (this.currentUserId) {
-        this.loadUserApplications();
-      }
-    });
+        if (this.currentUserId) {
+          this.loadUserApplications();
+        }
+      });
 
-  this.route.queryParams
-    .pipe(takeUntil(this.destroy$))
-    .subscribe((params) => {
-      this.awardId = params['awardId'] || '';
-      this.categoryId = '';
-      this.prizeId = '';
+    this.route.queryParams
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((params) => {
+        this.awardId = params['awardId'] || '';
+        this.categoryId = '';
+        this.prizeId = '';
+        this.currentSectorName = '';
 
-      if (!this.awardId) {
-        this.error = 'لم يتم تحديد الجائزة';
-        return;
-      }
+        if (!this.awardId) {
+          this.error = 'لم يتم تحديد الجائزة';
+          return;
+        }
 
-      // ✅ حمّل الجائزة الأول (بتستخرج الـcontext من الجائزة)
-      // والجوائز بتتحمّل بعدها جوه loadAward()
-      this.loadAward();
-    });
-}
+        this.loadAward();
+      });
+  }
 
   ngOnDestroy(): void {
     if (this.descMeasureTimer !== null) {
@@ -252,16 +239,8 @@ ngOnInit(): void {
   }
 
   /* ============================================================
-     Award Availability — التحقق من حالة الجائزة
+     Award Availability
   ============================================================ */
-  /**
-   * ✅ تحديد حالة الجائزة الفعلية:
-   * - `inactive`    : isActive = false (معطّلة من الأدمن)
-   * - `not_started` : التواريخ لسه ما بدأتش
-   * - `ended`       : التواريخ خلصت
-   * - `closed`      : status مش 'open' (مغلقة يدوياً)
-   * - `open`        : متاحة للتقديم
-   */
   private computeAvailability(award: Award): AwardAvailability {
     if (!award) return 'inactive';
     if (!award.isActive) return 'inactive';
@@ -283,12 +262,10 @@ ngOnInit(): void {
     return 'open';
   }
 
-  /** هل الجائزة الحالية متاحة للتقديم؟ */
   get isAwardOpen(): boolean {
     return this.awardAvailability === 'open';
   }
 
-  /** نص وصفي لحالة الجائزة */
   get awardStatusLabel(): string {
     const map: Record<AwardAvailability, string> = {
       open: 'مفتوح للتقديم',
@@ -300,7 +277,6 @@ ngOnInit(): void {
     return map[this.awardAvailability];
   }
 
-  /** أيقونة حالة الجائزة */
   get awardStatusIcon(): string {
     const map: Record<AwardAvailability, string> = {
       open: 'fa-solid fa-circle-check',
@@ -312,17 +288,14 @@ ngOnInit(): void {
     return map[this.awardAvailability];
   }
 
-  /** CSS class لحالة الجائزة */
   get awardStatusClass(): string {
     return `status-${this.awardAvailability}`;
   }
 
-  /** ✅ هل المستخدم قدّم قبل كده (طلب مُقدَّم مش مسودة)؟ */
   get hasSubmittedBefore(): boolean {
     return this.previousApplicationsCount > 0;
   }
 
-  /** ✅ عدد الطلبات المُقدَّمة على الجائزة الحالية */
   get previousApplicationsCount(): number {
     if (!this.awardId) return 0;
     return this.userApplications.filter((a) => {
@@ -338,7 +311,76 @@ ngOnInit(): void {
   }
 
   /* ============================================================
-     Load User Applications — كل طلبات المستخدم مرة واحدة
+     ✅ getters عامة للـ template
+  ============================================================ */
+
+  get isSuperiorityAward(): boolean {
+    return this.prizeKindResolver.prizeKindOfRef(this.award) === 'superiority';
+  }
+
+  /**
+   * ✅ هل الجائزة تخص قطاع العلوم الإنسانية والتربوية والتجارية؟
+   *
+   * `currentSectorName` هيبقى "العلوم الإنسانية والتربوية والتجارية"
+   * والـ regex هيلقط "إنساني" / "تربوي" / "تجاري" — كله موجود.
+   */
+  get isHumanitiesSector(): boolean {
+    if (!this.award) return false;
+
+    const a: any = this.award as any;
+
+    const candidates: any[] = [
+      this.currentSectorName,
+      a.sector,
+      a.sectorId,
+      a.scope?.sector,
+      a.sectorName,
+      a.scope?.sectorName,
+      typeof a.type === 'object' && a.type !== null
+        ? (a.type as any)?.sector ??
+          (a.type as any)?.sectorId ??
+          (a.type as any)?.sectorName
+        : null,
+      typeof a.category === 'object' && a.category !== null
+        ? (a.category as any)?.title ??
+          (a.category as any)?.sector ??
+          (a.category as any)?.sectorId ??
+          (a.category as any)?.sectorName
+        : null,
+    ];
+
+    for (const candidate of candidates) {
+      if (!candidate) continue;
+
+      const value =
+        typeof candidate === 'object' && candidate !== null
+          ? (candidate as any).name ||
+            (candidate as any).code ||
+            (candidate as any).title ||
+            ''
+          : candidate;
+
+      const text = String(value).trim();
+      if (!text) continue;
+
+      if (/إنساني|تربوي|تجاري/.test(text)) return true;
+
+      const normalized = text.toLowerCase().replace(/[\s_-]+/g, '');
+      if (
+        normalized === 'humanities' ||
+        normalized === 'human' ||
+        normalized.startsWith('human')
+      ) {
+        return true;
+      }
+    }
+
+
+    return false;
+  }
+
+  /* ============================================================
+     Load User Applications
   ============================================================ */
   private loadUserApplications(): void {
     if (!this.currentUserId) return;
@@ -358,11 +400,9 @@ ngOnInit(): void {
       });
   }
 
-  /** تحديث حالة المسودة + حالة كل جائزة في القائمة */
   private updateApplicationState(): void {
     if (!this.awardId) return;
 
-    // ✅ ندوّر على مسودة قابلة للتعديل فقط (مش طلب مُقدَّم)
     const draftApp = this.userApplications.find((a) => {
       const appAwardId =
         typeof (a as any).awardId === 'object'
@@ -387,7 +427,6 @@ ngOnInit(): void {
       this.isSubmitted = false;
     }
 
-    // ✅ حدّث حالة كل جائزة في القائمة
     this.awards = this.awards.map((a) => {
       const submitted = this.userApplications.some((app) => {
         const appAwardId =
@@ -425,73 +464,126 @@ ngOnInit(): void {
   /* ============================================================
      Load Award
   ============================================================ */
-loadAward(): void {
-  this.isLoading = true;
-  this.error = '';
-  this.isDescExpanded = false;
-  this.isDescOverflowing = false;
+  loadAward(): void {
+    this.isLoading = true;
+    this.error = '';
+    this.isDescExpanded = false;
+    this.isDescOverflowing = false;
 
-  this.awardService
-    .getAwardById(this.awardId)
-    .pipe(takeUntil(this.destroy$))
-    .subscribe({
-      next: (response) => {
-        this.isLoading = false;
+    this.awardService
+      .getAwardById(this.awardId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          this.isLoading = false;
 
-        if (response.success && response.data?.award) {
-          this.award = response.data.award;
+          if (response.success && response.data?.award) {
+            this.award = response.data.award;
 
-          this.awardAvailability = this.computeAvailability(this.award!);
+            this.awardAvailability = this.computeAvailability(this.award!);
 
-          // ✅ استخرج الـprizeId والـcategoryId من الجائزة لو مش موجودين في الـURL
-          this.deriveContextFromAward();
+            this.deriveContextFromAward();
+            this.resolveSectorFromCategory();
+            this.loadAwards();
+            this.measureDescOverflowSoon();
+          } else {
+            this.error = response.message || 'تعذر تحميل بيانات الجائزة';
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.isLoading = false;
+          this.error = getComponentErrorMessage(
+            err,
+            'حدث خطأ أثناء تحميل بيانات الجائزة',
+          );
+        },
+      });
+  }
 
-          // ✅ أعد فلترة الجوائز بعد ما الـcontext اتحدّث
-          this.loadAwards();
+  private deriveContextFromAward(): void {
+    if (!this.award) return;
 
-          this.measureDescOverflowSoon();
-        } else {
-          this.error = response.message || 'تعذر تحميل بيانات الجائزة';
-        }
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.isLoading = false;
-        this.error = getComponentErrorMessage(
-          err,
-          'حدث خطأ أثناء تحميل بيانات الجائزة',
-        );
-      },
-    });
-}
+    if (!this.prizeId) {
+      const derivedPrizeId = awardTypeIdOf(this.award);
+      if (derivedPrizeId) {
+        this.prizeId = derivedPrizeId;
+      }
+    }
 
-/**
- * ✅ استخرج الـprizeId والـcategoryId من الجائزة لو مش موجودين في الـURL.
- * ده بيسمح لصفحة الجوائز إنها تعرض الجوائز المتعلقة بنفس الجائزة والكاتيجوري.
- */
-private deriveContextFromAward(): void {
-  if (!this.award) return;
-
-  // استخرج الـprizeId من award.type — المصدر المشترك بيتعامل مع الـref
-  // بالشكلين (ObjectId string أو Prize populated).
-  if (!this.prizeId) {
-    const derivedPrizeId = awardTypeIdOf(this.award);
-    if (derivedPrizeId) {
-      this.prizeId = derivedPrizeId;
+    if (!this.categoryId) {
+      const derivedCategoryId = awardCategoryIdOf(this.award);
+      if (derivedCategoryId) {
+        this.categoryId = derivedCategoryId;
+      }
     }
   }
 
-  // استخرج الـcategoryId من award.category (لو موجود)
-  if (!this.categoryId) {
-    const derivedCategoryId = awardCategoryIdOf(this.award);
-    if (derivedCategoryId) {
-      this.categoryId = derivedCategoryId;
+  /**
+   * ✅ استخرج اسم القطاع من الكاتيجوري.
+   *
+   * الـ `Category` في النظام ده مفيهوش حقل `sector` — الـ **`title`**
+   * هو اسم القطاع نفسه، مثال:
+   *   title: "العلوم الإنسانية والتربوية والتجارية"
+   *   title: "قطاع العلوم والبحوث العلمية"
+   *
+   * فالبناخد `cat.title` ونحفظه في `currentSectorName`، وبعدين
+   * `isHumanitiesSector` بتطابق عليه بالـ regex.
+   */
+  private resolveSectorFromCategory(): void {
+    const a: any = this.award as any;
+
+    // 1) الكاتيجوري populated في الـaward؟ استخرج الـtitle مباشرة
+    if (typeof a?.category === 'object' && a.category !== null) {
+      const cat: any = a.category;
+      const name =
+        cat.title ??
+        cat.sectorName ??
+        (typeof cat.sector === 'object' && cat.sector !== null
+          ? cat.sector.name || cat.sector.code || cat.sector.title
+          : cat.sector);
+
+      if (name) {
+        this.currentSectorName = String(name);
+        return;
+      }
     }
+
+    // 2) مش populated → اجيبه من الـservice بالـcategoryId
+    if (!this.categoryId) return;
+
+    this.categoryService
+      .getCategoryById(this.categoryId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          // ✅ response shape: { success, data: Category } مباشرة
+          const cat: any = (res as any)?.data ?? res;
+          if (!cat) return;
+
+          // ✅ الـtitle هو اسم القطاع في النظام ده
+          const name =
+            cat.title ??
+            cat.sectorName ??
+            (typeof cat.sector === 'object' && cat.sector !== null
+              ? cat.sector.name || cat.sector.code || cat.sector.title
+              : cat.sector);
+
+          if (name) {
+            this.currentSectorName = String(name);
+            this.cdr.markForCheck();
+          } else {
+            console.warn('⚠️ لم يتم العثور على اسم القطاع في الكاتيجوري:', cat);
+          }
+        },
+        error: (err) => {
+          console.warn('⚠️ فشل جلب الكاتيجوري:', err);
+        },
+      });
   }
-}
 
   /* ============================================================
-     Load Application — إعادة الحساب من الطلبات المحمّلة
+     Load Application
   ============================================================ */
   loadApplication(): void {
     if (!this.awardId || !this.currentUserId) {
@@ -513,93 +605,76 @@ private deriveContextFromAward(): void {
   /* ============================================================
      Load Awards
   ============================================================ */
-/* ============================================================
-   Load Awards — فقط الجوائز اللي تنتمي للـprize والـcategory الحاليين
-============================================================ */
-loadAwards(): void {
-  this.awardService
-    .getAwards()
-    .pipe(takeUntil(this.destroy$))
-    .subscribe({
-      next: (response) => {
-        if (!response.success) {
+  loadAwards(): void {
+    this.awardService
+      .getAwards()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          if (!response.success) {
+            this.awards = [];
+            return;
+          }
+
+          const all = response.data || [];
+          const filtered = all.filter((a) => this.matchesCurrentContext(a));
+
+          this.awards = filtered.map((a) => {
+            const availability = this.computeAvailability(a);
+
+            const submitted = this.userApplications.some((app) => {
+              const appAwardId =
+                typeof (app as any).awardId === 'object'
+                  ? (app as any).awardId?._id
+                  : (app as any).awardId;
+              return (
+                String(appAwardId) === String(a._id) &&
+                app.status !== APPLICATION_STATUS.DRAFT
+              );
+            });
+
+            const draft = this.userApplications.some((app) => {
+              const appAwardId =
+                typeof (app as any).awardId === 'object'
+                  ? (app as any).awardId?._id
+                  : (app as any).awardId;
+              return (
+                String(appAwardId) === String(a._id) &&
+                app.status === APPLICATION_STATUS.DRAFT
+              );
+            });
+
+            return {
+              _id: a._id,
+              title: a.title || 'جائزة بدون اسم',
+              description: a.description || '',
+              icon: this.getAwardIcon(a),
+              isOpen: availability === 'open',
+              availability,
+              hasApplied: submitted,
+              hasDraft: draft,
+              applicationStatus: submitted
+                ? 'submitted'
+                : draft
+                  ? 'draft'
+                  : undefined,
+            };
+          });
+
+          this.cdr.markForCheck();
+        },
+        error: () => {
           this.awards = [];
-          return;
-        }
+        },
+      });
+  }
 
-        const all = response.data || [];
-
-        // ✅ فلترة الجوائز حسب الـprize والـcategory الحاليين
-        const filtered = all.filter((a) => this.matchesCurrentContext(a));
-
-        this.awards = filtered.map((a) => {
-          const availability = this.computeAvailability(a);
-
-          const submitted = this.userApplications.some((app) => {
-            const appAwardId =
-              typeof (app as any).awardId === 'object'
-                ? (app as any).awardId?._id
-                : (app as any).awardId;
-            return (
-              String(appAwardId) === String(a._id) &&
-              app.status !== APPLICATION_STATUS.DRAFT
-            );
-          });
-
-          const draft = this.userApplications.some((app) => {
-            const appAwardId =
-              typeof (app as any).awardId === 'object'
-                ? (app as any).awardId?._id
-                : (app as any).awardId;
-            return (
-              String(appAwardId) === String(a._id) &&
-              app.status === APPLICATION_STATUS.DRAFT
-            );
-          });
-
-          return {
-            _id: a._id,
-            title: a.title || 'جائزة بدون اسم',
-            description: a.description || '',
-            icon: this.getAwardIcon(a),
-            isOpen: availability === 'open',
-            availability,
-            hasApplied: submitted,
-            hasDraft: draft,
-            applicationStatus: submitted
-              ? 'submitted'
-              : draft
-                ? 'draft'
-                : undefined,
-          };
-        });
-
-        this.cdr.markForCheck();
-      },
-      error: () => {
-        this.awards = [];
-      },
+  private matchesCurrentContext(award: Award): boolean {
+    return matchesAwardScope(award, {
+      prizeId: this.prizeId,
+      categoryId: this.categoryId,
     });
-}
-
-/**
- * ✅ هل الجائزة تنتمي للـprize والـcategory الحاليين؟
- *
- * الـ`award.type` ممكن يبقى:
- *   - string (ObjectId) للـprize
- *   - object populated { _id, name, ... }
- *
- * الـ`award.category` ممكن يبقى:
- *   - string (ObjectId)
- *   - object populated { _id, title, ... }
- *   - مش موجود (لو الجائزة مش مرتبطة بكاتيجوري)
- */
-private matchesCurrentContext(award: Award): boolean {
-  return matchesAwardScope(award, {
-    prizeId: this.prizeId,
-    categoryId: this.categoryId,
-  });
-}
+  }
 
   private getAwardIcon(award: Award): string {
     const title = award.title || '';
@@ -610,7 +685,6 @@ private matchesCurrentContext(award: Award): boolean {
     return 'fa-solid fa-trophy';
   }
 
-  /** ✅ نص حالة الجائزة في القائمة */
   getAwardItemStatus(item: AwardItem): string {
     if (item.hasDraft) return 'مسودة';
     if (item.hasApplied) return 'تم التقديم';
@@ -625,7 +699,6 @@ private matchesCurrentContext(award: Award): boolean {
     return map[item.availability];
   }
 
-  /** ✅ CSS class للجائزة في القائمة */
   getAwardItemStatusClass(item: AwardItem): string {
     if (item.hasDraft) return 'draft';
     if (item.hasApplied) return 'applied';
@@ -633,7 +706,7 @@ private matchesCurrentContext(award: Award): boolean {
   }
 
   /* ============================================================
-     وصف الجائزة — سطرين + "اقرأ المزيد"
+     وصف الجائزة
   ============================================================ */
   private measureDescOverflowSoon(): void {
     if (this.descMeasureTimer !== null) {
@@ -686,8 +759,7 @@ private matchesCurrentContext(award: Award): boolean {
   ============================================================ */
 
   /**
-   * ✅ بدء طلب جديد — يمنع فقط لو الجائزة مش open.
-   * المستخدم يقدر يقدم أكثر من طلب على نفس الجائزة.
+   * ✅ بدء / استكمال طلب — للعلمي/غيره (الإنساني له زر منفصل).
    */
   startNewApplication(): void {
     if (!this.isAwardOpen) {
@@ -698,17 +770,80 @@ private matchesCurrentContext(award: Award): boolean {
       return;
     }
 
-    // ⚠️ كان ObjectId مكتوب في الكود (`'6aa4f89775f8579178ac5c61'`).
-    // دلوقتي بنقارن **اسم** الجائزة من الـDB عبر المصدر الواحد
-    // `core/utils/prize-kind.ts` — فمابيتكسرش لو الـseed اتغيّر.
-    // (`award.type` بيتـpopulate في endpoints الجوائز، فالعنوان متاح.)
-    const isSuperiority = this.prizeKindResolver.prizeKindOfRef(this.award) === 'superiority';
+    if (this.hasExistingApplication && this.application?._id) {
+      this.navigateToDraft(this.application._id);
+      return;
+    }
 
-    this.router.navigate([
-      `/${this.roleArea}/${isSuperiority ? 'superiority' : 'scientific-publishing'}/new`,
-    ], {
-      queryParams: { awardId: this.awardId },
+    const route = this.isSuperiorityAward
+      ? `/${this.roleArea}/superiority/new`
+      : `/${this.roleArea}/scientific-publishing/new`;
+
+    this.router.navigate([route], {
+      queryParams: {
+        awardId: this.awardId,
+        ...(this.prizeId ? { prizeId: this.prizeId } : {}),
+        ...(this.categoryId ? { categoryId: this.categoryId } : {}),
+      },
     });
+  }
+
+  /**
+   * ✅ بدء / استكمال طلب على **جائزة التفوق — قطاع العلوم الإنسانية**.
+   */
+  startHumanSuperiorityApplication(): void {
+  console.log('🎯 startHumanSuperiorityApplication CALLED');
+  console.log('🎯 roleArea =', this.roleArea);
+  console.log('🎯 awardId =', this.awardId);
+  console.log('🎯 prizeId =', this.prizeId);
+  console.log('🎯 categoryId =', this.categoryId);
+  console.log('🎯 hasExistingApplication =', this.hasExistingApplication);
+  console.log('🎯 application._id =', this.application?._id);
+
+  if (!this.isAwardOpen) {
+    this.notificationService.showError(
+      `لا يمكن التقديم: الجائزة ${this.awardStatusLabel}`,
+      'غير متاح',
+    );
+    return;
+  }
+
+  if (this.hasExistingApplication && this.application?._id) {
+    const url = `/${this.roleArea}/superiority-human/${this.application._id}/edit`;
+    console.log('🎯 NAVIGATING TO (edit):', url);
+    this.router.navigate([url]);
+    return;
+  }
+
+  const url = `/${this.roleArea}/superiority-human/new`;
+  console.log('🎯 NAVIGATING TO (new):', url, 'with params:', {
+    awardId: this.awardId,
+    prizeId: this.prizeId,
+    categoryId: this.categoryId,
+  });
+
+  this.router.navigate([url], {
+    queryParams: {
+      awardId: this.awardId,
+      ...(this.prizeId ? { prizeId: this.prizeId } : {}),
+      ...(this.categoryId ? { categoryId: this.categoryId } : {}),
+    },
+  });
+}
+
+  private navigateToDraft(applicationId: string): void {
+    let route: string;
+
+    if (this.isSuperiorityAward) {
+      const base = this.isHumanitiesSector
+        ? 'superiority-human'
+        : 'superiority';
+      route = `/${this.roleArea}/${base}/${applicationId}/edit`;
+    } else {
+      route = `/${this.roleArea}/scientific-publishing/${applicationId}/edit`;
+    }
+
+    this.router.navigate([route]);
   }
 
   navigateTo(route: string): void {
@@ -718,10 +853,6 @@ private matchesCurrentContext(award: Award): boolean {
     this.router.navigate([target]);
   }
 
-  /**
-   * ✅ فتح جائزة من القائمة.
-   * يمنع فقط لو الجائزة مش open.
-   */
   openAward(item: AwardItem): void {
     if (!item?._id) return;
 
@@ -873,7 +1004,7 @@ private matchesCurrentContext(award: Award): boolean {
   }
 
   /* ============================================================
-     Delete Journal Entry — array مباشر
+     Delete Journal Entry
   ============================================================ */
   async deleteJournalEntry(idx: number): Promise<void> {
     if (!this.application) return;
@@ -953,9 +1084,6 @@ private matchesCurrentContext(award: Award): boolean {
     });
   }
 
-  /* ============================================================
-     ✅ Getter: journals — array مباشر
-  ============================================================ */
   get journals(): JournalEntry[] {
     const evalData: any = this.application?.internationalResearchEvaluation;
     if (Array.isArray(evalData)) return evalData;
@@ -963,13 +1091,8 @@ private matchesCurrentContext(award: Award): boolean {
   }
 
   /* ============================================================
-     أخطاء الحقول — صفحة عرض، فمافيش input نربط الخطأ بيه
+     أخطاء الحقول
   ============================================================ */
-
-  /**
-   * كل أسباب الـvalidation في قائمة واحدة: من الـclient
-   * (validateApplication) ومن الباك (serverErrors).
-   */
   get fieldErrorList(): string[] {
     const out: string[] = [];
     const seen = new Set<string>();
@@ -993,7 +1116,6 @@ private matchesCurrentContext(award: Award): boolean {
     return out;
   }
 
-  /** رسالة الـalert العامة، وأول سبب مفصّل لو مفيش عامة */
   get alertMessage(): string {
     if (this.errors['_form']) return this.errors['_form'];
     if (this.error) return this.error;
@@ -1004,10 +1126,6 @@ private matchesCurrentContext(award: Award): boolean {
     return this.fieldErrorList.length > 0;
   }
 
-  /**
-   * يوزّع خطأ الحفظ: الرسالة العامة في errors['_form']، وأسباب الحقول
-   * بتتحفظ في serverErrors عشان تبان في القائمة.
-   */
   private handleSaveError(err: unknown, fallback: string): void {
     const banner = this.serverErrors.apply(err, fallback);
     this.errors = { _form: banner };

@@ -13,19 +13,16 @@
       <p class="subtitle">{{ award?.description || 'قطاع العلوم والبحوث العلمية' }}</p>
 
       <div class="header-badges">
-        <!-- Badge الحالة الفعلية -->
         <span class="ds-chip" [ngClass]="awardStatusClass">
           <i [ngClass]="awardStatusIcon"></i>
           {{ awardStatusLabel }}
         </span>
 
-        <!-- Badge "لديك مسودة" -->
         <span class="ds-chip ds-chip--warning" *ngIf="hasExistingApplication">
           <i class="fa-solid fa-file-pen"></i>
           لديك مسودة
         </span>
 
-        <!-- Badge "تم التقديم" + عدد الطلبات -->
         <span class="ds-chip ds-chip--success"
               *ngIf="!hasExistingApplication && hasSubmittedBefore">
           <i class="fa-solid fa-check-circle"></i>
@@ -165,7 +162,19 @@
               أو البدء من جديد.
             </p>
 
-            <button type="button"
+            <!-- ✅ زر مخصّص للإنساني -->
+            <button *ngIf="isSuperiorityAward && isHumanitiesSector"
+                    type="button"
+                    class="btn btn-primary btn-block btn-human"
+                    (click)="startHumanSuperiorityApplication()"
+                    title="استكمال مسودة جائزة التفوق — قطاع العلوم الإنسانية">
+              <i class="fa-solid fa-people-group"></i>
+              استكمال مسودة قطاع العلوم الإنسانية
+            </button>
+
+            <!-- ✅ الزر العام لباقي الحالات -->
+            <button *ngIf="!(isSuperiorityAward && isHumanitiesSector)"
+                    type="button"
                     class="btn btn-primary btn-block"
                     (click)="startNewApplication()"
                     title="بدء أو استكمال طلب التقديم على هذه الجائزة">
@@ -175,7 +184,7 @@
           </div>
         </ng-container>
 
-        <!-- ✅ الحالة 2: قدّم قبل كده + الجائزة مفتوحة → يقدر يقدم تانى -->
+        <!-- ✅ الحالة 2: قدّم قبل كده + الجائزة مفتوحة -->
         <ng-container *ngIf="!hasExistingApplication && hasSubmittedBefore && isAwardOpen">
           <div class="sidebar-header sidebar-header-applied">
             <h3>
@@ -195,10 +204,22 @@
               يمكنك التقديم مرة أخرى أو متابعة طلباتك السابقة.
             </p>
 
-            <button type="button"
+            <!-- ✅ زر مخصّص للإنساني -->
+            <button *ngIf="isSuperiorityAward && isHumanitiesSector"
+                    type="button"
+                    class="btn btn-primary btn-block btn-human"
+                    (click)="startHumanSuperiorityApplication()"
+                    title="تقديم طلب جديد على جائزة التفوق — قطاع العلوم الإنسانية">
+              <i class="fa-solid fa-people-group"></i>
+              تقديم طلب جديد — قطاع العلوم الإنسانية
+            </button>
+
+            <!-- ✅ الزر العام لباقي الحالات -->
+            <button *ngIf="!(isSuperiorityAward && isHumanitiesSector)"
+                    type="button"
                     class="btn btn-primary btn-block"
                     (click)="startNewApplication()"
-                    title="بدء أو استكمال طلب التقديم على هذه الجائزة">
+                    title="بدء طلب جديد على هذه الجائزة">
               <i class="fa-solid fa-plus"></i>
               تقديم طلب جديد
             </button>
@@ -233,10 +254,22 @@
               خطوات ميسّرة.
             </p>
 
-            <button type="button"
+            <!-- ✅ زر مخصّص للإنساني -->
+            <button *ngIf="isSuperiorityAward && isHumanitiesSector"
+                    type="button"
+                    class="btn btn-primary btn-block btn-human"
+                    (click)="startHumanSuperiorityApplication()"
+                    title="بدء طلب على جائزة التفوق — قطاع العلوم الإنسانية">
+              <i class="fa-solid fa-people-group"></i>
+              بدء طلبك — قطاع العلوم الإنسانية
+            </button>
+
+            <!-- ✅ الزر العام لباقي الحالات -->
+            <button *ngIf="!(isSuperiorityAward && isHumanitiesSector)"
+                    type="button"
                     class="btn btn-primary btn-block"
                     (click)="startNewApplication()"
-                    title="بدء أو استكمال طلب التقديم على هذه الجائزة">
+                    title="بدء طلبك جديد">
               <i class="fa-solid fa-plus"></i>
               بدء طلبك جديد
             </button>

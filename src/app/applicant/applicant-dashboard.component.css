@@ -208,6 +208,46 @@
   color: #fff;
 }
 
+/* ✅ القطاع داخل بانر الجائزة */
+.selected-prize-banner .banner-sector {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 5px 14px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.95);
+  max-width: 100%;
+  width: fit-content;
+}
+
+.selected-prize-banner .banner-sector i {
+  font-size: 11px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.selected-prize-banner .banner-sector .sector-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.selected-prize-banner .banner-sector .sector-title {
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
 /* ============================================================
    Alerts & Loading
    ============================================================ */
@@ -1089,6 +1129,16 @@
     margin-top: 6px;
     max-width: 100%;
     width: fit-content;
+  }
+
+  /* ✅ استجابة القطاع في البانر على الجوال */
+  .selected-prize-banner .banner-sector {
+    font-size: 11.5px;
+    padding: 4px 12px;
+  }
+
+  .selected-prize-banner .banner-sector .sector-title {
+    max-width: 180px;
   }
 
   .status-row {

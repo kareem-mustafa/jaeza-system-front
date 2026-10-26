@@ -57,7 +57,7 @@
     </div>
   </section>
 
-  <!-- Filters: بحث + حالة + جائزة في سطر واحد -->
+  <!-- Filters: بحث + حالة + قطاع + جائزة -->
   <section class="filters">
     <div class="filter-fields">
       <div class="search-input">
@@ -81,6 +81,23 @@
         </option>
       </select>
 
+      <!-- 🗂️ فلتر القطاع -->
+      <select
+        class="filter-select"
+        aria-label="تصفية بالقطاع"
+        [(ngModel)]="selectedCategory"
+        (ngModelChange)="onCategoryChange()"
+      >
+        <option value="all">جميع القطاعات</option>
+        <option
+          *ngFor="let cat of availableCategories; trackBy: trackByCategoryId"
+          [ngValue]="cat._id"
+        >
+          {{ cat.title }}
+        </option>
+      </select>
+
+      <!-- 🏆 فلتر الجائزة (مفلتر حسب القطاع) -->
       <select
         class="filter-select"
         aria-label="تصفية بالجائزة"
@@ -102,7 +119,7 @@
       class="btn btn-ghost"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
-      title="إزالة البحث وتصفية الحالة والجائزة"
+      title="إزالة البحث وتصفية الحالة والقطاع والجائزة"
       aria-label="مسح الفلاتر"
     >
       <i class="fa-solid fa-xmark"></i>

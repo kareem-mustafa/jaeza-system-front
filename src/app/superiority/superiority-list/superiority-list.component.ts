@@ -8,13 +8,16 @@ import {
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
-import { Subject, takeUntil, finalize, of } from 'rxjs';
+import { Subject, takeUntil, finalize, of, forkJoin } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
 import { SuperiorityService } from '../services/superiority.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { CategoryService } from '../../core/services/category.service';
+import { PrizeService } from '../../core/services/prize.service';
+import { AwardService } from '../../core/services/award.service';
 import { FormRulesService, JudgeAssignmentRules } from '../../core/services/form-rules.service';
 import {
   SuperiorityApplication,
@@ -24,11 +27,14 @@ import {
   SUPERIORITY_STATUS_LABELS,
   SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
+import { Category } from '../../core/models/category';
+import { Prize } from '../../core/models/prize';
+import { Award } from '../../core/models/award';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { statusTone } from '../../core/utils/status-tone';
+import { awardTypeIdOf } from '../../core/utils/award-scope';
 import { UserRole } from '../../core/models/auth';
 import { superiorityDetailsRoute } from '../utils/superiority-routes';
-import { Prize } from '../../core/models/prize';
 
 @Component({
   selector: 'app-superiority-list',
@@ -41,6 +47,9 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly service = inject(SuperiorityService);
+  private readonly categoryService = inject(CategoryService);
+  private readonly prizeService = inject(PrizeService);
+  private readonly awardService = inject(AwardService);
   private readonly notificationService = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly formRules = inject(FormRulesService);
@@ -57,9 +66,22 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   searchControl = new FormControl('');
   selectedStatus: SuperiorityStatus | 'all' = 'all';
 
-  // ✅ دروداون الجوائز
-  prizeControl = new FormControl<string>('all');
-  availablePrizes: Prize[] = [];
+  /** دروداون الجوائز الفرعية (Awards) */
+  awardControl = new FormControl<string>('all');
+  availableAwards: Award[] = [];
+
+  /** دروداون القطاعات (Categories) */
+  categoryControl = new FormControl<string>('all');
+  availableCategories: Category[] = [];
+
+  /** كل الفئات الخام من الـ API (قبل الفلترة) */
+  private allCategories: Category[] = [];
+
+  /** كل الـ Awards الخام من الـ API (قبل الربط بالقطاع) */
+  private allAwards: Award[] = [];
+
+  /** جائزة التفوق الأم (Prize) */
+  fixedPrize: Prize | null = null;
 
   readonly statusOptions: Array<{
     value: SuperiorityStatus | 'all';
@@ -97,14 +119,22 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.applyFilters());
 
-    this.prizeControl.valueChanges
+    // لما الجائزة تتغير — الفلترة العادية
+    this.awardControl.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.applyFilters());
+
+    // لما القطاع يتغير — نعيد بناء قائمة الجوائز المتاحة + فلترة
+    this.categoryControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.refreshAvailableAwardsForCategory();
+        this.applyFilters();
+      });
   }
 
   ngOnInit(): void {
     this.loadApplications();
-    // ✅ ملاحظة: لا نستدعي loadPrizes هنا لأنها تعتمد على applications بعد تحميلها
   }
 
   ngOnDestroy(): void {
@@ -125,45 +155,192 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     this.error = null;
     this.actionError = null;
 
-    this.service
-      .getAllApplications()
-      .pipe(
-        takeUntil(this.destroy$),
+    forkJoin({
+      apps: this.service.getAllApplications().pipe(
         catchError((err) => {
-          this.loading = false;
           this.error = getComponentErrorMessage(err, 'فشل تحميل طلبات التفوق');
-          this.cdr.markForCheck();
           return of([] as SuperiorityApplication[]);
         }),
-      )
-      .subscribe((apps) => {
+      ),
+      categories: this.categoryService.getCategories().pipe(
+        catchError(() => of({ success: false, data: [] as Category[] })),
+      ),
+      prizes: this.prizeService.getPrizes().pipe(
+        catchError(() => of({ success: false, data: [] as Prize[] })),
+      ),
+      awards: this.awardService.getAwards().pipe(
+        catchError(() => of({ success: false, data: [] as Award[] })),
+      ),
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(({ apps, categories, prizes, awards }) => {
         this.loading = false;
         this.applications = apps || [];
-        // ✅ نعيد بناء قائمة الجوائز بعد تحميل الطلبات
-        this.availablePrizes = this.extractUniquePrizes(this.applications);
+        this.allCategories = categories?.data || [];
+
+        this.fixedPrize = this.findSuperiorityPrize(prizes?.data || []);
+        this.availableCategories = this.filterCategoriesForPrize(this.allCategories);
+
+        // نخزّن كل الـ awards الخام
+        this.allAwards = this.buildAllAwardsList(
+          awards?.data || [],
+          this.applications,
+        );
+        this.refreshAvailableAwardsForCategory();
+
         this.applyFilters();
         this.cdr.markForCheck();
       });
   }
 
   /**
-   * ✅ جلب الجوائز المتاحة للدروداون.
-   * نستخرج الـ unique من الطلبات نفسها.
+   * بناء كل الـ Awards (بدون ربط بالقطاع):
+   * - من الـ API، أو fallback من الطلبات
+   * - مفلترة على جائزة التفوق الأم
+   * - بنحافظ على `category`/`categoryId` لو موجودة
    */
-  loadPrizes(): void {
-    this.availablePrizes = this.extractUniquePrizes(this.applications);
+  private buildAllAwardsList(
+    apiAwards: Award[],
+    apps: SuperiorityApplication[],
+  ): Award[] {
+    let list: Award[];
+
+    if (apiAwards && apiAwards.length > 0) {
+      list = apiAwards
+        .filter((a) => !!a?._id)
+        .map((a) => ({
+          ...a,
+          title: a.title || (a as any).name || 'جائزة بدون اسم',
+        }));
+    } else {
+      const map = new Map<string, Award>();
+      for (const app of apps) {
+        const award = (app.awardId as any) || (app as any).award;
+        if (!award || typeof award === 'string') continue;
+        if (!map.has(award._id)) {
+          map.set(award._id, {
+            ...(award as Award),
+            _id: award._id,
+            title: award.title || award.name || 'جائزة بدون اسم',
+          } as Award);
+        }
+      }
+      list = Array.from(map.values());
+    }
+
+    // فلترة على جائزة التفوق الأم
+    if (this.fixedPrize) {
+      const prizeId = this.fixedPrize._id;
+      const filtered = list.filter((a) => awardTypeIdOf(a) === prizeId);
+      if (filtered.length > 0) list = filtered;
+    }
+
+    return list.sort((a, b) =>
+      (a.title || '').localeCompare(b.title || '', 'ar'),
+    );
   }
 
-  private extractUniquePrizes(apps: SuperiorityApplication[]): Prize[] {
-    const map = new Map<string, Prize>();
-    for (const app of apps) {
-      const award = (app.awardId as any) || (app as any).award;
-      if (!award || typeof award === 'string') continue;
-      if (!map.has(award._id)) {
-        map.set(award._id, {
-          _id: award._id,
-          title: award.title || award.name || 'جائزة بدون اسم',
-        } as Prize);
+  /**
+   * ✅ فلترة الجوائز حسب القطاع المختار.
+   * الأولوية لـ `award.category` (من الـ API) — عشان تظهر كل جوائز القطاع
+   * حتى لو مفيش طلبات عليها.
+   * لو الـ award ملوش `category`، نرجع للطلبات كـ fallback.
+   */
+  private refreshAvailableAwardsForCategory(): void {
+    const selectedCategoryId = this.categoryControl.value;
+
+    if (!selectedCategoryId || selectedCategoryId === 'all') {
+      this.availableAwards = [...this.allAwards];
+      this.resetInvalidAward();
+      return;
+    }
+
+    // ✅ المحاولة 1: فلترة من `award.category` مباشرة
+    let filtered = this.allAwards.filter(
+      (award) => this.resolveAwardCategoryId(award) === selectedCategoryId,
+    );
+
+    // ✅ fallback: لو مفيش ربط category في الـ awards،
+    // نستخرج الجوائز من الطلبات اللي في القطاع ده
+    if (filtered.length === 0) {
+      const awardIdsInCategory = new Set<string>();
+      for (const app of this.applications) {
+        if (this.resolveCategoryId(app) === selectedCategoryId) {
+          const awardId = this.resolveAwardId(app);
+          if (awardId) awardIdsInCategory.add(awardId);
+        }
+      }
+      filtered = this.allAwards.filter((a) => awardIdsInCategory.has(a._id));
+    }
+
+    this.availableAwards = filtered;
+    this.resetInvalidAward();
+  }
+
+  /**
+   * ✅ لو الجائزة المختارة مش موجودة في `availableAwards` الجديدة → نصفرها
+   */
+  private resetInvalidAward(): void {
+    const currentAward = this.awardControl.value;
+    if (
+      currentAward &&
+      currentAward !== 'all' &&
+      !this.availableAwards.some((a) => a._id === currentAward)
+    ) {
+      this.awardControl.setValue('all', { emitEvent: false });
+    }
+  }
+
+  /**
+   * استخراج categoryId من الـ Award نفسه.
+   * يدعم: award.category (string/Object) و award.categoryId (string/Object)
+   */
+  private resolveAwardCategoryId(award: Award): string | null {
+    const raw = (award as any).category || (award as any).categoryId;
+    if (!raw) return null;
+    return typeof raw === 'object' ? (raw._id || raw.id) : raw;
+  }
+
+  private findSuperiorityPrize(prizes: Prize[]): Prize | null {
+    const exactTitle = 'جائزة الجامعة للتفوق';
+    const aliases = [
+      'جائزة الجامعة للتفوق',
+      'جائزة التفوق',
+      'التفوق',
+      'جائزة الجامعة للتفوق العلمي',
+      'جائزة التفوق العلمي',
+    ];
+    const fuzzyKeywords = ['تفوق'];
+
+    let found = prizes.find((p) => (p.title || '').trim() === exactTitle);
+    if (found) return found;
+
+    found = prizes.find((p) => aliases.includes((p.title || '').trim()));
+    if (found) return found;
+
+    found = prizes.find((p) => {
+      const t = p.title || '';
+      return fuzzyKeywords.every((k) => t.includes(k));
+    });
+
+    return found || null;
+  }
+
+  private filterCategoriesForPrize(categories: Category[]): Category[] {
+    if (!this.fixedPrize) {
+      return this.dedupeCategories(categories);
+    }
+    const prizeId = this.fixedPrize._id;
+    const filtered = categories.filter((cat) => awardTypeIdOf(cat) === prizeId);
+    return this.dedupeCategories(filtered);
+  }
+
+  private dedupeCategories(categories: Category[]): Category[] {
+    const map = new Map<string, Category>();
+    for (const cat of categories) {
+      const key = (cat.title || '').trim();
+      if (key && !map.has(key)) {
+        map.set(key, cat);
       }
     }
     return Array.from(map.values());
@@ -182,35 +359,65 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     };
   }
 
+  private resolveAwardId(app: SuperiorityApplication): string | null {
+    const raw = (app as any).awardId || (app as any).award;
+    if (!raw) return null;
+    return typeof raw === 'object' ? (raw._id || raw.id) : raw;
+  }
+
+  private resolveCategoryId(app: SuperiorityApplication): string | null {
+    const raw = (app as any).categoryId || (app as any).category;
+    if (raw) {
+      return typeof raw === 'object' ? (raw._id || raw.id) : raw;
+    }
+
+    const award = (app.awardId as any) || (app as any).award;
+    if (award && typeof award === 'object') {
+      const awardCat = award.category || award.categoryId;
+      if (awardCat) {
+        return typeof awardCat === 'object'
+          ? (awardCat._id || awardCat.id)
+          : awardCat;
+      }
+    }
+
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (applicant && typeof applicant === 'object') {
+      const userCat = applicant.category || applicant.categoryId;
+      if (userCat) {
+        return typeof userCat === 'object'
+          ? (userCat._id || userCat.id)
+          : userCat;
+      }
+    }
+
+    return null;
+  }
+
   applyFilters(): void {
     const term = (this.searchControl.value || '').trim().toLowerCase();
-    const selectedPrizeId = this.prizeControl.value;
+    const selectedAwardId = this.awardControl.value;
+    const selectedCategoryId = this.categoryControl.value;
 
     this.filteredApplications = this.applications.filter((app) => {
-      // فلتر الحالة
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
       }
 
-      // ✅ فلتر الجائزة
-      if (selectedPrizeId && selectedPrizeId !== 'all') {
-        const award = (app.awardId as any) || (app as any).award;
-        const awardId =
-          award && typeof award === 'object' ? award._id : (award || null);
-        if (awardId !== selectedPrizeId) return false;
+      if (selectedAwardId && selectedAwardId !== 'all') {
+        const awardId = this.resolveAwardId(app);
+        if (awardId !== selectedAwardId) return false;
       }
 
-      // فلتر البحث النصي
+      if (selectedCategoryId && selectedCategoryId !== 'all') {
+        const categoryId = this.resolveCategoryId(app);
+        if (categoryId !== selectedCategoryId) return false;
+      }
+
       if (term) {
         const code = (app.referenceCode || '').toLowerCase();
-        const awardTitle =
-          typeof app.awardId === 'object' && app.awardId
-            ? (app.awardId.title || '').toLowerCase()
-            : '';
-        const applicantName =
-          typeof app.applicantId === 'object' && app.applicantId
-            ? (app.applicantId.fullName || '').toLowerCase()
-            : '';
+        const awardTitle = this.getAwardTitle(app).toLowerCase();
+        const applicantName = this.getApplicantName(app).toLowerCase();
         if (
           !code.includes(term) &&
           !awardTitle.includes(term) &&
@@ -242,7 +449,9 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
     this.selectedStatus = 'all';
-    this.prizeControl.setValue('all', { emitEvent: false });
+    this.awardControl.setValue('all', { emitEvent: false });
+    this.categoryControl.setValue('all', { emitEvent: false });
+    this.refreshAvailableAwardsForCategory();
     this.currentPage = 1;
     this.applyFilters();
   }
@@ -256,7 +465,8 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return (
       !!this.searchControl.value?.trim() ||
       this.selectedStatus !== 'all' ||
-      (!!this.prizeControl.value && this.prizeControl.value !== 'all')
+      (!!this.awardControl.value && this.awardControl.value !== 'all') ||
+      (!!this.categoryControl.value && this.categoryControl.value !== 'all')
     );
   }
 
@@ -300,8 +510,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.applications = this.applications.filter((a) => a._id !== id);
-          // ✅ تحديث قائمة الجوائز بعد الحذف
-          this.availablePrizes = this.extractUniquePrizes(this.applications);
+          this.refreshAvailableAwardsForCategory();
           this.applyFilters();
           this.notificationService.showSuccess('تم حذف طلب التفوق بنجاح', 'تم بنجاح');
         },
@@ -323,9 +532,12 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return value;
   }
 
-  // ✅ trackBy لدروب داون الجوائز
-  trackByPrizeId(_: number, prize: Prize): string {
-    return prize._id;
+  trackByAwardId(_: number, award: Award): string {
+    return award._id;
+  }
+
+  trackByCategoryId(_: number, category: Category): string {
+    return category._id;
   }
 
   /* ============================================================
@@ -452,20 +664,14 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return this.selectedJudgeIds.includes(judgeId);
   }
 
-  /**
-   * ✅ قواعد تعيين المحكّمين لجائزة التفوق — من الباك (`judgeAssignment`).
-   *    النطاق بييجي من الـmetadata (0 - 3)، فالأقل من 3 مسموح.
-   */
   get judgeRules(): JudgeAssignmentRules {
     return this.formRules.judgeAssignmentRules('superiority');
   }
 
-  /** أقصى عدد محكّمين مسموح (العدد الموصى به من الباك). */
   get requiredJudgesCount(): number {
     return this.judgeRules.max;
   }
 
-  /** أقل عدد مسموح. */
   get minJudgesCount(): number {
     return this.judgeRules.min;
   }
@@ -483,19 +689,16 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
   }
 
-  /** ✅ المدى المسموح للعرض: "3" لو محدّد، "0 - 3" لو نطاق. */
   get judgeCountRange(): string {
     return this.judgeRules.isExact
       ? `${this.judgeRules.max}`
       : `${this.judgeRules.min} - ${this.judgeRules.max}`;
   }
 
-  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح بس أقل من المثالي) */
   get isBelowRecommendedCount(): boolean {
     return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
   }
 
-  /** ✅ حالة العدّاد للستايل. */
   get judgeCountState(): 'ok' | 'below' | 'over' {
     const count = this.selectedJudgeIds.length;
     if (count > this.requiredJudgesCount) return 'over';
@@ -526,8 +729,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       this.replacementReason = '';
       return;
     }
-    // سبب الاستبدال مطلوب فقط عند إزالة محكم موجود (replaced)
-    // إضافة محكم جديد فقط لا يتطلب سبب استبدال
     let replaced = false;
     orig.forEach(id => { if (!curr.has(id)) replaced = true; });
     this.showReplacementReason = replaced;

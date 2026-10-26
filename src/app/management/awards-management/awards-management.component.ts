@@ -22,7 +22,6 @@ import { ServerFieldErrorState } from '../../core/utils/server-field-error-state
 import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
 import { FormValidationService } from '../../core/services/form-validation.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import {
   awardCategoryIdOf,
   awardCategoryTitleWithMap,
@@ -30,6 +29,7 @@ import {
   awardTypeTitleWithMap,
   buildRefTitleMap,
 } from '../../core/utils/award-scope';
+
 interface PrizePageConfig {
   title: string;
   aliases: string[];
@@ -152,10 +152,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   page = 1;
   limit = 10;
 
-  /**
-   * "قيد تظلم" متاحة لجوائز النشر العلمي بس —
-   * نفس قاعدة `GRIEVANCE_STATUS_SP_ONLY` في الباك.
-   */
   get statusList(): { value: AwardStatus; label: string }[] {
     if (this.prizeType === DEFAULT_PRIZE_TYPE) return AWARD_STATUS_LIST;
     return AWARD_STATUS_LIST.filter((s) => s.value !== 'grievance');
@@ -178,7 +174,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     private fb: FormBuilder,
     private confirmationService: ConfirmationService,
     private route: ActivatedRoute,
-    private selectedPrizeService: SelectedPrizeService,
     private formRules: FormRulesService,
     private formValidation: FormValidationService
   ) {}
@@ -187,10 +182,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.prizeType =
       (this.route.snapshot.data?.['prizeType'] as string) ||
       DEFAULT_PRIZE_TYPE;
-
-    this.selectedPrizeService.selectedSector$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.syncSelectedSectorFilter());
 
     this.initForm();
     this.loadInitialData();
@@ -325,12 +316,12 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
             return;
           }
 
+          // ✅ كل الجوائز الفرعية التابعة للجائزة المختارة (بدون تقييد بالقطاع)
           const allAwards = awards.data || [];
           this.awards = allAwards.filter((a) => this.getTypeId(a) === this.fixedPrize!._id);
 
           this.prizeControl?.setValue(this.fixedPrize._id);
-
-          this.syncSelectedSectorFilter();
+          this.applyFilters();
           this.isLoading = false;
         },
         error: (err) => {
@@ -338,18 +329,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         }
       });
-  }
-
-  /** مطابقة فلتر الفئة (القطاع) مع القطاع المختار في التطبيق. */
-  private syncSelectedSectorFilter(): void {
-    if (!this.fixedPrize) return;
-
-    const sector = this.selectedPrizeService.getSelectedSector();
-    const belongsToPrize =
-      !!sector && String(sector.typeId) === String(this.fixedPrize._id);
-
-    this.selectedCategoryId = belongsToPrize ? sector!._id : '';
-    this.applyFilters();
   }
 
   private findFixedPrize(prizes: Prize[]): Prize | null {
@@ -975,14 +954,5 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
   get fixedPrizeTitle(): string {
     return this.fixedPrize?.title || this.prizeConfig.title;
-  }
-
-  get activeSectorTitle(): string {
-    if (!this.selectedCategoryId) return '';
-    return (
-      this.categoryTitleById.get(this.selectedCategoryId) ||
-      this.selectedPrizeService.getSelectedSector()?.title ||
-      ''
-    );
   }
 }

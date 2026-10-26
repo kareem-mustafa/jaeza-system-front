@@ -3,29 +3,7 @@ import { PrizeKind } from './prize-kind';
 /**
  * إشعارات الطلبات → المسار الصح حسب (نوع الجائزة + دور المستخدم)
  * ==================================================================
- *
- * ⚠️ ليه الملف ده ضروري؟
- * الباك بيبعت `notification.link` جاهز، بس في كود الـSuperiority
- * (`backend/controller/superiority/general/application.js`) المسارات دي
- * **منسوخة حرفيًا** من كود النشر العلمي، فمتجاوبش مع المسار الحقيقي:
- *
- *   | notificationType                | المستلم | link في الباك                        | الصح
- *   |---------------------------------|---------|--------------------------------------|------
- *   | JUDGES_ASSIGNED                 | judge   | admin/applications/<id>?mode=view   | ❌ 403
- *   | NEW_APPLICATION                 | admin   | admin/applications/<id>?mode=view   | ❌
- *   | APPLICATION_ENTRY_ADDED         | admin   | admin/applications/<id>?mode=view   | ❌
- *   | APPLICATION_STATUS_CHANGED      | applicant| applicant/my-applications           | ❌
- *   | JOURNAL_ENTRY_STATUS_CHANGED    | applicant| applicant/superiority/general/<id>/edit | ❌ 404
- *
- * `admin/applications/:id` محمي بـ`RoleGuard(['admin'])`، فلما المحكّم
- * يضغط الإشعار → **403 "ليس لديك صلاحية"**. وده بالظبط اللي شفناه.
- *
- * ✅ الحل هنا: بنستخرج الـapplicationId من الـlink، ونبني المسار
- *    الصح من (نوع الجائزة + دور المستخدم) باستخدام
- *    `superiorityDetailsRoute` / المسارات المقابلة للنشر العلمي.
- *
- * ⚠️ الإشعارات القديمة في الـDB فيها الـlink القديم، فالإصلاح لازم
- *    يكون في الـfrontend (مش backend) عشان يشتغل على الموجود فعلاً.
+ * ...
  */
 
 /** ✅ الـObjectId بتاع الـMongo (24 حرف hex). */
@@ -87,6 +65,23 @@ const ROUTES: Record<
       detail: '/applicant/superiority-applications/:id/edit',
     },
   },
+
+  // ✅ قطاع التفوق الإنساني
+  'superiority-human': {
+    judge: {
+      list: '/judge/superiority-human-applications',
+      detail: '/judge/superiority-human-applications/:id',
+    },
+    admin: {
+      list: '/admin/superiority-human-applications',
+      detail: '/admin/superiority-human-applications/:id',
+    },
+    applicant: {
+      list: '/applicant/superiority-human-applications',
+      detail: '/applicant/superiority-human-applications/:id/edit',
+    },
+  },
+
   'scientific-publishing': {
     judge: {
       list: '/judge/my-applications',
