@@ -115,9 +115,9 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   ];
 
   /**
-   * الـ backend بيعمل `.populate("awardId")` من غير nested populate،
-   * فـ `award.category` و`award.type` بيفضلوا ObjectId strings.
-   * عشان نعرض العناوين صح بنحمّل القوائم ونبني خرائط الـ id → title.
+   * الـ backend ينفّذ `.populate("awardId")` من غير nested populate،
+   * فـ `award.category` و`award.type` يبقيان ObjectId strings.
+   * لعرض العناوين بشكل صحيح نحمّل القوائم ونبني خرائط الـ id → title.
    */
   private prizeTitleById = new Map<string, string>();
   private categoryTitleById = new Map<string, string>();
@@ -151,9 +151,9 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * بنحمّل الجوائز والقطاعات مرة واحدة عشان نعرض عناوينهم بدل الـ
-   * ObjectId الخام اللي بيرجعه `populate("awardId")` من غير nested populate.
-   * فشل التحميل هنا مش بيكسر الصفحة — بنfallback لـ "جائزة"/"قطاع".
+   * نحمّل الجوائز والقطاعات مرة واحدة لعرض عناوينها بدل الـ
+   * ObjectId الخام الذي يرجعه `populate("awardId")` من غير nested populate.
+   * فشل التحميل هنا لا يكسر الصفحة — ننتقل fallback إلى "جائزة"/"قطاع".
    */
   private loadRefTitles(): void {
     forkJoin({
@@ -274,7 +274,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
       if (award) {
         const id = this.extractId(award);
-        // `awardId` معبّأ بالكامل من الباك → `award.title` متاح دايمًا.
+        // `awardId` معبّأ بالكامل من الباك → `award.title` متاح دائمًا.
         const title = award.title || award.name || 'جائزة';
         if (id && !awardsMap.has(id)) awardsMap.set(id, title);
       }
@@ -448,7 +448,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     if (!app._id || !this.canDelete(app) || this.deletingId) return;
 
     const confirmed = await this.confirmationService.confirm(
-      'هل أنت متأكد من حذف هذه المسودة؟ هيتمسح الطلب بكل بياناته ومرفقاته ولا يمكن التراجع.',
+      'هل أنت متأكد من حذف هذه المسودة؟ سيُحذف الطلب بكل بياناته ومرفقاته ولا يمكن التراجع.',
       {
         title: 'حذف المسودة',
         confirmText: 'نعم، احذف',
@@ -496,11 +496,11 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** ✅ هل يمكن تقديم تظلم على الطلب ده؟ */
+  /** ✅ هل يمكن تقديم تظلم على هذا الطلب؟ */
   canSubmitGrievance(app: Application): boolean {
     if (!app || this.roleArea !== 'applicant') return false;
 
-    // ✅ لا يمكن تقديم تظلم لو الطلب لسه مسودة أو منتهي أو بالفعل فيه تظلم
+    // ✅ لا يمكن تقديم تظلم إذا كان الطلب لا يزال مسودة أو منتهيًا أو فيه تظلم بالفعل
     const blockedStatuses: ApplicationStatus[] = [
       APPLICATION_STATUS.DRAFT,
       APPLICATION_STATUS.FINISHED,
@@ -511,7 +511,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    // لو فيه تظلم مقدم بالفعل على نفس الطلب
+    // إذا وُجد تظلم مقدم بالفعل على نفس الطلب
     if (app.grievanceAt || app.grievanceReason) return false;
 
     return true;
@@ -642,7 +642,7 @@ submitGrievance(): void {
         );
       },
       error: (err) => {
-        // في حالة الخطأ: نسيبه مفتوح عشان المستخدم يشوف الخطأ
+        // في حالة الخطأ: نتركه مفتوحًا ليراه المستخدم
         const banner = this.grievanceServerErrors.apply(
           err,
           'فشل تقديم التظلم'

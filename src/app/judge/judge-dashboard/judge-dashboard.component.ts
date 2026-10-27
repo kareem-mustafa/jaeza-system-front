@@ -198,7 +198,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
       counts[status] = (counts[status] || 0) + 1;
     });
 
-    // ✅ ترتيب الحالات الثابت (زي Supervisor)
+    // ✅ ترتيب الحالات الثابت (مطابق لمكوّن المشرف)
     const orderedStatuses: ApplicationStatus[] = [
       APPLICATION_STATUS.DRAFT,
       APPLICATION_STATUS.PENDING,
@@ -208,7 +208,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
       APPLICATION_STATUS.FINISHED,
     ];
 
-    // ✅ ابنِ الـ breakdown من الثابت مش من الـ keys
+    // ✅ بِنِ الـbreakdown من الثابت وليس من المفاتيح
     this.statusBreakdown = orderedStatuses.map((status) => ({
       status,
       label: sharedStatusLabel(status),

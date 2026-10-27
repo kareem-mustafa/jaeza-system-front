@@ -25,23 +25,23 @@ export type FormKey =
 /**
  * ✅ قواعد تعيين المحكّمين — من الباك.
  *
- * ⚠️ كل نظام ليه قواعده:
+ * ⚠️ لكل نظام قواعده:
  *   • النشر العلمي (`scientificPublishingJudgeAssignment`) → محكّم واحد ثابت.
- *   • التفوق (`judgeAssignment`) → من 0 لـ 3 (المسموح أقل من 3).
- * والـmodal بيسمع النطاق ده من الـmetadata بدل ما يفرض "3 بالظبط".
+ *   • التفوق (`judgeAssignment`) → من 0 إلى 3 (المسموح أقل من 3).
+ * والحوار (المودال) يقرأ النطاق من الـmetadata بدلًا من فرض "3 بالضبط".
  */
 export interface JudgeAssignmentRules {
-  /** أقل عدد مسموح (0 = مسموح تسيب الطلب من غير محكّمين). */
+  /** الحد الأدنى المسموح (0 = مسموح ترك الطلب بدون محكّمين). */
   min: number;
   /** أقصى عدد مسموح. */
   max: number;
-  /** العدد الموصى به (المستهدف) — بيتبان في العدّاد. */
+  /** العدد الموصى به (المستهدف) — يظهر في العدّاد. */
   recommended: number;
-  /** رسالة خطأ عدد المحكّمين (من الباك لو العدد محدّد، ومركّبة لو هو نطاق). */
+  /** رسالة خطأ عدد المحكّمين (من الباك إذا كان العدد محدّدًا، ومركّبة إذا كان نطاقًا). */
   countMessage: string;
-  /** الهينت (من الباك). */
+  /** التلميح (من الباك). */
   hint: string;
-  /** هل العدد لازم يبقى بالظبط (الحد الأدنى = الحد الأقصى)؟ */
+  /** هل يجب أن يكون العدد بالضبط (الحد الأدنى = الحد الأقصى)؟ */
   get isExact(): boolean;
   /** هل العدد الحالي أقل من المستهدف؟ */
   isBelowRecommended(count: number): boolean;
@@ -62,15 +62,15 @@ export interface FieldRule {
   integer?: boolean;
   allowedValues?: string[];
   format?: string;
-  /** اسم النمط في `rules.patterns` (مش الـregex نفسه — الـregex بيجي من الباك). */
+  /** اسم النمط في `rules.patterns` (ليس الـregex نفسه — الـregex يأتي من الباك). */
   pattern?: string;
   minItems?: number;
   maxItems?: number;
   minItemsOnSubmit?: number;
   rule?: string;
-  /** الحقل مطلوب بس لما حقل تاني يساوي قيمة معيّنة. */
+  /** الحقل مطلوب فقط عندما يساوي حقل آخر قيمة معيّنة. */
   requiredWhen?: { field: string; value: string };
-  /** الحقل ظاهر دايمًا (زي ملف الإثبات). */
+  /** الحقل ظاهر دائمًا (مثل ملف الإثبات). */
   alwaysVisible?: boolean;
   fields?: Record<string, FieldRule>;
 }
@@ -125,7 +125,7 @@ export interface FormRules {
   forms: Record<string, FormRule>;
 }
 
-/** وضع الفحص: مسودة (صيغ بس) أو تقديم (كل القواعد). */
+/** وضع الفحص: مسودة (الصيغ فقط) أو تقديم (كل القواعد). */
 export interface ValidationModeRule {
   key: string;
   label: string;
@@ -193,10 +193,10 @@ const EMPTY_RULES: FormRules = {
 };
 
 /**
- * مصدر قواعد الفورمات في الفرونت: بيقرأها من الباك مرة واحدة
- * (GET /api/config/form-rules) وبعدها كل الفاليديشن والهينتس والرسايل
+ * مصدر قواعد الفورمات في الفرونت: يقرأها من الباك مرة واحدة
+ * (GET /api/config/form-rules) وبعدها كل الفاليديشن والهينتس والرسائل
  * بتتبني منها.
- * ممنوع أي حد/رسالة/قيد مكتوب يدوي في أي component.
+ * يُمنع أي شخص/رسالة/قيد مكتوب يدويًا في أي component.
  */
 @Injectable({ providedIn: 'root' })
 export class FormRulesService {
@@ -214,7 +214,7 @@ export class FormRulesService {
     return this.data;
   }
 
-  /** نفس القواعد بس من غير ما ترمي لو الباك لسه ما ردّش. */
+  /** نفس القواعد من دون رمي خطأ إذا لم يكن الباك قد رد بعد. */
   get safeRules(): FormRules {
     return this.data ?? EMPTY_RULES;
   }
@@ -238,14 +238,14 @@ export class FormRulesService {
   }
 
   /**
-   * ✅ قواعد تعيين المحكّمين لنظام معيّن — من الـmetadata بتاع الباك.
+   * ✅ قواعد تعيين المحكّمين لنظام معيّن — من الـmetadata الخاصة بالباك.
    *
-   * كل نظام ليه قسم مختلف في `forms`:
+   * لكل نظام قسم مختلف في `forms`:
    *   • النشر العلمي → `scientificPublishingJudgeAssignment` (محكّم واحد).
-   *   • التفوق       → `judgeAssignment` (من 0 لـ 3 — أقل من 3 مسموح).
+   *   • التفوق       → `judgeAssignment` (من 0 إلى 3 — أقل من 3 مسموح).
    *
-   * ⚠️ الأرقام دي بتيجي من `/api/config/form-rules`، فمفيش رقم مكتوب يدوي
-   *    في الواجهة — لو الباك غيّر النطاق، الواجهة بتتحدّث لوحدها.
+   * ⚠️ هذه الأرقام تأتي من `/api/config/form-rules`، فلا يوجد رقم مكتوب يدويًا
+   *    في الواجهة — إذا غيّر الباك النطاق فتتحدّث الواجهة تلقائيًا.
    */
   judgeAssignmentRules(
     scope: 'scientificPublishing' | 'superiority'
@@ -261,8 +261,8 @@ export class FormRulesService {
         ? this.scientificPublishingJudgesCount
         : this.judgesCount;
 
-    // ✅ الحد الأدنى: للنشر العلمي من قاعدة القسم نفسه (محكّم واحد)،
-    //    وللتفوق من `minJudgesCount` بتاع الباك (1 على الأقل — أقل من 3 مسموح).
+    // ✅ الحد الأدنى: للنشر العلمي من القاعدة الخاصة بالقسم نفسه (محكّم واحد)،
+    //    وللتفوق من `minJudgesCount` الخاصة بالباك (1 على الأقل — أقل من 3 مسموح).
     const min =
       scope === 'scientificPublishing'
         ? rule?.minItems ?? 0
@@ -270,11 +270,11 @@ export class FormRulesService {
     const max = rule?.maxItems ?? recommended;
 
     // ✅ العدد محدّد (الحد الأدنى = الحد الأقصى) → رسالة الباك جاهزة.
-    //    عدد نطاقي (أقل من 3 مسموح مثلاً) → نركّب الرسالة من الأرقام نفسها.
+    //    عدد نطاقي (أقل من 3 مسموح مثلًا) → نركّب الرسالة من الأرقام نفسها.
     const countMessage =
       min === max
         ? this.message(key, 'judgeIds', 'exactCount')
-        : `قائمة المحكّمين: لازم من ${min} لـ ${max} محكّم`;
+        : `قائمة المحكّمين: يلزم من ${min} إلى ${max} محكّم`;
 
     const self = {
       min,
@@ -323,7 +323,7 @@ export class FormRulesService {
     return this.safeRules.administrativePositions ?? [];
   }
 
-  /** نوع النشاط اللي بيطلب تختار منه منصب — من الباك. */
+  /** نوع النشاط الذي يوجب اختيار منصب منه — من الباك. */
   get administrativePositionParent(): string {
     return this.safeRules.administrativePositionParent ?? '';
   }
@@ -393,7 +393,7 @@ export class FormRulesService {
   }
 
   /**
-   * الـregex من الباك (patterns[name].source) — مفيش regex مكتوب في الواجهة.
+   * الـregex من الباك (patterns[name].source) — لا يوجد regex مكتوب في الواجهة.
    */
   regex(name: string): RegExp | null {
     if (!name) return null;
@@ -413,7 +413,7 @@ export class FormRulesService {
 
   /**
    * قيود Angular المكافئة لقاعدة الباك. القيود «المطلوبة عند التقديم فقط»
-   * ماتتحطش على الـcontrol عشان ماتمنعش حفظ المسودة — بتتفحص في validateForm.
+   * لا تُوضع على الـcontrol حتى لا تمنع حفظ المسودة — وتُفحص في validateForm.
    */
   validators(key: FormKey, path: string): ValidatorFn[] {
     const rule = this.field(key, path);
@@ -467,7 +467,7 @@ export class FormRulesService {
     const messages = this.field(key, path)?.messages;
     if (!messages) return '';
     if (messages[kind]) return messages[kind];
-    // بديل منطقي: لو الطلب نوع format و messages فيه format بس.
+    // بديل منطقي: في حالة الطلب نوع format و messages فيها format فقط.
     return messages[kind === 'pattern' ? 'format' : kind] ?? '';
   }
 
@@ -542,7 +542,7 @@ export class FormRulesService {
         break;
     }
 
-    // خطأ مخصص بيرجع رسالة جاهزة جواه (زي { numeric: '...' })
+    // خطأ مخصص يحمل رسالة جاهزة داخل مساره (مثل { numeric: '...' })
     if (typeof errorValue === 'string' && errorValue.trim()) return errorValue;
     if (errorValue && typeof errorValue === 'object') {
       const value = errorValue as Record<string, unknown>;
@@ -570,7 +570,7 @@ export class FormRulesService {
     return this.loading;
   }
 
-  /** يرجّع قاعدة الحقل من المسار (بيتعامل مع `*` والفهارس الرقمية). */
+  /** يعيد قاعدة الحقل من المسار (يتعامل مع `*` والفهارس الرقمية). */
   field(key: FormKey, path: string): FieldRule | undefined {
     const form = this.form(key);
     if (!form) return undefined;
@@ -620,9 +620,9 @@ export class FormRulesService {
   }
 
   /**
-   * فحص الفورم بقواعد الباك نفسها (قبل الإرسال) ويرجّع كل الأخطاء مرة واحدة.
-   * roots بتقول للـservice اسم الجذر في الفورم لو مختلف عن اسم الـAPI.
-   * mode = draft بيتجاهل الحقول المطلوبة الفاضية (صيغ بس) حسب validationModes.
+   * فحص الفورم بقواعد الباك نفسها (قبل الإرسال) ويعيد كل الأخطاء مرة واحدة.
+   * roots تخبر الـservice باسم الجذر في الفورم إذا كان مختلفًا عن اسم الـAPI.
+   * mode = draft يتجاهل الحقول المطلوبة الفارغة (الصيغ فقط) حسب validationModes.
    */
   validateForm(
     key: FormKey,
@@ -700,8 +700,8 @@ export class FormRulesService {
   }
 
   /**
-   * قواعد `requiredWhen` متداخلة جوه كائنات/مصفوفات ومش بتظهر في
-   * `formRule.fields` كمسارات مسطّحة، فبنلف على الشجرة كلها ونقيّم الشرط
+   * قواعد `requiredWhen` متداخلة داخل كائنات/مصفوفات ولا تظهر في
+   * `formRule.fields` كمسارات مسطّحة، لذا نلف على الشجرة كلها ونقيّم الشرط
    * على الـcontrol الفعلي.
    */
   private collectRequiredWhenErrors(
@@ -748,7 +748,7 @@ export class FormRulesService {
   }
 
   /**
-   * شرط الإلزام الديناميكي: الحقل مطلوب فقط لو الحقل الشقيق/المسار المحدد
+   * شرط الإلزام الديناميكي: الحقل مطلوب فقط إذا كان الحقل الشقيق/المسار المحدد
    * في `requiredWhen.field` قيمته مطابقة لـ`requiredWhen.value`.
    */
   private requiredWhenMatches(

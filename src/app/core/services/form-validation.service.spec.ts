@@ -10,7 +10,7 @@ import { HttpClientTestingModule } from '@angular/common/http/testing';
  * اختبارات مركّزة على:
  *  - التحقق من المسودة مقابل التقديم (أوضاع الفحص من الباك)
  *  - ربط أخطاء الباك بالحقول + ملخص الأخطاء
- *  - التركيز على أول حقل غلط
+ *  - التركيز على أول حقل خطأ
  */
 describe('FormValidationService (التحقق من المسودة/التقديم)', () => {
   let rules: FormRulesService;
@@ -41,23 +41,23 @@ describe('FormValidationService (التحقق من المسودة/التقديم
     expect(modes['submit'].requireRequiredFields).toBeTrue();
   });
 
-  it('validateForm بيلاقي كل الأخطاء مرة واحدة', () => {
+  it('validateForm يجد كل الأخطاء مرة واحدة', () => {
     const form = buildForm();
     const errors = rules.validateForm('auth', form);
-    // كل الحقول المطلوبة في فورم الـauth لازم تظهر مرة واحدة
+    // كل الحقول المطلوبة في فورم الـauth يجب أن تظهر مرة واحدة
     const keys = errors.map((e) => e.path);
     expect(keys).toContain('email');
     expect(keys).toContain('password');
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('وضع المسودة بيتجاهل الحقول المطلوبة الفاضية', () => {
+  it('وضع المسودة يتجاهل الحقول المطلوبة الفارغة', () => {
     const form = buildForm();
     const errors = rules.validateForm('auth', form, {}, 'draft');
     expect(errors.length).toBe(0);
   });
 
-  it('وضع المسودة لسه بيمنع الصيغ الغلط', () => {
+  it('وضع المسودة لا يزال يمنع الصيغ غير الصحيحة', () => {
     const form = buildForm();
     form.patchValue({ email: 'not-a-university-email' });
 
@@ -66,14 +66,14 @@ describe('FormValidationService (التحقق من المسودة/التقديم
     expect(errors.map((e) => e.path)).not.toContain('password');
   });
 
-  it('وضع التقديم بيمنع الحقول المطلوبة الفاضية', () => {
+  it('وضع التقديم يمنع الحقول المطلوبة الفارغة', () => {
     const form = buildForm();
     const errors = rules.validateForm('auth', form, {}, 'submit');
     expect(errors.map((e) => e.path)).toContain('email');
     expect(errors.map((e) => e.path)).toContain('password');
   });
 
-  it('كل خطأ فيه label و hint من الباك', () => {
+  it('كل خطأ يحمل label و hint من الباك', () => {
     const form = buildForm();
     const errors = rules.validateForm('auth', form);
     for (const error of errors) {
@@ -82,7 +82,7 @@ describe('FormValidationService (التحقق من المسودة/التقديم
     }
   });
 
-  it('ملخص الأخطاء بيشمل كل الأخطاءمش أول واحد بس', () => {
+  it('ملخص الأخطاء يشمل كل الأخطاء وليس أول واحد فقط', () => {
     const form = buildForm();
     const summary = validation.summaryFromForm(form, 'auth');
     expect(summary.length).toBeGreaterThanOrEqual(2);
@@ -110,7 +110,7 @@ describe('FormValidationService (التحقق من المسودة/التقديم
     expect(display.hint).toBe('أدخل بريدك الجامعي…');
   });
 
-  it('أول حقل غلط بيتحدد بشكل صحيح', () => {
+  it('يُحدَّد أول حقل خطأ بشكل صحيح', () => {
     const form = buildForm();
     form.get('email')?.markAsTouched();
     form.get('email')?.setValue('bad');
@@ -120,7 +120,7 @@ describe('FormValidationService (التحقق من المسودة/التقديم
     expect(first).toBeTruthy();
   });
 
-  it('الخطأ من الباك بياخد أولوية على خطأ الـclient', () => {
+  it('الخطأ من الباك يتقدم على خطأ الـclient', () => {
     const form = buildForm();
     form.get('email')?.markAsTouched();
     form.get('email')?.setValue('bad');

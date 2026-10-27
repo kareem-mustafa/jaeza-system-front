@@ -393,7 +393,7 @@
                   [disabled]="entries.length <= MIN_ENTRIES"
                   [title]="
                     entries.length <= MIN_ENTRIES
-                      ? 'لا يمكن حذف البحث — لازم يفضل بحث واحد على الأقل'
+                      ? 'لا يمكن حذف البحث — يجب بقاء بحث واحد على الأقل'
                       : 'حذف هذا البحث من الطلب (يتطلب تأكيد)'
                   "
                   aria-label="حذف البحث"
@@ -1935,7 +1935,7 @@
                   </option>
                 </select>
               </div>
-              <!-- القائمة الثانية: بتظهر بس لما النشاط = «مناصب إدارية» -->
+              <!-- القائمة الثانية: تظهر فقط في حال كان النشاط = «مناصب إدارية» -->
               <div
                 class="form-group"
                 *ngIf="needsAdministrativePosition(a.get('title')?.value)"
@@ -1945,7 +1945,7 @@
                   المنصب الإداري
                 </label>
 
-                <!-- ✅ ضفنا [attr.disabled]="null" عشان نمنع علامة المنع -->
+                <!-- ✅ أضفنا [attr.disabled]="null" لمنع علامة المنع -->
                 <select
                   id="adminPos-{{ i }}"
                   class="form-control"
@@ -2213,7 +2213,7 @@
             class="btn btn-secondary action-btn-save"
             (click)="saveDraft()"
             [disabled]="saving"
-            title="حفظ التعديلات على الطلب — حالة الطلب مش هتتغير"
+            title="حفظ التعديلات على الطلب — لن تتغير حالة الطلب"
             aria-label="حفظ التعديلات"
           >
             <i class="fa-solid fa-floppy-disk"></i>
@@ -2263,7 +2263,7 @@
                 ? 'أكمل الحقول المطلوبة قبل التقديم'
                 : previewMode
                   ? 'وضع المعاينة مفعّل — ارجع للتعديل قبل التقديم'
-                  : 'تقديم الطلب للمراجعة — بعد التقديم مش هينفع تعدّل فيه'
+                  : 'تقديم الطلب للمراجعة — لا يمكن التعديل بعد التقديم'
             "
             aria-label="تقديم الطلب النهائي"
           >

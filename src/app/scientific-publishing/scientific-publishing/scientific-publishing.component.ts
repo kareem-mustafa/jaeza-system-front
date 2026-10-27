@@ -140,17 +140,17 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
    */
   summaryErrors: FormFieldError[] = [];
 
-  /** خريطة: مفتاح الخطأ → رقم الخطوة (عشان الملخص ينقل للخطوة الصح). */
+  /** خريطة: مفتاح الخطأ → رقم الخطوة (كي ينقل الملخص إلى الخطوة الصحيحة). */
   private errorStepByKey = new Map<string, number>();
 
   /**
-   * ✅ اتحاول التقديم ولا لأ.
-   * التحقق الكامل (والأحمر) بيظهر بس بعد ضغط «تقديم».
+   * ✅ هل حاول المستخدم التقديم أم لا.
+   * التحقق الكامل (واللون الأحمر) يظهر بعد الضغط على «تقديم» فقط.
    */
   submitAttempted = false;
 
   /**
-   * ✅ وضع المعاينة: التحقق متعطّل والرسايل بتظهر كتعليمات محايدة.
+   * ✅ وضع المعاينة: التحقق معطّل والرسائل تظهر كتعليمات محايدة.
    * سلوكه مربوط بوضعي «المسودة» في قواعد الباك (validationModes).
    */
   previewMode = false;
@@ -182,7 +182,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     this.refreshView();
   }
 
-  /** تحديث العرض (المكوّن مش OnPush). */
+  /** تحديث العرض (المكوّن ليس OnPush). */
   private refreshView(): void {
     this.scrollToTop();
   }
@@ -223,11 +223,11 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ✅ هل فيه تظلم مفتوح على الطلب؟
-   * - لو الحالة "تظلم" (GRIEVANCE) → true
-   * - لو الحالة "تعديل أثناء تظلم" (GRIEVANCE_EDITING) → true
-   *   (عشان لو دوست «إرسال» تتحول لـ"تظلم"، ولو دوست «حفظ» تفضل في التعديل)
-   * - لو فيه grievanceAt على الطلب → true
+   * ✅ هل يوجد تظلم مفتوح على الطلب؟
+   * - إذا كانت الحالة "تظلم" (GRIEVANCE) → true
+   * - إذا كانت الحالة "تعديل أثناء تظلم" (GRIEVANCE_EDITING) → true
+   *   (كي يتحول الضغط على «إرسال» إلى "تظلم"، ويبقى الضغط على «حفظ» في التعديل)
+   * - إذا وُجد grievanceAt على الطلب → true
    */
   get isGrievance(): boolean {
     return (
@@ -237,14 +237,14 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** ✅ هل فيه اختلاف بين حالة الطلب وحالة التظلم؟ */
+  /** ✅ هل يوجد اختلاف بين حالة الطلب وحالة التظلم؟ */
   get isEditingGrievance(): boolean {
     return this.isEditMode && this.isGrievance && !this.isReadOnly;
   }
 
   /**
-   * ✅ هل المستخدم عدّل حاجة دلوقتي (لسه محفوظتش)؟
-   * بيشتغل فقط في حالة التظلم
+   * ✅ هل عدّل المستخدم شيئًا الآن (لم يُحفظ بعد)؟
+   * يعمل فقط في حالة التظلم
    */
   get hasUnsavedEdits(): boolean {
     if (!this.isGrievance || !this.form || !this.originalDataSnapshot) {
@@ -261,7 +261,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ هل الطلب اتعدّل بعد التظلم (من السيرفر أو محلياً)؟
-   * لو فيه تعديلات غير محفوظة → true
+   * إذا وُجدت تعديلات غير محفوظة → true
    * لو الباك رجّع editedAfterGrievance = true → true
    */
   get wasEditedAfterGrievance(): boolean {
@@ -463,8 +463,8 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         [this.uniqueAuthorsValidator()],
       ),
       publishDate: [
-        // ✅ الباك بيرجّع ISO-8601 ("2026-09-30T00:00:00.000Z") — نحوّله
-        //    لـ "YYYY-MM-DD" عشان `<input type="date">` يعرضه صح.
+        // ✅ الباك يرجّع ISO-8601 ("2026-09-30T00:00:00.000Z") — نحوّله
+        //    إلى "YYYY-MM-DD" ليعرض `<input type="date">` بشكل صحيح.
         toDateInputValue(e.publishDate),
         this.ruleValidators('internationalResearchEvaluation.*.publishDate'),
       ],
@@ -523,7 +523,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   // Validators (مطابقة للـBackend)
   // ============================================================
 
-  /** ✅ Optional URL — نفس قاعدة الباك: فراغ مسموح، لكن لو فيه قيمة لازم http/https */
+  /** ✅ Optional URL — نفس قاعدة الباك: الفراغ مسموح، لكن وجود قيمة يستلزم http/https */
   private optionalHttpUrlValidator() {
     return (control: AbstractControl): { [key: string]: any } | null => {
       const value = String(control.value ?? '').trim();
@@ -753,8 +753,8 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ الانتقال بين الخطوات:
-   * - تنقل حرّ تمامًا بين كل الخطوات (قدام/ورا/رقم خطوة) WITHOUT تحقق.
-   * - التحقق بيحصل بس لما المستخدم يضغط «تقديم» أو «حفظ».
+   * - تنقل حرّ تمامًا بين كل الخطوات (إلى الأمام/إلى الخلف/برقم الخطوة) WITHOUT تحقق.
+   * - التحقق يحدث بعد ضغط المستخدم «تقديم» أو «حفظ» فقط.
    */
   goToStep(step: number): void {
     if (step < 1 || step > this.TOTAL_STEPS) return;
@@ -782,7 +782,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     const labels = new Map<string, string>();
     const bannerLabels = new Map<string, string>();
     const summary: FormFieldError[] = [];
-    // خريطة: مفتاح الخطأ → رقم الخطوة (عشان الضغط في الملخص ينقل للخطوة الصح)
+    // خريطة: مفتاح الخطأ → رقم الخطوة (كي ينقل الضغط في الملخص إلى الخطوة الصحيحة)
     const stepByKey = new Map<string, number>();
 
     for (const step of steps) {
@@ -813,8 +813,8 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
     if (!report.length) return false;
 
-    // ✅ بعد «التالي» أو «تقديم»: الحقول اللي فيها خطأ تتعلّم كـtouched
-    // عشان الخطأ يفضل ظاهر، من غير ما نلمس خطوات تانية.
+    // ✅ بعد «التالي» أو «تقديم»: تُعلَّم الحقول التي فيها خطأ كـtouched
+    // كي يظل الخطأ ظاهرًا دون لمس خطوات أخرى.
     for (const step of steps) this.markStepTouched(step);
 
     // الانتقال ل أول خطوة فيها أخطاء
@@ -838,7 +838,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** مسار الـcontrol جوه كارت البحث من اسم الحقل في مفتاح الخطأ. */
+  /** مسار الـcontrol داخل كارت البحث من اسم الحقل في مفتاح الخطأ. */
   private entryControlPath(control: string): string {
     const map: Record<string, string> = {
       wosQuartile: 'wosClassification.wosQuartile',
@@ -872,7 +872,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     return this.form.get(key);
   }
 
-  /** ✅ الخطأ ظاهر بس لما المستخدم يضغط «تقديم» أو «حفظ» (submitAttempted). */
+  /** ✅ الخطأ ظاهر بعد أن يضغط المستخدم «تقديم» أو «حفظ» فقط (submitAttempted). */
   private isErrorVisible(key: string): boolean {
     return this.submitAttempted;
   }
@@ -1026,7 +1026,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   errorFor(key: string): string {
-    // ✅ في المعاينة مفيش أخطاء حمرا، وفي الوضع العادي الخطأ يظهر
+    // ✅ في المعاينة لا توجد أخطاء حمراء، وفي الوضع العادي يظهر الخطأ
     // بعد الخروج من الحقل أو «التالي» أو «تقديم».
     if (this.previewMode || this.isReadOnly) return '';
     if (!this.isErrorVisible(key)) return '';
@@ -1500,12 +1500,12 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     if (!this.guardEditable()) return;
     if (this.entries.length <= 1) {
       this.errorMessage =
-        'مش ممكن تشيل آخر بحث في الطلب - لازم يفضل في بحث واحد على الأقل.';
+        'لا يمكن حذف آخر بحث في الطلب — يجب أن يبقى بحث واحد على الأقل.';
       this.scrollToTop();
       return;
     }
     const confirmed = await this.confirmationService.confirm(
-      `هل أنت متأكد من حذف البحث رقم ${index + 1}؟ هيتمسح كل بياناته ومرفقاته.`,
+      `هل أنت متأكد من حذف البحث رقم ${index + 1}؟ سيُحذف كل بياناته ومرفقاته.`,
       {
         title: 'تأكيد حذف البحث',
         confirmText: 'نعم، احذف',
@@ -1532,7 +1532,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     const arr = this.getAuthorsArray(entryIdx);
     if (arr.length <= 1) {
       this.errorMessage =
-        'لازم يفضل في مؤلف واحد على الأقل — ضيف مؤلف تاني أو امسح البحث كله';
+        'يجب بقاء مؤلف واحد على الأقل — أضف مؤلفًا آخر أو احذف البحث كله';
       return;
     }
     arr.removeAt(authorIdx);
@@ -1713,14 +1713,14 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   // Save / Submit
   // ============================================================
   /**
-   * ✅ زرار "حفظ تعديلات التظلم" (البطاقة):
-   * بيخزّن التعديلات ويسيب الحالة زي ما هي (grievance_editing) عشان
-   * المتقدم يكمّل تعديله بعدين — من غير ما ينهي مرحلة التعديل.
+   * ✅ زر "حفظ تعديلات التظلم" (البطاقة):
+   * يخزّن التعديلات ويترك الحالة كما هي (grievance_editing) كي
+   * يكمل المتقدم تعديله لاحقًا — دون إنهاء مرحلة التعديل.
    */
   saveDraft(): void {
     if (!this.guardEditable()) return;
 
-    // ✅ المسودة بتسمح بالحقول الناقصة، بس بتمنع الصيغ الغلط.
+    // ✅ المسودة تسمح بالحقول الناقصة، لكنها تمنع الأشكال غير الصحيحة.
     const draftErrors = this.collectRuleErrors('draft');
     if (Object.keys(draftErrors).length > 0) {
       this.submitAttempted = true;
@@ -1749,7 +1749,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // ✅ التحقق الكامل (أحمر) بيظهر من هنا بس
+    // ✅ التحقق الكامل (الأحمر) يظهر من هنا فقط
     this.submitAttempted = true;
     this.form.markAllAsTouched();
 
@@ -1771,8 +1771,8 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
     this.submitting = true;
 
-    // ✅ الإرسال: لو في تظلم بنبعث status = "grievance" عشان الباك ينهي
-    // مرحلة "السماح بالتعديل"، وإلا بنبعث "معلّق"
+    // ✅ الإرسال: إذا وُجد تظلم نبعث status = "grievance" لكي ينهي الباك
+    // مرحلة "السماح بالتعديل"، وإلا نبعث "معلّق"
     const targetStatus = this.isGrievance
       ? APPLICATION_STATUS.GRIEVANCE
       : APPLICATION_STATUS.PENDING;
@@ -1876,7 +1876,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     return out;
   }
 
-  /** يركّز على أول حقل فيه خطأ (ويفتح البحث لو الخطأ جواه). */
+  /** يركّز على أول حقل فيه خطأ (ويفتح البحث إذا كان الخطأ بداخله). */
   focusFirstError(): void {
     const first = this.missingLinks[0];
     if (first) this.focusField(first.key);
@@ -2070,13 +2070,13 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
     const application = this.buildApplicationFromForm();
 
-    // ✅ الحالة اللي بنبعتها زي ما هي اللي حددها الزرار اللي اضغط عليه:
-    //    الحفظ = نفس الحالة، الإرسال = "تظلم" (بينهي مرحلة التعديل في الباك)
+    // ✅ الحالة التي نبعثها كما هي هي التي حددها الزر الذي ضغط عليه:
+    //    الحفظ = نفس الحالة، الإرسال = "تظلم" (ينهي مرحلة التعديل في الباك)
     const finalStatus = status;
 
     application.status = finalStatus;
 
-    // ✅ لو الطلب في حالة تظلم والمستخدم عدّل، بلّغ الباك
+    // ✅ إذا كان الطلب في حالة تظلم والمستخدم عدّل، بلّغ الباك
     if (this.isGrievance && this.hasUnsavedEdits) {
       (application as any).editedAfterGrievance = true;
       (application as any).editedAfterGrievanceAt = new Date().toISOString();
@@ -2130,7 +2130,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
           this.removedAttachments = {};
           this.scrollToTop();
 
-          // ✅ الحفظ العادي في التظلم يسيب المستخدم على الصفحة عشان يكمّل
+          // ✅ الحفظ العادي في التظلم يبقي المستخدم على الصفحة كي يكمل
           if (navigateAway) {
             setTimeout(() => {
               this.router.navigate([`/${this.roleArea}/my-applications`]);

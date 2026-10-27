@@ -12,8 +12,8 @@ export type StatusBadgeTone =
 /**
  * Badge للحالة.
  *
- * الحالة مش بتتفرق باللون بس: كل badge ليها أيقونة + نص صريح،
- * فبتتفهم من غير ما يعتمد على الإدراك اللوني.
+ * لا تتفرق الحالة باللون فحسب: لكل badge أيقونة + نص صريح،
+ * فتُفهم دون الاعتماد على الإدراك اللوني.
  */
 @Component({
   selector: 'app-status-badge',
@@ -21,7 +21,7 @@ export type StatusBadgeTone =
   styleUrls: ['./status-badge.component.css'],
 })
 export class StatusBadgeComponent {
-  /** النص اللي يظهر. */
+  /** النص الذي يظهر. */
   @Input() label = '';
 
   /** نبرة الـbadge. */

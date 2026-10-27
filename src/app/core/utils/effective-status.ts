@@ -2,12 +2,12 @@
  * مصدر الحقيقة الوحيد للحالة الفعّالة في الفرونت.
  * مطابق 100% لـ `back-end/utils/effectiveStatus.js`:
  *
- *   الحالة الفعّالة   = statusAfterGrievance  لو مش فاضية، وإلا status
- *   سبب الرفض الفعّال = rejectionReasonAfterGrievance لو موجود، وإلا rejectionReason
+ *   الحالة الفعّالة   = statusAfterGrievance  إذا لم تكن فارغة، وإلا status
+ *   سبب الرفض الفعّال = rejectionReasonAfterGrievance إن وُجد، وإلا rejectionReason
  *
- * القاعدة بتُستخدم للبحوث (journal entries) أثناء فترة التظلم:
- * الباك بيحفظ النتيجة الجديدة في `statusAfterGrievance` لحد الخروج
- * من التظلم، والعرض/التقرير لازم يقرأ الحالة الفعّالة مش الخام.
+ * القاعدة تُستخدم للبحوث (journal entries) أثناء فترة التظلم:
+ * الباك يحفظ النتيجة الجديدة في `statusAfterGrievance` حتى الخروج
+ * من التظلم، والعرض/التقرير يجب أن يقرأ الحالة الفعّالة لا الخام.
  */
 
 export interface EffectiveStatusRecord {

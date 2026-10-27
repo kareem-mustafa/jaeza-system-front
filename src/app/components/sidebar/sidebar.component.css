@@ -402,13 +402,13 @@
   font-weight: 800;
   letter-spacing: 0.3px;
   user-select: none;
-  /* شيلنا الـ ::after القديم عشان ميبوظش الشكل */
+  /* أزلنا الـ ::after القديم كي لا يفسد الشكل */
   border-bottom: 1px solid rgba(251, 191, 36, 0.22);
   border-radius: 8px 8px 0 0;
   background: linear-gradient(to left, rgba(251, 191, 36, 0.06), transparent 60%);
 }
 
-/* إخفاء الخط القديم اللي كان جاي من nav-section-label */
+/* إخفاء الخط القديم القادم من nav-section-label */
 .prize-section-label::after {
   display: none;
 }
@@ -421,7 +421,7 @@
   flex-shrink: 0;
 }
 
-/* الحاوية اللي جوه الـ li — بتشيل العنوان والقطاع فوق بعض */
+/* الحاوية داخل الـ li — ترفع العنوان والقطاع فوق بعض */
 .prize-section-label .prize-label-content {
   display: flex;
   flex-direction: column;

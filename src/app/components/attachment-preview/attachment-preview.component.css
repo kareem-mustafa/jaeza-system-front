@@ -62,7 +62,7 @@
 
 .attachment-preview-heading {
   flex: 1;
-  min-width: 0; /* من غيرها العنوان الطويل بيزق الأزرار بره */
+  min-width: 0; /* بدونها يزق العنوان الطويل الأزرار خارجًا */
 }
 
 .attachment-preview-heading h3 {
@@ -112,7 +112,7 @@
   outline-offset: 2px;
 }
 
-/* body — هو اللي بيتسكرول مش المودال كله */
+/* body — هو الذي يقف على بلوك العناصر ومنها السكرول، وليس المودال كله */
 .modal-body {
   display: flex;
   flex: 1;

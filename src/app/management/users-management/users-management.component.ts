@@ -27,7 +27,7 @@ interface ConfirmState {
   visible: boolean;
   title: string;
   message: string;
-  /** إيميل المستخدم المعني بالإجراء (بيظهر كبطاقة في نافذة التأكيد) */
+  /** إيميل المستخدم المعني بالإجراء (يظهر كبطاقة في نافذة التأكيد) */
   subtitle: string;
   /** اسم المستخدم المعني بالإجراء (اختياري، جنب الإيميل) */
   targetName?: string;
@@ -55,9 +55,9 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
 
   /**
-   * منطقة الصلاحية: 'admin' بيشوف ويدير كل الأدوار،
-   * 'supervisor' مقيّد بـ(متقدم + محكّم) بس — متoli من route data.
-   * (field initializer — لازم يتعمل قبل أي field تانية تعتمد عليه زي roleTabs)
+   * منطقة الصلاحية: 'admin' يرى ويدير كل الأدوار،
+   * 'supervisor' مقيّد بـ(متقدم + محكّم) — مأخوذ من route data.
+   * (field initializer — يجب أن يتم قبل أي field آخر يعتمد عليه مثل roleTabs)
    */
   readonly roleArea: 'admin' | 'supervisor' =
     this.route.snapshot.data['roleArea'] === 'supervisor' ? 'supervisor' : 'admin';
@@ -103,7 +103,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     return this.isAllowedRole(user.role);
   }
 
-  /** إجمالي المستخدمين اللي المستخدم الحالي مسموح ليهم — للعنوان وكارت الإجمالي */
+  /** إجمالي المستخدمين المسموح للمستخدم الحالي برؤيتهم — للعنوان وكارت الإجمالي */
   get totalAllowedUsers(): number {
     if (!this.stats) return 0;
     if (this.roleArea === 'supervisor') {
@@ -177,7 +177,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       this.notificationService.showError(value, value);
     }
   }
-  /** أخطاء الـbackend على الحقول — بتظهر inline تحت كل حقل */
+  /** أخطاء الـbackend على الحقول — تظهر inline تحت كل حقل */
   readonly serverErrors = new ServerFieldErrorState();
 
   // ============ College / Department (dropdowns) ============
@@ -209,7 +209,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     onConfirm: null
   };
 
-  /** كل الأدوار الممكن إنشاؤها — بيتصفّي حسب roleArea في الـgetter تحته */
+  /** كل الأدوار الممكن إنشاؤها — يُصفّيها حسب roleArea في الـgetter تحته */
   private static readonly FULL_CREATE_ROLES: { value: UserRole; label: string; icon: string; desc: string }[] = [
     { value: 'applicant',  label: 'متقدم',     icon: 'fa-user-graduate',      desc: 'جميع البيانات مطلوبة' },
     { value: 'judge',      label: 'محكّم',     icon: 'fa-gavel',              desc: 'جميع البيانات مطلوبة' },
@@ -217,7 +217,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     { value: 'admin',      label: 'مدير نظام', icon: 'fa-user-shield',        desc: 'البريد وكلمة المرور فقط' }
   ];
 
-  /** الأدوار المتاحة للإضافة — رئيس اللجنة يشوف (متقدم + محكّم) بس، والأدمن يشوف الكل */
+  /** الأدوار المتاحة للإضافة — رئيس اللجنة يرى (متقدم + محكّم) فقط، والمدير يرى الكل */
   get createRoles(): { value: UserRole; label: string; icon: string; desc: string }[] {
     return UsersManagementComponent.FULL_CREATE_ROLES.filter((r) => this.canCreateRole(r.value));
   }
@@ -303,7 +303,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       this.page = 1;
       this.loadUsers();
     } else if (isStatusTab) {
-      // لو الفلتر الحالي مش دور مسموح، خليه applicant تلقائي (لرئيس اللجنة)
+      // إذا كان الفلتر الحالي ليس دورًا مسموحًا، اجعله applicant تلقائيًا (لرئيس اللجنة)
       const currentRole = this.filterForm.value.role;
       if (currentRole && !this.isAllowedRole(currentRole)) {
         this.filterForm.patchValue({ role: 'applicant' }, { emitEvent: false });
@@ -359,9 +359,9 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.applyRoleValidators('applicant');
     this.setupInputSanitizers();
 
-    // تغيير الجامعة بيمسح الكلية والقسم (الكليات بتختلف من جامعة للتانية)
-    // ملاحظة: الأكاديمي معرّف قبل الكلية/القسم في الفورم — عشان كده أثناء
-    // reset() بتاعت فتح المودال، الـhandler ده يشغّل الأول وبعدين reset يعيد
+    // تغيير الجامعة يمسح الكلية والقسم (الكليات تختلف من جامعة إلى أخرى)
+    // ملاحظة: الحقل الأكاديمي معرّف قبل الكلية/القسم في الفورم — لذلك أثناء
+    // reset() الخاص بفتح المودال يعمل هذا الـhandler أولًا ثم يعيد reset
     // تعيين قيم المستخدم الحقيقية.
     this.userForm.get('university')!.valueChanges
       .pipe(takeUntil(this.destroy$))
@@ -372,7 +372,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
         this.serverErrors.clear('department');
       });
 
-    // اختيار كلية جديدة بيمسح القسم المختار (الأقسام بتختلف من كلية للتانية)
+    // اختيار كلية جديدة يمسح القسم المختار (الأقسام تختلف من كلية إلى أخرى)
     this.userForm.get('college')!.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
@@ -394,7 +394,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
           this.colleges = res.data || [];
           this.universities = res.universities || [];
         },
-        // فشل التحميل بيسيب الـdropdown فاضي — الخطأ بيظهر عند الحفظ
+        // فشل التحميل يترك الـdropdown فاضيًا — يظهر الخطأ عند الحفظ
         error: () => {
           this.colleges = [];
           this.universities = [];
@@ -402,7 +402,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** كليات الجامعة المختارة حاليًا في الفورم (القديمة بلا جامعة بتظهر كمان). */
+  /** كليات الجامعة المختارة حاليًا في الفورم (القديمة بلا جامعة تظهر أيضًا). */
   get availableColleges(): CollegeWithDepartments[] {
     const universityId = this.userForm.get('university')?.value;
     if (!universityId) return this.colleges;
@@ -420,7 +420,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   selectRole(role: UserRole): void {
     this.selectedRole = role;
     this.roleSelected = true;
-    // تبديل الدور بيمسح الـform، فأي خطأ باقٍ من الدور القديم مالوش معنى
+    // تبديل الدور يمسح الـform، فأي خطأ باقٍ من الدور القديم ليس له معنى
     this.serverErrors.clearAll();
 
     this.userForm.reset({
@@ -480,7 +480,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     collegeCtrl?.clearValidators();
     departmentCtrl?.clearValidators();
 
-    // ✅ الأنماط من الباك (مش regex مكتوبة في الواجهة)
+    // ✅ الأنماط من الباك (وليس regex مكتوبة في الواجهة)
     const phonePattern = this.formRules.regex('phone');
     const nidPattern = this.formRules.regex('nid');
     const emailPattern = this.formRules.regex('universityEmail');
@@ -498,7 +498,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     switch (role) {
       case 'admin':
       case 'supervisor':
-        // الاسم الكامل إجباري للأدمن/رئيس اللجنة (الباك بيرفض التسجيل بلاه)
+        // الاسم الكامل إجباري للأدمن/رئيس اللجنة (الباك يرفض التسجيل من دونه)
         fullNameCtrl?.setValidators([Validators.required]);
         phoneCtrl?.setValidators(
           phonePattern ? [Validators.pattern(phonePattern)] : []
@@ -573,7 +573,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   loadUsers(): void {
-    // رئيس اللجنة لما الفلتر فاضي على الدور → يحمّل كل الأدوار المسموحة بالتوازي
+    // رئيس اللجنة عندما يكون فلتر الدور فاضيًا → يحمّل كل الأدوار المسموحة بالتوازي
     const filterRole = this.filterForm.value.role;
     if (this.roleArea === 'supervisor' && (!filterRole || !this.isAllowedRole(filterRole))) {
       this.loadAllAllowedUsers();
@@ -1172,7 +1172,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   // Field errors — رسالة واحدة لكل حقل
   // =========================================================
 
-  /** أسماء الحقول اللي بيقبلها الـ`fieldError` — بيحمي الـtemplate من typos. */
+  /** أسماء الحقول التي يقبلها الـ`fieldError` — يحمي الـtemplate من typos. */
   private static readonly FIELD_NAMES = [
     'email',
     'fullName',
@@ -1189,10 +1189,10 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   private static readonly CLIENT_MESSAGES: Record<string, Partial<Record<string, string>>> = {};
 
   /**
-   * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
-   * وبعده خطأ الـclient — برسائل الباك (مش مكتوبة يدوي في الواجهة).
+   * الرسالة التي تظهر تحت الحقل: خطأ الـbackend أولًا (وهو الأدق)،
+   * ثم خطأ الـclient — برسائل الباك (غير مكتوبة يدويًا في الواجهة).
    *
-   * كمان بنستخدمها للـred border عشان يبقى لكل حقل رسالة واحدة
+   * ونستخدمها أيضًا للـred border كي يكون لكل حقل رسالة واحدة
    * بدل عدة عناصر `<small>` شرطية متلخبطة.
    */
   fieldError(field: string): string {
@@ -1224,7 +1224,7 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.serverErrors.clear(field);
   }
 
-  /** الحقل عنده خطأ معروض (باك اند أو client) → يستخدم للـred border */
+  /** للحقل خطأ معروض (باك اند أو client) → يُستخدم للـred border */
   isFieldInvalid(field: string): boolean {
     return !!this.fieldError(field);
   }
@@ -1242,8 +1242,8 @@ shouldShowCollegeAndDepartment(): boolean {
   }
 
   /**
-   * معرف الجامعة بتاع المستخدم: من حقل `university` مباشرة،
-   * وإلا مستخرج من كليته (للمستخدمين اللي اتسجلوا قبل إضافة خاصية الجامعة).
+   * معرف الجامعة التابع للمستخدم: من حقل `university` مباشرة،
+   * وإلا مستخرج من كليته (للمستخدمين الذين سجلوا قبل إضافة خاصية الجامعة).
    */
   private universityIdForUser(user: User): string {
     const direct = academicId(user.university);
@@ -1253,9 +1253,9 @@ shouldShowCollegeAndDepartment(): boolean {
     return this.colleges.find((c) => c._id === collegeId)?.university || '';
   }
   /**
-   * ✅ رسالة النجاح بتطلع كـtoast حديث (نفس استايل الـtoast في المشروع كله)
-   *    بدل الشريط البسيط اللي كان بيظهر تحت الـheader.
-   *    بيغطي: إضافة / تعديل / حذف / تغيير حالة.
+   * ✅ رسالة النجاح تظهر كـtoast حديث (باستايل الـtoast في المشروع كله)
+   *    بدل الشريط البسيط الذي كان يظهر تحت الـheader.
+   *    يغطي: إضافة / تعديل / حذف / تغيير حالة.
    */
   private showSuccess(message: string): void {
     this.notificationService.showSuccess(message, 'تم بنجاح');

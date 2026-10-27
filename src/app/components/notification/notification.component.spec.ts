@@ -16,13 +16,13 @@ describe('NotificationComponent', () => {
   let fixture: ComponentFixture<NotificationComponent>;
 
   /**
-   * ✅ الـstubs بتتبني **من جديد** في كل `beforeEach`.
+   * ✅ تبنى الـstubs **من جديد** في كل `beforeEach`.
    *
-   * ⚠️ ليه؟ Jasmine بيشغّل الـspecs بترتيب عشوائي (مافيش
-   *    karma.conf.js فالـCLI بيرتّب `random: true`). لو الـspies
-   *    كانت معرّفة مرة واحدة بره، نداءات=test بتتسرب بينهم —
-   *    يعني `expect(navigateByUrl).not.toHaveBeenCalled()` بيفشل
-   *    حسب الترتيب. rebuilding بيعزل كل test عن التاني.
+   * ⚠️ لماذا؟ لأن Jasmine يشغّل الـspecs بترتيب عشوائي (لا يوجد
+   *    karma.conf.js فالـCLI يرتّب `random: true`). لو عُرّفت الـspies
+   *    مرة واحدة خارجهما، تسربت النداءات=test بينهما —
+   *    أي `expect(navigateByUrl).not.toHaveBeenCalled()` قد يفشل
+   *    بحسب الترتيب. الـrebuilding يعزل كل test عن الآخر.
    */
   let serviceStub: any;
   let storeStub: any;
@@ -40,7 +40,7 @@ describe('NotificationComponent', () => {
 
     storeStub = {
       unreadCount$: of(0),
-      // ✅ حدث "البيانات اتحدّثت" — الـdropdown بيحدّث نفسه بيه وهو مفتوح
+      // ✅ حدث "البيانات اتحدّثت" — يحدّث الـdropdown نفسه به وهو مفتوح
       refreshCompleted$: new Subject<void>(),
       load: jasmine.createSpy('load'),
       loadMore: jasmine.createSpy('loadMore'),
@@ -126,7 +126,7 @@ describe('NotificationComponent', () => {
 
     component.onNotificationClick(n);
 
-    // الـcomponent نفسه مابيتنقّلش — الـservice هو المسؤول
+    // لا ينتقل الـcomponent نفسه — الـservice هو المسؤول عن التنقّل
     expect(routerStub.navigateByUrl).not.toHaveBeenCalled();
   });
 
@@ -164,7 +164,7 @@ describe('NotificationComponent', () => {
 
     storeStub.refreshCompleted$.next();
 
-    // ✅ الـbadge بس اللي بيتحدث — مافيش طلب زيادة والـdropdown مقفول
+    // ✅ يحدَّث الـbadge فحسب — ولا طلب إضافي، والـdropdown مغلق
     expect(serviceStub.getNotifications.calls.count()).toBe(before);
   });
 

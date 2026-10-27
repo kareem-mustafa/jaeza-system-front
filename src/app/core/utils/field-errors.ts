@@ -1,14 +1,14 @@
 /**
- * بيفكّك أخطاء الـbackend المرتبطة بحقول معينة ويربطها بالـform controls.
+ * يفكّك أخطاء الـbackend المرتبطة بحقول معينة ويربطها بالـform controls.
  *
- * الباك بيبعت كذا شكل، والـparser ده بيلفّهم كلهم:
+ * يرسل الباك عدة أشكال، ويحلّل هذا الـparser كلها:
  *
  * 1) `errorsByField` (الشكل الأفضل، من `middleware/validate.js`):
  *    { success: false, message: 'بيانات غير صالحة',
  *      errorsByField: { email: 'البريد الإلكتروني مطلوب',
  *                       'internationalResearchEvaluation.0.journalTitle': '...' } }
  *
- * 2) `errors` — مصفوفة نصوص بالشكل ده:
+ * 2) `errors` — مصفوفة نصوص بهذا الشكل:
  *    ['[email]: البريد الإلكتروني مطلوب', ...]
  *
  * 3) أخطاء Mongoose كمصفوفة كائنات:
@@ -17,16 +17,16 @@
  * 4) خريطة حقل/رسالة عادية:
  *    { email: '...' } | { email: ['...'] } | { email: { message: '...' } }
  *
- * 5) `global` — رسايل على مستوى الـroot (مالهاش حقل)، بتظهر في الـbanner.
+ * 5) `global` — رسائل على مستوى الـroot (بلا حقل)، تظهر في الـbanner.
  *
- * كل مفتاح بيرجع **المسار كامل** مش أول جزء بس، عشان الـforms اللي فيها
- * `FormArray` يقدروا يوصلوا للبحث الصحيح جوّه المصفوفة.
- * يعني `internationalResearchEvaluation.0.journalTitle` بيفضل زي ما هو.
- * الحقول المسطّحة (زي `email`) بتفضل `email` زي ما هي.
+ * كل مفتاح يُرجِع **المسار كامل** لا أول جزء فقط، لكي تصل الـforms التي فيها
+ * `FormArray` إلى البحث الصحيح داخل المصفوفة.
+ * أي `internationalResearchEvaluation.0.journalTitle` يبقى كما هو.
+ * الحقول المسطّحة (مثل `email`) تبقى `email` كما هي.
  *
- * ملاحظة: صفحات الـauth بتستخدم `parseAuthFieldErrors` من
- * `auth-field-errors.ts` فوق الـparser ده، عشان تربط المسارات
- * بأسماء الـcontrols وتعرف الرسالة العامة بتخص فيلد ولا لأ.
+ * ملاحظة: صفحات الـauth تستخدم `parseAuthFieldErrors` من
+ * `auth-field-errors.ts` فوق هذا الـparser، لتربط المسارات
+ * بأسماء الـcontrols وتعرف إن كانت الرسالة العامة تخص فيلدًا أم لا.
  */
 
 export interface ParsedFieldError {
@@ -37,13 +37,13 @@ export interface ParsedFieldError {
 }
 
 export interface ParsedFieldErrors {
-  /** المفتاح = مسار الحقل من الـbackend (زى `internationalResearchEvaluation.0.journalTitle`). */
+  /** المفتاح = مسار الحقل من الـbackend (مثل `internationalResearchEvaluation.0.journalTitle`). */
   fields: Record<string, string>;
-  /** تلميح كل حقل كما أرسله الباك (مش مكتوب يدويًا في الفرونت). */
+  /** تلميح كل حقل كما أرسله الباك (غير مكتوب يدويًا في الفرونت). */
   hints: Record<string, string>;
   /** كل الأخطاء بالترتيب، للـbanner والـfocus. */
   list: ParsedFieldError[];
-  /** رسايل مالها حقل بتتكلم عنه، بتظهر في الـbanner. */
+  /** رسائل بلا حقل تتحدث عنه، تظهر في الـbanner. */
   global: string;
 }
 
@@ -58,10 +58,10 @@ const FIELD_ITEM_PATTERN = /^\[([^\]]+)\]\s*:\s*(.+)$/s;
 /* ------------------------------------------------------------------ */
 
 /**
- * الباك كان شغال على Zod v3 syntax والـmessages المكتوبة بالعربي كانت
- * بتتجاهل تمامًا في v4، فكان بيرجع `Invalid input: expected string…`.
- * لو أي فيلد لسه بيرجع إنجليزي (Enum مثلاً، أو باك قديم منتشر)،
- * بنترجمه هنا عشان المستخدم ميشوفش إنجليزي.
+ * الباك كان يعمل على Zod v3 syntax، ولم تتنفّذ الـmessages المكتوبة بالعربي
+ * إطلاقًا في v4، فكان يُرجِع `Invalid input: expected string…`.
+ * إذا كان أي فيلد لا يزال يُرجِع الإنجليزية (Enum مثلًا، أو باك قديم منتشر)،
+ * نترجمه هنا لكي لا يرى المستخدم الإنجليزية.
  */
 const TYPE_LABELS: Record<string, string> = {
   string: 'نص',
@@ -108,7 +108,7 @@ const translateZodMessage = (message: string): string => {
   if (/^Invalid date$/.test(message)) return 'تاريخ غير صالح';
   if (/^Invalid uuid$/.test(message)) return 'معرّف غير صالح';
 
-  // لو الرسالة أصلاً عربية، سايبها زي ما هي.
+  // إذا كانت الرسالة عربية أصلًا، نتركها كما هي.
   return message;
 };
 
@@ -140,10 +140,10 @@ const readRawErrors = (error: unknown): unknown => {
 };
 
 /**
- * رسايل الـroot اللي بيبعتها الـbackend في `global`.
+ * رسائل الـroot التي يُرسلها الـbackend في `global`.
  *
- * الـbackend بيبعتها كنص واحد (`global: 'الرسالة'`)، بس احنا بنقبل
- * كمان مصفوفة عشان الـcontrollers القديمة كانت ممكن تبعت كذا رسالة.
+ * يرسلها الـbackend كنص واحد (`global: 'الرسالة'`)، لكننا نقبل
+ * مصفوفة كذلك لأن الـcontrollers القديمة كان يمكن أن تُرسل عدة رسائل.
  */
 const readRawGlobal = (error: unknown): unknown => {
   if (!isRecord(error)) return null;
@@ -152,7 +152,7 @@ const readRawGlobal = (error: unknown): unknown => {
   const raw = isRecord(body) && body['global'] !== undefined ? body['global'] : error['global'];
 
   if (Array.isArray(raw)) return raw;
-  // نص واحد بسطر واحد — مش مصفوفة، وبنلفّه عشان يتعامل معاه زي ما هو
+  // نص واحد بسطر واحد — ليس مصفوفة، ونغلّفه ليعامَل كما هو
   if (typeof raw === 'string') return raw.trim() ? [raw] : null;
   return null;
 };
@@ -165,11 +165,11 @@ const readString = (value: unknown): string =>
 /* ------------------------------------------------------------------ */
 
 /**
- * الـbackend بيبعت المسارات بنقطتين (`a.0.b`) في الـJSON، لكن الـ
- * multipart بيبعتهم بأقواس مربّعة (`a[0][b]`). الاتنين لازم يوصلوا
- * لنفس الـFormArray control، فبنوحّدهم.
+ * يرسل الـbackend المسارات بنقطتين (`a.0.b`) في الـJSON، لكن الـ
+ * multipart يرسلها بأقواس مربّعة (`a[0][b]`). يجب أن يصلا
+ * إلى نفس الـFormArray control، فنوحّدهما.
  *
- * كمان بنشيل `root` و`_id` من الأول، لأنهم مش حقول form.
+ * ونزيل `root` و`_id` من البداية، لأنهما ليسا حقول form.
  */
 export const normalizeFieldPath = (path: string): string => {
   const unified = path
@@ -185,7 +185,7 @@ export const normalizeFieldPath = (path: string): string => {
 };
 
 /**
- * اسم الحقل بس من غير أي مسار (أول جزء في المسار).
+ * اسم الحقل فقط بلا أي مسار (أول جزء في المسار).
  * مفيد للـforms المسطّحة.
  */
 export const rootFieldOf = (path: string): string =>
@@ -193,7 +193,7 @@ export const rootFieldOf = (path: string): string =>
 
 /**
  * تطبيع اسم الحقل للمقارنة: `phoneNumber` / `phone_number` / `phone-number`
- * كلهم لازم يبقوا نفس الحقل. وبيخلّي `NID` و `nid` متساويين كمان.
+ * يجب أن تبقى كلها نفس الحقل. ويجعل `NID` و `nid` متساويين كذلك.
  */
 export const normalizeFieldName = (value: string): string =>
   value.trim().toLowerCase().replace(/[\s_-]/g, '');
@@ -203,8 +203,8 @@ export const normalizeFieldName = (value: string): string =>
 /* ------------------------------------------------------------------ */
 
 /**
- * بيرجع { fields, global } من أي شكل للـerror اللي بيرميه الـHTTP.
- * أول رسالة لكل حقل هي اللي بتتاخد (هي الأدق والأكثر تحديدًا).
+ * يُرجِع { fields, global } من أي شكل للـerror يرميه الـHTTP.
+ * أول رسالة لكل حقل هي التي تُؤخذ (هي الأدق والأكثر تحديدًا).
  */
 export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
   const fields: Record<string, string> = {};
@@ -277,7 +277,7 @@ export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
     });
   }
 
-  // 2) `errors` — كل الأشكال التانية.
+  // 2) `errors` — كل الأشكال الأخرى.
   const raw = readRawErrors(error);
   if (Array.isArray(raw)) {
     raw.forEach((item) => {
@@ -328,11 +328,11 @@ export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
 };
 
 /* ------------------------------------------------------------------ */
-/* مساعدات للـforms اللي فيها FormArray                                */
+/* مساعدات للـforms التي فيها FormArray                                */
 /* ------------------------------------------------------------------ */
 
 /**
- * لو المسار متداخل جوّه مصفوفة، بيرجّع رقم العنصر.
+ * إذا كان المسار متداخلًا داخل مصفوفة، يُرجِع رقم العنصر.
  * مثال: `internationalResearchEvaluation.0.journalTitle` → `0`
  */
 export const arrayIndexOfPath = (path: string): number | null => {
@@ -342,11 +342,11 @@ export const arrayIndexOfPath = (path: string): number | null => {
 };
 
 /**
- * بيرجّع الحقول بس اللي بتخص عنصر معيّن من الـFormArray.
+ * يُرجِع الحقول فقط التي تخص عنصرًا معيّنًا من الـFormArray.
  * مثال: `filterPathsByIndex('internationalResearchEvaluation.2.journalTitle', 2)`
  * → `{ 'journalTitle': '...' }`
  *
- * لو المسار مالوش رقم ترتيب (حقل ثابت زي `awardId`)، بيرجّعه زي ما هو.
+ * إذا كان المسار بلا رقم ترتيب (حقل ثابت مثل `awardId`)، يُرجِعه كما هو.
  */
 export const filterPathsByIndex = (
   fields: Record<string, string>,
@@ -364,7 +364,7 @@ export const filterPathsByIndex = (
 
     const segments = normalizeFieldPath(path).split('.');
     const at = segments.indexOf(String(pathIndex));
-    // كل اللي بعد الفهرس هو مسار جوّه عنصر واحد.
+    // كل ما بعد الفهرس هو مسار داخل عنصر واحد.
     const rest = segments.slice(at + 1);
     if (rest.length) result[rest.join('.')] = fields[path];
   });

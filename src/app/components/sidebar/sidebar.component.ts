@@ -18,7 +18,7 @@ import { Prize, isScientificPublishingPrize } from '../../core/models/prize';
 
 /**
  * ✅ Helper: هل الجائزة الحالية هي جائزة التفوق؟
- * (معرّفة بره الكلاس عشان تشتغل كـ utility function)
+ * (معرّفة خارج الكلاس كي تعمل كـ utility function)
  */
 function isSuperiorityPrize(prize: Prize | null | undefined): boolean {
   if (!prize) return false;
@@ -32,9 +32,9 @@ interface MenuItem {
   route?: string;
   action?: () => void;
   roles: UserRole[];
-  /** متاح بس لما الجائزة المختارة تكون نظام النشر العلمي */
+  /** متاح فقط عندما تكون الجائزة المختارة نظام النشر العلمي */
   spOnly?: boolean;
-  /** ✅ متاح بس لما الجائزة المختارة تكون نظام التفوق */
+  /** ✅ متاح فقط عندما تكون الجائزة المختارة نظام التفوق */
   superiorityOnly?: boolean;
 }
 
@@ -124,14 +124,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-file-shield',
           route: '/admin/applications',
           roles: ['admin'],
-          spOnly: true, // ✅ تظهر بس في النشر العلمي
+          spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'إدارة الطلبات',
           icon: 'fa-solid fa-award',
           route: '/admin/superiority-applications',
           roles: ['admin'],
-          superiorityOnly: true, // ✅ تظهر بس في التفوق
+          superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
       ],
     },
@@ -148,14 +148,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-file-shield',
           route: '/supervisor/applications',
           roles: ['supervisor'],
-          spOnly: true, // ✅ تظهر بس في النشر العلمي
+          spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'طلبات التفوق',
           icon: 'fa-solid fa-award',
           route: '/supervisor/superiority-applications',
           roles: ['supervisor'],
-          superiorityOnly: true, // ✅ تظهر بس في التفوق
+          superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
       ],
     },
@@ -172,21 +172,21 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-gavel',
           route: '/judge/scientific-judge-applications',
           roles: ['judge'],
-          spOnly: true, // ✅ تظهر بس في النشر العلمي
+          spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'الطلبات المسندة إليّ في التفوق',
           icon: 'fa-solid fa-gavel',
           route: '/judge/superiority-judge-applications',
           roles: ['judge'],
-          superiorityOnly: true, // ✅ تظهر بس في التفوق
+          superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
         {
           label: 'تظلمات مسندة إليّ',
           icon: 'fa-solid fa-scale-balanced',
           route: '/judge/grievances',
           roles: ['judge'],
-          spOnly: true, // ✅ تظهر بس في النشر العلمي
+          spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'تقارير المحكّم',
@@ -211,14 +211,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-clipboard-list',
           route: '/judge/my-applications',
           roles: ['judge'],
-          spOnly: true, // ✅ تظهر بس في النشر العلمي
+          spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'طلباتي في التفوق',
           icon: 'fa-solid fa-award',
           route: '/judge/superiority-applications',
           roles: ['judge'],
-          superiorityOnly: true, // ✅ تظهر بس في التفوق
+          superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
         {
           label: 'التقارير الخاصة بي',
@@ -231,7 +231,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-scale-balanced',
           route: '/judge/my-grievances',
           roles: ['judge'],
-          spOnly: true, // ✅ تظهر بس في النشر العلمي
+          spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
       ],
     },
@@ -254,14 +254,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-clipboard-list',
           route: '/applicant/my-applications',
           roles: ['applicant'],
-          spOnly: true, // ✅ تظهر بس في النشر العلمي
+          spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'طلباتي في التفوق',
           icon: 'fa-solid fa-award',
           route: '/applicant/superiority-applications',
           roles: ['applicant'],
-          superiorityOnly: true, // ✅ تظهر بس في التفوق
+          superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
         {
           label: 'التقارير الخاصة بي',
@@ -274,7 +274,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           icon: 'fa-solid fa-scale-balanced',
           route: '/applicant/grievances',
           roles: ['applicant'],
-          spOnly: true, // ✅ تظهر بس في النشر العلمي
+          spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
       ],
     },
@@ -323,13 +323,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
     const role = this.currentUser?.role;
     if (!role) return [];
 
-    // المحكّم والمتقدم عندهم مجموعات خاصة جوه الجائزة
+    // المحكّم والمتقدم لهما مجموعات خاصة داخل الجائزة
     if (role === 'judge' || role === 'applicant') return [];
 
     return this.withScope(this.bottomStaticItems, role);
   }
 
-  // ✅ عناصر التظلمات متاحة لنظام النشر العلمي بس
+  // ✅ عناصر التظلمات متاحة لنظام النشر العلمي فقط
   get isScientificPublishingSelected(): boolean {
     return isScientificPublishingPrize(this.selectedPrize);
   }
@@ -341,9 +341,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ تصفية العنصر حسب نوع الجائزة الحالية:
-   *  - `spOnly` → يظهر بس في النشر العلمي
-   *  - `superiorityOnly` → يظهر بس في التفوق
-   *  - غير كده → يظهر دايمًا
+   *  - `spOnly` → يظهر فقط في النشر العلمي
+   *  - `superiorityOnly` → يظهر فقط في التفوق
+   *  - غير ذلك → يظهر دائمًا
    */
   private isVisibleForPrize(item: MenuItem): boolean {
     if (item.spOnly && !this.isScientificPublishingSelected) return false;
@@ -570,7 +570,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * المطابقة بتحصل على المسار بس — الـ`queryParams` مش بتتحسب.
+   * تُجرى المطابقة على المسار فقط — لا يُحتسب الـ`queryParams`.
    */
   isActive(route?: string): boolean {
     if (!route) return false;

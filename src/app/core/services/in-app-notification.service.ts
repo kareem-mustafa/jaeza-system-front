@@ -14,18 +14,18 @@ import {
 /**
  * ✅ In-App Notifications API.
  *
- * ⚠️ سبب التسمية `InAppNotificationService` مش `NotificationService`:
- *    فيه class اسمه `NotificationService` في
+ * ⚠️ سبب التسمية `InAppNotificationService` وليس `NotificationService`:
+ *    يوجد class باسم `NotificationService` في
  *    `core/services/notification.service.ts` وهو مسؤول عن
  *    الـToastr error toasts (مستخدم في `global-error.interceptor`
- *    و`global-error.handler`). لو سمّينا واحد منهم بالتاني
- *    هيحصل import collision.
+ *    و`global-error.handler`). فإذا سمّينا أحدهما باسم الآخر
+ *    سيحدث import collision.
  *
  * ملاحظات:
- *  - الـ`Authorization: Bearer` بيتحط تلقائياً من `auth.interceptor`.
- *  - مافيش `userId` في أي request — الباك بيفلتر بـ`req.user._id`.
- *  - الخدمات في المشروع بترجّع Observables بس (مافيش subscribe
- *    جوّه الـservice) — نفس الـconvention.
+ *  - يُوضع الـ`Authorization: Bearer` تلقائيًا من `auth.interceptor`.
+ *  - لا يوجد `userId` في أي request — يفلتر الباك بـ`req.user._id`.
+ *  - الخدمات في المشروع تعيد Observables فقط (لا يوجد subscribe
+ *    داخل الـservice) — نفس الـconvention.
  */
 @Injectable({ providedIn: 'root' })
 export class InAppNotificationService {
@@ -69,7 +69,7 @@ export class InAppNotificationService {
 
   /**
    * ✅ PATCH /api/notifications/:id/seen
-   * الباك بيتأكد إن الإشعار تابع للمستخدم الحالي.
+   * يتحقق الباك من أن الإشعار تابع للمستخدم الحالي.
    */
   markAsSeen(id: string): Observable<NotificationSeenResponse> {
     return this.http.patch<NotificationSeenResponse>(
@@ -80,7 +80,7 @@ export class InAppNotificationService {
 
   /**
    * ✅ PATCH /api/notifications/mark-all-seen
-   * بيحوّل كل إشعارات المستخدم الحالي بس (مافيش تأثير على غيره).
+   * يحوّل كل إشعارات المستخدم الحالي فقط (لا تأثر على أي مستخدم آخر).
    */
   markAllAsSeen(): Observable<MarkAllSeenResponse> {
     return this.http.patch<MarkAllSeenResponse>(
@@ -93,7 +93,7 @@ export class InAppNotificationService {
 
   /**
    * ✅ ترتيب: الأحدث أولاً + غير المقروءة فوق.
-   * بنستخدمها في الـdropdown والصفحة.
+   * نستخدمها في الـdropdown والصفحة.
    */
   static sortNewestFirst(list: Notification[]): Notification[] {
     return [...list].sort((a, b) => {
@@ -104,8 +104,8 @@ export class InAppNotificationService {
   }
 
   /**
-   * ✅ عداد غير المقروءة محسوب محلياً — عشان نحدّث الـbadge
-   * فوراً بعد markAsSeen من غير request زيادة.
+   * ✅ عداد غير المقروءة محسوب محليًا — لكي نحدّث الـbadge
+   * فورًا بعد markAsSeen من غير request إضافي.
    */
   static countUnread(list: Notification[]): number {
     return list.filter((n) => n.seen === false).length;

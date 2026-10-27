@@ -12,14 +12,14 @@ import { FormValidationService } from '../../core/services/form-validation.servi
 import { FormBuilder, FormGroup } from '@angular/forms';
 
 /**
- * ليه المستخدم اتحوّل لصفحة الدخول حسب `?reason=` اللي الـinterceptor بيبعته.
- * `account_not_allowed` بيترسمل، فبنمسح الـquery فورًا عشان ماتفضلش
- * في الـURL بعد Refresh.
+ * تعرَف أسباب تحويل المستخدم إلى صفحة الدخول وفق `?reason=` الذي ينقلها المعترض.
+ * `account_not_allowed` يُرمز له، ولذا نمسح سلسلة الاستعلام فورًا كي لا تبقى
+ * في الـURL بعد التحديث.
  */
 const REDIRECT_REASONS: Record<string, string> = {
   session_expired: 'انتهت صلاحية الجلسة. سجّل الدخول من جديد.',
-  forbidden: 'ليست لديك صلاحية للوصول للصفحة دي.',
-  account_not_allowed: 'الحساب ده مش مسموح له بالدخول للنظام. تواصل مع رئيس اللجنة.',
+  forbidden: 'ليست لديك صلاحية للوصول إلى هذه الصفحة.',
+  account_not_allowed: 'لا يُسمح لهذا الحساب بالدخول إلى النظام. تواصل مع رئيس اللجنة.',
 };
 
 @Component({
@@ -28,7 +28,7 @@ const REDIRECT_REASONS: Record<string, string> = {
   styleUrls: ['./sign-in.component.css']
 })
 export class SignInComponent implements OnInit, OnDestroy {
-  /** الـcontrols الموجودة في الصفحة — بتحدد أي خطأ الـbackend يطلع inline. */
+  /** الحقول الموجودة في الصفحة — تحدد أي خطأ من الخلفية يعرض أسفل الحقل. */
   private static readonly FIELDS = ['email', 'password'];
 
   loginForm: FormGroup;
@@ -41,8 +41,8 @@ export class SignInComponent implements OnInit, OnDestroy {
   summaryErrors: FormFieldError[] = [];
 
   /**
-   * الرسائل العامة (error/success) بتتحوّل للتوستات فور تعيينها —
-   * التعيين بقيمة فاضية (`''`) بس بيمسح من غير عرض.
+   * تتحول الرسائل العامة (error/success) فور تعيينها إلى إشعارات منبثقة —
+   * والتعيين بقيمة فارغة (`''`) يمسح دون عرض.
    */
   private _error = '';
   get error(): string { return this._error; }
@@ -113,8 +113,8 @@ export class SignInComponent implements OnInit, OnDestroy {
       this.loginForm.patchValue({ email: savedEmail });
     }
 
-    // أول ما المستخدم يعدّل فيلد، الخطأ القديم بتاعه يروح فورًا
-    // عشان ميتقفلش على رسالة خطأ من محاولة سابقة.
+    // فور تعديل المستخدم لأي حقل يُزال خطؤه القديم فورًا
+    // كي لا يُغلق على رسالة خطأ من محاولة سابقة.
     SignInComponent.FIELDS.forEach((field) => {
       this.subscriptions.add(
         this.loginForm.get(field)?.valueChanges.subscribe(() => {
@@ -193,8 +193,8 @@ export class SignInComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * بيفكّك الخطأ: أخطاء الحقول بتظهر inline تحت كل فيلد، والرسالة العامة
-   * بتظهر في الـbanner بس لو مفيش خطأ حقل.
+   * يفكّك الخطأ: تظهر أخطاء الحقول أسفل كل حقل، وتظهر الرسالة العامة
+   * في شريط الخطأ فقط في حال عدم وجود خطأ حقل.
    */
   private applyError(error: unknown, fallback: string): void {
     const split = parseAuthFieldErrors(error, {
@@ -225,8 +225,8 @@ export class SignInComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * يمنع التحويل لخارج التطبيق أو لصفحة الدخول نفسها:
-   * لازم يبدأ بـ`/` واحد بس (مش `//`) ومايكونش `/sign-in`.
+   * يمنع التحويل إلى خارج التطبيق أو إلى صفحة الدخول نفسها:
+   * يجب أن يبدأ بـ`/` واحد فقط (وليس `//`) وألّا يكون `/sign-in`.
    */
   private sanitizeReturnUrl(url: string | null): string | null {
     if (!url) return null;

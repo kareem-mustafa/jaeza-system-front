@@ -7,7 +7,7 @@
 :host {
   display: block;
 
-  /* لون الأزرار: بياخد --ds-accent من الـ design system، ولو مش موجود يستخدم #2f6f8f */
+  /* لون الأزرار: يأخذ --ds-accent من نظام التصميم، وإن لم يوجد يُستخدم #2f6f8f */
   --accent: var(--ds-accent, #2f6f8f);
   --accent-hover: #265a75;
   --accent-soft: rgba(47, 111, 143, 0.1);
@@ -180,12 +180,35 @@
 .status-pending { background: var(--ds-warning-soft); color: var(--ds-warning-text); }
 .status-under_review { background: var(--ds-info-soft); color: var(--ds-info-text); }
 .status-evaluated { background: var(--ds-brand-soft-2); color: var(--ds-brand-strong); }
+.status-rejected { background: var(--ds-danger-soft, #fde8e8); color: var(--ds-danger-text, #b91c1c); }
+.status-accepted { background: var(--ds-success-soft, #e3f7ea); color: var(--ds-success-text, #15803d); }
+
+/* 🏛️ شارة القطاع على كارت الطلب */
+.sector-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.5;
+  white-space: nowrap;
+  border-radius: var(--ds-radius-chip);
+  padding: 2px 10px;
+  margin-inline-start: auto;
+  background: var(--ds-info-soft);
+  color: var(--ds-info-text);
+}
+
+.sector-chip.sector-human {
+  background: var(--ds-brand-soft-2);
+  color: var(--ds-brand-strong);
+}
 
 /* ---------- Cards (compact) ----------
-   كل الكلاسات بادئة بـ sup- عشان ما يحصلش تعارض مع ستايل global */
+   جميع الأصناف مسبوقة بـ sup- لتفادي التعارض مع التنسيق العام (global) */
 .superiority-judge-applications .sup-grid {
   display: grid;
-  /* 460px عشان 3 أزرار تيجي في سطر واحد */
+  /* 460px بحيث تظهر الأزرار الثلاثة في سطر واحد */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
   gap: 16px;
   margin-bottom: 24px;

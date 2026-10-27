@@ -6,7 +6,7 @@ import { PrizeKind } from './prize-kind';
  * ...
  */
 
-/** ✅ الـObjectId بتاع الـMongo (24 حرف hex). */
+/** ✅ الـObjectId الخاص بالـMongo (24 حرف hex). */
 const OBJECT_ID = /^[0-9a-f]{24}$/i;
 
 /** ✅ أي notificationType متعلق بطلب جوائز. */
@@ -27,14 +27,14 @@ export const extractApplicationId = (path: string): string | null => {
   return null;
 };
 
-/** ✅ الشكل المختصر للإشعار اللي محتاجينه هنا. */
+/** ✅ الشكل المختصر للإشعار الذي نحتاجه هنا. */
 export interface RoutableNotification {
   notificationType?: string | null;
   awardId?: string | null;
   link?: string | null;
 }
 
-/** ✅ هل الإشعار ده متعلق بطلب جوائز (مش اختيار جائزة/إشعار عام)؟ */
+/** ✅ هل هذا الإشعار متعلق بطلب جوائز (وليس اختيار جائزة/إشعار عام)؟ */
 export const isApplicationNotification = (
   notification?: RoutableNotification | null
 ): boolean =>
@@ -44,8 +44,8 @@ export const isApplicationNotification = (
 /**
  * ✅ المسارات المستخدمة لكل (نوع الجائزة + دور) — مصدر واحد للحقيقة.
  *
- * ملاحظة: applicant مافيش route `:id` للتفاصيل في أي من المسارين،
- * فبنحوّله على `:id/edit` (الـform هو عرض المتقدم).
+ * ملاحظة: لا يوجد route `:id` لتفاصيل applicant في أي من المسارين،
+ * فنحوّله إلى `:id/edit` (الـform هو عرض المتقدم).
  */
 const ROUTES: Record<
   PrizeKind,
@@ -98,7 +98,7 @@ const ROUTES: Record<
   },
 };
 
-/** ✅ الأدوار اللي عندها مسار طلبات في المشروع. */
+/** ✅ الأدوار التي لديها مسار طلبات في المشروع. */
 type AppRole = 'judge' | 'admin' | 'applicant';
 
 /**
@@ -107,8 +107,8 @@ type AppRole = 'judge' | 'admin' | 'applicant';
  * @param notification الإشعار نفسه (نحتاج `awardId` + `notificationType`).
  * @param prizeKind نوع الجائزة (من `PrizeKindResolver`).
  * @param role دور المستخدم الحالي.
- * @param fallback المسار الأصلي من الباك لو مش هينفع نعيد التوجيه.
- * @returns المسار النهائي، أو `null` لو الإشعار ده مش متعلق بطلب.
+ * @param fallback المسار الأصلي من الباك إذا تعذّر إعادة التوجيه.
+ * @returns المسار النهائي، أو `null` إذا كان الإشعار غير متعلق بطلب.
  */
 export function resolveApplicationNotificationRoute(
   notification: RoutableNotification | null | undefined,
@@ -119,9 +119,9 @@ export function resolveApplicationNotificationRoute(
   if (!isApplicationNotification(notification)) return null;
 
   /**
-   * ⚠️ `null` = نوع الجائزة مش معروف (network / Unknown award).
-   *    هنا لازم نرجّع `null` والـcaller يستخدم الـ`fallback` الأصلي —
-   *    **ممنوع** نخمّن "نشر علمي"، لأن ده بيوصّل المستخدم لصفحة غلط.
+   * ⚠️ `null` = نوع الجائزة غير معروف (network / Unknown award).
+   *    هنا يلزم إرجاع `null` ليستخدم الـcaller الـ`fallback` الأصلي —
+   *    **يُمنع** التخمين "نشر علمي"، لأن ذلك يوصّل المستخدم لصفحة خطأ.
    */
   if (!prizeKind) return null;
 
@@ -130,7 +130,7 @@ export function resolveApplicationNotificationRoute(
   const routes = area[key];
   if (!routes) return null;
 
-  // ⚠️ إشعارات الحالة بتوجّه للقائمة (مافيش طلب محدّد في اللينك)
+  // ⚠️ إشعارات الحالة توجّه للقائمة (لا طلب محدّد في الرابط)
   const listOnlyTypes = new Set([
     'APPLICATION_STATUS_CHANGED',
   ]);
@@ -141,7 +141,7 @@ export function resolveApplicationNotificationRoute(
   const applicationId =
     extractApplicationId(fallback) ?? extractApplicationId(notification!.link ?? '');
 
-  // ⚠️ مافيش ID في اللينك → نرجع للقائمة (أحسن من 404)
+  // ⚠️ لا ID في الرابط → نرجع للقائمة (أفضل من 404)
   if (!applicationId) return routes.list;
 
   return routes.detail.replace(':id', applicationId);

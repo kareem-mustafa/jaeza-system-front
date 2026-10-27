@@ -1,7 +1,7 @@
-<!-- Overlay (للموبايل بس) -->
+<!-- Overlay (للموبايل فقط) -->
 <div class="sidebar-overlay" *ngIf="isMobile && isSidebarOpen" (click)="closeSidebarOnMobile()"></div>
 
-<!-- Floating menu button (للموبايل بس) -->
+<!-- Floating menu button (للموبايل فقط) -->
 <button class="mobile-menu-btn" *ngIf="isMobile && !isSidebarOpen" (click)="toggleSidebar()" aria-label="فتح القائمة">
   <i class="fa-solid fa-bars"></i>
 </button>

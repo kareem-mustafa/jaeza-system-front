@@ -19,11 +19,11 @@ import { FormValidationService } from '../../core/services/form-validation.servi
 import { FormBuilder, FormGroup } from '@angular/forms';
 
 /**
- * حقول خطوة البيانات الشخصية. الـbackend بيبعّد أخطاء zod بالمفاتيح دي
- * بالظبط (`fullName`, `password`, `phoneNumber`, `NID`,
- * `scientificDegree`, `university`, `college`, `department`)، فأي خطأ
- * فيهم يظهر inline تحت الفيلد.
- * `confirmPassword` مش من حقول الـbackend — تحققّه محلي بس.
+ * حقول خطوة البيانات الشخصية. تنقل الخلفية أخطاء zod بهذه المفاتيح
+ * بالضبط (`fullName`, `password`, `phoneNumber`, `NID`,
+ * `scientificDegree`, `university`, `college`, `department`)، ولذا يظهر
+ * أي خطأ فيها أسفل الحقل.
+ * `confirmPassword` ليس من حقول الخلفية — والتحقق منه محلي فقط.
  */
 const PERSONAL_DATA_FIELDS = [
   'fullName',
@@ -52,8 +52,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
   isLoading = false;
 
   /**
-   * الرسائل العامة (error/success) بتتحوّل للتوستات فور تعيينها —
-   * التعيين بقيمة فاضية (`''`) بس بيمسح من غير عرض.
+   * تتحول الرسائل العامة (error/success) فور تعيينها إلى إشعارات منبثقة —
+   * والتعيين بقيمة فارغة (`''`) يمسح دون عرض.
    */
   private _error = '';
   get error(): string { return this._error; }
@@ -83,15 +83,15 @@ export class SignUpComponent implements OnInit, OnDestroy {
   fieldErrors: Record<string, string> = {};
 
   /**
-   * شجرة الكليات وأقسامها (GET /colleges/with-departments — عامة،
-   * عشان تتقرأ قبل تسجيل الدخول). الفورم بيبعت الـids زي ما هي.
+   * شجرة الكليات وأقسامها (GET /colleges/with-departments — نقطة نهاية عامة
+   * تُقرأ قبل تسجيل الدخول). ترسل الاستمارة المعرّفات (ids) كما هي.
    */
   colleges: CollegeWithDepartments[] = [];
 
-  /** كل الجامعات — بتطلع مع نفس الشجرة (`universities`). */
+  /** جميع الجامعات — تُستخرج مع الشجرة نفسها (`universities`). */
   universities: University[] = [];
 
-  /** الدرجات العلمية المسموح بها (مطابقة للباك). */
+  /** الدرجات العلمية المسموح بها (مطابقة للخلفية). */
   readonly scientificDegrees = SCIENTIFIC_DEGREES;
 
   private subscriptions = new Subscription();
@@ -173,8 +173,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
   get department() { return this.personalForm.get('department'); }
 
   /**
-   * كليات الجامعة المختارة (وبرجّع كمان الكليات القديمة اللي لسه ملهاش
-   * `university` عشان القائمة متقفلش قبل عمل backfill للبيانات القديمة).
+   * كليات الجامعة المختارة (وتعيد كذلك الكليات القديمة التي لم تُربط
+   * بعد بـ`university` كي لا تُغلق القائمة قبل ترقية البيانات القديمة).
    */
   get availableColleges(): CollegeWithDepartments[] {
     const universityId = this.university?.value;
@@ -218,8 +218,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
       // If we have userId, user might be in middle of process
     }
 
-    // أول ما المستخدم يعدّل فيلد، الخطأ القديم بتاعه يروح فورًا
-    // عشان ميتقفلش على رسالة خطأ من محاولة سابقة.
+    // فور تعديل المستخدم لأي حقل يُزال خطؤه القديم فورًا
+    // كي لا يُغلق على رسالة خطأ من محاولة سابقة.
     Object.keys(this.personalForm.controls).forEach((field) => {
       this.subscriptions.add(
         this.personalForm.get(field)?.valueChanges.subscribe(() => {
@@ -271,8 +271,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
     this.error = '';
     this.fieldErrors = {};
 
-    // Validate email format (مطابق للـbackend: لازم ينتهي بـ svu.edu.eg أو svnu.edu.eg)
-    // الخطأ بيظهر inline تحت الحقل قبل الإرسال للسيرفر
+    // التحقق من صيغة البريد (مطابق للخلفية: يجب أن ينتهي بـ svu.edu.eg أو svnu.edu.eg)
+    // ويظهر الخطأ أسفل الحقل قبل الإرسال إلى الخادم
     if (!isValidUniversityEmail(this.email)) {
       return;
     }
@@ -313,7 +313,7 @@ export class SignUpComponent implements OnInit, OnDestroy {
   }
 
   onVerifyOTP(): void {
-    // مطابق للـbackend: 6 أرقام فقط (الرقم الإنجليزي بس)
+    // مطابق للخلفية: 6 أرقام فقط (الأرقام الإنجليزية فقط)
     const otpPattern = this.formRules.regex('otp');
     const valid = otpPattern
       ? otpPattern.test((this.otp || '').trim())
@@ -436,8 +436,8 @@ export class SignUpComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * بيفكّك الخطأ: أخطاء الحقول بتتخزن في fieldErrors (تظهر inline)،
-   * والرسالة العامة بتظهر في الـbanner بس لو مفيش خطأ حقل.
+   * يفكّك الخطأ: تُخزَّن أخطاء الحقول في fieldErrors (وتظهر أسفل الحقول)،
+   * وتظهر الرسالة العامة في شريط الخطأ فقط في حال عدم وجود خطأ حقل.
    */
   private applyError(
     error: unknown,

@@ -19,7 +19,7 @@ describe('nid-pattern (مطابق لـ backend nidSchema)', () => {
     expect(isValidNid('١٢٣٤٥٦٧٨٩٠١٢٣٤')).toBeFalse();
   });
 
-  it('بيعمل trim قبل المطابقة زي الـbackend', () => {
+  it('يعمل trim قبل المطابقة مطابقةً للـbackend', () => {
     expect(isValidNid('  12345678901234  ')).toBeTrue();
   });
 

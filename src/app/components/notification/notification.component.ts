@@ -27,13 +27,13 @@ export class NotificationComponent implements OnInit, OnDestroy {
   loading = false;
 
   /**
-   * الـdropdown بيعرض آخر 5 بس، والقائمة local عن قصد: قائمة الـstore
-   * بتاعة صفحة /notifications paginated، ولو كتبنا فيها هنكسر "تحميل المزيد".
+   * الـdropdown يعرض آخر 5 فقط، والقائمة local عن قصد: قائمة الـstore
+   * الخاصة بصفحة /notifications paginated، وإذا كتبنا فيها فسنكسر "تحميل المزيد".
    */
   readonly dropdownLimit = 5;
   notifications: Notification[] = [];
 
-  /** العدد الحقيقي من GET /notifications/unread-count (مش عدد اللي ظاهر في القائمة) */
+  /** العدد الحقيقي من GET /notifications/unread-count (وليس عدد الظاهر في القائمة) */
   unreadCount = 0;
 
   private readonly destroy$ = new Subject<void>();
@@ -102,8 +102,8 @@ export class NotificationComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * الترتيب مهم: نعلّم كمقروء، نقفل الـdropdown، وبعدين نتنقّل —
-   * عشان المستخدم ميضغطش على نفس الإشعار مرتين.
+   * الترتيب مهم: نعلّم كمقروء، نغلق الـdropdown، ثم نتنقّل —
+   * كي لا يضغط المستخدم على نفس الإشعار مرتين.
    * `n.link` هو المصدر الوحيد للتنقّل (SPA navigation من غير reload).
    */
   onNotificationClick(n: Notification): void {

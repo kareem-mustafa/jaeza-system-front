@@ -17,11 +17,11 @@ import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 
 /**
- * سلوك التحقق في فورمات الطلبات:
- *  - التحقق الكامل (والأحمر) يظهر بس بعد ضغط «تقديم».
- *  - وضع المعاينة: التحقق متعطّل والرسايل محايدة.
+ * سلوك التحقق في نماذج الطلبات:
+ *  - يظهر التحقق الكامل (وخطوط الحقول بالأحمر) فقط بعد الضغط على «تقديم».
+ *  - وضع المعاينة: التحقق معطّل والرسائل محايدة.
  */
-describe('التحقق في فورم طلب التفوق (submitAttempted + preview)', () => {
+describe('التحقق في نموذج طلب التفوق (submitAttempted + preview)', () => {
   let rules: FormRulesService;
   let validation: FormValidationService;
   let fb: FormBuilder;
@@ -40,10 +40,10 @@ describe('التحقق في فورم طلب التفوق (submitAttempted + prev
     fb = TestBed.inject(FormBuilder);
   });
 
-  it('الفورم بيفتح نضيف: مفيش أخطاء ولا حقول حمرا', () => {
+  it('يُفتح النموذج نظيفًا: لا أخطاء ولا حقول مُعلَّمة بالأحمر', () => {
     const form = buildForm();
 
-    //SubmitAttempted = false يعني: التحقق الكامل لسه ما اشتغلش
+    //SubmitAttempted = false يعني: التحقق الكامل لم يعمل بعد
     const submitAttempted = false;
     const errors = submitAttempted
       ? rules.validateForm('superiority', form)
@@ -53,7 +53,7 @@ describe('التحقق في فورم طلب التفوق (submitAttempted + prev
     expect(form.get('awardId')?.touched).toBeFalse();
   });
 
-  it('التحقق الكامل بيشتغل بعد التقديم ويطلع كل الأخطاء', () => {
+  it('التحقق الكامل يعمل بعد التقديم ويستخرج جميع الأخطاء', () => {
     const form = buildForm();
     const errors = rules.validateForm('superiority', form);
 
@@ -62,7 +62,7 @@ describe('التحقق في فورم طلب التفوق (submitAttempted + prev
     expect(errors.every((e) => !!e.message)).toBeTrue();
   });
 
-  it('وضع المعاينة: التحقق متعطّل (مفيش أخطاء حمرا)', () => {
+  it('وضع المعاينة: التحقق معطّل (لا حقول مُعلَّمة بالأحمر)', () => {
     const form = buildForm();
     const previewMode = true;
 
@@ -73,14 +73,14 @@ describe('التحقق في فورم طلب التفوق (submitAttempted + prev
     expect(shown.length).toBe(0);
   });
 
-  it('في وضع المعاينة الرسايل بتظهر كتعليمات محايدة (hint مش error)', () => {
+  it('في وضع المعاينة تظهر الرسائل كتعليمات محايدة (hint وليست error)', () => {
     const form = buildForm();
     const rule = rules.field('superiority', 'awardId');
     expect(rule?.hint).toBeTruthy();
     expect(rule?.messages?.['required']).toBeTruthy();
   });
 
-  it('وصف وضع المعاينة جاي من VALIDATION_MODES في الباك', () => {
+  it('وصف وضع المعاينة آتٍ من VALIDATION_MODES في الخلفية', () => {
     const modes = rules.validationModes;
     expect(modes['draft']).toBeTruthy();
     expect(modes['draft'].requireRequiredFields).toBeFalse();
@@ -110,7 +110,7 @@ describe('التحقق في فورم طلب التفوق (submitAttempted + prev
   });
 });
 
-describe('التحقق الصارم في فورم التفوق (blur / Next / Submit / Draft)', () => {
+describe('التحقق الصارم في نموذج التفوق (blur / Next / Submit / Draft)', () => {
   let component: SuperiorityApplicationFormComponent;
   let createApplication: jasmine.Spy;
   let navigateByUrl: jasmine.Spy;
@@ -170,7 +170,7 @@ describe('التحقق الصارم في فورم التفوق (blur / Next / Su
     spyOn<any>(component, 'focusFirstError').and.stub();
   });
 
-  it('الفورم بيفتح نضيف: مفيش أخطاء ولا حقول حمرا', () => {
+  it('يُفتح النموذج نظيفًا: لا أخطاء ولا حقول مُعلَّمة بالأحمر', () => {
     expect(component.submitAttempted).toBeFalse();
     expect(component.summaryErrors.length).toBe(0);
     expect(component.form.get('awardId')?.touched).toBeFalse();
@@ -231,7 +231,7 @@ describe('التحقق الصارم في فورم التفوق (blur / Next / Su
     expect(navigateByUrl).toHaveBeenCalledWith(superiorityListRoute('applicant'));
   });
 
-  it('النشاط المفعّل لازم يكون له عدد موجب وملف إثبات', () => {
+  it('يجب أن يكون للنشاط المفعّل عدد موجب وملف إثبات', () => {
     const base = 'scientificActivity.awardsGrantsPatents.isGlobal.award';
     component.form.get(`${base}.active`)?.setValue(true);
 

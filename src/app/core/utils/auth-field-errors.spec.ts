@@ -1,16 +1,16 @@
 import { parseAuthFieldErrors } from './auth-field-errors';
 import { getUserErrorMessage } from './user-error-message';
 
-/** نفس الإعدادات اللي الصفحات التلاتة بتبعتها. */
+/** نفس الإعدادات التي ترسلها الصفحات الثلاثة. */
 const parse = (error: unknown, fields: string[]) =>
   parseAuthFieldErrors(error, {
     fields,
-    fallback: 'حصل خطأ غير متوقع',
+    fallback: 'حدث خطأ غير متوقع',
     toMessage: getUserErrorMessage,
   });
 
 /**
- * الأخطاء دي منقولة حرفيًا من الـbackend:
+ * الأخطاء هذه منقولة حرفيًا من الـbackend:
  *   middleware/validate.js  → أخطاء zod
  *   controller/global/auth.js → أخطاء الـcontrollers
  *   Validators → رسائل zod
@@ -42,7 +42,7 @@ describe('parseAuthFieldErrors', () => {
     );
     expect(result.fields['NID']).toBe('الرقم القومي يجب أن يكون 14 رقماً');
     expect(result.fields['password']).toBe('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
-    // كل فيلد واصله رسالته، فمفيش داعي للـbanner
+    // كل فيلد وصلته رسالته، فلا داعي للـbanner
     expect(result.message).toBe('');
   });
 
@@ -63,7 +63,7 @@ describe('parseAuthFieldErrors', () => {
     );
   });
 
-  it('يربط رسالة الكونترولر بحقلها لما مفيش errors', () => {
+  it('يربط رسالة الكونترولر بحقلها عندما لا توجد errors', () => {
     // POST /register/first → 400 { message: 'البريد الإلكتروني مستخدم بالفعل' }
     const error = {
       message: 'البريد الإلكتروني مستخدم بالفعل',
@@ -101,7 +101,7 @@ describe('parseAuthFieldErrors', () => {
   });
 
   it('يستخرج الحقل من رسالة تكرار Mongoose (11000)', () => {
-    // controller/global/auth.js → validationMessage() بترجّع الرسالة دي
+    // controller/global/auth.js → validationMessage() تُرجِع هذه الرسالة
     const result = parse(
       { message: 'القيمة مسجلة بالفعل (NID)', status: 400 },
       ['fullName', 'password', 'phoneNumber', 'NID']
@@ -112,7 +112,7 @@ describe('parseAuthFieldErrors', () => {
   });
 
   it('يربط newpassword (اسم الـbackend) بـ newPassword (اسم الـcontrol)', () => {
-    // POST /password/reset → الـbackend بيبعت `newpassword` بالإنجليزي الصغير
+    // POST /password/reset → يرسل الـbackend `newpassword` بالإنجليزية الصغيرة
     const result = parse(
       {
         message: 'بيانات غير صالحة',
@@ -126,8 +126,8 @@ describe('parseAuthFieldErrors', () => {
     expect(result.fields['newpassword']).toBeUndefined();
   });
 
-  it('يخلي حقول الـbackend اللي مالها حقل ظاهر في الرسالة العامة', () => {
-    // [userId] مالوش فيلد في خطوة الـOTP، فلازم يظهر في الـbanner
+  it('يجعل حقول الـbackend بلا حقل ظاهر في الرسالة العامة', () => {
+    // [userId] بلا فيلد في خطوة الـOTP، فيجب أن يظهر في الـbanner
     const result = parse(
       {
         message: 'بيانات غير صالحة',
@@ -145,7 +145,7 @@ describe('parseAuthFieldErrors', () => {
     expect(result.message).toBe('المعرّف غير صالح (يجب أن يكون 24 حرفاً هكساديسيمال)');
   });
 
-  it('يتعامل مع أخطاء Mongoose اللي بتيجي array of objects', () => {
+  it('يتعامل مع أخطاء Mongoose الآتية array of objects', () => {
     const result = parse(
       {
         message: 'ValidationError',
@@ -158,7 +158,7 @@ describe('parseAuthFieldErrors', () => {
     expect(result.fields['email']).toBe('البريد الإلكتروني غير صالح');
   });
 
-  it('يخلي رسالة الدخول العامة في الـbanner مش تحت فيلد', () => {
+  it('يجعل رسالة الدخول العامة في الـbanner لا تحت فيلد', () => {
     // POST /login → 401 (الخطأ على البريد وكلمة المرور مع بعض)
     const result = parse(
       { message: 'البريد الإلكتروني أو كلمة المرور غير صحيحة', status: 401 },
@@ -169,14 +169,14 @@ describe('parseAuthFieldErrors', () => {
     expect(result.message).toBe('البريد الإلكتروني أو كلمة المرور غير صحيحة');
   });
 
-  it('يستخدم رسالة الـfallback لو مفيش حاجة مفهومة', () => {
+  it('يستخدم رسالة الـfallback إذا لم يوجد شيء مفهوم', () => {
     const result = parse({ status: 0, error: null }, ['email', 'password']);
 
     expect(result.fields).toEqual({});
     expect(result.message).toBeTruthy();
   });
 
-  it('ما بيكررش نفس الرسالة في الـbanner وفي الفيلد', () => {
+  it('لا يكرر نفس الرسالة في الـbanner وفي الفيلد', () => {
     const result = parse(
       { message: 'البريد الإلكتروني مستخدم بالفعل', status: 400 },
       ['email']

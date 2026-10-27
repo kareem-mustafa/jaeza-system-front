@@ -40,9 +40,9 @@ export interface AuthorPayload {
 /**
  * GET /api/authors?search=&belongsToQU=&owner=&page=&limit=
  *
- * `owner` = جلب مؤلفات مستخدم تاني (صاحب الطلب اللي براجعه).
- *   مسموح للأدوار: judge / admin / supervisor، وأي دور تاني
- *   الباك بيرجّع "مؤلفاتي" بدل ما يرفض.
+ * `owner` = جلب مؤلفات مستخدم آخر (صاحب الطلب الذي يُراجَع).
+ *   مسموح للأدوار: judge / admin / supervisor، وأي دور آخر
+ *   تُعيد الخلفية «مؤلفاتي» بدلًا من الرفض.
  */
 export interface AuthorListParams {
   search?: string;

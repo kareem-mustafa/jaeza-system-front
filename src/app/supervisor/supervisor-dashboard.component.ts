@@ -180,7 +180,7 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
           const awardsRaw: any = res.awards;
           const awardsList: any[] = Array.isArray(awardsRaw) ? awardsRaw : (awardsRaw?.data ?? []);
 
-          // إذا مفيش فلترة ناجحة أو عايزين نعرض الكل لو الفلترة خلتها فاضية
+          // في حال عدم نجاح الفلترة، أو لتعرض الكل إذا تركتها الفلترة فارغة
           let filtered = this.filterApplicationsByScope(raw, awardsList);
           if (filtered.length === 0 && raw.length > 0) {
             filtered = raw;
@@ -209,9 +209,9 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
 
   /* ============================================================
      فلترة الطلبات على نطاق الجائزة (Prize) والقطاع (Category):
-     - لو الطلب جاي مع الـ award معبّأ → نطابق `award.type` مباشرة.
-     - لو `awardId` مجرد ObjectId → ندوّر عليه في قائمة الـ Awards.
-     - مفيش جائزة مختارة → نرجّع كل الطلبات.
+     - في حال وصول الطلب والجائزة معبّأة → نطابق `award.type` مباشرة.
+     - في حال كون `awardId` مجرد معرّف → نبحث عنه في قائمة الجوائز.
+     - في حال عدم اختيار جائزة → نعيد جميع الطلبات.
   ============================================================ */
   private filterApplicationsByScope(apps: Application[], awards: any[]): Application[] {
     const prizeId = this.selectedPrize?._id || null;

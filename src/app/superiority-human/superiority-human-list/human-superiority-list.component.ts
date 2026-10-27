@@ -453,8 +453,8 @@ export class HumanSuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ✅ قواعد تعيين المحكّمين لجائزة التفوق — من الباك (`judgeAssignment`).
-   *    النطاق بييجي من الـmetadata (0 - 3)، فالأقل من 3 مسموح.
+   * ✅ قواعد تعيين المحكّمين لجائزة التفوق — من الخلفية (`judgeAssignment`).
+   *    يأتي النطاق من الـmetadata (0 - 3)، ولذا لا يُعد أقل من 3 ممنوعًا.
    */
   get judgeRules(): JudgeAssignmentRules {
     return this.formRules.judgeAssignmentRules('superiority');
@@ -490,7 +490,7 @@ export class HumanSuperiorityListComponent implements OnInit, OnDestroy {
       : `${this.judgeRules.min} - ${this.judgeRules.max}`;
   }
 
-  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح بس أقل من المثالي) */
+  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح، والمطابق للمثالي أنه كامل) */
   get isBelowRecommendedCount(): boolean {
     return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
   }

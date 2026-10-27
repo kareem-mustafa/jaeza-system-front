@@ -437,10 +437,10 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   get lockedMessage(): string | null {
     if (this.myJudgeProgress === 'not_started') {
-      return 'لازم تبدأ التحكيم الأول من صفحة تفاصيل الطلب قبل تقدير الدرجات.';
+      return 'يجب بدء التحكيم أولًا من صفحة تفاصيل الطلب قبل تقدير الدرجات.';
     }
     if (this.myJudgeProgress === 'finished') {
-      return 'أنت خلصت التحكيم على الطلب ده — مش هينفع تعدّل التقييم.';
+      return 'لقد أتممتَ التحكيم على هذا الطلب — لا يمكن تعديل التقييم.';
     }
     if (!this.hasEvaluation) return null;
     if (this.canEdit) return null;
@@ -547,7 +547,7 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       if (file) row.attachments.push(file);
     }
 
-    // اللي فضل من غير نشاط مطابق (publishedWorks, communityActivities, ...)
+    // البنود المتبقية من دون نشاط مطابق (publishedWorks, communityActivities, ...)
     const orphans = [...queues.values()].flat().map((file) => {
       const t = typeOf(file);
       return {
@@ -931,7 +931,7 @@ isCriterionForRow(
     criterion: { path: string },
   ): boolean {
     if (!criterion.path) return false;
-    // المطابقة على الـ key الأخير (زي award, grants, patents, isSupervised, ...)
+    // المطابقة على المفتاح الأخير (مثل award, grants, patents, isSupervised, ...)
     const criterionKey = criterion.path.split('.').pop() || criterion.path;
     return (
       row.key === criterionKey ||

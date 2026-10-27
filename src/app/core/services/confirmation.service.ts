@@ -18,9 +18,9 @@ export interface ConfirmationOptions {
   statusAfter?: string;
   /** هل الإجراء قابل للتراجع؟ */
   reversible?: boolean;
-  /** البديل لو المستخدم مش عايز يعمل الإجراء */
+  /** الإجراء البديل إذا لم يكن المستخدم راغبًا في تنفيذ الإجراء */
   alternative?: string;
-  /** نص التحذير (بيتجاوز الافتراضي) */
+  /** نص التحذير (يتجاوز الافتراضي) */
   warningText?: string;
 }
 
@@ -30,7 +30,7 @@ export class ConfirmationService {
 
   /**
    * مودال تأكيد مبني على ملف الإعدادات المركزي (action-explanations.ts).
-   * بتاخد اسم الإجراء وبتاخد حقول إضافية (زي اسم العنصر) لو حبيت.
+   * تأخذ اسم الإجراء وحقولًا إضافية (مثل اسم العنصر) إن رغبت.
    */
   confirmAction(
     key: ActionKey,
@@ -57,7 +57,7 @@ export class ConfirmationService {
   }
 
   /**
-   * يبني نص المودال من ملف الإعدادات (من غير ما يفتح المودال) — للتوستات.
+   * يبني نص المودال من ملف الإعدادات (دون فتح المودال) — للتوستات.
    */
   static describeAction(key: ActionKey): ActionExplanation {
     return actionExplanation(key);
@@ -151,7 +151,7 @@ export class ConfirmationService {
         dialog.appendChild(flow);
       }
 
-      // ── التحذير (لو مش قابل للتراجع) ──
+      // ── التحذير (إذا لم يكن قابلًا للتراجع) ──
       const warningText = options.warningText ?? '';
       if (warningText) {
         const warning = document.createElement('div');

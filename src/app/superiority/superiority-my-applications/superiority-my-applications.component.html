@@ -8,7 +8,7 @@
         <i class="fa-solid fa-award"></i>
         <span>طلباتي في التفوق</span>
       </h1>
-      <p class="subtitle">تابع جميع طلبات جائزة التفوق التي قدمتها</p>
+      <p class="subtitle">تابع جميع طلبات جائزة التفوق التي قدمتها — من القطاعين (العلوم التطبيقية + العلوم الإنسانية والتربوية والتجارية)</p>
     </div>
     <div class="header-actions">
       <button
@@ -35,13 +35,26 @@
           [formControl]="searchControl"
         />
       </div>
+
+      <!-- 🏛️ فلتر القطاع (التطبيقي / الإنسانية) -->
+      <select
+        class="filter-select"
+        aria-label="تصفية حسب القطاع"
+        [(ngModel)]="selectedSector"
+        (ngModelChange)="onSectorChange()"
+      >
+        <option *ngFor="let opt of sectorOptions" [ngValue]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
       <select
         class="filter-select"
         aria-label="تصفية بالحالة"
-        [value]="selectedStatus"
-        (change)="onStatusChange()"
+        [(ngModel)]="selectedStatus"
+        (ngModelChange)="onStatusChange()"
       >
-        <option *ngFor="let opt of statusOptions" [value]="opt.value">
+        <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
           {{ opt.label }}
         </option>
       </select>
@@ -94,16 +107,20 @@
       <div class="sup-top">
         <span class="sup-ref">{{ app.referenceCode || '—' }}</span>
         <app-status-badge
-          [tone]="statusTone(getStatusColor(app.status))"
+          [tone]="statusTone(getAppStatusColor(app))"
           icon="circle"
-          [label]="getStatusLabel(app.status)"
+          [label]="getAppStatusLabel(app)"
         ></app-status-badge>
       </div>
 
-      <!-- الجائزة -->
+      <!-- الجائزة + القطاع -->
       <p class="sup-award">
         <i class="fa-solid fa-trophy"></i>
         <span>{{ getAwardTitle(app) }}</span>
+        <span class="sector-chip" [ngClass]="'sector-' + getSector(app)">
+          <i class="fa-solid fa-building-columns"></i>
+          {{ getSectorLabel(app) }}
+        </span>
       </p>
 
       <!-- التواريخ + عدد الأبحاث -->

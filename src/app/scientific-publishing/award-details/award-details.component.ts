@@ -321,8 +321,8 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   /**
    * ✅ هل الجائزة تخص قطاع العلوم الإنسانية والتربوية والتجارية؟
    *
-   * `currentSectorName` هيبقى "العلوم الإنسانية والتربوية والتجارية"
-   * والـ regex هيلقط "إنساني" / "تربوي" / "تجاري" — كله موجود.
+   * `currentSectorName` سيكون "العلوم الإنسانية والتربوية والتجارية"
+   * والـ regex سيلتقط "إنساني" / "تربوي" / "تجاري" — كلها موجودة.
    */
   get isHumanitiesSector(): boolean {
     if (!this.award) return false;
@@ -522,13 +522,13 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   /**
    * ✅ استخرج اسم القطاع من الكاتيجوري.
    *
-   * الـ `Category` في النظام ده مفيهوش حقل `sector` — الـ **`title`**
+   * الـ `Category` في هذا النظام ليس له حقل `sector` — الـ **`title`**
    * هو اسم القطاع نفسه، مثال:
    *   title: "العلوم الإنسانية والتربوية والتجارية"
    *   title: "قطاع العلوم والبحوث العلمية"
    *
-   * فالبناخد `cat.title` ونحفظه في `currentSectorName`، وبعدين
-   * `isHumanitiesSector` بتطابق عليه بالـ regex.
+   * فنأخذ `cat.title` ونحفظه في `currentSectorName`، ثم
+   * يطابق `isHumanitiesSector` عليه بالـ regex.
    */
   private resolveSectorFromCategory(): void {
     const a: any = this.award as any;
@@ -549,7 +549,7 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
       }
     }
 
-    // 2) مش populated → اجيبه من الـservice بالـcategoryId
+    // 2) غير populated → نجلبه من الـservice بالـcategoryId
     if (!this.categoryId) return;
 
     this.categoryService
@@ -561,7 +561,7 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
           const cat: any = (res as any)?.data ?? res;
           if (!cat) return;
 
-          // ✅ الـtitle هو اسم القطاع في النظام ده
+          // ✅ الـtitle هو اسم القطاع في هذا النظام
           const name =
             cat.title ??
             cat.sectorName ??

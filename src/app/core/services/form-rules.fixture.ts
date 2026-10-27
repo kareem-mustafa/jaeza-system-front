@@ -1,9 +1,9 @@
 /**
- * لقطة من قواعد الباك (GET /api/config/form-rules) — للاختبارات بس.
+ * لقطة من قواعد الباك (GET /api/config/form-rules) — للاختبارات فقط.
  *
  * اتولّدت من: back-end-jaeza-system/config/formRules.js
- * الهدف: نختبر إن الواجهة بتستخدم رسائل الباك بنفسها بالظبط.
- * ملاحظة: الملف ده مش part من build التطبيق (tsconfig.app.json بياخد main.ts بس).
+ * الهدف: نختبر أن الواجهة تستخدم رسائل الباك نفسها بالضبط.
+ * ملاحظة: هذا الملف ليس جزءًا من الإصدار (build) للتطبيق (tsconfig.app.json يختار main.ts فقط).
  */
 
 /* eslint-disable */
@@ -90,7 +90,7 @@ export const FORM_RULES_FIXTURE = {
     },
     "SESSION_EXPIRED": {
       "message": "انتهت صلاحية الجلسة، سجّل الدخول مرة أخرى",
-      "hint": "سجّل الدخول من جديد ثم ارجع للصفحة اللي كنت فيها."
+      "hint": "سجّل الدخول من جديد ثم ارجع إلى الصفحة التي كنت فيها."
     },
     "TOKEN_INVALID": {
       "message": "التوكن غير صالح",
@@ -98,7 +98,7 @@ export const FORM_RULES_FIXTURE = {
     },
     "FORBIDDEN": {
       "message": "غير مسموح لك بالوصول إلى هذا المورد",
-      "hint": "لو معندكش صلاحية، كلّم رئيس اللجنة أو الأدمن المسؤول."
+      "hint": "إذا لم يكن لديك صلاحية، فتواصل مع رئيس اللجنة أو مدير النظام المسؤول."
     },
     "NOT_FOUND": {
       "message": "المسار غير موجود",
@@ -106,46 +106,46 @@ export const FORM_RULES_FIXTURE = {
     },
     "RESOURCE_NOT_FOUND": {
       "message": "العنصر المطلوب غير موجود",
-      "hint": "يمكن يكون اتحذف أو اتغيّر — حدّث الصفحة وحاول تاني."
+      "hint": "ربما تم حذفه أو تغييره — حدّث الصفحة وحاول مرة أخرى."
     },
     "INTERNAL_ERROR": {
       "message": "حدث خطأ في الخادم",
-      "hint": "المشكلة من السيرفر مش من بياناتك. جرّب تاني بعد شوية، ولو فضلت قوم بلّغ الأدمن."
+      "hint": "المشكلة من الخادم وليست من بياناتك. حاول مرة أخرى بعد قليل، وإن استمرت المشكلة فأبلغ مدير النظام."
     },
     "RATE_LIMITED": {
-      "message": "عدد الطلبات كبير أوي",
-      "hint": "استنى شوية قبل ما تطلب تاني."
+      "message": "عدد الطلبات كبير",
+      "hint": "انتظر قليلًا قبل تقديم طلب جديد."
     },
     "FILE_TOO_LARGE": {
       "message": "حجم الملف أكبر من المسموح به (100 ميجابايت كحد أقصى)",
-      "hint": "صغّر الملف أو ارفعه مضغوط (PDF مضغوط) عشان يبقى أقل من 100 ميجابايت."
+      "hint": "صغّر الملف أو ارفعه مضغوطًا (PDF مضغوط) ليصبح أقل من 100 ميجابايت."
     },
     "NETWORK_ERROR": {
-      "message": "مفيش اتصال بالسيرفر",
-      "hint": "اتأكد من الإنترنت وجرّب تاني. لو فشلت، كلّم الدعم الفني."
+      "message": "لا يوجد اتصال بالخادم",
+      "hint": "تأكد من الاتصال بالإنترنت وحاول مرة أخرى. إن استمرت المشكلة، تواصل مع الدعم الفني."
     },
     "TIMEOUT": {
       "message": "الطلب استغرق وقتًا طويلًا",
-      "hint": "الطلب كبير أوي أو الشبكة بطيئة — قلّل حجم الطلب وجرّب تاني."
+      "hint": "الطلب كبير أو الشبكة بطيئة — قلّل حجم الطلب وحاول مرة أخرى."
     },
     "CONFLICT": {
-      "message": "البيانات دي مسجّلة بالفعل",
-      "hint": "في تعارض مع بيانات موجودة — عدّل القيم وجرّب تاني."
+      "message": "هذه البيانات مسجّلة بالفعل",
+      "hint": "هناك تعارض مع بيانات موجودة — عدّل القيم وحاول مرة أخرى."
     },
     "DUPLICATE": {
       "message": "هذه البيانات مسجّلة من قبل",
-      "hint": "استخدم بيانات تانية أو عدّل السجل الموجود."
+      "hint": "استخدم بيانات أخرى أو عدّل السجل الموجود."
     },
     "INVALID_DATA": {
       "message": "البيانات المدخلة غير صحيحة",
-      "hint": "راجع الحقول المطلوبة في الفورم وحاول تاني."
+      "hint": "راجع الحقول المطلوبة في الاستمارة وحاول مرة أخرى."
     }
   },
   "validationModes": {
     "draft": {
       "key": "draft",
       "label": "حفظ كمسودة",
-      "description": "المسودة بتقبل بيانات ناقصة، بس الصيغة لازم تكون صحيحة (رقم، تاريخ، رابط).",
+      "description": "المسودة تقبل بيانات ناقصة، ولكن يجب أن تكون الصيغة صحيحة (رقم، تاريخ، رابط).",
       "requireRequiredFields": false,
       "enforceFormats": true,
       "enforceRanges": true,
@@ -154,7 +154,7 @@ export const FORM_RULES_FIXTURE = {
     "submit": {
       "key": "submit",
       "label": "تقديم الطلب",
-      "description": "التقديم بيشغّل كل القواعد: الحقول المطلوبة، الصيغ الصحيحة، الحدود، وملفات الإثبات.",
+      "description": "التقديم يفعّل كل القواعد: الحقول المطلوبة، الصيغ الصحيحة، الحدود، وملفات الإثبات.",
       "requireRequiredFields": true,
       "enforceFormats": true,
       "enforceRanges": true,
@@ -188,7 +188,7 @@ export const FORM_RULES_FIXTURE = {
           "started"
         ],
         "action": "بدء التحكيم",
-        "description": "لما تبدأ تقيّم الطلب، حالته هتتغير من «لم يبدأ التحكيم» إلى «بدأ التحكيم».",
+        "description": "عندما تبدأ تقييم الطلب، تتغير حالته من «لم يبدأ التحكيم» إلى «بدأ التحكيم».",
         "reversible": false
       },
       "started": {
@@ -196,13 +196,13 @@ export const FORM_RULES_FIXTURE = {
           "finished"
         ],
         "action": "إنهاء التحكيم",
-        "description": "لما تخلص التقييم، حالته هتتغير من «بدأ التحكيم» إلى «أنهى التحكيم» ومش هينفع ترجع بعد كده.",
+        "description": "عند الانتهاء من التقييم، تتغير حالته من «بدأ التحكيم» إلى «أنهى التحكيم» ولا يمكن العودة بعد ذلك.",
         "reversible": false
       },
       "finished": {
         "next": [],
         "action": "لا يوجد انتقال",
-        "description": "أنت خلصت التحكيم على الطلب ده، ومفيش حالة تانية بعدها.",
+        "description": "لقد أنهيت تحكيم هذا الطلب، ولا توجد حالة لاحقة بعده.",
         "reversible": false
       }
     }
@@ -239,7 +239,7 @@ export const FORM_RULES_FIXTURE = {
           "مرفوض"
         ],
         "action": "حكم على التقييم",
-        "description": "حالة الحكم هتتغير من «قيد المراجعة» إلى «مقبول» أو «مرفوض» حسب قرار اللجنة.",
+        "description": "تتغير حالة الحكم من «قيد المراجعة» إلى «مقبول» أو «مرفوض» حسب قرار اللجنة.",
         "reversible": true
       },
       "مقبول": {
@@ -248,7 +248,7 @@ export const FORM_RULES_FIXTURE = {
           "قيد المراجعة"
         ],
         "action": "تعديل الحكم",
-        "description": "حالة الحكم هتتغير من «مقبول». تقدر ترجعها لـ«قيد المراجعة» أو تحوّلها لـ«مرفوض».",
+        "description": "تتغير حالة الحكم من «مقبول». يمكنك إعادتها إلى «قيد المراجعة» أو تنحويلها إلى «مرفوض».",
         "reversible": true
       },
       "مرفوض": {
@@ -257,13 +257,13 @@ export const FORM_RULES_FIXTURE = {
           "قيد المراجعة"
         ],
         "action": "تعديل الحكم",
-        "description": "حالة الحكم هتتغير من «مرفوض». تقدر ترجعها لـ«قيد المراجعة» أو تحوّلها لـ«مقبول».",
+        "description": "تتغير حالة الحكم من «مرفوض». يمكنك إعادتها إلى «قيد المراجعة» أو تنحويلها إلى «مقبول».",
         "reversible": true
       },
       "مستبدل": {
         "next": [],
         "action": "لا يوجد انتقال",
-        "description": "المحكّم ده اتستبدل، فمفيش حالة تانية ليه على الطلب.",
+        "description": "قد استُبدل هذا المحكّم، فلا توجد حالة أخرى له على هذا الطلب.",
         "reversible": false
       }
     }
@@ -368,7 +368,7 @@ export const FORM_RULES_FIXTURE = {
         "internationalResearchEvaluation.*.isDrafted": {
           "type": "boolean",
           "label": "مسودة",
-          "hint": "فعّل الخيار لو ينطبق عليك.",
+          "hint": "فعّل الخيار إذا كان ينطبق عليك.",
           "messages": {
             "required": "مسودة مطلوب"
           }
@@ -380,7 +380,7 @@ export const FORM_RULES_FIXTURE = {
             "active": {
               "type": "boolean",
               "label": "مفعّل",
-              "hint": "فعّل الخيار لو ينطبق عليك.",
+              "hint": "فعّل الخيار إذا كان ينطبق عليك.",
               "messages": {
                 "required": "مفعّل مطلوب"
               }
@@ -413,7 +413,7 @@ export const FORM_RULES_FIXTURE = {
             "active": {
               "type": "boolean",
               "label": "مفعّل",
-              "hint": "فعّل الخيار لو ينطبق عليك.",
+              "hint": "فعّل الخيار إذا كان ينطبق عليك.",
               "messages": {
                 "required": "مفعّل مطلوب"
               }
@@ -491,7 +491,7 @@ export const FORM_RULES_FIXTURE = {
           "hint": "أضف مؤلفًا واحدًا على الأقل، وكل مؤلف مرة واحدة فقط (حتى 50 مؤلفًا).",
           "messages": {
             "required": "قائمة المؤلفين مطلوبة",
-            "duplicate": "قائمة المؤلفين فيها تكرار — كل عنصر يتكتب مرة واحدة",
+            "duplicate": "قائمة المؤلفين تحتوي تكرارًا — كل عنصر يُكتب مرة واحدة",
             "maxItems": "قائمة المؤلفين يجب ألا تتجاوز 50 عنصر",
             "minItems": "قائمة المؤلفين يجب أن تحتوي على 1 على الأقل"
           }
@@ -602,7 +602,7 @@ export const FORM_RULES_FIXTURE = {
             "isPaidByApplicant": {
               "type": "boolean",
               "label": "هل دفع المتقدم الرسوم",
-              "hint": "فعّل الخيار لو ينطبق عليك.",
+              "hint": "فعّل الخيار إذا كان ينطبق عليك.",
               "messages": {
                 "required": "هل دفع المتقدم الرسوم مطلوب"
               }
@@ -788,7 +788,7 @@ export const FORM_RULES_FIXTURE = {
             "active": {
               "type": "boolean",
               "label": "مفعّل",
-              "hint": "فعّل الخيار لو ينطبق عليك.",
+              "hint": "فعّل الخيار إذا كان ينطبق عليك.",
               "messages": {
                 "required": "مفعّل مطلوب"
               }
@@ -866,7 +866,7 @@ export const FORM_RULES_FIXTURE = {
           "hint": "أضف مؤلفًا واحدًا على الأقل، وكل مؤلف مرة واحدة فقط (حتى 50 مؤلفًا).",
           "messages": {
             "required": "قائمة المؤلفين مطلوبة",
-            "duplicate": "قائمة المؤلفين فيها تكرار — كل عنصر يتكتب مرة واحدة",
+            "duplicate": "قائمة المؤلفين تحتوي تكرارًا — كل عنصر يُكتب مرة واحدة",
             "maxItems": "قائمة المؤلفين يجب ألا تتجاوز 50 عنصر",
             "minItems": "قائمة المؤلفين يجب أن تحتوي على 1 على الأقل"
           }
@@ -1005,7 +1005,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1017,7 +1017,7 @@ export const FORM_RULES_FIXTURE = {
                         "active": {
                           "type": "boolean",
                           "label": "مفعّل",
-                          "hint": "فعّل الخيار لو ينطبق عليك.",
+                          "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                           "messages": {
                             "required": "مفعّل مطلوب"
                           }
@@ -1063,7 +1063,7 @@ export const FORM_RULES_FIXTURE = {
                         "active": {
                           "type": "boolean",
                           "label": "مفعّل",
-                          "hint": "فعّل الخيار لو ينطبق عليك.",
+                          "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                           "messages": {
                             "required": "مفعّل مطلوب"
                           }
@@ -1109,7 +1109,7 @@ export const FORM_RULES_FIXTURE = {
                         "active": {
                           "type": "boolean",
                           "label": "مفعّل",
-                          "hint": "فعّل الخيار لو ينطبق عليك.",
+                          "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                           "messages": {
                             "required": "مفعّل مطلوب"
                           }
@@ -1160,7 +1160,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1172,7 +1172,7 @@ export const FORM_RULES_FIXTURE = {
                         "active": {
                           "type": "boolean",
                           "label": "مفعّل",
-                          "hint": "فعّل الخيار لو ينطبق عليك.",
+                          "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                           "messages": {
                             "required": "مفعّل مطلوب"
                           }
@@ -1218,7 +1218,7 @@ export const FORM_RULES_FIXTURE = {
                         "active": {
                           "type": "boolean",
                           "label": "مفعّل",
-                          "hint": "فعّل الخيار لو ينطبق عليك.",
+                          "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                           "messages": {
                             "required": "مفعّل مطلوب"
                           }
@@ -1269,7 +1269,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1281,7 +1281,7 @@ export const FORM_RULES_FIXTURE = {
                         "active": {
                           "type": "boolean",
                           "label": "مفعّل",
-                          "hint": "فعّل الخيار لو ينطبق عليك.",
+                          "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                           "messages": {
                             "required": "مفعّل مطلوب"
                           }
@@ -1341,7 +1341,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1387,7 +1387,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1433,7 +1433,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1488,7 +1488,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1534,7 +1534,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1580,7 +1580,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1626,7 +1626,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1672,7 +1672,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1727,7 +1727,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1877,7 +1877,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1923,7 +1923,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -1969,7 +1969,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -2024,7 +2024,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -2070,7 +2070,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -2116,7 +2116,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -2162,7 +2162,7 @@ export const FORM_RULES_FIXTURE = {
                     "active": {
                       "type": "boolean",
                       "label": "مفعّل",
-                      "hint": "فعّل الخيار لو ينطبق عليك.",
+                      "hint": "فعّل الخيار إذا كان ينطبق عليك.",
                       "messages": {
                         "required": "مفعّل مطلوب"
                       }
@@ -2306,7 +2306,7 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "pattern": "universityEmail",
           "label": "البريد الإلكتروني",
-          "hint": "أدخل بريدك الجامعي اللي بينتهي بـ svu.edu.eg أو svnu.edu.eg (مثال: name@svu.edu.eg).",
+          "hint": "أدخل بريدك الجامعي المنتهي بـ svu.edu.eg أو svnu.edu.eg (مثال: name@svu.edu.eg).",
           "messages": {
             "required": "البريد الإلكتروني مطلوب",
             "type": "البريد الإلكتروني يجب أن يكون نصاً",
@@ -2346,11 +2346,11 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "rule": "passwordMatch",
           "label": "تأكيد كلمة المرور",
-          "hint": "اكتب نفس كلمة المرور مرة تانية بالظبط.",
+          "hint": "اكتب نفس كلمة المرور مرة أخرى بالضبط.",
           "messages": {
             "required": "تأكيد كلمة المرور مطلوبة",
             "type": "تأكيد كلمة المرور يجب أن يكون نصاً",
-            "passwordMatch": "كلمة المرور وتأكيدها مش متطابقين"
+            "passwordMatch": "كلمة المرور وتأكيدها غير متطابقين"
           }
         },
         "otp": {
@@ -2358,7 +2358,7 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "pattern": "otp",
           "label": "رمز التحقق",
-          "hint": "الرمز 123456 — 6 أرقام إنجليزية بس.",
+          "hint": "الرمز 123456 — 6 أرقام إنجليزية فقط.",
           "messages": {
             "required": "رمز التحقق مطلوب",
             "type": "رمز التحقق يجب أن يكون نصاً",
@@ -2370,7 +2370,7 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "pattern": "objectId",
           "label": "معرّف المستخدم",
-          "hint": "المعرّف بيبعت من النظام تلقائيًا، ومينفعش تعدّله يدويًا.",
+          "hint": "المعرّف يرسله النظام تلقائيًا، ولا يجوز تعديله يدويًا.",
           "messages": {
             "required": "معرّف المستخدم مطلوب",
             "pattern": "معرّف المستخدم غير صالح — معرّف من 24 خانة (أرقام وحروف a-f) (مثال: 66a1b2c3d4e5f60718293a4b)"
@@ -2405,7 +2405,7 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "pattern": "nid",
           "label": "الرقم القومي",
-          "hint": "الرقم القومي 14 رقم إنجليزي بس (مثال: 29801011234567).",
+          "hint": "الرقم القومي 14 رقمًا إنجليزيًا فقط (مثال: 29801011234567).",
           "messages": {
             "required": "الرقم القومي مطلوب",
             "type": "الرقم القومي يجب أن يكون نصاً",
@@ -2501,7 +2501,7 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "pattern": "universityEmail",
           "label": "البريد الإلكتروني",
-          "hint": "أدخل بريدك الجامعي اللي بينتهي بـ svu.edu.eg أو svnu.edu.eg (مثال: name@svu.edu.eg).",
+          "hint": "أدخل بريدك الجامعي المنتهي بـ svu.edu.eg أو svnu.edu.eg (مثال: name@svu.edu.eg).",
           "messages": {
             "required": "البريد الإلكتروني مطلوب",
             "type": "البريد الإلكتروني يجب أن يكون نصاً",
@@ -2525,7 +2525,7 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "pattern": "nid",
           "label": "الرقم القومي",
-          "hint": "الرقم القومي 14 رقم إنجليزي بس (مثال: 29801011234567).",
+          "hint": "الرقم القومي 14 رقمًا إنجليزيًا فقط (مثال: 29801011234567).",
           "messages": {
             "required": "الرقم القومي مطلوب",
             "type": "الرقم القومي يجب أن يكون نصاً",
@@ -2601,11 +2601,11 @@ export const FORM_RULES_FIXTURE = {
           "required": false,
           "rule": "passwordMatch",
           "label": "تأكيد كلمة المرور",
-          "hint": "اكتب نفس كلمة المرور مرة تانية بالظبط.",
+          "hint": "اكتب نفس كلمة المرور مرة أخرى بالضبط.",
           "messages": {
             "required": "تأكيد كلمة المرور مطلوبة",
             "type": "تأكيد كلمة المرور يجب أن يكون نصاً",
-            "passwordMatch": "كلمة المرور وتأكيدها مش متطابقين"
+            "passwordMatch": "كلمة المرور وتأكيدها غير متطابقين"
           }
         }
       }
@@ -2619,7 +2619,7 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "pattern": "universityEmail",
           "label": "البريد الإلكتروني",
-          "hint": "أدخل بريدك الجامعي اللي بينتهي بـ svu.edu.eg أو svnu.edu.eg (مثال: name@svu.edu.eg).",
+          "hint": "أدخل بريدك الجامعي المنتهي بـ svu.edu.eg أو svnu.edu.eg (مثال: name@svu.edu.eg).",
           "messages": {
             "required": "البريد الإلكتروني مطلوب",
             "type": "البريد الإلكتروني يجب أن يكون نصاً",
@@ -2669,7 +2669,7 @@ export const FORM_RULES_FIXTURE = {
           "required": true,
           "pattern": "nid",
           "label": "الرقم القومي",
-          "hint": "الرقم القومي 14 رقم إنجليزي بس (مثال: 29801011234567).",
+          "hint": "الرقم القومي 14 رقمًا إنجليزيًا فقط (مثال: 29801011234567).",
           "messages": {
             "required": "الرقم القومي مطلوب",
             "type": "الرقم القومي يجب أن يكون نصاً",
@@ -2816,7 +2816,7 @@ export const FORM_RULES_FIXTURE = {
           "format": "YYYY-MM-DD",
           "pattern": "isoDate",
           "label": "تاريخ النهاية",
-          "hint": "لازم يكون بعد تاريخ البداية. صيغة YYYY-MM-DD (مثال: 2026-12-31).",
+          "hint": "يجب أن يكون بعد تاريخ البداية. الصيغة YYYY-MM-DD (مثال: 2026-12-31).",
           "messages": {
             "required": "تاريخ النهاية مطلوب",
             "pattern": "تاريخ النهاية غير صالح — تاريخ بصيغة YYYY-MM-DD (مثال: 2026-09-30)",
@@ -2954,7 +2954,7 @@ export const FORM_RULES_FIXTURE = {
           "type": "boolean",
           "required": true,
           "label": "المؤلف من جامعة قنا",
-          "hint": "لو المؤلف من جامعة قنا اختر «نعم» — هيتطلب الكلية والقسم والرقم القومي.",
+          "hint": "إذا كان المؤلف من جامعة قنا اختر «نعم» — سيُطلب الكلية والقسم والرقم القومي.",
           "messages": {
             "required": "المؤلف من جامعة قنا مطلوب"
           }
@@ -3102,7 +3102,7 @@ export const FORM_RULES_FIXTURE = {
           "minItems": 0,
           "maxItems": 3,
           "label": "قائمة المحكّمين",
-          "hint": "اختر 3 محكّمين نشطين بالضبط. لو عايز تستبدل محكّم موجود، شيله واختار تاني — المحكّم القديم هيتسجّل في سجل الاستبدالات.",
+          "hint": "اختر 3 محكّمين نشطين بالضبط. إذا رغبت في استبدال محكّم موجود، فأزله واختر غيره — وسيدوّن المحكّم القديم في سجل الاستبدالات.",
           "messages": {
             "required": "قائمة المحكّمين مطلوبة",
             "maxItems": "قائمة المحكّمين يجب ألا تتجاوز 3 عناصر",
@@ -3198,7 +3198,7 @@ export const FORM_RULES_FIXTURE = {
           "type": "text",
           "maxLength": 1000,
           "label": "سبب رفض البحث",
-          "hint": "اكتب سبب رفض البحث (إجباري لو الحالة «rejected»).",
+          "hint": "اكتب سبب رفض البحث (إجباري إذا كانت الحالة «rejected»).",
           "messages": {
             "required": "سبب رفض البحث مطلوب",
             "maxLength": "سبب رفض البحث طويل جداً: الحد الأقصى 1000 حرف",
@@ -3268,7 +3268,7 @@ export const FORM_RULES_FIXTURE = {
           "max": 6,
           "integer": true,
           "label": "درجة دور الباحث",
-          "hint": "0.5 لكل بحث هو فيه الباحث أول/corresponding (الأبحاث المعتمدة فقط)",
+          "hint": "0.5 لكل بحث يكون فيه الباحث المعتمد أول مؤلف أو مراسل (corresponding) (الأبحاث المعتمدة فقط).",
           "messages": {
             "required": "درجة دور الباحث مطلوب",
             "min": "درجة دور الباحث أقل من الحد الأدنى المسموح (0)",

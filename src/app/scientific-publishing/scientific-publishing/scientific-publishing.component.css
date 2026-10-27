@@ -416,7 +416,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   cursor: pointer;
 }
 
-/* ✅ الـcheckbox مش `.form-control`، فبنلوّنه بإطار أحمر عند الخطأ */
+/* ✅ الـcheckbox ليس `.form-control`، لذلك نوّنّه بإطار أحمر عند الخطأ */
 .form-check input[type="checkbox"].is-invalid {
   outline: 2px solid var(--rose);
   outline-offset: 2px;
@@ -1678,7 +1678,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   overflow-wrap: anywhere;
 }
 
-/* جوه كارت البحث: شريط بعرض الكارت تحت الهيدر بدل بوكس منفصل */
+/* داخل كارت البحث: شريط بعرض الكارت تحت الهيدر بدل بوكس منفصل */
 .research-card > .entry-reason {
   padding: 14px clamp(14px, 1.8vw, 20px);
   border: none;
@@ -1688,7 +1688,7 @@ input[type="date"].form-control::-webkit-calendar-picker-indicator {
   border-radius: 0;
 }
 
-/* جوه المراجعة: مسافة تحت الهيدر */
+/* داخل المراجعة: مسافة تحت الهيدر */
 .review-entry > .entry-reason {
   margin-bottom: 12px;
 }

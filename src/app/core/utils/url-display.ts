@@ -1,18 +1,18 @@
 /**
  * URL display helpers
  * ===================================================================
- * الروابط اللي بيكتبها المستخدم (رابط البحث / رابط المجلة) بتوصلك
- * بأحد الأشكال دي:
+ * الروابط التي يكتبها المستخدم (رابط البحث / رابط المجلة) تأتيك
+ * بأحد هذه الأشكال:
  *
  *   - عربية خام:        https://site.com/بحث
  *   - percent-encoded:  https://site.com/%D8%A8%D8%AD%D8%AB
- *   - من غير scheme:    nature.com/paper   ← لو اتحطّت في href نسبي
- *                                            هتفتح جوّه الموقع الغلط
+ *   - بلا scheme:       nature.com/paper   ← إن وُضعت في href نسبي
+ *                                            ستفتح داخل الموقع الخطأ
  *
- * ✅ القاعدة: نعرض الرابط ويتفتح **زي ما هو بالعربي** (decode آمن
- *    لمرة واحدة)، والـbrowser هو اللي بيعمل encode وقت الإرسال.
- * ⚠️ دول helpers **للعرض والفتح بس** — ماتستعملهمش على أي رابط
- *    بنبعته لـAPI (`encodeURIComponent` لسه مطلوب هناك).
+ * ✅ القاعدة: نعرض الرابط ويُفتح **كما هو بالعربي** (decode آمن
+ *    لمرة واحدة)، والـbrowser هو الذي يعمل encode وقت الإرسال.
+ * ⚠️ هذه helpers **للعرض والفتح فقط** — لا تستعملها على أي رابط
+ *    نبعثه لـAPI (`encodeURIComponent` ما زال مطلوبًا هناك).
  */
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
@@ -21,15 +21,15 @@ const safeDecode = (value: string): string => {
   try {
     return decodeURIComponent(value);
   } catch {
-    // "%100%" أو أي % مش جزء من encoding صالح → نسيبه زي ما هو
+    // "%100%" أو أي % ليس جزءًا من encoding صالح → نتركه كما هو
     return value;
   }
 };
 
 /**
- * ✅ الشكل اللي يتحطّ في `{{ }}` — عربي زي ما هو، من غير `%D8…`.
+ * ✅ الشكل الذي يوضع في `{{ }}` — عربي كما هو، بلا `%D8…`.
  *
- * @returns نص جاهز للعرض، أو `''` لو الرابط مش نص/فاضي.
+ * @returns نص جاهز للعرض، أو `''` إذا كان الرابط غير نص/فارغًا.
  */
 export function displayUrl(url: string | null | undefined): string {
   if (typeof url !== 'string') return '';
@@ -39,10 +39,10 @@ export function displayUrl(url: string | null | undefined): string {
 }
 
 /**
- * ✅ قيمة آمنة لـ`[href]` — عربي زي ما هو + مضمون `absolute`
- * (لو المستخدم كتب `site.com/x` من غير `https://`).
+ * ✅ قيمة آمنة لـ`[href]` — عربي كما هو + مضمون `absolute`
+ * (إن كتب المستخدم `site.com/x` بلا `https://`).
  *
- * @returns رابط يتفتح في تاب جديد، أو `''` لو فاضي.
+ * @returns رابط يُفتح في تاب جديد، أو `''` إن كان فارغًا.
  */
 export function externalHref(url: string | null | undefined): string {
   const href = displayUrl(url);

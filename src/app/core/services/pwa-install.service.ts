@@ -2,10 +2,10 @@ import { Injectable, NgZone, OnDestroy } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 
 /**
- * الحد الأدنى من واجهة `beforeinstallprompt` اللي بنستخدمه.
- * مافيش تعريف رسمي في `lib.dom`، فبنعرّفه هنا.
- * ملاحظة: مافيش أي cast لـ`any` — الـevent بيشيل الـprompt
- * الافتراضي من المتصفح، والdecision النهائي بيتبقى للمستخدم.
+ * الحد الأدنى من واجهة `beforeinstallprompt` التي نستخدمها.
+ * لا يوجد تعريف رسمي في `lib.dom`، لذا نعرّفه هنا.
+ * ملاحظة: لا يوجد أي cast لـ`any` — يزيل الـevent الـprompt
+ * الافتراضي من المتصفح، والقرار النهائي يبقى للمستخدم.
  */
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -20,39 +20,39 @@ export type InstallOutcome = 'accepted' | 'dismissed' | 'unavailable';
 /**
  * ✅ PWA Install
  * ===================================================================
- * الهدف: زر "تثبيت التطبيق" بيستدعي **نفس** الـnative prompt
- * بتاع المتصفح (Chrome install prompt) — من غير modal مخصص،
- * ومن غير ما نفتح Chrome menu.
+ * الهدف: يكشف زر "تثبيت التطبيق" وتستدعي **نفس** الـnative prompt
+ * الخاص بالمتصفح (Chrome install prompt) — من غير modal مخصص،
+ * ودون فتح Chrome menu.
  *
- * ⚠️ ليه logic في Service مش في الـcomponent؟
- *   - الـcomponent بيتولّد ويموت مع التنقّل، والـ`beforeinstallprompt`
- *     ممكن يت firing في أي وقت (حتّى وهو في صفحة تانية).
- *     لو سمعنا عليه في الـcomponent كان ممكن نضيع الـevent.
- *   - الـService root بيفضل شغّال طول عمر التطبيق فبيشوف الـevent
+ * ⚠️ لماذا logic في Service وليس في الـcomponent؟
+ *   - يتولّد الـcomponent ويموت مع التنقّل، والـ`beforeinstallprompt`
+ *     قد يُطلق في أي وقت (حتى وهو في صفحة أخرى).
+ *     إن سمعنا عليه في الـcomponent كان ممكن أن نضيع الـevent.
+ *   - الـService root يبقى شغّال طوال عمر التطبيق فيرى الـevent
  *     أول ما يطلع.
  *
- * ⚠️ مافيش أي تعديل على:
+ * ⚠️ لا يوجد أي تعديل على:
  *   الـService Worker، Firebase Messaging، الـNotifications،
  *   الـRouting، الـAuthentication، أو الـmanifest.
- *   إحنا بنستخدم اللي موجود وبنتكلم معاه بس.
+ *   نحن تستخدم الموجود وتتحدث معه فقط.
  */
 @Injectable({ providedIn: 'root' })
 export class PwaInstallService implements OnDestroy {
-  /** الـevent المحفوظ لحد ما المستخدم يضغط الزر */
+  /** الـevent المحفوظ حتى أن يضغط المستخدم الزر */
   private deferredPrompt: BeforeInstallPromptEvent | null = null;
 
   /**
-   * ✅ هل نقدر نعرض الزر؟
-   * `true` بس لو المتصفح فعلاً بعت `beforeinstallprompt`
-   * والتطبيق مش مثبّت بالفعل.
+   * ✅ هل نقدّم الزرُ؟
+   * `true` فقط إذا أرسل المتصفح فعلًا `beforeinstallprompt`
+   * والتطبيقغير مثبّت بالفعل.
    */
   private readonly availableSubject = new BehaviorSubject<boolean>(false);
   readonly available$: Observable<boolean> = this.availableSubject
     .asObservable();
 
   constructor(private zone: NgZone) {
-    // ⚠️ الـevent بيت firing برّه Angular zone، فالـ`zone.run()`
-    //    ضروري عشان change detection تشتغل ويظهر الزر.
+    // ⚠️ يُطلق الـevent خارج Angular zone، فالـ`zone.run()`
+    //    ضروري لكي تعمل change detection ويظهر الزر.
     window.addEventListener(
       'beforeinstallprompt',
       this.onBeforeInstallPrompt as EventListener
@@ -68,14 +68,14 @@ export class PwaInstallService implements OnDestroy {
       this.onBeforeInstallPrompt as EventListener
     );
     window.removeEventListener('appinstalled', this.onAppInstalled);
-    // root service عمره ما يتم destroy فعليًا، بس التنضيف صح على أي حال
+    // root service لا يتم destroy فعليًا أبدًا، لكن التنضيف صحيح على أي حال
     this.deferredPrompt = null;
   }
 
   /* --------------------------- Browser events -------------------------- */
 
   private onBeforeInstallPrompt = (event: Event): void => {
-    // ✅ منع الـprompt الافتراضي بتاع المتصفح، عشان يتدى للزر بس
+    // ✅ منع الـprompt الافتراضي الخاص بالمتصفح، لكي يُعطى للزر فقط
     event.preventDefault();
     this.deferredPrompt = event as BeforeInstallPromptEvent;
 
@@ -83,7 +83,7 @@ export class PwaInstallService implements OnDestroy {
   };
 
   private onAppInstalled = (): void => {
-    // ✅ اتثبّت → نضّينا ونخبّي الزر
+    // ✅ تم التثبيت → نظيف الحالة ونُخفي الزر
     this.deferredPrompt = null;
     this.zone.run(() => this.refreshAvailability());
   };
@@ -91,19 +91,19 @@ export class PwaInstallService implements OnDestroy {
   /* ------------------------------- Install ------------------------------ */
 
   /**
-   * ✅ بيستدعي الـnative install prompt بتاع المتصفح.
+   * ✅ يستدعي الـnative install prompt الخاصة بالمتصفح.
    *
    * @returns `accepted` / `dismissed` / `unavailable`
    */
   async install(): Promise<InstallOutcome> {
     const deferred = this.deferredPrompt;
 
-    // ✅ مافيش prompt متاح → مافيش تنقّل، ومن غير error
+    // ✅ لا prompt متاح → لا تنقّل، ومن غير error
     if (!deferred) return 'unavailable';
 
-    // ⚠️ بنمسح **قبل** الـprompt عن قصد:
-    //    الـevent بيت consume مرة واحدة بس، ومينفعش نعرضه
-    //    تاني لنفس الـprompt (مهم لو المستخدم ضغط مرتين بسرعة).
+    // ⚠️ نمسح **قبل** الـprompt عن قصد:
+    //    يُست consume الـevent مرة واحدة فقط، ولا يمكننا عرضه
+    //    ثانية لنفس الـprompt (مهما إذا ضغط المستخدم مرتين سريعًا).
     this.deferredPrompt = null;
     this.zone.run(() => this.refreshAvailability());
 
@@ -112,7 +112,7 @@ export class PwaInstallService implements OnDestroy {
       const choice = await deferred.userChoice;
       return choice.outcome === 'accepted' ? 'accepted' : 'dismissed';
     } catch {
-      // المتصفح رفض (أو Promise ات rejecting) — من غير crash
+      // المتصفح رفض (أو Promise اتتصف rejecting) — من غير crash
       return 'unavailable';
     }
   }
@@ -131,7 +131,7 @@ export class PwaInstallService implements OnDestroy {
     return iosStandalone || displayModeStandalone;
   }
 
-  /** ✅ ن recalc: الزر يظهر بس لو في prompt والتطبيق مش مثبّت */
+  /** ✅ recalc: يظهر الزر فقط إذا وُجد prompt والتطبيق غير مثبّت */
   private refreshAvailability(): void {
     const canShow = this.deferredPrompt !== null && !this.isStandalone();
     if (this.availableSubject.value !== canShow) {

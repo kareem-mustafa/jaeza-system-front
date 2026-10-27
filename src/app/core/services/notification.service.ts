@@ -17,9 +17,9 @@ export class NotificationService {
   private nextToastId = 0;
 
   /**
-   * ToastrService معروض من الـroot (providedIn: 'root') لكنه بيعتمد على
-   * ToastConfig اللي ممكن مايكونش موجود (زي بيئة الاختبار). لو فشل
-   * الـresolution بنرجّع null والعرض يتشال — العرض عمره ما يكسر الـDI.
+   * ToastrService معروض من الـroot (providedIn: 'root') لكنه يعتمد على
+   * ToastConfig التي قد لا تكون موجودًة (مثل بيئة الاختبار). إذا فشل
+   * الـresolution نعيد null ويُزال العرض — لا يكسر العرض الـDI.
    */
   private toastr: ToastrService | null;
 
@@ -43,7 +43,7 @@ export class NotificationService {
   ): boolean {
     const key = getErrorPresentationKey(error, context);
     const message = this.resolveMessage(error, fallback);
-    // ✅ الهينت من الباك (message + hint) — بيتعرض مع بعض في التوست.
+    // ✅ التلميح من الباك (message + hint) — يُعرضان معًا في التوست.
     const hint = this.resolveHint(error, message);
     const body = hint && hint !== message ? `${message} — ${hint}` : message;
 
@@ -98,15 +98,15 @@ export class NotificationService {
   }
 
   /**
-   * الموقع كله بيبعت نص رسالة جاهز هنا — الكومبوننتات بتصلّح رسالة الـbackend
-   * الأول (`getComponentErrorMessage` / `parseAuthFieldErrors`) وبترجع
+   * الموقع كله يبعث نص رسالة جاهز هنا — الكومبوننتات تصحّح رسالة الـbackend
+   * أولًا (`getComponentErrorMessage` / `parseAuthFieldErrors`) وتعيد
    * `showError(value, value)`.
    *
-   * `getUserErrorMessage` مش بيعرف يقرا نص عادي: بيرجع `hasResponse = false`
-   * وبيسقط على `USER_ERROR_MESSAGES.generic`، فكان الرد الصح من الباك
-   * (`البريد الإلكتروني أو كلمة المرور غير صحيحة`) بيتحوّل لـ
-   * `حدث خطأ غير متوقع`. فبنحترم النص الجاهز أولًا، وبنستخدم
-   * `getUserErrorMessage` بس مع الـerror objects الخام.
+   * `getUserErrorMessage` لا يعرف أن يقرأ نصًا عاديًا: يعيد `hasResponse = false`
+   * ويسقط على `USER_ERROR_MESSAGES.generic`، فكان الرد الصحيح من الباك
+   * (`البريد الإلكتروني أو كلمة المرور غير صحيحة`) يتحوّل إلى
+   * `حدث خطأ غير متوقع`. لذا نحترم النص الجاهز أولًا، ونستخدم
+   * `getUserErrorMessage` فقط مع الـerror objects الخام.
    */
   private resolveMessage(error: unknown, fallback: string): string {
     if (typeof error === 'string') {
@@ -121,9 +121,9 @@ export class NotificationService {
   }
 
   /**
-   * الهينت المقابل للخطأ — من الباك:
+   * التلميح المقابل للخطأ — من الباك:
    *  1) `hint` في جسم الرد (أخطاء الحقول).
-   *  2) هينت الخطأ العام حسب `code` في الرد (403/404/500/شبكة).
+   *  2) تلميح الخطأ العام حسب `code` في الرد (403/404/500/شبكة).
    */
   private resolveHint(error: unknown, message: string): string {
     if (typeof error === 'string') return '';
@@ -140,8 +140,8 @@ export class NotificationService {
   }
 
   /**
-   * رسالة تنبيه (مش error) — بتستخدم نفس استايل الـtoast الحالي
-   * عشان مافيش UI تاني. مالهاش dedupe key لأنها مش خطأ.
+   * رسالة تنبيه (ليست error) — تستخدم نفس الاستايل الـtoast الحالي
+   * لكي لا يوجد UI آخر. ليس لها dedupe key لأنها ليست خطأ.
    */
   showWarning(message: string, title = 'تنبيه'): boolean {
     if (typeof message !== 'string' || !message.trim()) return false;
@@ -163,14 +163,14 @@ export class NotificationService {
 
       return !!toast;
     } catch {
-      // العرض مينفعش أبداً مايلغيشش النتيجة الأصلية
+      // العرض يجب ألا يلغي النتيجة الأصلية أبدًا
       return false;
     }
   }
 
   /**
-   * رسالة نجاح — نفس استايل الـtoast الحالي (مش شريط alert جوه الصفحة).
-   * الشكل ده بيحل محل الـbanner البسيط اللي كان بيظهر تحت الـheader.
+   * رسالة نجاح — نفس استايل الـtoast الحالي (وليس شريط alert داخل الصفحة).
+   * هذا الشكل يحل محل الـbanner البسيط الذي كان يظهر تحت الـheader.
    */
   showSuccess(message: string, title = 'تم بنجاح'): boolean {
     if (typeof message !== 'string' || !message.trim()) return false;

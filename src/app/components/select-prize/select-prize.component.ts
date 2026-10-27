@@ -35,7 +35,7 @@ export class SelectPrizeComponent implements OnInit, OnDestroy {
 
   readonly currentYear = new Date().getFullYear();
 
-  /** بيمنع الضغط على أكتر من كارت في نفس الوقت */
+  /** يمنع الضغط على أكثر من كارت في الوقت نفسه */
   checkingPrizeId: string | null = null;
 
   private readonly destroy$ = new Subject<void>();

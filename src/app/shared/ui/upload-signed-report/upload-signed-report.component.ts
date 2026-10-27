@@ -17,9 +17,9 @@ import { getComponentErrorMessage } from '../../../core/utils/error-presentation
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 
 /**
- * ✅ زر "رفع التقرير الموقّع" — بعد إمضاء التقرير بيتحمّل كـ PDF.
+ * ✅ زر "رفع التقرير الموقّع" — بعد إمضاء التقرير يُحمّل كـ PDF.
  *
- * بيتخزن في الباك عن طريق `POST /api/reports/application/:applicationId`
+ * يُخزّن في الباك عن طريق `POST /api/reports/application/:applicationId`
  * كسجل Report من نوع `fileType: "upload"` (موجود في
  * `back-end/controller/global/reports.js`).
  *
@@ -30,9 +30,9 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024;
  *     (uploaded)="loadReports()">
  *   </app-upload-signed-report>
  *
- * المظهر الأساسي للزر مت-control من الـhost classes لو الصفحة محتاجة تطابق
- * أزرارها (زي `.action-btn` / `.btn-view-details`)، وكل الستايل الأساسي
- * متعرّف جوه المكوّن.
+ * المظهر الأساسي للزر قابل للضبط من الـhost classes إذا احتاجت الصفحة لتطابق
+ * أزرارها (مثل `.action-btn` / `.btn-view-details`)، وكل الستايل الأساسي
+ * معرّف داخل المكوّن.
  */
 @Component({
   selector: 'app-upload-signed-report',
@@ -40,11 +40,11 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024;
   styleUrls: ['./upload-signed-report.component.css'],
 })
 export class UploadSignedReportComponent {
-  /** الطلب اللي هيتربط بيه التقرير الموقّع */
+  /** الطلب الذي سيُربط به التقرير الموقّع */
   @Input() applicationId: string | null | undefined = null;
 
   /**
-   * 'icon'  → زر مربع صغير (جوه صفوف جداول التقارير)
+   * 'icon'  → زر مربع صغير (داخل صفوف جداول التقارير)
    * 'button' → زر بالنص (بجوار "عرض التقرير" / "بدء التحكيم")
    */
   @Input() variant: 'icon' | 'button' = 'button';
@@ -52,7 +52,7 @@ export class UploadSignedReportComponent {
   @Input() label = 'رفع التقرير الموقّع';
   @Input() icon = 'fa-file-signature';
 
-  /** بيتطلق بعد نجاح الرفع بالسجل Report اللي رجعه الباك */
+  /** يُقدّم بعد نجاح الرفع بالسجل Report الذي رجعه الباك */
   @Output() uploaded = new EventEmitter<Report>();
 
   @HostBinding('class.upload-variant-icon')
@@ -74,7 +74,7 @@ export class UploadSignedReportComponent {
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
-    // reset عشان اختيار نفس الملف تاني يعيد تفعيل الـ(change)
+    // reset كي يعيد اختيار نفس الملف تفعيل الـ(change)
     input.value = '';
 
     if (!file || !this.applicationId) return;

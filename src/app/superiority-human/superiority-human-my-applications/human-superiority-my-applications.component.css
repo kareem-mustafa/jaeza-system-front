@@ -7,7 +7,7 @@
 :host {
   display: block;
 
-  /* لون الأزرار: بياخد --ds-accent من الـ design system، ولو مش موجود يستخدم #2f6f8f */
+  /* لون الأزرار: يأخذ --ds-accent من نظام التصميم، وإن لم يوجد يُستخدم #2f6f8f */
   --accent: var(--ds-accent, #2f6f8f);
   --accent-hover: #265a75;
   --accent-soft: rgba(47, 111, 143, 0.1);
@@ -119,7 +119,7 @@
 }
 
 /* ---------- Cards (compact) ----------
-   كل الكلاسات بادئة بـ sup- عشان ما يحصلش تعارض مع ستايل global */
+   جميع الأصناف مسبوقة بـ sup- لتفادي التعارض مع التنسيق العام (global) */
 .superiority-my-applications .sup-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
@@ -260,7 +260,7 @@
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
-/* حذف المسودة: أيقونة بس (عليه title و aria-label) */
+/* حذف المسودة: أيقونة فقط (عليها title و aria-label) */
 .superiority-my-applications .sup-btn--danger {
   flex: 0 0 38px;
   width: 38px;

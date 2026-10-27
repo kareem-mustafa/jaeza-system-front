@@ -7,18 +7,18 @@
  *   • Superiority (علمي)     → `/api/superiority/general/applications`
  *   • Superiority Human (إنساني) → `/api/superiority/human/applications`
  *
- * ⚠️ ليه الملف ده موجود؟
- * كان في أكتر من مكان بيتعامل مع "الجائزة دي تفوق ولا نشر علمي"
- * عن طريق **ObjectId مكتوب في الكود**. ده:
- *   - بيكسر لو الـDB اتعملها seed تاني بـObjectIds جديدة
- *   - مفيش مصدر واحد للحقيقة
+ * ⚠️ لماذا هذا الملف موجود؟
+ * كانت هناك أماكن عديدة تتعامل مع "هل هذه الجائزة تفوق أم نشر علمي"
+ * عن طريق **ObjectId مكتوب في الكود**. وهذا:
+ *   - يَكسر إذا أُعيد الـseed للـDB بـObjectIds جديدة
+ *   - لا يوجد مصدر واحد للحقيقة
  *
- * هنا بنعرّف **أسماء الجائزة** من الـDB، والحكم بيتم بمقارنة الاسم.
- * والـObjectId مش بيتخزّن في الكود خالص.
+ * هنا نعرّف **أسماء الجائزة** من الـDB، والحكم يتم بمقارنة الاسم.
+ * والـObjectId لا يُخزَّن في الكود إطلاقًا.
  */
 
 /**
- * ⚠️ الأسماء دي **من الـDB** (`GET /api/prizes`) — مش تخمين.
+ * ⚠️ هذه الأسماء **من الـDB** (`GET /api/prizes`) — لا تخمين.
  */
 export const PRIZE_TITLES = {
   superiority: 'جائزة الجامعة للتفوق',
@@ -26,13 +26,13 @@ export const PRIZE_TITLES = {
   scientificPublishing: 'جائزة مساهمة تكليف النشر العلمي',
 } as const;
 
-/** نوع الجائزة — بيحدد أي مسار تطبيق نشغّله. */
+/** نوع الجائزة — يحدد أي مسار تطبيق نشغّله. */
 export type PrizeKind =
   | 'superiority'
   | 'superiority-human'
   | 'scientific-publishing';
 
-/** ✅ هل العنصر ده `{ title }` shape بتاع الـref بعد populate؟ */
+/** ✅ هل هذا العنصر `{ title }` shape الخاص بالـref بعد populate؟ */
 const readTitle = (value: unknown): string => {
   if (!value || typeof value !== 'object') return '';
   const title = (value as Record<string, unknown>)['title'];
@@ -53,11 +53,11 @@ const readId = (value: unknown): string => {
 /**
  * ✅ نوع الجائزة من الـtitle.
  *
- * ⚠️ المقارنة بتتجاهل المسافات وحروف الهمزة عشان تتفادى فروق
- *    الكتابة بين الـseed والـDB (زي "العلمى" / "العلمي").
+ * ⚠️ تتجاهل المقارنة المسافات وحروف الهمزة لتفادي فروق
+ *    الكتابة بين الـseed والـDB (مثل "العلمى" / "العلمي").
  *
- * ✅ القطاع الإنساني بيتميّز **قبل** التفوق العلمي، لأن عنوانه
- *    بيحتوي على كلمة "تفوق" كمان (زي "جائزة التفوق في العلوم الإنسانية").
+ * ✅ يتميّز القطاع الإنساني **قبل** التفوق العلمي، لأن عنوانه
+ *    يحتوي على كلمة "تفوق" كذلك (مثل "جائزة التفوق في العلوم الإنسانية").
  */
 export const prizeKindOfTitle = (title: unknown): PrizeKind | null => {
   const raw = typeof title === 'string' ? title : readTitle(title);
@@ -72,7 +72,7 @@ export const prizeKindOfTitle = (title: unknown): PrizeKind | null => {
 
   const t = norm(raw);
 
-  // ✅ القطاع الإنساني أولاً (لأن عنوانه فيه "تفوق" كمان)
+  // ✅ القطاع الإنساني أولًا (لأن عنوانه فيه "تفوق" أيضًا)
   if (
     /انساني|انسانية|العلوم الانسانية|الاداب|الفنون|التربوي|التجاري/.test(t)
   ) {
@@ -86,11 +86,11 @@ export const prizeKindOfTitle = (title: unknown): PrizeKind | null => {
   return null;
 };
 
-/** ✅ هل العنصر ده (جائزة/prize/ref) هي جائزة التفوق العلمي؟ */
+/** ✅ هل هذا العنصر (جائزة/prize/ref) جائزة التفوق العلمي؟ */
 export const isSuperiorityPrizeRef = (prize: unknown): boolean =>
   prizeKindOfTitle(prize) === 'superiority';
 
-/** ✅ هل العنصر ده جائزة التفوق الإنساني؟ */
+/** ✅ هل هذا العنصر جائزة التفوق الإنساني؟ */
 export const isSuperiorityHumanPrizeRef = (prize: unknown): boolean =>
   prizeKindOfTitle(prize) === 'superiority-human';
 

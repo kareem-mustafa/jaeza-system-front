@@ -2363,7 +2363,7 @@
   border-color: var(--danger-border);
 }
 
-/* ✅ ملاحظة: العدد أقل من المستهدف (مسموح، بس مثالي يبقى العدد كامل) */
+/* ✅ ملاحظة: العدد أقل من المستهدف (مسموح، والمثالي أن يكون العدد كاملًا) */
 .app-details .judge-count-note {
   display: flex;
   align-items: flex-start;

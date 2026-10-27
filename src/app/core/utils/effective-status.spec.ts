@@ -7,7 +7,7 @@ import {
 
 describe('effective-status', () => {
   describe('getEffectiveStatus', () => {
-    it('يرجع statusAfterGrievance لو مش فاضي', () => {
+    it('يعيد statusAfterGrievance إذا لم تكن فارغة', () => {
       expect(
         getEffectiveStatus({
           status: 'pending',
@@ -16,7 +16,7 @@ describe('effective-status', () => {
       ).toBe('approved');
     });
 
-    it('يتجاهل statusAfterGrievance الفاضي/المليان مسافات', () => {
+    it('يتجاهل statusAfterGrievance الفارغة/المليانة مسافات', () => {
       expect(
         getEffectiveStatus({ status: 'pending', statusAfterGrievance: '' }),
       ).toBe('pending');
@@ -25,14 +25,14 @@ describe('effective-status', () => {
       ).toBe('pending');
     });
 
-    it('يرجع status الأصلي لو مافيش statusAfterGrievance', () => {
+    it('يعيد status الأصلي إذا لم يوجد statusAfterGrievance', () => {
       expect(getEffectiveStatus({ status: 'approved' })).toBe('approved');
       expect(getEffectiveStatus({ status: 'approved', statusAfterGrievance: null })).toBe(
         'approved',
       );
     });
 
-    it('يرجع الحالة الخام لو السجل فاضي', () => {
+    it('يعيد الحالة الخام إذا كان السجل فارغًا', () => {
       expect(getEffectiveStatus(null)).toBeNull();
       expect(getEffectiveStatus(undefined)).toBeUndefined();
       expect(getEffectiveStatus({})).toBeUndefined();
@@ -49,7 +49,7 @@ describe('effective-status', () => {
       ).toBe('سبب جديد');
     });
 
-    it('يرجع rejectionReason لو الآخر فاضي', () => {
+    it('يعيد rejectionReason إذا كان الآخر فارغًا', () => {
       expect(
         getEffectiveRejectionReason({
           rejectionReason: 'سبب قديم',
@@ -70,7 +70,7 @@ describe('effective-status', () => {
   });
 
   describe('isEffectiveRejected / hasAnyRejectedEntry', () => {
-    it('الحالة الفعّالة هي اللي بتحدد الرفض', () => {
+    it('الحالة الفعّالة هي التي تحدد الرفض', () => {
       expect(isEffectiveRejected({ status: 'pending', statusAfterGrievance: 'rejected' })).toBe(
         true,
       );

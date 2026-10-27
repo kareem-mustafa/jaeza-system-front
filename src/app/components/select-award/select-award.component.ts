@@ -208,12 +208,12 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
      Helpers
   ============================================================ */
   getTypeTitle(award: Award): string {
-    // الباك بيعبّي type بـ{ _id, title } — لو رجع raw ObjectId مانتعرضوش.
+    // الباك يفلل type بـ{ _id, title } — إذا رجع raw ObjectId فلن يعرض.
     return awardTypeTitleOf(award);
   }
 
   getCategoryTitle(award: Award): string {
-    // نفس المنطق — الـ chip بيختفي لو مفيش title بدل ما يعرض ObjectId.
+    // نفس المنطق — يختفي الـ chip إذا لم يوجد title بدل أن يعرض ObjectId.
     return awardCategoryTitleOf(award);
   }
 

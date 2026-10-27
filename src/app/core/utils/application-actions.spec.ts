@@ -5,7 +5,7 @@ import {
 
 describe('buildAllowedActions (الإجراءات المسموحة على الطلب)', () => {
   describe('إنشاء التقرير', () => {
-    it('المحكّم: مسموح بس لما يخلّص تحكيمه', () => {
+    it('المحكّم: مسموح فقط بعد إنهاء تقييمه', () => {
       const finished = buildAllowedActions({
         role: 'judge',
         judgeProgress: 'finished',
@@ -25,10 +25,10 @@ describe('buildAllowedActions (الإجراءات المسموحة على الط
       expect(inProgress.canGenerateReport.reason).toBe(
         ACTION_REASONS.judgeMustFinish
       );
-      expect(inProgress.canGenerateReport.reason).toBe('لازم تنهي التحكيم الأول');
+      expect(inProgress.canGenerateReport.reason).toBe('يلزم إنهاء التحكيم أولًا');
     });
 
-    it('رئيس اللجنة: مسموح بس لما كل المحكمين يخلصوا', () => {
+    it('رئيس اللجنة: مسموح فقط بعد إنهاء جميع المحكمين', () => {
       const waiting = buildAllowedActions({
         role: 'supervisor',
         totalJudges: 3,
@@ -52,7 +52,7 @@ describe('buildAllowedActions (الإجراءات المسموحة على الط
   });
 
   describe('بدء / إنهاء التحكيم', () => {
-    it('البدء متاح بس قبل البدء', () => {
+    it('البدء متاح قبل البدء فقط', () => {
       const before = buildAllowedActions({ role: 'judge', judgeProgress: 'not_started' });
       expect(before.canStartJudging.allowed).toBeTrue();
       expect(before.canFinishJudging.allowed).toBeFalse();
@@ -85,14 +85,14 @@ describe('buildAllowedActions (الإجراءات المسموحة على الط
       expect(locked.canEdit.reason).toBe('لا يمكن التعديل بعد بدء التحكيم');
     });
 
-    it('مسموح لو الطلب مش مقفول', () => {
+    it('مسموح إذا كان الطلب غير مقفول', () => {
       const open = buildAllowedActions({ role: 'applicant', locked: false });
       expect(open.canEdit.allowed).toBeTrue();
     });
   });
 
   describe('عرض / حذف التقارير', () => {
-    it('المحكّم ورئيس اللجنة بس', () => {
+    it('المحكّم ورئيس اللجنة فقط', () => {
       expect(
         buildAllowedActions({ role: 'judge' }).canViewReports.allowed
       ).toBeTrue();

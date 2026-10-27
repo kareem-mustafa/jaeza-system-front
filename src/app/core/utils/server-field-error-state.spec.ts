@@ -8,7 +8,7 @@ describe('ServerFieldErrorState', () => {
     state = new ServerFieldErrorState();
   });
 
-  it('بيوزّع أخطاء errorsByField على الحقول', () => {
+  it('يوزّع أخطاء errorsByField على الحقول', () => {
     const banner = state.apply({
       error: {
         message: 'بيانات غير صالحة',
@@ -22,7 +22,7 @@ describe('ServerFieldErrorState', () => {
     expect(banner).toBe('');
   });
 
-  it('بيرجّع رسالة الـgeneral في الـbanner', () => {
+  it('يُرجِع رسالة الـgeneral في الـbanner', () => {
     const banner = state.apply({
       error: {
         message: 'فشل الحفظ',
@@ -34,14 +34,14 @@ describe('ServerFieldErrorState', () => {
     expect(banner).toBe('permission denied');
   });
 
-  it('بيطابق الحقل case-insensitive', () => {
+  it('يطابق الحقل case-insensitive', () => {
     state.apply({ errorsByField: { NID: 'الرقم القومي مطلوب' } });
 
     expect(state.message('nid')).toBe('الرقم القومي مطلوب');
     expect(state.message('Nid')).toBe('الرقم القومي مطلوب');
   });
 
-  it('بيقرأ المسارات المتداخلة في الـFormArray', () => {
+  it('يقرأ المسارات المتداخلة في الـFormArray', () => {
     state.apply({
       errorsByField: {
         'internationalResearchEvaluation.0.journalTitle': 'عنوان المجلة مطلوب',
@@ -57,7 +57,7 @@ describe('ServerFieldErrorState', () => {
     ).toBe('عنوان المجلة مطلوب');
   });
 
-  it('clear بيشيل حقل واحد بس', () => {
+  it('clear يزيل حقلًا واحدًا فقط', () => {
     state.apply({
       errorsByField: { title: 'مطلوب', type: 'مطلوبة' },
     });
@@ -68,7 +68,7 @@ describe('ServerFieldErrorState', () => {
     expect(state.message('type')).toBe('مطلوبة');
   });
 
-  it('clearByPrefix بيمسح عنصر واحد من الـFormArray بس', () => {
+  it('clearByPrefix يمسح عنصرًا واحدًا من الـFormArray فقط', () => {
     state.apply({
       errorsByField: {
         'internationalResearchEvaluation.0.journalTitle': 'مطلوب',
@@ -88,7 +88,7 @@ describe('ServerFieldErrorState', () => {
     ).toBe('مطلوب');
   });
 
-  it('clearAll بيمسح كل حاجة', () => {
+  it('clearAll يمسح كل شيء', () => {
     state.apply({ errorsByField: { title: 'مطلوب', type: 'مطلوبة' } });
 
     state.clearAll();
@@ -98,7 +98,7 @@ describe('ServerFieldErrorState', () => {
     expect(state.message('title')).toBe('');
   });
 
-  it('apply بيغسل الأخطاء القديمة', () => {
+  it('apply يغسل الأخطاء القديمة', () => {
     state.apply({ errorsByField: { title: 'مطلوب' } });
     state.apply({ errorsByField: { type: 'مطلوبة' } });
 
@@ -107,23 +107,23 @@ describe('ServerFieldErrorState', () => {
     expect(state.count).toBe(1);
   });
 
-  it('snapshot مش بيسمح تعدّل الحالة من برّه', () => {
+  it('snapshot لا يسمح بتعديل الحالة من الخارج', () => {
     state.apply({ errorsByField: { title: 'مطلوب' } });
 
     const copy = state.snapshot();
-    copy['title'] = 'تلعيب';
+    copy['title'] = 'تزوير';
 
     expect(state.message('title')).toBe('مطلوب');
   });
 
-  it('messages بيرجّع كل الأخطاء', () => {
+  it('messages تُرجِع كل الأخطاء', () => {
     state.apply({ errorsByField: { title: 'مطلوب', type: 'مطلوبة' } });
 
     expect(state.messages).toEqual(['مطلوب', 'مطلوبة']);
   });
 
   describe('رسالة الـbanner', () => {
-    it('بتفاضي لو كل الخطأ راح على حقول (عشان ما نكررش الكلام)', () => {
+    it('يختفي إذا ذهب الخطأ إلى حقول (لكيلا نكرر الكلام)', () => {
       const banner = state.apply({
         error: { message: 'بيانات غير صالحة', errorsByField: { title: 'مطلوب' } },
       });
@@ -132,16 +132,16 @@ describe('ServerFieldErrorState', () => {
       expect(state.message('title')).toBe('مطلوب');
     });
 
-    it('بتاخد global لو موجودة', () => {
+    it('تأخذ global إن وُجدت', () => {
       const banner = state.apply({
         errorsByField: { title: 'مطلوب' },
-        global: ['مش مسموحلك تعدّل الفئة دي'],
+        global: ['لا يُسمح لك بتعديل هذه الفئة'],
       });
 
-      expect(banner).toBe('مش مسموحلك تعدّل الفئة دي');
+      expect(banner).toBe('لا يُسمح لك بتعديل هذه الفئة');
     });
 
-    it('بتاخد message الـcontroller لو مبعتش errors خالص', () => {
+    it('تأخذ message الـcontroller إذا لم يُرسل errors إطلاقًا', () => {
       const banner = state.apply(
         { status: 400, error: { success: false, message: 'فشل حذف الفئة' } },
         'فشل الحفظ'
@@ -150,19 +150,19 @@ describe('ServerFieldErrorState', () => {
       expect(banner).toBe('فشل حذف الفئة');
     });
 
-    it('بتستخدم رسالة الـstatus بدل الـfallback لو الـbackend مبعتش حاجة', () => {
+    it('تستخدم رسالة الـstatus بدل الـfallback إذا لم يرسل الـbackend شيئًا', () => {
       const banner = state.apply({ status: 500 }, 'فشل تحميل البيانات');
 
       expect(banner).toBe(USER_ERROR_MESSAGES.server);
     });
 
-    it('بتترجم خطأ الشبكة لرسالة مفهومة', () => {
+    it('ترجم خطأ الشبكة لرسالة مفهومة', () => {
       const banner = state.apply({}, 'فشل تحميل البيانات');
 
       expect(banner).toBe(USER_ERROR_MESSAGES.network);
     });
 
-    it('بتdeal مع خطأ transport', () => {
+    it('تتعامل مع خطأ transport', () => {
       const banner = state.apply(
         { status: 0, error: new ProgressEvent('error') },
         'فشل الحفظ'

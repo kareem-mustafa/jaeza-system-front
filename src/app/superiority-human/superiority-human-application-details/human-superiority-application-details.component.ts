@@ -56,7 +56,7 @@ import {
   buildAllowedActions,
 } from '../../core/utils/application-actions';
 
-/** الحالات اللي بيسمح فيها بالتعديل لصاحب الطلب. */
+/** الحالات المسموح فيها بالتعديل لصاحب الطلب. */
 const EDITABLE_STATUSES: ReadonlyArray<HumanSuperiorityStatus> = ['draft', 'pending'];
 
 @Component({
@@ -209,7 +209,10 @@ export class HumanSuperiorityApplicationDetailsComponent implements OnInit, OnDe
   }
 
   get canViewEvaluationSummary(): boolean {
-    return this.currentRole === 'supervisor' || this.currentRole === 'judge';
+    // الملخّص مخصص للإدارة (المشرف) فقط؛ إذ لا يملك صاحب الطلب
+    // ولا المحكّم غير المعيَّن صلاحية عرضه، ومحاولة جلبه تنتج 403
+    // كانت تجعل الصفحة تفشل بسبب إعادة التوجيه العامة.
+    return this.currentRole === 'supervisor';
   }
 
   get isOwner(): boolean {
@@ -540,7 +543,7 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
         (id) => id !== judgeId,
       );
     } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
-      // ✅已达ى الحد المسموح — مش بنسمح بالزيادة.
+      // ⬤ بلغ الحد المسموح — لا يُسمح بالزيادة.
       this.judgeAssignmentError = this.judgeCountError;
       this.cdr.markForCheck();
       return;
@@ -665,7 +668,7 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
     if (!this.allowedActions.canStartJudging.allowed) {
       this.showWarning(
         this.allowedActions.canStartJudging.reason ||
-          'مش مسموح تبدأ التحكيم دلوقتي',
+          'غير مسموح ببدء التحكيم في الوقت الحالي',
       );
       return;
     }
@@ -681,7 +684,7 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
     if (!this.allowedActions.canFinishJudging.allowed) {
       this.showWarning(
         this.allowedActions.canFinishJudging.reason ||
-          'مش مسموح تنهي التحكيم دلوقتي',
+          'غير مسموح بإنهاء التحكيم في الوقت الحالي',
       );
       return;
     }
@@ -1051,7 +1054,7 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
   private handleReportError(err: unknown): void {
     const status = Number((err as any)?.status || 0);
     if (status === 403) {
-      this.showWarning('غير مسموح لك بإنشاء التقرير دلوقتي');
+      this.showWarning('غير مسموح لك بإنشاء التقرير في الوقت الحالي');
       return;
     }
     if (status === 429) {
@@ -1382,6 +1385,49 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
     return this.application?.internationalResearchEvaluation || [];
   }
 
+  getCouncilResearch(): any[] {
+    return (this.application as any)?.councilApprovedResearch || [];
+  }
+
+  /** شارة الربع (q1 → Q1) */
+  quartileBadge(quartile: string | null | undefined): string {
+    if (!quartile) return '';
+    return String(quartile).toUpperCase();
+  }
+
+  researcherRoleLabel(role: string | null | undefined): string {
+    if (!role) return '—';
+    const labels: Record<string, string> = {
+      'وحيد': 'الباحث الوحيد',
+      'مراسل': 'الباحث المراسل',
+      'مشارك': 'مشارك',
+    };
+    return labels[role] ?? role;
+  }
+
+  specializedLabel(entry: { isSpecialized?: boolean | null }): string {
+    if (entry?.isSpecialized === true) return 'متخصصة';
+    if (entry?.isSpecialized === false) return 'غير متخصصة';
+    return 'غير محدد';
+  }
+
+  councilBandLabel(band: string | null | undefined): string {
+    return band ? `تقييم ${band}` : '—';
+  }
+
+  /** اسم المؤلف — يقبل نص أو مرجع (_id) أو كائن مؤلف */
+  authorDisplayName(author: unknown): string {
+    if (typeof author === 'string') return author || '—';
+    const a = author as { nameAr?: string; nameEn?: string; email?: string } | null;
+    return a?.nameAr || a?.nameEn || a?.email || '—';
+  }
+
+  /** يدعم العنوان كنص أو كمصفوفة */
+  joinTitle(title: string | string[] | null | undefined): string {
+    if (Array.isArray(title)) return title.join('، ') || '—';
+    return title || '—';
+  }
+
   getInternationalPublishing(): any {
     return this.application?.internationalPublishing || {};
   }
@@ -1705,8 +1751,8 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
     evaluations: HumanEvaluation[],
   ): HumanEvaluationView[] {
     return (evaluations || []).map((ev) => {
-      const scores = ev.evaluation || {};
-      const scip = scores.scipScore || {};
+      const scores = ev.evaluation || ({} as any);
+      const council = this.round2(scores.councilApprovedResearchScore);
       const research = scores.internationalResearchEvaluationScore || {};
       const activity = scores.scientificActivity || {};
       const status = ev.statusOfJudgment || 'قيد المراجعة';
@@ -1717,17 +1763,11 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
         judgeName: this.getJudgeNameById(ev.judgmentId),
         status,
         statusColor: this.evaluationStatusColors[status] || 'blue',
-        hasScip: !!scores.scipScore,
+        hasCouncil: !!scores.councilApprovedResearchScore,
         hasResearch: !!scores.internationalResearchEvaluationScore,
         hasActivity: !!scores.scientificActivity,
-        scip: {
-          hindexScore: this.round2(scip.hindexScore),
-          citationsScore: this.round2(scip.citationsScore),
-          total: this.round2(scip.total),
-        },
+        councilApprovedResearchScore: council,
         research: {
-          researchRoleScore: this.round2(research.researchRoleScore),
-          quartileScore: this.round2(research.quartileScore),
           total: this.round2(research.total),
         },
         activity: {
@@ -1739,11 +1779,38 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
             activity.conferenceParticipation,
           ),
           thesisSupervision: this.round2(activity.thesisSupervision),
-          publishedWorks: this.round2(activity.publishedWorks),
-          reviewActivities: this.round2(activity.reviewActivities),
-          fundedResearch: this.round2(activity.fundedResearch),
-          communityActivities: this.round2(activity.communityActivities),
-          total: this.round2(activity.total),
+          combinedGroupScore: this.round2(activity.combinedGroupScore),
+          studyPrograms: this.round2(activity.studyPrograms),
+          nationalProjects: this.round2(activity.nationalProjects),
+          caravansConsultations: this.round2(activity.caravansConsultations),
+          communityPrograms: this.round2(activity.communityPrograms),
+          charitableAssociations: this.round2(activity.charitableAssociations),
+          publicServiceWorks: this.round2(activity.publicServiceWorks),
+          qualityActivities: this.round2(activity.qualityActivities),
+          studentCommunityActivities: this.round2(
+            activity.studentCommunityActivities,
+          ),
+          administrativePositions: this.round2(activity.administrativePositions),
+          block6: Math.round(
+            Math.min(
+              Math.max(
+                (activity.studyPrograms || 0) +
+                  (activity.nationalProjects || 0) +
+                  (activity.caravansConsultations || 0) +
+                  (activity.communityPrograms || 0) +
+                  (activity.charitableAssociations || 0) +
+                  (activity.publicServiceWorks || 0) +
+                  (activity.qualityActivities || 0) +
+                  (activity.studentCommunityActivities || 0) +
+                  (activity.administrativePositions || 0),
+                0,
+              ),
+              10,
+            ) * 100,
+          ) / 100,
+          total: this.round2(
+            scores.scientificActivityTotal ?? activity.total,
+          ),
         },
         finalScore:
           scores.finalScore === null || scores.finalScore === undefined
@@ -1756,27 +1823,33 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
   }
 
   readonly scoreDetailLabels: Record<string, string> = {
-    'scipScore.hindexScore': 'النشر العلمي — مؤشر هيرش',
-    'scipScore.citationsScore': 'النشر العلمي — الاستشهادات',
-    'scipScore.total': 'النشر العلمي — الإجمالي',
+    councilApprovedResearchScore: 'قسم أ — أبحاث المجلس الأعلى',
     'internationalResearchEvaluationScore.researchRoleScore':
-      'الأبحاث — دور الباحث',
-    'internationalResearchEvaluationScore.quartileScore':
-      'الأبحاث — تصنيف المجلة (WOS)',
-    'internationalResearchEvaluationScore.total': 'الأبحاث — الإجمالي',
+      'الأبحاث الدولية — دور الباحث',
+    'internationalResearchEvaluationScore.publicationTierScore':
+      'الأبحاث الدولية — درجة مستوى النشر (Publication Tier)',
+    'internationalResearchEvaluationScore.total':
+      'قسم أ — التقييم العلمي للأبحاث الدولية (الإجمالي)',
     'scientificActivity.awardsGrantsPatents':
-      'النشاط العلمي — جوائز ومنح وبراءات',
+      'النشاط العلمي — الجوائز والمنح وبراءات الاختراع',
     'scientificActivity.scientificBodyMembership':
-      'النشاط العلمي — عضوية الهيئات العلمية',
+      'النشاط العلمي — العضوية في الهيئات العلمية',
     'scientificActivity.conferenceParticipation':
-      'النشاط العلمي — المؤتمرات',
-    'scientificActivity.thesisSupervision': 'النشاط العلمي — إشراف الرسائل',
-    'scientificActivity.publishedWorks': 'النشاط العلمي — الأعمال المنشورة',
-    'scientificActivity.reviewActivities': 'النشاط العلمي — الأنشطة التحكيمية',
-    'scientificActivity.fundedResearch': 'النشاط العلمي — الأبحاث الممولة',
-    'scientificActivity.communityActivities':
-      'النشاط العلمي — الأنشطة المجتمعية',
-    'scientificActivity.total': 'النشاط العلمي — الإجمالي',
+      'النشاط العلمي — المشاركة في المؤتمرات',
+    'scientificActivity.thesisSupervision': 'النشاط العلمي — الإشراف على الرسائل',
+    'scientificActivity.combinedGroupScore':
+      'النشاط العلمي — المؤلفات والتحكيم والترجمة والمشروعات الممولة ولجان الترقيات',
+    'scientificActivity.studyPrograms': 'بلوك 6 — إعداد البرامج الدراسية',
+    'scientificActivity.nationalProjects': 'بلوك 6 — المشاريع القومية',
+    'scientificActivity.caravansConsultations': 'بلوك 6 — القوافل والاستشارات',
+    'scientificActivity.communityPrograms': 'بلوك 6 — برامج ذات مردود مجتمعي',
+    'scientificActivity.charitableAssociations': 'بلوك 6 — الجمعيات الخيرية',
+    'scientificActivity.publicServiceWorks': 'بلوك 6 — أعمال الخدمة العامة',
+    'scientificActivity.qualityActivities': 'بلوك 6 — أعمال الجودة',
+    'scientificActivity.studentCommunityActivities': 'بلوك 6 — الأنشطة الطلابية',
+    'scientificActivity.administrativePositions': 'بلوك 6 — المناصب الإدارية',
+    'scientificActivity.total': 'قسم ب — إجمالي النشاط العلمي (45)',
+    scientificActivityTotal: 'قسم ب — إجمالي النشاط العلمي (45)',
     finalScore: 'الدرجة النهائية',
   };
 
@@ -1791,107 +1864,137 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
     max: number;
   }> = [
     {
-      key: 'scipScore.hindexScore',
+      key: 'councilApprovedResearchScore',
       max: 20,
-      method: ['درجة لكل H-index واحد (موقع Scopus)', 'بحد أقصى 20 درجة'],
-    },
-    {
-      key: 'scipScore.citationsScore',
-      max: 15,
-      method: ['درجة لكل 50 استشهاد (Citations)', 'بحد أقصى 15 درجة'],
-    },
-    {
-      key: 'internationalResearchEvaluationScore.quartileScore',
-      max: 24,
       method: [
-        'حسب تصنيف المجلة وقت النشر في Web of Science (WOS) لمتوسط التخصصات:',
-        'Q1 = 4 درجات، Q2 = 3، Q3 = 2، Q4 = 1 — لكل بحث',
-        'بحد أقصى 6 أبحاث (24 درجة)',
+        'لأبحاث المجلس المعتمدة خلال آخر 5 سنين — حسب شريحة تقييم المجلس:',
+        'تقييم 7: متخصصة 5 — غير متخصصة 4',
+        'تقييم 5-6: متخصصة 4 — غير متخصصة 3',
+        'تقييم 3-4: متخصصة 3 — غير متخصصة 2',
+        'تقييم 1-2: متخصصة 2 — غير متخصصة 1',
+        'بحد أقصى 20 درجة',
       ],
     },
     {
       key: 'internationalResearchEvaluationScore.researchRoleScore',
-      max: 6,
+      max: 4,
       method: [
-        'نصف درجة إذا كان المتقدم الباحث الأول',
-        'نصف درجة إذا كان باحثًا مراسلًا',
-        'لا يُعطى أي درجة فيما عدا ذلك — بحد أقصى 6 درجات',
+        'نصف درجة لكل بحث للباحث الأول (وحيد) أو الباحث المراسل',
+        'بحد أقصى 4 درجات',
+      ],
+    },
+    {
+      key: 'internationalResearchEvaluationScore.publicationTierScore',
+      max: 16,
+      method: [
+        'حسب الربع ودور الباحث والمتخصصة — جدول الدرجة يحسبه النظام تلقائياً:',
+        'Q1 (وحيد متخصصة = 7) — Q2 (6) — Q3 (5) — Q4 (4) لكل بحث',
+        'بتناقص الدرجة حسب الدور (مراسل/مشارك) وغير المتخصصة',
       ],
     },
     {
       key: 'scientificActivity.awardsGrantsPatents',
-      max: 6,
+      max: 7,
       method: [
-        'درجتان للجوائز والمنح وبراءات الاختراع العالمية',
-        'درجة للجوائز والمنح الإقليمية',
-        'نصف درجة للجوائز المحلية',
-        'لا تُحتسب جوائز الجامعة للنشر العلمي، وتُستبعد البراءة عند عدم وجود اسم الجهة التي أُجريت بها',
+        'حسب النطاق: عالمي، إقليمي، محلي (جائزة / منحة / براءة اختراع)',
+        'بحد أقصى 7 درجات',
       ],
     },
     {
       key: 'scientificActivity.scientificBodyMembership',
-      max: 4,
+      max: 7,
       method: [
-        'درجة للانضمام لهيئة تحرير مجلة دولية مدرجة في Scopus أو WOS',
-        'درجة لعضوية الجمعيات العلمية الدولية المتخصصة',
-        'نصف درجة للانضمام لهيئة تحرير مجلة محلية',
+        'درجة لكل عضوية في هيئة علمية دولية',
+        'نصف درجة لكل هيئة محلية أو جمعية متخصصة',
+        'بحد أقصى 7 درجات',
       ],
     },
     {
       key: 'scientificActivity.conferenceParticipation',
-      max: 4,
+      max: 7,
       method: [
-        'درجة لحضور مؤتمر دولي بإلقاء بحث',
-        'نصف درجة لحضور مؤتمر محلي بإلقاء بحث',
-        'نصف درجة للمشاركة في تنظيم مؤتمر أو ورشة عمل علمية أو رئاسة جلسات',
+        'المؤتمرات الدولية والمحلية وتنظيم الجلسات والمعارض الفنية',
+        'بحد أقصى 7 درجات',
       ],
     },
     {
       key: 'scientificActivity.thesisSupervision',
-      max: 4,
-      method: ['درجة لكل 3 رسائل علمية (ماجستير أو دكتوراه)'],
+      max: 7,
+      method: ['درجة لكل 3 رسائل علمية (درجة كاملة فقط)', 'بحد أقصى 7 درجات'],
     },
     {
-      key: 'scientificActivity.publishedWorks',
+      key: 'scientificActivity.combinedGroupScore',
+      max: 7,
+      method: [
+        'المؤلفات العلمية + أنشطة التحكيم + ترجمة الكتب + المشروعات الممولة + لجان الترقيات',
+        'المجموع بحد أقصى 7 درجات',
+      ],
+    },
+    {
+      key: 'scientificActivity.studyPrograms',
+      max: 2,
+      method: ['2 درجة لكل برنامج دراسي', 'بحد أقصى درجتين (ضمن بلوك 6 = 10)'],
+    },
+    {
+      key: 'scientificActivity.nationalProjects',
       max: 3,
+      method: ['للمشاركة في المشاريع القومية', 'بحد أقصى 3 درجات (ضمن بلوك 6 = 10)'],
+    },
+    {
+      key: 'scientificActivity.caravansConsultations',
+      max: 2,
+      method: ['القوافل والاستشارات وخدمات المجتمع', 'بحد أقصى درجتين (ضمن بلوك 6 = 10)'],
+    },
+    {
+      key: 'scientificActivity.communityPrograms',
+      max: 2,
+      method: ['برامج ذات مردود مجتمعي', 'بحد أقصى درجتين (ضمن بلوك 6 = 10)'],
+    },
+    {
+      key: 'scientificActivity.charitableAssociations',
+      max: 2,
+      method: ['الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني', 'بحد أقصى درجتين (ضمن بلوك 6 = 10)'],
+    },
+    {
+      key: 'scientificActivity.publicServiceWorks',
+      max: 2,
+      method: ['مشاركة في أعمال إنشائية / خدمة عامة', 'بحد أقصى درجتين (ضمن بلوك 6 = 10)'],
+    },
+    {
+      key: 'scientificActivity.qualityActivities',
+      max: 10,
       method: [
-        'درجتان لكتاب منشور دوليًا',
-        'درجة لكتاب منشور محليًا',
-        'نصف درجة لنشر فصل في كتاب',
-        'نصف درجة لنشر بحث مرجعي (Review)',
+        'أعمال الجودة: مدير وحدة = 3، رئيس معيار = 2، عضو = 1',
+        'تدخل ضمن سقف بلوك 6 الكلي (10 درجات)',
       ],
     },
     {
-      key: 'scientificActivity.reviewActivities',
-      max: 3,
-      method: [
-        'نصف درجة لكل مجلة دولية مدرجة في Scopus أو WOS يُحكّم لها',
-        'نصف درجة لتحكيم رسالة علمية أو كتاب منشور دوليًا',
-      ],
+      key: 'scientificActivity.studentCommunityActivities',
+      max: 10,
+      method: ['2 درجة لكل نشاط طلابي/مجتمعي', 'تدخل ضمن سقف بلوك 6 الكلي (10 درجات)'],
     },
     {
-      key: 'scientificActivity.fundedResearch',
-      max: 6,
+      key: 'scientificActivity.administrativePositions',
+      max: 10,
       method: [
-        'درجة للباحث الرئيسي في مشروع ممول من الأكاديمية أو تمويل دولي',
-        'نصف درجة للباحث المشارك في مشروع ممول من الأكاديمية أو دوليًا',
-        'درجتان لكل معمل أو مركز بحثي متخصص',
+        'رئيس جامعة / نائب = 5، عميد / وكيل = 4، رئيس قسم / مدير برنامج = 3',
+        'تدخل ضمن سقف بلوك 6 الكلي (10 درجات)',
       ],
-    },
-    {
-      key: 'scientificActivity.communityActivities',
-      max: 5,
-      method: ['درجة لكل نشاط مختلف'],
     },
   ];
 
   private readonly totalMethods: Record<string, string[]> = {
-    'scipScore.total': ['مجموع درجتي H-index والاستشهادات (من 35)'],
+    councilApprovedResearchScore: ['إجمالي درجة أبحاث المجلس — بحد أقصى 20'],
     'internationalResearchEvaluationScore.total': [
-      'مجموع تصنيف المجلة ودور الباحث (من 30)',
+      'إجمالي درجة دور الباحث + درجة مستوى النشر — بحد أقصى 35',
     ],
-    'scientificActivity.total': ['مجموع بنود النشاط العلمي (من 35)'],
-    finalScore: ['مجموع الأقسام الثلاثة (من 100)'],
+    'scientificActivity.total': [
+      'بنود 1-5 (7 لكل بند) + بلوك 6 (بحد أقصى 10) — إجمالي قسم ب بحد أقصى 45',
+    ],
+    scientificActivityTotal: [
+      'بنود 1-5 (7 لكل بند) + بلوك 6 (بحد أقصى 10) — إجمالي قسم ب بحد أقصى 45',
+    ],
+    finalScore: ['قسم أ (55) + قسم ب (45) — بحد أقصى 100'],
   };
 
   isTotalKey(key?: string | null): boolean {

@@ -242,9 +242,9 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ فلترة الجوائز حسب القطاع المختار.
-   * الأولوية لـ `award.category` (من الـ API) — عشان تظهر كل جوائز القطاع
-   * حتى لو مفيش طلبات عليها.
-   * لو الـ award ملوش `category`، نرجع للطلبات كـ fallback.
+   * الأولوية لـ `award.category` (من الـAPI) — بحيث تظهر جميع جوائز القطاع
+   * حتى لو لم توجد عليها طلبات.
+   * في حال عدم امتلاك الجائزة `category`، نعود إلى الطلبات كبديل (fallback).
    */
   private refreshAvailableAwardsForCategory(): void {
     const selectedCategoryId = this.categoryControl.value;
@@ -260,8 +260,8 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       (award) => this.resolveAwardCategoryId(award) === selectedCategoryId,
     );
 
-    // ✅ fallback: لو مفيش ربط category في الـ awards،
-    // نستخرج الجوائز من الطلبات اللي في القطاع ده
+    // ✅ البديل (fallback): في حال غياب ربط category في الجوائز،
+    // نستخرج الجوائز من الطلبات الواردة في هذا القطاع
     if (filtered.length === 0) {
       const awardIdsInCategory = new Set<string>();
       for (const app of this.applications) {
@@ -278,7 +278,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ✅ لو الجائزة المختارة مش موجودة في `availableAwards` الجديدة → نصفرها
+   * ✅ في حال غياب الجائزة المختارة في `availableAwards` الجديدة → تُصفَّر
    */
   private resetInvalidAward(): void {
     const currentAward = this.awardControl.value;

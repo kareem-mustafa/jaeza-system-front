@@ -128,7 +128,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   savingJudges = false;
   private _judgeAssignmentError: string | null = null;
 
-  // ✅ getters/setters عشان يشتغل مع FormRulesService
+  // ✅ getters/setters كي تعمل مع FormRulesService
   set judgeAssignmentError(value: string | null) {
     this._judgeAssignmentError = value;
     this.cdr.markForCheck();
@@ -142,8 +142,8 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     this.applyStatusFromRoute();
     this.setupSearchListener();
 
-    // نطاق الاختيار (الجائزة + القطاع) — بيأثر على الفلترة لكل الأدوار،
-    // مش المحكّم بس. بيرفرش القائمة لما يتغيّر.
+    // نطاق الاختيار (الجائزة + القطاع) — يؤثر على الفلترة لكل الأدوار،
+    // لا المحكّم وحده. يحدّث القائمة عند تغيّره.
     const scope$ = combineLatest([
       this.selectedPrizeService.selectedPrize$,
       this.selectedPrizeService.selectedSector$,
@@ -257,7 +257,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     return matchesApplicationScope(app, { prizeId });
   }
 
-  /** القطاع المختار — بيتطبّق بعد فلترة الجائزة، لو مفيش قطاع مختار يبقى الكل. */
+  /** القطاع المختار — يُطبَّق بعد فلترة الجائزة، وإذا لم يُختر قطاع فالكل. */
   private matchesSelectedSector(app: Application): boolean {
     const sectorId = this.selectedSector?._id;
     if (!sectorId) return true;
@@ -579,7 +579,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     if (this.isJudgeSelected(judge._id)) {
       this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judge._id);
     } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
-      // ✅已达ى الحد المسموح — مش بنسمح بالزيادة.
+      // ✅ بلوغ الحد المسموح — لا نسمح بالزيادة.
       this.judgeAssignmentError = this.judgeCountError;
       this.cdr.markForCheck();
       return;
@@ -632,8 +632,8 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   /**
    * ✅ قواعد تعيين المحكّمين لنظام النشر العلمي — من الباك
    *    (`scientificPublishingJudgeAssignment`): محكّم واحد ثابت.
-   *    الـgetter مش field عشان القواعد بتيجي من الـAPI بعد ما الـcomponent
-   *    يتبني — فبتبقى محدّثة أول ما توصل.
+   *    الـgetter وليس field لأن القواعد تأتي من الـAPI بعد بناء الـcomponent
+   *    — فتبقى محدّثة أول ما تصل.
    */
   get judgeRules(): JudgeAssignmentRules {
     return this.formRules.judgeAssignmentRules('scientificPublishing');
@@ -649,35 +649,35 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     return this.judgeRules.min;
   }
 
-  /** رسالة الباك لو العدد مش مظبوط. */
+  /** رسالة الباك إذا لم يكن العدد صحيحًا. */
   get judgeCountError(): string {
     return this.judgeRules.countMessage;
   }
 
-  /** هينت الباك للعدد المطلوب. */
+  /** تلميح الباك للعدد المطلوب. */
   get judgeCountHint(): string {
     return this.judgeRules.hint;
   }
 
-  /** هل العدد الحالي مظبوط؟ */
+  /** هل العدد الحالي صحيح؟ */
   get isJudgeCountValid(): boolean {
     const count = this.selectedJudgeIds.length;
     return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
   }
 
-  /** ✅ العنوان: مفرد لو محكّم واحد، جمع لو أكتر. */
+  /** ✅ العنوان: مفرد إذا كان المحكّم واحدًا، جمع إذا زاد. */
   get selectedJudgesTitle(): string {
     return this.requiredJudgesCount === 1 ? 'المحكّم المختار' : 'المحكّمون المختارون';
   }
 
-  /** ✅ المدى المسموح للعرض: "1" لو محدّد، "0 - 3" لو نطاق. */
+  /** ✅ المدى المسموح للعرض: "1" إذا كان محدّدًا، "0 - 3" إن كان نطاقًا. */
   get judgeCountRange(): string {
     return this.judgeRules.isExact
       ? `${this.judgeRules.max}`
       : `${this.judgeRules.min} - ${this.judgeRules.max}`;
   }
 
-  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح بس أقل من المثالي) */
+  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح، لكنه أقل من المثالي) */
   get isBelowRecommendedCount(): boolean {
     return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
   }
@@ -693,7 +693,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   saveJudges(): void {
     if (this.savingJudges) return;
 
-    // ✅ العدد المطلوب من الباك — الخطأ بيتبعت زي ما الباك بيبعته.
+    // ✅ العدد المطلوب من الباك — يُرسل الخطأ كما يرسله الباك.
     if (!this.isJudgeCountValid) {
       this.judgeAssignmentError = this.judgeCountError;
       this.cdr.markForCheck();

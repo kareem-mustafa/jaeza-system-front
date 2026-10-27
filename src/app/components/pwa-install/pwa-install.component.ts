@@ -13,8 +13,8 @@ import {
 } from '../../core/services/pwa-install.service';
 
 /**
- * زر "تثبيت التطبيق" — بيظهر بس لما المتصفح يبعت `beforeinstallprompt`
- * والتطبيق مش مثبّت. في Safari / iOS مش بيظهر خالص.
+ * زر "تثبيت التطبيق" — يظهر فقط عندما يرسل المتصفح `beforeinstallprompt`
+ * والتطبيق غير مثبّت. في Safari / iOS لا يظهر أبدًا.
  */
 @Component({
   selector: 'app-pwa-install',

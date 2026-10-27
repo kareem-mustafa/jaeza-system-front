@@ -137,7 +137,7 @@ export class AuthorsManagementComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** القيمة الحالية بتتضاف لو مش موجودة (سجل قديم أو نص حر). */
+  /** القيمة الحالية تُضاف إذا لم تكن موجودة (سجل قديم أو نص حر). */
   collegeOptions(): string[] {
     const titles = this.collegeTree
       .map((c) => c.title)

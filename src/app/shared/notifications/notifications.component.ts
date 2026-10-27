@@ -15,10 +15,10 @@ import { timeAgo, formatNotificationDate } from '../../core/utils/time-ago';
 /**
  * ✅ صفحة الإشعارات — واحدة مشتركة لكل الأدوار الـ4.
  * ------------------------------------------------------------
- * الـroute بيفتح لكل الأدوار، والصفحة بتقرأ الـuser من الـJWT
- * (الباك بيفلتر بـ`req.user._id`) — فمافيش أي userId في الـfrontend.
+ * الـroute يفتح لكل الأدوار، وتقرأ الصفحة الـuser من الـJWT
+ * (الباك يفلتر بـ`req.user._id`) — فلا أي userId في الـfrontend.
  *
- * ⚠️ مافيش `window.location` — الـnavigation كله Angular Router.
+ * ⚠️ لا يوجد `window.location` — الـnavigation كله عن طريق Angular Router.
  */
 @Component({
   selector: 'app-notifications',
@@ -56,7 +56,7 @@ export class NotificationsComponent implements OnInit, OnDestroy {
         this.loading = false;
         this.loadingMore = false;
 
-        // ✅ pagination بتتجيب مع نفس الـresponse
+        // ✅ pagination ترد مع نفس الـresponse
         this.total = this.store.total;
         this.page = this.store.page;
         this.pages = this.store.pages;
@@ -71,35 +71,35 @@ export class NotificationsComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       });
 
-    // ✅ الصفحة تجيب الكل بالـpagination — مش آخر 5 زي الـdropdown
+    // ✅ تجلب الصفحة الكل بالـpagination — وليس آخر 5 مثل الـdropdown
     this.store.load({ page: 1, limit: this.pageSize });
     this.store.refreshUnreadCount();
 
-    // ⚠️ ملاحظة: `refresh()` بتخلي الصفحة دي تتحدث لوحدها — هي
-    //    متظمة على `store.notifications$`، والـstore بيجيب الـlist
-    //    من جديد مع الحفاظ على الـpagination (بيستخدم
-    //    `currentLoadedLimit`). فمافيش أي subscribe إضافي هنا.
+    // ⚠️ ملاحظة: تترك `refresh()` هذه الصفحة تتحدث تلقائيًا — إنها
+    //    متظمة على `store.notifications$`، والـstore يجلب الـlist
+    //    من جديد مع الحفاظ على الـpagination (تستخدم
+    //    `currentLoadedLimit`). فلا يوجد أي subscribe إضافي هنا.
   }
 
   ngOnDestroy(): void {
-    // ✅ بنمشي بدون `stopPolling()` عن قصد:
-    //    الـpolling بقى ملك الـstore (root) وبيشتغل مع `enableLiveUpdates()`.
-    //    لو وقفناه هنا، المستخدم كان هيرجع من صفحة الإشعارات يلاقي
-    //    الـbadge مابيتحدّثش تاني لحد ما يعمل reload.
+    // ✅ نمشي بدون `stopPolling()` عن قصد:
+    //    أصبح الـpolling ملكًا للـstore (root) ويعمل مع `enableLiveUpdates()`.
+    //    لو أوقفناه هنا، كان سيجد المستخدم العائد من صفحة الإشعارات
+    //    الـbadge قد توقف عن التحديث حتى عمل reload.
     this.destroy$.next();
     this.destroy$.complete();
   }
 
   /* ---------------------------- Pagination ---------------------------- */
 
-  /** ✅ فيه إشعارات لسه؟ (للـ"تحميل المزيد") */
+  /** ✅ هل توجد إشعارات إضافية؟ (للـ"تحميل المزيد") */
   get hasMore(): boolean {
     return this.page < this.pages;
   }
 
   /**
-   * ✅ تحميل المزيد — بيزوّد الـlist (append) مش بيستبدلها.
-   * الـ`loadingMore` بيتصفّر في الـsubscription فوق لما الـresponse يوصل.
+   * ✅ تحميل المزيد — تزيد الـlist (append) ولا تستبدلها.
+   * يُصفّر `loadingMore` في الـsubscription أعلاه عند وصول الـresponse.
    */
   loadMore(): void {
     if (!this.hasMore || this.loadingMore) return;
@@ -114,14 +114,14 @@ export class NotificationsComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ نفس سلوك الـdropdown بالظبط — عن طريق نفس الـservice،
-   *    فمافيش duplicate logic ومافيش اختلاف بين الصفحتين.
+   *    فلا duplicate logic ولا اختلاف بين الصفحتين.
    */
   onNotificationClick(n: Notification): void {
     if (!n.seen) {
       this.store.markAsSeen(n._id);
     }
 
-    // `notification.link` هو المصدر الوحيد — مافيش hard-code
+    // `notification.link` هو المصدر الوحيد — لا يوجد hard-code
     this.navigation.open(n.link, n);
   }
 

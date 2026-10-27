@@ -5,7 +5,7 @@ import { StatusBadgeTone } from '../status-badge/status-badge.component';
  * تخطيط صفحة مشترك لصفحات طلبات الجوائز (النشر العلمي + التفوق + المراجعة).
  *
  * الشكل: هيدر (عنوان + وصف + حالة) → ملخص الحالة → محتوى (كروت) → شريط إجراءات.
- * كل صفحة بتستخدم نفس التخطيط عشان تبقى متطابقة في الشكل والسلوك.
+ * كل صفحة تستخدم نفس التخطيط كي تبقى متطابقة في الشكل والسلوك.
  *
  * الاستخدام:
  * <app-page-layout title="طلب جديد" subtitle="..." icon="fa-file-signature"
@@ -36,10 +36,10 @@ export class PageLayoutComponent {
   /** نص زرار الرجوع (لو موجود). */
   @Input() backLabel = '';
 
-  /** هل يظهر زرار الرجوع؟ */
+  /** هل يظهر زر الرجوع؟ */
   @Input() showBack = false;
 
-  /** حالة الطلب (بتظهر كـbadge). */
+  /** حالة الطلب (تظهر كـbadge). */
   @Input() statusLabel = '';
 
   /** نبرة حالة الطلب. */
@@ -57,7 +57,7 @@ export class PageLayoutComponent {
   /** هل يظهر شريط الإجراءات في الأسفل؟ */
   @Input() showActions = true;
 
-  /** Fired لما المستخدم يضغط "رجوع". */
+  /** Fired عندما يضغط المستخدم "رجوع". */
   @Output() back = new EventEmitter<void>();
 
   get hasStatus(): boolean {

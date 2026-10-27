@@ -6,12 +6,12 @@ import { FORM_RULES_FIXTURE } from './form-rules.fixture';
 import { setGlobalErrorMessages } from '../utils/global-error-messages';
 
 /**
- * بيملي `FormRulesService` بالقواعد الحقيقية من الباك (اللقطة في
- * `form-rules.fixture.ts`) — عشان اختبارات الـcomponents تشتغل بنفس
- * سلوك الإنتاج: الرسايل والهينتس بتيجي من قواعد الباك.
+ * يملأ `FormRulesService` بالقواعد الحقيقية من الباك (اللقطة في
+ * `form-rules.fixture.ts`) — لكي تعمل اختبارات الـcomponents بنفس
+ * سلوك الإنتاج: الرسائل والتلميحات تأتي من قواعد الباك.
  *
- * لازم تناديها **قبل** `TestBed.createComponent(...)` لأن الـcomponents
- * بتبني الـform validators وقت الإنشاء.
+ * يلزم استدعاؤها **قبل** `TestBed.createComponent(...)` لأن الـcomponents
+ * تبني اجتماعات الـform وقت الإنشاء.
  */
 export const loadFormRules = async (): Promise<void> => {
   const rules = TestBed.inject(FormRulesService);
@@ -21,6 +21,6 @@ export const loadFormRules = async (): Promise<void> => {
     .expectOne((req) => req.url === `${environment.apiUrl}/config/form-rules`)
     .flush({ success: true, data: FORM_RULES_FIXTURE });
   await pending;
-  // رسائل الأخطاء العامة كمان بتترد من نفس الـmetadata.
+  // رسائل الأخطاء العامة ترد كذلك من نفس الـmetadata.
   setGlobalErrorMessages(FORM_RULES_FIXTURE.globalErrors);
 };

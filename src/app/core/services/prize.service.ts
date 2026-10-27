@@ -34,9 +34,9 @@ export class PrizeService {
    * Response: { success, message, data: Prize }
    * Auth:     admin | supervisor
    *
-   * ✅ الباك عنده unique index على title
-   *    فلو حاولت تضيف جائزة موجودة → 409 مع رسالة عربية
-   *    (مش محتاج تتحقق يدوياً من الفرونت)
+   * ✅ الباك عنده فهرس unique على title
+   *    فإذا حاولت إضافة جائزة موجودة → 409 مع رسالة عربية
+   *    (لا تحتاج إلى تحقق يدوي من الفرونت)
    */
   addPrize(title: PrizeTitle): Observable<PrizeResponse> {
     return this.http.post<PrizeResponse>(
@@ -89,7 +89,7 @@ export class PrizeService {
 
   /**
    * GET /prizes/:id
-   * Response: { success, data: Prize }   ← ✅ مباشرة (مش nested)
+   * Response: { success, data: Prize }   ← ✅ مباشرة (ليس nested)
    * Auth:     أي مستخدم مسجّل
    */
   getPrizeById(id: string): Observable<PrizeResponse> {
@@ -104,7 +104,7 @@ export class PrizeService {
    * Auth:     أي مستخدم مسجّل
    *
    * ⚠️ encodeURIComponent مطلوب (عناوين عربية + مسافات)
-   * ⚠️ الباك بيرجع 404 لو مفيش نتائج (عكس Category)
+   * ⚠️ يعيد الباك 404 إذا لم توجد نتائج (عكس Category)
    */
   getPrizeByTitle(title: string): Observable<PrizesResponse> {
     const encoded = encodeURIComponent(title);
@@ -117,7 +117,7 @@ export class PrizeService {
 
   /**
    * ✅ التحقق إذا كانت الجائزة Scientific Publishing
-   * (اللي مش بتقبل Categories)
+   * (التي لا تقبل Categories)
    */
   static isScientificPublishing(
     prize: Prize | null | undefined

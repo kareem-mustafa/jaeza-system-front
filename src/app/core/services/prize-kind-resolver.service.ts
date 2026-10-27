@@ -11,18 +11,18 @@ import { PrizeKind, prizeKindOfTitle } from '../utils/prize-kind';
  * ✅ PrizeKindResolver — يحدّد نوع الجائزة (تفوق / نشر علمي) من الـDB
  * ==================================================================
  *
- * ⚠️ ليه ده محتاج service أصلاً؟
- * الإشعارات بترجّع `awardId` كـ**ObjectId خام** (من غير populate)،
- * والصفحات اللي بتعرض الطلبات ممكن ما يكونش عندها قائمة الجوائز محمّلة.
- * فنلجمي `awardId` → `Prize` بنفسنا:
+ * ⚠️ لماذا يحتاج هذا service أصلًا؟
+ * تعيد الإشعارات `awardId` كـ**ObjectId خام** (من غير populate)،
+ * والصفحات التي تعرض الطلبات قد لا يكون لديها قائمة الجوائز محمّلة.
+ * فنلَجّي `awardId` → `Prize` بأنفسنا:
  *
  *   1. `PrizeService.getPrizes()` — مرة واحدة، متكاشفة (`shareReplay`)
- *   2. `AwardService.getAwardById(awardId)` — عشان نلاقي `award.type`
+ *   2. `AwardService.getAwardById(awardId)` — لكي نلاقي `award.type`
  *
- * وبعدين نقارن **اسم** الجائزة (مش ObjectId ثابت في الكود).
+ * وبعد ذلك نقارن **اسم** الجائزة (وليس ObjectId ثابت في الكود).
  *
- * ⚠️ `awardCache` بيخزّن كل award في الـMap عشان نفس الجائزة
- *    بتتكرر في كل إشعار — فمبنعملش request لكل ضغطة.
+ * ⚠️ يخزّن `awardCache` كل award في الـMap لأن نفس الجائزة
+ *    تتكرر في كل إشعار — فلا نعمل request لكل ضغطة.
  */
 @Injectable({ providedIn: 'root' })
 export class PrizeKindResolver {
@@ -52,10 +52,10 @@ export class PrizeKindResolver {
   private readonly awardCache = new Map<string, unknown>();
 
   /**
-   * ✅ هل الـ`awardId` ده بتاع جائزة التفوق؟
+   * ✅ هل يكون هذا الـ`awardId` خاصًا بجائزة التفوق؟
    *
-   * ⚠️ بترجع `null` لو مش متأكد (network error / Unknown award)،
-   *    وبتخلّي الـcaller يقرّر الـfallback بدل ما نخمّن.
+   * ⚠️ تعيد `null` لم تكن متأكدًا (network error / Unknown award)،
+   *    وتُخلّي الـcaller يقرّر الـfallback بدلًا من أن نخمّن.
    */
   isSuperiorityAward$(awardId?: string | null): Observable<boolean | null> {
     const id = awardId ? String(awardId) : '';
@@ -66,19 +66,19 @@ export class PrizeKindResolver {
       return this.kindFromAward$(this.awardCache.get(id));
     }
 
-    // 2) ولا واحد عمل request قبله؟
+    // 2) ولا عمل أحد request قبل ذلك؟
     return this.awardService.getAwardById(id).pipe(
       /**
-       * ⚠️ رد `GET /api/awards/:id` **مغشوف مرتين**:
+       * ⚠️ قد تكون ردود `GET /api/awards/:id` مغلفة **مرتين**:
        *    `{ success, data: { award: {...} } }`
        *    (حسب `AwardByIdResponse` في `core/models/award.ts`).
-       *    فبفكّ الطبقتين، مع fallback للشكل المباشر.
+       *    فنفتح على الطبقتين، مع fallback للشكل المباشر.
        */
       map((res: any) => res?.data?.award ?? res?.award ?? res?.data ?? res ?? null),
       tap((award) => {
         if (award && typeof award === 'object') this.awardCache.set(id, award);
       }),
-      // error → null (مش false)، عشان متقفلش المسار غلط
+      // error → null (وليس false)، لكي لا قفل المسار خطأً
       catchError(() => of(undefined as unknown)),
       switchMap((award) =>
         award === undefined ? of(null) : this.kindFromAward$(award)
@@ -86,7 +86,7 @@ export class PrizeKindResolver {
     );
   }
 
-  /** ✅ هل الـ`prizeId` ده بتاع جائزة التفوق؟ */
+  /** ✅ هل الـ`prizeId` هذا خاص بجائزة التفوق؟ */
   isSuperiorityPrize$(prizeId?: string | null): Observable<boolean | null> {
     const id = prizeId ? String(prizeId) : '';
     if (!id) return of(null);
@@ -99,7 +99,7 @@ export class PrizeKindResolver {
     );
   }
 
-  /** ✅ مزامنة: نوع الجائزة من award/prize object لو فيه `title` واضح. */
+  /** ✅ مزامنة: نوع الجائزة من award/prize object إذا وُجد `title` واضح. */
   prizeKindOfRef(ref: unknown): PrizeKind | null {
     //award.type ممكن يكون populated → عنده title
     const typeTitle = refTitle((ref as Record<string, unknown> | null)?.['type']);
@@ -113,8 +113,8 @@ export class PrizeKindResolver {
   }
 
   /**
-   * ✅ award → boolean (async، لأن ممكن نحتاج نلجّل في قائمة الجوائز
-   *    لو `award.type` رجع ObjectId خام من غير populate).
+   * ✅ award → boolean (async، لأن ربما نحتاج نلَجّي في قائمة الجوائز
+   *    إن أعاد `award.type` ObjectId خام من غير populate).
    */
   private kindFromAward$(award: unknown): Observable<boolean | null> {
     if (!award) return of(null);
@@ -122,7 +122,7 @@ export class PrizeKindResolver {
     const kind = this.prizeKindOfRef(award);
     if (kind) return of(kind === 'superiority');
 
-    // `type` raw ObjectId → نلجّاه في قائمة الجوائز المحمّلة
+    // `type` raw ObjectId → نلَجّيه في قائمة الجوائز المحمّلة
     const typeId = awardTypeIdOf(award);
     if (!typeId) return of(null);
 
@@ -135,7 +135,7 @@ export class PrizeKindResolver {
   }
 }
 
-/** ✅ شكل الجائزة اللي بنحتاجه من `GET /api/prizes` */
+/** ✅ شكل الجائزة التي نحتاجها من `GET /api/prizes` */
 interface PrizeRef {
   _id?: string;
   title?: string;

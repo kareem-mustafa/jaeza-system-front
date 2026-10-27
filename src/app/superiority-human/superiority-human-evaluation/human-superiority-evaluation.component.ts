@@ -437,10 +437,10 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   get lockedMessage(): string | null {
     if (this.myJudgeProgress === 'not_started') {
-      return 'لازم تبدأ التحكيم الأول من صفحة تفاصيل الطلب قبل تقدير الدرجات.';
+      return 'يجب بدء التحكيم أولًا من صفحة تفاصيل الطلب قبل تقدير الدرجات.';
     }
     if (this.myJudgeProgress === 'finished') {
-      return 'أنت خلصت التحكيم على الطلب ده — مش هينفع تعدّل التقييم.';
+      return 'لقد أتممتَ التحكيم على هذا الطلب — لا يمكن تعديل التقييم.';
     }
     if (!this.hasEvaluation) return null;
     if (this.canEdit) return null;
@@ -488,6 +488,58 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   getJournals(): HumanJournalEntry[] {
     return this.application?.internationalResearchEvaluation || [];
+  }
+
+  getCouncilResearch(): HumanJournalEntry[] {
+    return ((this.application as any)?.councilApprovedResearch ||
+      []) as HumanJournalEntry[];
+  }
+
+  /** ملصق دور الباحث في القطاع الإنساني (وحيد/مراسل/مشارك) */
+  researcherRoleLabel(role: string | null | undefined): string {
+    if (!role) return '—';
+    const labels: Record<string, string> = {
+      'وحيد': 'الباحث الوحيد',
+      'مراسل': 'الباحث المراسل',
+      'مشارك': 'مشارك',
+    };
+    return labels[role] ?? role;
+  }
+
+  /** متخصصة / غير متخصصة */
+  specializedLabel(entry: { isSpecialized?: boolean | null }): string {
+    if (entry?.isSpecialized === true) return 'متخصصة';
+    if (entry?.isSpecialized === false) return 'غير متخصصة';
+    return 'غير محدد';
+  }
+
+  /** شارة ربع النشر (q1 → Q1) */
+  quartileBadge(quartile: string | null | undefined): string {
+    if (!quartile) return '';
+    return String(quartile).toUpperCase();
+  }
+
+  /** شريحة تقييم المجلس (7 / 5-6 / 3-4 / 1-2) */
+  councilBandLabel(band: string | null | undefined): string {
+    return band ? `تقييم ${band}` : '—';
+  }
+
+  /** مرفقات مدخل من الـ record الخاص بالمدخل نفسه (يشتغل لقائتي المجلس والدولية) */
+  entryFiles(entry: HumanJournalEntry | null): Array<{ key: string; url: string }> {
+    const att = entry?.attachments as Record<string, string> | undefined;
+    if (!att || typeof att !== 'object') return [];
+    return Object.entries(att)
+      .filter(([, url]) => !!url)
+      .map(([key, url]) => ({ key, url: String(url) }));
+  }
+
+  trackByEntryFile(_index: number, file: { url: string }): string {
+    return file.url || String(_index);
+  }
+
+  /** قائمة المؤلفين موحّدة النوع (للقالب) */
+  authorsOf(entry: HumanJournalEntry | null): Array<HumanResearchAuthor | string> {
+    return (entry?.researchAuthors || []) as Array<HumanResearchAuthor | string>;
   }
 
   journalFiles(index: number): HumanAttachment[] {
@@ -547,7 +599,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       if (file) row.attachments.push(file);
     }
 
-    // اللي فضل من غير نشاط مطابق (publishedWorks, communityActivities, ...)
+    // البنود المتبقية من دون نشاط مطابق (publishedWorks, communityActivities, ...)
     const orphans = [...queues.values()].flat().map((file) => {
       const t = typeOf(file);
       return {
@@ -587,7 +639,9 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
     const scores = evaluation.evaluation || {};
     for (const g of this.groups) {
-      const bucket = (scores as any)[g.key] || {};
+      // تُخزَّن بنود المجموعة 6 داخل scientificActivity كما تستقبلها الخلفية
+      const bucketKey = g.key === 'block6' ? 'scientificActivity' : g.key;
+      const bucket = (scores as any)[bucketKey] || {};
       for (const c of g.criteria) {
         const value = bucket[c.path];
         this.form.get(`${g.key}.${c.path}`)?.setValue(
@@ -600,14 +654,18 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   groupsForStep(step: number): HumanEvaluationGroup[] {
     if (step === 2) {
       return this.groups.filter(
-        (g) => g.key === 'internationalResearchEvaluationScore'
+        (g) =>
+          g.key === 'councilApprovedResearchScore' ||
+          g.key === 'internationalResearchEvaluationScore',
       );
     }
     if (step === 3) {
       return this.groups.filter((g) => g.key === 'scipScore');
     }
     if (step === 4) {
-      return this.groups.filter((g) => g.key === 'scientificActivity');
+      return this.groups.filter(
+        (g) => g.key === 'scientificActivity' || g.key === 'block6',
+      );
     }
     return [];
   }
@@ -783,7 +841,17 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         const value = this.scoreOf(g.key, c.path);
         if (value !== null) bucket[c.path] = value;
       }
-      if (Object.keys(bucket).length > 0) out[g.key] = bucket;
+      if (Object.keys(bucket).length === 0) continue;
+
+      // 🔑 مطابقة للخلفية: تُرسل بنود المجموعة 6 داخل scientificActivity وليس كمجموعة مستقلة
+      if (g.key === 'block6') {
+        out['scientificActivity'] = {
+          ...(out['scientificActivity'] || {}),
+          ...bucket,
+        };
+      } else {
+        out[g.key] = bucket;
+      }
     }
 
     return out as HumanEvaluationInput;
@@ -914,10 +982,10 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   goBack(): void {
     const id = this.applicationId;
     if (!id) {
-      this.router.navigateByUrl('/judge/superiority-applications');
+      this.router.navigateByUrl('/judge/superiority-human-applications');
       return;
     }
-    this.router.navigateByUrl(`/judge/superiority-applications/${id}`);
+    this.router.navigateByUrl(`/judge/superiority-human-applications/${id}`);
   }
 
   reload(): void {
@@ -925,13 +993,13 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     if (!id) return;
     this.load(id);
   }
-  /** ✅ هل المعيار ده بيخص النشاط ده؟ (للمطابقة في الخطوة 4) */
+  /** ✅ هل يخص هذا المعيار هذا النشاط؟ (للمطابقة في الخطوة 4) */
 isCriterionForRow(
     row: { key: string; path: string },
     criterion: { path: string },
   ): boolean {
     if (!criterion.path) return false;
-    // المطابقة على الـ key الأخير (زي award, grants, patents, isSupervised, ...)
+    // المطابقة على المفتاح الأخير (مثل award, grants, patents, isSupervised, ...)
     const criterionKey = criterion.path.split('.').pop() || criterion.path;
     return (
       row.key === criterionKey ||

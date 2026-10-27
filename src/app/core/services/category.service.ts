@@ -50,8 +50,8 @@ export class CategoryService {
    * Response: { success, message, data: Category }
    * Auth:     admin | supervisor
    *
-   * ⚠️ الباك بيفرض إن الاتنين (title, type) مبعوتين
-   *    — مفيش partial update
+   * ⚠️ يفرض الباك أن الاثنين (title, type) مبعوثين
+   *    — لا يوجد partial update
    */
   updateCategory(
     id: string,
@@ -87,7 +87,7 @@ export class CategoryService {
    * Response: { success, data: Category[] }
    * Auth:     أي مستخدم مسجّل
    *
-   * ملاحظة: كل عنصر بيرجع مع type populated (title بس)
+   * ملاحظة: يعيد كل عنصر مع type populated (العنوان فقط)
    */
   getCategories(): Observable<CategoriesResponse> {
     return this.http.get<CategoriesResponse>(this.apiUrl);
@@ -95,7 +95,7 @@ export class CategoryService {
 
   /**
    * GET /categories/:id
-   * Response: { success, data: Category }   ← ✅ مباشرة (مش nested)
+   * Response: { success, data: Category }   ← ✅ مباشرة (غير nested)
    * Auth:     أي مستخدم مسجّل
    */
   getCategoryById(id: string): Observable<CategoryResponse> {
@@ -109,8 +109,8 @@ export class CategoryService {
    * Response: { success, data: Category[] }
    * Auth:     أي مستخدم مسجّل
    *
-   * ⚠️ ملاحظة: الباك مش بيرجع 404 لو مفيش فئات
-   * بيرجع دايماً 200 مع data: []
+   * ⚠️ ملاحظة: لا يعيد الباك 404 إذا لم توجد فئات
+   * بل يعيد دائمًا 200 مع data: []
    */
   getCategoriesByTypeId(
     typeId: string

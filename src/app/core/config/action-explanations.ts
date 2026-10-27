@@ -1,12 +1,12 @@
 // شرح كل إجراء مهم — في ملف واحد مركزي.
 //
-// أي زرار مهم (تقديم، حفظ مسودة، حذف، تعيين/استبدال محكّم، تظلم، تغيير حالة،
-// إنشاء/حذف تقرير) بياخد شرحه من هنا، فالرسايل مش متكررة في كل component.
+// أي زر مهم (تقديم، حفظ مسودة، حذف، تعيين/استبدال محكّم، تظلم، تغيير حالة،
+// إنشاء/حذف تقرير) تأخذ شرحه من هنا، فالرسائل غير متكررة في كل مكوّن.
 //
-// الشكل المطلوب في المودال:
-//  - إيه الحالة قبل وبعد
-//  - هل ينفع ترجع فيها ولا لأ
-//  - إيه البديل لو مش عايز تعملها
+// الشكل المطلوب في الحوار (المودال):
+//  - الحالة قبل الإجراء وبعده
+//  - هل يمكن التراجع عنه أم لا
+//  - الإجراء البديل إذا لم تكن ترغب في تنفيذه
 
 export type ActionTone = 'primary' | 'danger' | 'warning';
 
@@ -23,15 +23,15 @@ export interface ActionExplanation {
   reversible: boolean;
   /** نص «لا يمكن التراجع» (لما reversible = false) */
   undoWarning?: string;
-  /** البديل لو المستخدم مش عايز يعمل الإجراء */
+  /** الإجراء البديل إذا لم يكن المستخدم راغبًا في تنفيذ الإجراء */
   alternative?: string;
-  /** نص زرار التأكيد */
+  /** نص زر التأكيد */
   confirmText: string;
-  /** نص زرار الإلغاء */
+  /** نص زر الإلغاء */
   cancelText: string;
-  /** نبرة المودال */
+  /** نبرة الحوار (المودال) */
   tone: ActionTone;
-  /** تلميح صغير على الزرار نفسه (title attribute) */
+  /** تلميح صغير على الزر نفسه (title attribute) */
   tooltip: string;
 }
 
@@ -57,27 +57,27 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     statusBefore: 'مسودة',
     statusAfter: 'معلّق (قيد المراجعة)',
     reversible: false,
-    undoWarning: 'مش هينفع تعدّل في الطلب بعد التقديم.',
-    alternative: 'لو لسه فيه نواقص، الغي و«احفظ كمسودة» الأول.',
+    undoWarning: 'لا يمكن التعديل في الطلب بعد التقديم.',
+    alternative: 'إذا كانت لا تزال هناك نواقص، فألغِ و«احفظ كمسودة» أولًا.',
     confirmText: 'نعم، قدّم الطلب',
     cancelText: 'إلغاء',
     tone: 'primary',
-    tooltip: 'تقديم الطلب للمراجعة — بعد التقديم مش هينفع تعدّل فيه',
+    tooltip: 'تقديم الطلب للمراجعة — بعد التقديم لا يمكن التعديل فيه',
   },
 
   /* ───────── حفظ كمسودة ───────── */
   saveDraft: {
     title: 'حفظ الطلب كمسودة',
-    message: 'هتحفظ الطلب كمسودة وتقدر ترجعله وتكمّل في أي وقت.',
+    message: 'سيُحفظ الطلب كمسودة ويمكن العودة إليه وإكماله في أي وقت.',
     statusBefore: 'الطلب الحالي',
     statusAfter: 'مسودة',
     reversible: true,
     undoWarning: '',
-    alternative: 'لو عايز تبعت الطلب للمراجعة دلوقتي، استخدم «تقديم الطلب».',
+    alternative: 'إذا كنت ترغب في إرسال الطلب للمراجعة الآن، فاستخدم «تقديم الطلب».',
     confirmText: 'نعم، احفظ كمسودة',
     cancelText: 'إلغاء',
     tone: 'primary',
-    tooltip: 'حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت',
+    tooltip: 'حفظ الطلب كمسودة — يمكن العودة إليه وإكماله في أي وقت',
   },
 
   /* ───────── حذف الطلب ───────── */
@@ -85,14 +85,14 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     title: 'تأكيد حذف الطلب',
     message: 'هل أنت متأكد من حذف الطلب؟',
     statusBefore: 'الطلب موجود',
-    statusAfter: 'الطلب هيتشال نهائيًا',
+    statusAfter: 'سيُحذف الطلب نهائيًا',
     reversible: false,
-    undoWarning: 'الحذف نهائي ومش هينفع ترجع للطلب بعد كده.',
-    alternative: 'لو محتاج تفضل محتفظ بالبيانات، احفظه كمسودة بدل ما تحذفه.',
+    undoWarning: 'الحذف نهائي ولا يمكن العودة إلى الطلب بعد ذلك.',
+    alternative: 'إذا كنت تحتاج إلى الاحتفاظ بالبيانات، احفظه كمسودة بدلًا من حذفه.',
     confirmText: 'نعم، احذف الطلب',
     cancelText: 'إلغاء',
     tone: 'danger',
-    tooltip: 'حذف الطلب نهائيًا — مش هينفع ترجعه',
+    tooltip: 'حذف الطلب نهائيًا — لا يمكن استعادته',
   },
 
   /* ───────── تعيين المحكّمين ───────── */
@@ -100,10 +100,10 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     title: 'تأكيد تعيين المحكّمين',
     message: 'هل أنت متأكد من تعيين المحكّمين على الطلب؟',
     statusBefore: 'الطلب من غير محكّمين',
-    statusAfter: 'الطلب هيتعيّن عليه 3 محكّمين نشطين',
+    statusAfter: 'سيُعيَّن على الطلب 3 محكّمين نشطين',
     reversible: true,
     undoWarning: '',
-    alternative: 'تقدر تغيّر التعيين في أي وقت من نفس المودال.',
+    alternative: 'يمكن تغيير التعيين في أي وقت من الحوار نفسه.',
     confirmText: 'نعم، عيّن المحكّمين',
     cancelText: 'إلغاء',
     tone: 'primary',
@@ -114,15 +114,15 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
   replaceJudge: {
     title: 'تأكيد استبدال المحكّم',
     message: 'هل أنت متأكد من استبدال المحكّم؟',
-    statusBefore: 'المحكّم الحالي هيتشال من القائمة النشطة',
-    statusAfter: 'المحكّم الجديد هيتعيّن (3 محكّمين نشطين)',
+    statusBefore: 'سيُحذف المحكّم الحالي من القائمة النشطة',
+    statusAfter: 'سيُعيَّن المحكّم الجديد (3 محكّمين نشطين)',
     reversible: true,
     undoWarning: '',
-    alternative: 'لو المحكّم لسه عايز يكمّل، سيبه في القائمة النشطة.',
+    alternative: 'إذا كان المحكّم لا يزال يرغب في الإكمال، فدعه في القائمة النشطة.',
     confirmText: 'نعم، استبدل المحكّم',
     cancelText: 'إلغاء',
     tone: 'warning',
-    tooltip: 'استبدال أحد المحكّمين — القديم هيتسجّل في سجل الاستبدالات',
+    tooltip: 'استبدال أحد المحكّمين — وسيُسجَّل القديم في سجل الاستبدالات',
   },
 
   /* ───────── التظلم ───────── */
@@ -130,10 +130,10 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     title: 'تأكيد تقديم التظلم',
     message: 'هل أنت متأكد من تقديم التظلم؟',
     statusBefore: 'الطلب قيد المراجعة',
-    statusAfter: 'الطلب هيتحوّل إلى «قيد تظلم»',
+    statusAfter: 'سيتحوّل الطلب إلى «قيد تظلم»',
     reversible: false,
-    undoWarning: 'بعد التظلم مش هينفع تعدّل في الطلب لحد ما اللجنة ترد.',
-    alternative: 'لو عايز تصحّح بيانات، استخدم «تعديل بعد التظلم» بعد ما تفتح لك الإدارة.',
+    undoWarning: 'لا يمكن التعديل في الطلب بعد التظلم حتى ترد اللجنة.',
+    alternative: 'إذا كنت ترغب في تصحيح البيانات، فاستخدم «تعديل بعد التظلم» عندما تفتح لك الإدارة ذلك.',
     confirmText: 'نعم، قدّم التظلم',
     cancelText: 'إلغاء',
     tone: 'warning',
@@ -148,7 +148,7 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     statusAfter: 'الحالة الجديدة',
     reversible: true,
     undoWarning: '',
-    alternative: 'لو غلطت، ارجع الحالة القديمة من نفس المكان.',
+    alternative: 'إذا أخطأت، فهناك إمكانية لإعادة الحالة القديمة من المكان نفسه.',
     confirmText: 'نعم، غيّر الحالة',
     cancelText: 'إلغاء',
     tone: 'warning',
@@ -159,11 +159,11 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
   createReport: {
     title: 'تأكيد إنشاء التقرير',
     message: 'هل أنت متأكد من إنشاء تقرير التقييم؟',
-    statusBefore: 'مفيش تقرير لهذا الطلب',
-    statusAfter: 'التقرير هيتولّد ويتحفظ باسمك',
+    statusBefore: 'لا يوجد تقرير لهذا الطلب',
+    statusAfter: 'سيتولّد التقرير ويُحفظ باسمك',
     reversible: true,
     undoWarning: '',
-    alternative: 'تقدر تحذف التقرير اللي أنشأته في أي وقت.',
+    alternative: 'يمكنك حذف التقرير الذي أنشأته في أي وقت.',
     confirmText: 'نعم، أنشئ التقرير',
     cancelText: 'إلغاء',
     tone: 'primary',
@@ -175,10 +175,10 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     title: 'تأكيد حذف التقرير',
     message: 'هل أنت متأكد من حذف التقرير؟',
     statusBefore: 'التقرير موجود',
-    statusAfter: 'التقرير هيتشال من السيرفر نهائيًا',
+    statusAfter: 'سيُحذف التقرير من الخادم نهائيًا',
     reversible: false,
-    undoWarning: 'الحذف نهائي ومش هينفع ترجع التقرير بعد كده.',
-    alternative: 'لو محتاج نسخة، نزّلها الأول قبل ما تحذف.',
+    undoWarning: 'الحذف نهائي ولا يمكن استعادة التقرير بعد ذلك.',
+    alternative: 'إذا كنت بحاجة إلى نسخة، فحمّلها أولًا قبل الحذف.',
     confirmText: 'نعم، احذف التقرير',
     cancelText: 'إلغاء',
     tone: 'danger',
@@ -192,8 +192,8 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     statusBefore: 'لم يبدأ التحكيم',
     statusAfter: 'بدأ التحكيم',
     reversible: false,
-    undoWarning: 'مش هينفع ترجع لحالة «لم يبدأ» بعد ما تبدأ.',
-    alternative: 'لو لسه مش جاهز، سيب الطلب زي ما هو.',
+    undoWarning: 'لا يمكن العودة إلى حالة «لم يبدأ» بعد البدء.',
+    alternative: 'إذا لم تكن جاهزًا بعد، فدع الطلب كما هو.',
     confirmText: 'نعم، ابدأ التحكيم',
     cancelText: 'إلغاء',
     tone: 'primary',
@@ -206,12 +206,12 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     statusBefore: 'بدأ التحكيم',
     statusAfter: 'أنهى التحكيم',
     reversible: false,
-    undoWarning: 'بعد الإنهاء مش هينفع تعدّل تقييمك.',
-    alternative: 'لو لسه فاضل عليك، كمّل التحكيم الأول.',
+    undoWarning: 'لا يمكن تعديل تقييمك بعد الإنهاء.',
+    alternative: 'إذا لم تكتمل مهمتك بعد، فأكمل التحكيم أولًا.',
     confirmText: 'نعم، أنهِ التحكيم',
     cancelText: 'إلغاء',
     tone: 'warning',
-    tooltip: 'إنهاء التحكيم — بعده مش هينفع تعدّل التقييم',
+    tooltip: 'إنهاء التحكيم — لا يمكن تعديل التقييم بعده',
   },
 
   /* ───────── حذف بحث ───────── */
@@ -219,10 +219,10 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     title: 'تأكيد حذف البحث',
     message: 'هل أنت متأكد من حذف البحث من الطلب؟',
     statusBefore: 'البحث موجود في الطلب',
-    statusAfter: 'البحث هيتشال من الطلب',
+    statusAfter: 'سيُحذف البحث من الطلب',
     reversible: false,
-    undoWarning: 'الحذف نهائي ومش هينفع ترجع البحث بعد كده.',
-    alternative: 'لو غلطت، الغي الحذف.',
+    undoWarning: 'الحذف نهائي ولا يمكن استعادة البحث بعد ذلك.',
+    alternative: 'إذا أخطأت، فألغِ الحذف.',
     confirmText: 'نعم، احذف البحث',
     cancelText: 'إلغاء',
     tone: 'danger',
@@ -230,6 +230,6 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
   },
 };
 
-/* بيساعد يبني نص المودال من ملف الإعدادات */
+/* يساعد في بناء نص الحوار (المودال) من ملف الإعدادات */
 export const actionExplanation = (key: ActionKey): ActionExplanation =>
   ACTION_EXPLANATIONS[key];

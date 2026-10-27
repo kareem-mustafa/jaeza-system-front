@@ -36,7 +36,7 @@ export interface Category {
  * ✅ PUT    /categories/:id
  * ✅ GET    /categories/:id
  *
- * الباك بيرجع:
+ * الباك يُرجِع:
  *   POST   → { success: true, message, data: Category }
  *   PUT    → { success: true, message, data: Category }
  *   GET    → { success: true, data: Category }        ← بدون message
@@ -52,9 +52,9 @@ export interface CategoryResponse {
  * ✅ GET /categories
  * ✅ GET /categories/type/:typeId
  *
- * الباك بيرجع: { success: true, data: Category[] }
+ * الباك يُرجِع: { success: true, data: Category[] }
  * (بدون message في حالة النجاح)
- * ملاحظة: لو مفيش نتائج، الباك بيرجع 200 مع data: []
+ * ملاحظة: إذا لم توجد نتائج، يُرجِع الباك 200 مع data: []
  */
 export interface CategoriesResponse {
   success: boolean;
@@ -64,7 +64,7 @@ export interface CategoriesResponse {
 
 /**
  * ✅ DELETE /categories/:id
- * الباك بيرجع: { success: true, message }
+ * الباك يُرجِع: { success: true, message }
  */
 export interface DeleteCategoryResponse {
   success: boolean;

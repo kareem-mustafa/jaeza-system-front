@@ -309,10 +309,10 @@
         <div class="alert-warning" *ngIf="hasUnknownJudges">
           <i class="fa-solid fa-triangle-exclamation"></i>
           <div>
-            <strong>فيه {{ unknownJudgesCount }} محكّم غير معروف</strong>
+            <strong>يوجد {{ unknownJudgesCount }} محكّم غير معروف</strong>
             <p>
-              المحكّمين دول معيّنين على الطلب لكن مش موجودين في قائمة
-              المحكّمين الحالية. لو حفظت، هيتشالوا من الطلب.
+              المحكّمون هؤلاء معيّنون على الطلب لكنهم غير موجودين في قائمة
+              المحكّمين الحالية. إذا حفظت، سيُزالون من الطلب.
             </p>
           </div>
         </div>
@@ -406,8 +406,8 @@
           <p class="judge-count-note" *ngIf="isBelowRecommendedCount">
             <i class="fa-solid fa-circle-info"></i>
             <span>
-              أقل من العدد الموصى به ({{ judgeRules.recommended }}) — مسموح، بس
-              التقييم هيتبني على عدد محكّمين أقل.
+              أقل من العدد الموصى به ({{ judgeRules.recommended }}) — مسموح، لكن
+              سيُبنى التقييم على عدد محكّمين أقل.
             </span>
           </p>
 

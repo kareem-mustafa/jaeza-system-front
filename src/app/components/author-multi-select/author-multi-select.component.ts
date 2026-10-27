@@ -28,18 +28,18 @@ import { authorLabel } from '../../core/utils/author-display';
  * ------------------------------------------------------------
  * الـAPI المستخدم: `GET /api/authors`
  * (`routes/global/author.js` → `getMyAuthors`)
- * بيرجع:
+ * يرجّع:
  *   { success, data: Author[], pagination: { page, limit, total, pages } }
  *   Author = { _id, owner, belongsToQU, nationalId, nameAr, nameEn, email,
  *              university, college, department, job, academicDegree }
  *
- * ✅ بيعرض **أسماء** والمستخدم **مايكتبش ObjectId أبداً**.
- *    قيمة الـform = `string[]` من الـ`_id`s — وده بالظبط اللي
- *    البack expects في `internationalResearchEvaluation[i][researchAuthors][j]`
- *    فمافيش أي تغيير على الـpayload.
+ * ✅ يعرض **أسماء** مرورًا، والمستخدم لا يكتب ObjectId أبدًا.
+ *    قيمة الـform = `string[]` من الـ`_id`s — وهذا بالضبط ما
+ *    يتوقعه البack في `internationalResearchEvaluation[i][researchAuthors][j]`
+ *    فلا تغيير على الـpayload.
  *
- * ⚠️ البack (`validateAuthorsBelongTo`) بيتأكد إن كل مؤلف تابع
- *    للمستخدم الحالي، والـ`/api/authors` بيرجّع "مؤلفاتي" بس.
+ * ⚠️ البack (`validateAuthorsBelongTo`) قد يتأكد أن كل مؤلف تابع
+ *    للمستخدم الحالي، والـ`/api/authors` يرجّع "مؤلفاتي" فقط.
  */
 @Component({
   selector: 'app-author-multi-select',
@@ -209,7 +209,7 @@ export class AuthorMultiSelectComponent
 
   /* -------------------------------- Helpers -------------------------------- */
 
-  /** ✅ الاسم المعروض — دايماً اسم، مش id */
+  /** ✅ الاسم المعروض — اسم دائمًا، وليس id */
   label(author: Author): string {
     return authorLabel(author, this.options);
   }
@@ -223,8 +223,8 @@ export class AuthorMultiSelectComponent
 
   /**
    * ✅ اسم المؤلف المحدد.
-   * لو مش موجود في الصفحة الحالية (بحث/صفحة تانية) بنعرض
-   * "مؤلف غير متوفر" بدل الـid — **مافيش أي حالة بتطبع ObjectId**.
+   * إذا لم يكن موجودًا في الصفحة الحالية (بحث/صفحة أخرى) نعرض
+   * "مؤلف غير متوفر" بدل الـid — **لا حالة تُطبع فيها ObjectId أبدًا**.
    */
   labelForValue(id: string): string {
     const found = this.options.find((o) => o._id === id);
@@ -271,7 +271,7 @@ export class AuthorMultiSelectComponent
     }
   }
 
-  /** ✅ إغلاق بالضغط بره */
+  /** ✅ الإغلاق بالضغط خارجه */
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     if (!this.open) return;

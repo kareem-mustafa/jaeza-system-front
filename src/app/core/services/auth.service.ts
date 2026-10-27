@@ -161,7 +161,7 @@ export class AuthService {
 
     this.currentUserSubject.next(user);
 
-    // ✅ لو المستخدم اتعطّل، لازم يخرج فورًا
+    // ✅ إذا عُطّل المستخدم، يجب أن يخرج فورًا
     if (user.isActive === false) {
       this.clearAuthData();
     }
@@ -205,15 +205,15 @@ export class AuthService {
   // =========================================================
 
   private handleError(error: HttpErrorResponse): Observable<never> {
-    // رسالة الـbackend بتتعرض زي ما هي؛ الرسايل التقنية/الشبكة بس بتتبدل
+    // رسالة الـbackend تُعرض كما هي؛ الرسائل التقنية/الشبكة فقط تُبدَل
     // برسائل واضحة من getUserErrorMessage.
     const errorMessage =
       error.error instanceof ErrorEvent
         ? getUserErrorMessage(error.error.message, DEFAULT_ERROR_MESSAGE)
         : getUserErrorMessage(error, DEFAULT_ERROR_MESSAGE);
 
-    // بنمرّر أخطاء الـbackend زي ما هي (`errors` / `errorsByField` / `global`)
-    // عشان `parseAuthFieldErrors` يربط كل رسالة بحقلها بدل ما تروح رسالة عامة.
+    // نمرّر أخطاء الـbackend كما هي (`errors` / `errorsByField` / `global`)
+    // لكي يربط `parseAuthFieldErrors` كل رسالة بحقلها بدلًا من أن تروح رسالة عامة.
     const body =
       error.error && typeof error.error === 'object'
         ? (error.error as Record<string, any>)
@@ -366,7 +366,7 @@ export class AuthService {
       )
       .pipe(
         catchError(() => {
-          // ✅ حتى لو الطلب فشل، نعمل logout محلي بدون رمي error
+          // ✅ حتى إذا فشل الطلب، نعمل logout محلي بدون رمي error
           return of<LogoutResponse>({
             success: true,
             message: 'تم تسجيل الخروج محلياً'
@@ -678,7 +678,7 @@ export class AuthService {
       return user.id;
     }
 
-    // fallback للـ flow بتاع التسجيل بس
+    // fallback خاص بتدفق التسجيل فقط
     return sessionStorage.getItem(this.tempUserIdKey);
   }
 

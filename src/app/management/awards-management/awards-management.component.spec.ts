@@ -17,8 +17,8 @@ import { FieldErrorsComponent } from '../../shared/ui/field-errors/field-errors.
 describe('AwardsManagementComponent', () => {
   let component: AwardsManagementComponent;
 
-  // `loadInitialData` بتعمل `forkJoin` على الـprizes/الـcategories/الـawards وبتقرا
-  // `.data` من كل واحدة، فالـstub لازم يرجّع الشكل الكامل وإلا وقع الـcomponent.
+  // `loadInitialData` تنفّذ `forkJoin` على الـprizes/الـcategories/الـawards وتقرأ
+  // `.data` من كل واحدة، فالـstub يجب أن يرجّع الشكل الكامل وإلا وقع الـcomponent.
   const fixedPrize = { _id: 'p1', title: 'جائزة الجامعة التقديرية' };
 
   let saveReturn: any = observableOf({ message: 'تم' });
@@ -71,8 +71,8 @@ describe('AwardsManagementComponent', () => {
     const fixture = TestBed.createComponent(AwardsManagementComponent);
     component = fixture.componentInstance;
     component.ngOnInit();
-    // `openAddModal` و`saveAward` بيرجعوا فورًا لو مفيش الجائزة الثابتة،
-    // فبنحطها يدوي بدل ما نسمح على نتيجة `findFixedPrize`.
+    // `openAddModal` و`saveAward` يرجعان فورًا إذا لم تجدا الجائزة الثابتة،
+    // فنضعها يدويًا بدل الاعتماد على نتيجة `findFixedPrize`.
     component.fixedPrize = fixedPrize as any;
   });
 
@@ -80,8 +80,8 @@ describe('AwardsManagementComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  // `saveAward` بترجع قبل ما تكلم الـbackend لو الفورم مش valid،
-  // فبنملي كل الحقول (category اختيارية لكن بنملها للتوافق).
+  // `saveAward` ترجع قبل مخاطبة الـbackend إذا لم يكن الفورم valid،
+  // فنملأ كل الحقول (category اختيارية لكن نملؤها للتوافق).
   const openAddWithValidForm = () => {
     component.openAddModal();
     component.awardForm.patchValue({
@@ -104,19 +104,19 @@ describe('AwardsManagementComponent', () => {
 
     beforeEach(() => openAddWithValidForm());
 
-    it('يوزّع أخطاء الـbackend على الحقول الصح', () => {
+    it('يوزّع أخطاء الـbackend على الحقول الصحيحة', () => {
       saveReturn = backendFieldError({
-        title: 'العنوان ده مستخدم بالفعل',
-        description: 'الوصف قصير أوي',
+        title: 'هذا العنوان مستخدم بالفعل',
+        description: 'الوصف قصير جدًا',
       });
 
       component.saveAward();
 
-      expect(component.getFieldError('title')).toBe('العنوان ده مستخدم بالفعل');
-      expect(component.getFieldError('description')).toBe('الوصف قصير أوي');
+      expect(component.getFieldError('title')).toBe('هذا العنوان مستخدم بالفعل');
+      expect(component.getFieldError('description')).toBe('الوصف قصير جدًا');
     });
 
-    it('مابداخلش رسالة في الـbanner لما الخطأ كله على حقول', () => {
+    it('لا يضع أي رسالة في الـbanner عندما يذهب كل الخطأ إلى الحقول', () => {
       saveReturn = backendFieldError({ title: 'العنوان مطلوب' });
 
       component.saveAward();
@@ -124,18 +124,18 @@ describe('AwardsManagementComponent', () => {
       expect(component.modalErrorMessage).toBe('');
     });
 
-    it('يطلع رسالة الـgeneral في الـbanner مع أخطاء الحقول', () => {
+    it('يُخرج رسالة الـgeneral في الـbanner مع أخطاء الحقول', () => {
       saveReturn = backendFieldError(
         { title: 'العنوان مطلوب' },
-        'فيه جائزة مسجلة بالفعل',
+        'توجد جائزة مسجلة بالفعل',
       );
 
       component.saveAward();
 
-      expect(component.modalErrorMessage).toBe('فيه جائزة مسجلة بالفعل');
+      expect(component.modalErrorMessage).toBe('توجد جائزة مسجلة بالفعل');
     });
 
-    it('المطابقة مش حساسة لحالة الأحرف', () => {
+    it('المطابقة غير حساسة لحالة الأحرف', () => {
       saveReturn = backendFieldError({ startdate: 'تاريخ البداية غير صالح' });
 
       component.saveAward();
@@ -145,7 +145,7 @@ describe('AwardsManagementComponent', () => {
       );
     });
 
-    it('يمسح خطأ الحقل لما المستخدم يعدّله', () => {
+    it('يمسح خطأ الحقل عندما يعدّله المستخدم', () => {
       saveReturn = backendFieldError({ title: 'العنوان مستخدم' });
       component.saveAward();
       expect(component.getFieldError('title')).toBe('العنوان مستخدم');
@@ -162,15 +162,15 @@ describe('AwardsManagementComponent', () => {
       expect(component.getFieldError('title')).toBeTruthy();
 
       component.serverErrors.apply({
-        error: { errorsByField: { title: 'العنوان محجوز من جائزة تانية' } },
+        error: { errorsByField: { title: 'العنوان محجوز من جائزة أخرى' } },
       });
 
       expect(component.getFieldError('title')).toBe(
-        'العنوان محجوز من جائزة تانية',
+        'العنوان محجوز من جائزة أخرى',
       );
     });
 
-    it('رسائل الـclient بتظهر بعد الـtouched', () => {
+    it('رسائل الـclient تظهر بعد الـtouched', () => {
       const ctrl = component.awardForm.get('description');
       ctrl!.setValue('قصير');
       ctrl!.markAsTouched();
@@ -179,38 +179,38 @@ describe('AwardsManagementComponent', () => {
       expect(component.getFieldError('description')).toContain('وصف الجائزة');
     });
 
-    it('مايعرضش خطأ قبل ما المستخدم يلمس الحقل', () => {
+    it('لا يعرض خطأ قبل أن يلمس المستخدم الحقل', () => {
       expect(component.getFieldError('title')).toBeNull();
     });
 
-    it('hasFieldError بيتحول true مع رسالة معروضة', () => {
+    it('hasFieldError يتحول إلى true مع عرض رسالة', () => {
       component.serverErrors.apply({
-        error: { errorsByField: { status: 'الحالة دي مش مسموحة' } },
+        error: { errorsByField: { status: 'هذه الحالة غير مسموحة' } },
       });
 
       expect(component.hasFieldError('status')).toBe(true);
       expect(component.hasFieldError('endDate')).toBe(false);
     });
 
-    it('بيوزّع خطأ الفئة على الـselect', () => {
-      saveReturn = backendFieldError({ category: 'الفئة دي مش موجودة' });
+    it('يوزّع خطأ الفئة على الـselect', () => {
+      saveReturn = backendFieldError({ category: 'هذه الفئة غير موجودة' });
 
       component.saveAward();
 
-      expect(component.getFieldError('category')).toBe('الفئة دي مش موجودة');
+      expect(component.getFieldError('category')).toBe('هذه الفئة غير موجودة');
     });
 
-    it('خطأ حقل مقفول (prize) بيوصل للـbanner مش بيضيع', () => {
-      // `prize` بيتقبل برمجيًا وبيتقفل، فمالوش input نعرض فيه الخطأ.
-      saveReturn = backendFieldError({ prize: 'في جائزة مسجلة بالفعل' });
+    it('خطأ الحقل المقفول (prize) يصل إلى الـbanner ولا يضيع', () => {
+      // `prize` يُقبل برمجيًا ويُقفل، فليس له input نعرض فيه الخطأ.
+      saveReturn = backendFieldError({ prize: 'توجد جائزة مسجلة بالفعل' });
 
       component.saveAward();
 
-      expect(component.getFieldError('prize')).toBe('في جائزة مسجلة بالفعل');
-      expect(component.modalErrorMessage).toContain('في جائزة مسجلة بالفعل');
+      expect(component.getFieldError('prize')).toBe('توجد جائزة مسجلة بالفعل');
+      expect(component.modalErrorMessage).toContain('توجد جائزة مسجلة بالفعل');
     });
 
-    it('بيمسح الأخطاء لما الـmodal يتفتح للتعديل', () => {
+    it('يمسح الأخطاء عند فتح الـmodal للتعديل', () => {
       component.closeModal();
       component.serverErrors.apply({
         error: { errorsByField: { title: 'خطأ' } },
@@ -234,13 +234,13 @@ describe('AwardsManagementComponent', () => {
       });
     });
 
-    it('بيمسح الأخطاء لما الـmodal يتقفل', () => {
+    it('يمسح الأخطاء عندما يُقفل الـmodal', () => {
       component.closeModal();
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
 
-    it('بيمسح الأخطاء لما الـmodal يتفتح للإضافة', () => {
+    it('يمسح الأخطاء عندما يُفتح الـmodal للإضافة', () => {
       component.closeModal();
       component.serverErrors.apply({
         error: { errorsByField: { title: 'خطأ' } },
@@ -251,7 +251,7 @@ describe('AwardsManagementComponent', () => {
       expect(component.serverErrors.hasAny).toBe(false);
     });
 
-    it('بيمسح الـbanner مع الأخطاء', () => {
+    it('يمسح الـbanner مع الأخطاء', () => {
       component.modalErrorMessage = 'رسالة قديمة';
 
       component.closeModal();

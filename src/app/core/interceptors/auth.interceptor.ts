@@ -1,9 +1,9 @@
 // interceptors/auth.interceptor.ts
 //
-// interceptor واحد بيتعامل مع 401 / 403 / 409 / 429:
-//  - بيحطّ رسالة عربية واضحة على الـerror (من global-error-messages.ts)
-//    عشان أي صفحة بتعرضه تعرض الرسالة الصح.
-//  - وبيوجّه المستخدم لو الجلسة انتهت أو الصلاحية مش مسموحة.
+// معترض واحد يتولى حالات 401 / 403 / 409 / 429:
+//  - يُرفق رسالة عربية واضحة على الخطأ (من global-error-messages.ts)
+//    بحيث تعرض أي صفحة الرسالة الصحيحة.
+//  - ويعيد توجيه المستخدم في حال انتهاء الجلسة أو عدم السماح بالصلاحية.
 import { Injectable } from '@angular/core';
 import {
   HttpInterceptor,
@@ -88,13 +88,19 @@ export class AuthInterceptor implements HttpInterceptor {
         }
 
         if (error.status === 403) {
-          // القفل بعد بدء التحكيم: بنعرض الرسالة العربية ومبنوجّهش المستخدم
-          if (code === 'APPLICATION_LOCKED' || code === 'EVALUATION_LOCKED') {
-            this.applyArabicMessage(error, 403, code);
+          this.applyArabicMessage(error, 403, code);
+
+          // الطلبات الموسومة بـ`X-Silent-Error` (الاستدعاءات الاختيارية من الصفحات)
+          // لا تؤدي إلى إعادة توجيه عامة — والصفحة المرسِلة هي التي تقرر
+          // طريقة عرض الخطأ.
+          if (req.headers.has('X-Silent-Error')) {
             return throwError(() => error);
           }
 
-          this.applyArabicMessage(error, 403, code);
+          // القفل بعد بدء التحكيم: تُعرض الرسالة العربية دون إعادة توجيه المستخدم
+          if (code === 'APPLICATION_LOCKED' || code === 'EVALUATION_LOCKED') {
+            return throwError(() => error);
+          }
 
           const message: string = getSafeErrorMessage(
             error,
@@ -131,8 +137,8 @@ export class AuthInterceptor implements HttpInterceptor {
   }
 
   /**
-   * بيحطّ الرسالة العربية على جسم الـerror (message + hint)
-   * عشان التوست والصفحات يعرضوا نفس الكلام.
+   * يُرفق الرسالة العربية على جسم الخطأ (message + hint)
+   * بحيث تعرض الإشعارات المنبثقة والصفحات النصّ نفسه.
    */
   private applyArabicMessage(
     error: HttpErrorResponse,
@@ -161,7 +167,7 @@ export class AuthInterceptor implements HttpInterceptor {
       }
       mutable.message = message;
     } catch {
-      // لو الـerror مش قابل للتعديل نسيبه زي ما هو
+      // في حال كان الخطأ غير قابل للتعديل يُترك على ما هو عليه
     }
   }
 }

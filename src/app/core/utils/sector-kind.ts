@@ -1,19 +1,19 @@
 /**
  * نوع القطاع (Sector) داخل جائزة واحدة
  * ==================================================================
- * جائزة الجامعة للتفوق ليها قطاعين (Categories من الـDB):
+ * جائزة الجامعة للتفوق لها قطاعان (Categories من الـDB):
  *   • "العلوم والبحث العلمى التطبيقى"      → المسار العام (general)
  *   • "العلوم الإنسانية والتربوية والتجارية" → المسار الإنساني (human)
  *
- * وكل قطاع ليه مسار API مستقل في الباك:
+ * وكل قطاع له مسار API مستقل في الباك:
  *   • general → /api/superiority/general/applications
  *   • human   → /api/superiority/human/applications
  *
- * الحكم بيجري على **اسم القطاع** من الـDB (مش ObjectId مكتوب في الكود)،
- * وبنوحّد الحروف (أ/ا، ى/ي، ة/ه) زي ما معمول في prize-kind.ts.
+ * الحكم يجري على **اسم القطاع** من الـDB (لا ObjectId مكتوبًا في الكود)،
+ * ونوحّد الحروف (أ/ا، ى/ي، ة/ه) كما هو معمول في prize-kind.ts.
  */
 
-/** نوع القطاع — بيحدد أي مسار تطبيق نشغّله داخل جائزة التفوق. */
+/** نوع القطاع — يحدد أي مسار تطبيق نشغّله داخل جائزة التفوق. */
 export type SectorKind = 'general' | 'human';
 
 /** قراءة `title` من ref بعد الـpopulate (أو النص نفسه). */
@@ -24,7 +24,7 @@ const readTitle = (value: unknown): string => {
   return title ? String(title) : '';
 };
 
-/** توحيد الحروف عشان اختلاف الإملاء ميأثرش على المطابقة. */
+/** توحيد الحروف لكيلا يؤثر اختلاف الإملاء على المطابقة. */
 export const normalizeArabicTitle = (text: string): string =>
   (text || '')
     .replace(/[\u064B-\u0652]/g, '')
@@ -34,14 +34,14 @@ export const normalizeArabicTitle = (text: string): string =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** ✅ هل العنوان ده لقطاع العلوم الإنسانية والتربوية والتجارية؟ */
+/** ✅ هل هذا العنوان لقطاع العلوم الإنسانية والتربوية والتجارية؟ */
 export const isHumanitiesSectorTitle = (title: unknown): boolean => {
   const raw = readTitle(title);
   if (!raw) return false;
   return normalizeArabicTitle(raw).includes('الانسانيه');
 };
 
-/** ✅ نوع القطاع من العنوان (null = مش معروف). */
+/** ✅ نوع القطاع من العنوان (null = غير معروف). */
 export const sectorKindOfTitle = (title: unknown): SectorKind | null => {
   const raw = readTitle(title);
   if (!raw) return null;
@@ -57,8 +57,8 @@ export const awardCategoryTitle = (award: unknown): string => {
 /**
  * ✅ نوع قطاع الجائزة.
  *
- * ⚠️ بترجع `null` لو الـcategory مش متعلم أو مش متـpopulate —
- *    والـcaller بيقرر الـfallback (عادة القطاع المختار حالياً أو general).
+ * ⚠️ تُرجِع `null` إذا لم يُحدَّد الـcategory أو لم يُعمل عليه populate —
+ *    ويقرر الـcaller الـfallback (عادة القطاع المختار حاليًا أو general).
  */
 export const sectorKindOfAward = (award: unknown): SectorKind | null => {
   const title = awardCategoryTitle(award);

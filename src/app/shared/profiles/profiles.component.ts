@@ -77,7 +77,7 @@ set successMessage(value: string) {
   // ===== iOS install detection =====
   isIOS = false;                 // الجهاز آيفون/آيباد؟
   isStandalone = false;          // التطبيق مفتوح من الشاشة الرئيسية (مثبّت)؟
-  showIOSInstallGuide = false;   // نعرض رسالة التوجيه بتاعة آيفون؟
+  showIOSInstallGuide = false;   // هل نعرض رسالة التوجيه الخاصة بآيفون؟
 
   // ===== Password visibility toggles =====
   showPassword = false;
@@ -154,7 +154,7 @@ set successMessage(value: string) {
     const confirmCtrl = group.get('confirmPassword');
     const confirm = confirmCtrl?.value;
 
-    // لو الاتنين فاضيين (المستخدم مش عايز يغيّر الباسورد)
+    // إذا كان كلاهما فاضيًا (المستخدم لا يريد تغيير كلمة المرور)
     if (!pass && !confirm) {
       // امسح أي error قديم على confirmPassword
       if (confirmCtrl?.hasError('mismatch')) {
@@ -165,13 +165,13 @@ set successMessage(value: string) {
       return null;
     }
 
-    // لو في باسورد مكتوب لكن التأكيد مش متطابق
+    // إذا وُجد باسورد مكتوب لكن التأكيد غير متطابق
     if (pass !== confirm) {
       confirmCtrl?.setErrors({ ...(confirmCtrl.errors || {}), mismatch: true });
       return { mismatch: true };
     }
 
-    // متطابقين — امسح الـ mismatch
+    // متطابقان — امسح الـ mismatch
     if (confirmCtrl?.hasError('mismatch')) {
       const errors = { ...(confirmCtrl.errors || {}) };
       delete errors['mismatch'];
@@ -212,8 +212,8 @@ set successMessage(value: string) {
           this.colleges = res.data || [];
           this.universities = res.universities || [];
 
-          // لو المستخدم القديم مالوش حقل university صريح، نستخرجه من كلية
-          // بعد تحميل الشجرة (emitEvent: false عشان مانمسحش الكلية المختارة)
+          // إذا كان المستخدم القديم لا يملك حقل university صريحًا، نستخرجه من كلية
+          // بعد تحميل الشجرة (emitEvent: false كي لا نمسح الكلية المختارة)
           if (this.currentUser && !this.university?.value) {
             const derived = this.universityIdForUser(this.currentUser);
             if (derived) this.university?.setValue(derived, { emitEvent: false });
@@ -225,7 +225,7 @@ set successMessage(value: string) {
         },
       });
 
-    // تغيير الجامعة بيمسح الكلية والقسم (الكليات بتختلف من جامعة للتانية)
+    // تغيير الجامعة يمسح الكلية والقسم (الكليات تختلف من جامعة إلى أخرى)
     this.profileForm.get('university')!.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
@@ -233,7 +233,7 @@ set successMessage(value: string) {
         this.profileForm.get('department')?.setValue('', { emitEvent: false });
       });
 
-    // اختيار كلية جديدة بيمسح القسم (الأقسام بتختلف من كلية للتانية)
+    // اختيار كلية جديدة يمسح القسم (الأقسام تختلف من كلية إلى أخرى)
     this.profileForm.get('college')!.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
@@ -241,7 +241,7 @@ set successMessage(value: string) {
       });
   }
 
-  /** كليات الجامعة المختارة حاليًا (القديمة بلا جامعة بتظهر كمان). */
+  /** كليات الجامعة المختارة حاليًا (القديمة بلا جامعة تظهر أيضًا). */
   get availableColleges(): CollegeWithDepartments[] {
     const universityId = this.university?.value;
     if (!universityId) return this.colleges;
@@ -257,8 +257,8 @@ set successMessage(value: string) {
   }
 
   /**
-   * معرف الجامعة بتاع المستخدم: من حقل `university` مباشرة،
-   * وإلا مستخرج من كليته (للمستخدمين اللي اتسجلوا قبل إضافة خاصية الجامعة).
+   * معرف الجامعة التابع للمستخدم: من حقل `university` مباشرة،
+   * وإلا مستخرج من كليته (للمستخدمين الذين سجلوا قبل إضافة خاصية الجامعة).
    */
   private universityIdForUser(user: User): string {
     const direct = academicId(user.university);
@@ -343,12 +343,12 @@ set successMessage(value: string) {
   // Save
   // =========================================================
 
-  /** البريد بيتعرض للمتقدم بس (readonly) — زي ما كان الأصلي */
+  /** البريد يُعرض للمتقدم فقط (readonly) — كما كان الأصليًا */
   get isApplicant(): boolean {
     return this.currentUser?.role === 'applicant';
   }
 
-  /** الحقول الأكاديمية (الجامعة/الدرجة/الكلية/القسم) للمتقدم والمحكّم بس */
+  /** الحقول الأكاديمية (الجامعة/الدرجة/الكلية/القسم) للمتقدم والمحكّم فقط */
   get isAcademicRole(): boolean {
     const role = this.currentUser?.role;
     return role === 'applicant' || role === 'judge';
@@ -382,8 +382,8 @@ set successMessage(value: string) {
       NID:         v.NID?.trim()         || undefined
     };
 
-    // الحقول الأكاديمية بتتبعت للمتقدم والمحكّم بس
-    // (الأدمن/رئيس اللجنة مالهمش الحقول دي — مش هنبعتها أصلاً)
+    // الحقول الأكاديمية تُرسل للمتقدم والمحكّم فقط
+    // (الأدمن/رئيس اللجنة ليسا لهما هذه الحقول — لن نرسلها أصلًا)
     if (this.isAcademicRole) {
       updateData.university = v.university || undefined;
       updateData.scientificDegree = v.scientificDegree || undefined;
@@ -391,7 +391,7 @@ set successMessage(value: string) {
       updateData.department = v.department || undefined;
     }
 
-    // ===== ضيف الباسورد بس لو المستخدم كتبه =====
+    // ===== أضف الباسورد فقط إذا كتبه المستخدم =====
     if (v.password && v.password.trim() !== '') {
       updateData.password = v.password;
     }
@@ -420,15 +420,15 @@ set successMessage(value: string) {
         },
         error: (err) => {
           this.isSaving = false;
-          // أخطاء الحقول بتظهر inline تحت كل حقل، والbanner للباقي بس
+          // أخطاء الحقول تظهر inline تحت كل حقل، والbanner للباقي فقط
           this.errorMessage = this.serverErrors.apply(err, 'فشل تحديث البيانات');
         }
       });
   }
 
   /**
-   * الرسالة اللي بتظهر تحت الحقل: خطأ الـbackend الأول (هو الأدق)،
-   * وبعده خطأ الـclient لو الـbackend مدافيش حاجة.
+   * الرسالة التي تظهر تحت الحقل: خطأ الـbackend أولًا (وهو الأدق)،
+   * ثم خطأ الـclient إذا لم يوفّر الـbackend شيئًا.
    */
   fieldError(controlName: 'fullName'| 'phoneNumber' | 'NID' | 'password' | 'confirmPassword'): string {
     const serverError = this.serverErrors.message(controlName);
@@ -437,7 +437,7 @@ set successMessage(value: string) {
     const control = this.profileForm.get(controlName);
     if (!control?.touched) return '';
 
-    // ✅ كل الرسايل من الباك
+    // ✅ كل الرسائل من الباك
     for (const errorKey of Object.keys(control.errors || {})) {
       const message = this.formRules.errorMessage(
         'profile',
@@ -485,7 +485,7 @@ set successMessage(value: string) {
   // =========================================================
 
   /**
-   * كشف آيفون/آيباد. آيباد من iOS 13+ بيبعت User-Agent بتاع Mac،
+   * كشف آيفون/آيباد. آيباد من iOS 13+ يرسل User-Agent تابعًا لـMac،
    * فمحتاجين نتأكد كمان بعدد نقط اللمس.
    */
   private detectIOS(): boolean {
@@ -496,8 +496,8 @@ set successMessage(value: string) {
   }
 
   /**
-   * هل التطبيق شغال بعد ما اتفتح من أيقونة الشاشة الرئيسية (installed)،
-   * ولا لسه شغال جوه تاب متصفح عادي؟
+   * هل يعمل التطبيق بعد فتحه من أيقونة الشاشة الرئيسية (installed)،
+   * أم أنه لا يزال يعمل داخل تبويب متصفح عادي؟
    */
   private detectStandalone(): boolean {
     const iosStandalone = (window.navigator as any).standalone === true;
@@ -506,8 +506,8 @@ set successMessage(value: string) {
   }
 
   /**
-   * زرار تفعيل/إيقاف الإشعارات — نفس سلوك المحكّم ورئيس اللجنة والأدمن.
-   * لو الإذن اتمنح نوقّفها، ولو اترفض نفعّلها تاني.
+   * زر تفعيل/إيقاف الإشعارات — نفس سلوك المحكّم ورئيس اللجنة والأدمن.
+   * إذا مُنح الإذن نوقفها، وإذا رُفض نفعّلها من جديد.
    */
   async toggleNotifications(): Promise<void> {
     if (this.isTogglingNotifications) return;
@@ -532,7 +532,7 @@ set successMessage(value: string) {
     }
 
     // ===== تفعيل الإشعارات =====
-    // آيفون ومش installed => نوريله رسالة توجيهية بدل ما نطلب الإذن ونفشل بصمت
+    // آيفون وغير installed => نظهر له رسالة توجيهية بدل طلب الإذن والفشل بصمت
     if (this.isIOS && !this.isStandalone) {
       this.showIOSInstallGuide = true;
       return;

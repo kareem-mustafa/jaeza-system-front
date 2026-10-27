@@ -13,7 +13,7 @@ const SECTOR_STORAGE_KEY = 'selected_sector';
 export interface SelectedSector {
   _id: string;
   title: string;
-  /** ObjectId بتاع الجائزة (Prize) اللي القطاع ده تابع لها. */
+  /** ObjectId الخاص بالجائزة (Prize) التي تكون هذا القطاع تابعًا لها. */
   typeId: string;
 }
 
@@ -31,10 +31,10 @@ const readRefId = (value: unknown): string => {
 /**
  * مصدر الحقيقة لـ "المستخدم اختار إيه": الجائزة + القطاع.
  *
- * الجائزة كانت متخزنة لوحدها فكانت بتعدي بعد أي تنقل، لكن القطاع كان
- * بيجي كـ`?categoryId=` مرة واحدة في صفحة الداشبورد وبيتمسح بعدها —
- * فالسايد بار وأي صفحة كانو بيفلتروا بجائزة بس. دلوقti الاتنين محفوظين
- * مع بعض، وتغيير الجائزة بيبطل القطاع تلقائيًا.
+ * الجائزة كانت متخزنة لوحدها فكانت تسقط بعد أي تنقل، لكن القطاع كان
+ * يأتي كـ`?categoryId=` مرة واحدة في صفحة الداشبورد ويُمسح بعدها —
+ * فلم يكن السايد بار وأي صفحة يفلتران بجائزة فقط. الآن كلاهما محفوظ
+ * معًا، وتغيير الجائزة يلغي القطاع تلقائيًا.
  */
 @Injectable({ providedIn: 'root' })
 export class SelectedPrizeService {
@@ -72,7 +72,7 @@ export class SelectedPrizeService {
       localStorage.removeItem(SECTOR_STORAGE_KEY);
     }
 
-    // قطاع متخزّن من جائزة تانية عن اللي مختارة دلوقتي → غير صالح.
+    // قطاع متخزّن من جائزة أخرى غير المختارة الآن → غير صالح.
     if (
       !this.isSectorForPrize(
         this.selectedSectorSubject.value,
@@ -87,7 +87,7 @@ export class SelectedPrizeService {
   // ✅ الجائزة
   // =========================================================
 
-  /** حفظ الجائزة المختارة (وبتلغي أي قطاع قديم). */
+  /** حفظ الجائزة المختارة (ويُلغي أي قطاع قديم). */
   selectPrize(prize: Prize): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(prize));
     this.selectedPrizeSubject.next(prize);
@@ -112,8 +112,8 @@ export class SelectedPrizeService {
   // =========================================================
 
   /**
-   * حفظ القطاع المختار — لازم يكون تابع للجائزة الحالية، وإلا بنرفضه
-   * وبنمسح القديم عشان ما نفلترش بقطاع من جائزة تانية.
+   * حفظ القطاع المختار — يجب أن يكون تابعًا للجائزة الحالية، وإلا نرفضه
+   * ونمسح القديم لكي لا نفلتر بقطاع من جائزة أخرى.
    */
   selectSector(sector: Category | SelectedSector | null): void {
     const prizeId = this.selectedPrizeSubject.value?._id;
@@ -171,7 +171,7 @@ export class SelectedPrizeService {
     this.selectedSectorSubject.next(null);
   }
 
-  /** هل القطاع ده تابع للجائزة دي؟ */
+  /** هل هذا القطاع تابع لهذه الجائزة؟ */
   private isSectorForPrize(
     sector: SelectedSector | null,
     prize: Prize | null

@@ -50,7 +50,7 @@ describe('parseFieldErrors', () => {
     expect(parsed.fields).toEqual({ email: 'البريد الإلكتروني غير صالح' });
   });
 
-  it('يحافظ على المسار المتداخل كامل (مش أول جزء بس)', () => {
+  it('يحافظ على المسار المتداخل كامل (لا أول جزء فقط)', () => {
     const parsed = parseFieldErrors({
       errors: [
         '[internationalResearchEvaluation.0.journalTitle]: عنوان المجلة مطلوب',
@@ -93,7 +93,7 @@ describe('parseFieldErrors', () => {
     ).toEqual({ email: 'البريد مطلوب' });
   });
 
-  it('يحوّل رسايل root في errors إلى general', () => {
+  it('يحوّل رسائل root في errors إلى general', () => {
     const parsed = parseFieldErrors({
       errors: ['[email]: البريد مطلوب', 'خطأ عام في الطلب'],
     });
@@ -106,21 +106,21 @@ describe('parseFieldErrors', () => {
     const parsed = parseFieldErrors({
       errors: [],
       errorsByField: {},
-      global: ['سبب الرفض مطلوب', 'خطأ تاني'],
+      global: ['سبب الرفض مطلوب', 'خطأ آخر'],
     });
 
-    expect(parsed.global).toBe('سبب الرفض مطلوب، خطأ تاني');
+    expect(parsed.global).toBe('سبب الرفض مطلوب، خطأ آخر');
   });
 
-  it('يقرأ global لما الـbackend يبعته نص واحد مش مصفوفة', () => {
-    // ده الشكل اللي `validate.js` بيرجّعه فعليًا
+  it('يقرأ global عندما يُرسله الـbackend نصًا واحدًا لا مصفوفة', () => {
+    // هذا الشكل الذي يعيده `validate.js` فعليًا
     const parsed = parseFieldErrors({
       errors: [],
       errorsByField: { title: 'العنوان مطلوب' },
-      global: 'مش قادرين نحفظ دلوقتي',
+      global: 'لا يمكن الحفظ حاليًا',
     });
 
-    expect(parsed.global).toBe('مش قادرين نحفظ دلوقتي');
+    expect(parsed.global).toBe('لا يمكن الحفظ حاليًا');
     expect(parsed.fields).toEqual({ title: 'العنوان مطلوب' });
   });
 
@@ -129,18 +129,18 @@ describe('parseFieldErrors', () => {
       error: {
         errors: [],
         errorsByField: {},
-        global: 'الخدمة مش متاحة',
+        global: 'الخدمة غير متاحة',
       },
     });
 
-    expect(parsed.global).toBe('الخدمة مش متاحة');
+    expect(parsed.global).toBe('الخدمة غير متاحة');
   });
 
-  it('يتجاهل global الفاضي', () => {
+  it('يتجاهل global الفارغة', () => {
     expect(parseFieldErrors({ errorsByField: {}, global: '   ' }).global).toBe('');
   });
 
-  it('يترجم رسايل Zod v4 الإنجليزية لعربي', () => {
+  it('يترجم رسايل Zod v4 الإنجليزية إلى العربي', () => {
     const parsed = parseFieldErrors({
       errors: [
         '[title]: Invalid input: expected string, received undefined',
@@ -168,7 +168,7 @@ describe('parseFieldErrors', () => {
     );
   });
 
-  it('يسيب الرسايل العربية زي ما هي', () => {
+  it('يترك الرسايل العربية كما هي', () => {
     const parsed = parseFieldErrors({
       errors: ['[email]: البريد الإلكتروني غير صالح'],
     });
@@ -176,7 +176,7 @@ describe('parseFieldErrors', () => {
     expect(parsed.fields['email']).toBe('البريد الإلكتروني غير صالح');
   });
 
-  it('مابياخدش أول رسالتين للحقل نفسه، الأدق هي اللي بتظهر', () => {
+  it('لا يأخذ أول رسالتين للحقل نفسه، الأدق هو الذي يظهر', () => {
     const parsed = parseFieldErrors({
       errors: [
         '[email]: البريد الإلكتروني غير صالح',
@@ -188,7 +188,7 @@ describe('parseFieldErrors', () => {
     expect(parsed.fields['email']).toBe('البريد الإلكتروني غير صالح');
   });
 
-  it('بيتعامل مع error مش object من غير ما يقع', () => {
+  it('يتعامل مع error ليس object من غير أن يقع', () => {
     const empty = { fields: {}, hints: {}, list: [], global: '' };
     expect(parseFieldErrors(null)).toEqual(empty);
     expect(parseFieldErrors('نص')).toEqual(empty);
@@ -203,19 +203,19 @@ describe('normalizeFieldPath', () => {
     );
   });
 
-  it('يشيل root والقطع الفاضية', () => {
+  it('يشيل root والقطع الفارغة', () => {
     expect(normalizeFieldPath('root')).toBe('');
     expect(normalizeFieldPath('.email')).toBe('email');
     expect(normalizeFieldPath('email.')).toBe('email');
   });
 
-  it('مابيلغيش المسار بالنقاط لو هو أصلاً بالنقاط', () => {
+  it('لا يغلّف المسار بالنقاط إذا كان أصلًا بالنقاط', () => {
     expect(normalizeFieldPath('a.0.b')).toBe('a.0.b');
   });
 });
 
 describe('rootFieldOf', () => {
-  it('بيرجّع أول جزء في المسار', () => {
+  it('يُرجِع أول جزء في المسار', () => {
     expect(rootFieldOf('internationalResearchEvaluation.0.journalTitle')).toBe(
       'internationalResearchEvaluation'
     );
@@ -229,7 +229,7 @@ describe('arrayIndexOfPath', () => {
     expect(arrayIndexOfPath('internationalResearchEvaluation[3].journalTitle')).toBe(3);
   });
 
-  it('يرجع null لو مفيش مصفوفة', () => {
+  it('يرجع null إذا لم يوجد مصفوفة', () => {
     expect(arrayIndexOfPath('email')).toBeNull();
   });
 });
@@ -250,7 +250,7 @@ describe('filterPathsByIndex', () => {
     });
   });
 
-  it('بيشتغل مع المسارات بالأقواس المربّعة', () => {
+  it('يعمل مع المسارات بالأقواس المربّعة', () => {
     const fields = {
       'internationalResearchEvaluation[1][journalTitle]': 'عنوان المجلة مطلوب',
     };

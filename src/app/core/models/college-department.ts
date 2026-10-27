@@ -1,5 +1,5 @@
 /**
- * ✅ college/department بقوا ObjectId في الـbackend (models/global/User.js)
+ * ✅ أصبح college/department ObjectId في الـbackend (models/global/User.js)
  * وبيترجعوا معبّأين كـ `{ _id, title }` عن طريق `academicRef` في
  * controller/global/auth.js.
  *
@@ -10,7 +10,7 @@
  *   - routes/global/collegeDepartment.js
  */
 
-/** مرجع أكاديمي واحد (الكلية أو القسم) بالشكل اللي بيطلع من الباك. */
+/** مرجع أكاديمي واحد (الكلية أو القسم) بالشكل الذي يستخرجه الباك. */
 export interface AcademicRef {
   _id: string;
   title: string | null;
@@ -19,8 +19,8 @@ export interface AcademicRef {
 /**
  * الشكل المقبول من الـforms/الباك:
  *  - `{ _id, title }` → populate ناجح
- *  - `string`         → ObjectId خام (مفيش populate)
- *  - `null`/`undefined` → مفيش اختيار
+ *  - `string`         → ObjectId خام (بلا populate)
+ *  - `null`/`undefined` → بدون اختيار
  */
 export type AcademicRefLike = AcademicRef | string | null | undefined;
 
@@ -43,7 +43,7 @@ export interface College {
 export interface Department {
   _id: string;
   title: string;
-  /** بيطلع `{ _id, title }` بعد populate أو `string` خام في `/:collegeId/departments`. */
+  /** يُنتج `{ _id, title }` بعد populate أو `string` خام في `/:collegeId/departments`. */
   college: AcademicRefLike;
   createdAt?: string;
   updatedAt?: string;
@@ -81,7 +81,7 @@ export interface DepartmentsResponse {
 export interface CollegeTreeResponse {
   success: boolean;
   data: CollegeWithDepartments[];
-  /** كل الجامعات — بيطلع مع `GET /colleges/with-departments`. */
+  /** كل الجامعات — تظهر مع `GET /colleges/with-departments`. */
   universities?: University[];
 }
 

@@ -54,7 +54,7 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
   currentPage = 1;
   readonly pageSize = 10;
 
-  /* ✅ الـ prize اللى المستخدم واقف فيه حاليًا */
+  /* ✅ الـ prize الذي يقف عنده المستخدم حاليًا */
   selectedPrize: Prize | null = null;
   /* ✅ القطاع المختار مع الجائزة */
   selectedSector: SelectedSector | null = null;
@@ -67,9 +67,9 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
       : prize;
   }
 
-  /** awardId → typeId (prizeId) — بنستخدمها لو الـ award مش جاى populated بالنوع */
+  /** awardId → typeId (prizeId) — تُستخدم إذا لم يرد الـ award معبّأً populated بالنوع */
   private awardTypeById = new Map<string, string>();
-  /** awardId → categoryId (sectorId) — نفس السبب فوق بس للقطاع */
+  /** awardId → categoryId (sectorId) — السبب نفسه أعلاه لكن للقطاع */
   private awardCategoryById = new Map<string, string>();
 
   // ============ Loading ============
@@ -221,9 +221,9 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ الفلترة:
-   * 1. لو في prize مختار → التظلمات التابعة له بس
-   * 2. لو في sector مختار → تظلمات القطاع ده بس
-   * 3. بعد كده فلترة البحث
+   * 1. إذا اختير prize → التظلمات التابعة له فقط
+   * 2. إذا اختير sector → تظلمات هذا القطاع فقط
+   * 3. ثم فلترة البحث
    */
   get filteredApplications(): Application[] {
     let list = this.applications;
@@ -269,7 +269,7 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
     this.currentPage = Math.min(Math.max(1, page), this.totalPages);
   }
 
-  /** ✅ مفيش فلتر جائزة في الـUI — بس البحث */
+  /** ✅ لا يوجد فلتر جائزة في الـUI — البحث فقط */
   get hasActiveFilters(): boolean {
     return this.searchControl.value.trim().length > 0;
   }
@@ -324,7 +324,7 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
   // السماح بالتعديل بعد التظلم
   // =========================================================
 
-  /** رئيس اللجنة/الإدارة بس هما اللى يقدروا يفتحوا الطلب للتعديل */
+  /** رئيس اللجنة/الإدارة فقط هما من يمكنهما فتح الطلب للتعديل */
   get canAllowEditing(): boolean {
     return this.role === 'admin' || this.role === 'supervisor';
   }

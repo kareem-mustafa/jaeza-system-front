@@ -18,11 +18,11 @@ import {
 const EMPTY: AttachmentPreviewState = { url: null, name: null, mime: null, size: null };
 
 /**
- * مودال معاينة المرفق (shared) — بيتركّب مرة واحدة في app.component.html
+ * مودال معاينة المرفق (shared) — يُتركّب مرة واحدة في app.component.html
  * وأي component بيفتحه بـ AttachmentPreviewService.open(blob, name).
  *
- * بنستخدم bypassSecurityTrust لأن الـsanitizer بيرفض blob: في <iframe src>
- * (NG0904)، وإحنا اللي بنعمل الـblob URL من request متوثّق فمافيش مصدر غير موثوق.
+ * بنستخدم bypassSecurityTrust لأن الـsanitizer يرفض blob: في <iframe src>
+ * (NG0904)، ونحن من يكوّن الـblob URL من request موثّق فلا يوجد مصدر غير موثوق.
  */
 @Component({
   selector: 'app-attachment-preview',

@@ -37,7 +37,7 @@ import { parseFieldErrors } from '../../core/utils/field-errors';
 import { humanizeValidationMessage } from '../../core/utils/backend-validation-errors';
 import { User } from '../../core/models/auth';
 import {
-  superiorityDetailsRoute, // ✅ ضيفناها عشان نرجع لصفحة التفاصيل
+  superiorityDetailsRoute, // ✅ أُضيفت للعودة إلى صفحة التفاصيل
   superiorityListRoute,
   SuperiorityRoleArea,
 } from '../utils/superiority-routes';
@@ -655,8 +655,8 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       pageCountFrom: [entry.pageCountFrom || '', this.entryValidators('pageCountFrom')],
       pageCountTo: [entry.pageCountTo || '', this.entryValidators('pageCountTo')],
       DOIFactor: [entry.DOIFactor || '', this.entryValidators('DOIFactor')],
-      // ✅ الباك بيرجّع ISO-8601 ("2026-09-30T00:00:00.000Z") — نحوّله
-      //    لـ "YYYY-MM-DD" عشان `<input type="date">` يعرضه صح.
+      // ✅ تعيد الخلفية ISO-8601 ("2026-09-30T00:00:00.000Z") — نحوّله
+      //    إلى "YYYY-MM-DD" بحيث يعرضه `<input type="date">` بشكل صحيح.
       publishDate: [toDateInputValue(entry.publishDate), this.entryValidators('publishDate')],
       researchAuthors: this.fb.control(authors),
       wosClassification: this.fb.group({
@@ -781,7 +781,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     if (Array.isArray(sa.communityActivities)) {
       sa.communityActivities.forEach((act: any) => {
         const group = this.createCommunityActivityGroup();
-        // firstValue: النص العادي يفضل كامل، والمصفوفة (طلبات قديمة) تتحول لأول عنصر
+        // firstValue: النص العادي يبقى كاملًا، وتتحول المصفوفة (طلبات قديمة) إلى أول عنصر
         group.patchValue({
           title: this.firstValue(act.title),
           administrativePosition: this.firstValue(act.administrativePosition),
@@ -1029,7 +1029,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
 
     this.currentStep = firstStep;
 
-    // افتح الأبحاث المطوية اللي فيها أخطاء
+    // افتح الأبحاث المطوَّلة التي تحوي أخطاء
     if (firstStep === 2) {
       stepPaths.forEach((p) => {
         const idx = Number(p.split('.')[1]);
@@ -1038,7 +1038,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     }
 
     this.cdr.markForCheck();
-    this.cdr.detectChanges(); // عشان الخطوة والكارت يترسموا قبل ما ندوّر
+    this.cdr.detectChanges(); // بحيث تُرسم الخطوة والبطاقة قبل البحث
     this.revealFirstField(stepPaths);
   }
 
@@ -1082,7 +1082,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     const byId = (id: string) => document.getElementById(id);
     const q = (sel: string) => document.querySelector<HTMLElement>(sel);
 
-    // ملف الإثبات: الزر لو مفيش ملف، أو صندوق المعاينة لو فيه
+    // ملف الإثبات: الزر في حال عدم وجود ملف، أو صندوق المعاينة في حال وجوده
     const fileTarget = (base: string): HTMLElement | null =>
       q(`label[for="file-${base}"]`) ??
       byId(`replace-file-${base}`)?.closest<HTMLElement>('.file-preview-box') ??
@@ -1260,7 +1260,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       if (!res) return;
       this.notificationService.showSuccess('تم تقديم طلب التفوق بنجاح', 'تم بنجاح');
 
-      // ✅ بعد التقديم برضه نرجع للتفاصيل لو كنا بنعدل
+      // ✅ بعد التقديم نعود كذلك إلى التفاصيل في حال كنا في وضع التعديل
       if (this.isEditMode && this.applicationId) {
         this.router.navigateByUrl(
           superiorityDetailsRoute(this.roleArea, this.applicationId),
@@ -1351,8 +1351,8 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     this.summaryErrors = sorted;
     this.errorMessage = '';
 
-    // ✅ الانتقال لأول خطوة فيها خطأ — زي فورم النشر العلمي بالظبط.
-    //    منفصل عن `focusFirstError` لأن دي مسؤوليتها بس تركيز الـDOM،
+    // ✅ الانتقال إلى أول خطوة تحوي خطأ — مطابقة لنموذج النشر العلمي تمامًا.
+    //    منفصل عن `focusFirstError` لأن مهمته تقتصر على تركيز العناصر في الـDOM،
     //    أما التنقل بين الخطوات فمسؤولية التحقق هنا.
     const firstStep = this.firstErrorStep(focusFields);
     if (firstStep !== null) this.currentStep = firstStep;
@@ -1361,7 +1361,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  /** أول خطوة فيها خطأ (من خريطة الأخطاء) — أو null لو مفيش أخطاء. */
+  /** أول خطوة تحوي خطأ (من خريطة الأخطاء) — أو null في حال عدم وجود أخطاء. */
   private firstErrorStep(fields: Record<string, string>): number | null {
     const paths = Object.keys(fields);
     if (!paths.length) return null;
@@ -1707,7 +1707,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       const title = this.firstValue(row?.title);
       if (title) fd.append(`${base}[communityActivities][${idx}][title][0]`, title);
 
-      // المنصب نص عادي (مش مصفوفة)، ويتبعت بس لو النوع «مناصب إدارية»
+      // المنصب نص عادي (وليس مصفوفة)، ويُرسَل فقط في حال كان النوع «مناصب إدارية»
       const adminPos = this.firstValue(row?.administrativePosition);
       if (adminPos && this.needsAdministrativePosition(title)) {
         fd.append(`${base}[communityActivities][${idx}][administrativePosition]`, adminPos);

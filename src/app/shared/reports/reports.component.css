@@ -97,7 +97,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-sm);
-  align-items: stretch;   /* ✅ يضمن إن كل العناصر تاخد العرض الكامل */
+  align-items: stretch;   /* ✅ يضمن أن كل العناصر تأخذ العرض الكامل */
 }
 
 .admin-reports .filter-label {

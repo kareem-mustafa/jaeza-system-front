@@ -142,7 +142,7 @@
       ============================================================ -->
       <aside class="status-sidebar">
 
-        <!-- ✅ الحالة 1: فيه مسودة قابلة للاستكمال -->
+        <!-- ✅ الحالة 1: توجد مسودة قابلة للاستكمال -->
         <ng-container *ngIf="hasExistingApplication && isAwardOpen">
           <div class="sidebar-header sidebar-header-draft">
             <h3>
@@ -184,7 +184,7 @@
           </div>
         </ng-container>
 
-        <!-- ✅ الحالة 2: قدّم قبل كده + الجائزة مفتوحة -->
+        <!-- ✅ الحالة 2: قدّم سابقًا + الجائزة مفتوحة -->
         <ng-container *ngIf="!hasExistingApplication && hasSubmittedBefore && isAwardOpen">
           <div class="sidebar-header sidebar-header-applied">
             <h3>
@@ -234,7 +234,7 @@
           </div>
         </ng-container>
 
-        <!-- ✅ الحالة 3: جائزة مفتوحة + لسه ما قدّمش -->
+        <!-- ✅ الحالة 3: جائزة مفتوحة + لم يقدّم بعد -->
         <ng-container *ngIf="!hasExistingApplication && !hasSubmittedBefore && isAwardOpen">
           <div class="sidebar-header">
             <h3>

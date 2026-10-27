@@ -10,9 +10,9 @@ import { InAppNotificationStore } from '../../core/services/in-app-notification.
 import { NotificationNavigationService } from '../../core/services/notification-navigation.service';
 
 /**
- * ✅ الـservice بقى محتاج `InAppNotificationStore` (وهو بيبعت
+ * ✅ الـservice أصبح يحتاج `InAppNotificationStore` (وهو يبعث
  * إشعار "وصل Notification جديدة" للـin-app system).
- * بنبعيه stub هنا عشان الـspec مايعملش network.
+ * ضع stubًا له هنا حتى لا يؤدي spec طلبات network.
  */
 const storeStub = {
   notifyPushReceived: jasmine.createSpy('notifyPushReceived'),
@@ -45,7 +45,7 @@ describe('FirebaseMessagingService', () => {
         provideHttpClientTesting(),
         provideRouter([]),
         { provide: InAppNotificationStore, useValue: storeStub },
-        // ✅ بنستبدلها بـstub عشان الـspec مايعملش Router navigation
+        // ✅ نستبدلها بـstub حتى لا يُجري spec أي Router navigation
         { provide: NotificationNavigationService, useValue: navigationStub },
       ],
     });

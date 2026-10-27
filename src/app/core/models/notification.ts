@@ -9,8 +9,8 @@
 
 /**
  * ✅ أنواع الإشعارات.
- * الـ backend بيبعت `notificationType` كنص حر من `sendNotificationToUser`.
- * بنستخدم union مرن + fallback عشان أي نوع جديد ما يكسرش الـ UI.
+ * الـ backend يُرسل `notificationType` كنص حر من `sendNotificationToUser`.
+ * نستخدم union مرن + fallback لكي لا يكسر أي نوع جديد الـ UI.
  */
 export type NotificationType =
   | 'NEW_APPLICATION'
@@ -25,7 +25,7 @@ export type NotificationType =
 export interface Notification {
   _id: string;
 
-  /** المستخدم صاحب الإشعار — الباك بيرجعه من الـtoken */
+  /** المستخدم صاحب الإشعار — الباك يُرجِعه من الـtoken */
   userId?: string | null;
 
   awardId?: string | null;
@@ -35,10 +35,10 @@ export interface Notification {
   title?: string | null;
   message?: string | null;
 
-  /** type hint — لو قيمة مش معروفة بنستخدم SYSTEM */
+  /** type hint — إذا كانت القيمة غير معروفة نستخدم SYSTEM */
   notificationType?: string | null;
 
-  /** ⚠️ اسم الحقل الأصلي: `seen` مش `read` */
+  /** ⚠️ اسم الحقل الأصلي: `seen` وليس `read` */
   seen: boolean;
 
   /** ⚠️ اسم الحقل الأصلي: رابط داخلي للـRouter */
@@ -142,7 +142,7 @@ export const NOTIFICATION_TYPE_META: Record<
 
 export const DEFAULT_NOTIFICATION_META = NOTIFICATION_TYPE_META['SYSTEM'];
 
-/** ✅ type hint آمن — أي قيمة مش معروفة بتترجع SYSTEM */
+/** ✅ type hint آمن — أي قيمة غير معروفة تُرجَع SYSTEM */
 export function resolveNotificationMeta(
   type: string | null | undefined
 ): NotificationTypeMeta {

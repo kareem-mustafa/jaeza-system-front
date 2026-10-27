@@ -69,9 +69,9 @@ export class FirebaseMessagingService {
   }
 
   // =========================================================
-  // Foreground messages: الـ tab مفتوح والمستخدم شغال عليه
-  // بما إن الـ payload فيه notification field، المتصفح مش بيعرضها تلقائيًا
-  // في الـ foreground، فلازم نعرضها إحنا يدويًا
+  // Foreground messages: الـ tab مفتوح والمستخدم يعمل عليه
+  // بما أن الـ payload يحتوي notification field، لا يعرضه المتصفح تلقائيًا
+  // في الـ foreground، لذا علينا عرضه يدويًا
   // =========================================================
   private listenForForegroundMessages(): void {
     if (!this.messaging) return;
@@ -85,22 +85,22 @@ export class FirebaseMessagingService {
       // ✅ ─────────────────────────────────────────────────────────────
       // 🎯 الربط بين Firebase و In-App Notifications
       //
-      // الباك بيعمل `Notification.create()` في MongoDB **قبل** ما يبعت
-      // الـpush، فإحنا هنا مش بنعمل أي Notification — بنطلب من الـstore
-      // يعمل refresh ويجيب البيانات تاني من الباك.
+      // الباك ينشئ `Notification.create()` في MongoDB **قبل** أن يبعث
+      // الـpush، فنحن هنا لا ننشئ أي Notification — بل نطلب من الـstore
+      // أن يعمل refresh ويجيب البيانات مرة أخرى من الباك.
       //
-      // الـstore هو المصدر الوحيد المسؤول: بيعمل request واحد للـ
+      // الـstore هو المصدر الوحيد المسؤول: ويعمل request واحد للـ
       // unread-count + الـlist، ويحدّث الـbadge والـdropdown.
-      // مافيش أي component بيعمل HTTP من عنده.
+      // ولا يعمل أي component HTTP من عنده.
       // ─────────────────────────────────────────────────────────────
       this.notificationStore.notifyPushReceived();
 
       /**
-       * ⚠️ الـBach بقى بيبعت `data` **فقط** (من غير حقل `notification`)،
-       *    فالمتصفح مش بيعرض حاجة لوحده في الـforeground — إحنا اللي
-       *    بنعرض. وده مقصود: جهة واحدة مسؤولة عن كل حالة.
+       * ⚠️ أصبح البـach يبعث `data` **فقط** (من غير حقل `notification`)،
+       *    فلا يعرض المتصفح شيئًا لوحده في الـforeground — نحن من
+       *    يعرضها. وهذا مقصود: جهة واحدة مسؤولة عن كل حالة.
        *
-       *    `title`/`body` جايين من `data` دلوقتي.
+       *    `title`/`body` قادمين من `data` الآن.
        */
       const title = data['title'] || notif?.title || 'إشعار جديد';
       const body = data['body'] || notif?.body || '';
@@ -108,8 +108,8 @@ export class FirebaseMessagingService {
       const notification = new Notification(title, {
         body,
         icon: 'assets/img/logo-1024.png',
-        // ⚠️ نفس `tag` بتاع الـSW — لو رجع نفس الإشعار
-        //    متحدثش مرتين جنب بعض
+        // ⚠️ نفس `tag` الخاصة بالـSW — إذا أعاد نفس الإشعار
+        //    لن يتحدث مرتين جنبًا إلى جنب
         tag: data['notificationId'] ? `notif-${data['notificationId']}` : undefined,
       });
 
@@ -120,21 +120,21 @@ export class FirebaseMessagingService {
          * ⚠️⚠️ كان فيه bug هنا: `router.navigateByUrl(data['link'])`
          * والـlinks في الداتابيز **من غير** slash في الأول
          * (مثال: `applicant/my-applications`).
-         * `navigateByUrl` بتتوقع URL مطلق، فكانت بترجع promise
-         * مرفوضة والـresult كان متجاهل → **الضغط مبيعملش حاجة**
+         * `navigateByUrl` يتوقّع URL مطلقًا، فكان يعيد promise
+         * مرفوضة وتمَّ تجاهل الـresult → **الضغط لن يعمل شيئًا**
          * من غير أي error ظاهر للمستخدم.
          *
-         * ✅ بقى بنستخدم نفس `NotificationNavigationService` بتاع
-         *    الـdropdown وصفحة الإشعارات، وهو بيعمل normalization
-         *    + بيتعامل مع الرفض (guard / مافيش route) بوضوح.
+         * ✅ نستخدم الآن نفس `NotificationNavigationService` الخاص به
+         *    الـdropdown وصفحة الإشعارات، وهو يعمل normalization
+         *    + يتعامل مع الرفض (guard / لا route) بوضوح.
          *    يعني مصدر واحد للـnavigate في كل الحالات.
          */
         if (data['link']) {
           /**
-           * ✅ بيبعتّا الإشعار كمان (مش الـlink بس) عشان
-           *    `NotificationNavigationService` يقدر يصلّح مسار
+           * ✅ يبعث الإشعار أيضًا (ليس الـlink فقط) لكي
+           *    يستطيع `NotificationNavigationService` تصحيح مسار
            *    إشعارات الطلبات حسب نوع الجائزة والدور.
-           *    إشعارات FCM بتوصّل `awardId` و`notificationType` في الـ`data`.
+           *    إشعارات FCM تصل بـ`awardId` و`notificationType` في الـ`data`.
            */
           this.notificationNavigation.open(data['link'], {
             awardId: data['awardId'] ?? null,

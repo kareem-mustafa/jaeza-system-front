@@ -158,7 +158,7 @@ export const getComponentErrorMessage = (
     markErrorPresentationOwner(error, 'component');
   }
 
-  // رسالة الـbackend بتتعرض زي ما هي؛ الرسايل التقنية/الشبكة بس بتتبدل
+  // رسالة الـbackend تُعرض كما هي؛ الرسايل التقنية/الشبكة فقط تُستبدل
   // برسائل واضحة من getUserErrorMessage.
   return getUserErrorMessage(error, fallback);
 };

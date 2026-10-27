@@ -57,7 +57,7 @@ export class NavBarComponent implements OnInit, OnDestroy {
 
   confirmLogout(): void {
     this.setConfirm(false);
-    // الـAuthService بيعمل الـredirect، ولو فشل الـrequest بنخرّج المستخدم محليًا
+    // الـAuthService ينفّذ الـredirect، وإذا فشل الـrequest نخرّج المستخدم محليًا
     this.authService.logout().subscribe({
       error: (err) => console.error('Logout error:', err),
     });

@@ -9,18 +9,18 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 /**
  * ✅ Toggle switch عام (Reusable)
  * ------------------------------------------------------------
- * الغرض: حقول الـboolean في الباك (زي `active`) كانت بتظهر كـ
- * `checkbox` عادي، وده:
- *   - مش بيوضح الحالة الحالية بصرياً (مفعّل / غير مفعّل)
+ * الغرض: حقول الـboolean في الباك (مثل `active`) كانت تظهر كـ
+ * `checkbox` عادي، وهذا:
+ *   - لا يوضح الحالة الحالية بصريًا (مفعّل / غير مفعّل)
  *   - صعب على الموبايل
- *   - ومفيشAccessible name كويس
+ *   - ولا يوفر Accessible name جيدًا
  *
- * المكوّن ده `ControlValueAccessor` كامل، فبيشتغل مع
- * `formControlName` على طول ويبعث **boolean** فعلي (`true`/`false`)
- * — مافيش أي نص عربي بيتبعت للباك.
+ * هذا المكوّن `ControlValueAccessor` كامل، فيعمل مع
+ * `formControlName` مباشرة ويرسل **boolean** فعليًا (`true`/`false`)
+ * — لا يُرسل أي نص عربي إلى الباك.
  *
- * ⚠️ عام ومش متخصص في نموذج التفوق — أي فورم تاني
- *    بيحتاج boolean toggle يقدر يستخدمه.
+ * ⚠️ عام وليس متخصصًا في نموذج التفوق — أي فورم آخر
+ *    يحتاج boolean toggle يمكنه استخدامه.
  */
 @Component({
   selector: 'app-toggle-switch',
@@ -36,9 +36,9 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
   ],
 })
 export class ToggleSwitchComponent implements ControlValueAccessor {
-  /** النص لما تكون `true` */
+  /** النص عند `true` */
   @Input() onLabel = 'مفعّل';
-  /** النص لما تكون `false` */
+  /** النص عند `false` */
   @Input() offLabel = 'غير مفعّل';
   /** اسم مقروء لقارئات الشاشة */
   @Input() ariaLabel = 'تفعيل';
@@ -53,8 +53,8 @@ export class ToggleSwitchComponent implements ControlValueAccessor {
   /* ------------------------- ControlValueAccessor ------------------------- */
 
   writeValue(value: boolean | null | undefined): void {
-    // ⚠️ `!!null` = false و`!!'false'` = true — عشان كده بنحصر
-    //    القيمة في boolean واحد، زي ما الباك متوقع.
+    // ⚠️ `!!null` = false و`!!'false'` = true — لذلك نحصر
+    //    القيمة في boolean واحد، كما يتوقع الباك.
     this.value = value === true || (value as unknown) === 'true';
   }
 
@@ -79,7 +79,7 @@ export class ToggleSwitchComponent implements ControlValueAccessor {
     this.onTouched();
   }
 
-  /** ✅ Enter / Space يشتغلوا زي الـcheckbox العادي (أزرار حقيقية) */
+  /** ✅ Enter / Space يعملان مثل الـcheckbox العادي (أزرار حقيقية) */
   onKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();

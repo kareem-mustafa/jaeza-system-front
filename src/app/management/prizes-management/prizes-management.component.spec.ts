@@ -42,19 +42,19 @@ describe('PrizesManagementComponent', () => {
   });
 
   describe('عرض أخطاء الـbackend على الحقول', () => {
-    it('بيعرض خطأ الـbackend تحت الحقل', () => {
+      it('يعرض خطأ الـbackend تحت الحقل', () => {
       component.serverErrors.apply({
         error: {
           message: 'بيانات غير صالحة',
-          errorsByField: { title: 'اسم الجائزة دي موجودة بالفعل' },
+          errorsByField: { title: 'اسم هذه الجائزة موجود بالفعل' },
         },
       });
 
-      expect(component.fieldError('title')).toBe('اسم الجائزة دي موجودة بالفعل');
+      expect(component.fieldError('title')).toBe('اسم هذه الجائزة موجود بالفعل');
       expect(component.fieldError('title')).toBeTruthy();
     });
 
-    it('بيسيب الـbanner فاضي لما الخطأ كله على الحقل', () => {
+      it('يترك الـbanner فاضيًا إذا كان الخطأ كله على الحقل', () => {
       const banner = component.serverErrors.apply({
         errors: ['[title]: اسم الجائزة مطلوب'],
       });
@@ -63,14 +63,14 @@ describe('PrizesManagementComponent', () => {
       expect(component.fieldError('title')).toBe('اسم الجائزة مطلوب');
     });
 
-    it('خطأ الـbackend يتقدم على خطأ الـclient', () => {
+      it('خطأ الـbackend يتقدم على خطأ الـclient', () => {
       component.serverErrors.apply({ errorsByField: { title: 'رسالة من الباك' } });
       component.prizeForm.get('title')?.markAsTouched();
 
       expect(component.fieldError('title')).toBe('رسالة من الباك');
     });
 
-    it('بيستخدم خطأ الـclient لو البackend مدافيش', () => {
+      it('يستخدم خطأ الـclient إذا لم يوفّر الـbackend رسالة', () => {
       component.prizeForm.get('title')?.markAsTouched();
 
       expect(component.fieldError('title')).toBe('اسم الجائزة مطلوب');
@@ -78,7 +78,7 @@ describe('PrizesManagementComponent', () => {
   });
 
   describe('مسح الخطأ عند التعديل', () => {
-    it('onFieldInput بيمسح الخطأ', () => {
+    it('onFieldInput يمسح الخطأ', () => {
       component.serverErrors.apply({ errorsByField: { title: 'خطأ' } });
 
       component.onFieldInput('title');
@@ -88,14 +88,14 @@ describe('PrizesManagementComponent', () => {
   });
 
   describe('حفظ الجائزة', () => {
-    it('بيحط أخطاء الحقول في الحالة', () => {
+    it('يضع أخطاء الحقول في الحالة', () => {
       spyOn(prizeServiceStub, 'addPrize').and.returnValue(
         throwError(() => ({
           status: 400,
           error: {
             success: false,
             message: 'بيانات غير صالحة',
-            errorsByField: { title: 'الجائزة دي مضافة بالفعل' },
+            errorsByField: { title: 'هذه الجائزة مضافة بالفعل' },
             global: [],
           },
         }))
@@ -106,15 +106,15 @@ describe('PrizesManagementComponent', () => {
 
       component.savePrize();
 
-      expect(component.fieldError('title')).toBe('الجائزة دي مضافة بالفعل');
+      expect(component.fieldError('title')).toBe('هذه الجائزة مضافة بالفعل');
       expect(component.modalErrorMessage).toBe('');
     });
 
-    it('بيحط الرسالة العامة في الـbanner', () => {
+    it('يضع الرسالة العامة في الـbanner', () => {
       spyOn(prizeServiceStub, 'addPrize').and.returnValue(
         throwError(() => ({
           status: 403,
-          error: { success: false, message: 'مش مسموحلك تضيف جوائز' },
+          error: { success: false, message: 'غير مسموح لك بإضافة جوائز' },
         }))
       );
 
@@ -123,10 +123,10 @@ describe('PrizesManagementComponent', () => {
 
       component.savePrize();
 
-      expect(component.modalErrorMessage).toBe('مش مسموحلك تضيف جوائز');
+      expect(component.modalErrorMessage).toBe('غير مسموح لك بإضافة جوائز');
     });
 
-    it('بيمنع الحفظ لو الحقل فاضي', () => {
+    it('يمنع الحفظ إذا كان الحقل فاضيًا', () => {
       component.openAddModal();
 
       component.savePrize();
@@ -137,7 +137,7 @@ describe('PrizesManagementComponent', () => {
   });
 
   describe('المودال', () => {
-    it('openAddModal بيمسح الأخطاء السابقة', () => {
+    it('openAddModal يمسح الأخطاء السابقة', () => {
       component.serverErrors.apply({ errorsByField: { title: 'خطأ قديم' } });
 
       component.openAddModal();
@@ -145,7 +145,7 @@ describe('PrizesManagementComponent', () => {
       expect(component.fieldError('title')).toBe('');
     });
 
-    it('openEditModal بيمسح الأخطاء السابقة', () => {
+    it('openEditModal يمسح الأخطاء السابقة', () => {
       component.serverErrors.apply({ errorsByField: { title: 'خطأ قديم' } });
 
       component.openEditModal({ _id: 'p1', title: PRIZE_TITLES[0] } as any);
@@ -153,7 +153,7 @@ describe('PrizesManagementComponent', () => {
       expect(component.fieldError('title')).toBe('');
     });
 
-    it('closeModal بيمسح الأخطاء', () => {
+    it('closeModal يمسح الأخطاء', () => {
       component.serverErrors.apply({ errorsByField: { title: 'خطأ' } });
 
       component.closeModal();
@@ -163,18 +163,18 @@ describe('PrizesManagementComponent', () => {
   });
 
   describe('حذف الجائزة', () => {
-    it('بيحط الرسالة في banner الحذف', () => {
+    it('يضع الرسالة في banner الحذف', () => {
       spyOn(prizeServiceStub, 'deletePrize').and.returnValue(
         throwError(() => ({
           status: 400,
-          error: { success: false, message: 'مش قادر تحذف الجائزة دي' },
+          error: { success: false, message: 'لا يمكن حذف هذه الجائزة' },
         }))
       );
 
       component.confirmDelete({ _id: 'p1' } as any);
       component.deletePrize();
 
-      expect(component.modalDeleteError).toBe('مش قادر تحذف الجائزة دي');
+      expect(component.modalDeleteError).toBe('لا يمكن حذف هذه الجائزة');
     });
   });
 });

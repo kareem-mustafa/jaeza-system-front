@@ -8,7 +8,7 @@
  *   GET /files/report/view
  *   GET /files/report/download
  *
- * كلها بترجع Binary stream (PDF/Image)
+ * كلها تُرجِع Binary stream (PDF/Image)
  * وترجع JSON للأخطاء (400, 403, 404)
  * ============================================================ */
 
@@ -63,8 +63,8 @@ export interface ReportRequestParams {
 /* ---------------------- Error Response ---------------------- */
 
 /**
- * ⚠️ الباك بيرجع ده في حالة الخطأ فقط
- * في حالة النجاح بيرجع binary stream
+ * ⚠️ تُعيد الخلفية هذا في حالة الخطأ فقط
+ * وفي حالة النجاح تُعيد binary stream
  *
  * Status codes:
  *   400 → معاملات ناقصة أو ID غير صالح

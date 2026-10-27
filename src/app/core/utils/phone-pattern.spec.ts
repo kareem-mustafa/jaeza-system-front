@@ -8,7 +8,7 @@ describe('phone-pattern (مطابق لـ backend phoneSchema)', () => {
     expect(isValidEgyptianPhone('01512345678')).toBeTrue();
   });
 
-  it('يرفض البدايات الغلط 013/014/016', () => {
+  it('يرفض البدايات غير الصحيحة 013/014/016', () => {
     expect(isValidEgyptianPhone('01312345678')).toBeFalse();
     expect(isValidEgyptianPhone('01412345678')).toBeFalse();
     expect(isValidEgyptianPhone('01612345678')).toBeFalse();
@@ -24,7 +24,7 @@ describe('phone-pattern (مطابق لـ backend phoneSchema)', () => {
     expect(isValidEgyptianPhone('+20101234567')).toBeFalse();
   });
 
-  it('بيعمل trim قبل المطابقة زي الـbackend', () => {
+  it('يعمل trim قبل المطابقة مطابقةً للـbackend', () => {
     expect(isValidEgyptianPhone('  01012345678  ')).toBeTrue();
   });
 

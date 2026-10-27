@@ -34,8 +34,8 @@ describe('UsersManagementComponent', () => {
     isVerified: true,
   };
 
-  // `updateTabCounts` بتقرأ `stats.usersByRole.admins` جوّه `map` من غير
-  // guard، فلازم الـstub يرجّع الشكل الكامل وإلا الـtest runner بيقع.
+  // `updateTabCounts` تقرأ من `stats.usersByRole.admins` داخل `map` من دون
+  // guard، فلا بد أن يرجّع الـstub الشكل الكامل وإلا وقع الـtest runner.
   const emptyStats = {
     data: {
       totalUsers: 0,
@@ -116,17 +116,17 @@ describe('UsersManagementComponent', () => {
       fillValidForm();
     });
 
-    it('يوزّع أخطاء الـbackend على الحقول الصح', () => {
+    it('يوزّع أخطاء الـbackend على الحقول الصحيحة', () => {
       createApplicantReturn = backendFieldError({
-        email: 'البريد ده مستخدم بالفعل',
+        email: 'هذا البريد مستخدم بالفعل',
       });
 
       component.saveUser();
 
-      expect(component.fieldError('email')).toBe('البريد ده مستخدم بالفعل');
+      expect(component.fieldError('email')).toBe('هذا البريد مستخدم بالفعل');
     });
 
-    it('مابداخلش رسالة في الـbanner لما الخطأ كله على حقول', () => {
+    it('لا يضع أي رسالة في الـbanner عندما يذهب كل الخطأ إلى الحقول', () => {
       createApplicantReturn = backendFieldError({ email: 'البريد مطلوب' });
 
       component.saveUser();
@@ -134,15 +134,15 @@ describe('UsersManagementComponent', () => {
       expect(component.modalErrorMessage).toBe('');
     });
 
-    it('يطلع رسالة الـgeneral في الـbanner مع أخطاء الحقول', () => {
-      createApplicantReturn = backendFieldError({ email: 'البريد مطلوب' }, 'الداتابيز مش متاحة');
+    it('يُخرج رسالة الـgeneral في الـbanner مع أخطاء الحقول', () => {
+      createApplicantReturn = backendFieldError({ email: 'البريد مطلوب' }, 'قاعدة البيانات غير متاحة');
 
       component.saveUser();
 
-      expect(component.modalErrorMessage).toBe('الداتابيز مش متاحة');
+      expect(component.modalErrorMessage).toBe('قاعدة البيانات غير متاحة');
     });
 
-    it('المطابقة مش حساسة لحالة الأحرف (NID مقابل nid)', () => {
+    it('المطابقة غير حساسة لحالة الأحرف (NID مقابل nid)', () => {
       createApplicantReturn = backendFieldError({ nid: 'الرقم القومي غير صحيح' });
 
       component.saveUser();
@@ -150,7 +150,7 @@ describe('UsersManagementComponent', () => {
       expect(component.fieldError('NID')).toBe('الرقم القومي غير صحيح');
     });
 
-    it('يمسح خطأ الحقل لما المستخدم يعدّله', () => {
+    it('يمسح خطأ الحقل عندما يعدّله المستخدم', () => {
       createApplicantReturn = backendFieldError({ email: 'البريد مستخدم' });
       component.saveUser();
       expect(component.fieldError('email')).toBe('البريد مستخدم');
@@ -167,13 +167,13 @@ describe('UsersManagementComponent', () => {
       expect(component.fieldError('email')).toBeTruthy();
 
       component.modalErrorMessage = component.serverErrors.apply({
-        error: { errorsByField: { email: 'البريد ده محجوز' } },
+        error: { errorsByField: { email: 'هذا البريد محجوز' } },
       });
 
-      expect(component.fieldError('email')).toBe('البريد ده محجوز');
+      expect(component.fieldError('email')).toBe('هذا البريد محجوز');
     });
 
-    it('رسائل الـclient بتظهر بعد الـtouched', () => {
+    it('رسائل الـclient تظهر بعد الـtouched', () => {
       const ctrl = component.userForm.get('phoneNumber');
       ctrl!.setValue('123');
       ctrl!.markAsTouched();
@@ -181,7 +181,7 @@ describe('UsersManagementComponent', () => {
       expect(component.fieldError('phoneNumber')).toContain('رقم الهاتف');
     });
 
-    it('بريد الجامعة الخطأ ليه رسالته الخاصة', () => {
+    it('بريد الجامعة الخاطئ له رسالته الخاصة', () => {
       const ctrl = component.userForm.get('email');
       ctrl!.setValue('someone@gmail.com');
       ctrl!.markAsTouched();
@@ -191,7 +191,7 @@ describe('UsersManagementComponent', () => {
 
 
 
-    it('isFieldInvalid بيتحول true مع رسالة معروضة', () => {
+    it('isFieldInvalid يتحول إلى true مع عرض رسالة', () => {
       component.serverErrors.apply({ error: { errorsByField: { college: 'الكلية مطلوبة' } } });
 
       expect(component.isFieldInvalid('college')).toBe(true);
@@ -202,13 +202,13 @@ describe('UsersManagementComponent', () => {
   describe('تنظيف الأخطاء', () => {
 
 
-    it('بيمسح الأخطاء لما الـmodal يتقفل', () => {
+    it('يمسح الأخطاء عندما يُقفل الـmodal', () => {
       component.closeModal();
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
 
-    it('بيمسح الأخطاء لما الـmodal يتفتح للإضافة', () => {
+    it('يمسح الأخطاء عندما يُفتح الـmodal للإضافة', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
 
@@ -216,7 +216,7 @@ describe('UsersManagementComponent', () => {
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
-    it('بيمسح الأخطاء لما الـmodal يتفتح للتعديل', () => {
+    it('يمسح الأخطاء عندما يُفتح الـmodal للتعديل', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
 
@@ -225,7 +225,7 @@ describe('UsersManagementComponent', () => {
       expect(component.serverErrors.hasAny).toBe(false);
     });
 
-    it('بيمسح الأخطاء لما يتفتح للعرض', () => {
+    it('يمسح الأخطاء عندما يُفتح للعرض', () => {
       component.closeModal();
       component.serverErrors.apply({ error: { errorsByField: { email: 'خطأ' } } });
 
@@ -234,13 +234,13 @@ describe('UsersManagementComponent', () => {
       expect(component.serverErrors.hasAny).toBe(false);
     });
 
-    it('بيمسح الأخطاء لما يتبدل الدور', () => {
+    it('يمسح الأخطاء عند تبديل الدور', () => {
       component.selectRole('judge');
 
       expect(component.serverErrors.hasAny).toBe(false);
     });
 
-    it('بيمسح الأخطاء لما يطلب تغيير الدور', () => {
+    it('يمسح الأخطاء عند طلب تغيير الدور', () => {
       component.changeRole();
 
       expect(component.serverErrors.hasAny).toBe(false);

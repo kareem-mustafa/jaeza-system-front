@@ -8,40 +8,40 @@ import { getUserErrorMessage } from './user-error-message';
 /**
  * حالة أخطاء الحقول القادمة من الـbackend.
  *
- * كل component بياخد instance من الكلاس ده، ويستخدمها في 3 حاجات بس:
+ * كل component يأخذ instance من هذا الكلاس، ويستخدمه في 3 أمور فقط:
  *
- * 1) في catch بتاعة الحفظ/التعديل:
+ * 1) في catch الخاصة الحفظ/التعديل:
  *    `this.modalErrorMessage = this.serverErrors.apply(err);`
- *    بترجّع رسالة الـbanner (فاضية لو كل الخطأ راح على حقول معروفة).
+ *    وتُرجِع رسالة الـbanner (فارغة إذا ذهب الخطأ كلّه إلى حقول معروفة).
  *
  * 2) في الـtemplate تحت كل حقل:
  *    `*ngIf="serverErrors.message('title')"`
  *    `{{ serverErrors.message('title') }}`
  *
- * 3) لما المستخدم يعدّل الحقل، عشان الخطأ يتشال:
+ * 3) عندما يعدّل المستخدم الحقل، لكي يُزال الخطأ:
  *    `this.serverErrors.clear('title')`
  *
- * الميزة إن كل صفحة بتاخد نفس السلوك بالظبط: أول رسالة لكل حقل،
+ * الميزة أن كل صفحة تأخذ نفس السلوك بالضبط: أول رسالة لكل حقل،
  * مطابقة case-insensitive، ودعم المسارات المتداخلة في الـFormArray.
  */
 export class ServerFieldErrorState {
-  /** المسار الأصلي من الـbackend → الرسالة. بنحتفظ بيه عشان `clearByPrefix`. */
+  /** المسار الأصلي من الـbackend → الرسالة. نحتفظ به من أجل `clearByPrefix`. */
   private fields: Record<string, string> = {};
 
-  /** نفس الرسائل بس بمفتاح متطبّع، عشان المطابقة case-insensitive. */
+  /** نفس الرسائل لكن بمفتاح متطبّع، لكي تكون المطابقة case-insensitive. */
   private byNormalizedKey: Record<string, string> = {};
 
   /**
-   * بياخد الـerror ويرجّع رسالة الـbanner.
+   * يأخذ الـerror ويعيد رسالة الـbanner.
    *
-   * تلات حالات:
-   * 1) الخطأ كله على حقول معروفة → banner فاضي، والحقول بتعرض رسائلها.
-   *    (بنرجّع فاضي عشان ما نكررش نفس الكلام مرتين)
-   * 2) فيه `global` → بيرجعها زي ما هي.
-   * 3) الـcontroller رجع `{ message }` بس من غير `errors` (زي الحذف
-   *    والصلاحيات) → بيرجع الرسالة دي، لأنها المصدر الوحيد للمعلومة.
+   * ثلاث حالات:
+   * 1) الخطأ كلّه على حقول معروفة → banner فارغ، والحقول تعرض رسائلها.
+   *    (نعيد فارغًا لكيلا نكرر نفس الكلام مرتين)
+   * 2) يوجد `global` → يعيدها كما هي.
+   * 3) أعاد الـcontroller `{ message }` فقط بلا `errors` (مثل الحذف
+   *    والصلاحيات) → يعيد هذه الرسالة، لأنها المصدر الوحيد للمعلومة.
    *
-   * @param fallback الرسالة اللي نعرضها لو الـbackend مبعتش حاجة مفهومة.
+   * @param fallback الرسالة التي نعرضها إذا لم يرسل الـbackend شيئًا مفهومًا.
    */
   apply(error: unknown, fallback = 'حدث خطأ، حاول مرة أخرى'): string {
     this.clearAll();
@@ -59,7 +59,7 @@ export class ServerFieldErrorState {
 
     if (parsed.global) banner.push(parsed.global);
 
-    // مفيش أخطاء حقول → الرسالة العامة هي كل اللي عندنا.
+    // لا أخطاء حقول → الرسالة العامة هي كل ما عندنا.
     if (!this.hasAny) {
       const message = getUserErrorMessage(error, fallback).trim();
       if (message && !banner.includes(message)) banner.push(message);
@@ -69,9 +69,9 @@ export class ServerFieldErrorState {
   }
 
   /**
-   * الرسالة اللي بتظهر تحت الحقل، أو نص فاضي لو مفيش خطأ عليه.
+   * الرسالة التي تظهر تحت الحقل، أو نصًا فارغًا إذا لم يوجد خطأ عليه.
    * @param path اسم الـcontrol أو مساره في الـFormArray
-   *             (زي `internationalResearchEvaluation.0.journalTitle`).
+   *             (مثل `internationalResearchEvaluation.0.journalTitle`).
    */
   message(path: string): string {
     const key = normalizeFieldPath(path);
@@ -83,12 +83,12 @@ export class ServerFieldErrorState {
     return this.byNormalizedKey[normalizeFieldName(key)] ?? '';
   }
 
-  /** هل الحقل ده عليه خطأ من الـbackend؟ */
+  /** هل هذا الحقل عليه خطأ من الـbackend؟ */
   has(path: string): boolean {
     return !!this.message(path);
   }
 
-  /** بيشيل خطأ حقل واحد (لما المستخدم يعدّله). */
+  /** يزيل خطأ حقل واحد (عندما يعدّله المستخدم). */
   clear(path: string): void {
     const key = normalizeFieldPath(path);
     if (!key) return;
@@ -98,9 +98,9 @@ export class ServerFieldErrorState {
   }
 
   /**
-   * بيشيل كل الأخطاء اللي تحت مسار معيّن.
+   * يزيل كل الأخطاء تحت مسار معيّن.
    * للـFormArray: `clearByPrefix('internationalResearchEvaluation.2')`
-   * بيمسح أخطاء كل حقول العنصر رقم 2 بس، مش العناصر التانية.
+   * يمسح أخطاء كل حقول العنصر رقم 2 فقط، لا العناصر الأخرى.
    */
   clearByPrefix(prefix: string): void {
     const normalizedPrefix = `${normalizeFieldName(normalizeFieldPath(prefix))}.`;
@@ -119,18 +119,18 @@ export class ServerFieldErrorState {
     });
   }
 
-  /** بيشيل كل الأخطاء (لما الـmodal يتقفل أو الطلب ينجح). */
+  /** يزيل كل الأخطاء (عندما يُغلق الـmodal أو ينجح الطلب). */
   clearAll(): void {
     this.fields = {};
     this.byNormalizedKey = {};
   }
 
-  /** كل الأخطاء الحالية — مفيدة للـbanner لما Backend يبعت رسالة عامة واحدة. */
+  /** كل الأخطاء الحالية — مفيدة للـbanner عندما يرسل الـbackend رسالة عامة واحدة. */
   get messages(): string[] {
     return Object.values(this.fields);
   }
 
-  /** عدد الحقول اللي عليها خطأ. */
+  /** عدد الحقول التي عليها خطأ. */
   get count(): number {
     return Object.keys(this.fields).length;
   }
@@ -141,7 +141,7 @@ export class ServerFieldErrorState {
 
   /**
    * نسخة كاملة من أخطاء الحقول، مفيدة للـdebug أو للـbanner المطوّل.
-   * بترجّع نسخة جديدة عشان الـcaller ميفدرش يعدّل حالتنا من برّه.
+   * تُرجِع نسخة جديدة لكيلا يستطيع الـcaller تعديل حالتنا من الخارج.
    */
   snapshot(): Record<string, string> {
     return { ...this.fields };

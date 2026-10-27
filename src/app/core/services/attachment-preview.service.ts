@@ -4,21 +4,21 @@ import { BehaviorSubject } from 'rxjs';
 /**
  * ✅ حالة معاينة المرفق، مشتركة بين كل Components الـعرض/التحميل.
  *
- * ── ليه service مش component per page؟ ──
- * المشروع فيه أكتر من component بيعمل نفس الحاجة دي بالظبط
- * (عرض مرفق / تحميل تقرير PDF) وكل واحد كان بيكرر
+ * ── لماذا service وليس component per page؟ ──
+ * المشروع فيه أكتر من component يعمل نفس الشيء بالضبط
+ * (عرض مرفق / تحميل تقرير PDF) وكان ذلك يُكرَّر في كل مكان
  * `window.open('', '_blank')` + `newWindow.location.href = objectUrl`.
  *
- * ❌ الباترن ده **مش بيشتغل في Chrome**:
- *    كروم بيفتح التاب الفاضي، وبعدين **بيتجاهل بصمت** تعيين
- *    `location.href` للـblob URL (اتأكدت بإختبار A/B: التعيين
- *    رجع "ok" والـhref فضل `about:blank`). النتيجة: تاب فاضي
- *    بيبان كأنه ريلود + الـspinner مايفضلش يشتغل. Firefox أبقى
- *    أرحم فبيبان إنه شغال — وده بالظبط الفرق اللي المستخدم شافه.
+ * ❌ هذا الباترن **لا يعمل في Chrome**:
+ *    يفتح Chrome التبويب الفارغ، ثم **يتجاهل بصمت** تعيين
+ *    `location.href` للـblob URL (تأكدنا باختبار A/B: أعاد التعيين
+ *    "ok" وبقي الـhref على `about:blank`). النتيجة: تبويب فارغ
+ *    يبدو كأنه ريلود + يعمل الـspinner بلا قيمة. Firefox أرحم
+ *    فيظهر أنه يعمل — وهذا بالضبط الفرق الذي شاهده المستخدم.
  *
- * ✅ الحل: Modal واحد shared، يتركّب مرة واحدة في `app.component.html`
- *    وأي component يقدر يفتحه بـ`previewService.open(blob, name)`.
- *    مافيش popups، مافيش ريلود، مافيش حجب من الـpopup blocker.
+ * ✅ الحل: Modal واحد shared، يُركّب مرة واحدة في `app.component.html`
+ *    وأي component يستطيع فتحه بـ`previewService.open(blob, name)`.
+ *    لا popups، لا ريلود، لا حجب من الـpopup blocker.
  */
 export interface AttachmentPreviewState {
   /** رابط الـblob المعروض (نص خام — للـdownload محتاج href عادي) */
@@ -41,7 +41,7 @@ export class AttachmentPreviewService {
     EMPTY_STATE
   );
 
-  /** الـObject URL الحالي — بنحتفظ بيه عشان نعمله revoke */
+  /** الـObject URL الحالي — نغلق به لعمل revoke */
   private objectUrl: string | null = null;
 
   readonly preview$ = this.state$.asObservable();
@@ -57,7 +57,7 @@ export class AttachmentPreviewService {
 
   /**
    * ✅ فتح المعاينة من Blob.
-   * بياخد ملكية الـObject URL اللي بيعملها ونعمله revoke أول ما نقفل.
+   * يقتني ملكية الـObject URL التي أنشأها ونعمله revoke أول ما نقفل.
    */
   open(blob: Blob, name?: string | null): void {
     this.releaseUrl();
@@ -71,7 +71,7 @@ export class AttachmentPreviewService {
     });
   }
 
-  /** ✅ فتح المعاينة من رابط موجود (من غير ملكية — مينفعش نعمله revoke) */
+  /** ✅ فتح المعاينة من رابط موجود (دون ملكية — لا يستطيع عمله revoke) */
   openUrl(url: string, name?: string | null, mime?: string | null): void {
     this.releaseUrl();
     this.objectUrl = null;

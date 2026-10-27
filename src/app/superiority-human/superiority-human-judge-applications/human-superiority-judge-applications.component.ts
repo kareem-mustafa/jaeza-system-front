@@ -137,7 +137,7 @@ export class HumanSuperiorityJudgeApplicationsComponent implements OnInit, OnDes
       .subscribe(() => this.applyFilters());
   }
 
-  /** بيطلّع قايمة الجوائز من الطلبات نفسها (الجائزة لازم تكون populated وليها عنوان). */
+  /** يستخرج قائمة الجوائز من الطلبات نفسها (يجب أن تكون الجائزة populated ولها عنوان). */
   private buildPrizeOptions(): void {
     const seen = new Map<string, string>();
 

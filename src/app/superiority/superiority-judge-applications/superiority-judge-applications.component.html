@@ -9,7 +9,7 @@
         <span>طلبات التفوق المسندة إليّ</span>
       </h1>
       <p class="subtitle">
-        الطلبات التي تم تعيينك كمحكّم عليها في جائزة التفوق
+        طلبات القطاعين التي تم تعيينك كمحكّم عليها في جائزة التفوق (العلوم التطبيقية + العلوم الإنسانية والتربوية والتجارية)
       </p>
     </div>
   </header>
@@ -69,6 +69,18 @@
           [formControl]="searchControl"
         />
       </div>
+
+      <!-- 🏛️ فلتر القطاع (التطبيقي / الإنسانية) -->
+      <select
+        class="filter-select"
+        aria-label="تصفية حسب القطاع"
+        [(ngModel)]="selectedSector"
+        (ngModelChange)="onSectorChange()"
+      >
+        <option *ngFor="let opt of sectorOptions" [ngValue]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
 
       <select
         class="filter-select"
@@ -179,14 +191,18 @@
           </div>
         </div>
         <span class="status" [ngClass]="'status-' + app.status">
-          {{ getStatusLabel(app.status) }}
+          {{ getAppStatusLabel(app) }}
         </span>
       </div>
 
-      <!-- الجائزة -->
+      <!-- الجائزة + القطاع -->
       <p class="sup-award">
         <i class="fa-solid fa-trophy"></i>
         <span>{{ getAwardTitle(app) }}</span>
+        <span class="sector-chip" [ngClass]="'sector-' + getSector(app)">
+          <i class="fa-solid fa-building-columns"></i>
+          {{ getSectorLabel(app) }}
+        </span>
       </p>
 
       <!-- الكود + التاريخ + الأبحاث -->

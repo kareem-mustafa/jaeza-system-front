@@ -20,7 +20,7 @@
   --primary: #1f4168;
   --primary-soft: rgba(31, 65, 104, 0.08);
 
-  /* لون الأزرار: بياخد --ds-accent من الـ design system، ولو مش موجود يستخدم #2f6f8f */
+  /* لون الأزرار: يأخذ --ds-accent من نظام التصميم، وإن لم يوجد يُستخدم #2f6f8f */
   --accent: var(--ds-accent, #2f6f8f);
   --accent-hover: #265a75;
   --accent-soft: rgba(47, 111, 143, 0.1);
@@ -287,7 +287,7 @@
 }
 
 /* ---------- Cards View (compact) ----------
-   كل الكلاسات بادئة بـ sup- عشان ما يحصلش تعارض مع ستايل global (.app-card / .btn-action ...) */
+   جميع الأصناف مسبوقة بـ sup- لتفادي التعارض مع التنسيق العام (.app-card / .btn-action ...) */
 .superiority-list .sup-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
@@ -590,7 +590,7 @@
   border-color: var(--danger-border);
 }
 
-/* ✅ ملاحظة: العدد أقل من المستهدف (مسموح، بس مثالي يبقى العدد كامل) */
+/* ✅ ملاحظة: العدد أقل من المستهدف (مسموح، والمثالي أن يكون العدد كاملًا) */
 .judge-count-note {
   display: flex;
   align-items: flex-start;

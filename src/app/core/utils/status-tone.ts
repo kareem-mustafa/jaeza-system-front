@@ -2,8 +2,8 @@
  * تحويل أسماء الألوان المستخدمة في صفحات المشروع (status-*) إلى نبرة الـ
  * badge المشترك (`app-status-badge`).
  *
- * الألوان دي موجودة فعلًا في الكود (APPLICATION_STATUS_COLORS و
- * SUPERIORITY_STATUS_COLORS)، فبنستخدمها زي ما هي من غير تغيير.
+ * هذه الألوان موجودة فعلًا في الكود (APPLICATION_STATUS_COLORS و
+ * SUPERIORITY_STATUS_COLORS)، فنستخدمها كما هي من غير تغيير.
  */
 
 export type StatusTone =

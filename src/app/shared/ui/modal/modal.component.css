@@ -26,8 +26,8 @@
   background: #fff;
   border-radius: 18px;
   width: 100%;
-  /* صفحات ليها عرض مخصوص (480/900...) تقدر تحدّد --app-modal-max-width
-     على عنصر app-modal عندها؛ وإلا البدائل زي ما هي. */
+  /* صفحات لها عرض مخصوص (480/900...) تقدر تحدّد --app-modal-max-width
+     على عنصر app-modal عندها؛ وإلا فالبدائل كما هي. */
   max-width: var(--app-modal-max-width, 520px);
   box-shadow: var(--shadow-lg);
   overflow: hidden;

@@ -23,7 +23,7 @@ export class RoleGuard implements CanActivate {
 
     const user = this.authService.getCurrentUser();
 
-    // مش مسجل → AuthGuard المفروض يكون تدخّل قبل كده، بس للأمان
+    // غير مسجل → يُفترض أن AuthGuard قد تدخل قبل ذلك، من باب الأمان
     if (!user) {
       this.router.navigate(['/sign-in'], {
         queryParams: { returnUrl: state.url }
@@ -35,7 +35,7 @@ export class RoleGuard implements CanActivate {
     const allowedRoles: UserRole[] | undefined =
       route.data?.['roles'];
 
-    // لو مفيش roles محددة → اسمح
+    // إذا لم تكن هناك أدوار محددة → اسمح
     if (!allowedRoles || allowedRoles.length === 0) {
       return true;
     }
@@ -45,7 +45,7 @@ export class RoleGuard implements CanActivate {
       return true;
     }
 
-    // المستخدم من دور تاني → صفحة 403
+    // المستخدم من دور آخر → صفحة 403
     this.router.navigate(['/forbidden']);
     return false;
   }

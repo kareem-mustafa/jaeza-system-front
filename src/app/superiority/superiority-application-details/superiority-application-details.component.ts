@@ -56,7 +56,7 @@ import {
   buildAllowedActions,
 } from '../../core/utils/application-actions';
 
-/** الحالات اللي بيسمح فيها بالتعديل لصاحب الطلب. */
+/** الحالات المسموح فيها بالتعديل لصاحب الطلب. */
 const EDITABLE_STATUSES: ReadonlyArray<SuperiorityStatus> = ['draft', 'pending'];
 
 @Component({
@@ -209,7 +209,10 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
   }
 
   get canViewEvaluationSummary(): boolean {
-    return this.currentRole === 'supervisor' || this.currentRole === 'judge';
+    // الملخّص مخصص للإدارة (المشرف) فقط؛ إذ لا يملك صاحب الطلب
+    // ولا المحكّم غير المعيَّن صلاحية عرضه، ومحاولة جلبه تنتج 403
+    // كانت تجعل الصفحة تفشل بسبب إعادة التوجيه العامة.
+    return this.currentRole === 'supervisor';
   }
 
   get isOwner(): boolean {
@@ -540,7 +543,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
         (id) => id !== judgeId,
       );
     } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
-      // ✅已达ى الحد المسموح — مش بنسمح بالزيادة.
+      // ⬤ بلغ الحد المسموح — لا يُسمح بالزيادة.
       this.judgeAssignmentError = this.judgeCountError;
       this.cdr.markForCheck();
       return;
@@ -665,7 +668,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     if (!this.allowedActions.canStartJudging.allowed) {
       this.showWarning(
         this.allowedActions.canStartJudging.reason ||
-          'مش مسموح تبدأ التحكيم دلوقتي',
+          'غير مسموح ببدء التحكيم في الوقت الحالي',
       );
       return;
     }
@@ -681,7 +684,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     if (!this.allowedActions.canFinishJudging.allowed) {
       this.showWarning(
         this.allowedActions.canFinishJudging.reason ||
-          'مش مسموح تنهي التحكيم دلوقتي',
+          'غير مسموح بإنهاء التحكيم في الوقت الحالي',
       );
       return;
     }
@@ -1051,7 +1054,7 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
   private handleReportError(err: unknown): void {
     const status = Number((err as any)?.status || 0);
     if (status === 403) {
-      this.showWarning('غير مسموح لك بإنشاء التقرير دلوقتي');
+      this.showWarning('غير مسموح لك بإنشاء التقرير في الوقت الحالي');
       return;
     }
     if (status === 429) {

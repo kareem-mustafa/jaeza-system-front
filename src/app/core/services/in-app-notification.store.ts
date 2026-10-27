@@ -25,15 +25,15 @@ import { Notification } from '../models/notification';
  * ✅ In-App Notification State Store
  * ------------------------------------------------------------
  * المصدر الأساسي هو الـMongoDB Notification الموجودة أصلاً —
- * إحنا بنقراها بس، ومش بنعمل أي Notification جديدة.
+ * تمَّت قراءتها فقط، ولا ننشئ أي Notification جديدة.
  *
- * بيخدم الـbell والصفحة من نفس الـstate عشان محدش يعمل
- * request مكرر والـbadge يبقى متزامن في كل مكان.
+ * يخدم الـbell والصفحة من نفس الـstate حتى لا يمتلك أحد
+ * request المكرر، ويبقى الـbadge متزامنًا في كل مكان.
  *
  * ⚠️ الـpolling:
- *  - يبدأ صفر (غير مفعّل) لحد ما الـbell/page يطلبوا البيانات
+ *  - يبدأ صفرًا (غير مفعّل) حتى تطلب الـbell/page البيانات
  *  - 60 ثانية بين كل طلب
- *  - بيتوقف بالكامل في `stopPolling()` (اتنين بياخدوا destroy$)
+ *  - يتوقف بالكامل في `stopPolling()` (كلاهما يأخذ destroy$)
  */
 @Injectable({ providedIn: 'root' })
 export class InAppNotificationStore {
@@ -45,52 +45,52 @@ export class InAppNotificationStore {
   private readonly destroy$ = new Subject<void>();
 
   /**
-   * ✅ "البيانات اتحدّثت" — المكوّنات اللي عندها list محلية
-   * (الـdropdown) بتستمع عليه عشان تتحدث لو هي معروضة.
+   * ✅ "تمّ تحديث البيانات" — المكوّنات التي لديها list محلي
+   * (الـdropdown) تستمع عليه حتى تتحدث إن كانت معروضة.
    *
-   * ⚠️ صفحة `/notifications` مش محتاجة تسمع — هي متظمة على
-   *    `notifications$` فالـstore بيحدّثها لوحدها.
+   * ⚠️ صفحة `/notifications` لا تحتاج أن تسمع — إنها مشتركة متزامنة على
+   *    `notifications$` فيحدّثها الـstore من تلقاء نفسها.
    */
   private readonly refreshCompletedSubject = new Subject<void>();
   readonly refreshCompleted$ = this.refreshCompletedSubject.asObservable();
 
-  /** ✅ هل الـlist اتحمّلت قبل كده؟ (عشان `refresh()` مايمسحش الـpagination) */
+  /** ✅ هل تم تحميل الـlist قبل ذلك؟ (كي لا يمسح `refresh()` الـpagination) */
   private listLoaded = false;
 
-  /** ✅ كام عنصر اتحمّل فعليًا — بيتحفظ عشان `refresh()` يجيب نفس العدد */
+  /** ✅ كم عنصرًا تم تحميله فعليًا — يُحفظ فيعيد `refresh()` نفس العدد */
   private loadedLimit = 0;
 
-  /** ✅ منع تداخل الطلبات + تجميع الإشارات اللي جت أثناءه */
+  /** ✅ منع تداخل الطلبات + تجميع الإشارات التي وردت خلالها */
   private refreshInFlight = false;
   private refreshQueued = false;
 
-  /** ✅ آخر وقت عملنا فيه refresh (throttle بسيط ضد تكرار focus+visibility) */
+  /** ✅ وقت آخر عملية refresh (throttle بسيط ضد التكرار focus+visibility) */
   private lastRefreshAt = 0;
 
-  /** ✅ هل الربط الحي مفعّل؟ (بيبدأ من أول component محتاج notifications) */
+  /** ✅ هل الربط الحي مفعّل؟ (يبدأ من أول component يحتاج notifications) */
   private liveUpdatesEnabled = false;
 
   /**
-   * ✅ subscription واحدة بس للـpolling — مافيش timer متسابه.
+   * ✅ اشتراك واحدة فقط للـpolling — لا يوجد timer متروك.
    *
-   * ⚠️ Bug كان موجود قبل كده: `stopPolling()` كان بيصفّر boolean
-   *    من غير ما يلغي الـtimer. النتيجة: كل ما المستخدم يدخل صفحة
-   *    الإشعارات ويرجع، polling تاني بيتضاف → أكتر من interval
-   *    شغال في نفس الوقت + requests مكررة.
+   * ⚠️ كان Bug موجود سابقًا: `stopPolling()` كان يصفّر boolean
+   *    من غير أن يلغي الـtimer. النتيجة: كل ما المستخدم يدخل صفحة
+   *    الإشعارات ويعود، فإن polling جديد يضاف → أكثر من interval
+   *    يعمل في نفس الوقت + requests مكررة.
    */
   private pollingSub: Subscription | null = null;
 
-  /* ✅ Pagination state — بتستخدمها صفحة /notifications */
+  /* ✅ Pagination state — تستخدمها صفحة /notifications */
   total = 0;
   page = 1;
   pages = 1;
 
-  /** ✅ فيه إشعارات لسه متجيبتش؟ (للـ"تحميل المزيد") */
+  /** ✅ توجد إشعارات لم تُجلب بعد؟ (للـ"تحميل المزيد") */
   get hasMore(): boolean {
     return this.page < this.pages;
   }
 
-  /** ✅ كام عنصر معروض حالياً (الـpagination محفوظة) */
+  /** ✅ كم عنصرًا معروضًا حاليًا (الـpagination محفوظة) */
   get currentLoadedLimit(): number {
     return this.loadedLimit;
   }
@@ -121,9 +121,9 @@ export class InAppNotificationStore {
   /**
    * ✅ جلب الإشعارات (الصفحة الأولى).
    *
-   * ⚠️ مهم جدًا: الـbadge **مش** بيتحسب من الـlist اللي هنا، لأن
-   * الـlist paginated. لو 27 إشعار و9 غير مقروءة وجبنا limit=5،
-   * فالـbadge هيبقى غلط. مصدر الـbadge الحقيقي هو
+   * ⚠️ مهم جدًا: يُحسب الـbadge **ليس** من الـlist الموجودة هنا، لأن
+   * الـlist paginated. إذا وجدنا في 27 إشعارًا 9 غير مقروءة وحدّدنا limit=5،
+   * فالـbadge سيكون خاطئًا. مصدر الـbadge الحقيقي هو
    * `refreshUnreadCount()` → `GET /notifications/unread-count`.
    */
   load(params?: { page?: number; limit?: number }): void {
@@ -143,15 +143,15 @@ export class InAppNotificationStore {
           this.pages = res?.pages ?? 1;
         },
         error: () => {
-          /* ✅ مفيش toast — GlobalErrorInterceptor بيتكفّل.
-             بنسيب الـstate زي ما هو بدل ما نمسح البيانات. */
+          /* ✅ لا يوجد toast — يتولى GlobalErrorInterceptor المهمة.
+             نترك الـstate كما هو بدلًا من مسح البيانات. */
         },
       });
   }
 
   /**
-   * ✅ "تحميل المزيد" — بيزوّد الـlist بدل ما يستبدله.
-   * نفس الـAPI، بس append بدل replace.
+   * ✅ "تحميل المزيد" — يمتد الـlist بدلًا من استبداله.
+   * نفس الـAPI، ولكن append بدلًا من replace.
    */
   loadMore(params?: { page?: number; limit?: number }): void {
     const nextPage = (params?.page ?? this.page) + 1;
@@ -174,7 +174,7 @@ export class InAppNotificationStore {
           this.pages = res?.pages ?? this.pages;
         },
         error: () => {
-          /* صامت — زي الـload */
+          /* صامت — مثل الـload */
         },
       });
   }
@@ -201,26 +201,26 @@ export class InAppNotificationStore {
 
   /**
    * ✅ تعليم إشعار واحد كمقروء.
-   * optimistic update: نحدّث الـUI فوراً (badge يقل فوراً) ونرجع
-   *    الطلب لو الـPATCH فشل — عشان المستخدم ميحسش بتأخير.
+   * optimistic update: نحدّث الـUI فورًا (إنقاص الـbadge فورًا) ونتراجع
+   *    عن الطلب إذا فشل الـPATCH — حتى لا يحس المستخدم بأي تأخير.
    *
-   * ⚠️ الـstore هو **مالك الـbadge**، والـlist مش شرط تكون فيه.
-   * الـdropdown عنده list محلية (آخر 5) والصفحة عندها list
-   * paginated، فالـid اللي جاي منهم ممكن يكونش موجود في
-   * `notificationsSubject` — فممنفعش نرجع على أساس وجوده.
+   * ⚠️ الـstore هو **مالك الـbadge**، والـlist ليست شرطًا أن تكون فيه.
+   * الـdropdown لديه list محلي (آخر 5) والصفحة لديها list
+   * paginated، فالـid القادم منهما قد لا يكون موجودًا في
+   * `notificationsSubject` — لذا لا يمكن الرجوع على أساس وجوده.
    */
   markAsSeen(id: string): void {
     const previousList = this.notificationsSubject.value;
     const previousUnread = this.unreadCountSubject.value;
     const target = previousList.find((n) => n._id === id);
 
-    // ✅ بس لو الإشعار موجود في الـlist وعليه seen=true من نرجع
+    // ✅ الرجوع فقط إذا كان الإشعار موجودًا في الـlist وعليه seen=true
     if (target && target.seen) return;
 
     // 1) الـbadge يقل فوراً
     this.unreadCountSubject.next(Math.max(0, previousUnread - 1));
 
-    // 2) لو الإشعار في الـlist نحدّثه (best-effort — ممكن يكونش موجود)
+    // 2) إذا كان الإشعار في الـlist نحدّثه (best-effort — قد لا يكون موجودًا)
     if (target) {
       this.notificationsSubject.next(
         previousList.map((n) => (n._id === id ? { ...n, seen: true } : n))
@@ -232,10 +232,10 @@ export class InAppNotificationStore {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: () => {
-          /* ✅ خلاص — الـUI متحدّث */
+          /* ✅ تم — الـUI قد حُدّث */
         },
         error: () => {
-          /* ⚠️ رجّع الحالة القديمة لو الـPATCH فشل */
+          /* ⚠️ أعد الحالة القديمة إذا فشل الـPATCH */
           this.unreadCountSubject.next(previousUnread);
           this.notificationsSubject.next(previousList);
         },
@@ -245,8 +245,8 @@ export class InAppNotificationStore {
   /**
    * ✅ تعليم الكل كمقروء — تحديث محلي كامل بدون reload.
    *
-   * ⚠️ نفس الملاحظة: مافيش early-return على الـlist، لأن
-   * الـdropdown list محلية والـstore list ممكن تكون فاضية.
+   * ⚠️ نفس الملاحظة: لا يوجد early-return على الـlist، لأن
+   * الـdropdown list محلي و قد يكون الـstore list فارغًا.
    */
   markAllAsSeen(): void {
     const previousList = this.notificationsSubject.value;
@@ -278,32 +278,32 @@ export class InAppNotificationStore {
   /**
    * ✅ نقطة الدخول الوحيدة لتحديث الـstate بعد أي إشارة جديدة.
    *
-   * ⚠️ ليه `EMPTY` مش `[]`؟ الـRxJS بتاعنا 7 بيحتاج Observable فعلي
-   *    في `switchMap` — `[]` كان بيطلّع error.
+   * ⚠️ لماذا `EMPTY` وليس `[]`؟ الـRxJS المستخدم 7 يحتاج Observable فعلي
+   *    في `switchMap` — كان `[]` يطلّع error.
    *
    * السلوك:
-   *  - الـunread-count **دايمًا** بيتجلب (هو مصدر الـbadge الوحيد).
-   *  - الـlist بتتجلب **بس لو** كانت متحمّلة قبل كده — عشان ما
-   *    نمسحش الـpagination بتاعة صفحة `/notifications`.
-   *  - لو جت إشارة والتانية لسه شغالة، بنعمل **refresh واحد** بعدها
-   *    (تجميع) بدل ما نطلق requests متلاصقة.
+   *  - الـunread-count **دائمًا** يُجلب (هو مصدر الـbadge الوحيد).
+   *  - الـlist يُجلب **فقط إذا** كان قد تم تحميله قبل ذلك — لكي لا
+   *    نمسح الـpagination الخاصة بصفحة `/notifications`.
+   *  - إذا وردت إشارة والأخرى لا تزال تعمل، فنعمل **refresh واحد** بعدها
+   *    (تجميع) بدلًا من إطلاق requests متلاصقة.
    */
   refresh(): void {
     /**
-     * ⚠️⚠️ لازم الـrefresh يبقى **جوّه Angular zone** دايماً.
+     * ⚠️⚠️ يجب أن يبقى الـrefresh **داخل Angular zone** دائمًا.
      *
-     * المصدر الحقيقي للإشارات بره الـzone:
-     *   - Firebase `onMessage` (callback بتاع الـSDK)
+     * المصدر الحقيقي للإشارات خارج الـzone:
+     *   - Firebase `onMessage` (callback الخاص بالـSDK)
      *   - `document.addEventListener('visibilitychange' | 'focus')`
      *   - `window.addEventListener('focus')`
      *
-     * لما الكود يخلص بره الـzone، الـstate (الـbadge/الـlist) بيتحدث
-     * صح، بس **مش بيحصل change detection** → الـDOM بيفضل زي ما هو.
-     * ده بالظبط عرض "الإشعار وصل بس الـUI مش بيتحدث".
-     * (اتأكدت بالاختبار: قيمة `topAfter` في الـcomponent كانت صح
-     *  والـDOM لسه على القيمة القديمة + الـbadge 6 بدل 7.)
+     * عندما ينتهي الكود خارج الـzone، يُحدَّث الـstate (الـbadge/الـlist)
+     * بصورة صحيحة، ولكن **لا يحدث change detection** → يبقى الـDOM كما هو.
+     * هذا بالضبط عرض "الإشعار وصل والـUI لم يتحدث".
+     * (تأكدنا بالاختبار: قيمة `topAfter` في الـcomponent كانت صحيحة
+     *  والـDOM لا يزال على القيمة القديمة + الـbadge 6 بدل 7.)
      */
-    // ⚠️ في Angular 16 `isInAngularZone` static مش instance method
+    // ⚠️ في Angular 16 `isInAngularZone` static وليست instance method
     if (NgZone.isInAngularZone()) {
       this.runRefresh();
       return;
@@ -312,7 +312,7 @@ export class InAppNotificationStore {
     this.zone.run(() => this.runRefresh());
   }
 
-  /** ✅ التنفيذ الفعلي للـrefresh (دايماً جوّه الـAngular zone) */
+  /** ✅ التنفيذ الفعلي للـrefresh (ودائمًا داخل الـAngular zone) */
   private runRefresh(): void {
     if (this.refreshInFlight) {
       this.refreshQueued = true;
@@ -323,17 +323,17 @@ export class InAppNotificationStore {
     this.lastRefreshAt = Date.now();
 
     /**
-     * ⚠️⚠️ ليش `of(null)` مش `EMPTY` في كل حتة؟
+     * ⚠️⚠️ لماذا `of(null)` وليس `EMPTY` هنا؟
      *
-     * `EMPTY` بيـ**complete من غير ما يبعت أي قيمة**، و`forkJoin`
-     * بيقفل **فوراً** لما أي source يقفل فاضي:
-     *   - `refreshCompleted$` عمره ما كانت بتبعت → الـdropdown المفتوح
-     *     ماكانش بيتحدّث خالص (كان شغال是靠 الـpolling بالصدفة).
-     *   - والأخطر: `refreshInFlight` كان بيفضل `true` **للأبد**
-     *     (لأن الـsubscribe بياخد `complete` مش `error`)، فأي خطأ
-     *     واحد في الشبكة كان بيقتل التحديث التلقائي للأبد.
+     * `EMPTY` يـ**complete من دون أي قيمة**، فيُغلق `forkJoin`
+     * **فورًا** عندما يغلق أي source فارغًا:
+     *   - `refreshCompleted$` لم يكن يبعث أبدًا → الـdropdown المفتوح
+     *     لم يكن يتحدّث إطلاقًا (واعتمدت الوظيفة على الـpolling بالصدفة).
+     *   - والأخطر: كان يبقى `refreshInFlight` `true` **للأبد**
+     *     (لأن أخذ الـsubscribe لـ`complete` وليس `error`)، فأي خطأ
+     *     واحد في الشبكة كان يقتل التحديث التلقائي للأبد.
      *
-     * `of(null)` بيبعت قيمة وبيقفل → `forkJoin` بيبعت مرة واحدة دايماً.
+     * `of(null)` يبعث قيمة ثم يُغلق → `forkJoin` يبعث مرة واحدة دائمًا.
      */
     const unread$ = this.service
       .getUnreadCount()
@@ -364,16 +364,16 @@ export class InAppNotificationStore {
       .pipe(
         takeUntil(this.destroy$),
         /**
-         * ✅ `finalize` عشان نضمن إن `refreshInFlight` يرجع `false`
+         * ✅ `finalize` لكي نضمن أن يعود `refreshInFlight` إلى `false`
          *    في **كل** الحالات (نجاح / خطأ / فشل شبكة / destroy).
-         *    ونتعامل مع الـqueue جوّهها عشان مافيش سباق:
-         *    لو عملنا `refresh()` جوه `next` قبل ما `finalize` يشتغل،
-         *    `finalize` كان هيصفّر الـflag وانت داخل refresh جديد.
+         *    ونتعامل مع الـqueue داخله لإلا حدث سباق:
+         *    إذا نادينا `refresh()` داخل `next` قبل أن يعمل `finalize`،
+         *    كان `finalize` سيصفّر الـflag وأنت داخل refresh جديد.
          */
         finalize(() => {
           this.refreshInFlight = false;
 
-          // ✅ إشارات جت وقت ما كان شغال → refresh واحد بس بعدها
+          // ✅ إشارات وردت وقتما لم يكن التحديث يعمل → refresh واحد بعدها فقط
           if (this.refreshQueued) {
             this.refreshQueued = false;
             this.refresh();
@@ -385,7 +385,7 @@ export class InAppNotificationStore {
       )
       .subscribe({
         next: () => {
-          /* القيم اتحدّثت جوه الـtap — مافيش شغل هنا */
+          /* القيم حُدّثت داخل الـtap — لا عمل هنا */
         },
         error: () => {
           /* صامت — `finalize` فوق هي resetting بكل الأحوال */
@@ -396,27 +396,27 @@ export class InAppNotificationStore {
   /**
    * ✅ Firebase `onMessage` بيندهى هنا.
    *
-   * ⚠️ ترتيب الباك: `Notification.create()` بيخلص **قبل** ما يبعت
-   *    الـpush، فمافيش race condition. بس بنمهل 300ms زيادة كـmargin
-   *    (الـread replica لو موجود) — أرخص من إن الـrefresh يسبق الحفظ.
+   * ⚠️ ترتيب الباك: يكتمل `Notification.create()` **قبل** أن يبعث
+   *    الـpush، فلا يوجد race condition. لكن نضيف 300ms زيادة كـmargin
+   *    (الـread replica إن وجد) — أرخص من أن يسبق الـrefresh الحفظ.
    *
-   * ⚠️ بنعمل refresh وبس — **مش** بنعمل Notification في الفرونت.
-   *    MongoDB هي اللي بتعملها، وإحنا بنجيب البيانات تاني.
+   * ⚠️ نعمل refresh فقط —و**لا** ننشئ Notification في الفرونت.
+   *    MongoDB هي التي تقوم بها، ونجيب البيانات من جديد.
    */
   notifyPushReceived(): void {
     timer(300).pipe(takeUntil(this.destroy$)).subscribe(() => this.refresh());
   }
 
   /**
-   * ✅ تشغيل التحديث التلقائي — مرة واحدة بس لكل عمر الـapp.
+   * ✅ تشغيل التحديث التلقائي — مرة واحدة فقط على مدى عمر الـapp.
    *
-   * بتتنادى من أول component محتاج notifications (الجرس في الـnavbar)،
-   * فمحدش يعمل requests وأنا لسه على صفحة الـsign-in.
+   * تُستدعى من أول component يحتاج notifications (الجرس في الـnavbar)،
+   * فلا يعمل أحد أي requests بينما أزال لي على صفحة الـsign-in.
    *
-   * 3 إشارات بتسبب refresh:
+   * الإشارات ثلاثًا تتسبب في refresh:
    *  1) فتح الموقع / Login
    *  2) Firebase onMessage
-   *  3) رجوع المستخدم للـtab (visibilitychange / focus)
+   *  3) عودة المستخدم إلى الـtab (visibilitychange / focus)
    */
   enableLiveUpdates(): void {
     if (this.liveUpdatesEnabled) return;
@@ -429,15 +429,14 @@ export class InAppNotificationStore {
       window.addEventListener('focus', this.onWindowFocus);
     }
 
-    // ✅ fallback اختياري كـsafety net لو الـpush ماوصلش
-    //    (مثلاً المستخدم مش مفعّل Firebase أصلاً)
+    // ✅ fallback اختياري كـsafety net إذا لم يصل الـpush
+    //    (مثلًا المستخدم لم يفعّل Firebase أصلًا)
     this.startPolling();
   }
 
   /**
-   * ✅ رجوع المستخدم للـtab.
-   * بنعمل throttle بسيط لأن `visibilitychange` و`focus` بيطلعوا
-   * مع بعض في نفس اللحظة — من غيره هيبقى عندنا requestين.
+   * نعمل throttle بسيط لأن `visibilitychange` و`focus` يُطلقان
+   * معًا في نفس اللحظة — بدونهما سيكون لدينا requestان.
    */
   private onVisibilityChange = (): void => {
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') {
@@ -449,7 +448,7 @@ export class InAppNotificationStore {
   private onWindowFocus = (): void => this.refreshOnReturn();
 
   private refreshOnReturn(): void {
-    // ✅ نسيب أي refresh حصل في آخر ثانية — البيانات حديثة أصلاً
+    // ✅ نتجاهل أي refresh حصل في آخر ثانية — البيانات حديثة أصلًا
     if (Date.now() - this.lastRefreshAt < 1_000) return;
     this.refresh();
   }
@@ -458,11 +457,11 @@ export class InAppNotificationStore {
 
   /**
    * ✅ Polling بسيط كل 60 ثانية (fallback اختياري).
-   * - `timer(60_000, 60_000)` بيبدأ بعد دقيقة (مش فورًا)
-   * - `switchMap` بيمنع تداخل الطلبات
-   * - **subscription واحدة بس** (بتتحفظ في `pollingSub`)
-   * - بيتخطّى لو الـdocument مخفي (مفيش requests ل pointless)
-   * - بيقف بالكامل في `stopPolling()` بـunsubscribe حقيقي
+   * - يبدأ `timer(60_000, 60_000)` بعد دقيقة (ليس فورًا)
+   * - يمنع `switchMap` من تداخل الطلبات
+   * - **اشتراك واحدة فقط** (تُحفظ في `pollingSub`)
+   * - يتجاهل إذا كان الـdocument مخفيًا (لا requests بلا معنى pointless)
+   * - يتوقف بالكامل في `stopPolling()` بـunsubscribe حقيقي
    */
   startPolling(intervalMs = 60_000): void {
     if (this.pollingSub) return;
@@ -470,7 +469,7 @@ export class InAppNotificationStore {
     this.pollingSub = timer(intervalMs, intervalMs)
       .pipe(
         switchMap(() => {
-          // ✅ متسألمش لو الـtab مخفي — مفيش طلبات ل pointless
+          // ✅ لا تسأل في حالة الـtab مخفيًا — لا طلبات بلا معنى pointless
           if (typeof document !== 'undefined' && document.hidden) {
             return EMPTY;
           }
@@ -486,25 +485,25 @@ export class InAppNotificationStore {
           }
         },
         error: () => {
-          /* صامت — polling لازم مايعملش spam */
+          /* صامت — يجب ألا يثير polling نشرًا متكررًا spam */
         },
       });
   }
 
-  /** ✅ بيوقف الـpolling — بـunsubscribe **حقيقي** (مش boolean) */
+  /** ✅ يوقف الـpolling — عن طريق unsubscribe **حقيقي** (ليس boolean) */
   stopPolling(): void {
     this.pollingSub?.unsubscribe();
     this.pollingSub = null;
   }
 
   /**
-   * ✅ إيقاف نهائي (service بيموت مع الـapp).
-   * بيقفل الـsubjects عشان مافيش leak.
+   * ✅ إيقاف نهائي (الموت مع الخدمة).
+   * يُغلق الـsubjects لكي لا يحدث leak.
    */
   destroy(): void {
     this.stopPolling();
 
-    // ✅ تنظيف الـDOM listeners (مافيش memory leak)
+    // ✅ تنظيف الـDOM listeners (لا memory leak)
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', this.onVisibilityChange);
     }

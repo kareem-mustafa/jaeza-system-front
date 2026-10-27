@@ -97,7 +97,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return this.formRules.allowedMimeTypes;
   }
 
-  /** ✅ القيم الرسمية في الباك */
+  /** ✅ القيم الرسمية في الخلفية */
   readonly researcherRoles: HumanResearcherRole[] = [...HUMAN_RESEARCHER_ROLES];
   /** legacy */
   readonly journalRoles = [...HUMAN_JOURNAL_ROLES];
@@ -898,7 +898,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** ✅ الأبحاث الدولية — researcherRole + quartile مطلوبين */
   private buildEntryGroupFromModel(entry: any): FormGroup {
-    // ✅ default values عشان الباك بيطلبهم required
+    // ✅ القيم الافتراضية لأن الخلفية تطلبها (required)
     const researcherRole: HumanResearcherRole =
       (entry.researcherRole as HumanResearcherRole) || 'وحيد';
     const quartile: HumanQuartile =
@@ -1241,7 +1241,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
     visit(this.scientificActivityGroup, []);
 
-    // publishedWorks: كل مؤلف مفعّل لازم ملف
+    // publishedWorks: كل مؤلف مفعّل يتطلب ملفًا
     this.publishedWorks.controls.forEach((ctrl, idx) => {
       const g = ctrl as FormGroup;
       if (g.get('active')?.value === true && !this.activityHasEvidence(`scientificActivity.publishedWorks.${idx}`)) {

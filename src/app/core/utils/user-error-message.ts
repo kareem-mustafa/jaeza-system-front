@@ -10,19 +10,19 @@ import {
 } from './global-error-messages';
 
 /**
- * رسالة الـbackend هي مصدر الحقيقة — بنعرضها زي ما هي.
+ * رسالة الـbackend هي مصدر الحقيقة — نعرضها كما هي.
  *
- * التنظيف الوحيد اللي بيحصل (sanitizeErrorMessage): شيل الروابط والوسوم
- * والأسطر التقنية، عشان ما يوصلش للمستخدم رابط أو كود تقني.
+ * التنظيف الوحيد الذي يحدث (sanitizeErrorMessage): يزال الروابط والوسوم
+ * والأسطر التقنية، لكي لا يصل للمستخدم رابط أو كود تقني.
  *
- * الرسايل اللي هنا بتتل استخدام بس لما مفيش أي رسالة راجعة من الباك:
- * فشل الاتصال، timeout، أو رد من غير body — وهي نفسها coming من الباك
- * عبر `globalErrors` (الـFormRulesService بيملا السجل من الـmetadata).
+ * الرسائل هنا لا تُستخدم إلا عندما لا توجد أي رسالة راجعة من الباك:
+ * فشل الاتصال، timeout، أو رد بلا body — وهي نفسها قادمة من الباك
+ * عبر `globalErrors` (يملأ الـFormRulesService السجل من الـmetadata).
  */
 
 /**
- * الرسالة العامة لنوع الخطأ — بتتقرأ من سجل الأخطاء العام وقت الاستخدام
- * (السجل بيتملا من `globalErrors` في الـmetadata اللي الباك بيبعته).
+ * الرسالة العامة لنوع الخطأ — تُقرأ من سجل الأخطاء العام وقت الاستخدام
+ * (يُملأ السجل من `globalErrors` في الـmetadata التي يبعثها الباك).
  */
 export const USER_ERROR_MESSAGES = {
   get network() {
@@ -94,7 +94,7 @@ export const USER_ERROR_HINTS = {
   },
 } as const;
 
-/** رسائل fallback العامة اللي مش مفيدة للمستخدم. */
+/** رسائل fallback العامة غير المفيدة للمستخدم. */
 const GENERIC_FALLBACK_PATTERN = /^حدث خطأ( غير متوقع)?\.?$/;
 
 const isRecord = (value: unknown): value is Record<string, any> =>
@@ -109,8 +109,8 @@ const readStatus = (error: unknown): number => {
 };
 
 /**
- * بيجمع نص الـbackend عشان نعرف لو ده فشل اتصال أو لأ — النص ده كله
- * بيتنضف قبل ما يترجع للمستخدم.
+ * يجمع نص الـbackend لكي نعرف إن كان فشل اتصال أم لا — يُنظّف هذا النص كله
+ * قبل أن يصل إلى المستخدم.
  */
 const readSearchableText = (error: unknown): string => {
   if (typeof error === 'string') return error;
@@ -127,8 +127,8 @@ const readSearchableText = (error: unknown): string => {
 };
 
 /**
- * فشل الاتصال نفسه (مش رد من السيرفر خالص):
- * `status: 0` أو `ErrorEvent` أو نص زي "Failed to fetch".
+ * فشل الاتصال نفسه (وليس ردًا من السيرفر إطلاقًا):
+ * `status: 0` أو `ErrorEvent` أو نص مثل "Failed to fetch".
  */
 const TRANSPORT_TEXT_PATTERN =
   /(network\s*error|failed\s*to\s*fetch|err_(?:internet|network)|econnrefused|تعذّر? الاتصال|تعذر? الاتصال|فشل الاتصال)/i;
@@ -148,8 +148,8 @@ const EXPIRED_PATTERN =
   /(expired|expiry|invalid\s*token|token\s*(?:is\s*)invalid|انتهت|منتهي|منقضي|صالحية)/i;
 
 /**
- * هل الخطأ ده بسبب انتهاء صلاحية الجلسة/الرمز؟
- * مفيد للصفحات اللي بتحوّل المستخدم لخطوة تانية لما صلاحيته تخلص.
+ * هل هذا الخطأ بسبب انتهاء صلاحية الجلسة/الرمز؟
+ * مفيد للصفحات التي تحوّل المستخدم لخطوة أخرى عندما تنتهي صلاحيته.
  */
 export const isExpiredError = (error: unknown): boolean => {
   const status = readStatus(error);
@@ -160,7 +160,7 @@ export const isExpiredError = (error: unknown): boolean => {
 };
 
 /**
- * رسالة بديلة من الـstatus — بتتستخدم بس لما الرد مفيهوش message.
+ * رسالة بديلة من الـstatus — تُستخدم فقط عندما يكون الرد بلا message.
  */
 const messageForStatus = (status: number): string => {
   if (status === 401) return USER_ERROR_MESSAGES.unauthorized;
@@ -175,13 +175,13 @@ const messageForStatus = (status: number): string => {
 };
 
 /**
- * هل الشكل ده جسم رد من الـbackend مش مجرد كائن عادي؟
+ * هل هذا جسم رد من الـbackend لا مجرد كائن عادي؟
  *
- * `hasResponse` كان بيعتمد على `error['error']` و status بس، فلما الـcomponent
- * يبعت جسم الرد مباشرة (`{ success: false, message: '...' }`) — زي ما بيعمل
- * `upload-signed-report` — كان بيرجع `false` وبيسقط على `generic`، والرسالة
- * الحقيقية من الباك بتضيع. الإشارات دي مميزة كفاية إنها تمنع ده، وفي نفس
- * الوقت مش بتشتغل على أخطاء الـJS العادية (`Error` مثلاً).
+ * `hasResponse` كان يعتمد على `error['error']` و status فقط، فعندما يرسل الـcomponent
+ * جسم الرد مباشرة (`{ success: false, message: '...' }`) — كما يعمل
+ * `upload-signed-report` — كان يعيد `false` ويسقط على `generic`، وتضيع
+ * الرسالة الحقيقية من الباك. الإشارات هذه مميزة بما يكفي لمنع ذلك، وفي الوقت نفسه
+ * لا تعمل على أخطاء الـJS العادية (`Error` مثلًا).
  */
 const looksLikeApiBody = (error: unknown): boolean =>
   isRecord(error) &&
@@ -191,13 +191,13 @@ const looksLikeApiBody = (error: unknown): boolean =>
 
 /**
  * الرسالة النهائية للمستخدم:
- * 1) فشل اتصال → رسالتنا عن الشبكة (مفيش رد أصلًا).
- * 2) فيه رد من الـbackend → رسالته زي ما هي.
- * 3) مفيش رسالة في الرد → من الـstatus.
- * 4) ولا حاجة → fallback بتاع الصفحة (ولو عام جدًا نستخدم رسالتنا).
+ * 1) فشل اتصال → رسالتنا عن الشبكة (لا رد أصلًا).
+ * 2) يوجد رد من الـbackend → رسالته كما هي.
+ * 3) لا رسالة في الرد → من الـstatus.
+ * 4) ولا شيء → fallback الخاص بالصفحة (وإذا كان عامًا جدًا نستخدم رسالتنا).
  *
  * @param error الخطأ الأصلي (من الـAPI أو من المتصفح).
- * @param fallback الرسالة اللي الصفحة مدهّاها لنفسها.
+ * @param fallback الرسالة التي أعطتها الصفحة نفسها.
  */
 export const getUserErrorMessage = (
   error: unknown,

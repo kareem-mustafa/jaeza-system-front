@@ -17,25 +17,25 @@ import { PrizeKind } from '../utils/prize-kind';
 /**
  * ✅ Notification link navigation
  * -----------------------------------------------------------------
- * الغرض: navig واحد متاح للـdropdown وللصفحة، بدل ما كل واحد يعمل
- * `router.navigateByUrl(n.link)` لوحده.
+ * الغرض: navig واحد متاح للـdropdown وللصفحة، بدلًا من أن يعمل كلٌّ منهما
+ * `router.navigateByUrl(n.link)` وحده.
  *
- * ⚠️ ليه ده مهم؟ `navigateByUrl()` بترجع Promise:
- *    - `true`  → اتنقّل
- *    - `false` → مافيش route مطابق (الـwildcard بيوديه `/sign-in`)
- *                OR المستخدم أصلاً واصل على نفس الـURL
- *    - reject  → guard رفض التنقّل
+ * ⚠️ لماذا هذا مهم؟ تعيد `navigateByUrl()` Promise:
+ *    - `true`  → تم التنقّل
+ *    - `false` → لا route مطابق (يوصل الـwildcard المستخدم إلى `/sign-in`)
+ *                أو المستخدم أصلًا واصل على نفس الـURL
+ *    - reject  → رفض guard التنقّل
  *
- *    الكود القديم كان بيناديها وبيتجاهل النتيجة، فأي فشل كان
- *    بيتم بصمت: الدروب‌داون بيبقفل والـuser بيحس إن "مافيش حاجة حصلت".
+ *    كان الكود القديم يستدعيها ويتجاهل النتيجة، فكان أي فشل
+ *    يتم بصمت: الدروب‌داون يُغلق والـuser يحسّ إن "لا شيئًا حدث".
  *
  * ⚠️ **إعادة توجيه إشعارات الطلبات**:
- * الباك بيبعت `link` واحد لكل مساري التطبيق، وكود الـSuperiority
- * فيه منسوخ من كود النشر العلمي (مثلاً المحكّم بياخد
+ * الباك يبعث `link` واحد لكل مساري التطبيق، وكود الـSuperiority
+ * فيه منسوخ من كود النشر العلمي (مثلاً المحكّم يستلم
  * `admin/applications/<id>` → 403 عند الضغط).
- * فقبل ما ننتقل بنصحّح المسار حسب (نوع الجائزة + دور المستخدم)
+ * فقبل أن ننتقل نصحّح المسار حسب (نوع الجائزة + دور المستخدم)
  * في `resolveApplicationNotificationRoute`.
- * الإشعارات التانية (إilih جائزة، شكوى…) بتفضل زي ما هي.
+ * الإشعارات الأخرى (تتعلق بجائزة، شكوى…) تبقى كما هي.
  */
 @Injectable({ providedIn: 'root' })
 export class NotificationNavigationService {
@@ -51,26 +51,26 @@ export class NotificationNavigationService {
    * ✅ ينقّل لـ`notification.link`.
    *
    * @param link القيمة الخام من الـNotification.
-   * @param notification الإشعار كامل (اختياري) — لو موجود بنصلّح
+   * @param notification الإشعار كامل (اختياري) — إن كان موجودًا نصحّح
    *        مسار إشعارات الطلبات حسب نوع الجائزة والدور.
-   * @returns `true` لو اتعمل تنقّل (أو المستخدم واصل هناك أصلاً).
+   * @returns `true` إذا تم التنقّل (أو أن المستخدم واصل هناك أصلًا).
    */
   open(link: unknown, notification?: RoutableNotification | null): boolean {
     const normalized = normalizeNotificationLink(link);
 
-    // ✅ مافيش link / فاضي / خارجي → مافيش تنقّل، ومن غير error
+    // ✅ لا link / فارغ / خارجي → لا تنقّل، ومن غير error
     if (!normalized) return false;
 
-    // ⚠️ إشعارات الطلبات محتاجة correction قبل التنقّل (شوف الـdoc فوق)
+    // ⚠️ إشعارات الطلبات تحتاج إلى correction قبل التنقّل (راجع الـdoc فوق)
     this.navigateApplicationNotification(normalized, notification);
     return true;
   }
 
   /**
-   * ✅ لو الإشعار متعلق بطلب، نحلّ نوع الجائزة ونبني المسار الصح.
+   * ✅ إذا كان الإشعار متعلقًا بطلب، نحلّ نوع الجائزة ونبني المسار الصحيح.
    *
-   * ⚠️ لو مش إشعار طلب، أو الـresolver فشل (network)، بنستخدم
-   *    الـlink الأصلي زي ما هو — مافيش تغيير في السلوك القديم.
+   * ⚠️ إذا لم يكن إشعار طلب، أو فشل الـresolver (network)، نستخدم
+   *    الـlink الأصلي كما هو — لا تغيير في السلوك القديم.
    */
   private navigateApplicationNotification(
     fallback: string,
@@ -78,7 +78,7 @@ export class NotificationNavigationService {
   ): void {
     const awardId = notification?.awardId;
 
-    // مافيش `awardId` → مش هينفع نعرف نوع الجائزة → الـlink الأصلي
+    // لا `awardId` → لا يمكن معرفة نوع الجائزة → الـlink الأصلي
     if (!awardId) {
       this.navigate(fallback);
       return;
@@ -87,7 +87,7 @@ export class NotificationNavigationService {
     this.prizeKinds
       .isSuperiorityAward$(awardId)
       .subscribe((isSuperiority) => {
-        // ⚠️ `null` = مش متأكد (error/مفيش award) → نفضل بالـlink الأصلي
+        // ⚠️ `null` = غير متأكد (error / لا award) → تبقى الـlink الأصلية
         const prizeKind: PrizeKind | null =
           isSuperiority === null ? null : isSuperiority ? 'superiority' : 'scientific-publishing';
 
@@ -102,15 +102,15 @@ export class NotificationNavigationService {
       });
   }
 
-  /** ✅ التنقّل الفعلي + إبلاغ المستخدم لو فشل. */
+  /** ✅ التنقّل الفعلي + إبلاغ المستخدم إذا فشل. */
   private navigate(target: string): void {
     this.router.navigateByUrl(target).then(
       (navigated: boolean) => {
         if (navigated) return;
 
-        // `false` هنا محتمل يكون سببين:
-        //  1) المستخدم واصل على نفس الـURL — مش خطأ، متقولش حاجة.
-        //  2) مافيش route — الـ`path: '**'` وشّه المستخدم على `/sign-in`.
+        // `false` هنا يمكن أن يكون لسببين:
+        //  1) المستخدم واصل إلى نفس الـURL — إنها مع الأخطاء، فلا نقول شيئًا.
+        //  2) لا route — الـ`path: '**'` يودّي المستخدم إلى `/sign-in`.
         if (this.isAlreadyOn(target)) return;
 
         this.reportUnavailable(target);
@@ -122,12 +122,12 @@ export class NotificationNavigationService {
     );
   }
 
-  /** ✅ هل الـrouter واصل فعلاً على نفس المسار؟ */
+  /** ✅ هل وصلنا الـrouter فعليًا على نفس المسار؟ */
   private isAlreadyOn(target: string): boolean {
     return toPathOnly(this.router.url) === toPathOnly(target);
   }
 
-  /** ✅ لازم المستخدم يعرف، بدل ما التنقّل يختفي بصمت */
+  /** ✅ يجب أن يعرف المستخدم، بدلًا من أن يختفي التنقّل بصمت */
   private reportUnavailable(target: string): void {
     this.toast.showWarning(
       `الصفحة "${toPathOnly(target)}" غير متاحة حالياً.`,

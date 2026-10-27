@@ -28,13 +28,13 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   filteredCategories: Category[] = [];
   prizes: Prize[] = [];
 
-  /** خريطة id → title للجائزة، عشان الـtype ممكن يرجع ObjectId string. */
+  /** خريطة id → title للجائزة، لأن الـtype قد يرجع ObjectId string. */
   private prizeTitleById = new Map<string, string>();
 
   // أسماء الفئات المسموح بها (enum من الباك إند)
   readonly allowedTitles: readonly CategoryTitle[] = CATEGORY_TITLES;
 
-  // ✅ الجوائز اللي ملهاش فئات (النشر العلمي)
+  // ✅ الجوائز التي لا تملك فئات (النشر العلمي)
   private readonly AWARDS_WITHOUT_CATEGORIES: readonly string[] = [
     'جائزة مساهمة تكليف النشر العلمى',
     'جائزة مساهمة تكليف النشر العلمي',
@@ -143,25 +143,25 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   get typeControl()  { return this.categoryForm.get('type'); }
 
   // =========================================================
-  // ✅ Computed — الجوائز اللي ليها فئات + منطق الإضافة
+  // ✅ Computed — الجوائز التي تملك فئات + منطق الإضافة
   // =========================================================
 
   /**
-   * الجوائز اللي ملهاش فئات (زي جائزة النشر العلمي)
+   * الجوائز التي لا تملك فئات (مثل جائزة النشر العلمي)
    */
   get prizesWithoutCategories(): Prize[] {
     return this.prizes.filter((p) => this.isPrizeWithoutCategories(p));
   }
 
   /**
-   * الجوائز اللي ليها فئات (كل الجوائز ما عدا النشر العلمي)
+   * الجوائز التي تملك فئات (كل الجوائز ما عدا النشر العلمي)
    */
   get prizesWithCategories(): Prize[] {
     return this.prizes.filter((p) => !this.isPrizeWithoutCategories(p));
   }
 
   /**
-   * عدد الفئات الممكن إضافتها = (عدد الفئات المتاحة) × (عدد الجوائز اللي ليها فئات)
+   * عدد الفئات الممكن إضافتها = (عدد الفئات المتاحة) × (عدد الجوائز التي تملك فئات)
    */
   get totalPossibleCategories(): number {
     return this.allowedTitles.length * this.prizesWithCategories.length;
@@ -179,14 +179,14 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * عدد الفئات اللي لسه ممكن تتضاف (للعرض في التولتيب)
+   * عدد الفئات التي يمكن إضافتها بعد (للعرض في التولتيب)
    */
   get remainingCategoriesCount(): number {
     return Math.max(0, this.totalPossibleCategories - this.categories.length);
   }
 
   /**
-   * هل الجائزة دي ملهاش فئات؟
+   * هل هذه الجائزة لا تملك فئات؟
    */
   private isPrizeWithoutCategories(prize: Prize): boolean {
     const title = (prize.title || '').trim();
@@ -286,8 +286,8 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   getTypeId(category: Category): string {
-    // الـtype ممكن يرجع ObjectId string أو Prize populated — المصدر المشترك
-    // بيتعامل مع الاتنين.
+    // الـtype قد يرجع ObjectId string أو Prize populated — المصدر المشترك
+    // يتعامل مع الاثنين.
     return awardTypeIdOf(category);
   }
 
@@ -304,25 +304,25 @@ export class CategoriesManagementComponent implements OnInit, OnDestroy {
     this.errorMessage = '';
     this.serverErrors.clearAll();
 
-    // ✅ تحقق 1: مفيش جوائز
+    // ✅ تحقق 1: لا توجد جوائز
     if (this.prizes.length === 0) {
       this.notificationService.showError(
-        'لازم تضيف جائزة واحدة على الأقل الأول',
+        'يجب إضافة جائزة واحدة على الأقل أولًا',
         'لا توجد جوائز'
       );
       return;
     }
 
-    // ✅ تحقق 2: كل الجوائز ملهاش فئات
+    // ✅ تحقق 2: كل الجوائز لا تملك فئات
     if (this.prizesWithCategories.length === 0) {
       this.notificationService.showError(
-        'كل الجوائز المتاحة ملهاش فئات',
+        'كل الجوائز المتاحة لا تملك فئات',
         'لا يوجد فئات'
       );
       return;
     }
 
-    // ✅ تحقق 3: كل التركيبات اتضافت
+    // ✅ تحقق 3: كل التركيبات أُضيفت
     if (this.categories.length >= this.totalPossibleCategories) {
       this.notificationService.showError(
         'تم إضافة جميع الفئات لكل الجوائز المتاحة',

@@ -24,7 +24,7 @@ interface SimpleResponse {
   message: string;
 }
 
-/** نتيجة حفظ الطلب: الطلب نفسه + رسالة الـbackend الأصلية (لو رجعها). */
+/** نتيجة حفظ الطلب: الطلب نفسه + رسالة الـbackend الأصلية (إن أعادها). */
 export interface ApplicationResult {
   application: Application;
   message?: string;
@@ -35,12 +35,12 @@ export interface ApplicationResult {
 })
 export class ScientificPublishingService {
   /**
-   * ⚠️ مهم: تأكد إن المسار ده مطابق للـ Backend mount path في app.js
+   * ⚠️ مهم: تأكد أن هذا المسار مطابق للـ Backend mount path في app.js
    * الأمثلة المحتملة:
    *   - /api/scientific-publishing/applications
    *   - /api/scientificPublishing/applications
    *
-   * لو المسار غلط، كل الطلبات هترجع 404
+   * إذا كان المسار خاطئًا، فستعيد كل الطلبات 404
    */
   private readonly BASE = `${environment.apiUrl}/scientific-publishing/applications`;
 
@@ -56,7 +56,7 @@ export class ScientificPublishingService {
    * Response: { success, data: Application }
    * ⚠️ متاح لـ applicant/judge
    *
-   * ملاحظة: الحالة (draft / pending) بتتبعت جوه الـ FormData
+   * ملاحظة: الحالة (draft / pending) تُبعث داخل الـ FormData
    */
   createApplication(params: {
     application: Application;
@@ -81,7 +81,7 @@ export class ScientificPublishingService {
    * Response: { success, data: Application }
    * ⚠️ متاح لـ applicant/judge
    *
-   * ملاحظة: الباك بيرفض draft بعد pending
+   * ملاحظة: يرفض الباك draft بعد pending
    */
   updateApplication(params: {
     id: string;
@@ -117,7 +117,7 @@ export class ScientificPublishingService {
   /**
    * DELETE /:id/journals/:journal_id
    * Response: { success, message, data: Application }
-   * ⚠️ متاح لـ applicant/admin/supervisor (الباك بيرفض judge)
+   * ⚠️ متاح لـ applicant/admin/supervisor (الباك يرفض judge)
    */
   deleteJournalEntry(params: {
     applicationId: string;
@@ -139,9 +139,9 @@ export class ScientificPublishingService {
    * Response: { success, data: Application }
    * ⚠️ متاح لأي مستخدم مسجّل
    *
-   * ملاحظة: الباك بيرفض عرض draft لغير المالك
-   *         - applicant: لازم يكون owner
-   *         - judge: لازم يكون معيّن
+   * ملاحظة: يرفض الباك عرض draft لغير المالك
+   *         - applicant: يجب أن يكون owner
+   *         - judge: يجب أن يكون معيّنًا
    */
   getApplication(id: string): Observable<Application> {
     return this.http
@@ -153,7 +153,7 @@ export class ScientificPublishingService {
    * GET /all
    * Response: { success, data: Application[] }
    * ⚠️ متاح فقط لـ admin/supervisor
-   * الباك بيرجع كل الطلبات ما عدا draft
+   * يعيد الباك كل الطلبات ما عدا draft
    */
   getAllApplications(): Observable<Application[]> {
     return this.http
@@ -165,7 +165,7 @@ export class ScientificPublishingService {
    * GET /judge
    * Response: { success, data: Application[] }
    * ⚠️ متاح فقط لـ judge
-   * الباك بيرجع الطلبات اللي المحكم معيّن عليها
+   * الباك يعيد الطلبات المعيَّن عليها لـالمحكم
    */
   getJudgeApplications(): Observable<Application[]> {
     return this.http
@@ -179,8 +179,8 @@ export class ScientificPublishingService {
    * ⚠️ متاح لـ admin/supervisor/applicant/judge
    *
    * ⚠️ ثغرة أمنية في الباك:
-   *    أي مستخدم يقدر يشوف طلبات أي مستخدم تاني
-   *    (طالما مش draft)
+   *    أي مستخدم يستطيع رؤية طلبات أي مستخدم آخر
+   *    (بشرط ألا تكون draft)
    *    يُفضّل إصلاح الباك للتحقق من الدور
    */
   getApplicationsByUserId(userId: string): Observable<Application[]> {
@@ -193,7 +193,7 @@ export class ScientificPublishingService {
    * GET /grievance/list
    * Response: { success, data: Application[] }
    * ⚠️ متاح لـ applicant/judge/admin/supervisor
-   * الباك بيرجع الطلبات اللي حالتها grievance حسب الدور:
+   * الباك يعيد الطلبات التي حالتها grievance حسب الدور:
    *    - applicant: ملفه فقط
    *    - judge: الطلبات المسندة إليه
    *    - admin/supervisor: الكل
@@ -216,7 +216,7 @@ export class ScientificPublishingService {
    * Response: { success, data: Application }
    * ⚠️ متاح فقط لـ admin/supervisor
    *
-   * ⚠️ الباك مش بيتحقق إن الـ judgeIds من نوع judge
+   * ⚠️ لا يتحقق الباك أن الـ judgeIds من نوع judge
    *    يُفضّل إصلاح الباك
    */
   assignJudgers(params: {
@@ -241,8 +241,8 @@ export class ScientificPublishingService {
    * Response: { success, data: Application }
    * ⚠️ متاح لـ judge/admin/supervisor
    *
-   * ملاحظة: الباك بيستخدم parseFormDataBody
-   * فلو بيبعت JSON عادي، لازم الـ middleware يقبل
+   * ملاحظة: يستخدم الباك parseFormDataBody
+   * فإذا ابعث JSON عادي، يجب أن يقبل الـ middleware
    */
   updateJournalEntryStatus(params: {
     applicationId: string;

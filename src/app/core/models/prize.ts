@@ -25,9 +25,9 @@ export const SCIENTIFIC_PUBLISHING_TITLE: PrizeTitle =
   'جائزة مساهمة تكليف النشر العلمى';
 
 /**
- * هل الجائزة دي هي نظام النشر العلمي؟
- * بنطّعن على "النشر العلم" زي `getAwardsRoute` عشان نغطّي الصيغ المختلفة
- * للعنوان اللي ممكن يرجّعها الباك/الـ localStorage.
+ * هل هذه الجائزة هي نظام النشر العلمي؟
+ * نطابق "النشر العلم" مطابقةً لـ `getAwardsRoute` لتغطية الصيغ المختلفة
+ * للعنوان الذي قد تُرجِع الخلفية أو الـ localStorage.
  */
 export const isScientificPublishingPrize = (
   prize: { title?: string } | null | undefined,
@@ -39,7 +39,7 @@ export const isScientificPublishingPrize = (
  * ✅ مطابق تماماً لـ Prize Schema في الباك:
  *   _id, title, createdAt, updatedAt
  *
- * (الباك مش بيرجع hasSectors أو categoryId — اتشالوا)
+ * (الباك لا يُرجِع hasSectors أو categoryId — حُذفا)
  */
 export interface Prize {
   _id: string;
@@ -72,7 +72,7 @@ export interface PrizeResponse {
  * ✅ GET /prizes/title/:title
  *
  * الباك: { success: true, data: Prize[] }
- * ملاحظة: getPrizeByTitle بترجع 404 لو مفيش نتائج
+ * ملاحظة: getPrizeByTitle يُرجِع 404 إذا لم توجد نتائج
  */
 export interface PrizesResponse {
   success: boolean;

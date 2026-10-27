@@ -7,7 +7,7 @@
 :host {
   display: block;
 
-  /* لون الأزرار: بياخد --ds-accent من الـ design system، ولو مش موجود يستخدم #2f6f8f */
+  /* لون الأزرار: يأخذ --ds-accent من نظام التصميم، وإن لم يوجد يُستخدم #2f6f8f */
   --accent: var(--ds-accent, #2f6f8f);
   --accent-hover: #265a75;
   --accent-soft: rgba(47, 111, 143, 0.1);
@@ -182,10 +182,10 @@
 .status-evaluated { background: var(--ds-brand-soft-2); color: var(--ds-brand-strong); }
 
 /* ---------- Cards (compact) ----------
-   كل الكلاسات بادئة بـ sup- عشان ما يحصلش تعارض مع ستايل global */
+   جميع الأصناف مسبوقة بـ sup- لتفادي التعارض مع التنسيق العام (global) */
 .superiority-judge-applications .sup-grid {
   display: grid;
-  /* 460px عشان 3 أزرار تيجي في سطر واحد */
+  /* 460px بحيث تظهر الأزرار الثلاثة في سطر واحد */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
   gap: 16px;
   margin-bottom: 24px;

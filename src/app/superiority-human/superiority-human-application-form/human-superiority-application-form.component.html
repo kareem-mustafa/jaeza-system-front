@@ -1521,7 +1521,7 @@
 
         <ng-container *ngIf="isManagerEdit; else applicantActions">
           <button type="button" class="btn btn-secondary action-btn-save" (click)="saveDraft()" [disabled]="saving"
-            title="حفظ التعديلات على الطلب — حالة الطلب مش هتتغير" aria-label="حفظ التعديلات">
+            title="حفظ التعديلات على الطلب — لن تتغير حالة الطلب" aria-label="حفظ التعديلات">
             <i class="fa-solid fa-floppy-disk"></i>
             {{ saving ? "جاري الحفظ..." : "حفظ التعديلات" }}
           </button>
@@ -1547,7 +1547,7 @@
                 ? 'أكمل الحقول المطلوبة قبل التقديم'
                 : previewMode
                   ? 'وضع المعاينة مفعّل — ارجع للتعديل قبل التقديم'
-                  : 'تقديم الطلب للمراجعة — بعد التقديم مش هينفع تعدّل فيه'
+                  : 'تقديم الطلب للمراجعة — لا يمكن التعديل بعد التقديم'
             " aria-label="تقديم الطلب النهائي">
             <i *ngIf="saving" class="fa-solid fa-circle-notch fa-spin"></i>
             {{ saving ? "جاري التقديم..." : "تقديم الطلب النهائي" }}

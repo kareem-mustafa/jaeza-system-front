@@ -14,9 +14,9 @@ import { ReportsService } from '../../core/services/reports.service';
 import { loadFormRules } from '../../core/services/form-rules.test-helpers';
 
 /**
- * زرار التعديل عند رئيس اللجنة (supervisor):
- *  - لازم يكون ظاهر ومش معطّل.
- *  - ولازم يودّي لصفحة التعديل مش لصفحة التفاصيل تاني.
+ * زر التعديل عند رئيس اللجنة (supervisor):
+ *  - يجب أن يكون ظاهرًا وغير معطّل.
+ *  - وينبغي أن ينقل إلى صفحة التعديل وليس إلى صفحة التفاصيل مجددًا.
  */
 describe('SuperiorityApplicationDetailsComponent — تعديل الطلب', () => {
   let component: SuperiorityApplicationDetailsComponent;
@@ -90,7 +90,7 @@ describe('SuperiorityApplicationDetailsComponent — تعديل الطلب', () 
     expect(component.canEdit).toBeTrue();
   });
 
-  it('رئيس اللجنة: زرار التعديل بيودّي لصفحة التعديل (مش التفاصيل)', () => {
+  it('رئيس اللجنة: زر التعديل ينقل إلى صفحة التعديل (وليس التفاصيل)', () => {
     component['application'] = buildApplication('under_review') as any;
 
     component.editApplication();
@@ -101,7 +101,7 @@ describe('SuperiorityApplicationDetailsComponent — تعديل الطلب', () 
     expect(url).not.toBe('/supervisor/superiority-applications/app1');
   });
 
-  it('المتقدم: التعديل مسموح في المسودة بس', () => {
+  it('المتقدم: التعديل مسموح في المسودة فقط', () => {
     authStub.getCurrentUser.and.returnValue({
       id: 'owner-1',
       role: 'applicant',
@@ -114,7 +114,7 @@ describe('SuperiorityApplicationDetailsComponent — تعديل الطلب', () 
     expect(component.canEdit).toBeFalse();
   });
 
-  it('رئيس اللجنة: الطلب في المسودة يعدّله صاحب الطلب بس (زي الباك)', () => {
+  it('رئيس اللجنة: الطلب في المسودة يعدّله صاحب الطلب فقط (مطابق للخلفية)', () => {
     component['application'] = buildApplication('draft') as any;
     expect(component.canEdit).toBeFalse();
     expect(component.editLockReason).toContain('المسودة');

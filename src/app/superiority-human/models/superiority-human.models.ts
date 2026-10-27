@@ -21,11 +21,11 @@ export type HumanCouncilRatingBand = '7' | '5-6' | '3-4' | '1-2';
 
 export type HumanQuartile = 'q1' | 'q2' | 'q3' | 'q4';
 
-/** ✅ researcherRole — المصدر الرسمي في الباك (وحيد / مراسل / مشارك) */
+/** ✅ researcherRole — المصدر الرسمي في الخلفية (وحيد / مراسل / مشارك) */
 export const HUMAN_RESEARCHER_ROLES = ['وحيد', 'مراسل', 'مشارك'] as const;
 export type HumanResearcherRole = typeof HUMAN_RESEARCHER_ROLES[number];
 
-/** legacy journalRole — الباك القديم بيقرأه في حساب researchRoleScore */
+/** legacy journalRole — تقرأه الخلفية القديمة في حساب researchRoleScore */
 export const HUMAN_JOURNAL_ROLES = ['باحث اول', 'باحث مراسل', 'غير ذلك'] as const;
 export type HumanJournalRole = typeof HUMAN_JOURNAL_ROLES[number];
 
@@ -398,6 +398,12 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
     maxTotal: 35,
     criteria: [
       {
+        path: 'researchRoleScore',
+        label: 'درجة دور الباحث',
+        max: 4,
+        hint: 'نصف درجة لكل بحث من دور البحث الأول أو المراسل — بحد أقصى 4 درجات',
+      },
+      {
         path: 'publicationTierScore',
         label: 'درجة مستوى النشر (Publication Tier)',
         max: 16,
@@ -549,17 +555,11 @@ export interface HumanEvaluationView {
   judgeName: string;
   status: string;
   statusColor: string;
-  hasScip: boolean;
+  hasCouncil: boolean;
   hasResearch: boolean;
   hasActivity: boolean;
-  scip: {
-    hindexScore: number;
-    citationsScore: number;
-    total: number;
-  };
+  councilApprovedResearchScore: number;
   research: {
-    researchRoleScore: number;
-    quartileScore: number;
     total: number;
   };
   activity: {
@@ -567,10 +567,17 @@ export interface HumanEvaluationView {
     scientificBodyMembership: number;
     conferenceParticipation: number;
     thesisSupervision: number;
-    publishedWorks: number;
-    reviewActivities: number;
-    fundedResearch: number;
-    communityActivities: number;
+    combinedGroupScore: number;
+    studyPrograms: number;
+    nationalProjects: number;
+    caravansConsultations: number;
+    communityPrograms: number;
+    charitableAssociations: number;
+    publicServiceWorks: number;
+    qualityActivities: number;
+    studentCommunityActivities: number;
+    administrativePositions: number;
+    block6: number;
     total: number;
   };
   finalScore: number | null;

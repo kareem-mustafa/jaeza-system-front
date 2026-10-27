@@ -17,9 +17,9 @@ import {
 ============================================================ */
 
 export interface ReportsQueryParams {
-  /** رقم الصفحة (default: 1) — ⚠️ الباك الحالي مش بيستخدمه */
+  /** رقم الصفحة (default: 1) — ⚠️ الباك الحالي لا يستخدمه */
   page?: number;
-  /** عدد النتائج في الصفحة — ⚠️ الباك الحالي مش بيستخدمه */
+  /** عدد النتائج في الصفحة — ⚠️ الباك الحالي لا يستخدمه */
   limit?: number;
 }
 
@@ -129,11 +129,11 @@ export class ReportsService {
    * رفع التقرير الموقّع (PDF) للطلب بعد الإمضاء.
    *
    * ⚠️ محمي بـ allowRoles("admin", "supervisor", "judge") في الباك
-   *    (المحكّم لازم يكون مسند على الطلب).
-   * ⚠️ الباك بيرفض الرفع لو التقرير الأساسي (generated) لسه ما اتولّدش — 409
+   *    (يجب أن يكون المحكّم مسندًا على الطلب).
+   * ⚠️ يرفض الباك الرفع إذا لم يُولَّد التقرير الأساسي (generated) بعد — 409
    *    "يجب توليد التقرير قبل رفع النسخة الموقّعة".
    *
-   * الباك بيرجع:
+   * الباك يُرجِع:
    *   { success: true, message: "تم رفع التقرير الموقّع بنجاح", data: Report }
    */
   uploadSignedReport(
@@ -155,7 +155,7 @@ export class ReportsService {
    *
    * ⚠️ محمي بـ allowRoles("admin", "supervisor") في الباك
    *
-   * الباك بيرجع:
+   * الباك يعيد:
    *   { success: true, message: "تم حذف التقرير بنجاح", fileDeleted: boolean }
    */
   deleteReportById(id: string): Observable<DeleteReportResponse> {
@@ -168,7 +168,7 @@ export class ReportsService {
 
   /**
    * ✅ بناء HttpParams من ReportsQueryParams
-   * ⚠️ الباك الحالي مش بيقرأ page/limit — بس سايبينهم للتوافق المستقبلي
+   * ⚠️ الباك الحالي لا يقرأ page/limit — لكن نتركهما للتوافق المستقبلي
    */
   private buildParams(params?: ReportsQueryParams): HttpParams {
     let httpParams = new HttpParams();

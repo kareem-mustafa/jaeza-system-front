@@ -24,8 +24,8 @@ const parseJsonIfPossible = (value: string): unknown => {
 };
 
 /**
- * حقول تقنية فقط بتتشال من أي رسالة، عشان ما يوصلش للمستخدم.
- * `url`/`stack`/`status` تفاصيل نظام مش بتتقال للزائر.
+ * حقول تقنية فقط تُزال من أي رسالة، لكي لا تصل للمستخدم.
+ * `url`/`stack`/`status` تفاصيل نظام لا تُقال للزائر.
  */
 const EXCLUDED_KEYS = new Set([
   'url',

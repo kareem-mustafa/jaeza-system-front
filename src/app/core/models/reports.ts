@@ -15,8 +15,8 @@ import { Category } from './category';
 ============================================================ */
 
 /**
- * ✅ Report — زي ما الباك بيرجعه بعد الـ populate
- * الباك بيعمل populate على:
+ * ✅ Report — كما يُرجِعه الباك بعد الـ populate
+ * الباك يعمل populate على:
  *  - applicantId (fullName email NID college department)
  *  - type (title) — Prize
  *  - category (title) — Category
@@ -90,8 +90,8 @@ export interface ReportsResponse {
  * ✅ DELETE /reports/:id
  * Response shape: { success, message, fileDeleted }
  *
- * fileDeleted = true  → الملف اتحذف من القرص بنجاح
- * fileDeleted = false → التقرير اتحذف من الـ DB بس فشل حذف الملف
+ * fileDeleted = true  → حُذف الملف من القرص بنجاح
+ * fileDeleted = false → حُذف التقرير من الـ DB فقط وفشل حذف الملف
  */
 export interface DeleteReportResponse {
   success: boolean;

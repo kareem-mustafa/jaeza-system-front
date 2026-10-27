@@ -648,7 +648,7 @@
   line-height: 1.7;
 }
 
-/* Error: الخلفية حمرا والزر زي باقي الأزرار */
+/* Error: الخلفية حمراء والزر مثل باقي الأزرار */
 .error-state {
   padding: 40px 20px;
   border: 1px solid #fecaca;

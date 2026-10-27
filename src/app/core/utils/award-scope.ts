@@ -2,15 +2,15 @@
  * نطاق الاختيار الحالي (الجائزة + القطاع) وطريقة مطابقته بأي شكل للطلب/الجائزة.
  *
  * ⚠️ شكل البيانات من الباك (مهم جدًا):
- * - endpoints الجوائز (`getAwards`, `getAwardsByCategoryId`, ...) بتعمل
- *   `populate("category","title").populate("type","title")` → الـ refs
- *   بترجع objects `{ _id, title }`.
- * - endpoints الطلبات بتعمل `.populate("awardId")` بس من غير nested populate
- *   → جوه `awardId` الـ `category` و`type` بيفضلوا ObjectId strings.
- * - ردود POST/PUT الجوائز بترجع الـ award خام (من غير populate).
+ * - endpoints الجوائز (`getAwards`, `getAwardsByCategoryId`, ...) تعمل
+ *   `populate("category","title").populate("type","title")` → تُرجِع الـ refs
+ *   objects `{ _id, title }`.
+ * - endpoints الطلبات تعمل `.populate("awardId")` فقط من دون nested populate
+ *   → داخل `awardId` يبقى `category` و`type` ObjectId strings.
+ * - ردود POST/PUT الجوائز تُرجِع الـ award خام (من غير populate).
  *
- * عشان كده كل الدوال هنا بتتعامل مع الـ refs بالشكلين (string | object)
- * وده المصدر الوحيد للمطابقة — ممنوع تكرار المنطق في الكومبوننتات.
+ * لهذا كل الدوال هنا تتعامل مع الـ refs بالشكلين (string | object)
+ * وهذا المصدر الوحيد للمطابقة — يُمنع تكرار المنطق في الكومبوننتات.
  */
 
 /** `Prize` / `Category` ممكن يكون ObjectId (string) أو كائن كامل بعد populate. */
@@ -24,7 +24,7 @@ export const refId = (value: unknown): string => {
   return '';
 };
 
-/** عنوان الـ ref لو populated، وإلا فاضي (مبيعرضش الـ ObjectId الخام). */
+/** عنوان الـ ref إذا كان populated، وإلا فارغ (لا يعرض الـ ObjectId الخام). */
 export const refTitle = (value: unknown): string => {
   if (!value || typeof value !== 'object') return '';
   const title = (value as Record<string, unknown>)['title'];
@@ -35,7 +35,7 @@ export const refTitle = (value: unknown): string => {
    استخراج من الـ Award نفسه
 ============================================================ */
 
-/** الجائزة (Prize) اللي الجائزة تابع لها — `award.type`. */
+/** الجائزة (Prize) التابع لها الجائزة — `award.type`. */
 export const awardTypeIdOf = (award: unknown): string =>
   refId((award as Record<string, unknown> | null | undefined)?.['type']);
 
@@ -43,17 +43,17 @@ export const awardTypeIdOf = (award: unknown): string =>
 export const awardCategoryIdOf = (award: unknown): string =>
   refId((award as Record<string, unknown> | null | undefined)?.['category']);
 
-/** عنوان الجائزة (Prize) — من الـobject populated بس، ولا حاجة لو raw id. */
+/** عنوان الجائزة (Prize) — من الـobject populated فقط، ولا شيء إذا كان raw id. */
 export const awardTypeTitleOf = (award: unknown): string =>
   refTitle((award as Record<string, unknown> | null | undefined)?.['type']);
 
-/** عنوان القطاع (Category) — من الـobject populated بس، ولا حاجة لو raw id. */
+/** عنوان القطاع (Category) — من الـobject populated فقط، ولا شيء إذا كان raw id. */
 export const awardCategoryTitleOf = (award: unknown): string =>
   refTitle((award as Record<string, unknown> | null | undefined)?.['category']);
 
 /**
- * عنوان القطاع مع lookup احتياطي: لو الـ ref raw ObjectId، بندور عليه في
- * خريطة `Map<categoryId, title>` (زي اللي بتبنيها من `CategoryService`).
+ * عنوان القطاع مع lookup احتياطي: إذا كان الـ ref ObjectId خام، نبحث عنه في
+ * خريطة `Map<categoryId, title>` (مثل التي تُبنى من `CategoryService`).
  */
 export const awardCategoryTitleWithMap = (
   award: unknown,
@@ -63,7 +63,7 @@ export const awardCategoryTitleWithMap = (
   titleById?.get(awardCategoryIdOf(award)) ||
   '';
 
-/** نفس اللي فوق بس لعنوان الجائزة (Prize). */
+/** نفس ما سبق للعنوان الجائزة (Prize). */
 export const awardTypeTitleWithMap = (
   award: unknown,
   titleById?: ReadonlyMap<string, string> | null
@@ -87,14 +87,14 @@ export const buildRefTitleMap = (
 
 /**
  * الجائزة (Award) من أي شكل للطلب: `awardId` (معبّأ) أو `award` أو `typeId`.
- * بيغطّي التسميات المختلفة اللي الباك بيرجعها في مسارات مختلفة.
+ * بيغطّي التسميات المختلفة التي يعيدها الباك في مسارات مختلفة.
  */
 export const applicationAwardOf = (app: unknown): unknown => {
   const record = app as Record<string, unknown> | null | undefined;
   if (!record) return null;
 
-  // بعد `normalizeApplication` بقى `awardId` مجرد string و`award` هو الكائن
-  // المعبّأ — فبنفضّل `award` لو موجود، وإلا نرجع للشكل الخام (`awardId` object).
+  // بعد `normalizeApplication` أصبح `awardId` مجرد string و`award` هو الكائن
+  // المعبّأ — فنفضّل `award` إن وُجد، وإلا نرجع للشكل الخام (`awardId` object).
   const award = record['award'];
   if (award && typeof award === 'object') return award;
 
@@ -114,7 +114,7 @@ export const applicationCategoryIdOf = (app: unknown): string =>
 ============================================================ */
 
 /**
- * نطاق الاختيار — قيم فاضية معناها "من غير تقييد".
+ * نطاق الاختيار — القيم الفارغة تعني "من غير تقييد".
  */
 export interface AwardScope {
   prizeId?: string | null | undefined;
@@ -122,11 +122,11 @@ export interface AwardScope {
 }
 
 /**
- * هل الطلب/الجائزة دي ضمن النطاق المختار؟
+ * هل هذا الطلب/الجائزة ضمن النطاق المختار؟
  *
- * - مفيش `prizeId` → مفيش تقييد بالجائزة.
- * - مفيش `categoryId` → كل جوائز الجائزة (مفيش تقييد بالقطاع).
- * - القطاع دايمًا تابع للجائزة، فطابق الجايز الأول وبعدين القطاع.
+ * - بلا `prizeId` → لا تقييد بالجائزة.
+ * - بلا `categoryId` → كل جوائز الجائزة (لا تقييد بالقطاع).
+ * - القطاع دائمًا تابع للجائزة، فطابق الجائزة أولًا ثم القطاع.
  */
 export const matchesAwardScope = (
   award: unknown,
@@ -141,7 +141,7 @@ export const matchesAwardScope = (
   return true;
 };
 
-/** نفس اللي فوق بس بياخد الطلب مباشرة بدل الجائزة. */
+/** نفس ما سبق لكن يأخذ الطلب مباشرة بدل الجائزة. */
 export const matchesApplicationScope = (
   app: unknown,
   scope: AwardScope

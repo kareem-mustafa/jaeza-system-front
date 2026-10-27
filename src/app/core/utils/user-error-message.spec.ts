@@ -5,7 +5,7 @@ import {
 } from './user-error-message';
 
 describe('user-facing error messages', () => {
-  it('بيرجع رسالة الـbackend زي ما هي (signup: الاكونت موجود)', () => {
+  it('يعيد رسالة الـbackend كما هي (signup: الحساب موجود)', () => {
     const error: any = {
       status: 400,
       error: { message: 'البريد الإلكتروني مستخدم بالفعل' },
@@ -16,7 +16,7 @@ describe('user-facing error messages', () => {
     );
   });
 
-  it('بيرجع رسائل validation/409 من الباك زي ما هي', () => {
+  it('يعيد رسائل validation/409 من الباك كما هي', () => {
     expect(
       getUserErrorMessage({ status: 422, error: { message: 'قيمة غير صالحة' } }, 'فشل الحفظ')
     ).toBe('قيمة غير صالحة');
@@ -29,13 +29,13 @@ describe('user-facing error messages', () => {
     ).toBe('اكتمل التسجيل لهذا الحساب بالفعل');
   });
 
-  it('بيرجع رسالة الباك الحرفية لكل رسائل الـstatus', () => {
+  it('يعيد رسالة الباك الحرفية لكل رسائل الـstatus', () => {
     expect(
       getUserErrorMessage({ status: 403, error: { message: 'ليس لديك صلاحية لهذا الجائزة' } })
     ).toBe('ليس لديك صلاحية لهذا الجائزة');
   });
 
-  it('بيشيل الروابط من رسالة الـbackend بس', () => {
+  it('يزيل الروابط من رسالة الـbackend فقط', () => {
     const message = getUserErrorMessage({
       status: 500,
       error: { message: 'boom at http://localhost:3000/api/auth/login' },
@@ -45,7 +45,7 @@ describe('user-facing error messages', () => {
     expect(message).not.toBe('');
   });
 
-  it('لو الرد من غير رسالة بيرجع رسالة الـstatus', () => {
+  it('إذا كان الرد بلا رسالة يعيد رسالة الـstatus', () => {
     expect(getUserErrorMessage({ status: 500, error: null })).toBe(
       USER_ERROR_MESSAGES.server
     );
@@ -57,19 +57,19 @@ describe('user-facing error messages', () => {
     );
   });
 
-  it('يستخدم fallback الصفحة لو مفيش أي رسالة من الباك', () => {
+  it('يستخدم fallback الصفحة إذا لم يوجد أي رسالة من الباك', () => {
     expect(
       getUserErrorMessage({ status: 418, error: null }, 'تعذّر حفظ البيانات. حاول مرة أخرى.')
     ).toBe('تعذّر حفظ البيانات. حاول مرة أخرى');
   });
 
-  it('يرجع رسالتنا لو الfallback عام جدًا', () => {
+  it('يعيد رسالتنا إذا كان الـfallback عامًا جدًا', () => {
     expect(getUserErrorMessage({ status: 400, error: null }, 'حدث خطأ')).toBe(
       USER_ERROR_MESSAGES.generic
     );
   });
 
-  it('مش بيتهم الشبكة في فشل محلي', () => {
+  it('لا يتهم الشبكة في فشل محلي', () => {
     const error = new Error('تعذّر حفظ البيانات');
 
     expect(getUserErrorMessage(error, 'فشل الحفظ')).toBe('فشل الحفظ');
@@ -86,7 +86,7 @@ describe('user-facing error messages', () => {
     expect(getUserErrorMessage('Network error')).toBe(USER_ERROR_MESSAGES.network);
   });
 
-  it('لو الباك رجّع message فاضي بنستخدم رسالة الـstatus مش نص تقني', () => {
+  it('إذا أعاد الباك message فارغًا نستخدم رسالة الـstatus لا نصًا تقنيًا', () => {
     const message = getUserErrorMessage({
       status: 500,
       error: null,

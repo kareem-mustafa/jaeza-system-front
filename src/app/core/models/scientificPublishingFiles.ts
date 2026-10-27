@@ -84,7 +84,7 @@ export interface JournalEntry {
   reviewReason?: string;
   rejectionReason?: string | null;
   /**
-   * ✅ أثناء التظلم: النتيجة الجديدة بتتخزن هنا لحد الخروج من التظلم
+   * ✅ أثناء التظلم: النتيجة الجديدة تتخزّن هنا حتى الخروج من التظلم
    * (`back-end/controller/scientificPublishing/application.js:1290-1300`)
    * الحالة الفعّالة = statusAfterGrievance ?? status
    */
@@ -100,8 +100,8 @@ export interface JournalEntry {
 }
 
 /**
- * ✅ الباك بيتوقع internationalResearchEvaluation كـ array مباشرة
- * (مش object فيه journals)
+ * ✅ الباك يتوقع internationalResearchEvaluation كـ array مباشرة
+ * (وليس object فيه journals)
  */
 export type InternationalResearchEvaluation = JournalEntry[];
 
@@ -123,7 +123,7 @@ export interface ServerAttachment {
 /**
  * ✅ Application مطابق للباك
  * ملاحظة: personalData و scientificActivities
- *          مش موجودين في الباك Schema
+ *          غير موجودين في الباك Schema
  */
 export interface Application {
   _id?: string;
@@ -159,7 +159,7 @@ export interface NewFilesMap {
 }
 
 /**
- * خريطة المرفقات اللي هيتم حذفها
+ * خريطة المرفقات التي ستُحذف
  * key = entry index
  * value = array of categories
  */
@@ -210,19 +210,19 @@ export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
 /**
  * ✅ قاعدة تغيير الحالة في الباك
  *    (`back-end/controller/scientificPublishing/application.js:1366-1367`):
- *    أي حد ليه صلاحية تغيير الحالة يقدر ينقل الطلب من أي حالة لأي حالة
+ *    أي شخص له صلاحية تغيير الحالة يستطيع نقل الطلب من أي حالة إلى أي حالة
  *    عاديًا — ما عدا "مسودة".
  *    القيود المطبقة فعليًا:
  *    - الهدف "مسودة" → مرفوض (`CANNOT_SET_DRAFT`)
- *    - المصدر "مسودة" (الطلب لسه ما اتسلّمش) → مرفوض (`CANNOT_CHANGE_UNSUBMITTED`)
+ *    - المصدر "مسودة" (الطلب لم يُسلَّم بعد) → مرفوض (`CANNOT_CHANGE_UNSUBMITTED`)
  *    - الانتقال لنفس الحالة → مرفوض
- *    (جدول `APPLICATION_TRANSITIONS` الخطّي اتشال من الباك ومن هنا.)
+ *    (جدول `APPLICATION_TRANSITIONS` الخطّي أُزيل من الباك ومن هنا.)
  */
 
 /**
  * الحالات المسموحة نقل الطلب ليها من `from` عبر `PATCH /:id/status`.
- * - الطلب لسه مسودة (أو الحالة مجهولة) → [] (الزر بيختفي).
- * - غير كده → كل الحالات ما عدا "مسودة" والحالة الحالية نفسها.
+ * - الطلب ما زال مسودة (أو الحالة مجهولة) → [] (يختفي الزر).
+ * - غير ذلك → كل الحالات ما عدا "مسودة" والحالة الحالية نفسها.
  */
 export function allowedStatusTransitionsFrom(
   from: ApplicationStatus | null | undefined,
@@ -301,7 +301,7 @@ export const JOURNAL_ROLES: JournalRole[] = [
   'غير ذلك',
 ];
 
-/* حدود الملفات والأبحاث بتيجي من FormRulesService (الباك هو المصدر). */
+/* حدود الملفات والأبحاث تأتي من FormRulesService (الباك هو المصدر). */
 
 /* ============================================================
    Factories
@@ -386,7 +386,7 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
     authors = [raw.researchAuthors];
   }
 
-  // ✅ attachments دايمًا object { category: url }
+  // ✅ attachments دائمًا object { category: url }
   let attObj: Record<string, string> = {};
   if (raw.attachments instanceof Map) {
     attObj = Object.fromEntries(raw.attachments);
@@ -432,7 +432,7 @@ export const normalizeJournalEntry = (raw: any = {}): JournalEntry => {
 };
 
 /**
- * ✅ الباك بيرجع array مباشرة في internationalResearchEvaluation
+ * ✅ الباك يُرجِع array مباشرة في internationalResearchEvaluation
  */
 export const normalizeEvaluation = (
   raw: any,
@@ -549,7 +549,7 @@ export const buildApplicationFormData = (params: {
     if (j.DOIFactor) fd.append(`${p}[DOIFactor]`, j.DOIFactor);
 
     // ============================================================
-    // ✅ FinancialDetails — نبعت payment دايمًا لو فيه بيانات فعلية
+    // ✅ FinancialDetails — نرسل payment دائمًا إذا وُجدت بيانات فعلية
     // ============================================================
     const f = j.financialDetails || createBlankFinancialDetails();
 
@@ -558,7 +558,7 @@ export const buildApplicationFormData = (params: {
       String(!!f.isPaidByApplicant),
     );
 
-    // ✅ نبعت payment دايمًا (مش مشروط بـ isPaidByApplicant)
+    // ✅ نرسل payment دائمًا (غير مشروط بـ isPaidByApplicant)
     const pay = f.payment;
     if (pay) {
       const fp = `${p}[financialDetails][payment]`;
@@ -567,10 +567,10 @@ export const buildApplicationFormData = (params: {
         fd.append(`${fp}[valueNumber]`, String(pay.valueNumber));
       }
 
-      // ⚠️ الحقول دي بتتبعت **دايمًا** حتى لو فاضية.
-      // الباك بيقول عنها `z.string()` (مش optional)، فلو ما بعتهاش
-      // كان بيرد: "Invalid input: expected string, received undefined"
-      // وده كان بيمنع المستخدم يقدّم الطلب أصلاً لو سايبها فاضية.
+      // ⚠️ تُرسَل هذه الحقول **دائمًا** حتى عندما تكون فارغة.
+      // الباك يعرّفها `z.string()` (غير optional)، فإذا لم تُرسَل
+      // كان يردّ: "Invalid input: expected string, received undefined"
+      // وكان ذلك يمنع المستخدم من تقديم الطلب أصلًا إذا تركها فارغة.
       fd.append(`${fp}[valueWords]`, (pay.valueWords ?? '').trim());
       fd.append(`${fp}[name]`, (pay.name ?? '').trim());
       fd.append(`${fp}[receiptNumber]`, (pay.receiptNumber ?? '').trim());
@@ -587,7 +587,7 @@ export const buildApplicationFormData = (params: {
     }
   });
 
-  // ✅ الملفات الجديدة — نفس naming convention اللي groupFilesByEntryIndex بيفهمه
+  // ✅ الملفات الجديدة — نفس naming convention الذي يفهمه groupFilesByEntryIndex
   Object.entries(newFiles).forEach(([entryIdx, filesByCat]) => {
     Object.entries(filesByCat).forEach(([category, file]) => {
       if (file instanceof File) {
@@ -610,7 +610,7 @@ export const buildApplicationFormData = (params: {
 };
 
 /*
- * الفاليديشن وحدود الملفات اتشالت من الموديل:
+ * الفاليديشن وحدود الملفات أُزيلت من الموديل:
  * مصدرها الوحيد هو FormRulesService (GET /api/config/form-rules).
  */
 
@@ -633,7 +633,7 @@ export const getJournalStatusLabel = (s?: string): string => {
   return 'معلّق';
 };
 
-/** الحالات اللي صاحب الطلب يعدّل محتواها منها — مطابق لـ EDITABLE_STATUSES في الباك */
+/** الحالات التي يعدّل محتواها صاحب الطلب — مطابق لـ EDITABLE_STATUSES في الباك */
 const EDITABLE_STATUSES: ReadonlyArray<ApplicationStatus> = [
   APPLICATION_STATUS.DRAFT,
   APPLICATION_STATUS.PENDING,

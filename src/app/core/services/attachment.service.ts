@@ -17,26 +17,26 @@ export class FileService {
 
   private http = inject(HttpClient);
 
-  /** ✅ الباك بيستخدم /files مش /attachments */
+  /** ✅ الباك يستخدم /files وليس /attachments */
   private readonly baseUrl = `${environment.apiUrl}/files`;
 
   /**
    * ⏱️ أقصى مدة انتظار لاستجابة الـBlob.
    *
-   * ❌ ليه؟ لو الـresponse بدأ (200 + جزء من الـbody) بس وقف —
-   *    الـXHR **مش بيخلص ابداً**. النتيجة: الـspinner يفضل شغال
-   *    للأبد و"مفيش حاجة ظهرت".
+   * ❌ لماذا؟ إذا بدأ الـresponse (200 + جزء من الـbody) وثم توقف —
+   *    الـXHR **لا ينتهي أبدًا**. النتيجة: يظل الـspinner يعمل
+   *    للأبد و"لا شيء ظهر".
    *
-   * ✅ 12 ثانية: الباك بيرد في أقل من ثانية عادي، فanything بعد كده
-   *    يبقى مشكلة مش ملف كبير. والقيمة قصيرة عشان الـsocket يتحرر
-   *    بسرعة بدل ما يتقفل lingering ويحبس الطلبات الجاية.
+   * ✅ 12 ثانية: يرد الباك في أقل من ثانية عادي، لذا أي شيء بعدها
+   *    يبقى هذا مشكلة وليست ملفًا كبيرًا. والقيمة قصيرة لكي يتحرر الـsocket
+   *    بسرعة بدلًا من أن يظل lingering مغلقًا ويحبس الطلبات القادمة.
    */
   private static readonly BLOB_TIMEOUT_MS = 12_000;
 
   /**
    * ✅ حارس الـBlob: timeout + كشف payload الخطأ.
    *
-   * `- كل الـBlob methods بيمروا من هنا، فالإصلاح شامل
+   * `- كل الـBlob methods تمر من هنا، فالإصلاح شامل
    *   (عرض/تحميل مرفقات + تقارير) من غير تكرار.
    */
   private guardBlob<T>(source: Observable<T>): Observable<T> {
@@ -75,12 +75,12 @@ export class FileService {
   }
 
   /**
-   * ✅ لو الردّ في الحقيقة **رسالة خطأ JSON** مش ملف،
-   *    نستخرجها بدل ما نعرض blob فاضي (الـUI يطلع فاضي/مفيش حاجة).
+   * ✅ إذا كان الردّ في الحقيقة **رسالة خطأ JSON** وليس ملفًا،
+   *    نستخرجها بدلًا من عرض blob فارغ (فالـUI يظهر فارغًا/بلا شيء).
    */
   private async detectErrorPayload(blob: any): Promise<string | null> {
     if (!(blob instanceof Blob)) return null;
-    // ملف صغير جداً مش ه يكون ملف مفروض
+    // ملف صغير جدًا لن يكون ملفًا مفروضًا على الغالب
     if (blob.size > 2048) return null;
 
     try {
@@ -101,7 +101,7 @@ export class FileService {
 
   /**
    * GET /files/view?id=xxx أو ?attachmentId=xxx أو ?url=xxx
-   * بيرجع Blob (المستخدم بيعمله ObjectURL)
+   * يعيد Blob (يقوم المستخدم بعمل ObjectURL عليه)
    *
    * ⚠️ في حالة الخطأ، Angular هيرمي error
    * والـ error.error هيكون Blob (لأن responseType: 'blob')
@@ -139,7 +139,7 @@ export class FileService {
   /**
    * GET /files/report/view?id=xxx أو ?reportId=xxx
    *                      أو ?url=xxx أو ?filename=xxx أو ?name=xxx
-   * بيرجع Blob (PDF)
+   * يعيد Blob (PDF)
    */
   fetchReportViewBlob(
     params: ReportRequestParams
@@ -229,7 +229,7 @@ export class FileService {
 
   /**
    * ✅ helper لتحويل Blob error إلى JSON
-   * لأن الباك بيرجع { success, message } كـ JSON
+   * لأن الباك يُرجِع { success, message } كـ JSON
    * لكن Angular بيعامله كـ Blob لما responseType: 'blob'
    */
   async parseBlobError(error: any): Promise<string> {
@@ -270,7 +270,7 @@ export class FileService {
   /**
    * ✅ بناء HttpParams للـ Attachment
    * الباك بيقبل: id أو attachmentId (نفس المعنى)، أو url
-   * نبعت id (الأساسي) — الـ alias اختياري
+   * نرسل id (الأساسي) — الـ alias اختياري
    */
   private buildAttachmentParams(
     params: AttachmentRequestParams
@@ -291,7 +291,7 @@ export class FileService {
   /**
    * ✅ بناء HttpParams للـ Report
    * الباك بيقبل: id أو reportId، أو url، أو filename أو name
-   * نبعت id (الأساسي) و filename (الأساسي)
+   * نرسل id (الأساسي) و filename (الأساسي)
    */
   private buildReportParams(
     params: ReportRequestParams
@@ -327,10 +327,10 @@ export class FileService {
     link.click();
     link.remove();
 
-    // ✅ Cleanup مؤجّل — **مهم جداً**.
-    // الـ`revokeObjectURL` الفوري بيلغي التحميل في نصه: المتصفح
-    // بيبدأ يقرأ الـBlob **بعد** ما `click()` يرجع، فإلغاء الرابط
-    // في نفس اللحظة كان بيخلي الملف الكبير يقف/مايكملش.
+    // ✅ Cleanup مؤجّل — **مهم جدًا**.
+    // الـ`revokeObjectURL` الفوري يلغي التحميل في نصه: المتصفح
+    // يبدأ بقراءة الـBlob **بعد** أن يعود `click()`، فإلغاء الرابط
+    // في نفس اللحظة كان يجعل الملف الكبير يتوقف ولا يكتمل.
     // بنستنى ثانية كاملة قبل الإلغاء كاحتياط.
     setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
   }

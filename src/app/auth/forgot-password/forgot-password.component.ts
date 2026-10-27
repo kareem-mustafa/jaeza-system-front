@@ -19,8 +19,8 @@ import {
 import { parseAuthFieldErrors } from '../../core/utils/auth-field-errors';
 
 /**
- * حقول كل خطوة. الـbackend مابيحققش `confirmPassword` (مش في الـrequest)،
- * والتحقق منه محلي بس.
+ * حقول كل خطوة. الخلفية لا تتحقق من `confirmPassword` (غير وارد في الطلب)،
+ * والتحقق منه محلي فقط.
  */
 const EMAIL_FIELDS = ['email'] as const;
 const OTP_FIELDS = ['otp'] as const;
@@ -56,8 +56,8 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   isLoading = false;
 
   /**
-   * الرسائل العامة (error/success) بتتحوّل للتوستات فور تعيينها —
-   * التعيين بقيمة فاضية (`''`) بس بيمسح من غير عرض.
+   * تتحول الرسائل العامة (error/success) فور تعيينها إلى إشعارات منبثقة —
+   * والتعيين بقيمة فارغة (`''`) يمسح دون عرض.
    */
   private _error = '';
   get error(): string { return this._error; }
@@ -140,8 +140,8 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * بيفكّك الخطأ: أخطاء الحقول بتتخزن في fieldErrors (تظهر inline)،
-   * والرسالة العامة بتظهر في الـbanner بس لو مفيش خطأ حقل.
+   * يفكّك الخطأ: تُخزَّن أخطاء الحقول في fieldErrors (وتظهر أسفل الحقول)،
+   * وتظهر الرسالة العامة في شريط الخطأ فقط في حال عدم وجود خطأ حقل.
    */
   private applyError(
     error: unknown,
@@ -540,7 +540,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
     this.success = '';
     this.fieldErrors = {};
 
-    // التحقق المحلي بيظهر inline تحت الفيلد نفسه، مش في الـbanner.
+    // يظهر التحقق المحلي أسفل الحقل نفسه، وليس في شريط الرسائل.
     if (!this.newPassword) {
       this.fieldErrors = {
         newPassword: this.formRules.errorMessage('auth', 'newPassword', 'required'),
@@ -548,7 +548,7 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
       return;
     }
 
-    // الحد الأدنى لطول كلمة المرور (من الباك)
+    // الحد الأدنى لطول كلمة المرور (من الخلفية)
     if (this.newPassword.length < this.passwordMinLength) {
       this.fieldErrors = {
         newPassword: this.formRules.errorMessage('auth', 'newPassword', 'minLength'),
@@ -628,9 +628,9 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
           );
 
           /*
-           * لو الـ resetToken انتهت صلاحيته نرجع لخطوة الرمز.
-           * بس لو الخطأ خطأ في الفيلد نفسه (زي كلمة مرور قصيرة)
-           * ما نرجعش — المستخدم لازم يظبط كلمة المرور الأول.
+           * في حال انتهاء صلاحية الـresetToken نعود إلى خطوة الرمز.
+           * أما في حال كان الخطأ في الحقل نفسه (ككلمة مرور قصيرة)
+           * فلا نعود — حيث يجب أن يصحح المستخدم كلمة المرور أولًا.
            */
 
           if (

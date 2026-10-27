@@ -42,8 +42,8 @@ export class AwardService {
       status,
     };
 
-    // ✅ ابعت category بس لو موجودة
-    // (الباك بيتجاهلها أوتوماتيك لو الجائزة Scientific Publishing)
+    // ✅ أدخل category فقط إن وُجدت
+    // (يتجاهلها الباك تلقائيًا إذا كانت الجائزة Scientific Publishing)
     if (category) body['category'] = category;
 
     return this.http.post<AwardResponse>(this.apiUrl, body);
@@ -61,7 +61,7 @@ export class AwardService {
     endDate: string
   ): Observable<AwardResponse> {
 
-    // ✅ status مش مبعوت هنا — ليه endpoint منفصل (updateAwardStatus)
+    // ✅ status غير مبعوت هنا — فهناك endpoint منفصل (updateAwardStatus)
     const body: Record<string, unknown> = {
       type,
       title,

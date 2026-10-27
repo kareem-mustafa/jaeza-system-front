@@ -7,7 +7,7 @@ import { FORM_RULES_FIXTURE } from './form-rules.fixture';
 import { loadFormRules } from './form-rules.test-helpers';
 
 /**
- * اختبارات مركّزة على القواعد اللي جاية من الباك:
+ * اختبارات مركّزة على القواعد القادمة من الباك:
  *  - عدد المحكّمين (3 نشطين + استبدال مسموح)
  *  - أوضاع الفحص (مسودة / تقديم)
  *  - حالات المحكّم (تسميات + ألوان + انتقالات)
@@ -26,11 +26,11 @@ describe('FormRulesService (قواعد الباك)', () => {
 
   // ─────────────── 1) عدد المحكّمين + الاستبدال ───────────────
   describe('عدد المحكّمين', () => {
-    it('العدد المطلوب 3 محكّمين نشطين بالظبط', () => {
+    it('العدد المطلوب 3 محكّمين نشطين بالضبط', () => {
       expect(service.judgesCount).toBe(3);
     });
 
-    it('قاعدة تعيين المحكّمين بتسمح بالاستبدال وبتحدد العدد النشط', () => {
+    it('قاعدة تعيين المحكّمين تسمح بالاستبدال وتحدد العدد النشط', () => {
       const form = service.form('judgeAssignment');
       const rule = service.field('judgeAssignment', 'judgeIds');
       // ✅ التفوق: أقل من 3 مسموح (0 - 3)
@@ -42,14 +42,14 @@ describe('FormRulesService (قواعد الباك)', () => {
       ).toBeTrue();
     });
 
-    it('قاعدة النشر العلمي: محكّم واحد بالظبط (قسم مختلف)', () => {
+    it('قاعدة النشر العلمي: محكّم واحد بالضبط (قسم مختلف)', () => {
       const rule = service.field('scientificPublishingJudgeAssignment', 'judgeIds');
       expect(rule?.minItems).toBe(1);
       expect(rule?.maxItems).toBe(1);
       expect(service.scientificPublishingJudgesCount).toBe(1);
     });
 
-    it('قواعد تعيين المحكّمين: النطاق بيتقرأ من الباك (مش مكتوب يدوي)', () => {
+    it('قواعد تعيين المحكّمين: النطاق يقرأ من الباك (غير مكتوب يدويًا)', () => {
       const superiority = service.judgeAssignmentRules('superiority');
       // ✅ التفوق: من 1 لـ 3 — أقل من 3 مسموح
       expect(superiority.min).toBe(1);
@@ -65,20 +65,20 @@ describe('FormRulesService (قواعد الباك)', () => {
       expect(scientific.countMessage).toBeTruthy();
     });
 
-    it('isBelowRecommended بيميّز العدد الناقص عن المستهدف', () => {
+    it('isBelowRecommended يميّز العدد الناقص عن المستهدف', () => {
       const superiority = service.judgeAssignmentRules('superiority');
       expect(superiority.isBelowRecommended(2)).toBeTrue();
       expect(superiority.isBelowRecommended(3)).toBeFalse();
     });
 
-    it('فيه حقل لسبب الاستبدال برسالة وهينت من الباك', () => {
+    it('هناك حقل لسبب الاستبدال برسالة وتلميح من الباك', () => {
       const reason = service.field('judgeAssignment', 'reason');
       expect(reason).toBeTruthy();
       expect(service.message('judgeAssignment', 'reason', 'required')).toBeTruthy();
       expect(service.hint('judgeAssignment', 'reason')).toContain('استبدال');
     });
 
-    it('رسالة عدد المحكّمين بتتولّد من القاعدة (مش مكتوبة يدوي)', () => {
+    it('رسالة عدد المحكّمين تتولّد من القاعدة (غير مكتوبة يدويًا)', () => {
       const message = service.message('judgeAssignment', 'judgeIds', 'exactCount');
       expect(message).toContain('3');
     });
@@ -92,7 +92,7 @@ describe('FormRulesService (قواعد الباك)', () => {
       expect(Object.keys(modes)).toContain('submit');
     });
 
-    it('المسودة بتسمح بنقص الحقول، والتقديم لا', () => {
+    it('المسودة تسمح بنقص الحقول، والتقديم لا', () => {
       const modes = service.validationModes;
       expect(modes['draft'].requireRequiredFields).toBeFalse();
       expect(modes['draft'].enforceFormats).toBeTrue();
@@ -113,7 +113,7 @@ describe('FormRulesService (قواعد الباك)', () => {
 
   // ─────────────── 3) حالات المحكّم ───────────────
   describe('حالات تقدّم المحكّم وحكمه', () => {
-    it('تسميات وألوان حالات الحكم جاية من الباك', () => {
+    it('تسميات وألوان حالات الحكم قادمة من الباك', () => {
       expect(service.judgmentStatus?.values.length).toBeGreaterThan(0);
       const value = service.judgmentStatus!.values[0];
       expect(service.judgmentStatusLabel(value)).toBeTruthy();
@@ -140,7 +140,7 @@ describe('FormRulesService (قواعد الباك)', () => {
 
   // ─────────────── 4) الأنشطة المجتمعية والمناصب ───────────────
   describe('الأنشطة المجتمعية والمناصب', () => {
-    it('قائمة أنواع الأنشطة جاية من الباك', () => {
+    it('قائمة أنواع الأنشطة قادمة من الباك', () => {
       expect(service.communityActivityTitles.length).toBeGreaterThan(0);
       expect(
         service.communityActivityTitles.includes(
@@ -149,11 +149,11 @@ describe('FormRulesService (قواعد الباك)', () => {
       ).toBeTrue();
     });
 
-    it('قائمة المناصب الإدارية جاية من الباك', () => {
+    it('قائمة المناصب الإدارية قادمة من الباك', () => {
       expect(service.administrativePositions.length).toBeGreaterThan(0);
     });
 
-    it('قاعدة المنصب الإداري: مطلوب بس مع «مناصب إدارية» + ملف الإثبات دايمًا ظاهر', () => {
+    it('قاعدة المنصب الإداري: مطلوب فقط مع «مناصب إدارية» + ملف الإثبات ظاهر دائمًا', () => {
       const rule = service.field(
         'superiority',
         'scientificActivity.communityActivities.administrativePosition'
@@ -169,7 +169,7 @@ describe('FormRulesService (قواعد الباك)', () => {
       expect(pdf?.alwaysVisible).toBeTrue();
     });
 
-    it('المنصب الإداري بيبقى إلزامي فقط لما نوع النشاط «مناصب إدارية»', () => {
+    it('يكون المنصب الإداري إلزاميًا فقط عندما يكون نوع النشاط «مناصب إدارية»', () => {
       const builder = TestBed.inject(FormBuilder);
       const activity = builder.group({
         title: [service.administrativePositionParent],
@@ -191,14 +191,14 @@ describe('FormRulesService (قواعد الباك)', () => {
   });
 
   // ─────────────── 5) الفاليديشن بيبني من القواعد ───────────────
-  describe('بناء الفاليديشن من القواعد', () => {
+  describe('بناء التحقّق (الـvalidation) من القواعد', () => {
     let fb: FormBuilder;
 
     beforeEach(() => {
       fb = TestBed.inject(FormBuilder);
     });
 
-    it('الرقم القومي بيتفحص بنمط الباك (14 رقم)', () => {
+    it('الرقم القومي يُفحص بنمط الباك (14 رقم)', () => {
       const control = fb.control('', service.validators('auth', 'NID'));
       control.setValue('123');
       expect(control.invalid).toBeTrue();
@@ -206,7 +206,7 @@ describe('FormRulesService (قواعد الباك)', () => {
       expect(control.valid).toBeTrue();
     });
 
-    it('البريد الجامعي بيتفحص بنمط الباك', () => {
+    it('البريد الجامعي يُفحص بنمط الباك', () => {
       const control = fb.control('', service.validators('auth', 'email'));
       control.setValue('someone@gmail.com');
       expect(control.invalid).toBeTrue();
@@ -222,7 +222,7 @@ describe('FormRulesService (قواعد الباك)', () => {
       expect(control.valid).toBeTrue();
     });
 
-    it('رسالة الخطأ جاية من الباك (مش من الـcomponent)', () => {
+    it('رسالة الخطأ قادمة من الباك (وليست من الـcomponent)', () => {
       const control = fb.control('', service.validators('auth', 'email'));
       control.setValue('bad');
       control.markAsTouched();

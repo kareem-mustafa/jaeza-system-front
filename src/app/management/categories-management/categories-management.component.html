@@ -35,11 +35,11 @@
             ></i>
             <span class="tooltip-text">
               <ng-container *ngIf="prizes.length === 0">
-                لازم تضيف جائزة واحدة على الأقل الأول
+                يجب إضافة جائزة واحدة على الأقل أولًا
               </ng-container>
 
               <ng-container *ngIf="prizes.length > 0 && prizesWithCategories.length === 0">
-                كل الجوائز المتاحة ملهاش فئات
+                كل الجوائز المتاحة لا تملك فئات
               </ng-container>
 
               <ng-container *ngIf="prizesWithCategories.length > 0 && !canAddCategory">

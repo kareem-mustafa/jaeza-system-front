@@ -15,7 +15,7 @@ export class AppComponent implements OnInit, OnDestroy {
   showNavBar  = false;
   isSidebarCollapsed = false;
 
-  /** 🚫 الصفحات اللي مش عايز فيها Sidebar/NavBar */
+  /** 🚫 الصفحات التي لا نريدها بشريط جانبي أو شريط معلومات */
   private readonly blankRoutes = [
     // Auth
     '/sign-in',
@@ -27,7 +27,7 @@ export class AppComponent implements OnInit, OnDestroy {
     // '/applicant/select-award',
   ];
 
-  /** 🚫 الصفحات اللي مش عايز فيها Sidebar بس (مع إبقاء الـ NavBar) */
+  /** 🚫 الصفحات التي لا نريدها بشريط جانبي فقط (مع إبقاء شريط المعلومات) */
   private readonly noSidebarRoutes = [
     '/admin/select-sector',
   ];

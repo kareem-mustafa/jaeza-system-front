@@ -1,4 +1,4 @@
-/* زر التثبيت — pill على الديسكتوب، و42×42 icon-only زي الجرس على الموبايل */
+/* زر التثبيت — pill على الديسكتوب، و42×42 icon-only مثل الجرس على الموبايل */
 .install-btn {
   display: inline-flex;
   align-items: center;

@@ -26,13 +26,13 @@ import { isSuperiorityPrizeRef } from '../../core/utils/prize-kind';
  *   • أي حاجة تانية → `ScientificJudgeApplicationsComponent`
  *                      (ScientificPublishingService.getJudgeApplications())
  *
- * ⚠️ الـsidebar بقى بيستخدم رابط لكل نظام بجائزة مستقلة:
+ * ⚠️ يستخدم الشريط الجانبي الآن رابطًا مستقلًا لكل نظام بجائزته:
  *   `/judge/scientific-judge-applications` (النشر العلمي) و
  *   `/judge/superiority-judge-applications` (التفوق).
- *   المسار ده بيفضل شغّال كـfallback.
+ *   ويبقى هذا المسار قائمًا كبديل (fallback).
  *
- * مفيش business logic هنا: كل حاجة خاصة بالـ feature جوّه المكوّن بتاعها،
- * والملف ده للتوزيع (dispatch) بس.
+ * لا يوجد منطق برمجي خاص هنا؛ فكل ما يتصل بالميزة موجود داخل مكوّنها،
+ * وهذا الملف للتوزيع (dispatch) فقط.
  */
 @Component({
   selector: 'app-assigned-applications',
@@ -55,7 +55,7 @@ export class AssignedApplicationsComponent implements OnInit, OnDestroy {
     ])
       .pipe(
         map(([prize]) => (prize ? isSuperiorityPrizeRef(prize) : false)),
-        // مانعيدش الرسم لو القيمة ما اتغيرتش (مثلاً لما القطاع بس هو اللي اتغيّر)
+        // لا تُعيد الرسم في حال لم تتغير القيمة (كأن يتغير القطاع وحده)
         distinctUntilChanged(),
         takeUntil(this.destroy$),
       )

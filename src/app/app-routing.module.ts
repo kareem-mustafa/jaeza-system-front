@@ -288,9 +288,9 @@ const routes: Routes = [
       { path: 'authors', component: AuthorsManagementComponent },
 
       {
-        // ⚠️ كان `ApplicationListComponent` (نشر علمي 100%).
-        // دلوقتي component بيوزّع حسب الجائزة المختارة: تفوق → Superiority API،
-        // وإلا → نفس سلوك النشر العلمي القديم (من غير تغيير).
+        // ⚠️ كان `ApplicationListComponent` (نشر علمي بالكامل).
+        // يتوزّع المكوّن الآن حسب الجائزة المختارة: التفوق → Superiority API،
+        // وإلا → نفس سلوك النشر العلمي القديم (من دون تغيير).
         path: 'assigned-applications',
         component: AssignedApplicationsComponent,
         data: { roleArea: 'judge' },
@@ -348,6 +348,7 @@ const routes: Routes = [
       {
         path: 'superiority-applications',
         children: [
+          // ✅ طلبات التفوق التي قدّمها المحكّم بعينه (القطاعين) مع فلتر القطاع
           { path: '', component: SuperiorityMyApplicationsComponent, data: { roleArea: 'judge' } },
           { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
           { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
@@ -367,11 +368,11 @@ const routes: Routes = [
       {
         path: 'superiority-human-applications',
         children: [
-          // ✅ الطلبات اللي قدّمها المحكّم **نفسه**
+          // ✅ الطلبات التي قدّمها المحكّم بعينه
           { path: '', component: HumanSuperiorityMyApplicationsComponent, data: { roleArea: 'judge' } },
           { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
           { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
-          // ⚠️ لازم بعد `:id` عشان ما يبلعش الـ`evaluate`
+          // ⚠️ يُعرَّف بعد `:id` كي لا يبتلع هذا المسار مسار `evaluate`
           { path: ':id/evaluate', component: HumanSuperiorityEvaluationComponent, data: { roleArea: 'judge' } },
         ],
       },

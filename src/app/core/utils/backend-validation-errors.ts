@@ -1,7 +1,7 @@
 /**
  * استخراج أسباب الـvalidation من رد الـbackend
  * ===================================================================
- * الباك بيرجّع 400 بالشكل ده:
+ * الباك يعيد 400 بالشكل التالي:
  *
  *   { success: false, message: "بيانات غير صالحة",
  *     errors: [
@@ -9,12 +9,12 @@
  *       "[internationalResearchEvaluation.0.financialDetails.payment.valueWords]: Invalid input: expected string, received undefined"
  *     ] }
  *
- * ⚠️ المشكلة: `message` عام ("بيانات غير صالحة") وبيغطي الأسباب
- *    الحقيقية اللي في `errors[]`، فالواجهة كانت بتعرض العام
- *    والمستخدم مش بيعرف أصلاً عدّى إيه.
+ * ⚠️ المشكلة: `message` عام ("بيانات غير صالحة") ويغطي الأسباب
+ *    الحقيقية الموجودة في `errors[]`، فكانت الواجهة تعرض العام
+ *    ولا يعرف المستخدم أصلًا ما حدث.
  *
- * ⚠️ مافيش أي تعديل على الباك ولا على الـinterceptor العام — ده
- *    قراءة فقط للسبب، والقرار في العرض بيتبقى للصفحة.
+ * ⚠️ لا يوجد أي تعديل على الباك ولا على الـinterceptor العام — هذه
+ *    قراءة فقط للسبب، والقرار في العرض يبقى للصفحة.
  */
 
 export interface BackendFieldError {
@@ -31,12 +31,12 @@ export interface BackendFieldError {
 const isRecord = (value: unknown): value is Record<string, any> =>
   typeof value === 'object' && value !== null;
 
-/** يزيل بادئة `[path]:` وحوّل الـsnake_case لغيرها زي ما هي */
+/** يزيل بادئة `[path]:` ويحوّل الـsnake_case لغيرها كما هي */
 const splitPathAndMessage = (raw: string): BackendFieldError | null => {
   const trimmed = raw.trim();
   if (!trimmed) return null;
 
-  // الشكل "[a.b.c]: reason" — الرسالة ممكن تحتوي نقط وشرطات
+  // الشكل "[a.b.c]: reason" — قد تحتوي الرسالة على نقاط وشرطات
   const bracket = trimmed.match(/^\[([^\]]+)]\s*:?\s*([\s\S]+)$/);
   if (bracket) {
     const message = bracket[2].trim();
@@ -53,7 +53,7 @@ const splitPathAndMessage = (raw: string): BackendFieldError | null => {
     return { path, message };
   }
 
-  // سبب من غير مسار — مينفعش نربطه بحقل
+  // سبب من غير مسار — لا يمكن ربطه بحقل
   return null;
 };
 
@@ -89,10 +89,10 @@ const fromIssues = (issues: unknown[]): BackendFieldError[] => {
 };
 
 /**
- * ✅ بيرجّع كل أسباب الـvalidation الحقيقية اللي الباك بعتها.
+ * ✅ يعيد كل أسباب الـvalidation الحقيقية التي أرسلها الباك.
  *
  * @param error الـ`HttpErrorResponse` (أو أي error فيه `error` كـbody).
- * @returns قائمة `{ path, message }` — فاضية لو مافيش أخطاء حقول.
+ * @returns قائمة `{ path, message }` — فارغة إذا لم تكن هناك أخطاء حقول.
  */
 export function extractBackendFieldErrors(error: unknown): BackendFieldError[] {
   if (!isRecord(error)) return [];
@@ -101,11 +101,11 @@ export function extractBackendFieldErrors(error: unknown): BackendFieldError[] {
   if (!isRecord(body)) return [];
 
   /**
-   * ✅ الرد الحالي من `middleware/validate.js` بيحط المسارات في
-   *    `errorsByField` (كائن `path -> message`)، وبيحط في `errors`
-   *    بس جمل عامة زي "البحث رقم 1: ... مطلوبة" من غير أي مسار.
+   * ✅ الرد الحالي من `middleware/validate.js` يضع المسارات في
+   *    `errorsByField` (كائن `path -> message`)، ويضع في `errors`
+   *    جملًا عامة فقط مثل "البحث رقم 1: ... مطلوبة" من دون أي مسار.
    *
-   *    فلازم نقرأ `errorsByField` الأول، وإلا هنضيّع كل reasons الحقول.
+   *    لذا يجب قراءة `errorsByField` أولًا، وإلا سنفقد كل أسباب الحقول.
    */
   // الشكل الموحّد الجديد: { errors: [{ code, field, message, hint }] }
   const unified = body['errors'];
@@ -164,19 +164,19 @@ export function extractBackendFieldErrors(error: unknown): BackendFieldError[] {
 }
 
 /* ===================================================================
-   ترجمة رسايل الـZod التقنية لعن عربي مفهوم
+   ترجمة رسائل الـZod التقنية إلى عربي مفهوم
    =================================================================== */
 
 /**
- * ⚠️ الباك بيرجّع رسايل Zod تقنية زي:
+ * ⚠️ يعيد الباك رسائل Zod تقنية مثل:
  *    "Invalid input: expected number, received undefined"
  *    "Invalid option: expected one of \"a\"|\"b\""
  *
- *    دي مش مفومة للمستخدم العادي، واللي كانت بتظهر في الـUI.
- *    هنا بنحوّلها لرسالة عربية بتقول بالظبط المطلوب يعمل إيه.
+ *    وهي غير مفهومة للمستخدم العادي، وكانت تظهر في الـUI.
+ *    نحوّلها هنا إلى رسالة عربية تقول بالضبط ما المطلوب فعله.
  */
 
-/** نوع Zod → جملة عربية قصيرة بتكمّل جملة "لازم يكون ..." */
+/** نوع Zod → جملة عربية قصيرة تكمل جملة "يجب أن يكون ..." */
 const ZOD_TYPE_PHRASES: Record<string, string> = {
   string: 'نص',
   number: 'رقم صحيح',
@@ -194,10 +194,10 @@ const INVALID_OPTION = /invalid[_ ]?option\s*:?\s*expected\s+one\s+of\s+(.+)$/i;
 const REQUIRED_MESSAGE = /^(?:required|invalid_input.*required)\b/i;
 
 /**
- * ✅ بيحوّل سبب الـvalidation لرسالة عربية مفهومة.
+ * ✅ يحوّل سبب الـvalidation إلى رسالة عربية مفهومة.
  *
  * @param message السبب كما جاء من الباك.
- * @returns رسالة عربية، أو نفس الأصل لو كانت بالعربي أصلاً.
+ * @returns رسالة عربية، أو نفس الأصل إذا كانت بالعربي أصلًا.
  */
 export function humanizeValidationMessage(message: string): string {
   if (typeof message !== 'string') return '';
@@ -222,26 +222,26 @@ export function humanizeValidationMessage(message: string): string {
   if (type) {
     const expected = type[1].toLowerCase();
     const phrase = ZOD_TYPE_PHRASES[expected];
-    return phrase ? `لازم يكون ${phrase}` : 'القيمة المدخلة غير صالحة';
+    return phrase ? `يجب أن يكون ${phrase}` : 'القيمة المدخلة غير صالحة';
   }
 
   // 3) "Required" → مطلوب
   if (REQUIRED_MESSAGE.test(raw)) {
-    return 'مطلوب — الحقل ده فاضي';
+    return 'مطلوب — الحقل فارغ';
   }
 
-  // 4) لو الباك بعت بالعربي (زي "معامل التأثير لا يمكن أن يتجاوز 100")
-  //    بنمسحها زي ما هي — دي مفومة أصلاً.
+  // 4) إذا أرسل الباك بالعربية (مثل "معامل التأثير لا يمكن أن يتجاوز 100")
+  //    نمررها كما هي — فهي مفهومة أصلًا.
   if (/[\u0600-\u06FF]/.test(raw)) return raw;
 
-  // 5) أي رسالة تقنية تانية → بنخفيها خلف جملة عامة بدل ما نطلع jargon
+  // 5) أي رسالة تقنية أخرى → نخفيها خلف جملة عامة بدلًا من إظهار مصطلحات تقنية (jargon)
   return 'القيمة المدخلة غير صالحة';
 }
 
 /**
- * ✅ الرسالة النهائية اللي بتظهر للمستخدم: اسم الحقل + السبب بالعربي.
+ * ✅ الرسالة النهائية التي تظهر للمستخدم: اسم الحقل + السبب بالعربية.
  *
- * مثال: "البحث رقم 1 — المبلغ (رقم): لازم يكون رقم صحيح"
+ * مثال: "البحث رقم 1 — المبلغ (رقم): يجب أن يكون رقم صحيح"
  */
 export function formatValidationMessage(
   label: string,

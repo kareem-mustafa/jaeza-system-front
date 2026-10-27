@@ -2,10 +2,10 @@
  * سجل رسائل الأخطاء العامة (403 / 404 / 500 / شبكة / تسجيل دخول).
  *
  * المصدر الحقيقي هو الباك: `GET /api/config/form-rules` → `globalErrors`.
- * الـ`FormRulesService` بيملا السجل ده أول ما rules تتحمّل.
+ * الـ`FormRulesService` يملأ السجل أول ما تُحمّل rules.
  *
- * القيم الافتراضية هنا مجرد fallback لو الـmetadata لسه ما وصلتش
- * (يعني الـbackend مش شغال) — في التشغيل الطبيعي الباك هو اللي بيحدد.
+ * القيم الافتراضية هنا مجرد fallback إذا لم يصل الـmetadata بعد
+ * (أي أن الـbackend لا يعمل) — في التشغيل الطبيعي الباك هو الذي يحدد.
  */
 
 export type GlobalErrorKey =
@@ -22,13 +22,13 @@ export type GlobalErrorKey =
   | 'generic';
 
 const DEFAULT_MESSAGES: Record<GlobalErrorKey, string> = {
-  network: 'مفيش اتصال بالسيرفر',
+  network: 'لا يوجد اتصال بالخادم',
   timeout: 'الطلب استغرق وقتًا طويلًا',
   server: 'حدث خطأ في الخادم',
   unauthorized: 'انتهت صلاحية الجلسة، سجّل الدخول مرة أخرى',
   forbidden: 'غير مسموح لك بالوصول إلى هذا المورد',
   notFound: 'العنصر المطلوب غير موجود',
-  tooManyRequests: 'عدد الطلبات كبير أوي، استنى شوية وحاول تاني',
+  tooManyRequests: 'عدد الطلبات كبير، انتظر قليلًا ثم حاول مرة أخرى',
   invalidData: 'البيانات المدخلة غير صحيحة',
   duplicate: 'هذه البيانات مسجّلة من قبل',
   locked: 'لا يمكن التعديل بعد بدء التحكيم',
@@ -36,18 +36,18 @@ const DEFAULT_MESSAGES: Record<GlobalErrorKey, string> = {
 };
 
 const DEFAULT_HINTS: Record<GlobalErrorKey, string> = {
-  network: 'اتأكد من الإنترنت وجرّب تاني. لو فشلت، كلّم الدعم الفني.',
-  timeout: 'الطلب كبير أوي أو الشبكة بطيئة — قلّل حجم الطلب وجرّب تاني.',
+  network: 'تأكد من الاتصال بالإنترنت وحاول مرة أخرى. إن استمرت المشكلة، تواصل مع الدعم الفني.',
+  timeout: 'الطلب كبير أو الشبكة بطيئة — قلّل حجم الطلب وحاول مرة أخرى.',
   server:
-    'المشكلة من السيرفر مش من بياناتك. جرّب تاني بعد شوية، ولو فضلت قوم بلّغ الأدمن.',
-  unauthorized: 'سجّل الدخول من جديد ثم ارجع للصفحة اللي كنت فيها.',
-  forbidden: 'لو معندكش صلاحية، كلّم رئيس اللجنة أو الأدمن المسؤول.',
-  notFound: 'يمكن يكون اتحذف أو اتغيّر — حدّث الصفحة وحاول تاني.',
-  tooManyRequests: 'استنى شوية قبل ما تطلب تاني.',
-  invalidData: 'راجع الحقول المطلوبة في الفورم وحاول تاني.',
-  duplicate: 'استخدم بيانات تانية أو عدّل السجل الموجود.',
-  locked: 'الطلب اتقفل للتعديل لأن التحكيم بدأ — استنى لما اللجنة تخلص.',
-  generic: 'جرّب تاني، ولو فضلت المشكلة قوم بلّغ الدعم الفني.',
+    'المشكلة من الخادم وليست من بياناتك. حاول مرة أخرى بعد قليل، وإن استمرت المشكلة فأبلغ مدير النظام.',
+  unauthorized: 'سجّل الدخول من جديد ثم ارجع إلى الصفحة التي كنت فيها.',
+  forbidden: 'إذا لم يكن لديك صلاحية، فتواصل مع رئيس اللجنة أو مدير النظام المسؤول.',
+  notFound: 'ربما تم حذفه أو تغييره — حدّث الصفحة وحاول مرة أخرى.',
+  tooManyRequests: 'انتظر قليلًا قبل تقديم طلب جديد.',
+  invalidData: 'راجع الحقول المطلوبة في الاستمارة وحاول مرة أخرى.',
+  duplicate: 'استخدم بيانات أخرى أو عدّل السجل الموجود.',
+  locked: 'أُغلق الطلب للتعديل لأن التحكيم قد بدأ — انتظر حتى ينهي جميع المحكّمين عملهم.',
+  generic: 'حاول مرة أخرى، وإن استمرت المشكلة فأبلغ الدعم الفني.',
 };
 
 /* خريطة: كود الباك → المفتاح المحلي */
@@ -73,7 +73,7 @@ const KEY_BY_BACKEND_CODE: Record<string, GlobalErrorKey> = {
 const messages: Record<GlobalErrorKey, string> = { ...DEFAULT_MESSAGES };
 const hints: Record<GlobalErrorKey, string> = { ...DEFAULT_HINTS };
 
-/** يملا السجل من `globalErrors` اللي الباك بيبعته. */
+/** يملأ السجل من `globalErrors` التي يبعثها الباك. */
 export const setGlobalErrorMessages = (
   fromBackend: Record<string, { message: string; hint: string }> | undefined
 ): void => {
@@ -90,18 +90,18 @@ export const setGlobalErrorMessages = (
 export const globalErrorMessage = (key: GlobalErrorKey): string =>
   messages[key] ?? DEFAULT_MESSAGES[key];
 
-/** هينت الخطأ العام (إيه الصح بعد الخطأ). */
+/** تلميح الخطأ العام (ما الواجب فعله بعد الخطأ). */
 export const globalErrorHint = (key: GlobalErrorKey): string =>
   hints[key] ?? DEFAULT_HINTS[key];
 
-/** هينت الخطأ العام حسب كود الباك. */
+/** تلميح الخطأ العام حسب كود الباك. */
 export const globalErrorHintForCode = (code: string | null | undefined): string => {
   if (!code) return '';
   const key = KEY_BY_BACKEND_CODE[code];
   return key ? globalErrorHint(key) : '';
 };
 
-/** المفتاح المحلي المقابل لكود الباك (بيستخدمه الـinterceptor). */
+/** المفتاح المحلي المقابل لكود الباك (يستخدمه الـinterceptor). */
 export const globalErrorKeyForCode = (
   code: string | null | undefined
 ): GlobalErrorKey | null => {
@@ -109,7 +109,7 @@ export const globalErrorKeyForCode = (
   return KEY_BY_BACKEND_CODE[code] ?? null;
 };
 
-/** رسالة + هينت الخطأ العام حسب كود الباك. */
+/** رسالة + تلميح الخطأ العام حسب كود الباك. */
 export const globalErrorForCode = (
   code: string | null | undefined
 ): { message: string; hint: string } => {
@@ -120,7 +120,7 @@ export const globalErrorForCode = (
 
 /**
  * رسالة كل حالة HTTP (401/403/409/429) — مصدرها واحد.
- * بتستخدمها الصفحات لما تبي تعرض رسالة واضحة بدل نص تقني.
+ * تستخدمها الصفحات عندما تريد عرض رسالة واضحة بدل نص تقني.
  */
 export const HTTP_STATUS_MESSAGES: Record<number, { message: string; hint: string }> =
   {

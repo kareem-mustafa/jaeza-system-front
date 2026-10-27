@@ -13,8 +13,8 @@ export type ModalSize = 'sm' | 'md' | 'lg';
  * الهيكل الموحّد لكل مودالات الصفحات: backdrop + header (أيقونة/عنوان/زر إغلاق)
  * + محتوى مرمى من الصفحة (form / body / footer).
  *
- * المحتوى المرمى يحتفظ بـscoped CSS بتاع صفحته، والـCSS الخاص بالمكوّن بس
- * بيغطي الهيكل الخارجي (backdrop/modal/header/icon/close).
+ * المحتوى المرمى يحتفظ بـscoped CSS الخاص بصفحته، والـCSS الخاص بالمكوّن فحسب
+ * يغطي الهيكل الخارجي (backdrop/modal/header/icon/close).
  */
 @Component({
   selector: 'app-modal',
@@ -32,18 +32,18 @@ export class ModalComponent {
   @Input() cssClass = '';
   /**
    * إخفاء هيدر المكوّن الموحّد — للمودالات الخاصة بالصفحات
-   * (الحكام/التفاصيل/عرض) اللي بتحافظ على هيدرها المخصص:
-   * الصفحة ترمي <div class="modal-header">... جوه المحتوى، وCSS
-   * بتاعها يفضل شغال لأن العنصر في scope بتاعها.
+   * (الحكام/التفاصيل/عرض) التي تحافظ على هيدرها المخصص:
+   * ترمي الصفحة <div class="modal-header">... داخل المحتوى، وCSS
+   * الخاص بها يظل شغالًا لأن العنصر في scope الخاص بها.
    */
   @Input() hideHeader = false;
 
   @Output() close = new EventEmitter<void>();
 
   /**
-   * تمرير cssClass لعنصر <app-modal> نفسه (host) — عشان الـCSS بتاع
-   * الصفحة يقدر يمرّس عليه (مثلاً app-modal.judge-modal .modal-body).
-   * المكوّن مالوش static classes تانية فـ class binding كامل آمن هنا.
+   * تمرير cssClass لعنصر <app-modal> نفسه (host) — كي يتمكن الـCSS الخاص
+   * بالصفحة من استهدافه (مثلًا app-modal.judge-modal .modal-body).
+   * ليس للمكوّن static classes أخرى فـ class binding كامل آمن هنا.
    */
   @HostBinding('class') get hostClass(): string {
     return this.cssClass;

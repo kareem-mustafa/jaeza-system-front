@@ -18,7 +18,7 @@ describe('email-pattern (مطابق لـ backend emailSchema)', () => {
     expect(isValidUniversityEmail('studentsvu.edu.eg')).toBeFalse();
   });
 
-  it('يرفض ازدواج @ زي الـbackend', () => {
+  it('يرفض ازدواج @ مطابقةً للـbackend', () => {
     expect(isValidUniversityEmail('student@@svu.edu.eg')).toBeFalse();
   });
 
@@ -26,7 +26,7 @@ describe('email-pattern (مطابق لـ backend emailSchema)', () => {
     expect(isValidUniversityEmail('stu dent@svu.edu.eg')).toBeFalse();
   });
 
-  it('بيعمل trim و lowercase قبل المطابقة زي الـbackend', () => {
+  it('يعمل trim و lowercase قبل المطابقة مطابقةً للـbackend', () => {
     expect(isValidUniversityEmail('  Student@SVU.EDU.EG  ')).toBeTrue();
   });
 
@@ -45,16 +45,16 @@ describe('universityEmailValidator', () => {
   const validate = universityEmailValidator();
   const ctrl = (value: any) => ({ value } as any);
 
-  it('بيرجع null للبريد الصح (أحرف كبيرة مسموحة زي الـbackend)', () => {
+  it('يعيد null للبريد الصحيح (أحرف كبيرة مسموحة مطابقةً للـbackend)', () => {
     expect(validate(ctrl('Student@SVU.EDU.EG'))).toBeNull();
   });
 
-  it('بيرجع null للقيمة الفاضية (الـrequired هو اللي بيتعامل معاها)', () => {
+  it('يعيد null للقيمة الفارغة (الـrequired هو الذي يتعامل معها)', () => {
     expect(validate(ctrl(''))).toBeNull();
     expect(validate(ctrl(null))).toBeNull();
   });
 
-  it('بيرجع error باسم pattern لبريد domain غلط', () => {
+  it('يعيد error باسم pattern لبريد domain غير صحيح', () => {
     const result = validate(ctrl('student@gmail.com'));
     expect(result).not.toBeNull();
     expect(result!['pattern']).toBeTruthy();

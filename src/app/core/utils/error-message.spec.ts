@@ -16,8 +16,8 @@ describe('error-message utilities', () => {
   });
 
   it('keeps the university domain inside a backend email rule', () => {
-    // الرسالة دي جاية حرفيًا من `validators/authValidators.js`.
-    // لو شُيل النطاق بتاع الجامعة، المستخدم مش هيعرف المطلوب منّه.
+    // الرسالة هذه قادمة حرفيًا من `validators/authValidators.js`.
+    // إذا أُزيل نطاق الجامعة فلن يعرف المستخدم ما المطلوب منه.
     const rule =
       'البريد الإلكتروني يجب أن ينتهي بـ @svu.edu.eg أو @svnu.edu.eg';
 

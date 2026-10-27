@@ -86,8 +86,8 @@ export interface SuperiorityStatusHistoryItem {
 
 /**
  * محكّم معيّن على الطلب.
- * `judgmentIds` في رد الـGET بيتـpopulate (مستخدم كامل)،
- * وممكن يبقى string قبل الـpopulate.
+ * تأتي `judgmentIds` في رد الـGET معبّأة (populated) ببيانات المستخدم كاملة،
+ * وقد تكون سلسلة نصية (string) قبل التعبئة.
  */
 export type SuperiorityJudgeEntry = string | SuperiorityApplicant;
 
@@ -614,9 +614,9 @@ export const SUPERIORITY_RESEARCH_STATUS_LABELS: Record<SuperiorityResearchStatu
 };
 
 /*
- * ⚠️ حالات حكم المحكّم (قيد المراجعة / مقبول / مرفوض / مستبدل) بقت من الباك:
+ * ⚠️ حالات المحكّم (قيد المراجعة / مقبول / مرفوض / مستبدل) آتية من الخلفية:
  *    FormRulesService.judgmentStatus (من GET /api/config/form-rules).
- *    مفيش نسخة مكتوبة هنا.
+ *    لا توجد نسخة مكتوبة هنا.
  */
 
 export const SUPERIORITY_JOURNAL_ROLES: SuperiorityJournalRole[] = [

@@ -50,13 +50,13 @@ describe('CategoriesManagementComponent', () => {
   });
 
   describe('عرض أخطاء الـbackend على الحقول', () => {
-    it('بيوزّع errorsByField على كل حقل', () => {
+    it('يوزّع errorsByField على كل حقل', () => {
       component.serverErrors.apply({
         error: {
           message: 'بيانات غير صالحة',
           errorsByField: {
             title: 'اسم الفئة غير موجود في القوائم المسموح بها',
-            type: 'الجائزة دي مش موجودة',
+            type: 'هذه الجائزة غير موجودة',
           },
         },
       });
@@ -64,10 +64,10 @@ describe('CategoriesManagementComponent', () => {
       expect(component.fieldError('title')).toBe(
         'اسم الفئة غير موجود في القوائم المسموح بها'
       );
-      expect(component.fieldError('type')).toBe('الجائزة دي مش موجودة');
+      expect(component.fieldError('type')).toBe('هذه الجائزة غير موجودة');
     });
 
-    it('بيخلي الـbanner فاضي لما كل الخطأ راح على الحقول', () => {
+    it('يُبقي الـbanner فاضيًا عندما يذهب كل الخطأ إلى الحقول', () => {
       const banner = component.serverErrors.apply({
         error: {
           message: 'بيانات غير صالحة',
@@ -79,7 +79,7 @@ describe('CategoriesManagementComponent', () => {
       expect(component.fieldError('title')).toBe('اسم الفئة مطلوب');
     });
 
-    it('بيقرأ أخطاء Zod v4 الإنجليزية وبيترجمها', () => {
+    it('يقرأ أخطاء Zod v4 الإنجليزية ويترجمها', () => {
       component.serverErrors.apply({
         errors: ['[title]: Invalid input: expected string, received undefined'],
       });
@@ -94,20 +94,20 @@ describe('CategoriesManagementComponent', () => {
       expect(component.fieldError('type')).toBe('رسالة من الباك');
     });
 
-    it('بيستخدم خطأ الـclient لو البackend مدافيش', () => {
+    it('يستخدم خطأ الـclient إذا لم يوفّر الـbackend رسالة', () => {
       component.categoryForm.get('title')?.markAsTouched();
 
       expect(component.fieldError('title')).toBe('اسم الفئة مطلوب');
     });
 
-    it('مفيش خطأ = مفيش رسالة', () => {
+    it('لا خطأ = لا رسالة', () => {
       expect(component.fieldError('title')).toBe('');
       expect(component.fieldError('type')).toBe('');
     });
   });
 
-  describe('مسح الخطأ لما المستخدم يعدّل الحقل', () => {
-    it('onFieldInput بيمسح خطأ الحقل بس', () => {
+  describe('مسح الخطأ عند تعديل المستخدم الحقل', () => {
+    it('onFieldInput يمسح خطأ الحقل فقط', () => {
       component.serverErrors.apply({
         errorsByField: { title: 'خطأ في الاسم', type: 'خطأ في الجائزة' },
       });
@@ -120,7 +120,7 @@ describe('CategoriesManagementComponent', () => {
   });
 
   describe('حفظ الفئة', () => {
-    it('بيحط أخطاء الحقول في الحالة وبيسيب الـbanner فاضي', () => {
+    it('يضع أخطاء الحقول في الحالة ويترك الـbanner فاضيًا', () => {
       const spy = spyOn(categoryServiceStub, 'updateCategory').and.returnValue(
         throwError(() => ({
           status: 400,
@@ -152,11 +152,11 @@ describe('CategoriesManagementComponent', () => {
       expect(component.isSaving).toBe(false);
     });
 
-    it('بيحط الرسالة العامة في الـbanner لما مفيش أخطاء حقول', () => {
+    it('يضع الرسالة العامة في الـbanner عندما لا توجد أخطاء حقول', () => {
       spyOn(categoryServiceStub, 'addCategory').and.returnValue(
         throwError(() => ({
           status: 403,
-          error: { success: false, message: 'مش مسموحلك تضيف فئات' },
+          error: { success: false, message: 'غير مسموح لك بإضافة فئات' },
         }))
       );
 
@@ -169,11 +169,11 @@ describe('CategoriesManagementComponent', () => {
 
       component.saveCategory();
 
-      expect(component.modalErrorMessage).toBe('مش مسموحلك تضيف فئات');
+      expect(component.modalErrorMessage).toBe('غير مسموح لك بإضافة فئات');
       expect(component.fieldError('title')).toBe('');
     });
 
-    it('بيمنع الحفظ لو الـform مش valid', () => {
+    it('يمنع الحفظ إذا لم يكن الـform valid', () => {
       component.prizes = [{ _id: '66a1b2c3d4e5f60718293a4b', title: 'جائزة الجامعة التقديرية' } as any];
       component.openAddModal();
 
@@ -185,7 +185,7 @@ describe('CategoriesManagementComponent', () => {
   });
 
   describe('فتح وإغلاق المودال', () => {
-    it('openAddModal بيمسح أخطاء المحاولة السابقة', () => {
+    it('openAddModal يمسح أخطاء المحاولة السابقة', () => {
       component.serverErrors.apply({ errorsByField: { title: 'خطأ قديم' } });
       component.modalErrorMessage = 'خطأ قديم';
 
@@ -195,7 +195,7 @@ describe('CategoriesManagementComponent', () => {
       expect(component.modalErrorMessage).toBe('');
     });
 
-    it('openEditModal بيمسح أخطاء المحاولة السابقة', () => {
+    it('openEditModal يمسح أخطاء المحاولة السابقة', () => {
       component.serverErrors.apply({ errorsByField: { type: 'خطأ قديم' } });
       component.modalErrorMessage = 'خطأ قديم';
 
@@ -205,7 +205,7 @@ describe('CategoriesManagementComponent', () => {
       expect(component.modalErrorMessage).toBe('');
     });
 
-    it('closeModal بيمسح الأخطاء', () => {
+    it('closeModal يمسح الأخطاء', () => {
       component.serverErrors.apply({ errorsByField: { title: 'خطأ قديم' } });
 
       component.closeModal();
@@ -215,18 +215,18 @@ describe('CategoriesManagementComponent', () => {
   });
 
   describe('حذف الفئة', () => {
-    it('بيحط رسالة الخطأ في banner الحذف', () => {
+    it('يضع رسالة الخطأ في banner الحذف', () => {
       spyOn(categoryServiceStub, 'deleteCategory').and.returnValue(
         throwError(() => ({
           status: 400,
-          error: { success: false, message: 'مش قادر تحذف الفئة دي' },
+          error: { success: false, message: 'لا يمكن حذف هذه الفئة' },
         }))
       );
 
       component.confirmDelete({ _id: 'c1' } as any);
       component.deleteCategory();
 
-      expect(component.modalDeleteError).toBe('مش قادر تحذف الفئة دي');
+      expect(component.modalDeleteError).toBe('لا يمكن حذف هذه الفئة');
     });
   });
 });

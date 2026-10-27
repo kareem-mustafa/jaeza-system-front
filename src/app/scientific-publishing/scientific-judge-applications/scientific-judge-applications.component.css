@@ -1,7 +1,7 @@
 /* ============================================================
    Scientific Judge Applications
    ============================================================
-   نفس تصميم `superiority-judge-applications` — بس لنظام النشر العلمي.
+   نفس تصميم `superiority-judge-applications` — لكن لنظام النشر العلمي.
    القيم الأساسية من نظام التصميم الموحّد (src/styles/design-system.css)
    ============================================================ */
 
@@ -186,10 +186,10 @@
 .status-finished { background: var(--ds-success-soft); color: var(--ds-success-text); }
 
 /* ---------- Cards (compact) ----------
-   كل الكلاسات بادئة بـ sp- عشان ما يحصلش تعارض مع ستايل global */
+   كل الكلاسات بادئة بـ sp- كي لا يحدث تعارض مع ستايل global */
 .scientific-judge-applications .sp-grid {
   display: grid;
-  /* 460px عشان 3 أزرار تيجي في سطر واحد */
+  /* 460px ليأتي 3 أزرار في سطر واحد */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
   gap: 16px;
   margin-bottom: 24px;

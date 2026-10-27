@@ -32,8 +32,8 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 /**
  * ✅ ScientificJudgeApplicationsComponent — الطلبات المسندة للمحكّم (النشر العلمي)
  * ==================================================================
- * ✅ نفس سلوك `SuperiorityJudgeApplicationsComponent` بس لنظام النشر العلمي:
- *    • كارتات مضغوطة (مش جدول) + إحصائيات + فلاتر (بحث / حالة / جائزة)
+ * ✅ نفس سلوك `SuperiorityJudgeApplicationsComponent` لكن لنظام النشر العلمي:
+ *    • كارتات مضغوطة (ليست جدولًا) + إحصائيات + فلاتر (بحث / حالة / جائزة)
  *    • "بدء التحكيم": pending → under_review (PATCH /:id/status) وبعدين
  *      يفتح صفحة المراجعة `/judge/applications/:id`
  *    • "عرض التفاصيل": يفتح نفس صفحة المراجعة
@@ -163,8 +163,8 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ✅ فلتر الحالة من الـquery string — كروت لوحة المحكّم بتروحلنا
-   *    `?status=pending` عشان تفتح القائمة على الحالة دي.
+   * ✅ فلتر الحالة من الـquery string — كروت لوحة المحكّم ترسل إلينا
+   *    `?status=pending` لفتح القائمة على الحالة المطلوبة.
    */
   private applyStatusFromRoute(): void {
     const status = this.route.snapshot.queryParamMap.get('status');
@@ -173,7 +173,7 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** بيطلّع قايمة الجوائز من الطلبات نفسها (الجائزة لازم تكون populated وليها عنوان). */
+  /** يستخرج قائمة الجوائز من الطلبات نفسها (لا بد أن تكون الجائزة populated ولها عنوان). */
   private buildPrizeOptions(): void {
     const seen = new Map<string, string>();
 
@@ -310,7 +310,7 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
   /**
    * ✅ بيجيب كائن مقدّم الطلب من أي مسار محتمل في الـresponse.
    *    نظام النشر العلمي بيرجّع بيانات المقدّم في حقول مختلفة عن Superiority،
-   *    فبندوّر في كل الأماكن المحتملة (مباشرة أو جوه internationalResearchEvaluation).
+   *    فندوّر في كل الأماكن المحتملة (مباشرة أو داخل internationalResearchEvaluation).
    */
   private getApplicantObj(app: Application): any {
     const raw = app as any;
@@ -326,13 +326,13 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
       raw.submittedBy,
       raw.owner,
       raw.createdBy,
-      // 2) جوه internationalResearchEvaluation (لأنها populated غالباً)
+      // 2) داخل internationalResearchEvaluation (لأنها populated غالبًا)
       raw.internationalResearchEvaluation?.applicantId,
       raw.internationalResearchEvaluation?.applicant,
       raw.internationalResearchEvaluation?.userId,
       raw.internationalResearchEvaluation?.user,
       raw.internationalResearchEvaluation?.researcher,
-      // 3) لو فيها array من الأبحاث وفيه researcher
+      // 3) إذا كان بها array من الأبحاث وفيه researcher
       Array.isArray(raw.internationalResearchEvaluation?.journals)
         ? raw.internationalResearchEvaluation.journals[0]?.researcher
         : null,

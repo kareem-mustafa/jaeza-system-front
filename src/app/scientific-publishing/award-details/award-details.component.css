@@ -684,7 +684,7 @@
   background: var(--gray-50);
 }
 
-/* الجائزة اللي اتقدّمت — ذهبي خفيف */
+/* الجائزة التي تقدّم إليها — ذهبي خفيف */
 .award-row.is-applied {
   border-color: var(--accent-border);
   background: linear-gradient(180deg, var(--accent-soft), #ffffff);
@@ -694,7 +694,7 @@
   border-color: var(--accent);
 }
 
-/* الجائزة اللي فيها مسودة */
+/* الجائزة التي فيها مسودة */
 .award-row.is-draft {
   border-color: #bfdbfe;
   background: linear-gradient(180deg, #eff6ff, #ffffff);

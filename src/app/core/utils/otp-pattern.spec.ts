@@ -11,7 +11,7 @@ describe('otp-pattern (مطابق لـ backend otpSchema)', () => {
     expect(isValidOtp('1234567')).toBeFalse();
   });
 
-  it('يرفض الحروف (كانت بتعدي قبل كده للسيرفر)', () => {
+  it('يرفض الحروف (كانت تتخطى إلى السيرفر سابقًا)', () => {
     expect(isValidOtp('abcdef')).toBeFalse();
     expect(isValidOtp('12ab56')).toBeFalse();
   });
@@ -20,7 +20,7 @@ describe('otp-pattern (مطابق لـ backend otpSchema)', () => {
     expect(isValidOtp('١٢٣٤٥٦')).toBeFalse();
   });
 
-  it('بيعمل trim قبل المطابقة زي الـbackend', () => {
+  it('يعمل trim قبل المطابقة مطابقةً للـbackend', () => {
     expect(isValidOtp('  123456  ')).toBeTrue();
   });
 

@@ -7,7 +7,7 @@ import {
 } from './form-rules.service';
 import { ParsedFieldError, parseFieldErrors } from '../utils/field-errors';
 
-/** الخطأ اللي الباك رجعه وحطّناه على الـcontrol. */
+/** الخطأ الذي أعاده الباك ووُضع على الـcontrol. */
 export const SERVER_ERROR_KEY = 'server';
 
 export interface FieldDisplayError {
@@ -18,10 +18,10 @@ export interface FieldDisplayError {
 /**
  * خدمة مساعدة للـforms:
  *  - تحوّل أخطاء الباك ({ code, field, message, hint }) لأخطاء حقول جاهزة للعرض.
- *  - تحطّها على الـcontrols (من غير ما تمسّ الـvalidators الأصلية).
- *  - تركّز على أول حقل غلط.
+ *  - تضعها على الـcontrols (دون المساس بالـvalidators الأصلية).
+ *  - تركّز على أول حقل خطأ.
  *
- * كل الرسائل والهينتس بتيجي من الباك (GET /api/config/form-rules) — مفيش
+ * كل الرسائل والتلميحات تأتي من الباك (GET /api/config/form-rules) — لا يوجد
  * أي نص مكتوب يدوي هنا.
  */
 @Injectable({ providedIn: 'root' })
@@ -86,7 +86,7 @@ export class FormValidationService {
     return fromBackend?.hint || '';
   }
 
-  /** كود الخطأ اللي في رد الباك. */
+  /** كود الخطأ في رد الباك. */
   codeOf(error: unknown): string {
     if (!error || typeof error !== 'object') return '';
     const body = (error as Record<string, any>)['error'];
@@ -96,8 +96,8 @@ export class FormValidationService {
   }
 
   /**
-   * يحط أخطاء الباك على الـcontrols.
-   * بنستخدم `setErrors` مع دمج عشان ما نضيعش validators الأصلية.
+   * يضع أخطاء الباك على الـcontrols.
+   * نستخدم `setErrors` مع دمج لكي لا نضيّع الـvalidators الأصلية.
    */
   applyToForm(form: FormGroup, errors: FormFieldError[]): void {
     this.clearFromForm(form);
@@ -216,7 +216,7 @@ export class FormValidationService {
     return { message: '', hint: '' };
   }
 
-  /** أول control فيه خطأ (بالترتيب اللي اتعرض في الفورم). */
+  /** أول control فيه خطأ (بالترتيب الذي عُرض في الفورم). */
   firstInvalidKey(form: FormGroup): string | null {
     const invalid: string[] = [];
     const visit = (control: AbstractControl, path: string): void => {
@@ -234,7 +234,7 @@ export class FormValidationService {
     return invalid.length ? invalid[0] : null;
   }
 
-  /** يعمل focus على أول حقل غلط (ويسكرول ليه). */
+  /** يعمل focus على أول حقل خطأ (ويحرّك التمرير إليه). */
   focusFirstInvalid(
     form: FormGroup,
     container?: HTMLElement | null
@@ -245,7 +245,7 @@ export class FormValidationService {
     return key;
   }
 
-  /** يعمل focus على control معيّن (بالـkey بتاع الـform). */
+  /** يعمل focus على control معيّن (بالـkey الخاصة بالـform). */
   focusControl(key: string, container?: HTMLElement | null): void {
     const scope = container ?? document;
     const element = scope.querySelector<HTMLElement>(

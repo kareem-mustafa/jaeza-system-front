@@ -78,7 +78,7 @@ export class CollegeDepartmentService {
   }
 
   /**
-   * DELETE /universities/:id  (409 لو الجامعة ليها كليات أو مستخدمين)
+   * DELETE /universities/:id  (409 إذا كان للجامعة كليات أو مستخدمون)
    */
   deleteUniversity(id: string): Observable<DeleteCollegeDepartmentResponse> {
     return this.http.delete<DeleteCollegeDepartmentResponse>(`${this.universitiesUrl}/${id}`);
@@ -133,7 +133,7 @@ export class CollegeDepartmentService {
    * Response: { success, data: CollegeWithDepartments[] }
    * Auth:     عام (بيشتغل في صفحة التسجيل قبل تسجيل الدخول)
    *
-   * ⭐ ده الـendpoint اللي الـdropdowns (كلية → قسم) محتاجاه.
+   * ⭐ هذا الـendpoint الذي تحتاجه الـdropdowns (كلية → قسم).
    */
   getCollegeDepartmentTree(): Observable<CollegeTreeResponse> {
     return this.http.get<CollegeTreeResponse>(`${this.collegesUrl}/with-departments`);
@@ -141,7 +141,7 @@ export class CollegeDepartmentService {
 
   /**
    * GET /colleges/:collegeId/departments
-   * Response: { success, data: Department[] }  (college مش معبّأ هنا)
+   * Response: { success, data: Department[] }  (يمتد الباك college هنا)
    */
   getDepartmentsByCollege(collegeId: string): Observable<DepartmentsResponse> {
     return this.http.get<DepartmentsResponse>(
@@ -178,7 +178,7 @@ export class CollegeDepartmentService {
 
   /**
    * DELETE /departments/:id
-   * Response: { success, message }   (409 لو القسم لسه مستخدم)
+   * Response: { success, message }   (409 إذا كان القسم في استعمال مستمر)
    */
   deleteDepartment(id: string): Observable<DeleteCollegeDepartmentResponse> {
     return this.http.delete<DeleteCollegeDepartmentResponse>(`${this.departmentsUrl}/${id}`);

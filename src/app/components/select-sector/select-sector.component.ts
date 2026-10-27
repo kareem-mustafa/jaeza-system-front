@@ -27,7 +27,7 @@ const DEFAULT_META: SectorMeta = {
   description: 'القطاع المرتبط بهذه الجائزة.',
 };
 
-/** توحيد الحروف عشان اختلاف (ى/ي) و(ة/ه) و(أ/ا) ميأثرش على المطابقة */
+/** توحيد الحروف كي لا يؤثر اختلاف (ى/ي) و(ة/ه) و(أ/ا) على المطابقة */
 const normalize = (text: string): string =>
   (text || '')
     .replace(/[\u064B-\u0652]/g, '')
@@ -96,7 +96,7 @@ export class SelectSectorComponent implements OnInit {
     });
   }
 
-  /** بيكمّل لصفحة الداشبورد — والقطاع بيتحفظ في الخدمة عشان أي تنقل بعدها يفضل مفلتر بيه. */
+  /** يكمل إلى صفحة الداشبورد — ويُحفظ القطاع في الخدمة كي يبقى أي تنقل بعده مفلترًا به. */
   selectSector(category: Category): void {
     if (!category?._id || !this.prizeId) return;
 

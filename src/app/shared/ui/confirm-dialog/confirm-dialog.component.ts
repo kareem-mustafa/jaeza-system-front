@@ -7,11 +7,11 @@ import {
 } from '@angular/core';
 
 /**
- * مودال التأكيد الموحّد (حذف/إجراء خطر) — الهيكل نفسه اللي كان مكرر
+ * مودال التأكيد الموحّد (حذف/إجراء خطر) — الهيكل نفسه الذي كان مكررًا
  * في كل صفحات الإدارة: رسالة + صندوق تحذير + إلغاء/تأكيد مع حالة حفظ.
  *
- * الرسالة تتعمل inputs (مش ng-content) عشان الـ`<strong>` الملوّن يفضل
- * جزء من template بتاع المكوّن، وإلا الـViewEncapsulation مش هيلاقي CSS ليه.
+ * تُبنى الرسالة كـinputs (لا ng-content) كي يبقى الـ`<strong>` الملوّن
+ * جزءًا من template الخاص بالمكوّن، وإلا لن يجد الـViewEncapsulation أي CSS له.
  *
  * <app-confirm-dialog
  *   [visible]="showDeleteConfirm"
@@ -45,7 +45,7 @@ export class ConfirmDialogComponent {
   @Input() statusAfter: string | null | undefined = '';
   /** هل الإجراء قابل للتراجع؟ */
   @Input() reversible = true;
-  /** البديل لو المستخدم مش عايز يعمل الإجراء */
+  /** البديل إن لم يرغب المستخدم تنفيذ الإجراء */
   @Input() alternative: string | null | undefined = '';
 
   @Output() confirm = new EventEmitter<void>();

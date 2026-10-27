@@ -9,7 +9,7 @@
   --primary-soft: rgba(31, 65, 104, 0.08);
   --primary-soft-2: rgba(31, 65, 104, 0.15);
 
-  /* لون الأزرار: بياخد --ds-accent من الـ design system، ولو مش موجود يستخدم #2f6f8f */
+  /* لون الأزرار: يأخذ --ds-accent من الـ design system، وإذا لم يوجد يستخدم #2f6f8f */
   --accent: var(--ds-accent, #2f6f8f);
   --accent-hover: #265a75;
   --accent-soft: rgba(47, 111, 143, 0.1);
@@ -531,7 +531,7 @@
   color: var(--gray-900);
 }
 
-/* مفيش محكّمين متعيّنين */
+/* لا يوجد محكّمون متعيّنون */
 .admin-apps .sup-chip--warn {
   color: var(--s-pending-fg);
   background: var(--s-pending-bg);
@@ -1037,7 +1037,7 @@ app-modal.judge-modal .modal-body {
   border-color: var(--danger-border);
 }
 
-/* ✅ ملاحظة: العدد أقل من المستهدف (مسموح، بس مثالي يبقى العدد كامل) */
+/* ✅ ملاحظة: العدد أقل من المستهدف (مسموح، والمثالي أن يكون العدد كاملًا) */
 .admin-apps .judge-count-note {
   display: flex;
   align-items: flex-start;

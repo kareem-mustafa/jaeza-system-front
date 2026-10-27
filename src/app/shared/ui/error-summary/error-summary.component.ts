@@ -2,10 +2,10 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormFieldError } from '../../../core/services/form-rules.service';
 
 /**
- * ملخص أخطاء الفورم — بيظهر أعلى الفورم.
+ * ملخص أخطاء الفورم — يظهر أعلى الفورم.
  *
- * كل خطأ في الملخص قابل للضغط وبيودّي المستخدم للحقل الغلط (focus + scroll).
- * الرسالة والهينت جايين من الباك زي ما هم (مفيش ترجمة ولا إعادة صياغة).
+ * كل خطأ في الملخص قابل للضغط ويودي المستخدم إلى الحقل الخاطئ (focus + scroll).
+ * الرسالة والهينت تردان من الباك كما هما (بلا ترجمة ولا إعادة صياغة).
  */
 @Component({
   selector: 'app-error-summary',
@@ -14,7 +14,7 @@ import { FormFieldError } from '../../../core/services/form-rules.service';
 })
 export class ErrorSummaryComponent {
   /** عنوان الملخص (اختياري). */
-  @Input() title = 'فيه أخطاء لازم تتصلّح قبل الإرسال';
+  @Input() title = 'توجد أخطاء يجب تصحيحها قبل الإرسال';
 
   /** الأخطاء — كل واحد منها: { key, path, label, message, hint }. */
   @Input() errors: FormFieldError[] = [];
@@ -22,7 +22,7 @@ export class ErrorSummaryComponent {
   /** هل أظهر الملخص. */
   @Input() visible = true;
 
-  /** Fired لما المستخدم يضغط على خطأ — الـkey هو مسار الـcontrol. */
+  /** Fired عندما يضغط المستخدم على خطأ — الـkey هو مسار الـcontrol. */
   @Output() focusField = new EventEmitter<string>();
 
   get count(): number {

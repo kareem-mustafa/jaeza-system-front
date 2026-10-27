@@ -25,12 +25,12 @@ export interface User {
   phoneNumber: string;
   role: UserRole;
   NID: string;
-  /** الدرجة العلمية (معيد/مدرس/…) — `null` لو مفيش. */
+  /** الدرجة العلمية (معيد/مدرس/…) — `null` إذا لم يوجد. */
   scientificDegree: string | null;
   /**
    * ✅ ObjectId معبّأ من الباك (academicRef) → `{ _id, title }` أو `null`.
    * استخدم `academicTitle()` / `academicId()` من core/models/college-department
-   * لو محتاج النص أو الـid بس.
+   * إذا كنت تحتاج النص أو الـid فقط.
    */
   university: AcademicRef | null;
   college: AcademicRef | null;
@@ -162,9 +162,9 @@ export interface ResetPasswordResponse {
  *
  * ⚠️ ملاحظات مهمة:
  *  - `isActive` و `isVerified` و `role` — للأدمن/رئيس اللجنة فقط
- *    (الباك بيرفضهم لو المستخدم مش admin/supervisor)
- *  - `currentPassword` مش مستخدم في الباك حاليًا
- *    (لو عايز تأمين إضافي، لازم تعديل الباك)
+ *    (الباك يرفضها إذا لم يكن المستخدم admin/supervisor)
+ *  - `currentPassword` غير مستخدم في الباك حاليًا
+ *    (إذا أردت تأمينًا إضافيًا، يلزم تعديل الباك)
  */
 export interface UpdateUserRequest {
   fullName?: string;
@@ -187,7 +187,7 @@ export interface UpdateUserRequest {
 
   /**
    * ⚠️ غير مستخدم في الباك حاليًا — احتياطي للمستقبل
-   * (لو عايز تأمين إضافي، لازم تعديل الباك)
+   * (إذا أردت تأمينًا إضافيًا، يلزم تعديل الباك)
    */
   currentPassword?: string;
 }
@@ -227,7 +227,7 @@ export interface CreateApplicantResponse {
 export interface CreateAdminRequest {
   email: string;
   password: string;
-  /** إجباري (الباك بيرفض إنشاء أدمن/رئيس لجنة بلاه) */
+  /** إجباري (الباك يرفض إنشاء أدمن/رئيس لجنة بدونها) */
   fullName: string;
   phoneNumber?: string;
   NID?: string;
@@ -248,7 +248,7 @@ export interface CreateAdminResponse {
 export interface CreateSupervisorRequest {
   email: string;
   password: string;
-  /** إجباري (الباك بيرفض إنشاء أدمن/رئيس لجنة بلاه) */
+  /** إجباري (الباك يرفض إنشاء أدمن/رئيس لجنة بدونها) */
   fullName: string;
   phoneNumber?: string;
   NID?: string;
@@ -305,7 +305,7 @@ export interface GetUserByIdResponse {
 
 /**
  * ✅ مطابق لـ getAllUsers في الباك
- * الباك بيرجع `users` مباشرة (مش data)
+ * الباك يُرجِع `users` مباشرة (وليس data)
  */
 export interface GetAllUsersResponse {
   success: boolean;
@@ -342,7 +342,7 @@ export interface UserStatsResponse {
 /* ----------------------------- API Error ----------------------------- */
 
 /**
- * شكل عنصر واحد في `errors` لما الـbackend يبعتّه كـarray of objects
+ * شكل عنصر واحد في `errors` عندما يرسله الـbackend كـarray of objects
  * (نفس شكل أخطاء Mongoose).
  */
 export interface AuthFieldErrorItem {
@@ -355,10 +355,10 @@ export interface AuthFieldErrorItem {
 }
 
 /**
- * كل الأشكال اللي بيحوّلها `parseFieldErrors` لحقول: أخطاء zod جاية
+ * كل الأشكال التي يحوّلها `parseFieldErrors` إلى حقول: أخطاء zod آتية
  * كـarray of strings ('[email]: رسالة')، أخطاء Mongoose كـarray of objects،
  * أو object عادي { email: 'رسالة' }.
- * `parseAuthFieldErrors` في `core/utils/auth-field-errors.ts` هو اللي بيقراها.
+ * `parseAuthFieldErrors` في `core/utils/auth-field-errors.ts` هو الذي يقرؤها.
  */
 export type AuthErrorsPayload =
   | string[]
@@ -369,14 +369,14 @@ export interface AuthError {
   message: string;
   error?: string;
   status?: number;
-  /** أخطاء الـbackend المرتبطة بحقل معين، عشان تظهر inline تحت الحقل. */
+  /** أخطاء الـbackend المرتبطة بحقل معين، لكي تظهر inline تحت الحقل. */
   errors?: AuthErrorsPayload;
   /**
-   * الشكل الأوضح اللي بيرجعه `middleware/validate.js` لأخطاء Zod:
+   * الشكل الأوضح الذي يُرجِعه `middleware/validate.js` لأخطاء Zod:
    * مفهرس بالحقل مباشرة `{ email: 'البريد الإلكتروني غير صالح' }`.
-   * بيتعمله أولوية في `parseFieldErrors`.
+   * يُعطى أولوية في `parseFieldErrors`.
    */
   errorsByField?: Record<string, string>;
-  /** رسائل على مستوى الـroot (مالهاش حقل)، بتظهر في الـbanner. */
+  /** رسائل على مستوى الـroot (بلا حقل)، تظهر في الـbanner. */
   global?: string[];
 }

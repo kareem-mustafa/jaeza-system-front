@@ -67,14 +67,14 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
     spyOn<any>(component, 'focusFirstError').and.stub();
   });
 
-  it('الفورم بيفتح نضيف: مفيش أخطاء ولا حقول حمرا', () => {
+  it('الفورم يفتح نظيفًا: لا أخطاء ولا حقول حمراء', () => {
     expect(component.submitAttempted).toBeFalse();
     expect(component.summaryErrors.length).toBe(0);
     expect(component.form.get('personalData.fullName')?.touched).toBeFalse();
     expect(component.errorFor('personal-fullName')).toBe('');
   });
 
-  it('الخطأ بيظهر بعد الـblur بس', () => {
+  it('الخطأ يظهر بعد الـblur فقط', () => {
     const control = component.form.get('entries.0.researchTitle');
     expect(component.errorFor('entry-0-researchTitle')).toBe('');
 
@@ -82,7 +82,7 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
     expect(component.errorFor('entry-0-researchTitle')).toBeTruthy();
   });
 
-  it('زر «التالي» بيمنع الانتقال لو الخطوة الحالية ناقصة', () => {
+  it('زر «التالي» يمنع الانتقال إذا كانت الخطوة الحالية ناقصة', () => {
     component.goToStep(2);
 
     expect(component.currentStep).toBe(1);
@@ -98,7 +98,7 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
     expect(component.summaryErrors.length).toBe(0);
   });
 
-  it('التقديم بيتحقق من كل الخطوات وينقل لأول خطوة فيها خطأ', async () => {
+  it('التقديم يتحقق من كل الخطوات وينقل إلى أول خطوة فيها خطأ', async () => {
     component.currentStep = 3;
 
     await component.submitApplication();
@@ -108,7 +108,7 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
     expect(component.currentStep).toBe(1);
   });
 
-  it('المسودة بتتقبل الحقول الناقصة (صيغ بس)', () => {
+  it('المسودة تقبل الحقول الناقصة (الأشكال فقط)', () => {
     spyOn<any>(component, 'save').and.stub();
 
     component.saveDraft();
@@ -116,7 +116,7 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
     expect(component['save']).toHaveBeenCalled();
   });
 
-  it('المسودة بتمنع الصيغ الغلط', () => {
+  it('المسودة تمنع الأشكال غير الصحيحة', () => {
     spyOn<any>(component, 'save').and.stub();
     component.form.get('entries.0.researchUrl')?.setValue('not-a-url');
 
@@ -126,7 +126,7 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
     expect(component.submitAttempted).toBeTrue();
   });
 
-  it('وضع المعاينة بيمنع الأخطاء الحمرا والتقديم النهائي', () => {
+  it('وضع المعاينة يمنع الأخطاء الحمراء والتقديم النهائي', () => {
     component.form.get('entries.0.researchTitle')?.markAsTouched();
     component.previewMode = true;
 

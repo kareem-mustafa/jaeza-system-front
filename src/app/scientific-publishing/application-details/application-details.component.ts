@@ -68,7 +68,7 @@ import {
 
 /**
  * خريطة توصيل بين أسماء الـcontrols المسطحة في الـFormArray
- * والمسارات المتداخلة اللي بيرجّعها الـbackend في الأخطاء.
+ * والمسارات المتداخلة التي يرجعها الـbackend في الأخطاء.
  */
 const JOURNAL_ERROR_PATHS: Record<string, string> = {
   researchTitle: 'researchTitle',
@@ -204,8 +204,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
   /**
    * "مُنجز" و"قيد تظلم" و"قيد تعديل الطلب بعد التظلم" متاحة لطلبات
-   * النشر العلمي بس — باقي الحالات متاحة دايمًا.
-   * و"السماح بالتعديل بعد التظلم" كمان لازم يكون فيه تظلم مفتوح.
+   * النشر العلمي فقط — باقي الحالات متاحة دائمًا.
+   * و"السماح بالتعديل بعد التظلم" أيضًا يجب أن يكون هناك تظلم مفتوح.
    */
   private isStatusAvailable(status: ApplicationStatus): boolean {
     if (
@@ -835,7 +835,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
         (id) => id !== judge._id,
       );
     } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
-      // ✅已达ى الحد المسموح — مش بنسمح بالزيادة.
+      // ✅ بلوغ الحد المسموح — لا نسمح بالزيادة.
       this.judgeAssignmentError = this.judgeCountError;
       this.cdr.markForCheck();
       return;
@@ -906,35 +906,35 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.judgeRules.min;
   }
 
-  /** رسالة الباك لو العدد مش مظبوط. */
+  /** رسالة الباك إذا لم يكن العدد صحيحًا. */
   get judgeCountError(): string {
     return this.judgeRules.countMessage;
   }
 
-  /** هينت الباك للعدد المطلوب. */
+  /** تلميح الباك للعدد المطلوب. */
   get judgeCountHint(): string {
     return this.judgeRules.hint;
   }
 
-  /** هل العدد الحالي مظبوط؟ */
+  /** هل العدد الحالي صحيح؟ */
   get isJudgeCountValid(): boolean {
     const count = this.selectedJudgeIds.length;
     return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
   }
 
-  /** ✅ العنوان: مفرد لو محكّم واحد، جمع لو أكتر. */
+  /** ✅ العنوان: مفرد إذا كان المحكّم واحدًا، جمع إذا زاد. */
   get selectedJudgesTitle(): string {
     return this.requiredJudgesCount === 1 ? 'المحكّم المختار' : 'المحكّمون المختارون';
   }
 
-  /** ✅ المدى المسموح للعرض: "1" لو محدّد، "0 - 3" لو نطاق. */
+  /** ✅ المدى المسموح للعرض: "1" إذا كان محدّدًا، "0 - 3" إن كان نطاقًا. */
   get judgeCountRange(): string {
     return this.judgeRules.isExact
       ? `${this.judgeRules.max}`
       : `${this.judgeRules.min} - ${this.judgeRules.max}`;
   }
 
-  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح بس أقل من المثالي) */
+  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح، لكنه أقل من المثالي) */
   get isBelowRecommendedCount(): boolean {
     return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
   }
@@ -954,7 +954,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   async saveJudges(): Promise<void> {
     if (!this.applicationId || !this.canManageReviewers) return;
 
-    // ✅ العدد المطلوب من الباك — الخطأ بيتبعت زي ما الباك بيبعته.
+    // ✅ العدد المطلوب من الباك — يُرسل الخطأ كما يرسله الباك.
     if (!this.isJudgeCountValid) {
       this.judgeAssignmentError = this.judgeCountError;
       this.cdr.markForCheck();
@@ -963,8 +963,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
     if (this.hasUnknownJudges) {
       const confirmed = await this.confirmationService.confirm(
-        `تحذير: فيه ${this.unknownJudgesCount} محكّم غير معروف في الطلب.\n\n` +
-          `هل عايز تكمل؟ هيتشالوا من الطلب.`,
+        `تحذير: يوجد ${this.unknownJudgesCount} محكّم غير معروف في الطلب.\n\n` +
+          `هل تريد المتابعة؟ سيُزالون من الطلب.`,
         {
           title: 'تأكيد تعيين المحكّمين',
           confirmText: 'متابعة',
@@ -974,7 +974,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       if (!confirmed) return;
     }
 
-    // المحكّمين غير المعروفين بيتشالوا فعلاً من الطلب (زي ما التحذير بيقول)
+    // يُزال المحكّمون غير المعروفون فعليًا من الطلب (كما يقول التحذير)
     const knownSelectedIds = this.selectedJudges
       .filter((j) => !j.isUnknown)
       .map((j) => j._id);
@@ -1790,7 +1790,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
   private handleSaveError(err: any): void {
     const banner = this.serverErrors.apply(err, 'فشل حفظ التعديلات');
-    // الـsetter بيعرض الإشعار تلقائياً، فمفيش داعي لإشعار تاني
+    // الـsetter يعرض الإشعار تلقائيًا، فلا داعي لإشعار آخر
     this.editErrorMessage =
       [banner, ...this.unmappedServerErrorMessages()]
         .filter(Boolean)
@@ -2490,7 +2490,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
         this.expandedJournalIndex = firstInvalidIndex;
       }
       this.editErrorMessage =
-        'فيه حقول مطلوبة أو قيم غير صحيحة — راجع الأخطاء تحت الحقول';
+        'توجد حقول مطلوبة أو قيم غير صحيحة — راجع الأخطاء تحت الحقول';
       this.cdr.markForCheck();
       return;
     }
