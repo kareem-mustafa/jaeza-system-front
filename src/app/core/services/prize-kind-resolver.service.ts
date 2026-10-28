@@ -52,37 +52,37 @@ export class PrizeKindResolver {
   private readonly awardCache = new Map<string, unknown>();
 
   /**
+   * ✅ نوع الجائزة (PrizeKind) من `awardId` — أو `null` إذا تعذّر تحديده.
+   */
+  awardKind$(awardId?: string | null): Observable<PrizeKind | null> {
+    const id = awardId ? String(awardId) : '';
+    if (!id) return of(null);
+
+    if (this.awardCache.has(id)) {
+      return this.kindFromAward$(this.awardCache.get(id));
+    }
+
+    return this.awardService.getAwardById(id).pipe(
+      map((res: any) => res?.data?.award ?? res?.award ?? res?.data ?? res ?? null),
+      tap((award) => {
+        if (award && typeof award === 'object') this.awardCache.set(id, award);
+      }),
+      catchError(() => of(undefined as unknown)),
+      switchMap((award) =>
+        award === undefined ? of(null) : this.kindFromAward$(award)
+      )
+    );
+  }
+
+  /**
    * ✅ هل يكون هذا الـ`awardId` خاصًا بجائزة التفوق؟
    *
    * ⚠️ تعيد `null` لم تكن متأكدًا (network error / Unknown award)،
    *    وتُخلّي الـcaller يقرّر الـfallback بدلًا من أن نخمّن.
    */
   isSuperiorityAward$(awardId?: string | null): Observable<boolean | null> {
-    const id = awardId ? String(awardId) : '';
-    if (!id) return of(null);
-
-    // 1) في الكاش؟
-    if (this.awardCache.has(id)) {
-      return this.kindFromAward$(this.awardCache.get(id));
-    }
-
-    // 2) ولا عمل أحد request قبل ذلك؟
-    return this.awardService.getAwardById(id).pipe(
-      /**
-       * ⚠️ قد تكون ردود `GET /api/awards/:id` مغلفة **مرتين**:
-       *    `{ success, data: { award: {...} } }`
-       *    (حسب `AwardByIdResponse` في `core/models/award.ts`).
-       *    فنفتح على الطبقتين، مع fallback للشكل المباشر.
-       */
-      map((res: any) => res?.data?.award ?? res?.award ?? res?.data ?? res ?? null),
-      tap((award) => {
-        if (award && typeof award === 'object') this.awardCache.set(id, award);
-      }),
-      // error → null (وليس false)، لكي لا قفل المسار خطأً
-      catchError(() => of(undefined as unknown)),
-      switchMap((award) =>
-        award === undefined ? of(null) : this.kindFromAward$(award)
-      )
+    return this.awardKind$(awardId).pipe(
+      map((kind) => (kind === null ? null : kind === 'superiority'))
     );
   }
 
@@ -113,14 +113,14 @@ export class PrizeKindResolver {
   }
 
   /**
-   * ✅ award → boolean (async، لأن ربما نحتاج نلَجّي في قائمة الجوائز
+   * ✅ award → PrizeKind (async، لأن ربما نحتاج نلَجّي في قائمة الجوائز
    *    إن أعاد `award.type` ObjectId خام من غير populate).
    */
-  private kindFromAward$(award: unknown): Observable<boolean | null> {
+  private kindFromAward$(award: unknown): Observable<PrizeKind | null> {
     if (!award) return of(null);
 
     const kind = this.prizeKindOfRef(award);
-    if (kind) return of(kind === 'superiority');
+    if (kind) return of(kind);
 
     // `type` raw ObjectId → نلَجّيه في قائمة الجوائز المحمّلة
     const typeId = awardTypeIdOf(award);
@@ -129,7 +129,7 @@ export class PrizeKindResolver {
     return this.prizeById$.pipe(
       map((map) => {
         const prize = map.get(String(typeId));
-        return prize ? prizeKindOfTitle(prize.title) === 'superiority' : null;
+        return prize ? prizeKindOfTitle(prize.title) : null;
       })
     );
   }

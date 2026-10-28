@@ -21,6 +21,7 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
 import { PrizeKindResolver } from '../../core/services/prize-kind-resolver.service';
+import { PrizeKind } from '../../core/utils/prize-kind';
 import { CategoryService } from '../../core/services/category.service';
 import {
   awardCategoryIdOf,
@@ -315,7 +316,32 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   ============================================================ */
 
   get isSuperiorityAward(): boolean {
-    return this.prizeKindResolver.prizeKindOfRef(this.award) === 'superiority';
+    const kind = this.prizeKindResolver.prizeKindOfRef(this.award);
+    return kind === 'superiority' || kind === 'superiority-human';
+  }
+
+  /** ✅ نوع الجائزة الحالي (من الـaward نفسه — بلا ObjectIds ثابتة). */
+  get currentPrizeKind(): PrizeKind | null {
+    return this.prizeKindResolver.prizeKindOfRef(this.award);
+  }
+
+  get isAppreciationAward(): boolean {
+    return this.currentPrizeKind === 'appreciation';
+  }
+
+  get isEncouragingAward(): boolean {
+    return this.currentPrizeKind === 'encouraging';
+  }
+
+  /** ✅ رابط "طلباتي" المناسب لنوع الجائزة. */
+  get myApplicationsRoute(): string {
+    if (this.isAppreciationAward) {
+      return `/${this.roleArea}/appreciation-applications`;
+    }
+    if (this.isEncouragingAward) {
+      return `/${this.roleArea}/encouraging-applications`;
+    }
+    return `/${this.roleArea}/my-applications`;
   }
 
   /**
@@ -775,17 +801,30 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const route = this.isSuperiorityAward
-      ? `/${this.roleArea}/superiority/new`
-      : `/${this.roleArea}/scientific-publishing/new`;
+    const route = this.applicationBaseRoute();
 
-    this.router.navigate([route], {
+    this.router.navigate([`/${this.roleArea}/${route}/new`], {
       queryParams: {
         awardId: this.awardId,
         ...(this.prizeId ? { prizeId: this.prizeId } : {}),
         ...(this.categoryId ? { categoryId: this.categoryId } : {}),
       },
     });
+  }
+
+  /** ✅ القاعدة المناسبة لمسار الطلب حسب نوع الجائزة. */
+  private applicationBaseRoute(): string {
+    switch (this.currentPrizeKind) {
+      case 'appreciation':
+        return 'appreciation';
+      case 'encouraging':
+        return 'encouraging';
+      case 'superiority':
+      case 'superiority-human':
+        return 'superiority';
+      default:
+        return 'scientific-publishing';
+    }
   }
 
   /**
@@ -832,6 +871,22 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
 }
 
   private navigateToDraft(applicationId: string): void {
+    const kind = this.currentPrizeKind;
+
+    if (kind === 'appreciation') {
+      this.router.navigate([
+        `/${this.roleArea}/appreciation/${applicationId}/edit`,
+      ]);
+      return;
+    }
+
+    if (kind === 'encouraging') {
+      this.router.navigate([
+        `/${this.roleArea}/encouraging/${applicationId}/edit`,
+      ]);
+      return;
+    }
+
     let route: string;
 
     if (this.isSuperiorityAward) {

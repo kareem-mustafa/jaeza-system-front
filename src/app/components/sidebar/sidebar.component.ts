@@ -15,6 +15,7 @@ import {
 } from '../../core/services/selected-prize.service';
 import { User, UserRole } from '../../core/models/auth';
 import { Prize, isScientificPublishingPrize } from '../../core/models/prize';
+import { prizeKindOfTitle } from '../../core/utils/prize-kind';
 
 /**
  * ✅ Helper: هل الجائزة الحالية هي جائزة التفوق؟
@@ -36,6 +37,10 @@ interface MenuItem {
   spOnly?: boolean;
   /** ✅ متاح فقط عندما تكون الجائزة المختارة نظام التفوق */
   superiorityOnly?: boolean;
+  /** ✅ متاح فقط عندما تكون الجائزة المختارة جائزة الجامعة التقديرية */
+  appreciationOnly?: boolean;
+  /** ✅ متاح فقط عندما تكون الجائزة المختارة جائزة الجامعة التشجيعية */
+  encouragingOnly?: boolean;
 }
 
 interface MenuGroup {
@@ -133,6 +138,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
           roles: ['admin'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
+        {
+          label: 'طلبات التقديرية',
+          icon: 'fa-solid fa-trophy',
+          route: '/admin/appreciation-applications',
+          roles: ['admin'],
+          appreciationOnly: true,
+        },
+        {
+          label: 'طلبات التشجيعية',
+          icon: 'fa-solid fa-medal',
+          route: '/admin/encouraging-applications',
+          roles: ['admin'],
+          encouragingOnly: true,
+        },
       ],
     },
   ];
@@ -157,6 +176,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
           roles: ['supervisor'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
         },
+        {
+          label: 'طلبات التقديرية',
+          icon: 'fa-solid fa-trophy',
+          route: '/supervisor/appreciation-applications',
+          roles: ['supervisor'],
+          appreciationOnly: true,
+        },
+        {
+          label: 'طلبات التشجيعية',
+          icon: 'fa-solid fa-medal',
+          route: '/supervisor/encouraging-applications',
+          roles: ['supervisor'],
+          encouragingOnly: true,
+        },
       ],
     },
   ];
@@ -180,6 +213,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/judge/superiority-judge-applications',
           roles: ['judge'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
+        },
+        {
+          label: 'الطلبات المسندة إليّ في التقديرية',
+          icon: 'fa-solid fa-trophy',
+          route: '/judge/appreciation-judge-applications',
+          roles: ['judge'],
+          appreciationOnly: true,
+        },
+        {
+          label: 'الطلبات المسندة إليّ في التشجيعية',
+          icon: 'fa-solid fa-medal',
+          route: '/judge/encouraging-judge-applications',
+          roles: ['judge'],
+          encouragingOnly: true,
         },
         {
           label: 'تظلمات مسندة إليّ',
@@ -219,6 +266,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/judge/superiority-applications',
           roles: ['judge'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
+        },
+        {
+          label: 'طلباتي في التقديرية',
+          icon: 'fa-solid fa-trophy',
+          route: '/judge/appreciation-applications',
+          roles: ['judge'],
+          appreciationOnly: true,
+        },
+        {
+          label: 'طلباتي في التشجيعية',
+          icon: 'fa-solid fa-medal',
+          route: '/judge/encouraging-applications',
+          roles: ['judge'],
+          encouragingOnly: true,
         },
         {
           label: 'التقارير الخاصة بي',
@@ -262,6 +323,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/applicant/superiority-applications',
           roles: ['applicant'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
+        },
+        {
+          label: 'طلباتي في التقديرية',
+          icon: 'fa-solid fa-trophy',
+          route: '/applicant/appreciation-applications',
+          roles: ['applicant'],
+          appreciationOnly: true,
+        },
+        {
+          label: 'طلباتي في التشجيعية',
+          icon: 'fa-solid fa-medal',
+          route: '/applicant/encouraging-applications',
+          roles: ['applicant'],
+          encouragingOnly: true,
         },
         {
           label: 'التقارير الخاصة بي',
@@ -339,15 +414,32 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return isSuperiorityPrize(this.selectedPrize);
   }
 
+  // ✅ نوع الجائزة المختارة (من الـtitle — بلا ObjectIds ثابتة)
+  get selectedPrizeKind(): string | null {
+    return prizeKindOfTitle(this.selectedPrize?.title);
+  }
+
+  get isAppreciationSelected(): boolean {
+    return this.selectedPrizeKind === 'appreciation';
+  }
+
+  get isEncouragingSelected(): boolean {
+    return this.selectedPrizeKind === 'encouraging';
+  }
+
   /**
    * ✅ تصفية العنصر حسب نوع الجائزة الحالية:
    *  - `spOnly` → يظهر فقط في النشر العلمي
    *  - `superiorityOnly` → يظهر فقط في التفوق
+   *  - `appreciationOnly` → يظهر فقط في جائزة الجامعة التقديرية
+   *  - `encouragingOnly` → يظهر فقط في جائزة الجامعة التشجيعية
    *  - غير ذلك → يظهر دائمًا
    */
   private isVisibleForPrize(item: MenuItem): boolean {
     if (item.spOnly && !this.isScientificPublishingSelected) return false;
     if (item.superiorityOnly && !this.isSuperioritySelected) return false;
+    if (item.appreciationOnly && !this.isAppreciationSelected) return false;
+    if (item.encouragingOnly && !this.isEncouragingSelected) return false;
     return true;
   }
 

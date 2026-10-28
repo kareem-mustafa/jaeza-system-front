@@ -13,6 +13,9 @@ import {
 } from '../core/models/scientificPublishingFiles';
 import { ScientificPublishingService } from '../core/services/scientific-publishing.service';
 import { SuperiorityService } from '../superiority/services/superiority.service';
+import { AppreciationService } from '../appreciation/services/appreciation.service';
+import { EncouragingService } from '../encouraging/services/encouraging.service';
+import { prizeKindOfTitle } from '../core/utils/prize-kind';
 import { AuthService } from '../core/services/auth.service';
 import { User, UserRole, UserStats } from '../core/models/auth';
 import { getComponentErrorMessage } from '../core/utils/error-presentation';
@@ -76,6 +79,8 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
   constructor(
     private service: ScientificPublishingService,
     private superiorityService: SuperiorityService,
+    private appreciationService: AppreciationService,
+    private encouragingService: EncouragingService,
     private authService: AuthService,
     private awardService: AwardService,
     private selectedPrizeService: SelectedPrizeService,
@@ -120,14 +125,42 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     return (this.selectedPrize?.title || '').trim().includes('تفوق');
   }
 
+  private get prizeKind(): string | null {
+    return prizeKindOfTitle(this.selectedPrize?.title);
+  }
+
   getApplicationsRoute(): string {
-    if (this.isSuperiorityPrize()) return '/supervisor/superiority-applications';
-    return '/supervisor/applications';
+    switch (this.prizeKind) {
+      case 'appreciation':
+        return '/supervisor/appreciation-applications';
+      case 'encouraging':
+        return '/supervisor/encouraging-applications';
+      case 'superiority':
+      case 'superiority-human':
+        return '/supervisor/superiority-applications';
+      default:
+        return '/supervisor/applications';
+    }
   }
 
   getApplicationDetailsRoute(id: string | undefined): string {
     if (!id) return this.getApplicationsRoute();
     return `${this.getApplicationsRoute()}/${id}`;
+  }
+
+  /** ✅ جلب كل الطلبات حسب نظام الجائزة المختارة. */
+  private supervisorAppsRequest(): Observable<any[]> {
+    switch (this.prizeKind) {
+      case 'appreciation':
+        return this.appreciationService.getAllApplications();
+      case 'encouraging':
+        return this.encouragingService.getAllApplications();
+      case 'superiority':
+      case 'superiority-human':
+        return this.superiorityService.getAllApplications();
+      default:
+        return this.service.getAllApplications();
+    }
   }
 
   navigateTo(route: string, queryParams?: Record<string, string>): void {
@@ -143,9 +176,7 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     this.errorMessage = null;
     this.cdr.markForCheck();
 
-    const applications$: Observable<any[]> = this.isSuperiorityPrize()
-      ? this.superiorityService.getAllApplications()
-      : this.service.getAllApplications();
+    const applications$: Observable<any[]> = this.supervisorAppsRequest();
 
     forkJoin({
       users:      this.authService.getUserStats().pipe(catchError(e => { console.error('[users]', e); return of(null); })),
@@ -171,9 +202,10 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
           /* ============ APPLICATIONS ============ */
           const appsRaw: any = res.apps;
           const rawList: any[] = Array.isArray(appsRaw) ? appsRaw : (appsRaw?.data ?? []);
+          const needsMapping = !!this.prizeKind && this.prizeKind !== 'scientific-publishing';
           const raw = rawList
             .filter(app => !!app?._id)
-            .map(app => this.isSuperiorityPrize() ? this.toDashboardApplication(app) : app);
+            .map(app => (needsMapping ? this.toDashboardApplication(app) : app));
           this.allApplications = raw;
 
           /* ============ AWARDS TREE ============ */

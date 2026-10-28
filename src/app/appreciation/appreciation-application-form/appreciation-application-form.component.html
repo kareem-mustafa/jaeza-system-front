@@ -1,0 +1,1299 @@
+<app-page-layout
+  dir="rtl"
+  [title]="
+    isManagerEdit
+      ? 'تعديل بيانات طلب التقديرية'
+      : isEditMode
+        ? 'تعديل طلب التقديرية'
+        : 'طلب تقديرية جديد'
+  "
+  icon="fa-award"
+  [showSummary]="false"
+  [showActions]="false"
+>
+  <div class="app-form-container ds-ctx-appreciation">
+    <!-- شريط سياق الجائزة -->
+    <div class="award-context-bar">
+      <div class="award-context-item award-context-title">
+        <i class="fa-solid fa-award" aria-hidden="true"></i>
+        <span>جائزة الجامعة التقديرية</span>
+      </div>
+
+      <span class="award-context-divider" aria-hidden="true"></span>
+
+      <div class="award-context-item award-context-field">
+        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        <span>قطاع العلوم والبحث العلمي التطبيقي</span>
+      </div>
+    </div>
+
+    <!-- ════════ وضع المعاينة ════════ -->
+    <div
+      class="preview-banner"
+      *ngIf="previewMode"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="preview-banner-icon" aria-hidden="true">
+        <i class="fa-solid fa-circle-info"></i>
+      </span>
+      <div class="preview-banner-text">
+        <strong>وضع المعاينة مفعّل</strong>
+        <span>{{ previewDescription }}</span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        (click)="exitPreviewMode()"
+        title="الخروج من وضع المعاينة والرجوع للتحقق الطبيعي"
+      >
+        <i class="fa-solid fa-arrow-rotate-left"></i>
+        رجوع للتعديل
+      </button>
+    </div>
+
+    <div class="preview-cta" *ngIf="!previewMode && !isManagerEdit">
+      <span class="preview-cta-icon" aria-hidden="true">
+        <i class="fa-solid fa-eye"></i>
+      </span>
+      <div class="preview-cta-text">
+        <strong>وضع المعاينة</strong>
+        <span>
+          تفقّد الملفات والبيانات المطلوبة لإتمام التقديم بدون أي قيود، أو احفظ
+          الطلب كمسودة للعودة إليه لاحقاً.
+        </span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm preview-cta-btn"
+        (click)="togglePreviewMode()"
+        title="معاينة الطلب بدون تحقق — للتأكد من البيانات قبل التقديم"
+      >
+        <i class="fa-solid fa-eye"></i>
+        معاينة الطلب
+      </button>
+    </div>
+
+    <app-error-summary
+      [errors]="summaryErrors"
+      [visible]="
+        !loading && !previewMode && submitAttempted && summaryErrors.length > 0
+      "
+      (focusField)="focusError($event)"
+    ></app-error-summary>
+
+    <div
+      *ngIf="errorMessage"
+      class="alert alert-error"
+      role="alert"
+      aria-live="assertive"
+    >
+      <i
+        class="fa-solid fa-circle-exclamation alert-icon"
+        aria-hidden="true"
+      ></i>
+      <div class="alert-content">
+        <span>{{ errorMessage }}</span>
+        <ul
+          class="missing-list"
+          *ngIf="
+            completionErrors.length > 0 ||
+            (completionFields | keyvalue).length > 0
+          "
+        >
+          <li *ngFor="let err of completionErrors">{{ err }}</li>
+          <ng-container *ngIf="completionErrors.length === 0">
+            <li *ngFor="let field of completionFields | keyvalue">
+              {{ field.value }}
+            </li>
+          </ng-container>
+        </ul>
+      </div>
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="إغلاق رسالة الخطأ"
+        (click)="dismissError()"
+      >
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <app-page-spinner *ngIf="loading" text="جاري التحميل..."></app-page-spinner>
+
+    <app-stepper
+      *ngIf="!loading"
+      [steps]="STEPS"
+      [current]="currentStep"
+      ariaLabel="خطوات طلب التقديرية"
+      (stepChange)="goToStep($event)"
+    ></app-stepper>
+
+    <form
+      [formGroup]="form"
+      *ngIf="!loading"
+      (ngSubmit)="submit()"
+      (focusout)="onFormFocusout()"
+      novalidate
+      class="form-container"
+    >
+      <!-- قالب إرفاق الإثبات المشترك -->
+      <ng-template #saFileTpl let-path="path">
+        <div class="sa-file-upload-box">
+          <ng-container *ngIf="!saExistingFile(path) && !saFileName(path)">
+            <input
+              type="file"
+              [id]="'file-' + path"
+              class="sa-file-input-hidden"
+              accept="application/pdf,image/jpeg,image/png"
+              [disabled]="saFileDisabled(path)"
+              (change)="onSAFileSelected(path, $event)"
+            />
+            <label
+              [for]="'file-' + path"
+              class="btn-upload-proof"
+              [class.disabled]="saFileDisabled(path)"
+            >
+              <i class="fa-solid fa-cloud-arrow-up"></i> إرفاق الإثبات
+            </label>
+          </ng-container>
+
+          <ng-container *ngIf="saExistingFile(path) || saFileName(path)">
+            <div class="file-preview-box">
+              <div
+                class="file-info"
+                (click)="viewFile(saExistingFile(path), saFileName(path))"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="saIsImage(path) ? 'fa-image' : 'fa-file-pdf'"
+                ></i>
+                <span class="file-name" dir="ltr">{{
+                  saFileName(path) || "عرض الإثبات"
+                }}</span>
+              </div>
+              <div class="file-actions">
+                <input
+                  type="file"
+                  [id]="'replace-file-' + path"
+                  class="sa-file-input-hidden"
+                  accept="application/pdf,image/jpeg,image/png"
+                  (change)="onSAFileSelected(path, $event)"
+                />
+                <label
+                  [for]="'replace-file-' + path"
+                  class="btn-file-action replace"
+                  title="استبدال المرفق"
+                >
+                  <i class="fa-solid fa-rotate-right"></i>
+                </label>
+
+                <button
+                  type="button"
+                  class="btn-file-action remove"
+                  (click)="clearSAFile(path)"
+                  title="حذف المرفق"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <p class="field-error" *ngIf="activityError(path + '.pdf')">
+            {{ activityError(path + ".pdf") }}
+          </p>
+        </div>
+      </ng-template>
+
+      <!-- STEP 1: البيانات الشخصية -->
+      <section
+        class="card"
+        *ngIf="currentStep === 1"
+        formGroupName="personalData"
+      >
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-user"></i> البيانات الشخصية
+          </h2>
+        </div>
+        <p class="section-hint">
+          هذه البيانات تُعرض من ملفك الشخصي ولا يمكن تعديلها من الطلب.
+          <span class="ds-lock-hint">
+            <i class="fa-solid fa-lock" aria-hidden="true"></i>
+            للعرض فقط
+          </span>
+        </p>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>الاسم الكامل</label>
+            <input
+              type="text"
+              formControlName="fullName"
+              class="form-control"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input
+              type="email"
+              formControlName="email"
+              class="form-control"
+              dir="ltr"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>الدرجة العلمية</label>
+            <input
+              type="text"
+              formControlName="scientificDegree"
+              class="form-control"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>رقم الهاتف</label>
+            <input
+              type="tel"
+              formControlName="phoneNumber"
+              class="form-control"
+              dir="ltr"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>الجامعة</label>
+            <input
+              type="text"
+              formControlName="university"
+              class="form-control"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>الكلية</label>
+            <input
+              type="text"
+              formControlName="college"
+              class="form-control"
+              readonly
+            />
+          </div>
+          <div class="form-group full">
+            <label>القسم</label>
+            <input
+              type="text"
+              formControlName="department"
+              class="form-control"
+              readonly
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: النشر العلمي الدولي -->
+      <section
+        class="card"
+        *ngIf="currentStep === 2"
+        formGroupName="internationalPublishing"
+      >
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-chart-line"></i> النشر العلمي الدولي
+          </h2>
+        </div>
+        <p class="section-hint">
+          أدخل مؤشر هيرش وعدد الاستشهادات، ثم ارفق ملف الإثبات (PDF أو صورة).
+        </p>
+
+        <div class="metric-grid">
+          <div class="metric-card metric-blue">
+            <span class="metric-icon" aria-hidden="true">
+              <i class="fa-solid fa-arrow-trend-up"></i>
+            </span>
+            <div class="metric-body">
+              <label>مؤشر هيرش (h-index)</label>
+              <input
+                type="number"
+                class="form-control"
+                formControlName="hIndex"
+                min="0"
+                placeholder="0"
+              />
+              <span
+                class="field-error"
+                *ngIf="backendError('internationalPublishing.hIndex')"
+              >
+                {{ backendError("internationalPublishing.hIndex") }}
+              </span>
+            </div>
+          </div>
+
+          <div class="metric-card metric-teal">
+            <span class="metric-icon" aria-hidden="true">
+              <i class="fa-solid fa-quote-right"></i>
+            </span>
+            <div class="metric-body">
+              <label>عدد الاستشهادات</label>
+              <input
+                type="number"
+                class="form-control"
+                formControlName="citations"
+                min="0"
+                placeholder="0"
+              />
+              <span
+                class="field-error"
+                *ngIf="backendError('internationalPublishing.citations')"
+              >
+                {{ backendError("internationalPublishing.citations") }}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-block">
+          <h4 class="proof-title">
+            <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+            ملف إثبات النشر العلمي
+          </h4>
+          <ng-container
+            *ngTemplateOutlet="
+              saFileTpl;
+              context: { path: 'internationalPublishing' }
+            "
+          ></ng-container>
+          <p
+            class="field-error"
+            *ngIf="backendError('internationalPublishing')"
+          >
+            {{ backendError("internationalPublishing") }}
+          </p>
+        </div>
+      </section>
+
+      <!-- STEP 3: النشاط العلمي والمجتمعي -->
+      <section
+        class="card scientific-activity-section"
+        *ngIf="currentStep === 3"
+        formGroupName="scientificActivity"
+      >
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-flask"></i> النشاط العلمي والمجتمعي
+          </h2>
+        </div>
+        <p class="section-hint">
+          قم بتفعيل الأنشطة التي تنطبق عليك، وإدخال العدد ورفع إثبات لكل نشاط.
+        </p>
+
+        <div
+          class="activity-validation"
+          *ngIf="activityValidationErrors.length > 0"
+          role="alert"
+        >
+          <strong>
+            <i class="fa-solid fa-circle-exclamation"></i>
+            أكمل بيانات الأنشطة المفعّلة
+          </strong>
+          <ul>
+            <li *ngFor="let error of activityValidationErrors">
+              {{ error.message }}
+            </li>
+          </ul>
+        </div>
+
+        <div class="activity-grid">
+          <!-- الجوائز والمنح وبراءات الاختراع -->
+          <div class="sa-group full-width" formGroupName="awardsGrantsPatents">
+            <h3 class="sa-title">
+              <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+              الجوائز والمنح وبراءات الاختراع
+            </h3>
+
+            <div
+              class="sa-item"
+              *ngFor="let scope of awardScopes"
+              [formGroupName]="scope.key"
+            >
+              <div class="sa-item-head">
+                <span class="sa-item-label">{{ scope.label }}</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+
+              <div
+                class="sa-sub"
+                *ngIf="getSA('awardsGrantsPatents.' + scope.key + '.active')"
+              >
+                <div
+                  class="sa-row"
+                  *ngFor="let item of scope.items"
+                  [formGroupName]="item.key"
+                >
+                  <div class="sa-row-header">
+                    <span>{{ item.label }}:</span>
+                    <app-toggle-switch
+                      formControlName="active"
+                      onLabel="مفعّل"
+                      offLabel="معطّل"
+                    ></app-toggle-switch>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      *ngIf="
+                        getSA(
+                          'awardsGrantsPatents.' +
+                            scope.key +
+                            '.' +
+                            item.key +
+                            '.active'
+                        )
+                      "
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                      placeholder="العدد"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path:
+                              'scientificActivity.awardsGrantsPatents.' +
+                              scope.key +
+                              '.' +
+                              item.key,
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- مجموعات النشاط العلمي البسيطة -->
+          <div
+            class="sa-group"
+            *ngFor="let group of activityGroups"
+            [formGroupName]="group.key"
+          >
+            <h3 class="sa-title">
+              <i [ngClass]="group.icon" aria-hidden="true"></i>
+              {{ group.title }}
+            </h3>
+
+            <div
+              class="sa-item"
+              *ngFor="let item of group.items"
+              [formGroupName]="item.key"
+            >
+              <div class="sa-item-head">
+                <span class="sa-item-label">{{ item.label }}</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+
+              <div class="sa-sub" *ngIf="getSA(item.path + '.active')">
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                      placeholder="العدد"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.' + item.path,
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+                <p
+                  class="field-error"
+                  *ngIf="activityError('scientificActivity.' + item.path + '.count')"
+                >
+                  {{
+                    activityError(
+                      "scientificActivity." + item.path + ".count"
+                    )
+                  }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- المؤلفات العلمية -->
+        <div
+          class="sa-group full-width mt-4"
+          formArrayName="publishedWorks"
+        >
+          <div class="section-header">
+            <div class="section-header-title">
+              <h3 class="sa-title">
+                <i class="fa-solid fa-book" aria-hidden="true"></i>
+                المؤلفات العلمية
+              </h3>
+              <span class="badge-count">
+                {{ publishedWorks.length }} / {{ MAX_PUBLISHED_WORKS }}
+              </span>
+            </div>
+            <div class="section-header-actions">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="addPublishedWork()"
+                [disabled]="publishedWorks.length >= MAX_PUBLISHED_WORKS"
+                title="إضافة مؤلف علمي"
+                aria-label="إضافة مؤلف علمي"
+              >
+                <i class="fa-solid fa-plus"></i> إضافة مؤلف
+              </button>
+            </div>
+          </div>
+
+          <p class="section-hint" *ngIf="publishedWorks.length === 0">
+            أضف المؤلفات العلمية (كتب، فصول، أبحاث مرجعية) مع إرفاق إثبات لكل
+            مؤلف.
+          </p>
+
+          <div
+            class="sa-record"
+            *ngFor="
+              let work of publishedWorks.controls;
+              let i = index;
+              trackBy: trackByIndex
+            "
+            [formGroupName]="i"
+          >
+            <div class="sa-record-head">
+              <span class="sa-record-title">المؤلف {{ i + 1 }}</span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm text-danger"
+                (click)="removePublishedWork(i)"
+              >
+                <i class="fa-solid fa-trash"></i> حذف
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>
+                  النوع
+                  <span class="required">*</span>
+                </label>
+                <select
+                  class="form-control"
+                  formControlName="scope"
+                  [class.is-invalid]="
+                    !!activityError(
+                      'scientificActivity.publishedWorks.' + i + '.scope'
+                    )
+                  "
+                >
+                  <option value="">اختر النوع</option>
+                  <option
+                    *ngFor="let scope of publicationScopes"
+                    [value]="scope"
+                  >
+                    {{ publicationScopeLabels[scope] }}
+                  </option>
+                </select>
+                <span
+                  class="field-error"
+                  *ngIf="
+                    activityError(
+                      'scientificActivity.publishedWorks.' + i + '.scope'
+                    )
+                  "
+                >
+                  {{
+                    activityError(
+                      "scientificActivity.publishedWorks." + i + ".scope"
+                    )
+                  }}
+                </span>
+              </div>
+
+              <div class="form-group">
+                <label>رابط المؤلف</label>
+                <input
+                  type="url"
+                  class="form-control"
+                  formControlName="link"
+                  dir="ltr"
+                  placeholder="https://"
+                />
+              </div>
+
+              <div class="form-group">
+                <label>اسم دار النشر</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="publishingHousesName"
+                />
+              </div>
+
+              <div class="form-group">
+                <label>اسم الناشر</label>
+                <input
+                  type="text"
+                  class="form-control"
+                  formControlName="publisherName"
+                />
+              </div>
+
+              <div class="form-group">
+                <label>سنة النشر</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  formControlName="publishYear"
+                  min="1900"
+                  max="2100"
+                  placeholder="2024"
+                />
+              </div>
+
+              <div class="form-group">
+                <label>ملف الإثبات</label>
+                <div class="sa-file-upload-box">
+                  <ng-container
+                    *ngTemplateOutlet="
+                      saFileTpl;
+                      context: {
+                        path:
+                          'scientificActivity.publishedWorks.' + i,
+                      }
+                    "
+                  ></ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- الأنشطة المجتمعية -->
+        <div
+          class="sa-group full-width mt-4"
+          formArrayName="communityActivities"
+        >
+          <div class="section-header">
+            <div class="section-header-title">
+              <h3 class="sa-title">
+                <i class="fa-solid fa-people-group" aria-hidden="true"></i>
+                الأنشطة المجتمعية
+              </h3>
+              <span class="badge-count">
+                {{ communityActivities.length }} / {{ MAX_COMMUNITY_ACTIVITIES }}
+              </span>
+            </div>
+            <div class="section-header-actions">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="addCommunityActivity()"
+                [disabled]="
+                  communityActivities.length >= MAX_COMMUNITY_ACTIVITIES
+                "
+                title="إضافة نشاط مجتمعي"
+                aria-label="إضافة نشاط مجتمعي"
+              >
+                <i class="fa-solid fa-plus"></i> إضافة نشاط
+              </button>
+            </div>
+          </div>
+
+          <p class="section-hint" *ngIf="communityActivities.length === 0">
+            أضف الأنشطة المجتمعية التي شاركت فيها مع إرفاق إثبات لكل نشاط.
+          </p>
+
+          <div
+            class="sa-record"
+            *ngFor="
+              let activity of communityActivities.controls;
+              let i = index;
+              trackBy: trackByIndex
+            "
+            [formGroupName]="i"
+          >
+            <div class="sa-record-head">
+              <span class="sa-record-title">النشاط {{ i + 1 }}</span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm text-danger"
+                (click)="removeCommunityActivity(i)"
+              >
+                <i class="fa-solid fa-trash"></i> حذف
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>
+                  نوع النشاط
+                  <span class="required">*</span>
+                </label>
+                <select
+                  class="form-control"
+                  formControlName="title"
+                  [class.is-invalid]="
+                    !!activityError(
+                      'scientificActivity.communityActivities.' +
+                        i +
+                        '.title'
+                    )
+                  "
+                >
+                  <option value="">اختر النشاط</option>
+                  <option
+                    *ngFor="let option of communityActivityOptions"
+                    [value]="option"
+                  >
+                    {{ option }}
+                  </option>
+                </select>
+                <span
+                  class="field-error"
+                  *ngIf="
+                    activityError(
+                      'scientificActivity.communityActivities.' +
+                        i +
+                        '.title'
+                    )
+                  "
+                >
+                  {{
+                    activityError(
+                      "scientificActivity.communityActivities." +
+                        i +
+                        ".title"
+                    )
+                  }}
+                </span>
+              </div>
+
+              <div class="form-group">
+                <label>
+                  العدد
+                  <span class="required">*</span>
+                </label>
+                <input
+                  type="number"
+                  class="form-control"
+                  formControlName="count"
+                  min="1"
+                  [class.is-invalid]="
+                    !!activityError(
+                      'scientificActivity.communityActivities.' +
+                        i +
+                        '.count'
+                    )
+                  "
+                />
+                <span
+                  class="field-error"
+                  *ngIf="
+                    activityError(
+                      'scientificActivity.communityActivities.' +
+                        i +
+                        '.count'
+                    )
+                  "
+                >
+                  {{
+                    activityError(
+                      "scientificActivity.communityActivities." +
+                        i +
+                        ".count"
+                    )
+                  }}
+                </span>
+              </div>
+
+              <div class="form-group full">
+                <label>ملف الإثبات</label>
+                <div class="sa-file-upload-box">
+                  <ng-container
+                    *ngTemplateOutlet="
+                      saFileTpl;
+                      context: {
+                        path:
+                          'scientificActivity.communityActivities.' + i,
+                      }
+                    "
+                  ></ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- المناصب الإدارية -->
+        <div
+          class="sa-group full-width mt-4"
+          formArrayName="administrativePositions"
+        >
+          <div class="section-header">
+            <div class="section-header-title">
+              <h3 class="sa-title">
+                <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+                المناصب الإدارية
+              </h3>
+              <span class="badge-count">
+                {{ administrativePositions.length }} /
+                {{ MAX_ADMIN_POSITIONS }}
+              </span>
+            </div>
+            <div class="section-header-actions">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="addAdministrativePosition()"
+                [disabled]="
+                  administrativePositions.length >= MAX_ADMIN_POSITIONS
+                "
+                title="إضافة منصب إداري"
+                aria-label="إضافة منصب إداري"
+              >
+                <i class="fa-solid fa-plus"></i> إضافة منصب
+              </button>
+            </div>
+          </div>
+
+          <p class="section-hint" *ngIf="administrativePositions.length === 0">
+            أضف المناصب الإدارية التي توليتها مع إرفاق إثبات لكل منصب.
+          </p>
+
+          <div
+            class="sa-record"
+            *ngFor="
+              let position of administrativePositions.controls;
+              let i = index;
+              trackBy: trackByIndex
+            "
+            [formGroupName]="i"
+          >
+            <div class="sa-record-head">
+              <span class="sa-record-title">المنصب {{ i + 1 }}</span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm text-danger"
+                (click)="removeAdministrativePosition(i)"
+              >
+                <i class="fa-solid fa-trash"></i> حذف
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>
+                  المنصب الإداري
+                  <span class="required">*</span>
+                </label>
+                <select
+                  class="form-control"
+                  formControlName="title"
+                  [class.is-invalid]="
+                    !!activityError(
+                      'scientificActivity.administrativePositions.' +
+                        i +
+                        '.title'
+                    )
+                  "
+                >
+                  <option value="">اختر المنصب</option>
+                  <option
+                    *ngFor="let option of administrativePositionOptions"
+                    [value]="option"
+                  >
+                    {{ option }}
+                  </option>
+                </select>
+                <span
+                  class="field-error"
+                  *ngIf="
+                    activityError(
+                      'scientificActivity.administrativePositions.' +
+                        i +
+                        '.title'
+                    )
+                  "
+                >
+                  {{
+                    activityError(
+                      "scientificActivity.administrativePositions." +
+                        i +
+                        ".title"
+                    )
+                  }}
+                </span>
+              </div>
+
+              <div class="form-group">
+                <label>ملف الإثبات</label>
+                <div class="sa-file-upload-box">
+                  <ng-container
+                    *ngTemplateOutlet="
+                      saFileTpl;
+                      context: {
+                        path:
+                          'scientificActivity.administrativePositions.' + i,
+                      }
+                    "
+                  ></ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: المراجعة والتقديم -->
+      <section class="card review-card" *ngIf="currentStep === 4">
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-clipboard-check"></i>
+            مراجعة البيانات وتأكيد التقديم
+          </h2>
+        </div>
+
+        <div class="review-summary">
+          <!-- البيانات الشخصية -->
+          <div class="summary-section">
+            <h3><i class="fa-solid fa-user"></i> البيانات الشخصية</h3>
+            <div class="summary-grid">
+              <div>
+                <strong>الاسم:</strong>
+                {{ personalDataGroup.get("fullName")?.value || "—" }}
+              </div>
+              <div>
+                <strong>البريد الإلكتروني:</strong>
+                {{ personalDataGroup.get("email")?.value || "—" }}
+              </div>
+              <div>
+                <strong>الدرجة العلمية:</strong>
+                {{ personalDataGroup.get("scientificDegree")?.value || "—" }}
+              </div>
+              <div>
+                <strong>رقم الهاتف:</strong>
+                {{ personalDataGroup.get("phoneNumber")?.value || "—" }}
+              </div>
+              <div>
+                <strong>الجامعة:</strong>
+                {{ personalDataGroup.get("university")?.value || "—" }}
+              </div>
+              <div>
+                <strong>الكلية:</strong>
+                {{ personalDataGroup.get("college")?.value || "—" }}
+              </div>
+              <div>
+                <strong>القسم:</strong>
+                {{ personalDataGroup.get("department")?.value || "—" }}
+              </div>
+            </div>
+          </div>
+
+          <!-- النشر العلمي الدولي -->
+          <div class="summary-section">
+            <h3><i class="fa-solid fa-chart-line"></i> النشر العلمي الدولي</h3>
+            <div class="summary-grid">
+              <div>
+                <strong>مؤشر هيرش (h-index):</strong>
+                {{ publishingGroup.get("hIndex")?.value || 0 }}
+              </div>
+              <div>
+                <strong>عدد الاستشهادات:</strong>
+                {{ publishingGroup.get("citations")?.value || 0 }}
+              </div>
+            </div>
+            <div
+              class="summary-files"
+              *ngIf="saExistingFile('internationalPublishing')"
+            >
+              <strong>ملف الإثبات:</strong>
+              <span class="file-chip">
+                <i class="fa-solid fa-file-pdf"></i> تم إرفاق إثبات النشر
+              </span>
+            </div>
+          </div>
+
+          <!-- الأنشطة العلمية المفعّلة -->
+          <div class="summary-section">
+            <h3>
+              <i class="fa-solid fa-flask"></i> الأنشطة العلمية والمجتمعية
+            </h3>
+
+            <p class="summary-note" *ngIf="!hasAnyActivity()">
+              <i class="fa-solid fa-circle-info"></i>
+              لم تقم بتفعيل أي نشاط علمي أو مجتمعي.
+            </p>
+
+            <div class="summary-activities-list" *ngIf="hasAnyActivity()">
+              <ng-container *ngFor="let scope of awardScopes">
+                <div
+                  class="summary-activity-chip"
+                  *ngFor="let item of scope.items"
+                  [hidden]="
+                    !getSA(
+                      'awardsGrantsPatents.' +
+                        scope.key +
+                        '.' +
+                        item.key +
+                        '.active'
+                    )
+                  "
+                >
+                  <i class="fa-solid fa-check-circle text-success"></i>
+                  {{ item.label }}
+                  <ng-container
+                    *ngIf="
+                      getSA(
+                        'awardsGrantsPatents.' +
+                          scope.key +
+                          '.' +
+                          item.key +
+                          '.count'
+                      ) as count
+                    "
+                  >
+                    ({{ count }})
+                  </ng-container>
+                </div>
+              </ng-container>
+
+              <ng-container *ngFor="let group of activityGroups">
+                <div
+                  class="summary-activity-chip"
+                  *ngFor="let item of group.items"
+                  [hidden]="!getSA(item.path + '.active')"
+                >
+                  <i class="fa-solid fa-check-circle text-success"></i>
+                  {{ item.label }}
+                  <ng-container *ngIf="getSA(item.path + '.count') as count">
+                    ({{ count }})
+                  </ng-container>
+                </div>
+              </ng-container>
+
+              <div
+                class="summary-activity-chip"
+                *ngIf="publishedWorks.length > 0"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i>
+                مؤلفات علمية ({{ publishedWorks.length }})
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="communityActivities.length > 0"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i>
+                أنشطة مجتمعية ({{ communityActivities.length }})
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="administrativePositions.length > 0"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i>
+                مناصب إدارية ({{ administrativePositions.length }})
+              </div>
+            </div>
+          </div>
+
+          <!-- المؤلفات العلمية -->
+          <div class="summary-section" *ngIf="publishedWorks.length > 0">
+            <h3>
+              <i class="fa-solid fa-book"></i> المؤلفات العلمية ({{
+                publishedWorks.length
+              }})
+            </h3>
+            <div
+              class="summary-item-box"
+              *ngFor="let work of publishedWorks.controls; let i = index"
+            >
+              <div class="summary-item-head">
+                <span class="badge-num">{{ i + 1 }}</span>
+                {{ publicationScopeLabel(work.get("scope")?.value) }}
+              </div>
+              <div class="summary-grid small">
+                <div>
+                  <strong>اسم الناشر:</strong>
+                  {{ work.get("publisherName")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>دار النشر:</strong>
+                  {{ work.get("publishingHousesName")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>سنة النشر:</strong>
+                  {{ work.get("publishYear")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>الرابط:</strong>
+                  <span dir="ltr">{{ work.get("link")?.value || "—" }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- الأنشطة المجتمعية -->
+          <div class="summary-section" *ngIf="communityActivities.length > 0">
+            <h3>
+              <i class="fa-solid fa-people-group"></i> الأنشطة المجتمعية ({{
+                communityActivities.length
+              }})
+            </h3>
+            <div class="summary-grid small">
+              <div
+                *ngFor="
+                  let activity of communityActivities.controls;
+                  let i = index
+                "
+              >
+                <strong>{{ i + 1 }}.</strong>
+                {{ activity.get("title")?.value || "—" }}
+                <ng-container
+                  *ngIf="activity.get('count')?.value as count"
+                >
+                  ({{ count }})
+                </ng-container>
+              </div>
+            </div>
+          </div>
+
+          <!-- المناصب الإدارية -->
+          <div class="summary-section" *ngIf="administrativePositions.length > 0">
+            <h3>
+              <i class="fa-solid fa-user-tie"></i> المناصب الإدارية ({{
+                administrativePositions.length
+              }})
+            </h3>
+            <div class="summary-grid small">
+              <div
+                *ngFor="
+                  let position of administrativePositions.controls;
+                  let i = index
+                "
+              >
+                <strong>{{ i + 1 }}.</strong>
+                {{ position.get("title")?.value || "—" }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="review-note">
+          <i class="fa-solid fa-shield-halved"></i>
+          بالضغط على "تقديم الطلب النهائي" أنت توافق على صحة البيانات المدخلة
+          وسيتم إرسال الطلب إلى نظام جائزة الجامعة التقديرية.
+        </div>
+      </section>
+
+      <!-- Actions -->
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn btn-outline action-btn-prev"
+          (click)="prevStep()"
+          *ngIf="currentStep > 1"
+          title="الرجوع للخطوة السابقة"
+          aria-label="السابق"
+        >
+          <i class="fa-solid fa-arrow-right"></i> السابق
+        </button>
+
+        <div class="spacer"></div>
+
+        <ng-container *ngIf="isManagerEdit; else applicantActions">
+          <button
+            type="button"
+            class="btn btn-secondary action-btn-save"
+            (click)="saveDraft()"
+            [disabled]="saving"
+            title="حفظ التعديلات على الطلب — لن تتغير حالة الطلب"
+            aria-label="حفظ التعديلات"
+          >
+            <i class="fa-solid fa-floppy-disk"></i>
+            {{ saving ? "جاري الحفظ..." : "حفظ التعديلات" }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary action-btn-next"
+            (click)="nextStep()"
+            *ngIf="currentStep < TOTAL_STEPS"
+            title="الانتقال للخطوة التالية"
+            aria-label="التالي"
+          >
+            التالي <i class="fa-solid fa-arrow-left"></i>
+          </button>
+        </ng-container>
+
+        <ng-template #applicantActions>
+          <button
+            type="button"
+            class="btn btn-secondary action-btn-save"
+            (click)="saveDraft()"
+            [disabled]="saving"
+            title="حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت"
+            aria-label="حفظ كمسودة"
+          >
+            <i class="fa-solid fa-floppy-disk"></i>
+            {{ saving ? "جاري الحفظ..." : "حفظ كمسودة" }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary action-btn-next"
+            (click)="nextStep()"
+            *ngIf="currentStep < TOTAL_STEPS"
+            title="الانتقال للخطوة التالية"
+            aria-label="التالي"
+          >
+            التالي <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <button
+            type="submit"
+            class="btn btn-success action-btn-submit"
+            *ngIf="currentStep === TOTAL_STEPS"
+            [disabled]="!canSubmitFinal"
+            [title]="
+              !canSubmitFinal
+                ? 'أكمل الحقول المطلوبة قبل التقديم'
+                : previewMode
+                  ? 'وضع المعاينة مفعّل — ارجع للتعديل قبل التقديم'
+                  : 'تقديم الطلب للمراجعة — لا يمكن التعديل بعد التقديم'
+            "
+            aria-label="تقديم الطلب النهائي"
+          >
+            <i *ngIf="saving" class="fa-solid fa-circle-notch fa-spin"></i>
+            {{ saving ? "جاري التقديم..." : "تقديم الطلب النهائي" }}
+          </button>
+        </ng-template>
+      </div>
+    </form>
+  </div>
+</app-page-layout>

@@ -24,13 +24,19 @@ export const PRIZE_TITLES = {
   superiority: 'جائزة الجامعة للتفوق',
   superiorityHuman: 'جائزة الجامعة للتفوق — القطاع الإنساني',
   scientificPublishing: 'جائزة مساهمة تكليف النشر العلمي',
+  // ⚠️ عناوين الـPrize نفسها (enum الباك). اسم القطاع بيجي من الـCategory،
+  //    والـAward ممكن يكون عنوانه فيه لاحقة القطاع — والمطابقة بـ`includes`.
+  appreciation: 'جائزة الجامعة التقديرية',
+  encouraging: 'جائزة الجامعة التشجيعية',
 } as const;
 
 /** نوع الجائزة — يحدد أي مسار تطبيق نشغّله. */
 export type PrizeKind =
   | 'superiority'
   | 'superiority-human'
-  | 'scientific-publishing';
+  | 'scientific-publishing'
+  | 'appreciation'
+  | 'encouraging';
 
 /** ✅ هل هذا العنصر `{ title }` shape الخاص بالـref بعد populate؟ */
 const readTitle = (value: unknown): string => {
@@ -71,6 +77,10 @@ export const prizeKindOfTitle = (title: unknown): PrizeKind | null => {
       .replace(/\s+/g, ' ');
 
   const t = norm(raw);
+
+  // ✅ الجوائز الخاصة (التقديرية / التشجيعية) — تُفحص أولًا
+  if (t.includes('تقديرية')) return 'appreciation';
+  if (t.includes('تشجيعية')) return 'encouraging';
 
   // ✅ القطاع الإنساني أولًا (لأن عنوانه فيه "تفوق" أيضًا)
   if (

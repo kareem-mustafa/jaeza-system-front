@@ -88,6 +88,22 @@ import { HumanSuperiorityApplicationDetailsComponent } from './superiority-human
 import { HumanSuperiorityJudgeApplicationsComponent } from './superiority-human/superiority-human-judge-applications/human-superiority-judge-applications.component';
 import { HumanSuperiorityEvaluationComponent } from './superiority-human/superiority-human-evaluation/human-superiority-evaluation.component';
 
+// ✅ Appreciation feature (جائزة الجامعة التقديرية)
+import { AppreciationListComponent } from './appreciation/appreciation-list/appreciation-list.component';
+import { AppreciationMyApplicationsComponent } from './appreciation/appreciation-my-applications/appreciation-my-applications.component';
+import { AppreciationJudgeApplicationsComponent } from './appreciation/appreciation-judge-applications/appreciation-judge-applications.component';
+import { AppreciationApplicationDetailsComponent } from './appreciation/appreciation-application-details/appreciation-application-details.component';
+import { AppreciationApplicationFormComponent } from './appreciation/appreciation-application-form/appreciation-application-form.component';
+import { AppreciationEvaluationComponent } from './appreciation/appreciation-evaluation/appreciation-evaluation.component';
+
+// ✅ Encouraging feature (جائزة الجامعة التشجيعية)
+import { EncouragingListComponent } from './encouraging/encouraging-list/encouraging-list.component';
+import { EncouragingMyApplicationsComponent } from './encouraging/encouraging-my-applications/encouraging-my-applications.component';
+import { EncouragingJudgeApplicationsComponent } from './encouraging/encouraging-judge-applications/encouraging-judge-applications.component';
+import { EncouragingApplicationDetailsComponent } from './encouraging/encouraging-application-details/encouraging-application-details.component';
+import { EncouragingApplicationFormComponent } from './encouraging/encouraging-application-form/encouraging-application-form.component';
+import { EncouragingEvaluationComponent } from './encouraging/encouraging-evaluation/encouraging-evaluation.component';
+
 // Prize screens (shared across roles)
 import { PrizeApplicationDetailsComponent } from './scientific-publishing/application-details/application-details.component';
 import { PrizeAwardDetailsComponent } from './scientific-publishing/award-details/award-details.component';
@@ -170,6 +186,22 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     HumanSuperiorityApplicationDetailsComponent,
     HumanSuperiorityJudgeApplicationsComponent,
     HumanSuperiorityEvaluationComponent,
+
+    // ✅ Appreciation (جائزة الجامعة التقديرية)
+    AppreciationListComponent,
+    AppreciationMyApplicationsComponent,
+    AppreciationJudgeApplicationsComponent,
+    AppreciationApplicationDetailsComponent,
+    AppreciationApplicationFormComponent,
+    AppreciationEvaluationComponent,
+
+    // ✅ Encouraging (جائزة الجامعة التشجيعية)
+    EncouragingListComponent,
+    EncouragingMyApplicationsComponent,
+    EncouragingJudgeApplicationsComponent,
+    EncouragingApplicationDetailsComponent,
+    EncouragingApplicationFormComponent,
+    EncouragingEvaluationComponent,
   ],
   imports: [
     BrowserModule,

@@ -49,7 +49,7 @@ export const isApplicationNotification = (
  */
 const ROUTES: Record<
   PrizeKind,
-  Record<'judge' | 'admin' | 'applicant', { list: string; detail: string }>
+  Record<'judge' | 'admin' | 'supervisor' | 'applicant', { list: string; detail: string }>
 > = {
   superiority: {
     judge: {
@@ -59,6 +59,10 @@ const ROUTES: Record<
     admin: {
       list: '/admin/superiority-applications',
       detail: '/admin/superiority-applications/:id',
+    },
+    supervisor: {
+      list: '/supervisor/superiority-applications',
+      detail: '/supervisor/superiority-applications/:id',
     },
     applicant: {
       list: '/applicant/superiority-applications',
@@ -76,6 +80,10 @@ const ROUTES: Record<
       list: '/admin/superiority-human-applications',
       detail: '/admin/superiority-human-applications/:id',
     },
+    supervisor: {
+      list: '/supervisor/superiority-human-applications',
+      detail: '/supervisor/superiority-human-applications/:id',
+    },
     applicant: {
       list: '/applicant/superiority-human-applications',
       detail: '/applicant/superiority-human-applications/:id/edit',
@@ -91,15 +99,59 @@ const ROUTES: Record<
       list: '/admin/applications',
       detail: '/admin/applications/:id',
     },
+    supervisor: {
+      list: '/supervisor/applications',
+      detail: '/supervisor/applications/:id',
+    },
     applicant: {
       list: '/applicant/my-applications',
       detail: '/applicant/scientific-publishing/:id/edit',
     },
   },
+
+  // ✅ جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمى التطبيقى
+  appreciation: {
+    judge: {
+      list: '/judge/appreciation-applications',
+      detail: '/judge/appreciation-applications/:id',
+    },
+    admin: {
+      list: '/admin/appreciation-applications',
+      detail: '/admin/appreciation-applications/:id',
+    },
+    supervisor: {
+      list: '/supervisor/appreciation-applications',
+      detail: '/supervisor/appreciation-applications/:id',
+    },
+    applicant: {
+      list: '/applicant/appreciation-applications',
+      detail: '/applicant/appreciation-applications/:id/edit',
+    },
+  },
+
+  // ✅ جائزة الجامعة التشجيعية — قطاع العلوم والبحث العلمى التطبيقى
+  encouraging: {
+    judge: {
+      list: '/judge/encouraging-applications',
+      detail: '/judge/encouraging-applications/:id',
+    },
+    admin: {
+      list: '/admin/encouraging-applications',
+      detail: '/admin/encouraging-applications/:id',
+    },
+    supervisor: {
+      list: '/supervisor/encouraging-applications',
+      detail: '/supervisor/encouraging-applications/:id',
+    },
+    applicant: {
+      list: '/applicant/encouraging-applications',
+      detail: '/applicant/encouraging-applications/:id/edit',
+    },
+  },
 };
 
 /** ✅ الأدوار التي لديها مسار طلبات في المشروع. */
-type AppRole = 'judge' | 'admin' | 'applicant';
+type AppRole = 'judge' | 'admin' | 'supervisor' | 'applicant';
 
 /**
  * ✅ المسار الصح للإشعار.

@@ -39,6 +39,22 @@ import { HumanSuperiorityMyApplicationsComponent } from './superiority-human/sup
 import { HumanSuperiorityJudgeApplicationsComponent } from './superiority-human/superiority-human-judge-applications/human-superiority-judge-applications.component';
 import { HumanSuperiorityEvaluationComponent } from './superiority-human/superiority-human-evaluation/human-superiority-evaluation.component';
 
+// ✅ Appreciation feature (جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمى التطبيقى)
+import { AppreciationListComponent } from './appreciation/appreciation-list/appreciation-list.component';
+import { AppreciationMyApplicationsComponent } from './appreciation/appreciation-my-applications/appreciation-my-applications.component';
+import { AppreciationJudgeApplicationsComponent } from './appreciation/appreciation-judge-applications/appreciation-judge-applications.component';
+import { AppreciationApplicationDetailsComponent } from './appreciation/appreciation-application-details/appreciation-application-details.component';
+import { AppreciationApplicationFormComponent } from './appreciation/appreciation-application-form/appreciation-application-form.component';
+import { AppreciationEvaluationComponent } from './appreciation/appreciation-evaluation/appreciation-evaluation.component';
+
+// ✅ Encouraging feature (جائزة الجامعة التشجيعية — قطاع العلوم والبحث العلمى التطبيقى)
+import { EncouragingListComponent } from './encouraging/encouraging-list/encouraging-list.component';
+import { EncouragingMyApplicationsComponent } from './encouraging/encouraging-my-applications/encouraging-my-applications.component';
+import { EncouragingJudgeApplicationsComponent } from './encouraging/encouraging-judge-applications/encouraging-judge-applications.component';
+import { EncouragingApplicationDetailsComponent } from './encouraging/encouraging-application-details/encouraging-application-details.component';
+import { EncouragingApplicationFormComponent } from './encouraging/encouraging-application-form/encouraging-application-form.component';
+import { EncouragingEvaluationComponent } from './encouraging/encouraging-evaluation/encouraging-evaluation.component';
+
 // Admin
 import { AdminDashboardComponent } from './Admin/admin-dashboard.component';
 import { PrizesManagementComponent } from './management/prizes-management/prizes-management.component';
@@ -162,6 +178,44 @@ const routes: Routes = [
         ],
       },
 
+      // ==================== Appreciation (Applicant) ====================
+      {
+        path: 'appreciation',
+        children: [
+          { path: 'new', component: AppreciationApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'applicant' } },
+        ],
+      },
+
+      {
+        path: 'appreciation-applications',
+        children: [
+          { path: '', component: AppreciationMyApplicationsComponent, data: { roleArea: 'applicant' } },
+          { path: 'new', component: AppreciationApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id', component: AppreciationApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+        ],
+      },
+
+      // ==================== Encouraging (Applicant) ====================
+      {
+        path: 'encouraging',
+        children: [
+          { path: 'new', component: EncouragingApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'applicant' } },
+        ],
+      },
+
+      {
+        path: 'encouraging-applications',
+        children: [
+          { path: '', component: EncouragingMyApplicationsComponent, data: { roleArea: 'applicant' } },
+          { path: 'new', component: EncouragingApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'applicant' } },
+          { path: ':id', component: EncouragingApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+        ],
+      },
+
       { path: 'select-award', component: SelectAwardComponent },
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-sector', component: SelectSectorComponent },
@@ -217,6 +271,26 @@ const routes: Routes = [
           { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'admin' } },
         ],
       },
+
+      // ==================== Appreciation (Admin) ====================
+      {
+        path: 'appreciation-applications',
+        children: [
+          { path: '', component: AppreciationListComponent, data: { roleArea: 'admin' } },
+          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'admin' } },
+          { path: ':id', component: AppreciationApplicationDetailsComponent, data: { roleArea: 'admin' } },
+        ],
+      },
+
+      // ==================== Encouraging (Admin) ====================
+      {
+        path: 'encouraging-applications',
+        children: [
+          { path: '', component: EncouragingListComponent, data: { roleArea: 'admin' } },
+          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'admin' } },
+          { path: ':id', component: EncouragingApplicationDetailsComponent, data: { roleArea: 'admin' } },
+        ],
+      },
     ],
   },
 
@@ -266,6 +340,26 @@ const routes: Routes = [
           { path: '', component: HumanSuperiorityListComponent, data: { roleArea: 'supervisor' } },
           { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'supervisor' } },
           { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+        ],
+      },
+
+      // ==================== Appreciation (Supervisor) ====================
+      {
+        path: 'appreciation-applications',
+        children: [
+          { path: '', component: AppreciationListComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id', component: AppreciationApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+        ],
+      },
+
+      // ==================== Encouraging (Supervisor) ====================
+      {
+        path: 'encouraging-applications',
+        children: [
+          { path: '', component: EncouragingListComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'supervisor' } },
+          { path: ':id', component: EncouragingApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
         ],
       },
 
@@ -383,6 +477,58 @@ const routes: Routes = [
           { path: 'new', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
           { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
         ],
+      },
+
+      // ==================== Appreciation (Judge) ====================
+      {
+        path: 'appreciation-applications',
+        children: [
+          { path: '', component: AppreciationMyApplicationsComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
+          { path: ':id', component: AppreciationApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          { path: ':id/evaluate', component: AppreciationEvaluationComponent, data: { roleArea: 'judge' } },
+        ],
+      },
+
+      {
+        path: 'appreciation',
+        children: [
+          { path: 'new', component: AppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
+        ],
+      },
+
+      // ✅ الطلبات المسندة للمحكّم — جائزة الجامعة التقديرية
+      {
+        path: 'appreciation-judge-applications',
+        component: AppreciationJudgeApplicationsComponent,
+        data: { roleArea: 'judge' },
+      },
+
+      // ==================== Encouraging (Judge) ====================
+      {
+        path: 'encouraging-applications',
+        children: [
+          { path: '', component: EncouragingMyApplicationsComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
+          { path: ':id', component: EncouragingApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          { path: ':id/evaluate', component: EncouragingEvaluationComponent, data: { roleArea: 'judge' } },
+        ],
+      },
+
+      {
+        path: 'encouraging',
+        children: [
+          { path: 'new', component: EncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
+          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
+        ],
+      },
+
+      // ✅ الطلبات المسندة للمحكّم — جائزة الجامعة التشجيعية
+      {
+        path: 'encouraging-judge-applications',
+        component: EncouragingJudgeApplicationsComponent,
+        data: { roleArea: 'judge' },
       },
     ],
   },

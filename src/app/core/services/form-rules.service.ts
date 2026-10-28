@@ -20,7 +20,11 @@ export type FormKey =
   | 'judgeAssignment'
   | 'scientificPublishingJudgeAssignment'
   | 'applicationReview'
-  | 'superiorityEvaluation';
+  | 'superiorityEvaluation'
+  | 'appreciation'
+  | 'appreciationEvaluation'
+  | 'encouraging'
+  | 'encouragingEvaluation';
 
 /**
  * ✅ قواعد تعيين المحكّمين — من الباك.
@@ -248,7 +252,7 @@ export class FormRulesService {
    *    في الواجهة — إذا غيّر الباك النطاق فتتحدّث الواجهة تلقائيًا.
    */
   judgeAssignmentRules(
-    scope: 'scientificPublishing' | 'superiority'
+    scope: 'scientificPublishing' | 'superiority' | 'appreciation' | 'encouraging'
   ): JudgeAssignmentRules {
     const key: FormKey =
       scope === 'scientificPublishing'

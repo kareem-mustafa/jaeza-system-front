@@ -1,0 +1,2582 @@
+<app-page-layout
+  dir="rtl"
+  [title]="
+    isManagerEdit
+      ? 'تعديل بيانات طلب التشجيعية'
+      : isEditMode
+        ? 'تعديل طلب التشجيعية'
+        : 'طلب تشجيعية جديد'
+  "
+  icon="fa-medal"
+  [showSummary]="false"
+  [showActions]="false"
+>
+  <div class="app-form-container ds-ctx-encouraging">
+    <!-- شريط سياق الجائزة -->
+    <div class="award-context-bar">
+      <div class="award-context-item award-context-title">
+        <i class="fa-solid fa-medal" aria-hidden="true"></i>
+        <span>جائزة الجامعة التشجيعية</span>
+      </div>
+
+      <span class="award-context-divider" aria-hidden="true"></span>
+
+      <div class="award-context-item award-context-field">
+        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        <span>العلوم والبحث العلمي التطبيقي</span>
+      </div>
+    </div>
+
+    <!-- ════════ وضع المعاينة ════════ -->
+    <div
+      class="preview-banner"
+      *ngIf="previewMode"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="preview-banner-icon" aria-hidden="true">
+        <i class="fa-solid fa-circle-info"></i>
+      </span>
+      <div class="preview-banner-text">
+        <strong>وضع المعاينة مفعّل</strong>
+        <span>{{ previewDescription }}</span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-outline btn-sm"
+        (click)="exitPreviewMode()"
+        title="الخروج من وضع المعاينة والرجوع للتحقق الطبيعي"
+      >
+        <i class="fa-solid fa-arrow-rotate-left"></i>
+        رجوع للتعديل
+      </button>
+    </div>
+
+    <div class="preview-cta" *ngIf="!previewMode && !isManagerEdit">
+      <span class="preview-cta-icon" aria-hidden="true">
+        <i class="fa-solid fa-eye"></i>
+      </span>
+      <div class="preview-cta-text">
+        <strong>وضع المعاينة</strong>
+        <span>
+          تفقّد الملفات والبيانات المطلوبة لإتمام التقديم بدون أي قيود، أو احفظ
+          الطلب كمسودة للعودة إليه لاحقاً.
+        </span>
+      </div>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm preview-cta-btn"
+        (click)="togglePreviewMode()"
+        title="معاينة الطلب بدون تحقق — للتأكد من البيانات قبل التقديم"
+      >
+        <i class="fa-solid fa-eye"></i>
+        معاينة الطلب
+      </button>
+    </div>
+
+    <app-error-summary
+      [errors]="summaryErrors"
+      [visible]="
+        !loading && !previewMode && submitAttempted && summaryErrors.length > 0
+      "
+      (focusField)="focusError($event)"
+    ></app-error-summary>
+
+    <div
+      *ngIf="errorMessage"
+      class="alert alert-error"
+      role="alert"
+      aria-live="assertive"
+    >
+      <i
+        class="fa-solid fa-circle-exclamation alert-icon"
+        aria-hidden="true"
+      ></i>
+      <div class="alert-content">
+        <span>{{ errorMessage }}</span>
+        <ul
+          class="missing-list"
+          *ngIf="
+            completionErrors.length > 0 ||
+            (completionFields | keyvalue).length > 0
+          "
+        >
+          <li *ngFor="let err of completionErrors">{{ err }}</li>
+          <ng-container *ngIf="completionErrors.length === 0">
+            <li *ngFor="let field of completionFields | keyvalue">
+              {{ field.value }}
+            </li>
+          </ng-container>
+        </ul>
+      </div>
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="إغلاق رسالة الخطأ"
+        (click)="dismissError()"
+      >
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    <app-page-spinner *ngIf="loading" text="جاري التحميل..."></app-page-spinner>
+
+    <app-stepper
+      *ngIf="!loading"
+      [steps]="STEPS"
+      [current]="currentStep"
+      ariaLabel="خطوات طلب التميز"
+      (stepChange)="goToStep($event)"
+    ></app-stepper>
+
+    <form
+      [formGroup]="form"
+      *ngIf="!loading"
+      (ngSubmit)="submit()"
+      (focusout)="onFormFocusout()"
+      novalidate
+      class="form-container"
+    >
+      <ng-template #saFileTpl let-path="path" let-label="label">
+        <div class="sa-file-upload-box">
+          <ng-container *ngIf="!saExistingFile(path) && !saFileName(path)">
+            <input
+              type="file"
+              [id]="'file-' + path"
+              class="sa-file-input-hidden"
+              accept="application/pdf,image/jpeg,image/png"
+              [disabled]="saFileDisabled(path)"
+              (change)="onSAFileSelected(path, $event)"
+            />
+            <label
+              [for]="'file-' + path"
+              class="btn-upload-proof"
+              [class.disabled]="saFileDisabled(path)"
+            >
+              <i class="fa-solid fa-cloud-arrow-up"></i> إرفاق الإثبات
+            </label>
+          </ng-container>
+
+          <ng-container *ngIf="saExistingFile(path) || saFileName(path)">
+            <div class="file-preview-box">
+              <div
+                class="file-info"
+                (click)="viewFile(saExistingFile(path), saFileName(path))"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="saIsImage(path) ? 'fa-image' : 'fa-file-pdf'"
+                ></i>
+                <span class="file-name" dir="ltr">{{
+                  saFileName(path) || "عرض الإثبات"
+                }}</span>
+              </div>
+              <div class="file-actions">
+                <input
+                  type="file"
+                  [id]="'replace-file-' + path"
+                  class="sa-file-input-hidden"
+                  accept="application/pdf,image/jpeg,image/png"
+                  (change)="onSAFileSelected(path, $event)"
+                />
+                <label
+                  [for]="'replace-file-' + path"
+                  class="btn-file-action replace"
+                  title="استبدال المرفق"
+                >
+                  <i class="fa-solid fa-rotate-right"></i>
+                </label>
+
+                <button
+                  type="button"
+                  class="btn-file-action remove"
+                  (click)="clearSAFile(path)"
+                  title="حذف المرفق"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          </ng-container>
+
+          <p class="field-error" *ngIf="activityError(path)">
+            {{ activityError(path) }}
+          </p>
+        </div>
+      </ng-template>
+
+      <!-- STEP 1 -->
+      <section
+        class="card"
+        *ngIf="currentStep === 1"
+        formGroupName="personalData"
+      >
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-user"></i> البيانات الشخصية
+          </h2>
+        </div>
+        <p class="section-hint">
+          هذه البيانات تُعرض من ملفك الشخصي ولا يمكن تعديلها من الطلب.
+          <span class="ds-lock-hint">
+            <i class="fa-solid fa-lock" aria-hidden="true"></i>
+            للعرض فقط
+          </span>
+        </p>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>الاسم الكامل</label>
+            <input
+              type="text"
+              formControlName="fullName"
+              class="form-control"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input
+              type="email"
+              formControlName="email"
+              class="form-control"
+              dir="ltr"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>الدرجة العلمية</label>
+            <input
+              type="text"
+              formControlName="scientificDegree"
+              class="form-control"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>رقم الهاتف</label>
+            <input
+              type="tel"
+              formControlName="phoneNumber"
+              class="form-control"
+              dir="ltr"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>الجامعة</label
+            ><input
+              type="text"
+              formControlName="university"
+              class="form-control"
+              readonly
+            />
+          </div>
+          <div class="form-group">
+            <label>الكلية</label
+            ><input
+              type="text"
+              formControlName="college"
+              class="form-control"
+              readonly
+            />
+          </div>
+          <div class="form-group full">
+            <label>القسم</label
+            ><input
+              type="text"
+              formControlName="department"
+              class="form-control"
+              readonly
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 2: الأبحاث -->
+      <section class="card" *ngIf="currentStep === 2">
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-book-open"></i> الأبحاث العلمية
+          </h2>
+          <span class="badge-count">
+            {{ entries.length }} / {{ MAX_ENTRIES }} مضافين
+          </span>
+        </div>
+        <p class="section-hint">
+          أضف أبحاثك المنشورة — بحث واحد على الأقل وبحد أقصى
+          {{ MAX_ENTRIES }} أبحاث. كل بحث في بطاقة مستقلة تقدر تطويها أو تفتحها
+          من العنوان.
+        </p>
+
+        <div
+          formArrayName="internationalResearchEvaluation"
+          class="journals-section"
+        >
+          <div class="section-header">
+            <div class="section-header-title">
+              <h3>قائمة الأبحاث</h3>
+              <span class="badge-count"
+                >{{ entries.length }} / {{ MAX_ENTRIES }} مضافين</span
+              >
+            </div>
+            <div class="section-header-actions">
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                (click)="
+                  allEntriesOpen ? collapseAllEntries() : openAllEntries()
+                "
+                [title]="allEntriesOpen ? 'طوي كل الأبحاث' : 'فتح كل الأبحاث'"
+              >
+                <i
+                  class="fa-solid"
+                  [ngClass]="allEntriesOpen ? 'fa-angles-up' : 'fa-angles-down'"
+                ></i>
+                {{ allEntriesOpen ? "طوي الكل" : "فتح الكل" }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm"
+                (click)="addEntry()"
+                [disabled]="entries.length >= MAX_ENTRIES"
+                title="إضافة بحث جديد إلى الطلب"
+                aria-label="إضافة بحث جديد"
+              >
+                <i class="fa-solid fa-plus"></i> إضافة بحث
+              </button>
+            </div>
+          </div>
+
+          <div
+            *ngFor="
+              let entry of entries.controls;
+              let i = index;
+              trackBy: trackByIndex
+            "
+            [formGroupName]="i"
+            class="research-card"
+            [ngClass]="'tone-' + (i % 3)"
+            [class.is-collapsed]="!isEntryOpen(i)"
+            [id]="'entry-card-' + i"
+          >
+            <header
+              class="research-card-head"
+              role="button"
+              tabindex="0"
+              [attr.aria-expanded]="isEntryOpen(i)"
+              [attr.aria-label]="'البحث رقم ' + (i + 1)"
+              (click)="toggleEntry(i)"
+              (keydown.enter)="toggleEntry(i)"
+              (keydown.space)="toggleEntry(i); $event.preventDefault()"
+            >
+              <div class="rc-badge">
+                <span class="rc-badge-num">{{ i + 1 }}</span>
+                <div class="rc-badge-text">
+                  <div class="rc-title-row">
+                    <strong>البحث رقم {{ i + 1 }}</strong>
+                    <span
+                      class="entry-status-badge"
+                      [ngClass]="'entry-status-' + getEntryStatusColor(i)"
+                    >
+                      {{ getEntryStatusLabel(i) }}
+                    </span>
+                  </div>
+                  <small>{{ getEntrySummary(i) }}</small>
+                </div>
+              </div>
+
+              <div class="rc-head-actions">
+                <button
+                  type="button"
+                  class="ds-item-delete"
+                  (click)="$event.stopPropagation(); removeEntry(i)"
+                  [disabled]="entries.length <= MIN_ENTRIES"
+                  [title]="
+                    entries.length <= MIN_ENTRIES
+                      ? 'لا يمكن حذف البحث — يجب بقاء بحث واحد على الأقل'
+                      : 'حذف هذا البحث من الطلب (يتطلب تأكيد)'
+                  "
+                  aria-label="حذف البحث"
+                >
+                  <i class="fa-solid fa-trash"></i>
+                  حذف
+                </button>
+                <span class="rc-chevron" aria-hidden="true">
+                  <i
+                    class="fa-solid"
+                    [ngClass]="
+                      isEntryOpen(i) ? 'fa-chevron-up' : 'fa-chevron-down'
+                    "
+                  ></i>
+                </span>
+              </div>
+            </header>
+
+            <div class="research-card-body" *ngIf="isEntryOpen(i)">
+              <!-- ① بيانات البحث -->
+              <div class="cat-block">
+                <h4 class="cat-block-title">
+                  <span class="rc-cat-num rc-cat-1">1</span>
+                  بيانات البحث
+                </h4>
+                <div class="form-grid">
+                  <div class="form-group full">
+                    <label
+                      >عنوان البحث
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('researchTitle')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="researchTitle"
+                      [class.is-invalid]="
+                        !!backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.researchTitle'
+                        )
+                      "
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.researchTitle'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".researchTitle"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label
+                      >رابط البحث
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('researchUrl')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="url"
+                      class="form-control"
+                      formControlName="researchUrl"
+                      dir="ltr"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.researchUrl'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".researchUrl"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label"
+                      >المؤلفون
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('researchAuthors')"
+                        >*</span
+                      ></label
+                    >
+                    <app-author-multi-select
+                      formControlName="researchAuthors"
+                      placeholder="اختر المؤلفين"
+                    ></app-author-multi-select>
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.researchAuthors'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".researchAuthors"
+                        )
+                      }}</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- ② المجلة والنشر -->
+              <div class="cat-block">
+                <h4 class="cat-block-title">
+                  <span class="rc-cat-num rc-cat-2">2</span>
+                  المجلة والنشر
+                </h4>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label
+                      >عنوان المجلة
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('journalTitle')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="journalTitle"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.journalTitle'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".journalTitle"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label
+                      >رابط المجلة
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('journalUrl')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="url"
+                      class="form-control"
+                      formControlName="journalUrl"
+                      dir="ltr"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' + i + '.journalUrl'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." + i + ".journalUrl"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label
+                      >ISSN المجلة
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('journal_ISSN')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="journal_ISSN"
+                      dir="ltr"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.journal_ISSN'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".journal_ISSN"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label
+                      >دور الباحث
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('journalRole')"
+                        >*</span
+                      ></label
+                    >
+                    <select class="form-control" formControlName="journalRole">
+                      <option value="">اختر الدور</option>
+                      <option *ngFor="let role of journalRoles" [value]="role">
+                        {{ role }}
+                      </option>
+                    </select>
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.journalRole'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".journalRole"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">أدوار الباحث</label>
+                    <div class="classification-row" style="gap: 18px; flex-wrap: wrap">
+                      <label class="checkbox-inline">
+                        <input type="checkbox" formControlName="isFirstAuthor" />
+                        باحث أول
+                      </label>
+                      <label class="checkbox-inline">
+                        <input
+                          type="checkbox"
+                          formControlName="isCorrespondingAuthor"
+                        />
+                        باحث مراسل
+                      </label>
+                    </div>
+                    <small class="section-hint">
+                      0.5 للباحث الأول + 0.5 للباحث المراسل لنفس البحث.
+                    </small>
+                  </div>
+                  <div class="form-group">
+                    <label
+                      >تاريخ النشر
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('publishDate')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="date"
+                      class="form-control"
+                      formControlName="publishDate"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.publishDate'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".publishDate"
+                        )
+                      }}</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- ③ القياس والتصنيف -->
+              <div class="cat-block">
+                <h4 class="cat-block-title">
+                  <span class="rc-cat-num rc-cat-3">3</span>
+                  القياس والتصنيف
+                </h4>
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label
+                      >DOI
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('DOIFactor')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="DOIFactor"
+                      dir="ltr"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' + i + '.DOIFactor'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." + i + ".DOIFactor"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label
+                      >معامل التأثير
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('impactFactor')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="number"
+                      class="form-control"
+                      formControlName="impactFactor"
+                      min="0"
+                      step="0.001"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.impactFactor'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".impactFactor"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label
+                      >من صفحة
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('pageCountFrom')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="number"
+                      class="form-control"
+                      formControlName="pageCountFrom"
+                      min="1"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.pageCountFrom'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".pageCountFrom"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div class="form-group">
+                    <label
+                      >إلى صفحة
+                      <span
+                        class="required"
+                        *ngIf="isEntryRequired('pageCountTo')"
+                        >*</span
+                      ></label
+                    >
+                    <input
+                      type="number"
+                      class="form-control"
+                      formControlName="pageCountTo"
+                      min="1"
+                    />
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.pageCountTo'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".pageCountTo"
+                        )
+                      }}</span
+                    >
+                  </div>
+                  <div
+                    class="form-group full"
+                    formGroupName="wosClassification"
+                  >
+                    <label class="form-label">تصنيف WOS</label>
+                    <div class="classification-row">
+                      <app-toggle-switch
+                        formControlName="active"
+                        onLabel="مفعّل"
+                        offLabel="غير مفعّل"
+                      ></app-toggle-switch>
+                    </div>
+                    <div
+                      class="ds-subpanel"
+                      *ngIf="entry.get('wosClassification.active')?.value"
+                    >
+                      <p class="ds-subpanel__title">
+                        <i
+                          class="fa-solid fa-chart-simple"
+                          aria-hidden="true"
+                        ></i>
+                        تفاصيل التصنيف — تظهر لأن التصنيف مفعّل
+                      </p>
+                      <select
+                        class="form-control"
+                        formControlName="wosQuartile"
+                      >
+                        <option value="">اختر الربع</option>
+                        <option *ngFor="let q of quartiles" [value]="q">
+                          {{ q }}
+                        </option>
+                      </select>
+                    </div>
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        backendError(
+                          'internationalResearchEvaluation.' +
+                            i +
+                            '.wosClassification.wosQuartile'
+                        )
+                      "
+                      >{{
+                        backendError(
+                          "internationalResearchEvaluation." +
+                            i +
+                            ".wosClassification.wosQuartile"
+                        )
+                      }}</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- ④ مرفقات البحث -->
+              <div class="cat-block no-border">
+                <h4 class="cat-block-title">
+                  <span class="rc-cat-num rc-cat-4">4</span>
+                  مرفقات البحث
+                </h4>
+                <div class="form-grid">
+                  <div
+                    class="form-group"
+                    *ngFor="let cat of researchFileCategories"
+                  >
+                    <label>{{ researchFileLabels[cat] }}</label>
+
+                    <ng-container *ngIf="!getFilePreview(i, cat)">
+                      <input
+                        type="file"
+                        [id]="'research-file-' + i + '-' + cat"
+                        class="sa-file-input-hidden"
+                        accept="application/pdf,image/jpeg,image/png"
+                        (change)="onFileSelected($event, i, cat)"
+                      />
+                      <label
+                        [for]="'research-file-' + i + '-' + cat"
+                        class="btn-upload-proof"
+                      >
+                        <i class="fa-solid fa-cloud-arrow-up"></i> إرفاق الملف
+                      </label>
+                    </ng-container>
+
+                    <ng-container *ngIf="getFilePreview(i, cat) as preview">
+                      <div class="file-preview-box">
+                        <div class="file-info" (click)="viewFile(i, cat)">
+                          <i
+                            class="fa-solid"
+                            [ngClass]="
+                              isImageFile(i, cat) ? 'fa-image' : 'fa-file-pdf'
+                            "
+                          ></i>
+                          <span class="file-name" dir="ltr">{{
+                            preview.name
+                          }}</span>
+                        </div>
+                        <div class="file-actions">
+                          <input
+                            type="file"
+                            [id]="'replace-research-file-' + i + '-' + cat"
+                            class="sa-file-input-hidden"
+                            accept="application/pdf,image/jpeg,image/png"
+                            (change)="onFileSelected($event, i, cat)"
+                          />
+                          <label
+                            [for]="'replace-research-file-' + i + '-' + cat"
+                            class="btn-file-action replace"
+                            title="استبدال المرفق"
+                          >
+                            <i class="fa-solid fa-rotate-right"></i>
+                          </label>
+                          <button
+                            type="button"
+                            class="btn-file-action remove"
+                            (click)="removeFile(i, cat)"
+                            title="حذف المرفق"
+                          >
+                            <i class="fa-solid fa-trash"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </ng-container>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-outline sa-add-btn"
+            (click)="addEntry()"
+            *ngIf="entries.length < MAX_ENTRIES"
+          >
+            <i class="fa-solid fa-plus"></i> إضافة بحث جديد
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 3: النشر الدولي -->
+      <section
+        class="card"
+        *ngIf="currentStep === 3"
+        formGroupName="internationalPublishing"
+      >
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-chart-line"></i> النشر الدولي
+          </h2>
+        </div>
+        <p class="section-hint">
+          أدخل مؤشر هيرش وعدد الاستشهادات، ثم ارفق ملف الإثبات (PDF أو صورة).
+        </p>
+
+        <div class="metric-grid">
+          <div class="metric-card metric-blue">
+            <span class="metric-icon" aria-hidden="true">
+              <i class="fa-solid fa-arrow-trend-up"></i>
+            </span>
+            <div class="metric-body">
+              <label>مؤشر هيرش (h-index)</label>
+              <input
+                type="number"
+                class="form-control"
+                formControlName="hIndex"
+                min="0"
+                placeholder="0"
+              />
+            </div>
+          </div>
+
+          <div class="metric-card metric-teal">
+            <span class="metric-icon" aria-hidden="true">
+              <i class="fa-solid fa-quote-right"></i>
+            </span>
+            <div class="metric-body">
+              <label>عدد الاستشهادات</label>
+              <input
+                type="number"
+                class="form-control"
+                formControlName="citations"
+                min="0"
+                placeholder="0"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="proof-block">
+          <h4 class="proof-title">
+            <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+            صورة النشر الدولي (إثبات)
+          </h4>
+          <ng-container
+            *ngTemplateOutlet="
+              saFileTpl;
+              context: {
+                path: 'internationalPublishing',
+                label: 'صورة النشر الدولي',
+              }
+            "
+          ></ng-container>
+        </div>
+      </section>
+
+      <!-- STEP 4: النشاط العلمي -->
+      <section
+        class="card scientific-activity-section"
+        *ngIf="currentStep === 4"
+        formGroupName="scientificActivity"
+      >
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-flask"></i> النشاط العلمي
+          </h2>
+        </div>
+        <p class="section-hint">
+          قم بتفعيل الأنشطة التي تنطبق عليك، وإدخال العدد ورفع إثبات لكل نشاط.
+        </p>
+
+        <div
+          class="activity-validation"
+          *ngIf="activityValidationErrors.length > 0"
+          role="alert"
+        >
+          <strong
+            ><i class="fa-solid fa-circle-exclamation"></i> أكمل بيانات الأنشطة
+            المفعّلة</strong
+          >
+          <ul>
+            <li *ngFor="let error of activityValidationErrors">
+              {{ error.message }}
+            </li>
+          </ul>
+        </div>
+
+        <div class="activity-grid">
+          <!-- Awards -->
+          <div class="sa-group" formGroupName="awardsGrantsPatents">
+            <h3 class="sa-title">الجوائز والمنح وبراءات الاختراع</h3>
+
+            <div class="sa-item" formGroupName="isGlobal">
+              <div class="sa-item-head">
+                <span class="sa-item-label">دولي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+
+              <div
+                class="sa-sub"
+                *ngIf="getSA('awardsGrantsPatents.isGlobal.active')"
+              >
+                <!-- جائزة دولية -->
+                <div class="sa-row" formGroupName="award">
+                  <div class="sa-row-header">
+                    <span>جائزة دولية:</span>
+                    <app-toggle-switch
+                      formControlName="active"
+                      onLabel="مفعّل"
+                      offLabel="معطّل"
+                    ></app-toggle-switch>
+                  </div>
+                  <!-- السطر السفلي: العدد + الإثبات -->
+                  <div class="sa-row-bottom">
+                    <input
+                      *ngIf="getSA('awardsGrantsPatents.isGlobal.award.active')"
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                      placeholder="العدد"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.awardsGrantsPatents.isGlobal.award',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- منحة دولية -->
+                <div class="sa-row" formGroupName="grants">
+                  <div class="sa-row-header">
+                    <span>منحة دولية:</span>
+                    <app-toggle-switch
+                      formControlName="active"
+                      onLabel="مفعّل"
+                      offLabel="معطّل"
+                    ></app-toggle-switch>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      *ngIf="
+                        getSA('awardsGrantsPatents.isGlobal.grants.active')
+                      "
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                      placeholder="العدد"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.awardsGrantsPatents.isGlobal.grants',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- براءة اختراع دولية -->
+                <div class="sa-row" formGroupName="patents">
+                  <div class="sa-row-header">
+                    <span>براءة اختراع دولية:</span>
+                    <app-toggle-switch
+                      formControlName="active"
+                      onLabel="مفعّل"
+                      offLabel="معطّل"
+                    ></app-toggle-switch>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      *ngIf="
+                        getSA('awardsGrantsPatents.isGlobal.patents.active')
+                      "
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                      placeholder="العدد"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.awardsGrantsPatents.isGlobal.patents',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sa-item" formGroupName="isRegional">
+              <div class="sa-item-head">
+                <span class="sa-item-label">إقليمي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('awardsGrantsPatents.isRegional.active')"
+              >
+                <div class="sa-row" formGroupName="award">
+                  <div class="sa-row-header">
+                    <span>جائزة إقليمية:</span>
+                    <app-toggle-switch
+                      formControlName="active"
+                      onLabel="مفعّل"
+                      offLabel="معطّل"
+                    ></app-toggle-switch>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      *ngIf="
+                        getSA('awardsGrantsPatents.isRegional.award.active')
+                      "
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                      placeholder="العدد"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.awardsGrantsPatents.isRegional.award',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+                <div class="sa-row" formGroupName="grants">
+                  <div class="sa-row-header">
+                    <span>منحة إقليمية:</span>
+                    <app-toggle-switch
+                      formControlName="active"
+                      onLabel="مفعّل"
+                      offLabel="معطّل"
+                    ></app-toggle-switch>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      *ngIf="
+                        getSA('awardsGrantsPatents.isRegional.grants.active')
+                      "
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                      placeholder="العدد"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.awardsGrantsPatents.isRegional.grants',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sa-item" formGroupName="isLocal">
+              <div class="sa-item-head">
+                <span class="sa-item-label">محلي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('awardsGrantsPatents.isLocal.active')"
+              >
+                <div class="sa-row" formGroupName="award">
+                  <div class="sa-row-header">
+                    <span>جائزة محلية:</span>
+                    <app-toggle-switch
+                      formControlName="active"
+                      onLabel="مفعّل"
+                      offLabel="معطّل"
+                    ></app-toggle-switch>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      *ngIf="getSA('awardsGrantsPatents.isLocal.award.active')"
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                      placeholder="العدد"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.awardsGrantsPatents.isLocal.award',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Scientific body membership -->
+          <div class="sa-group" formGroupName="scientificBodyMembership">
+            <h3 class="sa-title">
+	الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة
+</h3>
+            <div class="sa-item" formGroupName="isInternational">
+              <div class="sa-item-head">
+                <span class="sa-item-label">هيئة دولية</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('scientificBodyMembership.isInternational.active')"
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.scientificBodyMembership.isInternational',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isSpecial">
+              <div class="sa-item-head">
+                <span class="sa-item-label">هيئة متخصصة</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('scientificBodyMembership.isSpecial.active')"
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.scientificBodyMembership.isSpecial',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isLocal">
+              <div class="sa-item-head">
+                <span class="sa-item-label">هيئة محلية</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('scientificBodyMembership.isLocal.active')"
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.scientificBodyMembership.isLocal',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Conferences -->
+          <div class="sa-group" formGroupName="conferenceParticipation">
+            <h3 class="sa-title">
+	المشاركة في المؤتمرات الدولية أو ورش العمل
+</h3>
+            <div class="sa-item" formGroupName="isInternationalConference">
+              <div class="sa-item-head">
+                <span class="sa-item-label">مؤتمر دولي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="
+                  getSA(
+                    'conferenceParticipation.isInternationalConference.active'
+                  )
+                "
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.conferenceParticipation.isInternationalConference',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isLocalConference">
+              <div class="sa-item-head">
+                <span class="sa-item-label">مؤتمر محلي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="
+                  getSA('conferenceParticipation.isLocalConference.active')
+                "
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.conferenceParticipation.isLocalConference',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isParticipatingConference">
+              <div class="sa-item-head">
+                <span class="sa-item-label">مشارك في مؤتمر</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="
+                  getSA(
+                    'conferenceParticipation.isParticipatingConference.active'
+                  )
+                "
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.conferenceParticipation.isParticipatingConference',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isInternationalArtsExhibition">
+              <div class="sa-item-head">
+                <span class="sa-item-label">معرض فني دولي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="
+                  getSA(
+                    'conferenceParticipation.isInternationalArtsExhibition.active'
+                  )
+                "
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.conferenceParticipation.isInternationalArtsExhibition',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isLocalArtsExhibition">
+              <div class="sa-item-head">
+                <span class="sa-item-label">معرض فني محلي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="
+                  getSA('conferenceParticipation.isLocalArtsExhibition.active')
+                "
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.conferenceParticipation.isLocalArtsExhibition',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Academic activities (thesis + review + published works) -->
+          <ng-container formGroupName="academicActivities">
+          <div class="sa-group" formGroupName="thesisSupervision">
+            <h3 class="sa-title">الإشراف على الرسائل العلمية</h3>
+            <div class="sa-item" formGroupName="isSupervised">
+              <div class="sa-item-head">
+                <span class="sa-item-label">الإشراف على رسائل علمية</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('academicActivities.thesisSupervision.isSupervised.active')"
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.academicActivities.thesisSupervision.isSupervised',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Review -->
+          <div class="sa-group" formGroupName="reviewActivities">
+            <h3 class="sa-title">
+              التحكيم للمجلات العلمية المتخصصة والتحكيم الخارجي للرسائل العلمية وتحكيم الكتب المنشورة بدور نشر دولية
+            </h3>
+            <div class="sa-item" formGroupName="isInternational">
+              <div class="sa-item-head">
+                <span class="sa-item-label">تحكيم مجلات دولية</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('academicActivities.reviewActivities.isInternational.active')"
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.academicActivities.reviewActivities.isInternational',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Published works -->
+          <div
+            class="sa-group full-width"
+            formArrayName="publishedWorks"
+          >
+            <div class="section-header">
+              <div class="section-header-title">
+                <h3 class="sa-title">
+                  <i class="fa-solid fa-book" aria-hidden="true"></i>
+                  المؤلفات العلمية
+                </h3>
+                <span class="badge-count">
+                  {{ publishedWorks.length }} / {{ MAX_PUBLISHED_WORKS }}
+                </span>
+              </div>
+              <div class="section-header-actions">
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  (click)="addPublishedWork()"
+                  [disabled]="publishedWorks.length >= MAX_PUBLISHED_WORKS"
+                >
+                  <i class="fa-solid fa-plus"></i> إضافة مؤلف
+                </button>
+              </div>
+            </div>
+
+            <p class="section-hint" *ngIf="publishedWorks.length === 0">
+              أضف المؤلفات العلمية (كتب، فصول، أبحاث مرجعية) مع إرفاق إثبات لكل
+              مؤلف.
+            </p>
+
+            <div
+              class="sa-record"
+              *ngFor="
+                let work of publishedWorks.controls;
+                let i = index;
+                trackBy: trackByIndex
+              "
+              [formGroupName]="i"
+            >
+              <div class="sa-record-head">
+                <span class="sa-record-title">المؤلف {{ i + 1 }}</span>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm text-danger"
+                  (click)="removePublishedWork(i)"
+                >
+                  <i class="fa-solid fa-trash"></i> حذف
+                </button>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>
+                    النوع
+                    <span class="required">*</span>
+                  </label>
+                  <select
+                    class="form-control"
+                    formControlName="scope"
+                    [class.is-invalid]="
+                      !!backendError(
+                        'scientificActivity.academicActivities.publishedWorks.' +
+                          i +
+                          '.scope'
+                      )
+                    "
+                  >
+                    <option value="">اختر النوع</option>
+                    <option
+                      *ngFor="let scope of publicationScopes"
+                      [value]="scope"
+                    >
+                      {{ publicationScopeLabels[scope] }}
+                    </option>
+                  </select>
+                  <span
+                    class="field-error"
+                    *ngIf="
+                      backendError(
+                        'scientificActivity.academicActivities.publishedWorks.' +
+                          i +
+                          '.scope'
+                      )
+                    "
+                  >
+                    {{
+                      backendError(
+                        "scientificActivity.academicActivities.publishedWorks." +
+                          i +
+                          ".scope"
+                      )
+                    }}
+                  </span>
+                </div>
+
+                <div class="form-group">
+                  <label>رابط المؤلف</label>
+                  <input
+                    type="url"
+                    class="form-control"
+                    formControlName="link"
+                    dir="ltr"
+                    placeholder="https://"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label>اسم دار النشر</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="publishingHousesName"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label>اسم الناشر</label>
+                  <input
+                    type="text"
+                    class="form-control"
+                    formControlName="publisherName"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label>سنة النشر</label>
+                  <input
+                    type="number"
+                    class="form-control"
+                    formControlName="publishYear"
+                    min="1900"
+                    max="2100"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label>ملف الإثبات</label>
+                  <div class="sa-file-upload-box">
+                    <ng-container
+                      *ngTemplateOutlet="
+                        saFileTpl;
+                        context: {
+                          path:
+                            'scientificActivity.academicActivities.publishedWorks.' +
+                            i,
+                        }
+                      "
+                    ></ng-container>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          </ng-container>
+
+          <!-- Funded research -->
+          <div class="sa-group" formGroupName="fundedResearch">
+            <h3 class="sa-title">الحصول على المشروعات البحثية الممولة أو إنشاء مراكز ومعامل بحثية بالجامعة </h3>
+            <div class="sa-item" formGroupName="isMain">
+              <div class="sa-item-head">
+                <span class="sa-item-label">باحث رئيسي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div class="sa-sub" *ngIf="getSA('fundedResearch.isMain.active')">
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.fundedResearch.isMain',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isParticipant">
+              <div class="sa-item-head">
+                <span class="sa-item-label">مشارك</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('fundedResearch.isParticipant.active')"
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.fundedResearch.isParticipant',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isCenterOrLab">
+              <div class="sa-item-head">
+                <span class="sa-item-label">مركز أو معمل</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div
+                class="sa-sub"
+                *ngIf="getSA('fundedResearch.isCenterOrLab.active')"
+              >
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.fundedResearch.isCenterOrLab',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="sa-item" formGroupName="isUni">
+              <div class="sa-item-head">
+                <span class="sa-item-label">بحث جامعي</span>
+                <app-toggle-switch
+                  formControlName="active"
+                  onLabel="مفعّل"
+                  offLabel="غير مفعّل"
+                ></app-toggle-switch>
+              </div>
+              <div class="sa-sub" *ngIf="getSA('fundedResearch.isUni.active')">
+                <div class="sa-row">
+                  <div class="sa-row-header">
+                    <span>العدد:</span>
+                  </div>
+                  <div class="sa-row-bottom">
+                    <input
+                      type="number"
+                      formControlName="count"
+                      min="0"
+                      class="form-control sa-count-input"
+                    />
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path: 'scientificActivity.fundedResearch.isUni',
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Community activities -->
+        <div
+          class="sa-group full-width mt-4"
+          formArrayName="communityActivities"
+        >
+          <h3 class="sa-title">المشاركة في إعداد وتنفيذ البرامج الدراسية - المشاريع القومية - برامج ذات مردود مجتمعي - قوافل - عضوية لجان علمية بالجامعة أو خارجها - استشارات وخدمات مجتمعية - الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني - مشاركة في أعمال الشؤون - المشاركة في أعمال الجودة - الأنشطة الجامعية - مناصب إدارية</h3>
+
+          <div
+            class="sa-record"
+            *ngFor="
+              let a of communityActivities.controls;
+              let i = index;
+              trackBy: trackByIndex
+            "
+            [formGroupName]="i"
+          >
+            <div class="sa-record-head">
+              <span class="sa-record-title">النشاط {{ i + 1 }}</span>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm text-danger"
+                (click)="removeCommunityActivity(i)"
+              >
+                <i class="fa-solid fa-trash"></i> حذف
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label>نوع النشاط</label>
+                <select class="form-control" formControlName="title">
+                  <option value="">اختر النشاط</option>
+                  <option
+                    *ngFor="let opt of communityActivitiesOptions"
+                    [value]="opt"
+                  >
+                    {{ opt }}
+                  </option>
+                </select>
+              </div>
+              <!-- القائمة الثانية: تظهر فقط في حال كان النشاط = «مناصب إدارية» -->
+              <div
+                class="form-group"
+                *ngIf="needsAdministrativePosition(a.get('title')?.value)"
+              >
+                <label class="form-label" for="adminPos-{{ i }}">
+                  <i class="fa-solid fa-user-tie"></i>
+                  المنصب الإداري
+                </label>
+
+                <!-- ✅ أضفنا [attr.disabled]="null" لمنع علامة المنع -->
+                <select
+                  id="adminPos-{{ i }}"
+                  class="form-control"
+                  formControlName="administrativePosition"
+                  [attr.disabled]="null"
+                >
+                  <option value="">اختر المنصب</option>
+                  <option
+                    *ngFor="let pos of administrativePositionOptions"
+                    [value]="pos"
+                  >
+                    {{ pos }}
+                  </option>
+                </select>
+
+                <app-field-errors
+                  [message]="
+                    backendError(
+                      'scientificActivity.communityActivities.' +
+                        i +
+                        '.administrativePosition'
+                    )
+                  "
+                  [hint]="
+                    rules.hint(
+                      'encouraging',
+                      'scientificActivity.communityActivities.administrativePosition'
+                    )
+                  "
+                ></app-field-errors>
+              </div>
+
+              <div class="form-group">
+                <label>عدد الأنشطة</label>
+                <input
+                  type="number"
+                  class="form-control"
+                  formControlName="count"
+                  min="0"
+                />
+              </div>
+
+              <div class="form-group full mt-2">
+                <div class="sa-file-upload-box">
+                  <ng-container
+                    *ngTemplateOutlet="
+                      saFileTpl;
+                      context: {
+                        path: 'scientificActivity.communityActivities.' + i,
+                      }
+                    "
+                  ></ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn-outline sa-add-btn"
+            (click)="addCommunityActivity()"
+          >
+            <i class="fa-solid fa-plus"></i> إضافة نشاط جديد
+          </button>
+        </div>
+      </section>
+
+      <!-- STEP 5: المراجعة والتقديم (شاملة ومفصلة) -->
+      <section class="card review-card" *ngIf="currentStep === 5">
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-clipboard-check"></i> مراجعة البيانات وتأكيد
+            التقديم
+          </h2>
+        </div>
+
+        <div class="review-summary">
+          <!-- البيانات الشخصية -->
+          <div class="summary-section">
+            <h3><i class="fa-solid fa-user"></i> البيانات الشخصية</h3>
+            <div class="summary-grid">
+              <div>
+                <strong>الاسم:</strong>
+                {{ personalDataGroup.get("fullName")?.value || "—" }}
+              </div>
+              <div>
+                <strong>البريد الإلكتروني:</strong>
+                {{ personalDataGroup.get("email")?.value || "—" }}
+              </div>
+              <div>
+                <strong>الدرجة العلمية:</strong>
+                {{ personalDataGroup.get("scientificDegree")?.value || "—" }}
+              </div>
+              <div>
+                <strong>رقم الهاتف:</strong>
+                {{ personalDataGroup.get("phoneNumber")?.value || "—" }}
+              </div>
+              <div>
+                <strong>الجامعة:</strong>
+                {{ personalDataGroup.get("university")?.value || "—" }}
+              </div>
+              <div>
+                <strong>الكلية:</strong>
+                {{ personalDataGroup.get("college")?.value || "—" }}
+              </div>
+              <div>
+                <strong>القسم:</strong>
+                {{ personalDataGroup.get("department")?.value || "—" }}
+              </div>
+            </div>
+          </div>
+
+          <!-- الأبحاث العلمية -->
+          <div class="summary-section">
+            <h3>
+              <i class="fa-solid fa-book-open"></i> الأبحاث العلمية ({{
+                entries.length
+              }})
+            </h3>
+            <div
+              *ngFor="let entry of entries.controls; let i = index"
+              class="summary-item-box"
+            >
+              <div class="summary-item-head">
+                <span class="badge-num">{{ i + 1 }}</span>
+                {{ entry.get("researchTitle")?.value || "بدون عنوان" }}
+              </div>
+              <div class="summary-grid small">
+                <div>
+                  <strong>المجلة:</strong>
+                  {{ entry.get("journalTitle")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>ISSN:</strong>
+                  {{ entry.get("journal_ISSN")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>دور الباحث:</strong>
+                  {{ entry.get("journalRole")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>تاريخ النشر:</strong>
+                  {{ entry.get("publishDate")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>DOI:</strong>
+                  {{ entry.get("DOIFactor")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>معامل التأثير:</strong>
+                  {{ entry.get("impactFactor")?.value || "—" }}
+                </div>
+              </div>
+              <!-- مرفقات البحث في المراجعة -->
+              <div
+                class="summary-files"
+                *ngIf="getAttachmentCategories(i).length > 0"
+              >
+                <strong>المرفقات:</strong>
+                <div class="summary-files-list">
+                  <span
+                    class="file-chip"
+                    *ngFor="let cat of getAttachmentCategories(i)"
+                  >
+                    <i class="fa-solid fa-paperclip"></i>
+                    {{ getFilePreview(i, cat)?.name || cat }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- النشر الدولي -->
+          <div class="summary-section">
+            <h3><i class="fa-solid fa-chart-line"></i> النشر الدولي</h3>
+            <div class="summary-grid">
+              <div>
+                <strong>مؤشر هيرش (h-index):</strong>
+                {{ publishingGroup.get("hIndex")?.value || 0 }}
+              </div>
+              <div>
+                <strong>عدد الاستشهادات:</strong>
+                {{ publishingGroup.get("citations")?.value || 0 }}
+              </div>
+            </div>
+            <div
+              class="summary-files"
+              *ngIf="saExistingFile('internationalPublishing')"
+            >
+              <strong>ملف الإثبات:</strong>
+              <span class="file-chip"
+                ><i class="fa-solid fa-file-pdf"></i> تم إرفاق صورة النشر</span
+              >
+            </div>
+          </div>
+
+          <!-- الأنشطة العلمية المفعّلة فقط -->
+          <div class="summary-section">
+            <h3><i class="fa-solid fa-flask"></i> الأنشطة العلمية المفعّلة</h3>
+            <p class="summary-note" *ngIf="!hasAnyActivity()">
+              <i class="fa-solid fa-circle-info"></i> لم تقم بتفعيل أي نشاط
+              علمي.
+            </p>
+
+            <div class="summary-activities-list" *ngIf="hasAnyActivity()">
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('awardsGrantsPatents.isGlobal.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> جوائز ومنح
+                دولية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('awardsGrantsPatents.isRegional.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> جوائز ومنح
+                إقليمية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('awardsGrantsPatents.isLocal.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> جوائز ومنح
+                محلية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('scientificBodyMembership.isInternational.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> عضوية
+                هيئات دولية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('scientificBodyMembership.isSpecial.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> جمعية
+                متخصصة
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('scientificBodyMembership.isLocal.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> هيئة محلية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="
+                  getSA(
+                    'conferenceParticipation.isInternationalConference.active'
+                  )
+                "
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> مؤتمرات
+                دولية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="
+                  getSA('conferenceParticipation.isLocalConference.active')
+                "
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> مؤتمرات
+                محلية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="
+                  getSA(
+                    'conferenceParticipation.isParticipatingConference.active'
+                  )
+                "
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> مشاركة في
+                تنظيم مؤتمر
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="
+                  getSA(
+                    'academicActivities.thesisSupervision.isSupervised.active'
+                  )
+                "
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> إشراف على
+                رسائل علمية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="
+                  getSA('academicActivities.reviewActivities.isInternational.active')
+                "
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> تحكيم مجلات
+                دولية
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('fundedResearch.isMain.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> باحث رئيسي
+                في بحث ممول
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('fundedResearch.isParticipant.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> مشارك في
+                بحث ممول
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="getSA('fundedResearch.isCenterOrLab.active')"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> مركز أو
+                معمل بحثي
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="publishedWorks.length > 0"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> مؤلفات
+                علمية ({{ publishedWorks.length }})
+              </div>
+              <div
+                class="summary-activity-chip"
+                *ngIf="communityActivities.length > 0"
+              >
+                <i class="fa-solid fa-check-circle text-success"></i> أنشطة
+                مجتمعية ({{ communityActivities.length }})
+              </div>
+            </div>
+          </div>
+
+          <!-- المؤلفات العلمية -->
+          <div class="summary-section" *ngIf="publishedWorks.length > 0">
+            <h3>
+              <i class="fa-solid fa-book"></i> المؤلفات العلمية ({{
+                publishedWorks.length
+              }})
+            </h3>
+            <div
+              class="summary-item-box"
+              *ngFor="let work of publishedWorks.controls; let i = index"
+            >
+              <div class="summary-item-head">
+                <span class="badge-num">{{ i + 1 }}</span>
+                {{ publicationScopeLabel(work.get("scope")?.value) }}
+              </div>
+              <div class="summary-grid small">
+                <div>
+                  <strong>اسم الناشر:</strong>
+                  {{ work.get("publisherName")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>دار النشر:</strong>
+                  {{ work.get("publishingHousesName")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>سنة النشر:</strong>
+                  {{ work.get("publishYear")?.value || "—" }}
+                </div>
+                <div>
+                  <strong>الرابط:</strong>
+                  <span dir="ltr">{{ work.get("link")?.value || "—" }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="review-note">
+          <i class="fa-solid fa-shield-halved"></i>
+          بالضغط على "تقديم الطلب النهائي" أنت توافق على صحة البيانات المدخلة
+          وسيتم إرسال الطلب إلى نظام جائزة الجامعة التشجيعية.
+        </div>
+      </section>
+
+      <!-- Actions (محسّنة) -->
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn btn-outline action-btn-prev"
+          (click)="prevStep()"
+          *ngIf="currentStep > 1"
+          title="الرجوع للخطوة السابقة"
+          aria-label="السابق"
+        >
+          <i class="fa-solid fa-arrow-right"></i> السابق
+        </button>
+
+        <div class="spacer"></div>
+
+        <ng-container *ngIf="isManagerEdit; else applicantActions">
+          <button
+            type="button"
+            class="btn btn-secondary action-btn-save"
+            (click)="saveDraft()"
+            [disabled]="saving"
+            title="حفظ التعديلات على الطلب — لن تتغير حالة الطلب"
+            aria-label="حفظ التعديلات"
+          >
+            <i class="fa-solid fa-floppy-disk"></i>
+            {{ saving ? "جاري الحفظ..." : "حفظ التعديلات" }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary action-btn-next"
+            (click)="nextStep()"
+            *ngIf="currentStep < TOTAL_STEPS"
+            title="الانتقال للخطوة التالية"
+            aria-label="التالي"
+          >
+            التالي <i class="fa-solid fa-arrow-left"></i>
+          </button>
+        </ng-container>
+
+        <ng-template #applicantActions>
+          <button
+            type="button"
+            class="btn btn-secondary action-btn-save"
+            (click)="saveDraft()"
+            [disabled]="saving"
+            title="حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت"
+            aria-label="حفظ كمسودة"
+          >
+            <i class="fa-solid fa-floppy-disk"></i>
+            {{ saving ? "جاري الحفظ..." : "حفظ كمسودة" }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary action-btn-next"
+            (click)="nextStep()"
+            *ngIf="currentStep < TOTAL_STEPS"
+            title="الانتقال للخطوة التالية"
+            aria-label="التالي"
+          >
+            التالي <i class="fa-solid fa-arrow-left"></i>
+          </button>
+          <button
+            type="submit"
+            class="btn btn-success action-btn-submit"
+            *ngIf="currentStep === TOTAL_STEPS"
+            [disabled]="!canSubmitFinal"
+            [title]="
+              !canSubmitFinal
+                ? 'أكمل الحقول المطلوبة قبل التقديم'
+                : previewMode
+                  ? 'وضع المعاينة مفعّل — ارجع للتعديل قبل التقديم'
+                  : 'تقديم الطلب للمراجعة — لا يمكن التعديل بعد التقديم'
+            "
+            aria-label="تقديم الطلب النهائي"
+          >
+            <i *ngIf="saving" class="fa-solid fa-circle-notch fa-spin"></i>
+            {{ saving ? "جاري التقديم..." : "تقديم الطلب النهائي" }}
+          </button>
+        </ng-template>
+      </div>
+    </form>
+  </div>
+</app-page-layout>

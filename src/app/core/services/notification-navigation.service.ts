@@ -12,7 +12,6 @@ import {
   RoutableNotification,
   resolveApplicationNotificationRoute,
 } from '../utils/application-notification-route';
-import { PrizeKind } from '../utils/prize-kind';
 
 /**
  * ✅ Notification link navigation
@@ -85,12 +84,9 @@ export class NotificationNavigationService {
     }
 
     this.prizeKinds
-      .isSuperiorityAward$(awardId)
-      .subscribe((isSuperiority) => {
+      .awardKind$(awardId)
+      .subscribe((prizeKind) => {
         // ⚠️ `null` = غير متأكد (error / لا award) → تبقى الـlink الأصلية
-        const prizeKind: PrizeKind | null =
-          isSuperiority === null ? null : isSuperiority ? 'superiority' : 'scientific-publishing';
-
         const route = resolveApplicationNotificationRoute(
           notification,
           prizeKind,

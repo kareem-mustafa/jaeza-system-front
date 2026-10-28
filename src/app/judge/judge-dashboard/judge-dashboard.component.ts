@@ -14,6 +14,9 @@ import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../core/services/auth.service';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { SuperiorityService } from '../../superiority/services/superiority.service';
+import { AppreciationService } from '../../appreciation/services/appreciation.service';
+import { EncouragingService } from '../../encouraging/services/encouraging.service';
+import { prizeKindOfTitle } from '../../core/utils/prize-kind';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { AwardService } from '../../core/services/award.service';
 
@@ -90,6 +93,8 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private scientificService: ScientificPublishingService,
     private superiorityService: SuperiorityService,
+    private appreciationService: AppreciationService,
+    private encouragingService: EncouragingService,
     private selectedPrizeService: SelectedPrizeService,
     private awardService: AwardService,
     private router: Router,
@@ -125,8 +130,37 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     return (this.selectedPrize?.title || '').trim().includes('تفوق');
   }
 
+  private get prizeKind(): string | null {
+    return prizeKindOfTitle(this.selectedPrize?.title);
+  }
+
   getBaseRoute(): string {
-    return this.isSuperiorityPrize() ? '/judge/superiority-judge-applications' : '/judge/scientific-judge-applications';
+    switch (this.prizeKind) {
+      case 'appreciation':
+        return '/judge/appreciation-judge-applications';
+      case 'encouraging':
+        return '/judge/encouraging-judge-applications';
+      case 'superiority':
+      case 'superiority-human':
+        return '/judge/superiority-judge-applications';
+      default:
+        return '/judge/scientific-judge-applications';
+    }
+  }
+
+  /** ✅ جلب الطلبات المسندة للمحكّم حسب نظام الجائزة المختارة. */
+  private judgeAppsRequest(): Observable<any[]> {
+    switch (this.prizeKind) {
+      case 'appreciation':
+        return this.appreciationService.getApplicationsByJudge();
+      case 'encouraging':
+        return this.encouragingService.getApplicationsByJudge();
+      case 'superiority':
+      case 'superiority-human':
+        return this.superiorityService.getApplicationsByJudge();
+      default:
+        return this.scientificService.getJudgeApplications();
+    }
   }
 
   // ============================================================
@@ -136,9 +170,7 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.errorMessage = '';
 
-    const apps$: Observable<any[]> = this.isSuperiorityPrize()
-      ? this.superiorityService.getApplicationsByJudge()
-      : this.scientificService.getJudgeApplications();
+    const apps$: Observable<any[]> = this.judgeAppsRequest();
 
     forkJoin({
       applications: apps$.pipe(catchError(() => of([] as any[]))),
@@ -154,9 +186,11 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           const appsArr = Array.isArray(res.applications) ? res.applications : (res.applications as any)?.data || [];
+          const needsMapping =
+            this.prizeKind !== null && this.prizeKind !== 'scientific-publishing';
           let raw = appsArr
             .filter((app: any) => !!app?._id)
-            .map((app: any) => this.isSuperiorityPrize() ? this.toDashboardApplication(app) : app);
+            .map((app: any) => (needsMapping ? this.toDashboardApplication(app) : app));
 
           const awardsRaw: any = res.awards;
           const awardsList: any[] = Array.isArray(awardsRaw) ? awardsRaw : (awardsRaw?.data ?? []);
@@ -353,13 +387,22 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   openApplication(app: Application): void {
     const id = (app as any)._id || (app as any).id;
     if (!id) return;
-    if (this.isSuperiorityPrize()) {
-      this.router.navigate([`/judge/superiority-applications/${id}`]);
-      return;
+    switch (this.prizeKind) {
+      case 'appreciation':
+        this.router.navigate([`/judge/appreciation-applications/${id}`]);
+        return;
+      case 'encouraging':
+        this.router.navigate([`/judge/encouraging-applications/${id}`]);
+        return;
+      case 'superiority':
+      case 'superiority-human':
+        this.router.navigate([`/judge/superiority-applications/${id}`]);
+        return;
+      default:
+        this.router.navigate(['/judge/scientific-judge-applications'], {
+          queryParams: { id },
+        });
     }
-    this.router.navigate(['/judge/scientific-judge-applications'], {
-      queryParams: { id },
-    });
   }
 
   downloadReport(app: Application, event: Event): void {
@@ -367,8 +410,14 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     const id = (app as any)._id || (app as any).id;
     if (!id) return;
 
-    this.scientificService
-      .generateApplicationReportPDF(id)
+    const request$ =
+      this.prizeKind === 'appreciation'
+        ? this.appreciationService.getJudgeEvaluationPdf(id)
+        : this.prizeKind === 'encouraging'
+          ? this.encouragingService.getJudgeEvaluationPdf(id)
+          : this.scientificService.generateApplicationReportPDF(id);
+
+    request$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (blob) => {

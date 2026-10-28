@@ -1,0 +1,1988 @@
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
+import {
+  FormBuilder,
+  FormGroup,
+  FormArray,
+  AbstractControl,
+} from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subject, takeUntil, finalize, of, from } from 'rxjs';
+import { catchError, switchMap } from 'rxjs/operators';
+
+import { AuthService } from '../../core/services/auth.service';
+import { EncouragingService } from '../services/encouraging.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
+import { FileService } from '../../core/services/attachment.service';
+import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
+import {
+  EncouragingApplication,
+  EncouragingStatus,
+  EncouragingJournalRole,
+  EncouragingQuartile,
+  createBlankClassification,
+  createBlankJournalEntry,
+  ENCOURAGING_STATUS_LABELS,
+  ENCOURAGING_PUBLICATION_SCOPES,
+  ENCOURAGING_PUBLICATION_SCOPE_LABELS,
+  ENCOURAGING_RESEARCH_FILE_CATEGORIES,
+  ENCOURAGING_RESEARCH_FILE_LABELS,
+  EncouragingPublishedWork,
+} from '../models/encouraging.models';
+import { FormRulesService } from '../../core/services/form-rules.service';
+import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { parseFieldErrors } from '../../core/utils/field-errors';
+import { humanizeValidationMessage } from '../../core/utils/backend-validation-errors';
+import { User } from '../../core/models/auth';
+import {
+  encouragingDetailsRoute, // ✅ أُضيفت للعودة إلى صفحة التفاصيل
+  encouragingListRoute,
+  EncouragingRoleArea,
+} from '../utils/encouraging-routes';
+import { FormFieldError } from '../../core/services/form-rules.service';
+import { toDateInputValue } from '../../core/utils/date-input';
+
+@Component({
+  selector: 'app-encouraging-application-form',
+  templateUrl: './encouraging-application-form.component.html',
+  styleUrls: ['./encouraging-application-form.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
+  private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly service = inject(EncouragingService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly fileService = inject(FileService);
+  private readonly previewService = inject(AttachmentPreviewService);
+  private readonly formRules = inject(FormRulesService);
+  /** متاح للـtemplate (تلميحات الحقول). */
+  readonly rules = this.formRules;
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
+
+  isEditMode = false;
+  applicationId: string | null = null;
+  loading = false;
+  saving = false;
+  errorMessage = '';
+  currentStep = 1;
+
+  readonly TOTAL_STEPS = 5;
+
+  get MIN_ENTRIES(): number {
+    return this.formRules.minEntries('encouraging', 'internationalResearchEvaluation');
+  }
+
+  get MAX_ENTRIES(): number {
+    return this.formRules.maxEntries('encouraging');
+  }
+
+  get MAX_FILE_SIZE_MB(): number {
+    return this.formRules.maxFileSizeMb;
+  }
+
+  get ALLOWED_MIME_TYPES(): string[] {
+    return this.formRules.allowedMimeTypes;
+  }
+
+  readonly journalRoles: EncouragingJournalRole[] = ['باحث اول', 'باحث مراسل', 'غير ذلك'];
+  readonly quartiles: EncouragingQuartile[] = ['q1', 'q2', 'q3', 'q4', 'other'];
+  readonly publicationScopes = ENCOURAGING_PUBLICATION_SCOPES;
+  readonly publicationScopeLabels = ENCOURAGING_PUBLICATION_SCOPE_LABELS;
+  readonly researchFileCategories = ENCOURAGING_RESEARCH_FILE_CATEGORIES;
+  readonly researchFileLabels = ENCOURAGING_RESEARCH_FILE_LABELS;
+
+  /** أقصى عدد للمؤلفات العلمية من قواعد الباك. */
+  get MAX_PUBLISHED_WORKS(): number {
+    return (
+      this.formRules.field(
+        'encouraging',
+        'scientificActivity.academicActivities.publishedWorks',
+      )?.maxItems ?? 100
+    );
+  }
+
+  readonly STEPS = [
+    { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
+    { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
+    { num: 3, label: 'النشر الدولي', icon: 'fa-solid fa-chart-line' },
+    { num: 4, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
+    { num: 5, label: 'المراجعة والتقديم', icon: 'fa-solid fa-clipboard-check' },
+  ];
+
+  readonly communityActivityOptions: string[] = [];
+
+  get communityActivitiesOptions(): string[] {
+    return this.formRules.communityActivityTitles;
+  }
+
+  get administrativePositionOptions(): string[] {
+    return this.formRules.administrativePositions;
+  }
+
+  needsAdministrativePosition(title: string | null | undefined): boolean {
+    const parent = this.formRules.administrativePositionParent;
+    if (!parent) return false;
+    return title === parent;
+  }
+
+  /** أول قيمة نصية: بيتعامل مع النص العادي ومع المصفوفة (طلبات قديمة) من غير ما يقطع النص لحرف واحد. */
+  private firstValue(value: unknown): string {
+    if (Array.isArray(value)) return String(value[0] ?? '');
+    return value == null ? '' : String(value);
+  }
+
+  form!: FormGroup;
+  newFiles: Record<number, Record<string, File>> = {};
+  removedAttachments: Record<number, string[]> = {};
+  filePreviews: Record<number, Record<string, { url: string; name: string }>> = {};
+
+  saNewFiles: Record<string, File> = {};
+  saExistingFiles: Record<string, string> = {};
+
+  currentUser: User | null = null;
+  readonly roleArea: EncouragingRoleArea = this.resolveRoleArea();
+
+  get isManagerEdit(): boolean {
+    return (
+      this.roleArea === 'supervisor' ||
+      this.roleArea === 'admin'
+    );
+  }
+
+  private currentStatus: string = 'draft';
+
+  backendErrors: Record<string, string> = {};
+  backendHints: Record<string, string> = {};
+  completionErrors: string[] = [];
+  completionFields: Record<string, string> = {};
+
+  submitAttempted = false;
+  previewMode = false;
+
+  get previewDescription(): string {
+    return this.formRules.validationModes?.['draft']?.description || '';
+  }
+
+  togglePreviewMode(): void {
+    this.previewMode = !this.previewMode;
+    this.submitAttempted = false;
+    this.summaryErrors = [];
+    this.completionErrors = [];
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+  }
+
+  exitPreviewMode(): void {
+    this.previewMode = false;
+    this.submitAttempted = false;
+    this.summaryErrors = [];
+    this.completionErrors = [];
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+  }
+
+  get canSubmitFinal(): boolean {
+    return !this.previewMode && !this.saving;
+  }
+
+  summaryErrors: FormFieldError[] = [];
+
+  private resolveRoleArea(): EncouragingRoleArea {
+    const area = this.route.snapshot.data?.['roleArea'];
+    if (
+      area === 'judge' ||
+      area === 'supervisor' ||
+      area === 'admin' ||
+      area === 'applicant'
+    ) {
+      return area;
+    }
+    const role = this.authService.getCurrentUser()?.role;
+    if (role === 'judge' || role === 'supervisor' || role === 'admin') {
+      return role;
+    }
+    return 'applicant';
+  }
+
+  constructor() {
+    this.buildForm();
+  }
+
+  ngOnInit(): void {
+    this.loadCurrentUser();
+
+    this.route.paramMap.subscribe((params) => {
+      const id = params.get('id');
+      if (id) {
+        this.applicationId = id;
+        this.isEditMode = true;
+        this.loadApplication(id);
+      }
+    });
+
+    this.route.queryParamMap.subscribe((qp) => {
+      const awardId = qp.get('awardId');
+      if (awardId && !this.isEditMode) {
+        this.form.patchValue({ awardId }, { emitEvent: false });
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.revokeAllPreviews();
+  }
+
+  private buildForm(): void {
+    this.form = this.fb.group({
+      awardId: [null, this.formRules.validators('encouraging', 'awardId')],
+      status: ['draft', this.formRules.validators('encouraging', 'status')],
+
+      personalData: this.fb.group({
+        fullName: [''],
+        email: [''],
+        scientificDegree: [''],
+        phoneNumber: [''],
+        university: [''],
+        college: [''],
+        department: [''],
+      }),
+
+      internationalResearchEvaluation: this.fb.array([]),
+
+      internationalPublishing: this.fb.group({
+        hIndex: [0],
+        citations: [0],
+      }),
+
+      scientificActivity: this.buildScientificActivityGroup(),
+    });
+
+    if (this.entries.length === 0) {
+      this.addEntry();
+    }
+
+    this.wireActivityToggles();
+  }
+
+  private buildScientificActivityGroup(): FormGroup {
+    return this.fb.group({
+      awardsGrantsPatents: this.fb.group({
+        isGlobal: this.fb.group({
+          active: [false],
+          award: this.fb.group({ active: [false], count: [0] }),
+          grants: this.fb.group({ active: [false], count: [0] }),
+          patents: this.fb.group({ active: [false], count: [0] }),
+        }),
+        isRegional: this.fb.group({
+          active: [false],
+          award: this.fb.group({ active: [false], count: [0] }),
+          grants: this.fb.group({ active: [false], count: [0] }),
+        }),
+        isLocal: this.fb.group({
+          active: [false],
+          award: this.fb.group({ active: [false], count: [0] }),
+        }),
+      }),
+      scientificBodyMembership: this.fb.group({
+        isInternational: this.fb.group({ active: [false], count: [0] }),
+        isSpecial: this.fb.group({ active: [false], count: [0] }),
+        isLocal: this.fb.group({ active: [false], count: [0] }),
+      }),
+      conferenceParticipation: this.fb.group({
+        isInternationalConference: this.fb.group({ active: [false], count: [0] }),
+        isLocalConference: this.fb.group({ active: [false], count: [0] }),
+        isParticipatingConference: this.fb.group({ active: [false], count: [0] }),
+      }),
+      academicActivities: this.fb.group({
+        thesisSupervision: this.fb.group({
+          isSupervised: this.fb.group({ active: [false], count: [0] }),
+        }),
+        reviewActivities: this.fb.group({
+          isInternational: this.fb.group({ active: [false], count: [0] }),
+        }),
+        publishedWorks: this.fb.array([]),
+      }),
+      fundedResearch: this.fb.group({
+        isMain: this.fb.group({ active: [false], count: [0] }),
+        isParticipant: this.fb.group({ active: [false], count: [0] }),
+        isCenterOrLab: this.fb.group({ active: [false], count: [0] }),
+        isUni: this.fb.group({ active: [false], count: [0] }),
+      }),
+      communityActivities: this.fb.array([]),
+    });
+  }
+
+  private createCommunityActivityGroup(): FormGroup {
+    return this.fb.group({
+      title: [''],
+      administrativePosition: [''],
+      count: [1],
+    });
+  }
+
+  private createPublishedWorkGroup(work: Partial<EncouragingPublishedWork> = {}): FormGroup {
+    return this.fb.group({
+      _id: [work._id || null],
+      scope: [work.scope || ''],
+      link: [work.link || ''],
+      publishingHousesName: [work.publishingHousesName || ''],
+      publisherName: [work.publisherName || ''],
+      publishYear: [work.publishYear ?? null],
+    });
+  }
+
+  get publishedWorks(): FormArray {
+    return this.scientificActivityGroup.get(
+      'academicActivities.publishedWorks',
+    ) as FormArray;
+  }
+
+  addPublishedWork(): void {
+    if (this.publishedWorks.length >= this.MAX_PUBLISHED_WORKS) return;
+    this.publishedWorks.push(this.createPublishedWorkGroup());
+    this.cdr.markForCheck();
+  }
+
+  async removePublishedWork(index: number): Promise<void> {
+    const confirmed = await this.confirmationService.confirm(
+      'هل تريد حذف هذا المؤلف العلمي؟',
+      {
+        title: 'حذف مؤلف علمي',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
+    if (!confirmed) return;
+    this.clearSAFile(
+      `scientificActivity.academicActivities.publishedWorks.${index}`,
+    );
+    this.publishedWorks.removeAt(index);
+    this.reindexArrayFiles('academicActivities.publishedWorks', index);
+    this.cdr.markForCheck();
+  }
+
+  publicationScopeLabel(value: unknown): string {
+    return ENCOURAGING_PUBLICATION_SCOPE_LABELS[String(value || '')] || '—';
+  }
+
+  get communityActivities(): FormArray {
+    return this.form.get('scientificActivity.communityActivities') as FormArray;
+  }
+
+  addCommunityActivity(): void {
+    this.communityActivities.push(this.createCommunityActivityGroup());
+    this.cdr.markForCheck();
+  }
+
+  removeCommunityActivity(index: number): void {
+    if (index >= 0 && index < this.communityActivities.length) {
+      this.clearSAFile(`scientificActivity.communityActivities.${index}`);
+      this.communityActivities.removeAt(index);
+      this.reindexArrayFiles('communityActivities', index);
+      this.cdr.markForCheck();
+    }
+  }
+
+  hasAnyActivity(): boolean {
+    const sa = this.scientificActivityGroup.value;
+    if (this.communityActivities.length > 0) return true;
+    if (this.publishedWorks.length > 0) return true;
+
+    if (sa.awardsGrantsPatents?.isGlobal?.active) return true;
+    if (sa.awardsGrantsPatents?.isRegional?.active) return true;
+    if (sa.awardsGrantsPatents?.isLocal?.active) return true;
+    if (sa.scientificBodyMembership?.isInternational?.active) return true;
+    if (sa.scientificBodyMembership?.isSpecial?.active) return true;
+    if (sa.scientificBodyMembership?.isLocal?.active) return true;
+    if (sa.conferenceParticipation?.isInternationalConference?.active) return true;
+    if (sa.conferenceParticipation?.isLocalConference?.active) return true;
+    if (sa.conferenceParticipation?.isParticipatingConference?.active) return true;
+    if (sa.academicActivities?.thesisSupervision?.isSupervised?.active) return true;
+    if (sa.academicActivities?.reviewActivities?.isInternational?.active) return true;
+    if (sa.fundedResearch?.isMain?.active) return true;
+    if (sa.fundedResearch?.isParticipant?.active) return true;
+    if (sa.fundedResearch?.isCenterOrLab?.active) return true;
+    if (sa.fundedResearch?.isUni?.active) return true;
+
+    return false;
+  }
+
+  get entries(): FormArray {
+    return this.form.get('internationalResearchEvaluation') as FormArray;
+  }
+
+  getEntryGroup(index: number): FormGroup {
+    return this.entries.at(index) as FormGroup;
+  }
+
+  // ====== طيّ/فتح كروت الأبحاث ======
+  private openEntries = new Set<number>([0]);
+
+  isEntryOpen(i: number): boolean {
+    return this.openEntries.has(i);
+  }
+
+  toggleEntry(i: number): void {
+    if (this.openEntries.has(i)) this.openEntries.delete(i);
+    else this.openEntries.add(i);
+    this.cdr.markForCheck();
+  }
+
+  openAllEntries(): void {
+    this.entries.controls.forEach((_, i) => this.openEntries.add(i));
+    this.cdr.markForCheck();
+  }
+
+  collapseAllEntries(): void {
+    this.openEntries.clear();
+    this.cdr.markForCheck();
+  }
+
+  get allEntriesOpen(): boolean {
+    return (
+      this.entries.length > 0 && this.openEntries.size === this.entries.length
+    );
+  }
+
+  getEntrySummary(i: number): string {
+    const g = this.getEntryGroup(i);
+    const title = String(g.get('researchTitle')?.value || '').trim();
+    const journal = String(g.get('journalTitle')?.value || '').trim();
+    if (title && journal) return `${title} — ${journal}`;
+    if (title) return title;
+    if (journal) return journal;
+    return 'لم يتم إدخال بيانات البحث بعد';
+  }
+
+  private static readonly ENTRY_REQUIRED_FIELDS = [
+    'researchTitle',
+    'researchUrl',
+    'journalTitle',
+    'journalUrl',
+    'journal_ISSN',
+    'journalRole',
+    'publishDate',
+    'DOIFactor',
+    'impactFactor',
+    'pageCountFrom',
+    'pageCountTo',
+  ];
+
+  getEntryStatus(i: number): 'empty' | 'partial' | 'complete' {
+    const g = this.getEntryGroup(i);
+    const filled = EncouragingApplicationFormComponent.ENTRY_REQUIRED_FIELDS.filter(
+      (name) => {
+        const v = g.get(name)?.value;
+        return v !== null && v !== undefined && String(v).trim() !== '';
+      },
+    ).length;
+    const authors = ((g.get('researchAuthors')?.value as string[]) || []).filter(
+      (a) => String(a || '').trim(),
+    );
+    if (filled === 0 && authors.length === 0) return 'empty';
+    return filled ===
+      EncouragingApplicationFormComponent.ENTRY_REQUIRED_FIELDS.length &&
+      authors.length > 0
+      ? 'complete'
+      : 'partial';
+  }
+
+  getEntryStatusLabel(i: number): string {
+    switch (this.getEntryStatus(i)) {
+      case 'complete':
+        return 'مكتمل';
+      case 'partial':
+        return 'غير مكتمل';
+      default:
+        return 'فارغ';
+    }
+  }
+
+  getEntryStatusColor(i: number): string {
+    switch (this.getEntryStatus(i)) {
+      case 'complete':
+        return 'green';
+      case 'partial':
+        return 'yellow';
+      default:
+        return 'gray';
+    }
+  }
+
+  get personalDataGroup(): FormGroup {
+    return this.form.get('personalData') as FormGroup;
+  }
+
+  get publishingGroup(): FormGroup {
+    return this.form.get('internationalPublishing') as FormGroup;
+  }
+
+  get scientificActivityGroup(): FormGroup {
+    return this.form.get('scientificActivity') as FormGroup;
+  }
+
+  private loadCurrentUser(): void {
+    this.currentUser = this.authService.getCurrentUser();
+    if (this.currentUser) {
+      this.prefillPersonalData();
+    }
+  }
+
+  private prefillPersonalData(): void {
+    const u = this.currentUser!;
+    this.personalDataGroup.patchValue(
+      {
+        fullName: u.fullName || '',
+        email: u.email || '',
+        scientificDegree: u.scientificDegree || '',
+        phoneNumber: u.phoneNumber || '',
+        university: u.university?.title || '',
+        college: u.college?.title || '',
+        department: u.department?.title || '',
+      },
+      { emitEvent: false },
+    );
+  }
+
+  goToStep(step: number): void {
+    if (step < 1 || step > this.TOTAL_STEPS) return;
+
+    if (this.previewMode) {
+      this.currentStep = step;
+      this.scrollToTop();
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (step > this.currentStep) {
+      for (let s = this.currentStep; s < step; s++) {
+        if (!this.validateStep(s)) {
+          // applyRuleErrors بتظبط الخطوة وبتعمل الفوكس على أول خطأ
+          this.cdr.markForCheck();
+          return;
+        }
+      }
+    }
+
+    this.currentStep = step;
+    this.scrollToTop();
+    this.cdr.markForCheck();
+  }
+
+  nextStep(): void {
+    if (this.currentStep < this.TOTAL_STEPS) this.goToStep(this.currentStep + 1);
+  }
+
+  prevStep(): void {
+    if (this.currentStep > 1) this.goToStep(this.currentStep - 1);
+  }
+
+  private validateStep(step: number): boolean {
+    const errors = this.formRules
+      .validateForm('encouraging', this.form)
+      .filter((err) => this.stepForPath(err.path) === step);
+
+    if (step === 4) {
+      errors.push(...this.activityValidationErrors);
+    }
+
+    if (!errors.length) return true;
+
+    this.markStepTouched(step);
+    this.applyRuleErrors(errors);
+    return false;
+  }
+
+  private markStepTouched(step: number): void {
+    switch (step) {
+      case 1:
+        this.personalDataGroup.markAllAsTouched();
+        this.form.get('awardId')?.markAsTouched();
+        this.form.get('status')?.markAsTouched();
+        break;
+      case 2:
+        this.entries.controls.forEach((control) => control.markAllAsTouched());
+        break;
+      case 3:
+        this.publishingGroup.markAllAsTouched();
+        break;
+      case 4:
+        this.scientificActivityGroup.markAllAsTouched();
+        break;
+      default:
+        break;
+    }
+  }
+
+  private controlForPath(path: string): AbstractControl | null {
+    return this.form.get(path);
+  }
+
+  private isErrorVisible(path: string): boolean {
+    return this.submitAttempted || !!this.controlForPath(path)?.touched;
+  }
+
+  private ruleErrorFor(path: string): FormFieldError | undefined {
+    return this.formRules
+      .validateForm('encouraging', this.form)
+      .find((err) => err.path === path);
+  }
+
+  private loadApplication(id: string): void {
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.service.getApplication(id).pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.loading = false; this.cdr.markForCheck(); }),
+      catchError((err) => {
+        this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل الطلب للتعديل');
+        this.cdr.markForCheck();
+        return of(null);
+      }),
+    ).subscribe((app: EncouragingApplication | null) => {
+      if (!app) return;
+      this.patchApplication(app);
+    });
+  }
+
+  private patchApplication(app: EncouragingApplication): void {
+    this.currentStatus = app.status;
+
+    this.form.patchValue({
+      awardId: typeof app.awardId === 'object' && app.awardId !== null ? app.awardId._id : app.awardId,
+      status: app.status,
+    }, { emitEvent: false });
+
+    const applicant = app.applicantId;
+    if (applicant && typeof applicant === 'object') {
+      this.personalDataGroup.patchValue({
+        fullName: applicant.fullName || '',
+        email: applicant.email || '',
+        scientificDegree: applicant.scientificDegree || '',
+        phoneNumber: applicant.phoneNumber || '',
+        university: applicant.university?.title || '',
+        college: applicant.college?.title || '',
+        department: applicant.department?.title || '',
+      }, { emitEvent: false });
+    }
+
+    const ip = app.internationalPublishing || {};
+    this.publishingGroup.patchValue({ hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0 }, { emitEvent: false });
+    if (typeof ip.image === 'string' && ip.image) this.saExistingFiles['internationalPublishing'] = ip.image;
+
+    this.entries.clear();
+    const researchEntries = (app.internationalResearchEvaluation || []).slice(0, this.MAX_ENTRIES);
+    researchEntries.forEach((entry) => this.entries.push(this.buildEntryGroupFromModel(entry)));
+    if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
+    this.openEntries = new Set<number>([0]);
+    this.restoreResearchAttachments(app.attachments || []);
+
+    this.patchScientificActivity(app.scientificActivity || {});
+    this.cdr.markForCheck();
+  }
+
+  /** استعادة مرفقات الأبحاث الموجودة عند فتح الطلب للتعديل. */
+  private restoreResearchAttachments(attachments: any[]): void {
+    attachments.forEach((att) => {
+      if (!att || att.kind !== 'research') return;
+      const idx = Number(att.entryIndex);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= this.entries.length) return;
+      const category = String(att.category || 'other');
+      this.filePreviews[idx] = this.filePreviews[idx] || {};
+      this.filePreviews[idx][category] = {
+        url: att.url,
+        name: att.originalName || category,
+      };
+    });
+  }
+
+  private entryValidators(field: string) {
+    return this.formRules.validators(
+      'encouraging',
+      `internationalResearchEvaluation.*.${field}`,
+    );
+  }
+
+  isEntryRequired(field: string): boolean {
+    const rule = this.formRules.field(
+      'encouraging',
+      `internationalResearchEvaluation.*.${field}`,
+    );
+    return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
+  }
+
+  private buildEntryGroupFromModel(entry: any): FormGroup {
+    const wos = entry.wosClassification || createBlankClassification();
+    const authors = Array.isArray(entry.researchAuthors)
+      ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
+      : [];
+    const roles: string[] = Array.isArray(entry.researcherRoles)
+      ? entry.researcherRoles
+      : [];
+
+    return this.fb.group({
+      _id: [entry._id || null],
+      researchTitle: [entry.researchTitle || '', this.entryValidators('researchTitle')],
+      researchUrl: [entry.researchUrl || '', this.entryValidators('researchUrl')],
+      journalTitle: [entry.journalTitle || '', this.entryValidators('journalTitle')],
+      journalUrl: [entry.journalUrl || '', this.entryValidators('journalUrl')],
+      journal_ISSN: [entry.journal_ISSN || '', this.entryValidators('journal_ISSN')],
+      journalRole: [entry.journalRole || '', this.entryValidators('journalRole')],
+      isFirstAuthor: [entry.isFirstAuthor === true || roles.includes('باحث اول')],
+      isCorrespondingAuthor: [
+        entry.isCorrespondingAuthor === true || roles.includes('باحث مراسل'),
+      ],
+      impactFactor: [entry.impactFactor ?? null, this.entryValidators('impactFactor')],
+      pageCountFrom: [entry.pageCountFrom || '', this.entryValidators('pageCountFrom')],
+      pageCountTo: [entry.pageCountTo || '', this.entryValidators('pageCountTo')],
+      DOIFactor: [entry.DOIFactor || '', this.entryValidators('DOIFactor')],
+      // ✅ تعيد الخلفية ISO-8601 ("2026-09-30T00:00:00.000Z") — نحوّله
+      //    إلى "YYYY-MM-DD" بحيث يعرضه `<input type="date">` بشكل صحيح.
+      publishDate: [toDateInputValue(entry.publishDate), this.entryValidators('publishDate')],
+      researchAuthors: this.fb.control(authors),
+      wosClassification: this.fb.group({
+        active: [!!wos.active],
+        wosQuartile: [(wos as any).wosQuartile ?? null],
+      }),
+    });
+  }
+
+  private createEntryGroup(): FormGroup {
+    return this.buildEntryGroupFromModel(createBlankJournalEntry());
+  }
+
+  addEntry(): void {
+    if (this.entries.length >= this.MAX_ENTRIES) return;
+    this.entries.push(this.createEntryGroup());
+    this.openEntries.add(this.entries.length - 1);
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+  }
+
+  async removeEntry(index: number): Promise<void> {
+    if (this.entries.length <= this.MIN_ENTRIES) return;
+
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف هذا البحث وكل مرفقاته؟',
+      {
+        title: 'حذف البحث',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
+    if (!confirmed) return;
+
+    this.revokeEntryPreviews(index);
+    this.entries.removeAt(index);
+    this.reindexPreviews(index);
+
+    const newOpen = new Set<number>();
+    this.openEntries.forEach((idx) => {
+      if (idx === index) return;
+      newOpen.add(idx > index ? idx - 1 : idx);
+    });
+    this.openEntries = newOpen;
+
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+  }
+
+  private patchScientificActivity(sa: any): void {
+    if (!sa || typeof sa !== 'object') return;
+
+    const setGroup = (path: string[], value: any): void => {
+      let ctrl: AbstractControl | null = this.scientificActivityGroup;
+      for (const p of path) { ctrl = ctrl ? ctrl.get(p) : null; }
+      if (ctrl) ctrl.patchValue(value, { emitEvent: false });
+    };
+
+    const agp = sa.awardsGrantsPatents || {};
+    setGroup(['awardsGrantsPatents', 'isGlobal', 'active'], !!agp.isGlobal?.active);
+    setGroup(['awardsGrantsPatents', 'isGlobal', 'award', 'active'], !!agp.isGlobal?.award?.active);
+    setGroup(['awardsGrantsPatents', 'isGlobal', 'award', 'count'], agp.isGlobal?.award?.count ?? 0);
+    setGroup(['awardsGrantsPatents', 'isGlobal', 'grants', 'active'], !!agp.isGlobal?.grants?.active);
+    setGroup(['awardsGrantsPatents', 'isGlobal', 'grants', 'count'], agp.isGlobal?.grants?.count ?? 0);
+    setGroup(['awardsGrantsPatents', 'isGlobal', 'patents', 'active'], !!agp.isGlobal?.patents?.active);
+    setGroup(['awardsGrantsPatents', 'isGlobal', 'patents', 'count'], agp.isGlobal?.patents?.count ?? 0);
+
+    setGroup(['awardsGrantsPatents', 'isRegional', 'active'], !!agp.isRegional?.active);
+    setGroup(['awardsGrantsPatents', 'isRegional', 'award', 'active'], !!agp.isRegional?.award?.active);
+    setGroup(['awardsGrantsPatents', 'isRegional', 'award', 'count'], agp.isRegional?.award?.count ?? 0);
+    setGroup(['awardsGrantsPatents', 'isRegional', 'grants', 'active'], !!agp.isRegional?.grants?.active);
+    setGroup(['awardsGrantsPatents', 'isRegional', 'grants', 'count'], agp.isRegional?.grants?.count ?? 0);
+
+    setGroup(['awardsGrantsPatents', 'isLocal', 'active'], !!agp.isLocal?.active);
+    setGroup(['awardsGrantsPatents', 'isLocal', 'award', 'active'], !!agp.isLocal?.award?.active);
+    setGroup(['awardsGrantsPatents', 'isLocal', 'award', 'count'], agp.isLocal?.award?.count ?? 0);
+
+    const sbm = sa.scientificBodyMembership || {};
+    setGroup(['scientificBodyMembership', 'isInternational', 'active'], !!sbm.isInternational?.active);
+    setGroup(['scientificBodyMembership', 'isInternational', 'count'], sbm.isInternational?.count ?? 0);
+    setGroup(['scientificBodyMembership', 'isSpecial', 'active'], !!sbm.isSpecial?.active);
+    setGroup(['scientificBodyMembership', 'isSpecial', 'count'], sbm.isSpecial?.count ?? 0);
+    setGroup(['scientificBodyMembership', 'isLocal', 'active'], !!sbm.isLocal?.active);
+    setGroup(['scientificBodyMembership', 'isLocal', 'count'], sbm.isLocal?.count ?? 0);
+
+    const cp = sa.conferenceParticipation || {};
+    setGroup(['conferenceParticipation', 'isInternationalConference', 'active'], !!cp.isInternationalConference?.active);
+    setGroup(['conferenceParticipation', 'isInternationalConference', 'count'], cp.isInternationalConference?.count ?? 0);
+    setGroup(['conferenceParticipation', 'isLocalConference', 'active'], !!cp.isLocalConference?.active);
+    setGroup(['conferenceParticipation', 'isLocalConference', 'count'], cp.isLocalConference?.count ?? 0);
+    setGroup(['conferenceParticipation', 'isParticipatingConference', 'active'], !!cp.isParticipatingConference?.active);
+    setGroup(['conferenceParticipation', 'isParticipatingConference', 'count'], cp.isParticipatingConference?.count ?? 0);
+
+    const aa = sa.academicActivities || {};
+    const ts = aa.thesisSupervision || sa.thesisSupervision || {};
+    setGroup(['academicActivities', 'thesisSupervision', 'isSupervised', 'active'], !!ts.isSupervised?.active);
+    setGroup(['academicActivities', 'thesisSupervision', 'isSupervised', 'count'], ts.isSupervised?.count ?? 0);
+
+    const ra = aa.reviewActivities || sa.reviewActivities || {};
+    setGroup(['academicActivities', 'reviewActivities', 'isInternational', 'active'], !!ra.isInternational?.active);
+    setGroup(['academicActivities', 'reviewActivities', 'isInternational', 'count'], ra.isInternational?.count ?? 0);
+
+    this.publishedWorks.clear();
+    const works = Array.isArray(aa.publishedWorks)
+      ? aa.publishedWorks
+      : Array.isArray(sa.publishedWorks)
+        ? sa.publishedWorks
+        : [];
+    works.forEach((work: any) => {
+      this.publishedWorks.push(this.createPublishedWorkGroup(work));
+    });
+
+    const fr = sa.fundedResearch || {};
+    setGroup(['fundedResearch', 'isMain', 'active'], !!fr.isMain?.active);
+    setGroup(['fundedResearch', 'isMain', 'count'], fr.isMain?.count ?? 0);
+    setGroup(['fundedResearch', 'isParticipant', 'active'], !!fr.isParticipant?.active);
+    setGroup(['fundedResearch', 'isParticipant', 'count'], fr.isParticipant?.count ?? 0);
+    setGroup(['fundedResearch', 'isCenterOrLab', 'active'], !!fr.isCenterOrLab?.active);
+    setGroup(['fundedResearch', 'isCenterOrLab', 'count'], fr.isCenterOrLab?.count ?? 0);
+    setGroup(['fundedResearch', 'isUni', 'active'], !!fr.isUni?.active);
+    setGroup(['fundedResearch', 'isUni', 'count'], fr.isUni?.count ?? 0);
+
+    this.communityActivities.clear();
+    if (Array.isArray(sa.communityActivities)) {
+      sa.communityActivities.forEach((act: any) => {
+        const group = this.createCommunityActivityGroup();
+        // firstValue: النص العادي يبقى كاملًا، وتتحول المصفوفة (طلبات قديمة) إلى أول عنصر
+        group.patchValue({
+          title: this.firstValue(act.title),
+          administrativePosition: this.firstValue(act.administrativePosition),
+          count: act.count ?? 1,
+        });
+        this.communityActivities.push(group);
+      });
+    }
+
+    // ✅ إجبار كل الحقول الخاصة بالأنشطة المجتمعية إنها تكون مفعلة (Enabled)
+    this.communityActivities.controls.forEach(ctrl => {
+      ctrl.get('title')?.enable({ emitEvent: false });
+      ctrl.get('administrativePosition')?.enable({ emitEvent: false });
+    });
+
+    this.harvestSaFiles(sa, 'scientificActivity');
+    this.syncActivityDisabledStates();
+  }
+
+  private harvestSaFiles(node: any, path: string): void {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      node.forEach((item, idx) => this.harvestSaFiles(item, `${path}.${idx}`));
+      return;
+    }
+    const pdf = (node as any).pdf;
+    const image = (node as any).image;
+    if (typeof pdf === 'string' && pdf) this.saExistingFiles[path] = pdf;
+    else if (typeof image === 'string' && image) this.saExistingFiles[path] = image;
+
+    for (const [key, value] of Object.entries(node)) {
+      if (key === '_id' || key === 'pdf' || key === 'image') continue;
+      if (value && typeof value === 'object') this.harvestSaFiles(value, `${path}.${key}`);
+    }
+  }
+
+  onSAFileSelected(path: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const result = this.validateFile(file);
+    if (!result.valid) {
+      this.notificationService.showError(result.error || 'ملف غير صالح');
+      return;
+    }
+
+    this.saNewFiles[path] = file;
+    this.saExistingFiles[path] = URL.createObjectURL(file);
+    this.cdr.markForCheck();
+  }
+
+  clearSAFile(path: string): void {
+    if (this.saNewFiles[path]) delete this.saNewFiles[path];
+    if (this.saExistingFiles[path]) {
+      if (this.saExistingFiles[path].startsWith('blob:')) URL.revokeObjectURL(this.saExistingFiles[path]);
+      delete this.saExistingFiles[path];
+    }
+    this.cdr.markForCheck();
+  }
+
+  saFileName(path: string): string {
+    return this.saNewFiles[path]?.name || '';
+  }
+
+  saExistingFile(path: string): string {
+    return this.saExistingFiles[path] || '';
+  }
+
+  saIsImage(path: string): boolean {
+    const file = this.saNewFiles[path];
+    if (file) return file.type.startsWith('image/');
+    const url = this.saExistingFiles[path];
+    if (!url) return false;
+    return /\.(jpe?g|png|gif|webp)$/i.test(url);
+  }
+
+  saFileDisabled(path: string): boolean {
+    if (path === 'internationalPublishing') return false;
+    const rel = path.replace(/^scientificActivity\./, '');
+    if (rel.startsWith('communityActivities.')) return false;
+    if (rel.startsWith('academicActivities.publishedWorks.')) return false;
+    return !this.getSA(`${rel}.active`);
+  }
+
+  private syncActivityDisabledStates(): void {
+    const visit = (control: AbstractControl): void => {
+      if (control instanceof FormGroup) {
+        this.applyActivityCountState(control);
+        Object.values(control.controls).forEach(visit);
+      } else if (control instanceof FormArray) {
+        control.controls.forEach(visit);
+      }
+    };
+    visit(this.scientificActivityGroup);
+  }
+
+  private applyActivityCountState(group: FormGroup): void {
+    const active = group.get('active');
+    const count = group.get('count');
+    if (!active || !count) return;
+    if (active.value === true) { if (count.disabled) count.enable({ emitEvent: false }); }
+    else if (!count.disabled) { count.disable({ emitEvent: false }); }
+  }
+
+  private wireActivityToggles(): void {
+    const visit = (control: AbstractControl): void => {
+      if (control instanceof FormGroup) {
+        const active = control.get('active');
+        const count = control.get('count');
+        if (active && count) {
+          this.applyActivityCountState(control);
+          active.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => {
+            this.applyActivityCountState(control);
+            this.cdr.markForCheck();
+          });
+        }
+        Object.values(control.controls).forEach(visit);
+      } else if (control instanceof FormArray) {
+        control.controls.forEach(visit);
+      }
+    };
+    visit(this.scientificActivityGroup);
+  }
+
+  get activityValidationErrors(): FormFieldError[] {
+    const errors: FormFieldError[] = [];
+
+    const visit = (control: AbstractControl, path: string[]): void => {
+      if (control instanceof FormGroup) {
+        const active = control.get('active');
+        const count = control.get('count');
+
+        if (active?.value === true && count) {
+          const apiPath = ['scientificActivity', ...path].join('.');
+          const countPath = `${apiPath}.count`;
+          const countValue = Number(count.value);
+
+          if (!Number.isFinite(countValue) || countValue <= 0) {
+            errors.push({
+              key: countPath,
+              path: countPath,
+              label: this.formRules.label('encouraging', countPath) || 'عدد النشاط',
+              message: this.formRules.errorMessage('encouraging', countPath, 'required') || 'العدد مطلوب ويجب أن يكون أكبر من صفر',
+              hint: this.formRules.hint('encouraging', countPath),
+            });
+          }
+
+          if (!this.activityHasEvidence(apiPath)) {
+            const filePath = `${apiPath}.pdf`;
+            errors.push({
+              key: filePath,
+              path: filePath,
+              label: this.formRules.label('encouraging', filePath) || 'ملف الإثبات',
+              message: this.formRules.errorMessage('encouraging', filePath, 'required') || 'ملف الإثبات مطلوب',
+              hint: this.formRules.hint('encouraging', filePath),
+            });
+          }
+        }
+
+        for (const [key, child] of Object.entries(control.controls)) {
+          if (key === 'active' || key === 'count') continue;
+          visit(child, [...path, key]);
+        }
+        return;
+      }
+
+      if (control instanceof FormArray) {
+        control.controls.forEach((child, index) =>
+          visit(child, [...path, String(index)]),
+        );
+      }
+    };
+
+    visit(this.scientificActivityGroup, []);
+    return errors;
+  }
+
+  activityError(path: string): string {
+    return (
+      this.activityValidationErrors.find((error) => error.path === path)
+        ?.message || ''
+    );
+  }
+
+  private activityHasEvidence(path: string): boolean {
+    return !!(this.saNewFiles[path] || this.saExistingFiles[path]);
+  }
+
+  scrollToTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  getStatusLabel(status: EncouragingStatus): string {
+    return ENCOURAGING_STATUS_LABELS[status];
+  }
+
+  onFormFocusout(): void {
+    if (!this.previewMode) this.cdr.markForCheck();
+  }
+
+  dismissError(): void {
+    this.errorMessage = '';
+    this.backendErrors = {};
+    this.backendHints = {};
+    this.completionErrors = [];
+    this.completionFields = {};
+    this.summaryErrors = [];
+  }
+
+  backendError(path: string): string {
+    if (this.previewMode || !this.isErrorVisible(path)) return '';
+
+    const message = this.backendErrors[path];
+    if (message) {
+      const hint = this.backendHints[path];
+      return hint && hint !== message ? `${message} - ${hint}` : message;
+    }
+
+    return this.ruleErrorFor(path)?.message || '';
+  }
+
+  neutralHint(path: string): string {
+    if (!this.previewMode) return '';
+    return this.backendHints[path] || '';
+  }
+
+  // ════════════════════════════════════════════════════════════
+  // الفوكس على أول خطأ فقط
+  // ════════════════════════════════════════════════════════════
+
+  /** من ملخص الأخطاء: نفس منطق أول خطأ */
+  focusError(path: string): void {
+    if (!path) return;
+    this.focusFirstError({ [path]: '' });
+  }
+
+  /** يروح لأول حقل غلط في ترتيب الصفحة (أقل خطوة، وبعدها أعلى حقل) */
+  private focusFirstError(fields: Record<string, string>): void {
+    const paths = Object.keys(fields);
+    if (!paths.length) return;
+
+    const stepOf = (p: string) => this.stepForPath(p) ?? 1;
+    const firstStep = Math.min(...paths.map(stepOf));
+    const stepPaths = paths.filter((p) => stepOf(p) === firstStep);
+
+    this.currentStep = firstStep;
+
+    // افتح الأبحاث المطوَّلة التي تحوي أخطاء
+    if (firstStep === 2) {
+      stepPaths.forEach((p) => {
+        const idx = Number(p.split('.')[1]);
+        if (Number.isInteger(idx)) this.openEntries.add(idx);
+      });
+    }
+
+    this.cdr.markForCheck();
+    this.cdr.detectChanges(); // بحيث تُرسم الخطوة والبطاقة قبل البحث
+    this.revealFirstField(stepPaths);
+  }
+
+  private revealFirstField(paths: string[], attempt = 0): void {
+    setTimeout(() => {
+      const found = paths
+        .map((p) => this.findFieldElement(p))
+        .filter((el): el is HTMLElement => !!el);
+
+      if (!found.length) {
+        if (attempt < 4) this.revealFirstField(paths, attempt + 1);
+        else this.scrollToTop();
+        return;
+      }
+
+      // أول عنصر في ترتيب الصفحة
+      found.sort((a, b) =>
+        a === b
+          ? 0
+          : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+            ? -1
+            : 1,
+      );
+      const target = found[0];
+
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const focusable = target.matches('input, select, textarea, button')
+        ? target
+        : target.querySelector<HTMLElement>('input, select, textarea, button');
+      focusable?.focus?.({ preventScroll: true });
+
+      target.classList.add('focus-flash');
+      setTimeout(() => target.classList.remove('focus-flash'), 2000);
+    }, attempt === 0 ? 0 : 60);
+  }
+
+  /** يلاقي عنصر الـ DOM بتاع الـ path بالظبط */
+  private findFieldElement(path: string): HTMLElement | null {
+    const parts = path.split('.');
+    const last = parts[parts.length - 1];
+    const byId = (id: string) => document.getElementById(id);
+    const q = (sel: string) => document.querySelector<HTMLElement>(sel);
+
+    // ملف الإثبات: الزر في حال عدم وجود ملف، أو صندوق المعاينة في حال وجوده
+    const fileTarget = (base: string): HTMLElement | null =>
+      q(`label[for="file-${base}"]`) ??
+      byId(`replace-file-${base}`)?.closest<HTMLElement>('.file-preview-box') ??
+      null;
+
+    // 1) الأبحاث
+    if (parts[0] === 'internationalResearchEvaluation') {
+      const idx = Number(parts[1]);
+      if (!Number.isInteger(idx)) return q('.journals-section');
+      const card = byId(`entry-card-${idx}`);
+      if (!card) return null;
+      if (/^(attach|pdf|image)/i.test(last)) {
+        return card.querySelector<HTMLElement>('.upload-dropzone') ?? card;
+      }
+      return (
+        card.querySelector<HTMLElement>(`[formcontrolname="${last}"]`) ??
+        card.querySelector<HTMLElement>('.research-card-head') ??
+        card
+      );
+    }
+
+    // 2) النشر الدولي
+    if (parts[0] === 'internationalPublishing') {
+      if (parts.length === 1 || /^(pdf|image)$/.test(last)) {
+        return fileTarget('internationalPublishing') ?? q('.proof-block');
+      }
+      return q(`[formcontrolname="${last}"]`);
+    }
+
+    // 3) النشاط العلمي
+    if (parts[0] === 'scientificActivity') {
+      // الأنشطة المجتمعية
+      if (parts[1] === 'communityActivities') {
+        const idx = Number(parts[2]);
+        if (Number.isInteger(idx)) {
+          if (last === 'administrativePosition') return byId(`adminPos-${idx}`);
+          if (last === 'title') {
+            return (
+              document
+                .querySelectorAll<HTMLElement>('.sa-record')
+                [idx]?.querySelector<HTMLElement>('[formcontrolname="title"]') ?? null
+            );
+          }
+          return fileTarget(`scientificActivity.communityActivities.${idx}`);
+        }
+        return q('.sa-group.full-width');
+      }
+
+      const base = parts.slice(0, -1).join('.');
+
+      if (last === 'count') {
+        const anchor = byId(`file-${base}`) ?? byId(`replace-file-${base}`);
+        return (
+          anchor
+            ?.closest('.sa-row-bottom')
+            ?.querySelector<HTMLElement>('input[formcontrolname="count"]') ??
+          fileTarget(base)
+        );
+      }
+
+      if (last === 'pdf' || last === 'image') return fileTarget(base);
+    }
+
+    // 4) أي حقل تاني (البيانات الشخصية...)
+    return q(`[formcontrolname="${last}"]`);
+  }
+
+  getSA(path: string): boolean | number {
+    const sa = this.scientificActivityGroup;
+    const parts = path.split('.');
+    let ctrl: any = sa;
+    for (const p of parts) ctrl = ctrl?.get(p);
+    return ctrl?.value;
+  }
+
+  async saveDraft(): Promise<void> {
+    if (this.saving) return;
+    this.dismissError();
+
+    if (this.isManagerEdit) {
+      await this.saveManagerEdit();
+      return;
+    }
+
+    const draftErrors = this.formRules.validateForm(
+      'encouraging',
+      this.form,
+      {},
+      'draft',
+    );
+    if (draftErrors.length) {
+      this.submitAttempted = true;
+      this.form.markAllAsTouched();
+      this.applyRuleErrors(draftErrors);
+      return;
+    }
+
+    const confirmed = await this.confirmationService.confirmAction('saveDraft');
+    if (!confirmed) return;
+
+    this.saving = true;
+    this.cdr.markForCheck();
+    this.form.patchValue({ status: 'draft' });
+    const formData = this.buildFormData();
+
+    const req = this.isEditMode && this.applicationId
+      ? this.service.updateApplication({ id: this.applicationId, formData })
+      : this.service.createApplication({ formData });
+
+    req.pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.saving = false; this.cdr.markForCheck(); }),
+      catchError((err) => { this.handleSubmitError(err); return of(null); }),
+    ).subscribe((res) => {
+      if (!res) return;
+      this.notificationService.showSuccess('تم حفظ طلب جائزة الجامعة التشجيعية كمسودة بنجاح', 'تم بنجاح');
+
+      // ✅ الرجوع لصفحة التفاصيل في حالة التعديل
+      if (this.isEditMode && this.applicationId) {
+        this.router.navigateByUrl(
+          encouragingDetailsRoute(this.roleArea, this.applicationId),
+        );
+      } else {
+        this.router.navigateByUrl(encouragingListRoute(this.roleArea));
+      }
+    });
+  }
+
+  async submit(): Promise<void> {
+    if (this.saving) return;
+    this.dismissError();
+
+    if (this.isManagerEdit) {
+      await this.saveManagerEdit();
+      return;
+    }
+
+    if (this.previewMode) {
+      this.errorMessage = 'وضع المعاينة مفعّل — ارجع للتعديل قبل التقديم.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    this.submitAttempted = true;
+
+    const ruleErrors = [
+      ...this.formRules.validateForm('encouraging', this.form),
+      ...this.activityValidationErrors,
+    ];
+    if (ruleErrors.length) {
+      this.form.markAllAsTouched();
+      this.applyRuleErrors(ruleErrors);
+      return;
+    }
+
+    const confirmed = await this.confirmationService.confirmAction(
+      'submitApplication'
+    );
+    if (!confirmed) return;
+
+    this.saving = true;
+    this.cdr.markForCheck();
+    this.form.patchValue({ status: 'pending' });
+    const formData = this.buildFormData();
+
+    const req = this.isEditMode && this.applicationId
+      ? this.service.updateApplication({ id: this.applicationId, formData })
+      : this.service.createApplication({ formData });
+
+    req.pipe(
+      takeUntil(this.destroy$),
+      finalize(() => { this.saving = false; this.cdr.markForCheck(); }),
+      catchError((err) => { this.handleSubmitError(err); return of(null); }),
+    ).subscribe((res) => {
+      if (!res) return;
+      this.notificationService.showSuccess('تم تقديم طلب جائزة الجامعة التشجيعية بنجاح', 'تم بنجاح');
+
+      // ✅ بعد التقديم نعود كذلك إلى التفاصيل في حال كنا في وضع التعديل
+      if (this.isEditMode && this.applicationId) {
+        this.router.navigateByUrl(
+          encouragingDetailsRoute(this.roleArea, this.applicationId),
+        );
+      } else {
+        this.router.navigateByUrl(encouragingListRoute(this.roleArea));
+      }
+    });
+  }
+
+  private async saveManagerEdit(): Promise<void> {
+    if (!this.applicationId) return;
+
+    this.submitAttempted = true;
+    const ruleErrors = [
+      ...this.formRules.validateForm('encouraging', this.form),
+      ...this.activityValidationErrors,
+    ];
+    if (ruleErrors.length) {
+      this.form.markAllAsTouched();
+      this.applyRuleErrors(ruleErrors);
+      return;
+    }
+
+    // ✅ تأكيد مخصص للمشرف/الأدمن (بدون تحذيرات المسودة)
+    const confirmed = await this.confirmationService.confirm(
+      'سيتم حفظ التعديلات التي أجريتها على هذا الطلب. حالة الطلب لن تتغير.',
+      {
+        title: 'تأكيد حفظ التعديلات',
+        confirmText: 'نعم، احفظ التعديلات',
+        cancelText: 'إلغاء',
+        tone: 'primary',
+      },
+    );
+    if (!confirmed) return;
+
+    this.saving = true;
+    this.cdr.markForCheck();
+    this.form.patchValue({ status: this.currentStatus });
+    const formData = this.buildFormData();
+
+    this.service
+      .updateApplication({ id: this.applicationId, formData })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.saving = false;
+          this.cdr.markForCheck();
+        }),
+        catchError((err) => {
+          this.handleSubmitError(err);
+          return of(null);
+        }),
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        this.notificationService.showSuccess(
+          'تم حفظ التعديلات بنجاح',
+          'تم بنجاح'
+        );
+        // ✅ الرجوع لصفحة تفاصيل الطلب
+        this.router.navigateByUrl(
+          encouragingDetailsRoute(this.roleArea, this.applicationId!),
+        );
+      });
+  }
+
+  private applyRuleErrors(errors: FormFieldError[]): void {
+    const sorted = [...errors].sort(
+      (a, b) => (this.stepForPath(a.path) ?? 1) - (this.stepForPath(b.path) ?? 1),
+    );
+
+    this.backendErrors = {};
+    this.backendHints = {};
+    this.completionErrors = [];
+    const fields: Record<string, string> = {};
+    const focusFields: Record<string, string> = {};
+
+    for (const err of sorted) {
+      fields[err.key] = err.message;
+      focusFields[err.path] = err.message;
+      this.completionErrors.push(
+        err.hint && err.hint !== err.message ? `${err.message} — ${err.hint}` : err.message,
+      );
+    }
+
+    this.completionFields = fields;
+    this.summaryErrors = sorted;
+    this.errorMessage = '';
+
+    // ✅ الانتقال إلى أول خطوة تحوي خطأ — مطابقة لنموذج النشر العلمي تمامًا.
+    //    منفصل عن `focusFirstError` لأن مهمته تقتصر على تركيز العناصر في الـDOM،
+    //    أما التنقل بين الخطوات فمسؤولية التحقق هنا.
+    const firstStep = this.firstErrorStep(focusFields);
+    if (firstStep !== null) this.currentStep = firstStep;
+
+    this.focusFirstError(focusFields);
+    this.cdr.markForCheck();
+  }
+
+  /** أول خطوة تحوي خطأ (من خريطة الأخطاء) — أو null في حال عدم وجود أخطاء. */
+  private firstErrorStep(fields: Record<string, string>): number | null {
+    const paths = Object.keys(fields);
+    if (!paths.length) return null;
+
+    return Math.min(...paths.map((p) => this.stepForPath(p) ?? 1));
+  }
+
+  private stepForPath(path: string): number | null {
+    const p = String(path || '');
+    if (p.startsWith('internationalResearchEvaluation')) return 2;
+    if (p.startsWith('internationalPublishing')) return 3;
+    if (p.startsWith('scientificActivity')) return 4;
+    if (p.startsWith('awardId') || p.startsWith('status')) return 1;
+    return 1;
+  }
+
+  private handleSubmitError(err: any): void {
+    const errorData = err?.error || {};
+    const parsed = parseFieldErrors(err);
+    const hasFields = Object.keys(parsed.fields).length > 0;
+    const isIncomplete = errorData.code === 'INCOMPLETE_PENDING';
+
+    this.backendErrors = parsed.fields;
+    this.backendHints = parsed.hints;
+
+    const allErrors = parsed.list.length
+      ? parsed.list.map((item) => {
+          const message = humanizeValidationMessage(item.message);
+          const hint = item.hint ? humanizeValidationMessage(item.hint) : '';
+          return hint && hint !== message ? `${message} — ${hint}` : message;
+        })
+      : [];
+
+    this.summaryErrors = parsed.list.map((item) => ({
+      key: item.field,
+      path: item.field,
+      label: this.formRules.label('encouraging', item.field) || item.field,
+      message: humanizeValidationMessage(item.message),
+      hint: item.hint ? humanizeValidationMessage(item.hint) : '',
+      code: item.code,
+    }));
+
+    if (isIncomplete) {
+      this.completionErrors = allErrors.length
+        ? allErrors
+        : (errorData.errors || []).map((item: any) =>
+            typeof item === 'string' ? item : item?.message || '',
+          );
+      this.completionFields = parsed.fields;
+      this.form.patchValue({ status: 'draft' });
+      this.errorMessage = '';
+      this.scrollToTop();
+    } else if (hasFields || errorData.code === 'VALIDATION_ERROR') {
+      this.completionErrors = allErrors;
+      this.errorMessage = '';
+      this.focusFirstError(parsed.fields);
+    } else {
+      this.summaryErrors = [];
+      this.errorMessage = getComponentErrorMessage(err, 'فشل حفظ الطلب، حاول مرة أخرى.');
+      this.scrollToTop();
+    }
+    this.cdr.markForCheck();
+  }
+
+  onFileSelected(event: Event, entryIdx: number, category: string): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const result = this.validateFile(file);
+    if (!result.valid) {
+      this.notificationService.showError(result.error || 'ملف غير صالح');
+      input.value = '';
+      return;
+    }
+    const existing = this.filePreviews[entryIdx]?.[category];
+    if (existing && !existing.url.startsWith('blob:')) {
+      this.removedAttachments[entryIdx] = this.removedAttachments[entryIdx] || [];
+      if (!this.removedAttachments[entryIdx].includes(category)) this.removedAttachments[entryIdx].push(category);
+    }
+    if (existing?.url.startsWith('blob:')) URL.revokeObjectURL(existing.url);
+
+    this.newFiles[entryIdx] = this.newFiles[entryIdx] || {};
+    this.newFiles[entryIdx][category] = file;
+    this.filePreviews[entryIdx] = this.filePreviews[entryIdx] || {};
+    this.filePreviews[entryIdx][category] = { url: URL.createObjectURL(file), name: file.name };
+    input.value = '';
+    this.cdr.markForCheck();
+  }
+
+  removeFile(entryIdx: number, category: string): void {
+    const existing = this.filePreviews[entryIdx]?.[category];
+    if (!existing) return;
+    if (existing.url.startsWith('blob:')) {
+      URL.revokeObjectURL(existing.url);
+      if (this.newFiles[entryIdx]) {
+        delete this.newFiles[entryIdx][category];
+        if (Object.keys(this.newFiles[entryIdx]).length === 0) delete this.newFiles[entryIdx];
+      }
+    } else {
+      this.removedAttachments[entryIdx] = this.removedAttachments[entryIdx] || [];
+      if (!this.removedAttachments[entryIdx].includes(category)) this.removedAttachments[entryIdx].push(category);
+    }
+    delete this.filePreviews[entryIdx]?.[category];
+    if (Object.keys(this.filePreviews[entryIdx] || {}).length === 0) delete this.filePreviews[entryIdx];
+    this.cdr.markForCheck();
+  }
+
+  getFilePreview(entryIdx: number, category: string): { url: string; name: string } | null {
+    return this.filePreviews[entryIdx]?.[category] || null;
+  }
+
+  private validateFile(file: File): { valid: boolean; error?: string } {
+    return this.formRules.validateFile(file);
+  }
+
+  private revokeEntryPreviews(index: number): void {
+    const previews = this.filePreviews[index];
+    if (previews) {
+      Object.values(previews).forEach((p) => { if (p.url.startsWith('blob:')) URL.revokeObjectURL(p.url); });
+    }
+    delete this.filePreviews[index];
+  }
+
+  private revokeAllPreviews(): void {
+    Object.keys(this.filePreviews).forEach((k) => this.revokeEntryPreviews(Number(k)));
+    Object.keys(this.saExistingFiles).forEach((k) => {
+      const url = this.saExistingFiles[k];
+      if (url && url.startsWith('blob:')) URL.revokeObjectURL(url);
+    });
+  }
+
+  private reindexPreviews(removedIdx: number): void {
+    const newPreviews: Record<number, Record<string, { url: string; name: string }>> = {};
+    Object.keys(this.filePreviews).forEach((k) => {
+      const i = Number(k);
+      if (i === removedIdx) return;
+      newPreviews[i > removedIdx ? i - 1 : i] = this.filePreviews[i];
+    });
+    this.filePreviews = newPreviews;
+
+    const newFiles: Record<number, Record<string, File>> = {};
+    Object.keys(this.newFiles).forEach((k) => {
+      const i = Number(k);
+      if (i === removedIdx) return;
+      newFiles[i > removedIdx ? i - 1 : i] = this.newFiles[i];
+    });
+    this.newFiles = newFiles;
+
+    const removed: Record<number, string[]> = {};
+    Object.keys(this.removedAttachments).forEach((k) => {
+      const i = Number(k);
+      if (i === removedIdx) return;
+      removed[i > removedIdx ? i - 1 : i] = this.removedAttachments[i];
+    });
+    this.removedAttachments = removed;
+  }
+
+  /** إعادة ترقيم ملفات مصفوفة بعد حذف عنصر. */
+  private reindexArrayFiles(arrayName: string, removedIndex: number): void {
+    const prefix = `scientificActivity.${arrayName}.`;
+    const nextFiles: Record<string, File> = {};
+    Object.entries(this.saNewFiles).forEach(([key, file]) => {
+      if (!key.startsWith(prefix)) {
+        nextFiles[key] = file;
+        return;
+      }
+      const idx = Number(key.slice(prefix.length));
+      if (!Number.isInteger(idx) || idx === removedIndex) return;
+      nextFiles[`${prefix}${idx > removedIndex ? idx - 1 : idx}`] = file;
+    });
+    this.saNewFiles = nextFiles;
+
+    const nextExisting: Record<string, string> = {};
+    Object.entries(this.saExistingFiles).forEach(([key, url]) => {
+      if (!key.startsWith(prefix)) {
+        nextExisting[key] = url;
+        return;
+      }
+      const idx = Number(key.slice(prefix.length));
+      if (!Number.isInteger(idx) || idx === removedIndex) return;
+      nextExisting[`${prefix}${idx > removedIndex ? idx - 1 : idx}`] = url;
+    });
+    this.saExistingFiles = nextExisting;
+  }
+
+  viewFile(arg1: number | string, arg2: string): void {
+    let url: string | undefined;
+    let name: string | undefined;
+
+    if (typeof arg1 === 'number') {
+      const preview = this.filePreviews[arg1]?.[arg2];
+      if (preview) { url = preview.url; name = preview.name; }
+    } else {
+      url = arg1;
+      name = arg2;
+    }
+
+    if (!url) return;
+
+    if (url.toLowerCase().endsWith('.pdf') && !url.startsWith('blob:')) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    if (url.startsWith('blob:')) {
+      from(fetch(url)).pipe(switchMap(res => res.blob())).subscribe({
+        next: (blob) => this.previewService.open(blob, name || 'ملف'),
+        error: () => this.notificationService.showError('تعذر فتح الملف')
+      });
+      return;
+    }
+
+    this.fileService.fetchAttachmentViewBlob({ url })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (blob) => this.previewService.open(blob, name || 'ملف'),
+        error: async (err) => {
+          const message = await this.fileService.parseBlobError(err);
+          this.notificationService.showError(message || 'تعذر فتح الملف');
+        },
+      });
+  }
+
+  private buildFormData(): FormData {
+    const fd = new FormData();
+    const raw = this.form.getRawValue();
+
+    fd.append('awardId', String(raw.awardId || ''));
+    fd.append('status', raw.status);
+
+    const ip = raw.internationalPublishing || {};
+    fd.append('internationalPublishing[hIndex]', String(ip.hIndex ?? 0));
+    fd.append('internationalPublishing[citations]', String(ip.citations ?? 0));
+
+    const entries = raw.internationalResearchEvaluation || [];
+    entries.forEach((entry: any, idx: number) => {
+      const prefix = `internationalResearchEvaluation[${idx}]`;
+      fd.append(`${prefix}[researchTitle]`, entry.researchTitle || '');
+      fd.append(`${prefix}[researchUrl]`, entry.researchUrl || '');
+      fd.append(`${prefix}[journalTitle]`, entry.journalTitle || '');
+      fd.append(`${prefix}[journalUrl]`, entry.journalUrl || '');
+      fd.append(`${prefix}[journal_ISSN]`, entry.journal_ISSN || '');
+      fd.append(`${prefix}[journalRole]`, entry.journalRole || '');
+      const roles: string[] = [];
+      if (entry.isFirstAuthor) roles.push('باحث اول');
+      if (entry.isCorrespondingAuthor) roles.push('باحث مراسل');
+      roles.forEach((role, rIdx) => {
+        fd.append(`${prefix}[researcherRoles][${rIdx}]`, role);
+      });
+      fd.append(`${prefix}[isFirstAuthor]`, String(!!entry.isFirstAuthor));
+      fd.append(
+        `${prefix}[isCorrespondingAuthor]`,
+        String(!!entry.isCorrespondingAuthor),
+      );
+      fd.append(`${prefix}[impactFactor]`, String(entry.impactFactor ?? 0));
+      fd.append(`${prefix}[pageCountFrom]`, String(entry.pageCountFrom || ''));
+      fd.append(`${prefix}[pageCountTo]`, String(entry.pageCountTo || ''));
+      fd.append(`${prefix}[DOIFactor]`, entry.DOIFactor || '');
+      fd.append(`${prefix}[publishDate]`, entry.publishDate || '');
+
+      const authors: string[] = Array.isArray(entry.researchAuthors)
+        ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
+        : [];
+      authors.forEach((authorId, aIdx) => {
+        fd.append(`${prefix}[researchAuthors][${aIdx}]`, authorId);
+      });
+
+      const wosActive = !!entry.wosClassification?.active;
+      fd.append(`${prefix}[wosClassification][active]`, String(wosActive));
+      if (wosActive) {
+        fd.append(
+          `${prefix}[wosClassification][wosQuartile]`,
+          entry.wosClassification?.wosQuartile || '',
+        );
+      }
+    });
+
+    this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
+
+    Object.keys(this.newFiles).forEach((entryIdx) => {
+      const eIdx = Number(entryIdx);
+      const cats = this.newFiles[eIdx];
+      Object.keys(cats).forEach((cat) => {
+        fd.append(`internationalResearchEvaluation[${eIdx}][attachments][${cat}]`, cats[cat]);
+      });
+    });
+
+    Object.entries(this.saNewFiles).forEach(([path, file]) => {
+      const prefix = file.type.startsWith('image/') ? 'image__' : 'pdf__';
+      fd.append(`${prefix}${path}`, file, file.name);
+    });
+
+    return fd;
+  }
+
+  private appendScientificActivityFormData(fd: FormData, sa: any): void {
+    const base = 'scientificActivity';
+    const setBool = (path: string, value: boolean): void => fd.append(path, String(!!value));
+    const readPath = (path: string): unknown => {
+      const segments = path
+        .replace(`${base}`, '')
+        .replace(/^\[/, '')
+        .replace(/\]$/, '')
+        .split('][');
+      return segments.reduce<unknown>((node, key) => {
+        if (!node || typeof node !== 'object') return undefined;
+        return (node as Record<string, unknown>)[key];
+      }, sa);
+    };
+    const setNum = (path: string, value: number): void => {
+      const activePath = path.replace(/\[count\]$/, '[active]');
+      if (!readPath(activePath)) return;
+      fd.append(path, String(value ?? 0));
+    };
+
+    const agp = sa.awardsGrantsPatents || {};
+    const isGlobal = agp.isGlobal || {};
+    setBool(`${base}[awardsGrantsPatents][isGlobal][active]`, isGlobal.active);
+    setNum(`${base}[awardsGrantsPatents][isGlobal][award][count]`, isGlobal.award?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isGlobal][award][active]`, isGlobal.award?.active);
+    setNum(`${base}[awardsGrantsPatents][isGlobal][grants][count]`, isGlobal.grants?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isGlobal][grants][active]`, isGlobal.grants?.active);
+    setNum(`${base}[awardsGrantsPatents][isGlobal][patents][count]`, isGlobal.patents?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isGlobal][patents][active]`, isGlobal.patents?.active);
+
+    const isRegional = agp.isRegional || {};
+    setBool(`${base}[awardsGrantsPatents][isRegional][active]`, isRegional.active);
+    setNum(`${base}[awardsGrantsPatents][isRegional][award][count]`, isRegional.award?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isRegional][award][active]`, isRegional.award?.active);
+    setNum(`${base}[awardsGrantsPatents][isRegional][grants][count]`, isRegional.grants?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isRegional][grants][active]`, isRegional.grants?.active);
+
+    const isLocal = agp.isLocal || {};
+    setBool(`${base}[awardsGrantsPatents][isLocal][active]`, isLocal.active);
+    setNum(`${base}[awardsGrantsPatents][isLocal][award][count]`, isLocal.award?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isLocal][award][active]`, isLocal.award?.active);
+
+    const sbm = sa.scientificBodyMembership || {};
+    setBool(`${base}[scientificBodyMembership][isInternational][active]`, sbm.isInternational?.active);
+    setNum(`${base}[scientificBodyMembership][isInternational][count]`, sbm.isInternational?.count ?? 0);
+    setBool(`${base}[scientificBodyMembership][isSpecial][active]`, sbm.isSpecial?.active);
+    setNum(`${base}[scientificBodyMembership][isSpecial][count]`, sbm.isSpecial?.count ?? 0);
+    setBool(`${base}[scientificBodyMembership][isLocal][active]`, sbm.isLocal?.active);
+    setNum(`${base}[scientificBodyMembership][isLocal][count]`, sbm.isLocal?.count ?? 0);
+
+    const cp = sa.conferenceParticipation || {};
+    setBool(`${base}[conferenceParticipation][isInternationalConference][active]`, cp.isInternationalConference?.active);
+    setNum(`${base}[conferenceParticipation][isInternationalConference][count]`, cp.isInternationalConference?.count ?? 0);
+    setBool(`${base}[conferenceParticipation][isLocalConference][active]`, cp.isLocalConference?.active);
+    setNum(`${base}[conferenceParticipation][isLocalConference][count]`, cp.isLocalConference?.count ?? 0);
+    setBool(`${base}[conferenceParticipation][isParticipatingConference][active]`, cp.isParticipatingConference?.active);
+    setNum(`${base}[conferenceParticipation][isParticipatingConference][count]`, cp.isParticipatingConference?.count ?? 0);
+
+    const aa = sa.academicActivities || {};
+    const ts = aa.thesisSupervision || sa.thesisSupervision || {};
+    setBool(`${base}[academicActivities][thesisSupervision][isSupervised][active]`, ts.isSupervised?.active);
+    setNum(`${base}[academicActivities][thesisSupervision][isSupervised][count]`, ts.isSupervised?.count ?? 0);
+
+    const ra = aa.reviewActivities || sa.reviewActivities || {};
+    setBool(`${base}[academicActivities][reviewActivities][isInternational][active]`, ra.isInternational?.active);
+    setNum(`${base}[academicActivities][reviewActivities][isInternational][count]`, ra.isInternational?.count ?? 0);
+
+    const works = Array.isArray(aa.publishedWorks) ? aa.publishedWorks : [];
+    works.forEach((work: any, idx: number) => {
+      const prefix = `${base}[academicActivities][publishedWorks][${idx}]`;
+      fd.append(`${prefix}[scope]`, work.scope || '');
+      fd.append(`${prefix}[link]`, work.link || '');
+      fd.append(`${prefix}[publishingHousesName]`, work.publishingHousesName || '');
+      fd.append(`${prefix}[publisherName]`, work.publisherName || '');
+      if (
+        work.publishYear !== null &&
+        work.publishYear !== undefined &&
+        work.publishYear !== ''
+      ) {
+        fd.append(`${prefix}[publishYear]`, String(work.publishYear));
+      }
+    });
+
+    const fr = sa.fundedResearch || {};
+    setBool(`${base}[fundedResearch][isMain][active]`, fr.isMain?.active);
+    setNum(`${base}[fundedResearch][isMain][count]`, fr.isMain?.count ?? 0);
+    setBool(`${base}[fundedResearch][isParticipant][active]`, fr.isParticipant?.active);
+    setNum(`${base}[fundedResearch][isParticipant][count]`, fr.isParticipant?.count ?? 0);
+    setBool(`${base}[fundedResearch][isCenterOrLab][active]`, fr.isCenterOrLab?.active);
+    setNum(`${base}[fundedResearch][isCenterOrLab][count]`, fr.isCenterOrLab?.count ?? 0);
+    setBool(`${base}[fundedResearch][isUni][active]`, fr.isUni?.active);
+    setNum(`${base}[fundedResearch][isUni][count]`, fr.isUni?.count ?? 0);
+
+    const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
+    community.forEach((row: any, idx: number) => {
+      const title = this.firstValue(row?.title);
+      if (title) fd.append(`${base}[communityActivities][${idx}][title][0]`, title);
+
+      // المنصب نص عادي (وليس مصفوفة)، ويُرسَل فقط في حال كان النوع «مناصب إدارية»
+      const adminPos = this.firstValue(row?.administrativePosition);
+      if (adminPos && this.needsAdministrativePosition(title)) {
+        fd.append(`${base}[communityActivities][${idx}][administrativePosition]`, adminPos);
+      }
+
+      fd.append(
+        `${base}[communityActivities][${idx}][count]`,
+        String(Number(row?.count) || 0),
+      );
+    });
+  }
+
+  trackByIndex(_: number, item: any): string {
+    return item._id || String(_);
+  }
+
+  getAttachmentCategories(entryIndex: number): string[] {
+    return Object.keys(this.filePreviews[entryIndex] || {});
+  }
+
+  private draggingEntryIndex: number | null = null;
+
+  isDraggingOver(entryIdx: number): boolean {
+    return this.draggingEntryIndex === entryIdx;
+  }
+
+  onDragOver(event: DragEvent, entryIdx: number): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.draggingEntryIndex = entryIdx;
+    this.cdr.markForCheck();
+  }
+
+  onDragLeave(event: DragEvent, entryIdx: number): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.draggingEntryIndex === entryIdx) {
+      this.draggingEntryIndex = null;
+      this.cdr.markForCheck();
+    }
+  }
+
+  onDrop(event: DragEvent, entryIdx: number): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.draggingEntryIndex = null;
+    const files = event.dataTransfer?.files;
+    if (!files || files.length === 0) return;
+    this.handleFiles(Array.from(files), entryIdx);
+    this.cdr.markForCheck();
+  }
+
+  onFilesSelected(event: Event, entryIdx: number): void {
+    const input = event.target as HTMLInputElement;
+    const files = input.files ? Array.from(input.files) : [];
+    if (files.length === 0) return;
+    this.handleFiles(files, entryIdx);
+    input.value = '';
+    this.cdr.markForCheck();
+  }
+
+  private handleFiles(files: File[], entryIdx: number): void {
+    const errors: string[] = [];
+    for (const file of files) {
+      const result = this.validateFile(file);
+      if (!result.valid) { errors.push(`${file.name}: ${result.error}`); continue; }
+      const category = this.buildFileCategory(file);
+      const existing = this.filePreviews[entryIdx]?.[category];
+      if (existing) {
+        if (existing.url.startsWith('blob:')) URL.revokeObjectURL(existing.url);
+        else {
+          this.removedAttachments[entryIdx] = this.removedAttachments[entryIdx] || [];
+          if (!this.removedAttachments[entryIdx].includes(category)) this.removedAttachments[entryIdx].push(category);
+        }
+      }
+      this.newFiles[entryIdx] = this.newFiles[entryIdx] || {};
+      this.newFiles[entryIdx][category] = file;
+      this.filePreviews[entryIdx] = this.filePreviews[entryIdx] || {};
+      this.filePreviews[entryIdx][category] = { url: URL.createObjectURL(file), name: file.name };
+    }
+    if (errors.length > 0) this.notificationService.showError(errors.join(' · '));
+  }
+
+  private buildFileCategory(file: File): string {
+    const base = file.name.replace(/[^\w.\-]+/g, '_');
+    const allCats = Object.keys(this.filePreviews || {}).flatMap((k) => Object.keys(this.filePreviews[Number(k)] || {}));
+    if (!allCats.includes(base)) return base;
+    return `${base}_${Date.now()}`;
+  }
+
+  isImageFile(entryIdx: number, category: string): boolean {
+    const file = this.newFiles[entryIdx]?.[category];
+    if (file) return file.type.startsWith('image/');
+    const preview = this.filePreviews[entryIdx]?.[category];
+    if (!preview) return false;
+    return /\.(jpe?g|png|gif|webp)$/i.test(preview.name);
+  }
+
+  isPdfFile(entryIdx: number, category: string): boolean {
+    const file = this.newFiles[entryIdx]?.[category];
+    if (file) return file.type === 'application/pdf';
+    const preview = this.filePreviews[entryIdx]?.[category];
+    if (!preview) return false;
+    return /\.pdf$/i.test(preview.name);
+  }
+
+  getFileKindClass(entryIdx: number, category: string): string {
+    if (this.isImageFile(entryIdx, category)) return 'kind-image';
+    if (this.isPdfFile(entryIdx, category)) return 'kind-pdf';
+    return 'kind-other';
+  }
+
+  isNewFile(entryIdx: number, category: string): boolean {
+    return !!this.newFiles[entryIdx]?.[category];
+  }
+
+  getFileSizeLabel(entryIdx: number, category: string): string {
+    const file = this.newFiles[entryIdx]?.[category];
+    if (file) return this.formatBytes(file.size);
+    return '—';
+  }
+
+  private formatBytes(bytes: number): string {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+  }
+}
