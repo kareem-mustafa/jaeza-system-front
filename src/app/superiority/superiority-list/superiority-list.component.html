@@ -8,6 +8,9 @@
         <i class="fa-solid fa-award"></i>
         <span>طلبات جائزة الجامعة للتفوق</span>
       </h1>
+      <p class="subtitle" *ngIf="roleArea === 'admin'">
+        جميع طلبات الجائزة للقطاعين: العلمي والإنساني
+      </p>
     </div>
   </header>
 
@@ -65,7 +68,20 @@
         />
       </div>
 
-      <!-- 2) فلتر الحالة -->
+      <!-- 2) فلتر القطاع (علمي / إنساني) — العرض المدمج للإدارة -->
+      <select
+        *ngIf="roleArea === 'admin'"
+        class="filter-select"
+        aria-label="تصفية بالقطاع"
+        [value]="sectorControl.value"
+        (change)="sectorControl.setValue($any($event.target).value)"
+      >
+        <option *ngFor="let opt of sectorOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <!-- 3) فلتر الحالة -->
       <select
         class="filter-select"
         aria-label="تصفية بالحالة"
@@ -77,7 +93,7 @@
         </option>
       </select>
 
-      <!-- 3) فلتر الجائزة (Award) -->
+      <!-- 4) فلتر الجائزة (Award) -->
       <select
         class="filter-select"
         aria-label="تصفية بالجائزة"
@@ -93,14 +109,14 @@
         </option>
       </select>
 
-      <!-- 4) فلتر القطاع (Category) -->
+      <!-- 5) فلتر القطاعات (Category) -->
       <select
         class="filter-select"
-        aria-label="تصفية بالقطاع"
+        aria-label="تصفية بالتخصص"
         [value]="categoryControl.value"
         (change)="categoryControl.setValue($any($event.target).value)"
       >
-        <option value="all">جميع القطاعات</option>
+        <option value="all">جميع التخصصات</option>
         <option
           *ngFor="let category of availableCategories; trackBy: trackByCategoryId"
           [value]="category._id"
@@ -135,6 +151,12 @@
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
+  </div>
+
+  <!-- تحذير: فشل تحميل القطاع البشري فقط -->
+  <div *ngIf="!loading && !error && humanSectorError" class="sector-warning" dir="rtl">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ humanSectorError }} — تُعرض طلبات القطاع العلمي فقط.</span>
   </div>
 
   <!-- Empty -->
@@ -180,9 +202,13 @@
         <span>{{ getAwardTitle(app) }}</span>
       </p>
 
-      <!-- رقم الطلب + التاريخ + المحكمين -->
+      <!-- رقم الطلب + القطاع + التاريخ + المحكمين -->
       <div class="sup-meta">
         <span class="sup-ref">{{ app.referenceCode || '—' }}</span>
+        <span class="sup-sector" [class.is-human]="isHumanSector(app)">
+          <i class="fa-solid" [ngClass]="isHumanSector(app) ? 'fa-book-open' : 'fa-flask'"></i>
+          {{ getSectorLabel(app) }}
+        </span>
         <span class="sup-date">
           <i class="fa-regular fa-calendar"></i>
           {{ formatDate(app.createdAt) }}
