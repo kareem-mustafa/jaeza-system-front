@@ -126,7 +126,7 @@
         </div>
       </ng-template>
 
-      <!-- ════════ STEP 1: البيانات الشخصية + التخصص الدقيق ════════ -->
+      <!-- ════════ STEP 1: البيانات الشخصية ════════ -->
       <section class="card" *ngIf="currentStep === 1">
         <div class="card-header">
           <h2 class="card-title">
@@ -172,18 +172,7 @@
         </div>
 
         <div class="grid-2" style="margin-top: var(--ds-space-section);">
-          <div class="form-group full">
-            <label>
-              <i class="fa-solid fa-microscope"></i>
-              التخصص الدقيق
-              <span class="required">*</span>
-            </label>
-            <input type="text" class="form-control" formControlName="preciseSpecialization"
-              placeholder="مثال: النحو والصرف، التاريخ الإسلامي، إلخ" />
-            <span class="field-error" *ngIf="backendError('preciseSpecialization')">
-              {{ backendError('preciseSpecialization') }}
-            </span>
-          </div>
+
         </div>
       </section>
 
@@ -461,6 +450,13 @@
                     <label>المؤلفون</label>
                     <app-author-multi-select formControlName="researchAuthors"
                       placeholder="اختر المؤلفين"></app-author-multi-select>
+                    <span class="field-error"
+                      *ngIf="backendError('internationalResearchEvaluation.' + i + '.researchAuthors')">
+                      {{ backendError('internationalResearchEvaluation.' + i + '.researchAuthors') }}
+                    </span>
+                    <span class="field-hint">
+                      أضف مؤلفًا واحدًا على الأقل إن كان دورك «مراسل» أو «مشارك»، أو اترك القائمة فارغة إن كنت «وحيد».
+                    </span>
                   </div>
                 </div>
               </div>
@@ -588,56 +584,8 @@
         </div>
       </section>
 
-      <!-- ════════ STEP 3: النشر الدولي ════════ -->
-      <section class="card" *ngIf="currentStep === 3" formGroupName="internationalPublishing">
-        <div class="card-header">
-          <h2 class="card-title">
-            <i class="fa-solid fa-chart-line"></i> النشر الدولي
-          </h2>
-        </div>
-        <p class="section-hint">
-          أدخل مؤشر هيرش وعدد الاستشهادات، ثم ارفق ملف الإثبات (PDF أو صورة).
-        </p>
-
-        <div class="metric-grid">
-          <div class="metric-card metric-blue">
-            <span class="metric-icon" aria-hidden="true">
-              <i class="fa-solid fa-arrow-trend-up"></i>
-            </span>
-            <div class="metric-body">
-              <label>مؤشر هيرش (h-index)</label>
-              <input type="number" class="form-control" formControlName="hIndex" min="0" placeholder="0" />
-            </div>
-          </div>
-
-          <div class="metric-card metric-teal">
-            <span class="metric-icon" aria-hidden="true">
-              <i class="fa-solid fa-quote-right"></i>
-            </span>
-            <div class="metric-body">
-              <label>عدد الاستشهادات</label>
-              <input type="number" class="form-control" formControlName="citations" min="0" placeholder="0" />
-            </div>
-          </div>
-        </div>
-
-        <div class="proof-block">
-          <h4 class="proof-title">
-            <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
-            صورة النشر الدولي (إثبات)
-          </h4>
-          <ng-container *ngTemplateOutlet="
-              saFileTpl;
-              context: {
-                path: 'internationalPublishing',
-                label: 'صورة النشر الدولي',
-              }
-            "></ng-container>
-        </div>
-      </section>
-
-      <!-- ════════ STEP 4: النشاط العلمي ════════ -->
-      <section class="card scientific-activity-section" *ngIf="currentStep === 4" formGroupName="scientificActivity">
+      <!-- ════════ STEP 3: النشاط العلمي ════════ -->
+      <section class="card scientific-activity-section" *ngIf="currentStep === 3" formGroupName="scientificActivity">
         <div class="card-header">
           <h2 class="card-title">
             <i class="fa-solid fa-flask"></i> النشاط العلمي
@@ -1290,7 +1238,7 @@
       </section>
 
       <!-- ════════ STEP 5: المراجعة والتقديم ════════ -->
-      <section class="card review-card" *ngIf="currentStep === 5">
+      <section class="card review-card" *ngIf="currentStep === 4">
         <div class="card-header">
           <h2 class="card-title">
             <i class="fa-solid fa-clipboard-check"></i> مراجعة البيانات وتأكيد التقديم
@@ -1298,7 +1246,7 @@
         </div>
 
         <div class="review-summary">
-          <!-- البيانات الشخصية + التخصص الدقيق -->
+          <!-- البيانات الشخصية -->
           <div class="summary-section">
             <h3><i class="fa-solid fa-user"></i> البيانات الشخصية</h3>
             <div class="summary-grid">
@@ -1329,10 +1277,6 @@
               <div>
                 <strong>القسم:</strong>
                 {{ personalDataGroup.get("department")?.value || "—" }}
-              </div>
-              <div>
-                <strong>التخصص الدقيق:</strong>
-                {{ form.get("preciseSpecialization")?.value || "—" }}
               </div>
             </div>
           </div>
@@ -1445,27 +1389,6 @@
                   </span>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <!-- النشر الدولي -->
-          <div class="summary-section">
-            <h3><i class="fa-solid fa-chart-line"></i> النشر الدولي</h3>
-            <div class="summary-grid">
-              <div>
-                <strong>مؤشر هيرش (h-index):</strong>
-                {{ publishingGroup.get("hIndex")?.value || 0 }}
-              </div>
-              <div>
-                <strong>عدد الاستشهادات:</strong>
-                {{ publishingGroup.get("citations")?.value || 0 }}
-              </div>
-            </div>
-            <div class="summary-files" *ngIf="saExistingFile('internationalPublishing')">
-              <strong>ملف الإثبات:</strong>
-              <span class="file-chip">
-                <i class="fa-solid fa-file-pdf"></i> تم إرفاق صورة النشر
-              </span>
             </div>
           </div>
 

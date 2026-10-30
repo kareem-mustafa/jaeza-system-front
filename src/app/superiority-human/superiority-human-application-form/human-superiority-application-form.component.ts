@@ -79,7 +79,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   errorMessage = '';
   currentStep = 1;
 
-  readonly TOTAL_STEPS = 5;
+  readonly TOTAL_STEPS = 4;
 
   get MIN_ENTRIES(): number {
     return 0;
@@ -113,9 +113,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   readonly STEPS = [
     { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
     { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
-    { num: 3, label: 'النشر الدولي', icon: 'fa-solid fa-chart-line' },
-    { num: 4, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
-    { num: 5, label: 'المراجعة والتقديم', icon: 'fa-solid fa-clipboard-check' },
+    { num: 3, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
+    { num: 4, label: 'المراجعة والتقديم', icon: 'fa-solid fa-clipboard-check' },
   ];
 
   readonly communityActivityOptions: string[] = [];
@@ -254,7 +253,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         department: [''],
       }),
 
-      preciseSpecialization: [''],
 
       councilApprovedResearch: this.fb.array([]),
 
@@ -653,7 +651,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       (err) => this.stepForPath(err.path) === step,
     );
 
-    if (step === 4) {
+    if (step === 3) {
       errors.push(...this.activityValidationErrors);
     }
 
@@ -674,13 +672,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
     if (requireRequired && !this.form.get('awardId')?.value) {
       push('awardId', 'الجائزة', 'الجائزة مطلوبة');
-    }
-
-    if (requireRequired) {
-      const spec = this.form.get('preciseSpecialization')?.value;
-      if (!spec || String(spec).trim() === '') {
-        push('preciseSpecialization', 'التخصص الدقيق', 'التخصص الدقيق مطلوب');
-      }
     }
 
     const checkArray = (
@@ -708,6 +699,20 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
             'اختر دورك: وحيد / مراسل / مشارك.',
           );
           require('quartile', 'الربع (Quartile)', 'اختر الربع من q1-q4.');
+
+          const role = g.get('researcherRole')?.value;
+          const authors = g.get('researchAuthors')?.value;
+          if (
+            (role === 'مراسل' || role === 'مشارك') &&
+            (!Array.isArray(authors) || authors.length === 0)
+          ) {
+            push(
+              `${root}.${idx}.researchAuthors`,
+              'المؤلفون',
+              'أضف مؤلفًا واحدًا على الأقل إن كان دورك «مراسل» أو «مشارك»، أو اترك القائمة فارغة إن كنت «وحيد»',
+              'أضف مؤلفًا واحدًا على الأقل إن كان دورك «مراسل» أو «مشارك»، أو اترك القائمة فارغة إن كنت «وحيد»',
+            );
+          }
         }
 
         const from = Number(g.get('pageCountFrom')?.value);
@@ -740,16 +745,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         this.personalDataGroup.markAllAsTouched();
         this.form.get('awardId')?.markAsTouched();
         this.form.get('status')?.markAsTouched();
-        this.form.get('preciseSpecialization')?.markAsTouched();
         break;
       case 2:
         this.entries.controls.forEach((control) => control.markAllAsTouched());
         this.councilEntries.controls.forEach((control) => control.markAllAsTouched());
         break;
       case 3:
-        this.publishingGroup.markAllAsTouched();
-        break;
-      case 4:
         this.scientificActivityGroup.markAllAsTouched();
         break;
       default:
@@ -793,7 +794,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.form.patchValue({
       awardId: typeof app.awardId === 'object' && app.awardId !== null ? app.awardId._id : app.awardId,
       status: app.status,
-      preciseSpecialization: app.preciseSpecialization || '',
     }, { emitEvent: false });
 
     const applicant = app.applicantId;
@@ -862,7 +862,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
   }
 
-  private buildEntryBaseControls(entry: any): Record<string, AbstractControl> {
+  private buildEntryBaseControls(entry: any, conditionalAuthors = false): Record<string, AbstractControl> {
     const authors = Array.isArray(entry.researchAuthors)
       ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
       : [];
@@ -879,7 +879,19 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       pageCountTo: this.fb.control(entry.pageCountTo || '', this.entryValidators('pageCountTo')),
       DOIFactor: this.fb.control(entry.DOIFactor || '', this.entryValidators('DOIFactor')),
       publishDate: this.fb.control(toDateInputValue(entry.publishDate), this.entryValidators('publishDate')),
-      researchAuthors: this.fb.control(authors),
+      researchAuthors: this.fb.control(authors, conditionalAuthors
+        ? (control: AbstractControl) => {
+            const role = control.parent?.get('researcherRole')?.value;
+            const val = control.value;
+            if (
+              (role === 'مراسل' || role === 'مشارك') &&
+              (!Array.isArray(val) || val.length === 0)
+            ) {
+              return { required: true };
+            }
+            return null;
+          }
+        : undefined),
       isSpecialized: this.fb.control(entry.isSpecialized === true),
       journalRole: this.fb.control(entry.journalRole || ''),
     };
@@ -888,7 +900,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   /** ✅ أبحاث المجلس */
   private buildCouncilEntryGroupFromModel(entry: any): FormGroup {
     return this.fb.group({
-      ...this.buildEntryBaseControls(entry),
+      ...this.buildEntryBaseControls(entry, false),
       councilRatingBand: this.fb.control(
         (entry.councilRatingBand || '7') as HumanCouncilRatingBand,
         Validators.required,
@@ -904,11 +916,21 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const quartile: HumanQuartile =
       (entry.quartile as HumanQuartile) || 'q1';
 
-    return this.fb.group({
-      ...this.buildEntryBaseControls(entry),
+    const group = this.fb.group({
+      ...this.buildEntryBaseControls(entry, true),
       quartile: this.fb.control(quartile, Validators.required),
       researcherRole: this.fb.control(researcherRole, Validators.required),
     });
+
+    // conditional validation: researchAuthors required only for مراسل/مشارك
+    const roleCtrl = group.get('researcherRole');
+    const authorsCtrl = group.get('researchAuthors');
+    roleCtrl?.valueChanges.subscribe(() => {
+      authorsCtrl?.updateValueAndValidity({ emitEvent: false });
+    });
+    authorsCtrl?.updateValueAndValidity({ emitEvent: false });
+
+    return group;
   }
 
   private createEntryGroup(): FormGroup {
@@ -1428,9 +1450,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       if (last === 'pdf' || last === 'image') return fileTarget(base);
     }
 
-    if (parts[0] === 'preciseSpecialization') {
-      return q('[formcontrolname="preciseSpecialization"]');
-    }
 
     return q(`[formcontrolname="${last}"]`);
   }
@@ -1619,9 +1638,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const p = String(path || '');
     if (p.startsWith('internationalResearchEvaluation')) return 2;
     if (p.startsWith('councilApprovedResearch')) return 2;
-    if (p.startsWith('internationalPublishing')) return 3;
-    if (p.startsWith('scientificActivity')) return 4;
-    if (p.startsWith('awardId') || p.startsWith('status') || p.startsWith('preciseSpecialization')) return 1;
+    if (p.startsWith('scientificActivity')) return 3;
+    if (p.startsWith('awardId') || p.startsWith('status')) return 1;
     return 1;
   }
 
@@ -1915,11 +1933,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
     fd.append('awardId', String(raw.awardId || ''));
     fd.append('status', raw.status);
-    fd.append('preciseSpecialization', raw.preciseSpecialization || '');
-
-    const ip = raw.internationalPublishing || {};
-    fd.append('internationalPublishing[hIndex]', String(ip.hIndex ?? 0));
-    fd.append('internationalPublishing[citations]', String(ip.citations ?? 0));
 
     // ========== أبحاث المجلس ==========
     const councilEntries = raw.councilApprovedResearch || [];
@@ -1983,13 +1996,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       // ✅ researcherRole — مع default 'وحيد'
       const role = entry.researcherRole || 'وحيد';
       fd.append(`${prefix}[researcherRole]`, role);
-
-      // ✅ journalRole legacy
-      const legacyJournalRole =
-        role === 'وحيد' ? 'باحث اول'
-        : role === 'مراسل' ? 'باحث مراسل'
-        : 'غير ذلك';
-      fd.append(`${prefix}[journalRole]`, legacyJournalRole);
 
       // ✅ quartile — lowercase مع default 'q1'
       const quartile = String(entry.quartile || 'q1').toLowerCase();

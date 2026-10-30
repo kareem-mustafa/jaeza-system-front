@@ -272,7 +272,7 @@ export interface HumanSuperiorityApplication {
   judgmentIds: HumanJudgeEntry[];
   judgmentsBy?: HumanJudgeEntry[];
   judgeProgress?: HumanJudgeProgress[];
-  preciseSpecialization: string | null;
+
   status: HumanSuperiorityStatus;
   statusReason?: string | null;
   statusHistory?: HumanStatusHistoryItem[];
@@ -689,7 +689,7 @@ export const createBlankHumanApplication = (): HumanSuperiorityApplication => ({
   judgmentIds: [],
   judgmentsBy: [],
   judgeProgress: [],
-  preciseSpecialization: null,
+
   status: 'draft',
   statusReason: null,
   statusHistory: [],
