@@ -8,6 +8,7 @@ import { setGlobalErrorMessages } from '../utils/global-error-messages';
 export type FormKey =
   | 'scientificPublishing'
   | 'superiority'
+  | 'superiorityHuman'
   | 'auth'
   | 'profile'
   | 'usersManagement'

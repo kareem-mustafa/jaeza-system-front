@@ -86,7 +86,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   get MAX_ENTRIES(): number {
-    return this.formRules.maxEntries('superiority') || 6;
+    return this.formRules.maxEntries('superiorityHuman') || 6;
   }
 
   get MAX_FILE_SIZE_MB(): number {
@@ -240,8 +240,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   private buildForm(): void {
     this.form = this.fb.group({
-      awardId: [null, this.formRules.validators('superiority', 'awardId')],
-      status: ['draft', this.formRules.validators('superiority', 'status')],
+      awardId: [null, this.formRules.validators('superiorityHuman', 'awardId')],
+      status: ['draft', this.formRules.validators('superiorityHuman', 'status')],
 
       personalData: this.fb.group({
         fullName: [''],
@@ -854,11 +854,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   private entryValidators(field: string) {
-    return this.formRules.validators('superiority', `internationalResearchEvaluation.*.${field}`);
+    return this.formRules.validators('superiorityHuman', `internationalResearchEvaluation.*.${field}`);
   }
 
   isEntryRequired(field: string): boolean {
-    const rule = this.formRules.field('superiority', `internationalResearchEvaluation.*.${field}`);
+    const rule = this.formRules.field('superiorityHuman', `internationalResearchEvaluation.*.${field}`);
     return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
   }
 
@@ -1231,9 +1231,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
             errors.push({
               key: countPath,
               path: countPath,
-              label: this.formRules.label('superiority', countPath) || 'عدد النشاط',
-              message: this.formRules.errorMessage('superiority', countPath, 'required') || 'العدد مطلوب ويجب أن يكون أكبر من صفر',
-              hint: this.formRules.hint('superiority', countPath),
+              label: this.formRules.label('superiorityHuman', countPath) || 'عدد النشاط',
+              message: this.formRules.errorMessage('superiorityHuman', countPath, 'required') || 'العدد مطلوب ويجب أن يكون أكبر من صفر',
+              hint: this.formRules.hint('superiorityHuman', countPath),
             });
           }
 
@@ -1242,9 +1242,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
             errors.push({
               key: filePath,
               path: filePath,
-              label: this.formRules.label('superiority', filePath) || 'ملف الإثبات',
-              message: this.formRules.errorMessage('superiority', filePath, 'required') || 'ملف الإثبات مطلوب',
-              hint: this.formRules.hint('superiority', filePath),
+              label: this.formRules.label('superiorityHuman', filePath) || 'ملف الإثبات',
+              message: this.formRules.errorMessage('superiorityHuman', filePath, 'required') || 'ملف الإثبات مطلوب',
+              hint: this.formRules.hint('superiorityHuman', filePath),
             });
           }
         }
@@ -1471,7 +1471,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       return;
     }
 
-    const draftErrors = this.formRules.validateForm('superiority', this.form, {}, 'draft');
+    const draftErrors = this.formRules.validateForm('superiorityHuman', this.form, {}, 'draft');
     if (draftErrors.length) {
       this.submitAttempted = true;
       this.form.markAllAsTouched();
@@ -1663,7 +1663,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.summaryErrors = parsed.list.map((item) => ({
       key: item.field,
       path: item.field,
-      label: this.formRules.label('superiority', item.field) || item.field,
+      label: this.formRules.label('superiorityHuman', item.field) || item.field,
       message: humanizeValidationMessage(item.message),
       hint: item.hint ? humanizeValidationMessage(item.hint) : '',
       code: item.code,
