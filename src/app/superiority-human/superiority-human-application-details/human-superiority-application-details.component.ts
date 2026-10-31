@@ -1549,6 +1549,17 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
     return this.application?.scientificActivity?.publishedWorks || [];
   }
 
+  /** تسمية نوع المؤلف العلمي (دولي / محلي / فصل / مراجعة). */
+  publicationScopeLabel(value: unknown): string {
+    const map: Record<string, string> = {
+      international: 'كتاب منشور دولي',
+      local: 'كتاب منشور محلي',
+      chapter: 'فصل في كتاب',
+      review: 'بحث مرجعي (Review)',
+    };
+    return map[String(value || '')] || '—';
+  }
+
   getCommunityActivities(): HumanCommunityActivity[] {
     return this.application?.scientificActivity?.communityActivities || [];
   }

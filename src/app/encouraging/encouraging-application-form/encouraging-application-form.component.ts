@@ -1058,6 +1058,33 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     };
 
     visit(this.scientificActivityGroup, []);
+
+    // ✅ مؤلفات علمية تم نشرها: النوع + ملف الإثبات مطلوبان لكل مؤلف مضاف
+    this.publishedWorks.controls.forEach((control, index) => {
+      const base = `scientificActivity.academicActivities.publishedWorks.${index}`;
+      const scope = String(control.get('scope')?.value || '').trim();
+
+      if (!scope) {
+        errors.push({
+          key: `${base}.scope`,
+          path: `${base}.scope`,
+          label: 'نوع المؤلف العلمي',
+          message: 'نوع المؤلف العلمي مطلوب',
+          hint: '',
+        });
+      }
+
+      if (!this.activityHasEvidence(base)) {
+        errors.push({
+          key: `${base}.pdf`,
+          path: `${base}.pdf`,
+          label: 'ملف الإثبات',
+          message: 'ملف إثبات المؤلف العلمي مطلوب',
+          hint: '',
+        });
+      }
+    });
+
     return errors;
   }
 

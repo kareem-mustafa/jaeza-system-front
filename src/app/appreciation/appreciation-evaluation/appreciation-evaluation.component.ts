@@ -65,7 +65,7 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   isParticipant: 'باحث مشارك',
   isCenterOrLab: 'مركز/معمل',
   isUni: 'مشروع جامعي',
-  publishedWorks: 'مؤلفات علمية',
+  publishedWorks: 'مؤلفات علمية تم نشرها في دور نشر دولية',
   communityActivities: 'أنشطة مجتمعية',
   administrativePositions: 'مناصب إدارية',
 };

@@ -1506,6 +1506,17 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     return this.application?.scientificActivity?.publishedWorks || [];
   }
 
+  /** تسمية نوع المؤلف العلمي (دولي / محلي / فصل / مراجعة). */
+  publicationScopeLabel(value: unknown): string {
+    const map: Record<string, string> = {
+      international: 'كتاب منشور دولي',
+      local: 'كتاب منشور محلي',
+      chapter: 'فصل في كتاب',
+      review: 'بحث مرجعي (Review)',
+    };
+    return map[String(value || '')] || '—';
+  }
+
   getCommunityActivities(): SuperiorityCommunityActivity[] {
     return this.application?.scientificActivity?.communityActivities || [];
   }
@@ -1774,7 +1785,8 @@ get availableStatusOptions(): Array<{ value: SuperiorityStatus; label: string }>
     'scientificActivity.conferenceParticipation':
       'النشاط العلمي — المؤتمرات',
     'scientificActivity.thesisSupervision': 'النشاط العلمي — إشراف الرسائل',
-    'scientificActivity.publishedWorks': 'النشاط العلمي — الأعمال المنشورة',
+    'scientificActivity.publishedWorks':
+      'النشاط العلمي — مؤلفات علمية تم نشرها في دور نشر دولية',
     'scientificActivity.reviewActivities': 'النشاط العلمي — الأنشطة التحكيمية',
     'scientificActivity.fundedResearch': 'النشاط العلمي — الأبحاث الممولة',
     'scientificActivity.communityActivities':

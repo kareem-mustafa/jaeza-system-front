@@ -103,6 +103,25 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   readonly journalRoles = [...HUMAN_JOURNAL_ROLES];
 
   readonly quartiles: HumanQuartile[] = ['q1', 'q2', 'q3', 'q4'];
+
+  /** أنواع المؤلفات العلمية — مطابقة لموديل الـbackend (`publishedWorks.scope`). */
+  readonly publicationScopes: Array<'international' | 'local' | 'chapter' | 'review'> = [
+    'international',
+    'local',
+    'chapter',
+    'review',
+  ];
+
+  /** تسميات أنواع المؤلفات العلمية. */
+  readonly publicationScopeLabels: Record<string, string> = {
+    international: 'كتاب منشور دولي',
+    local: 'كتاب منشور محلي',
+    chapter: 'فصل في كتاب',
+    review: 'بحث مرجعي (Review)',
+  };
+
+  readonly MAX_PUBLISHED_WORKS = 100;
+
   readonly councilRatingBands: { value: HumanCouncilRatingBand; label: string }[] = [
     { value: '7', label: '7' },
     { value: '5-6', label: '5-6' },
@@ -365,25 +384,31 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   private createPublishedWorkGroup(w: any = {}): FormGroup {
     return this.fb.group({
       _id: [w._id || null],
-      title: [w.title || ''],
-      publisher: [w.publisher || ''],
-      year: [w.year ?? null],
-      url: [w.url || ''],
-      active: [w.active !== false],
-      count: [w.count ?? 1],
+      scope: [w.scope || ''],
+      link: [w.link || w.url || ''],
+      publishingHousesName: [w.publishingHousesName || w.publisher || ''],
+      publisherName: [w.publisherName || ''],
+      publishYear: [w.publishYear ?? w.year ?? null],
     });
   }
 
   addPublishedWork(): void {
-    this.publishedWorks.push(this.createPublishedWorkGroup({ active: true, count: 1 }));
+    if (this.publishedWorks.length >= this.MAX_PUBLISHED_WORKS) return;
+    this.publishedWorks.push(this.createPublishedWorkGroup());
     this.cdr.markForCheck();
   }
 
   removePublishedWork(i: number): void {
     if (i >= 0 && i < this.publishedWorks.length) {
+      this.clearSAFile(`scientificActivity.publishedWorks.${i}`);
       this.publishedWorks.removeAt(i);
+      this.reindexArrayFiles('publishedWorks', i);
       this.cdr.markForCheck();
     }
+  }
+
+  publicationScopeLabel(value: unknown): string {
+    return this.publicationScopeLabels[String(value || '')] || '—';
   }
 
   /* ============================================================
@@ -1149,6 +1174,29 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.cdr.markForCheck();
   }
 
+  /** بعد حذف عنصر من مصفوفة: نُعيد ترقيم ملفاته حتى تبقى مرتبطة بالعنصر الصحيح. */
+  private reindexArrayFiles(arrayKey: string, removedIdx: number): void {
+    const prefix = `scientificActivity.${arrayKey}.`;
+    const move = (bucket: Record<string, any>): void => {
+      const updates: Record<string, any> = {};
+      Object.keys(bucket).forEach((path) => {
+        if (!path.startsWith(prefix)) return;
+        const rest = path.slice(prefix.length);
+        const dot = rest.indexOf('.');
+        const head = dot === -1 ? rest : rest.slice(0, dot);
+        const idx = Number(head);
+        if (!Number.isInteger(idx) || idx <= removedIdx) return;
+        const suffix = dot === -1 ? '' : rest.slice(dot);
+        updates[`${prefix}${idx - 1}${suffix}`] = bucket[path];
+        delete bucket[path];
+      });
+      Object.assign(bucket, updates);
+    };
+    move(this.saNewFiles);
+    move(this.saExistingFiles);
+    this.cdr.markForCheck();
+  }
+
   saFileName(path: string): string {
     return this.saNewFiles[path]?.name || '';
   }
@@ -1263,16 +1311,27 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
     visit(this.scientificActivityGroup, []);
 
-    // publishedWorks: كل مؤلف مفعّل يتطلب ملفًا
+    // مؤلفات علمية تم نشرها: النوع + ملف الإثبات مطلوبان لكل مؤلف مضاف
     this.publishedWorks.controls.forEach((ctrl, idx) => {
-      const g = ctrl as FormGroup;
-      if (g.get('active')?.value === true && !this.activityHasEvidence(`scientificActivity.publishedWorks.${idx}`)) {
-        const filePath = `scientificActivity.publishedWorks.${idx}.pdf`;
+      const base = `scientificActivity.publishedWorks.${idx}`;
+      const scope = String(ctrl.get('scope')?.value || '').trim();
+
+      if (!scope) {
         errors.push({
-          key: filePath,
-          path: filePath,
-          label: 'ملف إثبات المؤلف العلمي',
-          message: 'ملف الإثبات مطلوب للمؤلف العلمي المفعّل',
+          key: `${base}.scope`,
+          path: `${base}.scope`,
+          label: 'نوع المؤلف العلمي',
+          message: 'نوع المؤلف العلمي مطلوب',
+          hint: '',
+        });
+      }
+
+      if (!this.activityHasEvidence(base)) {
+        errors.push({
+          key: `${base}.pdf`,
+          path: `${base}.pdf`,
+          label: 'ملف الإثبات',
+          message: 'ملف إثبات المؤلف العلمي مطلوب',
           hint: '',
         });
       }
@@ -2133,17 +2192,22 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     setBool(`${base}[fundedResearch][isUni][active]`, fr.isUni?.active);
     setNum(`${base}[fundedResearch][isUni][count]`, fr.isUni?.count ?? 0);
 
-    // ✅ publishedWorks
+    // ✅ مؤلفات علمية تم نشرها في دور نشر دولية
     const publishedWorks = Array.isArray(sa.publishedWorks) ? sa.publishedWorks : [];
     publishedWorks.forEach((w: any, idx: number) => {
       const p = `${base}[publishedWorks][${idx}]`;
       if (w._id) fd.append(`${p}[_id]`, w._id);
-      fd.append(`${p}[title]`, w.title || '');
-      fd.append(`${p}[publisher]`, w.publisher || '');
-      fd.append(`${p}[year]`, String(w.year ?? ''));
-      fd.append(`${p}[url]`, w.url || '');
-      fd.append(`${p}[active]`, String(!!w.active));
-      fd.append(`${p}[count]`, String(w.count ?? 1));
+      fd.append(`${p}[scope]`, w.scope || '');
+      fd.append(`${p}[link]`, w.link || '');
+      fd.append(`${p}[publishingHousesName]`, w.publishingHousesName || '');
+      fd.append(`${p}[publisherName]`, w.publisherName || '');
+      if (
+        w.publishYear !== null &&
+        w.publishYear !== undefined &&
+        w.publishYear !== ''
+      ) {
+        fd.append(`${p}[publishYear]`, String(w.publishYear));
+      }
     });
 
     // ✅ translationWorks

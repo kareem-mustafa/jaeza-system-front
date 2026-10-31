@@ -428,7 +428,7 @@ export const SUPERIORITY_EVALUATION_GROUPS: readonly SuperiorityEvaluationGroup[
       { path: 'scientificBodyMembership', label: 'العضوية في الهيئات العلمية', max: 4, hint: 'مجلس تحرير دولي=1، جمعية متخصصة=1، مجلس تحرير محلي=0.5' },
       { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات', max: 4, hint: 'مؤتمر دولي=1، محلي=0.5، تنظيم/رئيس=0.5' },
       { path: 'thesisSupervision', label: 'الإشراف على الرسائل', max: 4, hint: 'نقطة لكل 3 رسائل (نقاط كاملة فقط)' },
-      { path: 'publishedWorks', label: 'المؤلفات العلمية', max: 3, hint: 'دولي=2، محلي=1، فصل كتاب=0.5، مراجعة=0.5' },
+      { path: 'publishedWorks', label: 'مؤلفات علمية تم نشرها في دور نشر دولية', max: 3, hint: 'دولي=2، محلي=1، فصل كتاب=0.5، مراجعة=0.5' },
       { path: 'reviewActivities', label: 'أنشطة التحكيم والمراجعة', max: 3, hint: '0.5 لكل مراجعة (دورية/رسالة/كتاب)' },
       { path: 'fundedResearch', label: 'الأبحاث الممولة', max: 6, hint: 'باحث رئيسي=1، مشارك=0.5، مركز/معمل=2' },
       { path: 'communityActivities', label: 'الأنشطة المجتمعية', max: 5, hint: 'نقطة لكل نشاط' },

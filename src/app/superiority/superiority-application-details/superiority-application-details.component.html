@@ -493,7 +493,8 @@
                 <span>إشراف على رسائل</span><span>{{ ev.activity.thesisSupervision }} / 4</span>
               </div>
               <div class="score-row">
-                <span>أعمال منشورة</span><span>{{ ev.activity.publishedWorks }} / 3</span>
+                <span>مؤلفات علمية تم نشرها في دور نشر دولية</span
+                ><span>{{ ev.activity.publishedWorks }} / 3</span>
               </div>
               <div class="score-row">
                 <span>أنشطة تحكيمية</span><span>{{ ev.activity.reviewActivities }} / 3</span>
@@ -753,29 +754,53 @@
           </div>
         </ng-container>
 
-        <div *ngIf="getPublishedWorks().length > 0" class="activity-card">
+        <div *ngIf="getPublishedWorks().length > 0" class="activity-card pub-details-card">
           <div class="activity-card-header">
-            <i class="fa-solid fa-angle-left"></i>
-            <h4>الأعمال المنشورة ({{ getPublishedWorks().length }})</h4>
+            <i class="fa-solid fa-book-open"></i>
+            <h4>
+              مؤلفات علمية تم نشرها في دور نشر دولية ({{
+                getPublishedWorks().length
+              }})
+            </h4>
           </div>
           <div class="activity-card-body">
             <div *ngFor="let work of getPublishedWorks(); let i = index; trackBy: trackByIndex"
-              class="activity-field-row">
-              <div class="field-info">
-                <span class="field-label">{{ work.publishingHousesName || '—' }}</span>
-                <span class="field-meta">{{ work.publisherName || '—' }}</span>
-                <span class="field-meta">{{ work.publishYear || '—' }}</span>
-                <a *ngIf="work.link" [href]="work.link" target="_blank" class="field-link" dir="ltr">{{ work.link }}</a>
+              class="pub-detail-item">
+              <div class="pub-detail-head">
+                <div class="pub-detail-title">
+                  <span class="pub-detail-index">{{ i + 1 }}</span>
+                  <span class="pub-scope-badge">
+                    {{ publicationScopeLabel(work.scope) }}
+                  </span>
+                </div>
+                <div class="pub-detail-actions" *ngIf="work.pdf">
+                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(work.pdf)"
+                    (click)="viewFile(work.pdf, fileNameFromUrl(work.pdf))" title="عرض">
+                    <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(work.pdf)"></i>
+                  </button>
+                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(work.pdf)"
+                    (click)="downloadFile(work.pdf, fileNameFromUrl(work.pdf))" title="تحميل">
+                    <i class="fa-solid fa-download"></i>
+                  </button>
+                </div>
               </div>
-              <div class="field-actions" *ngIf="work.pdf">
-                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(work.pdf)"
-                  (click)="viewFile(work.pdf, fileNameFromUrl(work.pdf))" title="عرض">
-                  <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(work.pdf)"></i>
-                </button>
-                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(work.pdf)"
-                  (click)="downloadFile(work.pdf, fileNameFromUrl(work.pdf))" title="تحميل">
-                  <i class="fa-solid fa-download"></i>
-                </button>
+              <div class="pub-detail-grid">
+                <div class="pub-detail-field">
+                  <span class="pub-detail-label">اسم دار النشر</span>
+                  <span class="pub-detail-value">{{ work.publishingHousesName || '—' }}</span>
+                </div>
+                <div class="pub-detail-field">
+                  <span class="pub-detail-label">اسم الناشر</span>
+                  <span class="pub-detail-value">{{ work.publisherName || '—' }}</span>
+                </div>
+                <div class="pub-detail-field">
+                  <span class="pub-detail-label">سنة النشر</span>
+                  <span class="pub-detail-value">{{ work.publishYear || '—' }}</span>
+                </div>
+                <div class="pub-detail-field" *ngIf="work.link">
+                  <span class="pub-detail-label">رابط المؤلف</span>
+                  <a [href]="work.link" target="_blank" class="field-link" dir="ltr">{{ work.link }}</a>
+                </div>
               </div>
             </div>
           </div>

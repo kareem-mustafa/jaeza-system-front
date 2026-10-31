@@ -382,7 +382,7 @@ export const APPRECIATION_EVALUATION_GROUPS: readonly AppreciationEvaluationGrou
       },
       {
         path: 'publishedWorks',
-        label: 'المؤلفات العلمية',
+        label: 'مؤلفات علمية تم نشرها في دور نشر دولية',
         max: 5,
         hint: 'دولي=2، محلي=1، فصل كتاب=0.5، مراجعة=0.5',
       },

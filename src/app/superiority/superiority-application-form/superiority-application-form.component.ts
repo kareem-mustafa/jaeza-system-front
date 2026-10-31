@@ -94,6 +94,24 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   readonly journalRoles: SuperiorityJournalRole[] = ['باحث اول', 'باحث مراسل', 'غير ذلك'];
   readonly quartiles: SuperiorityQuartile[] = ['q1', 'q2', 'q3', 'q4', 'other'];
 
+  /** أنواع المؤلفات العلمية — مطابقة لموديل الـbackend (`publishedWorks.scope`). */
+  readonly publicationScopes: Array<'international' | 'local' | 'chapter' | 'review'> = [
+    'international',
+    'local',
+    'chapter',
+    'review',
+  ];
+
+  /** تسميات أنواع المؤلفات العلمية (كتاب دولي / محلي / فصل / مراجعة). */
+  readonly publicationScopeLabels: Record<string, string> = {
+    international: 'كتاب منشور دولي',
+    local: 'كتاب منشور محلي',
+    chapter: 'فصل في كتاب',
+    review: 'بحث مرجعي (Review)',
+  };
+
+  readonly MAX_PUBLISHED_WORKS = 100;
+
   readonly STEPS = [
     { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
     { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
@@ -304,6 +322,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
         isCenterOrLab: this.fb.group({ active: [false], count: [0] }),
         isUni: this.fb.group({ active: [false], count: [0] }),
       }),
+      publishedWorks: this.fb.array([]),
       communityActivities: this.fb.array([]),
     });
   }
@@ -332,9 +351,56 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ── المؤلفات العلمية (publishedWorks) ──────────────────────────────
+  get publishedWorks(): FormArray {
+    return this.form.get('scientificActivity.publishedWorks') as FormArray;
+  }
+
+  private createPublishedWorkGroup(work?: any): FormGroup {
+    return this.fb.group({
+      _id: [work?._id || null],
+      scope: [work?.scope || ''],
+      link: [work?.link || ''],
+      publishingHousesName: [work?.publishingHousesName || ''],
+      publisherName: [work?.publisherName || ''],
+      publishYear: [work?.publishYear ?? null],
+    });
+  }
+
+  addPublishedWork(): void {
+    if (this.publishedWorks.length >= this.MAX_PUBLISHED_WORKS) return;
+    this.publishedWorks.push(this.createPublishedWorkGroup());
+    this.cdr.markForCheck();
+  }
+
+  async removePublishedWork(index: number): Promise<void> {
+    if (index < 0 || index >= this.publishedWorks.length) return;
+
+    const confirmed = await this.confirmationService.confirm(
+      'هل تريد حذف هذا المؤلف العلمي؟',
+      {
+        title: 'حذف مؤلف علمي',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
+    if (!confirmed) return;
+
+    this.clearSAFile(`scientificActivity.publishedWorks.${index}`);
+    this.publishedWorks.removeAt(index);
+    this.cdr.markForCheck();
+  }
+
+  publicationScopeLabel(value: unknown): string {
+    const scope = String(value || '');
+    return this.publicationScopeLabels[scope] || '—';
+  }
+
   hasAnyActivity(): boolean {
     const sa = this.scientificActivityGroup.value;
     if (this.communityActivities.length > 0) return true;
+    if (this.publishedWorks.length > 0) return true;
 
     if (sa.awardsGrantsPatents?.isGlobal?.active) return true;
     if (sa.awardsGrantsPatents?.isRegional?.active) return true;
@@ -777,6 +843,13 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     setGroup(['fundedResearch', 'isUni', 'active'], !!fr.isUni?.active);
     setGroup(['fundedResearch', 'isUni', 'count'], fr.isUni?.count ?? 0);
 
+    this.publishedWorks.clear();
+    if (Array.isArray(sa.publishedWorks)) {
+      sa.publishedWorks.forEach((work: any) => {
+        this.publishedWorks.push(this.createPublishedWorkGroup(work));
+      });
+    }
+
     this.communityActivities.clear();
     if (Array.isArray(sa.communityActivities)) {
       sa.communityActivities.forEach((act: any) => {
@@ -863,6 +936,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     if (path === 'internationalPublishing') return false;
     const rel = path.replace(/^scientificActivity\./, '');
     if (rel.startsWith('communityActivities.')) return false;
+    if (rel.startsWith('publishedWorks.')) return false;
     return !this.getSA(`${rel}.active`);
   }
 
@@ -956,6 +1030,33 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     };
 
     visit(this.scientificActivityGroup, []);
+
+    // ✅ المؤلفات العلمية: النوع + ملف الإثبات مطلوبان لكل مؤلف مضاف
+    this.publishedWorks.controls.forEach((control, index) => {
+      const base = `scientificActivity.publishedWorks.${index}`;
+      const scope = String(control.get('scope')?.value || '').trim();
+
+      if (!scope) {
+        errors.push({
+          key: `${base}.scope`,
+          path: `${base}.scope`,
+          label: 'نوع المؤلف العلمي',
+          message: 'نوع المؤلف العلمي مطلوب',
+          hint: '',
+        });
+      }
+
+      if (!this.activityHasEvidence(base)) {
+        errors.push({
+          key: `${base}.pdf`,
+          path: `${base}.pdf`,
+          label: 'ملف الإثبات',
+          message: 'ملف إثبات المؤلف العلمي مطلوب',
+          hint: '',
+        });
+      }
+    });
+
     return errors;
   }
 
@@ -1114,6 +1215,23 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
 
     // 3) النشاط العلمي
     if (parts[0] === 'scientificActivity') {
+      // المؤلفات العلمية
+      if (parts[1] === 'publishedWorks') {
+        const idx = Number(parts[2]);
+        if (Number.isInteger(idx)) {
+          if (last === 'pdf' || last === 'image') {
+            return fileTarget(`scientificActivity.publishedWorks.${idx}`);
+          }
+          return (
+            document
+              .querySelectorAll<HTMLElement>('.sa-published-record')
+              [idx]?.querySelector<HTMLElement>(`[formcontrolname="${last}"]`) ??
+            null
+          );
+        }
+        return q('.sa-group.full-width');
+      }
+
       // الأنشطة المجتمعية
       if (parts[1] === 'communityActivities') {
         const idx = Number(parts[2]);
@@ -1701,6 +1819,22 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     setNum(`${base}[fundedResearch][isCenterOrLab][count]`, fr.isCenterOrLab?.count ?? 0);
     setBool(`${base}[fundedResearch][isUni][active]`, fr.isUni?.active);
     setNum(`${base}[fundedResearch][isUni][count]`, fr.isUni?.count ?? 0);
+
+    const works = Array.isArray(sa.publishedWorks) ? sa.publishedWorks : [];
+    works.forEach((work: any, idx: number) => {
+      const prefix = `${base}[publishedWorks][${idx}]`;
+      fd.append(`${prefix}[scope]`, work?.scope || '');
+      fd.append(`${prefix}[link]`, work?.link || '');
+      fd.append(`${prefix}[publishingHousesName]`, work?.publishingHousesName || '');
+      fd.append(`${prefix}[publisherName]`, work?.publisherName || '');
+      if (
+        work?.publishYear !== null &&
+        work?.publishYear !== undefined &&
+        work?.publishYear !== ''
+      ) {
+        fd.append(`${prefix}[publishYear]`, String(work.publishYear));
+      }
+    });
 
     const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
     community.forEach((row: any, idx: number) => {

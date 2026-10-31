@@ -1760,3 +1760,19 @@
     margin-top: 6px;
   }
 }
+
+/* ============================================================
+   مؤلفات علمية تم نشرها في دور نشر دولية — عرض موحّد
+   ============================================================ */
+.pub-details-card .activity-card-header i { color: var(--ds-brand); }
+.pub-detail-item { padding: 14px 16px; border: 1px solid var(--ds-line); border-radius: var(--ds-radius-panel); background: var(--ds-surface); margin-bottom: 12px; }
+.pub-detail-item:last-child { margin-bottom: 0; }
+.pub-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.pub-detail-title { display: flex; align-items: center; gap: 10px; }
+.pub-detail-index { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--ds-brand-soft); color: var(--ds-brand); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+.pub-scope-badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: var(--ds-brand-tint); color: var(--ds-brand); font-size: var(--fs-xs); font-weight: var(--fw-bold); }
+.pub-detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; }
+.pub-detail-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pub-detail-label { color: var(--ds-ink-soft); font-size: var(--fs-xs); }
+.pub-detail-value { color: var(--ds-ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold, 600); word-break: break-word; }
+.pub-detail-actions { display: flex; align-items: center; gap: 8px; }

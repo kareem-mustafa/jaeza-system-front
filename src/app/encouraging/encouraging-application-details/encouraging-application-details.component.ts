@@ -31,6 +31,7 @@ import {
   EncouragingJudgeOption,
   EncouragingCountedItem,
   EncouragingPublishedWork,
+  ENCOURAGING_PUBLICATION_SCOPE_LABELS,
   EncouragingCommunityActivity,
   EncouragingAdministrativePosition,
   EncouragingStatusHistoryItem,
@@ -1504,6 +1505,11 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
 
   getPublishedWorks(): EncouragingPublishedWork[] {
     return this.application?.scientificActivity?.publishedWorks || [];
+  }
+
+  /** تسمية نوع المؤلف العلمي (دولي / محلي / فصل / مراجعة). */
+  publicationScopeLabel(value: unknown): string {
+    return ENCOURAGING_PUBLICATION_SCOPE_LABELS[String(value || '')] || '—';
   }
 
   getCommunityActivities(): EncouragingCommunityActivity[] {

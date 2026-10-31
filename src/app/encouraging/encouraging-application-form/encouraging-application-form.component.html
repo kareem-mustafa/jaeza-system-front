@@ -1758,40 +1758,50 @@
             </div>
           </div>
 
-          <!-- Published works -->
+          <!-- مؤلفات علمية تم نشرها في دور نشر دولية -->
           <div
-            class="sa-group full-width"
+            class="sa-group full-width pub-section"
             formArrayName="publishedWorks"
           >
-            <div class="section-header">
-              <div class="section-header-title">
-                <h3 class="sa-title">
-                  <i class="fa-solid fa-book" aria-hidden="true"></i>
-                  المؤلفات العلمية
-                </h3>
+            <div class="pub-header">
+              <div class="pub-header-main">
+                <span class="pub-header-icon" aria-hidden="true">
+                  <i class="fa-solid fa-book-open"></i>
+                </span>
+                <div class="pub-header-text">
+                  <h3 class="sa-title">
+                    مؤلفات علمية تم نشرها في دور نشر دولية
+                  </h3>
+                  <p class="pub-subtitle">
+                    أضف الكتب أو الفصول أو الأبحاث المرجعية المنشورة في دور
+                    النشر، مع إرفاق مستند إثبات لكل مؤلف.
+                  </p>
+                </div>
+              </div>
+              <div class="pub-header-actions">
                 <span class="badge-count">
                   {{ publishedWorks.length }} / {{ MAX_PUBLISHED_WORKS }}
                 </span>
-              </div>
-              <div class="section-header-actions">
                 <button
                   type="button"
-                  class="btn btn-outline btn-sm"
+                  class="btn btn-primary btn-sm"
                   (click)="addPublishedWork()"
                   [disabled]="publishedWorks.length >= MAX_PUBLISHED_WORKS"
+                  title="إضافة مؤلف علمي"
+                  aria-label="إضافة مؤلف علمي"
                 >
                   <i class="fa-solid fa-plus"></i> إضافة مؤلف
                 </button>
               </div>
             </div>
 
-            <p class="section-hint" *ngIf="publishedWorks.length === 0">
-              أضف المؤلفات العلمية (كتب، فصول، أبحاث مرجعية) مع إرفاق إثبات لكل
-              مؤلف.
-            </p>
+            <div class="pub-empty" *ngIf="publishedWorks.length === 0">
+              <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+              <span>لا توجد مؤلفات مضافة بعد. اضغط «إضافة مؤلف» للبدء.</span>
+            </div>
 
             <div
-              class="sa-record"
+              class="pub-card"
               *ngFor="
                 let work of publishedWorks.controls;
                 let i = index;
@@ -1799,115 +1809,159 @@
               "
               [formGroupName]="i"
             >
-              <div class="sa-record-head">
-                <span class="sa-record-title">المؤلف {{ i + 1 }}</span>
+              <div class="pub-card-head">
+                <div class="pub-card-title">
+                  <span class="pub-index">{{ i + 1 }}</span>
+                  <div class="pub-title-text">
+                    <strong>
+                      {{
+                        publicationScopeLabel(work.get("scope")?.value) === "—"
+                          ? "مؤلف علمي"
+                          : publicationScopeLabel(work.get("scope")?.value)
+                      }}
+                    </strong>
+                    <small>
+                      {{
+                        work.get("publishingHousesName")?.value ||
+                          "لم يتم إدخال دار النشر بعد"
+                      }}
+                    </small>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  class="btn btn-outline btn-sm text-danger"
+                  class="btn btn-ghost btn-sm pub-remove"
                   (click)="removePublishedWork(i)"
+                  title="حذف هذا المؤلف"
+                  aria-label="حذف هذا المؤلف"
                 >
-                  <i class="fa-solid fa-trash"></i> حذف
+                  <i class="fa-solid fa-trash"></i>
+                  <span>حذف</span>
                 </button>
               </div>
 
-              <div class="form-grid">
-                <div class="form-group">
-                  <label>
-                    النوع
-                    <span class="required">*</span>
-                  </label>
-                  <select
-                    class="form-control"
-                    formControlName="scope"
-                    [class.is-invalid]="
-                      !!backendError(
-                        'scientificActivity.academicActivities.publishedWorks.' +
-                          i +
-                          '.scope'
-                      )
-                    "
-                  >
-                    <option value="">اختر النوع</option>
-                    <option
-                      *ngFor="let scope of publicationScopes"
-                      [value]="scope"
-                    >
-                      {{ publicationScopeLabels[scope] }}
-                    </option>
-                  </select>
-                  <span
-                    class="field-error"
-                    *ngIf="
-                      backendError(
-                        'scientificActivity.academicActivities.publishedWorks.' +
-                          i +
-                          '.scope'
-                      )
-                    "
-                  >
-                    {{
-                      backendError(
-                        "scientificActivity.academicActivities.publishedWorks." +
-                          i +
-                          ".scope"
-                      )
-                    }}
-                  </span>
-                </div>
-
-                <div class="form-group">
-                  <label>رابط المؤلف</label>
-                  <input
-                    type="url"
-                    class="form-control"
-                    formControlName="link"
-                    dir="ltr"
-                    placeholder="https://"
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label>اسم دار النشر</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    formControlName="publishingHousesName"
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label>اسم الناشر</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    formControlName="publisherName"
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label>سنة النشر</label>
-                  <input
-                    type="number"
-                    class="form-control"
-                    formControlName="publishYear"
-                    min="1900"
-                    max="2100"
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label>ملف الإثبات</label>
-                  <div class="sa-file-upload-box">
-                    <ng-container
-                      *ngTemplateOutlet="
-                        saFileTpl;
-                        context: {
-                          path:
-                            'scientificActivity.academicActivities.publishedWorks.' +
-                            i,
-                        }
+              <div class="pub-card-body">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label>
+                      النوع
+                      <span class="required">*</span>
+                    </label>
+                    <select
+                      class="form-control"
+                      formControlName="scope"
+                      [class.is-invalid]="
+                        !!activityError(
+                          'scientificActivity.academicActivities.publishedWorks.' +
+                            i +
+                            '.scope'
+                        )
                       "
-                    ></ng-container>
+                    >
+                      <option value="">اختر النوع</option>
+                      <option
+                        *ngFor="let scope of publicationScopes"
+                        [value]="scope"
+                      >
+                        {{ publicationScopeLabels[scope] }}
+                      </option>
+                    </select>
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        activityError(
+                          'scientificActivity.academicActivities.publishedWorks.' +
+                            i +
+                            '.scope'
+                        )
+                      "
+                    >
+                      {{
+                        activityError(
+                          "scientificActivity.academicActivities.publishedWorks." +
+                            i +
+                            ".scope"
+                        )
+                      }}
+                    </span>
+                  </div>
+
+                  <div class="form-group">
+                    <label>رابط المؤلف</label>
+                    <input
+                      type="url"
+                      class="form-control"
+                      formControlName="link"
+                      dir="ltr"
+                      placeholder="https://"
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label>اسم دار النشر</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="publishingHousesName"
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label>اسم الناشر</label>
+                    <input
+                      type="text"
+                      class="form-control"
+                      formControlName="publisherName"
+                    />
+                  </div>
+
+                  <div class="form-group">
+                    <label>سنة النشر</label>
+                    <input
+                      type="number"
+                      class="form-control"
+                      formControlName="publishYear"
+                      min="1900"
+                      max="2100"
+                      placeholder="2024"
+                    />
+                  </div>
+
+                  <div class="form-group pub-file-field">
+                    <label>
+                      ملف الإثبات
+                      <span class="required">*</span>
+                    </label>
+                    <div class="sa-file-upload-box">
+                      <ng-container
+                        *ngTemplateOutlet="
+                          saFileTpl;
+                          context: {
+                            path:
+                              'scientificActivity.academicActivities.publishedWorks.' +
+                              i,
+                          }
+                        "
+                      ></ng-container>
+                    </div>
+                    <span
+                      class="field-error"
+                      *ngIf="
+                        activityError(
+                          'scientificActivity.academicActivities.publishedWorks.' +
+                            i +
+                            '.pdf'
+                        )
+                      "
+                    >
+                      {{
+                        activityError(
+                          "scientificActivity.academicActivities.publishedWorks." +
+                            i +
+                            ".pdf"
+                        )
+                      }}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -2441,7 +2495,7 @@
                 *ngIf="publishedWorks.length > 0"
               >
                 <i class="fa-solid fa-check-circle text-success"></i> مؤلفات
-                علمية ({{ publishedWorks.length }})
+                علمية تم نشرها في دور نشر دولية ({{ publishedWorks.length }})
               </div>
               <div
                 class="summary-activity-chip"
@@ -2453,12 +2507,11 @@
             </div>
           </div>
 
-          <!-- المؤلفات العلمية -->
+          <!-- مؤلفات علمية تم نشرها في دور نشر دولية -->
           <div class="summary-section" *ngIf="publishedWorks.length > 0">
             <h3>
-              <i class="fa-solid fa-book"></i> المؤلفات العلمية ({{
-                publishedWorks.length
-              }})
+              <i class="fa-solid fa-book-open"></i> مؤلفات علمية تم نشرها في دور
+              نشر دولية ({{ publishedWorks.length }})
             </h3>
             <div
               class="summary-item-box"

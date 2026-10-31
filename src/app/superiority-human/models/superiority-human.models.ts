@@ -137,12 +137,19 @@ export interface HumanInternationalResearchEntry extends HumanResearchEntryBase 
 
 export interface HumanPublishedWork {
   _id?: string;
-  title?: string;
+  /** نوع المؤلف: كتاب دولي / كتاب محلي / فصل في كتاب / بحث مرجعي. */
+  scope?: 'international' | 'local' | 'chapter' | 'review' | '';
+  link?: string;
+  publishingHousesName?: string;
+  publisherName?: string;
+  publishYear?: number | null;
+  pdf?: string | null;
+  image?: string | null;
+  /* حقول قديمة — للتوافق مع الطلبات المحفوظة قبل توحيد الشكل. */
+  title?: string | null;
   publisher?: string | null;
   year?: number | null;
   url?: string | null;
-  pdf?: string | null;
-  image?: string | null;
   active?: boolean;
   count?: number | null;
 }

@@ -31,6 +31,7 @@ import {
   AppreciationJudgeOption,
   AppreciationCountedItem,
   AppreciationPublishedWork,
+  APPRECIATION_PUBLICATION_SCOPE_LABELS,
   AppreciationCommunityActivity,
   AppreciationAdministrativePosition,
   AppreciationStatusHistoryItem,
@@ -1421,6 +1422,12 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
     return this.application?.scientificActivity?.publishedWorks || [];
   }
 
+  /** تسمية نوع المؤلف العلمي (دولي / محلي / فصل / مراجعة). */
+  publicationScopeLabel(value: unknown): string {
+    const scope = String(value || '') as keyof typeof APPRECIATION_PUBLICATION_SCOPE_LABELS;
+    return APPRECIATION_PUBLICATION_SCOPE_LABELS[scope] || '—';
+  }
+
   getCommunityActivities(): AppreciationCommunityActivity[] {
     return this.application?.scientificActivity?.communityActivities || [];
   }
@@ -1631,7 +1638,8 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
     'scientificActivity.conferenceParticipation':
       'النشاط العلمي — المؤتمرات',
     'scientificActivity.thesisSupervision': 'النشاط العلمي — إشراف الرسائل',
-    'scientificActivity.publishedWorks': 'النشاط العلمي — المؤلفات العلمية',
+    'scientificActivity.publishedWorks':
+      'النشاط العلمي — مؤلفات علمية تم نشرها في دور نشر دولية',
     'scientificActivity.reviewActivities': 'النشاط العلمي — أنشطة التحكيم',
     'scientificActivity.fundedResearch': 'النشاط العلمي — الأبحاث الممولة',
     'scientificActivity.total': 'النشاط العلمي — الإجمالي',
