@@ -19,6 +19,12 @@
     (keydown)="onKeydown($event)"
   >
     <span class="ams-chips">
+      <!-- مقدّم الطلب: chip ثابت للعرض فقط (بدون زر حذف وبدون قيمة في الـcontrol) -->
+      <span class="ams-chip ams-chip-fixed" *ngIf="fixedAuthorName">
+        <span class="ams-chip-text">{{ fixedAuthorName }}</span>
+        <span class="ams-chip-badge">{{ fixedAuthorLabel }}</span>
+      </span>
+
       <span class="ams-chip" *ngFor="let id of value">
         <span class="ams-chip-text">{{ labelForValue(id) }}</span>
         <span

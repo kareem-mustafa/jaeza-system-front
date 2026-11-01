@@ -265,6 +265,7 @@
                   <div class="form-group">
                     <label>المؤلفون</label>
                     <app-author-multi-select formControlName="researchAuthors"
+                      [fixedAuthor]="applicantAuthor"
                       placeholder="اختر المؤلفين"></app-author-multi-select>
                   </div>
                 </div>
@@ -449,6 +450,7 @@
                   <div class="form-group">
                     <label>المؤلفون</label>
                     <app-author-multi-select formControlName="researchAuthors"
+                      [fixedAuthor]="applicantAuthor"
                       placeholder="اختر المؤلفين"></app-author-multi-select>
                     <span class="field-error"
                       *ngIf="backendError('internationalResearchEvaluation.' + i + '.researchAuthors')">

@@ -151,6 +151,8 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   saExistingFiles: Record<string, string> = {};
 
   currentUser: User | null = null;
+  /** مقدّم الطلب يظهر كـchip ثابت أول المؤلفين (وليس ضمن قيمة الـcontrol) */
+  applicantAuthor: { _id?: string; nameAr?: string; nameEn?: string } | null = null;
   readonly roleArea: SuperiorityRoleArea = this.resolveRoleArea();
 
   get isManagerEdit(): boolean {
@@ -531,6 +533,11 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
   private loadCurrentUser(): void {
     this.currentUser = this.authService.getCurrentUser();
     if (this.currentUser) {
+      this.applicantAuthor = {
+        _id: this.currentUser.id,
+        nameAr: this.currentUser.fullName,
+        nameEn: this.currentUser.fullName,
+      };
       this.prefillPersonalData();
     }
   }
@@ -663,6 +670,11 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
 
     const applicant = app.applicantId;
     if (applicant && typeof applicant === 'object') {
+      this.applicantAuthor = {
+        _id: applicant._id,
+        nameAr: applicant.fullName,
+        nameEn: applicant.fullName,
+      };
       this.personalDataGroup.patchValue({
         fullName: applicant.fullName || '',
         email: applicant.email || '',
@@ -703,10 +715,24 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
   }
 
+  /** هل القيمة هي صف مقدّم الطلب (isApplicant أو نفس User id)؟ */
+  private isApplicantAuthorValue(author: any): boolean {
+    if (author && typeof author === 'object' && author.isApplicant === true) {
+      return true;
+    }
+    const authorId = String(
+      typeof author === 'string' ? author : author?._id || '',
+    ).trim();
+    const applicantId = String(this.applicantAuthor?._id || '').trim();
+    return !!authorId && !!applicantId && authorId === applicantId;
+  }
+
   private buildEntryGroupFromModel(entry: any): FormGroup {
     const wos = entry.wosClassification || createBlankClassification();
     const authors = Array.isArray(entry.researchAuthors)
-      ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
+      ? entry.researchAuthors
+          .filter((a: any) => !this.isApplicantAuthorValue(a))
+          .map((a: any) => (typeof a === 'string' ? a : a._id || ''))
       : [];
 
     return this.fb.group({
@@ -1702,7 +1728,9 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       fd.append(`${prefix}[publishDate]`, entry.publishDate || '');
 
       const authors: string[] = Array.isArray(entry.researchAuthors)
-        ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
+        ? entry.researchAuthors
+            .filter((a: any) => !this.isApplicantAuthorValue(a))
+            .map((a: any) => (typeof a === 'string' ? a : a._id || ''))
         : [];
       authors.forEach((authorId, aIdx) => {
         fd.append(`${prefix}[researchAuthors][${aIdx}]`, authorId);

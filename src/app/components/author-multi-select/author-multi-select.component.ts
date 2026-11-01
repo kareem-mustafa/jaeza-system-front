@@ -21,7 +21,7 @@ import {
 
 import { AuthorService } from '../../core/services/author.service';
 import { Author } from '../../core/models/author';
-import { authorLabel } from '../../core/utils/author-display';
+import { authorLabel, UNKNOWN_AUTHOR_LABEL } from '../../core/utils/author-display';
 
 /**
  * ✅ Author multi-select (shared) — قابل لإعادة الاستخدام
@@ -62,11 +62,23 @@ export class AuthorMultiSelectComponent
   /** أقصى عدد مؤلفين في الصفحة الواحدة من الـAPI */
   @Input() pageSize = 50;
 
+  /**
+   * مؤلف ثابت (مقدّم الطلب) يظهر كأول chip للعرض فقط:
+   * لا يدخل في قيمة الـcontrol ولا يمكن حذفه.
+   */
+  @Input() fixedAuthor: { _id?: string; nameAr?: string; nameEn?: string } | null = null;
+  @Input() fixedAuthorLabel = 'المتقدم';
+
   /** القيمة = string[] من الـ_ids */
   value: string[] = [];
 
   /** المؤلفون المحمّلون */
   options: Author[] = [];
+
+  /** أسماء المؤرخين المحفوظين خارج الصفحة الحالية (بحث/ترقيم) */
+  private readonly authorCache = new Map<string, Author>();
+  /** معرّفات جاري جلبها حتى لا نكرر الطلب */
+  private readonly hydrating = new Set<string>();
 
   search = '';
   open = false;
@@ -143,7 +155,53 @@ export class AuthorMultiSelectComponent
     this.value = arr
       .map((v: any) => (typeof v === 'string' ? v : v?._id))
       .filter((v: any): v is string => typeof v === 'string' && !!v.trim());
+    this.hydrateMissingAuthors();
     this.cdr.markForCheck();
+  }
+
+  /**
+   * القيمة المحفوظة قد تكون خارج أول {pageSize} مؤلف (أو خارج نتائج البحث).
+   * نجيب أسماءها مرة واحدة من الـAPI، ونحتفظ بها في cache مستقل عن الصفحة الحالية.
+   */
+  private hydrateMissingAuthors(): void {
+    const missing = this.value.filter(
+      (id) =>
+        !this.options.some((option) => option._id === id) &&
+        !this.authorCache.has(id) &&
+        !this.hydrating.has(id)
+    );
+
+    if (missing.length === 0) return;
+
+    for (const id of missing) this.hydrating.add(id);
+
+    this.authorService
+      .getAuthorsByIds(missing)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          for (const id of missing) this.hydrating.delete(id);
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          for (const author of res?.data || []) {
+            if (author?._id) this.authorCache.set(author._id, author);
+          }
+          this.cdr.markForCheck();
+        },
+        // مؤلف محذوف/غير مسموح: يفضل fallback بدون كسر الشاشة
+        error: () => {
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private findAuthor(id: string): Author | undefined {
+    return (
+      this.options.find((option) => option._id === id) ||
+      this.authorCache.get(id)
+    );
   }
 
   registerOnChange(fn: (value: string[]) => void): void {
@@ -214,6 +272,16 @@ export class AuthorMultiSelectComponent
     return authorLabel(author, this.options);
   }
 
+  /** اسم مقدّم الطلب في الـchip الثابت */
+  get fixedAuthorName(): string {
+    if (!this.fixedAuthor) return '';
+    return (
+      this.fixedAuthor.nameAr ||
+      this.fixedAuthor.nameEn ||
+      ''
+    ).trim();
+  }
+
   /** ✅ سطر فرعي للتمييز */
   meta(author: Author): string {
     return [author.academicDegree, author.department, author.email]
@@ -227,8 +295,8 @@ export class AuthorMultiSelectComponent
    * "مؤلف غير متوفر" بدل الـid — **لا حالة تُطبع فيها ObjectId أبدًا**.
    */
   labelForValue(id: string): string {
-    const found = this.options.find((o) => o._id === id);
-    return found ? this.label(found) : 'مؤلف غير متوفر';
+    const found = this.findAuthor(id);
+    return found ? this.label(found) : UNKNOWN_AUTHOR_LABEL;
   }
 
   onKeydown(event: KeyboardEvent): void {

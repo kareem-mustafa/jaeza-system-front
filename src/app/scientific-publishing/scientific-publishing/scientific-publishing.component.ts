@@ -211,6 +211,9 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   private authorsRequestedFor: string | null = null;
   private authorsToken = 0;
 
+  /** معرّف مقدّم الطلب (User id) — يُستبعد من قيم المؤلفين حتى لا يُرسل كصف ملكية. */
+  private applicantAuthorId: string | null = null;
+
   /** الطلب مقفول للعرض فقط */
   get isReadOnly(): boolean {
     if (!this.isEditMode || !this.currentStatus) return false;
@@ -362,6 +365,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     this.authService.currentUser$
       .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
       .subscribe((user: any) => {
+        this.applicantAuthorId = String(user.id || user._id || '') || null;
         this.personalDataGroup.patchValue(
           {
             fullName: user.fullName || '',
@@ -410,6 +414,17 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     return validators;
   }
 
+  /** هل العنصر هو صف مقدّم الطلب (isApplicant أو نفس User id)؟ */
+  private isApplicantAuthor(author: any): boolean {
+    if (author && typeof author === 'object' && author.isApplicant === true) {
+      return true;
+    }
+    const authorId = String(
+      typeof author === 'string' ? author : author?._id || '',
+    ).trim();
+    return !!authorId && !!this.applicantAuthorId && authorId === this.applicantAuthorId;
+  }
+
   private createEntryGroup(entry?: JournalEntry): FormGroup {
     const e = entry || createBlankJournalEntry();
     const fd = e.financialDetails || createBlankFinancialDetails();
@@ -455,11 +470,15 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         this.ruleValidators('internationalResearchEvaluation.*.researchUrl'),
       ],
       researchAuthors: this.fb.array(
-        (e.researchAuthors?.length ? e.researchAuthors : ['']).map((a) => {
-          const val =
-            a && typeof a === 'object' ? String((a as any)._id || '') : a;
-          return this.fb.control(val || '');
-        }),
+        (() => {
+          const authors = (e.researchAuthors?.length ? e.researchAuthors : [''])
+            .filter((a: any) => !this.isApplicantAuthor(a));
+          return (authors.length ? authors : ['']).map((a: any) => {
+            const val =
+              a && typeof a === 'object' ? String((a as any)._id || '') : a;
+            return this.fb.control(val || '');
+          });
+        })(),
         [this.uniqueAuthorsValidator()],
       ),
       publishDate: [
@@ -1404,6 +1423,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
     const applicant: any = (app as any).applicantId || (app as any).applicant;
     if (applicant && typeof applicant === 'object') {
+      this.applicantAuthorId = String(applicant._id || '') || null;
       this.personalDataGroup.patchValue({
         fullName: applicant.fullName || '',
         email: applicant.email || '',
@@ -1680,7 +1700,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         researchTitle: e.researchTitle || '',
         researchUrl: e.researchUrl || '',
         researchAuthors: (e.researchAuthors || []).filter(
-          (a: string) => !!a?.trim(),
+          (a: string) => !!a?.trim() && !this.isApplicantAuthor(a),
         ),
         publishDate: e.publishDate || null,
         journal_ISSN: e.journal_ISSN || '',

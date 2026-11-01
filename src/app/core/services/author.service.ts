@@ -43,12 +43,21 @@ export class AuthorService {
       httpParams = httpParams.set('belongsToQU', String(params.belongsToQU));
     }
     if (params.owner) httpParams = httpParams.set('owner', params.owner);
+    if (params.ids?.length) httpParams = httpParams.set('ids', params.ids.join(','));
     if (params.page) httpParams = httpParams.set('page', String(params.page));
     if (params.limit) httpParams = httpParams.set('limit', String(params.limit));
 
     return this.http.get<AuthorListResponse>(this.authorsUrl, {
       params: httpParams,
     });
+  }
+
+  /**
+   * GET /authors?ids=a,b,c
+   * يرجع حقول العرض فقط: { _id, nameAr, nameEn }
+   */
+  getAuthorsByIds(ids: string[]): Observable<AuthorListResponse> {
+    return this.getAuthors({ ids });
   }
 
   /**

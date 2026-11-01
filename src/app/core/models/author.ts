@@ -48,6 +48,8 @@ export interface AuthorListParams {
   search?: string;
   belongsToQU?: boolean;
   owner?: string;
+  /** جلب أسماء مؤلفين محددين بمعرّفاتهم (GET /api/authors?ids=a,b,c) */
+  ids?: string[];
   page?: number;
   limit?: number;
 }

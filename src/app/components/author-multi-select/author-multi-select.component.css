@@ -78,6 +78,23 @@
   max-width: 190px;
 }
 
+/* chip مقدّم الطلب: للعرض فقط، بلا زر حذف */
+.ams-chip-fixed {
+  background: var(--primary, #1f4168);
+  border-color: var(--primary, #1f4168);
+  color: #fff;
+  cursor: default;
+}
+
+.ams-chip-badge {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .ams-chip-remove {
   display: inline-flex;
   align-items: center;

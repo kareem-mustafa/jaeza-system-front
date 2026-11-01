@@ -39,7 +39,7 @@ describe('buildAllowedActions (الإجراءات المسموحة على الط
         ACTION_REASONS.supervisorWaiting
       );
       expect(waiting.canGenerateReport.reason).toBe(
-        'لسه في محكّمين مخلّصوش التحكيم'
+        'ما زال هناك محكّمون لم ينهوا تقييمهم'
       );
 
       const done = buildAllowedActions({

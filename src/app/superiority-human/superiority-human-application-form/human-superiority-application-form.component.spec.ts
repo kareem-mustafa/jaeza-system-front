@@ -15,6 +15,7 @@ import { HumanSuperiorityApplicationFormComponent } from './human-superiority-ap
 
 describe('human superiority form - conditional researchAuthors', () => {
   let component: HumanSuperiorityApplicationFormComponent;
+  let rules: FormRulesService;
 
   beforeEach(async () => {
     TestBed.configureTestingModule({
@@ -42,6 +43,7 @@ describe('human superiority form - conditional researchAuthors', () => {
     });
     TestBed.overrideComponent(HumanSuperiorityApplicationFormComponent, { set: { template: '' } });
     await loadFormRules();
+    rules = TestBed.inject(FormRulesService);
 
     const fixture = TestBed.createComponent(HumanSuperiorityApplicationFormComponent);
     component = fixture.componentInstance;
@@ -69,5 +71,90 @@ describe('human superiority form - conditional researchAuthors', () => {
     const errors = (component as any).validateHumanForm('submit') as { path: string }[];
     const paths = errors.map((e) => e.path);
     expect(paths).not.toContain('internationalResearchEvaluation.0.researchAuthors');
+  });
+
+  it('نموذج التفوق الإنساني: غياب الدور أو الربع لا يزال خطأ مطلوبًا', () => {
+    const g = (component as any).entries.at(0);
+    g.patchValue({ researcherRole: null, quartile: null }, { emitEvent: false });
+
+    const paths = rules
+      .validateForm('superiorityHuman', component.form)
+      .map((error) => error.path);
+
+    expect(paths).toContain('internationalResearchEvaluation.0.researcherRole');
+    expect(paths).toContain('internationalResearchEvaluation.0.quartile');
+  });
+
+  it('نموذج التفوق الإنساني: يحتفظ بعلامات الإلزام والتلميحات لحقول Human V2', () => {
+    expect(rules.maxEntries('superiorityHuman')).toBe(6);
+
+    for (const field of [
+      'isSpecialized',
+      'councilRatingBand',
+      'quartile',
+      'researcherRole',
+    ]) {
+      expect(component.isEntryRequired(field))
+        .withContext(`الحقل ${field} يجب أن يظل إلزاميًا في نموذج التفوق الإنساني`)
+        .toBeTrue();
+    }
+
+    for (const field of ['councilRatingBand', 'quartile', 'researcherRole']) {
+      expect(rules.hint('superiorityHuman', `internationalResearchEvaluation.*.${field}`))
+        .withContext(`الحقل ${field} يجب أن يحتفظ بتلميحه`)
+        .toBeTruthy();
+    }
+
+    const g = (component as any).entries.at(0);
+    g.patchValue({ researcherRole: null, quartile: null }, { emitEvent: false });
+    expect(g.get('researcherRole').hasError('required')).toBeTrue();
+    expect(g.get('quartile').hasError('required')).toBeTrue();
+  });
+
+  it('لا يُدخل صف مقدّم الطلب في قيمة المؤلفين عند إعادة فتح الطلب', () => {
+    const APPLICANT = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+    const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+    (component as any).applicantAuthor = {
+      _id: APPLICANT,
+      nameAr: 'Applicant',
+      nameEn: 'Applicant',
+    };
+
+    const group = (component as any).buildEntryGroupFromModel({
+      researchTitle: 'title',
+      researchAuthors: [
+        { _id: APPLICANT, isApplicant: true, nameAr: 'Applicant' },
+        { _id: OTHER, nameAr: 'Other' },
+        APPLICANT,
+      ],
+    });
+
+    expect(group.get('researchAuthors')?.value).toEqual([OTHER]);
+  });
+
+  it('لا يُرسل معرّف مقدّم الطلب ضمن researchAuthors في الـpayload', () => {
+    const APPLICANT = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+    const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+    (component as any).applicantAuthor = {
+      _id: APPLICANT,
+      nameAr: 'Applicant',
+      nameEn: 'Applicant',
+    };
+
+    const entry = (component as any).entries.at(0);
+    entry.patchValue(
+      { researchAuthors: [APPLICANT, OTHER] },
+      { emitEvent: false },
+    );
+
+    const fd = (component as any).buildFormData() as FormData;
+    const sentAuthors = fd.getAll('internationalResearchEvaluation[0][researchAuthors][0]');
+
+    expect(sentAuthors).toEqual([OTHER]);
+    expect(fd.getAll('internationalResearchEvaluation[0][researchAuthors][1]')).toEqual([]);
+
+    const allValues: string[] = [];
+    fd.forEach((value) => allValues.push(String(value)));
+    expect(allValues).not.toContain(APPLICANT);
   });
 });

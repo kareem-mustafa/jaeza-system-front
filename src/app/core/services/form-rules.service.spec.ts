@@ -33,8 +33,8 @@ describe('FormRulesService (قواعد الباك)', () => {
     it('قاعدة تعيين المحكّمين تسمح بالاستبدال وتحدد العدد النشط', () => {
       const form = service.form('judgeAssignment');
       const rule = service.field('judgeAssignment', 'judgeIds');
-      // ✅ التفوق: أقل من 3 مسموح (0 - 3)
-      expect(rule?.minItems).toBe(0);
+      // ✅ التفوق: من 1 إلى 3 (أقل من 3 مسموح، لكن محكّم واحد على الأقل)
+      expect(rule?.minItems).toBe(1);
       expect(rule?.maxItems).toBe(3);
       expect((form as unknown as { activeJudgesCount: number }).activeJudgesCount).toBe(3);
       expect(
@@ -79,7 +79,7 @@ describe('FormRulesService (قواعد الباك)', () => {
     });
 
     it('رسالة عدد المحكّمين تتولّد من القاعدة (غير مكتوبة يدويًا)', () => {
-      const message = service.message('judgeAssignment', 'judgeIds', 'exactCount');
+      const message = service.judgeAssignmentRules('superiority').countMessage;
       expect(message).toContain('3');
     });
   });

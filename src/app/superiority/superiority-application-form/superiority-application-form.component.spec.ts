@@ -112,6 +112,7 @@ describe('التحقق في نموذج طلب التفوق (submitAttempted + pr
 
 describe('التحقق الصارم في نموذج التفوق (blur / Next / Submit / Draft)', () => {
   let component: SuperiorityApplicationFormComponent;
+  let rules: FormRulesService;
   let createApplication: jasmine.Spy;
   let navigateByUrl: jasmine.Spy;
 
@@ -164,6 +165,7 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
       set: { template: '' },
     });
     await loadFormRules();
+    rules = TestBed.inject(FormRulesService);
 
     const fixture = TestBed.createComponent(SuperiorityApplicationFormComponent);
     component = fixture.componentInstance;
@@ -255,5 +257,98 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
 
     expect(component.backendError('internationalResearchEvaluation.0.researchTitle')).toBe('');
     expect(component.canSubmitFinal).toBeFalse();
+  });
+
+  it('نموذج التفوق العام: لا أخطاء missing-control لحقول Human V2', () => {
+    const entry = component.getEntryGroup(0);
+    entry.patchValue({
+      journalTitle: 'Journal of Testing',
+      journalUrl: 'https://example.com/journal',
+      journalRole: 'باحث اول',
+      researchTitle: 'A complete research title',
+      researchUrl: 'https://example.com/research',
+      publishDate: '2026-01-15',
+      journal_ISSN: '1234-5678',
+      pageCountFrom: '10',
+      pageCountTo: '20',
+      DOIFactor: '10.1000/xyz123',
+      impactFactor: 1.5,
+      wosClassification: { active: true, wosQuartile: 'q1' },
+    });
+
+    const paths = rules
+      .validateForm('superiority', component.form)
+      .map((error) => error.path);
+
+    for (const field of [
+      'isSpecialized',
+      'councilRatingBand',
+      'quartile',
+      'researcherRole',
+    ]) {
+      expect(paths)
+        .withContext(`يجب ألا يطلب التفوق العام الحقل ${field}`)
+        .not.toContain(`internationalResearchEvaluation.0.${field}`);
+    }
+  });
+
+  it('عقد الحقول: كل قاعدة requiredOnSubmit للأبحاث لها control في مجموعة البحث العامة', () => {
+    const entry = component.getEntryGroup(0);
+    const formRule = rules.form('superiority');
+    expect(formRule).toBeTruthy();
+
+    const requiredResearchRules = Object.entries(formRule!.fields).filter(
+      ([path, rule]) => path.startsWith('internationalResearchEvaluation.*.') && rule.requiredOnSubmit,
+    );
+
+    expect(requiredResearchRules.length).toBeGreaterThan(0);
+    for (const [path] of requiredResearchRules) {
+      const localPath = path.replace('internationalResearchEvaluation.*.', '');
+      expect(entry.get(localPath))
+        .withContext(`لا يوجد control للحقل المطلوب ${path} في نموذج التفوق العام`)
+        .toBeTruthy();
+    }
+  });
+
+  it('لا يُدخل صف مقدّم الطلب في قيمة المؤلفين عند إعادة فتح الطلب', () => {
+    const APPLICANT = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+    const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+    component.applicantAuthor = {
+      _id: APPLICANT,
+      nameAr: 'Applicant',
+      nameEn: 'Applicant',
+    };
+
+    const group = (component as any).buildEntryGroupFromModel({
+      researchTitle: 'title',
+      researchAuthors: [
+        { _id: APPLICANT, isApplicant: true, nameAr: 'Applicant' },
+        { _id: OTHER, nameAr: 'Other' },
+        APPLICANT,
+      ],
+    });
+
+    expect(group.get('researchAuthors')?.value).toEqual([OTHER]);
+  });
+
+  it('لا يُرسل معرّف مقدّم الطلب ضمن researchAuthors في الـpayload', () => {
+    const APPLICANT = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+    const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
+    component.applicantAuthor = {
+      _id: APPLICANT,
+      nameAr: 'Applicant',
+      nameEn: 'Applicant',
+    };
+
+    const entry = component.getEntryGroup(0);
+    entry.patchValue({ researchAuthors: [APPLICANT, OTHER] }, { emitEvent: false });
+
+    const fd = (component as any).buildFormData() as FormData;
+    expect(fd.getAll('internationalResearchEvaluation[0][researchAuthors][0]')).toEqual([OTHER]);
+    expect(fd.getAll('internationalResearchEvaluation[0][researchAuthors][1]')).toEqual([]);
+
+    const allValues: string[] = [];
+    fd.forEach((value) => allValues.push(String(value)));
+    expect(allValues).not.toContain(APPLICANT);
   });
 });

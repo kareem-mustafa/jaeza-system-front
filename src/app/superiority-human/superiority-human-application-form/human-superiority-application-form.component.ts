@@ -170,6 +170,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   saExistingFiles: Record<string, string> = {};
 
   currentUser: User | null = null;
+  /** مقدّم الطلب يظهر كـchip ثابت أول المؤلفين (وليس ضمن قيمة الـcontrol) */
+  applicantAuthor: { _id?: string; nameAr?: string; nameEn?: string } | null = null;
   readonly roleArea: HumanRoleArea = this.resolveRoleArea();
 
   get isManagerEdit(): boolean {
@@ -619,6 +621,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   private loadCurrentUser(): void {
     this.currentUser = this.authService.getCurrentUser();
     if (this.currentUser) {
+      this.applicantAuthor = {
+        _id: this.currentUser.id,
+        nameAr: this.currentUser.fullName,
+        nameEn: this.currentUser.fullName,
+      };
       this.prefillPersonalData();
     }
   }
@@ -823,6 +830,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
     const applicant = app.applicantId;
     if (applicant && typeof applicant === 'object') {
+      this.applicantAuthor = {
+        _id: applicant._id,
+        nameAr: applicant.fullName,
+        nameEn: applicant.fullName,
+      };
       this.personalDataGroup.patchValue({
         fullName: applicant.fullName || '',
         email: applicant.email || '',
@@ -887,9 +899,24 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
   }
 
+  /** هل القيمة هي صف مقدّم الطلب (isApplicant أو نفس User id)؟ */
+  private isApplicantAuthorValue(author: any): boolean {
+    if (author && typeof author === 'object' && author.isApplicant === true) {
+      return true;
+    }
+    const authorId = String(
+      typeof author === 'string' ? author : author?._id || '',
+    ).trim();
+    const applicantId = String(this.applicantAuthor?._id || '').trim();
+    return !!authorId && !!applicantId && authorId === applicantId;
+  }
+
   private buildEntryBaseControls(entry: any, conditionalAuthors = false): Record<string, AbstractControl> {
+    // مقدّم الطلب يُعرض كـchip ثابت ولا يدخل في قيمة الـcontrol (وبالتالي لا يُرسل).
     const authors = Array.isArray(entry.researchAuthors)
-      ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
+      ? entry.researchAuthors
+          .filter((a: any) => !this.isApplicantAuthorValue(a))
+          .map((a: any) => (typeof a === 'string' ? a : a._id || ''))
       : [];
 
     return {
@@ -2013,7 +2040,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       if (entry.journalRole) fd.append(`${prefix}[journalRole]`, entry.journalRole);
 
       const authors: string[] = Array.isArray(entry.researchAuthors)
-        ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
+        ? entry.researchAuthors
+            .filter((a: any) => !this.isApplicantAuthorValue(a))
+            .map((a: any) => (typeof a === 'string' ? a : a._id || ''))
         : [];
       authors.forEach((authorId, aIdx) => {
         fd.append(`${prefix}[researchAuthors][${aIdx}]`, authorId);
@@ -2061,7 +2090,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       fd.append(`${prefix}[quartile]`, quartile);
 
       const authors: string[] = Array.isArray(entry.researchAuthors)
-        ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
+        ? entry.researchAuthors
+            .filter((a: any) => !this.isApplicantAuthorValue(a))
+            .map((a: any) => (typeof a === 'string' ? a : a._id || ''))
         : [];
       authors.forEach((authorId, aIdx) => {
         fd.append(`${prefix}[researchAuthors][${aIdx}]`, authorId);
