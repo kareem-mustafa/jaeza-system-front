@@ -16,6 +16,8 @@ import { ScientificPublishingService } from '../../core/services/scientific-publ
 import { SuperiorityService } from '../../superiority/services/superiority.service';
 import { AppreciationService } from '../../appreciation/services/appreciation.service';
 import { EncouragingService } from '../../encouraging/services/encouraging.service';
+import { HumanAppreciationService } from '../../appreciation-human/services/appreciation-human.service';
+import { HumanEncouragingService } from '../../encouraging-human/services/encouraging-human.service';
 import { prizeKindOfTitle } from '../../core/utils/prize-kind';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { AwardService } from '../../core/services/award.service';
@@ -95,6 +97,8 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     private superiorityService: SuperiorityService,
     private appreciationService: AppreciationService,
     private encouragingService: EncouragingService,
+    private humanAppreciationService: HumanAppreciationService,
+    private humanEncouragingService: HumanEncouragingService,
     private selectedPrizeService: SelectedPrizeService,
     private awardService: AwardService,
     private router: Router,
@@ -134,12 +138,31 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     return prizeKindOfTitle(this.selectedPrize?.title);
   }
 
+  /** ✅ هل القطاع المختار هو العلوم الإنسانية والتربوية والتجارية؟ */
+  get isHumanitiesSector(): boolean {
+    const title = String(this.selectedSector?.title || '');
+    return /إنساني|تربوي|تجاري/.test(title.trim());
+  }
+
+  /** ✅ نوع القسم الفعلي (إنساني → appreciation-human / encouraging-human). */
+  private get effectiveKind(): string | null {
+    const kind = this.prizeKind;
+    if (!this.isHumanitiesSector) return kind;
+    if (kind === 'appreciation') return 'appreciation-human';
+    if (kind === 'encouraging') return 'encouraging-human';
+    return kind;
+  }
+
   getBaseRoute(): string {
-    switch (this.prizeKind) {
+    switch (this.effectiveKind) {
       case 'appreciation':
         return '/judge/appreciation-judge-applications';
+      case 'appreciation-human':
+        return '/judge/appreciation-human-judge-applications';
       case 'encouraging':
         return '/judge/encouraging-judge-applications';
+      case 'encouraging-human':
+        return '/judge/encouraging-human-judge-applications';
       case 'superiority':
       case 'superiority-human':
         return '/judge/superiority-judge-applications';
@@ -150,11 +173,15 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
 
   /** ✅ جلب الطلبات المسندة للمحكّم حسب نظام الجائزة المختارة. */
   private judgeAppsRequest(): Observable<any[]> {
-    switch (this.prizeKind) {
+    switch (this.effectiveKind) {
       case 'appreciation':
         return this.appreciationService.getApplicationsByJudge();
+      case 'appreciation-human':
+        return this.humanAppreciationService.getApplicationsByJudge();
       case 'encouraging':
         return this.encouragingService.getApplicationsByJudge();
+      case 'encouraging-human':
+        return this.humanEncouragingService.getApplicationsByJudge();
       case 'superiority':
       case 'superiority-human':
         return this.superiorityService.getApplicationsByJudge();
@@ -387,12 +414,18 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
   openApplication(app: Application): void {
     const id = (app as any)._id || (app as any).id;
     if (!id) return;
-    switch (this.prizeKind) {
+    switch (this.effectiveKind) {
       case 'appreciation':
         this.router.navigate([`/judge/appreciation-applications/${id}`]);
         return;
+      case 'appreciation-human':
+        this.router.navigate([`/judge/appreciation-human-applications/${id}`]);
+        return;
       case 'encouraging':
         this.router.navigate([`/judge/encouraging-applications/${id}`]);
+        return;
+      case 'encouraging-human':
+        this.router.navigate([`/judge/encouraging-human-applications/${id}`]);
         return;
       case 'superiority':
       case 'superiority-human':
@@ -410,12 +443,24 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     const id = (app as any)._id || (app as any).id;
     if (!id) return;
 
-    const request$ =
-      this.prizeKind === 'appreciation'
-        ? this.appreciationService.getJudgeEvaluationPdf(id)
-        : this.prizeKind === 'encouraging'
-          ? this.encouragingService.getJudgeEvaluationPdf(id)
-          : this.scientificService.generateApplicationReportPDF(id);
+    let request$: Observable<Blob>;
+    switch (this.effectiveKind) {
+      case 'appreciation':
+        request$ = this.appreciationService.getJudgeEvaluationPdf(id);
+        break;
+      case 'appreciation-human':
+        request$ = this.humanAppreciationService.getJudgeEvaluationPdf(id);
+        break;
+      case 'encouraging':
+        request$ = this.encouragingService.getJudgeEvaluationPdf(id);
+        break;
+      case 'encouraging-human':
+        request$ = this.humanEncouragingService.getJudgeEvaluationPdf(id);
+        break;
+      default:
+        request$ = this.scientificService.generateApplicationReportPDF(id);
+        break;
+    }
 
     request$
       .pipe(takeUntil(this.destroy$))

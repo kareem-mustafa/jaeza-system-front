@@ -333,8 +333,39 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
     return this.currentPrizeKind === 'encouraging';
   }
 
+  /**
+   * ✅ مسار وحدة الجائزة الإنسانية المناسبة (التقديرية/التشجيعية/التفوق)
+   * عندما تكون الجائزة من القطاع الإنساني.
+   */
+  get humanAwardBase():
+    | 'appreciation-human'
+    | 'encouraging-human'
+    | 'superiority-human'
+    | null {
+    if (!this.isHumanitiesSector) return null;
+    switch (this.currentPrizeKind) {
+      case 'appreciation':
+        return 'appreciation-human';
+      case 'encouraging':
+        return 'encouraging-human';
+      case 'superiority':
+      case 'superiority-human':
+        return 'superiority-human';
+      default:
+        return null;
+    }
+  }
+
+  /** ✅ هل نستخدم وحدة الجوائز الإنسانية؟ */
+  get isHumanAward(): boolean {
+    return !!this.humanAwardBase;
+  }
+
   /** ✅ رابط "طلباتي" المناسب لنوع الجائزة. */
   get myApplicationsRoute(): string {
+    if (this.isHumanAward) {
+      return `/${this.roleArea}/${this.humanAwardBase}-applications`;
+    }
     if (this.isAppreciationAward) {
       return `/${this.roleArea}/appreciation-applications`;
     }
@@ -828,47 +859,36 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ✅ بدء / استكمال طلب على **جائزة التفوق — قطاع العلوم الإنسانية**.
+   * ✅ بدء / استكمال طلب على جوائز **القطاع الإنساني**
+   * (التقديرية / التشجيعية / التفوق) حسب نوع الجائزة الحالية.
    */
-  startHumanSuperiorityApplication(): void {
-  console.log('🎯 startHumanSuperiorityApplication CALLED');
-  console.log('🎯 roleArea =', this.roleArea);
-  console.log('🎯 awardId =', this.awardId);
-  console.log('🎯 prizeId =', this.prizeId);
-  console.log('🎯 categoryId =', this.categoryId);
-  console.log('🎯 hasExistingApplication =', this.hasExistingApplication);
-  console.log('🎯 application._id =', this.application?._id);
+  startHumanAwardApplication(): void {
+    const base = this.humanAwardBase;
+    if (!base) return;
 
-  if (!this.isAwardOpen) {
-    this.notificationService.showError(
-      `لا يمكن التقديم: الجائزة ${this.awardStatusLabel}`,
-      'غير متاح',
-    );
-    return;
+    if (!this.isAwardOpen) {
+      this.notificationService.showError(
+        `لا يمكن التقديم: الجائزة ${this.awardStatusLabel}`,
+        'غير متاح',
+      );
+      return;
+    }
+
+    if (this.hasExistingApplication && this.application?._id) {
+      const url = `/${this.roleArea}/${base}/${this.application._id}/edit`;
+      this.router.navigate([url]);
+      return;
+    }
+
+    const url = `/${this.roleArea}/${base}/new`;
+    this.router.navigate([url], {
+      queryParams: {
+        awardId: this.awardId,
+        ...(this.prizeId ? { prizeId: this.prizeId } : {}),
+        ...(this.categoryId ? { categoryId: this.categoryId } : {}),
+      },
+    });
   }
-
-  if (this.hasExistingApplication && this.application?._id) {
-    const url = `/${this.roleArea}/superiority-human/${this.application._id}/edit`;
-    console.log('🎯 NAVIGATING TO (edit):', url);
-    this.router.navigate([url]);
-    return;
-  }
-
-  const url = `/${this.roleArea}/superiority-human/new`;
-  console.log('🎯 NAVIGATING TO (new):', url, 'with params:', {
-    awardId: this.awardId,
-    prizeId: this.prizeId,
-    categoryId: this.categoryId,
-  });
-
-  this.router.navigate([url], {
-    queryParams: {
-      awardId: this.awardId,
-      ...(this.prizeId ? { prizeId: this.prizeId } : {}),
-      ...(this.categoryId ? { categoryId: this.categoryId } : {}),
-    },
-  });
-}
 
   private navigateToDraft(applicationId: string): void {
     const kind = this.currentPrizeKind;
@@ -887,13 +907,19 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // ✅ جوائز القطاع الإنساني (تقديرية/تشجيعية/تفوق) — وحداتها الخاصة
+    const humanBase = this.humanAwardBase;
+    if (humanBase) {
+      this.router.navigate([
+        `/${this.roleArea}/${humanBase}/${applicationId}/edit`,
+      ]);
+      return;
+    }
+
     let route: string;
 
     if (this.isSuperiorityAward) {
-      const base = this.isHumanitiesSector
-        ? 'superiority-human'
-        : 'superiority';
-      route = `/${this.roleArea}/${base}/${applicationId}/edit`;
+      route = `/${this.roleArea}/superiority/${applicationId}/edit`;
     } else {
       route = `/${this.roleArea}/scientific-publishing/${applicationId}/edit`;
     }

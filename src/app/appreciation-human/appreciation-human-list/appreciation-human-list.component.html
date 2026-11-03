@@ -1,0 +1,410 @@
+﻿<!-- appreciation-human-list.component.html — مدير / رئيس اللجنة -->
+<div class="superiority-list ds-ctx-superiority" dir="rtl">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-info">
+      <h1>
+        <i class="fa-solid fa-award"></i>
+        <span>طلبات جائزة الجامعة التقديرية</span>
+      </h1>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <section class="stats">
+    <div class="stat-card stat-total">
+      <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.total }}</strong>
+        <span>الإجمالي</span>
+      </div>
+    </div>
+    <div class="stat-card stat-draft">
+      <div class="stat-icon"><i class="fa-solid fa-file"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.draft }}</strong>
+        <span>مسودة</span>
+      </div>
+    </div>
+    <div class="stat-card stat-pending">
+      <div class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.pending }}</strong>
+        <span>معلّق</span>
+      </div>
+    </div>
+    <div class="stat-card stat-review">
+      <div class="stat-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.underReview }}</strong>
+        <span>تحت المراجعة</span>
+      </div>
+    </div>
+    <div class="stat-card stat-evaluated">
+      <div class="stat-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.evaluated }}</strong>
+        <span>تم التقييم</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Filters: 3 عناصر متساوية على نفس السطر -->
+  <section class="filters">
+    <div class="filter-fields">
+
+      <!-- 1) بحث نصي -->
+      <div class="search-input">
+        <i class="fa-solid fa-search"></i>
+        <input
+          type="text"
+          placeholder="ابحث برقم الطلب أو اسم الجائزة أو اسم المتقدم..."
+          aria-label="بحث"
+          [formControl]="searchControl"
+        />
+      </div>
+
+      <!-- 2) فلتر الحالة -->
+      <select
+        class="filter-select"
+        aria-label="تصفية بالحالة"
+        [value]="selectedStatus"
+        (change)="selectedStatus = $any($event.target).value; onStatusChange()"
+      >
+        <option *ngFor="let opt of statusOptions" [value]="opt.value">
+          {{ opt.label }}
+        </option>
+      </select>
+
+      <!-- 3) فلتر الجائزة -->
+      <select
+        class="filter-select"
+        aria-label="تصفية بالجائزة"
+        [value]="prizeControl.value"
+        (change)="prizeControl.setValue($any($event.target).value)"
+      >
+        <option value="all">جميع الجوائز</option>
+        <option
+          *ngFor="let prize of availablePrizes; trackBy: trackByPrizeId"
+          [value]="prize._id"
+        >
+          {{ prize.title }}
+        </option>
+      </select>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-ghost"
+      *ngIf="hasActiveFilters"
+      (click)="clearFilters()"
+      title="إزالة البحث وتصفية الحالة المفعّلة"
+      aria-label="مسح الفلاتر"
+    >
+      <i class="fa-solid fa-xmark"></i>
+      <span>مسح الفلاتر</span>
+    </button>
+  </section>
+
+  <!-- Loading -->
+  <app-page-spinner *ngIf="loading" text="جارٍ تحميل طلبات التقديرية..."></app-page-spinner>
+
+  <!-- Error -->
+  <div *ngIf="!loading && error" class="error-state" dir="rtl">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <h3>{{ error }}</h3>
+    <button class="btn btn-primary" (click)="loadApplications()" title="إعادة تحميل الطلبات">
+      <i class="fa-solid fa-rotate-right"></i>
+      إعادة المحاولة
+    </button>
+  </div>
+
+  <!-- Empty -->
+  <app-empty-state
+    *ngIf="!loading && !error && filteredApplications.length === 0"
+    icon="fa-inbox"
+    title="لا توجد طلبات تقديرية"
+    [subtitle]="
+      hasActiveFilters
+        ? 'لا نتائج مطابقة للفلاتر الحالية'
+        : 'لم يتم تقديم أي طلبات تقديرية حتى الآن'
+    "
+  >
+    <button *ngIf="hasActiveFilters" class="btn btn-primary" (click)="clearFilters()" title="إزالة البحث وتصفية الحالة المفعّلة">
+      <i class="fa-solid fa-rotate-right"></i>
+      مسح الفلاتر
+    </button>
+  </app-empty-state>
+
+  <!-- Cards View (compact) -->
+  <div class="sup-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
+    <article class="sup-card" *ngFor="let app of paginatedApplications; trackBy: trackById">
+
+      <!-- المتقدم + الحالة -->
+      <div class="sup-top">
+        <div class="sup-owner">
+          <div class="sup-avatar" aria-hidden="true">{{ getApplicantInitial(app) }}</div>
+          <div class="sup-owner-info">
+            <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
+            <span class="sup-owner-email" [title]="getApplicantEmail(app)">{{ getApplicantEmail(app) }}</span>
+          </div>
+        </div>
+        <app-status-badge
+          [tone]="statusTone(getStatusColor(app.status))"
+          icon="circle"
+          [label]="getStatusLabel(app.status)"
+        ></app-status-badge>
+      </div>
+
+      <!-- الجائزة -->
+      <p class="sup-award">
+        <i class="fa-solid fa-trophy"></i>
+        <span>{{ getAwardTitle(app) }}</span>
+      </p>
+
+      <!-- رقم الطلب + التاريخ + المحكمين -->
+      <div class="sup-meta">
+        <span class="sup-ref">{{ app.referenceCode || '—' }}</span>
+        <span class="sup-date">
+          <i class="fa-regular fa-calendar"></i>
+          {{ formatDate(app.createdAt) }}
+        </span>
+        <span class="sup-judges">
+          <i class="fa-solid fa-user-tie"></i>
+          المحكّمون: <strong>{{ judgesCountLabel(getJudgesCount(app)) }}</strong>
+        </span>
+      </div>
+
+      <!-- الأزرار -->
+      <div class="sup-actions">
+        <button
+          type="button"
+          class="sup-btn sup-btn--primary"
+          (click)="openJudgeModal(app)"
+          title="تعيين المحكمين على هذا الطلب"
+          aria-label="تعيين المحكمين"
+        >
+          <i class="fa-solid fa-user-tie"></i>
+          تعيين محكمين
+        </button>
+        <button
+          type="button"
+          class="sup-btn sup-btn--outline"
+          (click)="viewApplication(app)"
+          title="عرض تفاصيل الطلب كاملة"
+          aria-label="عرض التفاصيل"
+        >
+          <i class="fa-solid fa-eye"></i>
+          عرض التفاصيل
+        </button>
+        <button
+          *ngIf="canDelete(app) && currentUserRole !== 'judge'"
+          type="button"
+          class="sup-btn sup-btn--danger"
+          [disabled]="deletingId === app._id"
+          (click)="deleteApplication(app)"
+          [title]="
+            deletingId === app._id
+              ? 'جارٍ حذف الطلب...'
+              : 'حذف الطلب نهائيًا (يتطلب تأكيد)'
+          "
+          aria-label="حذف الطلب"
+        >
+          <i class="fa-solid" [ngClass]="deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+        </button>
+      </div>
+    </article>
+  </div>
+
+  <!-- Pagination -->
+  <app-pagination
+    *ngIf="!loading && !error && filteredApplications.length > 0"
+    [page]="currentPage"
+    [pages]="totalPages"
+    [pageSize]="pageSize"
+    [total]="filteredApplications.length"
+    (pageChange)="currentPage = $event"
+  ></app-pagination>
+
+  <!-- Action error -->
+  <div *ngIf="actionError" class="action-error" dir="rtl">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>{{ actionError }}</span>
+  </div>
+
+ <!-- Assign Judges Modal -->
+<div class="modal-overlay" *ngIf="showJudgeModal" (click)="closeJudgeModal()">
+  <div class="modal-card judge-modal" dir="rtl" (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <div class="modal-header">
+      <span class="modal-icon"><i class="fa-solid fa-user-tie"></i></span>
+      <div class="modal-title-wrap">
+        <h3 class="modal-title">تعيين المحكمين</h3>
+      </div>
+      <button type="button" class="modal-close" (click)="closeJudgeModal()" aria-label="إغلاق">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="modal-body">
+
+      <!-- خطأ التعيين -->
+      <div class="judge-form-error" *ngIf="judgeAssignmentError">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span>{{ judgeAssignmentError }}</span>
+      </div>
+
+      <!-- Loading -->
+      <div class="judge-loading" *ngIf="judgesLoading">
+        <i class="fa-solid fa-spinner fa-spin"></i>
+        <span>جارٍ تحميل قائمة المحكمين...</span>
+      </div>
+
+      <!-- Error -->
+      <div class="judge-form-error" *ngIf="!judgesLoading && judgesError">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>{{ judgesError }}</span>
+        <button type="button" class="judge-retry" (click)="loadJudgesList()" aria-label="إعادة المحاولة">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+
+      <ng-container *ngIf="!judgesLoading && !judgesError">
+
+        <!-- Search -->
+        <div class="judge-search">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input
+            type="text"
+            placeholder="ابحث بالاسم أو البريد أو الكلية..."
+            aria-label="بحث عن محكّم"
+            [value]="judgeSearch"
+            (input)="judgeSearch = $any($event.target).value"
+          />
+          <button
+            *ngIf="judgeSearch"
+            type="button"
+            class="judge-search-clear"
+            (click)="judgeSearch = ''"
+            aria-label="مسح البحث"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Selected chips -->
+        <div class="judge-chips" *ngIf="selectedJudgeIds.length > 0">
+          <span class="judge-chips-label">المحدّدون:</span>
+          <span class="judge-chip" *ngFor="let id of selectedJudgeIds; trackBy: trackByString">
+            <i class="fa-solid fa-user-check"></i>
+            {{ getJudgeOptionName(id) }}
+            <button
+              type="button"
+              class="judge-chip-remove"
+              (click)="removeSelectedJudge(id)"
+              [attr.aria-label]="'إزالة ' + getJudgeOptionName(id)"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        </div>
+
+        <!-- سبب الاستبدال -->
+        <div class="judge-form-error" *ngIf="showReplacementReason && !judgeAssignmentError">
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span>يجب كتابة سبب استبدال المحكّم أو إزالته</span>
+        </div>
+        <div class="form-group" *ngIf="showReplacementReason" style="margin-bottom: 12px;">
+          <label style="display:block;margin-bottom:6px;font-weight:600;">سبب الاستبدال *</label>
+          <textarea
+            rows="3"
+            style="width:100%;padding:8px;border:1px solid #ddd;border-radius:6px;"
+            [(ngModel)]="replacementReason"
+            placeholder="اكتب سبب استبدال المحكّم أو إزالته (مثال: اعتذار المحكّم أو طلبه إنهاء عمله)."
+          ></textarea>
+        </div>
+
+        <!-- Judges list -->
+        <div class="judges-list">
+          <label
+            class="judge-item"
+            *ngFor="let j of filteredJudgeOptions"
+            [class.is-selected]="isJudgeSelected(j.id)"
+          >
+            <input
+              type="checkbox"
+              class="judge-checkbox-input"
+              [checked]="isJudgeSelected(j.id)"
+              (change)="toggleJudgeSelection(j.id)"
+            />
+            <span class="judge-checkbox-visual">
+              <i class="fa-solid fa-check"></i>
+            </span>
+            <span class="judge-avatar">{{ (j.fullName || '?').charAt(0) }}</span>
+            <span class="judge-info">
+              <span class="judge-name">{{ j.fullName }}</span>
+              <span class="judge-meta">
+                <span *ngIf="j.scientificDegree" class="judge-tag">
+                  <i class="fa-solid fa-graduation-cap"></i>
+                  {{ j.scientificDegree }}
+                </span>
+                <span *ngIf="j.college" class="judge-tag">
+                  <i class="fa-solid fa-building-columns"></i>
+                  {{ j.college }}
+                </span>
+              </span>
+              <span class="judge-email">
+                <i class="fa-regular fa-envelope"></i>
+                {{ j.email }}
+              </span>
+            </span>
+          </label>
+
+          <div class="judge-empty" *ngIf="filteredJudgeOptions.length === 0">
+            <i class="fa-solid fa-user-slash"></i>
+            <span>لا يوجد محكمون مطابقون للبحث.</span>
+          </div>
+        </div>
+
+        <!-- Counter -->
+        <div
+          class="judge-count"
+          [class.is-ok]="judgeCountState === 'ok'"
+          [class.is-below]="judgeCountState === 'below'"
+          [class.is-over]="judgeCountState === 'over'"
+        >
+          <i class="fa-solid" [ngClass]="{
+            'fa-circle-check': judgeCountState === 'ok',
+            'fa-circle-exclamation': judgeCountState === 'below',
+            'fa-circle-xmark': judgeCountState === 'over'
+          }"></i>
+          <span>محدّد: <strong>{{ selectedJudgeIds.length }}</strong> من {{ judgeCountRange }}</span>
+        </div>
+      </ng-container>
+    </div>
+
+    <!-- Footer -->
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" (click)="closeJudgeModal()" [disabled]="savingJudges">
+        <i class="fa-solid fa-xmark"></i>
+        إلغاء
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="saveJudges()"
+        [disabled]="savingJudges || judgesLoading || !!judgesError || !isJudgeCountValid"
+      >
+        <i *ngIf="savingJudges" class="fa-solid fa-circle-notch fa-spin"></i>
+        <i *ngIf="!savingJudges" class="fa-solid fa-check"></i>
+        {{ savingJudges ? 'جارٍ الحفظ...' : 'تأكيد التعيين' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+</div>

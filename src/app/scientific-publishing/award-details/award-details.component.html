@@ -1,4 +1,4 @@
-<!-- award-details.component.html -->
+﻿<!-- award-details.component.html -->
 <div class="award-selection-page ds-ctx-scientific" dir="rtl">
 
   <!-- ============================================================
@@ -163,17 +163,17 @@
             </p>
 
             <!-- ✅ زر مخصّص للإنساني -->
-            <button *ngIf="isSuperiorityAward && isHumanitiesSector"
+            <button *ngIf="isHumanAward"
                     type="button"
                     class="btn btn-primary btn-block btn-human"
-                    (click)="startHumanSuperiorityApplication()"
+                    (click)="startHumanAwardApplication()"
                     title="استكمال مسودة جائزة التفوق — قطاع العلوم الإنسانية">
               <i class="fa-solid fa-people-group"></i>
               استكمال مسودة قطاع العلوم الإنسانية
             </button>
 
             <!-- ✅ الزر العام لباقي الحالات -->
-            <button *ngIf="!(isSuperiorityAward && isHumanitiesSector)"
+            <button *ngIf="!isHumanAward"
                     type="button"
                     class="btn btn-primary btn-block"
                     (click)="startNewApplication()"
@@ -205,17 +205,17 @@
             </p>
 
             <!-- ✅ زر مخصّص للإنساني -->
-            <button *ngIf="isSuperiorityAward && isHumanitiesSector"
+            <button *ngIf="isHumanAward"
                     type="button"
                     class="btn btn-primary btn-block btn-human"
-                    (click)="startHumanSuperiorityApplication()"
+                    (click)="startHumanAwardApplication()"
                     title="تقديم طلب جديد على جائزة التفوق — قطاع العلوم الإنسانية">
               <i class="fa-solid fa-people-group"></i>
               تقديم طلب جديد — قطاع العلوم الإنسانية
             </button>
 
             <!-- ✅ الزر العام لباقي الحالات -->
-            <button *ngIf="!(isSuperiorityAward && isHumanitiesSector)"
+            <button *ngIf="!isHumanAward"
                     type="button"
                     class="btn btn-primary btn-block"
                     (click)="startNewApplication()"
@@ -255,17 +255,17 @@
             </p>
 
             <!-- ✅ زر مخصّص للإنساني -->
-            <button *ngIf="isSuperiorityAward && isHumanitiesSector"
+            <button *ngIf="isHumanAward"
                     type="button"
                     class="btn btn-primary btn-block btn-human"
-                    (click)="startHumanSuperiorityApplication()"
+                    (click)="startHumanAwardApplication()"
                     title="بدء طلب على جائزة التفوق — قطاع العلوم الإنسانية">
               <i class="fa-solid fa-people-group"></i>
               بدء طلبك — قطاع العلوم الإنسانية
             </button>
 
             <!-- ✅ الزر العام لباقي الحالات -->
-            <button *ngIf="!(isSuperiorityAward && isHumanitiesSector)"
+            <button *ngIf="!isHumanAward"
                     type="button"
                     class="btn btn-primary btn-block"
                     (click)="startNewApplication()"

@@ -525,8 +525,36 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .filter((item) => item.roles.includes(role) && this.isVisibleForPrize(item))
       .map((item) => ({
         ...item,
-        route: this.resolveSystemRoute(item.route, role),
+        route: this.resolveHumanSectorRoute(
+          this.resolveSystemRoute(item.route, role),
+        ),
       }));
+  }
+
+  /* =========================================================
+     ✅ القطاع الإنساني: مسارات التقديرية/التشجيعية تتحول
+     إلى وحداتها الخاصة (appreciation-human / encouraging-human)
+     ========================================================= */
+  get isHumanitiesSectorSelected(): boolean {
+    const title = this.selectedSector?.title || '';
+    return /إنساني|تربوي|تجاري/.test(title.trim());
+  }
+
+  private resolveHumanSectorRoute(
+    route: string | undefined,
+  ): string | undefined {
+    if (!route || !this.isHumanitiesSectorSelected) return route;
+    return route
+      .replace('/appreciation-applications', '/appreciation-human-applications')
+      .replace(
+        '/appreciation-judge-applications',
+        '/appreciation-human-judge-applications',
+      )
+      .replace('/encouraging-applications', '/encouraging-human-applications')
+      .replace(
+        '/encouraging-judge-applications',
+        '/encouraging-human-judge-applications',
+      );
   }
 
   // =========================================================

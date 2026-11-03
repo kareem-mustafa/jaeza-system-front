@@ -15,6 +15,8 @@ import { ScientificPublishingService } from '../core/services/scientific-publish
 import { SuperiorityService } from '../superiority/services/superiority.service';
 import { AppreciationService } from '../appreciation/services/appreciation.service';
 import { EncouragingService } from '../encouraging/services/encouraging.service';
+import { HumanAppreciationService } from '../appreciation-human/services/appreciation-human.service';
+import { HumanEncouragingService } from '../encouraging-human/services/encouraging-human.service';
 import { prizeKindOfTitle } from '../core/utils/prize-kind';
 import { AuthService } from '../core/services/auth.service';
 import { User, UserRole, UserStats } from '../core/models/auth';
@@ -81,6 +83,8 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     private superiorityService: SuperiorityService,
     private appreciationService: AppreciationService,
     private encouragingService: EncouragingService,
+    private humanAppreciationService: HumanAppreciationService,
+    private humanEncouragingService: HumanEncouragingService,
     private authService: AuthService,
     private awardService: AwardService,
     private selectedPrizeService: SelectedPrizeService,
@@ -129,12 +133,31 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
     return prizeKindOfTitle(this.selectedPrize?.title);
   }
 
+  /** ✅ هل القطاع المختار هو العلوم الإنسانية والتربوية والتجارية؟ */
+  private get isHumanitiesSector(): boolean {
+    const title = String(this.selectedSector?.title || '');
+    return /إنساني|تربوي|تجاري/.test(title.trim());
+  }
+
+  /** ✅ نوع القسم الفعلي (إنساني → appreciation-human / encouraging-human). */
+  private get effectiveKind(): string | null {
+    const kind = this.prizeKind;
+    if (!this.isHumanitiesSector) return kind;
+    if (kind === 'appreciation') return 'appreciation-human';
+    if (kind === 'encouraging') return 'encouraging-human';
+    return kind;
+  }
+
   getApplicationsRoute(): string {
-    switch (this.prizeKind) {
+    switch (this.effectiveKind) {
       case 'appreciation':
         return '/supervisor/appreciation-applications';
+      case 'appreciation-human':
+        return '/supervisor/appreciation-human-applications';
       case 'encouraging':
         return '/supervisor/encouraging-applications';
+      case 'encouraging-human':
+        return '/supervisor/encouraging-human-applications';
       case 'superiority':
       case 'superiority-human':
         return '/supervisor/superiority-applications';
@@ -150,11 +173,15 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
 
   /** ✅ جلب كل الطلبات حسب نظام الجائزة المختارة. */
   private supervisorAppsRequest(): Observable<any[]> {
-    switch (this.prizeKind) {
+    switch (this.effectiveKind) {
       case 'appreciation':
         return this.appreciationService.getAllApplications();
+      case 'appreciation-human':
+        return this.humanAppreciationService.getAllApplications();
       case 'encouraging':
         return this.encouragingService.getAllApplications();
+      case 'encouraging-human':
+        return this.humanEncouragingService.getAllApplications();
       case 'superiority':
       case 'superiority-human':
         return this.superiorityService.getAllApplications();
