@@ -406,7 +406,7 @@
           >
             <p class="summary-note">
               <i class="fa-solid fa-circle-info"></i>
-              درجات «ب) التقييم العلمي للبحوث الدولية» تُحسب تلقائيًا من مجموع درجات الأبحاث (نوع المجلة + دور الباحث)؛ يمكنك تعديل درجة أي بحث ضمن الحد المسموح.
+              درجات «ب) التقييم العلمي للبحوث الدولية» تُحسب تلقائيًا من مجموع درجات الأبحاث حسب جدول الربع (كل بحث حتى 7 درجات)؛ يمكنك تعديل درجة أي بحث ضمن الحد المسموح.
             </p>
             <div class="research-score-list">
               <div class="research-score-row" *ngFor="let entry of researchEntries; let i = index">
@@ -436,7 +436,7 @@
                     />
                     <span class="score-denom">/ {{ RESEARCH_SCORE_MAX }}</span>
                   </div>
-                  <div class="score-input-wrap">
+                  <div class="score-input-wrap" *ngIf="RESEARCH_ROLE_MAX > 0">
                     <label [attr.for]="'research-role-' + i">دور الباحث</label>
                     <input
                       type="number"
@@ -463,7 +463,7 @@
           <app-section-card title="النشر العلمي الدولي" icon="fa-chart-line">
             <p class="summary-note">
               <i class="fa-solid fa-circle-info"></i>
-              درجات النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية) تُدخل في الخطوة السابقة، ودرجات التقييم العلمي للبحوث الدولية تُدخل مكانها المخصص (نوع المجلة ودور الباحث).
+              درجات النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية) تُدخل في الخطوة السابقة، ودرجات التقييم العلمي للبحوث الدولية تُدخل مكانها المخصص (درجة جدول الربع لكل بحث).
             </p>
           </app-section-card>
         </section>

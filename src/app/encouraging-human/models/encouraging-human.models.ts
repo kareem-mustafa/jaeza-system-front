@@ -381,11 +381,11 @@ export interface HumanEvaluationGroup {
 /* 
  * ✅ مجموعات تقييم جائزة الجامعة التشجيعية — القطاع الإنساني (مطابق للباك):
  *   أ) النشر العلمي الدولي (45)
- *   ب) التقييم العلمي للبحوث الدولية (15 = نوع المجلة 12 + دور الباحث 3)
+ *   ب) التقييم العلمي للبحوث الدولية (15 — كل بحث بدرجة جدول الربع كاملة حتى 7)
  *   ج) النشاط العلمي والمجتمعي (40)
  *
  * ⚠️ تعديل المحكّم على درجات الأبحاث يمر عبر researchScores[]
- *   (researchScore بحد أقصى 3 لكل بحث + researcherRoleScore بحد أقصى 0.5) —
+ *   (researchScore بحد أقصى 7 لكل بحث — الدور محسوب داخل جدول الربع) —
  *   والدور أو اختيار البحث يُلخّص من نماذج الأبحاث نفسها.
  */
 export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
@@ -407,8 +407,8 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
     title: 'ب) التقييم العلمي للبحوث الدولية',
     maxTotal: 15,
     criteria: [
-      { path: 'researchTypeScore', label: 'درجة نوع المجلة', max: 12, hint: 'Scopus=3، مجلس 4-7=2، مجلس 1-3=1 — بحد أقصى 12' },
-      { path: 'researchRoleScore', label: 'درجة دور الباحث (أول + مراسل)', max: 3, hint: 'نصف درجة لكل بحث يكون فيه المتقدم باحثًا أول ومراسلًا — بحد أقصى 3' },
+      { path: 'researchTypeScore', label: 'درجة جدول الربع', max: 15, hint: 'لكل بحث درجة جدول الربع كاملة (Q1/وحيد/متخصص = 7) — بحد أقصى 15 للقسم' },
+      { path: 'researchRoleScore', label: 'دور الباحث', max: 0, hint: 'دور الباحث محسوب داخل جدول الربع (وحيد/مراسل/مشارك)' },
     ],
   },
   {
@@ -583,8 +583,8 @@ export const MAX_HUMAN_RESEARCH_ENTRIES = 5;
 
 /** تفصيل درجة كل بحث داخل قسم التقييم العلمي للبحوث الدولية (يحدده المحكّم) — مطابق للباك */
 export const HUMAN_RESEARCH_DETAIL = {
-  maxResearchScore: 3,
-  maxRoleScore: 0.5,
+  maxResearchScore: 7,
+  maxRoleScore: 0,
 } as const;
 export const MAX_FILE_SIZE = 100 * 1024 * 1024;
 export const ALLOWED_FILE_MIME_TYPES = [

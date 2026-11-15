@@ -1808,9 +1808,9 @@ get availableStatusOptions(): Array<{ value: HumanEncouragingStatus; label: stri
     councilApprovedResearchScore:
       'قسم أ — النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)',
     'internationalResearchEvaluationScore.researchTypeScore':
-      'قسم ب — درجة نوع المجلة',
+      'قسم ب — درجة جدول الربع (لكل بحث)',
     'internationalResearchEvaluationScore.researchRoleScore':
-      'قسم ب — درجة دور الباحث (أول + مراسل)',
+      'قسم ب — دور الباحث (محسوب داخل الجدول)',
     'internationalResearchEvaluationScore.total':
       'قسم ب — إجمالي التقييم العلمي للبحوث الدولية (15)',
     'scientificActivity.awardsGrantsPatents':
@@ -1922,7 +1922,7 @@ get availableStatusOptions(): Array<{ value: HumanEncouragingStatus; label: stri
       'إجمالي النشر العلمي الدولي — بحد أقصى 45',
     ],
     'internationalResearchEvaluationScore.total': [
-      'ب) نوع المجلة (12) + دور الباحث (3) — بحد أقصى 15',
+      'ب) درجات جدول الربع للأبحاث (كل بحث حتى 7) — بحد أقصى 15',
     ],
     'scientificActivity.total': [
       'ج) النشاط العلمي والمجتمعي — بحد أقصى 40',

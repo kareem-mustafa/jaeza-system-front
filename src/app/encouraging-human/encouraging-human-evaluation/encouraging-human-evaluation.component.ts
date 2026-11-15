@@ -132,7 +132,8 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     ...g,
     title: this.groupTitle(g.key, g.title),
     maxTotal: this.groupMaxTotal(g.key, g.maxTotal),
-    criteria: g.criteria.map((c) => ({ ...c })),
+    // معيار سقفه 0 (مثل دور الباحث بعد نقل الدور داخل جدول الربع) لا يُعرض
+    criteria: g.criteria.filter((c) => c.max > 0).map((c) => ({ ...c })),
   }));
 
   private groupTitle(key: string, fallback: string): string {
