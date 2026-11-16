@@ -6,9 +6,9 @@
     <div class="header-info">
       <h1>
         <i class="fa-solid fa-award"></i>
-        <span>طلباتي في التفوق</span>
+        <span>طلباتي في التفوق — العلوم التطبيقية</span>
       </h1>
-      <p class="subtitle">تابع جميع طلبات جائزة التفوق التي قدمتها — من القطاعين (العلوم التطبيقية + العلوم الإنسانية والتربوية والتجارية)</p>
+      <p class="subtitle">تابع جميع طلبات جائزة التفوق التي قدمتها في قطاع العلوم التطبيقية</p>
     </div>
     <div class="header-actions">
       <button
@@ -36,18 +36,7 @@
         />
       </div>
 
-      <!-- 🏛️ فلتر القطاع (التطبيقي / الإنسانية) -->
-      <select
-        class="filter-select"
-        aria-label="تصفية حسب القطاع"
-        [(ngModel)]="selectedSector"
-        (ngModelChange)="onSectorChange()"
-      >
-        <option *ngFor="let opt of sectorOptions" [ngValue]="opt.value">
-          {{ opt.label }}
-        </option>
-      </select>
-
+      <!-- 🏛️ فلتر الحالة -->
       <select
         class="filter-select"
         aria-label="تصفية بالحالة"
@@ -113,14 +102,15 @@
         ></app-status-badge>
       </div>
 
-      <!-- الجائزة + القطاع -->
+      <div class="closed-draft-chip" *ngIf="app.status === 'draft' && isAwardClosed(app)">
+        <i class="fa-solid fa-lock"></i>
+        مسودة — الجائزة مغلقة
+      </div>
+
+      <!-- الجائزة -->
       <p class="sup-award">
         <i class="fa-solid fa-trophy"></i>
         <span>{{ getAwardTitle(app) }}</span>
-        <span class="sector-chip" [ngClass]="'sector-' + getSector(app)">
-          <i class="fa-solid fa-building-columns"></i>
-          {{ getSectorLabel(app) }}
-        </span>
       </p>
 
       <!-- التواريخ + عدد الأبحاث -->
@@ -142,14 +132,16 @@
           class="sup-btn sup-btn--primary"
           (click)="viewApplication(app)"
           [title]="
-            app.status === 'draft'
+            app.status === 'draft' && !isAwardClosed(app)
               ? 'استكمال الطلب المسودة أو عرضه'
-              : 'عرض تفاصيل الطلب كاملة'
+              : isAwardClosed(app)
+                ? 'عرض التفاصيل — انتهى باب التقديم'
+                : 'عرض تفاصيل الطلب كاملة'
           "
           aria-label="عرض التفاصيل"
         >
           <i class="fa-solid fa-eye"></i>
-          {{ app.status === 'draft' ? 'إكمال / عرض' : 'عرض التفاصيل' }}
+          {{ app.status === 'draft' && !isAwardClosed(app) ? 'إكمال / عرض' : 'عرض التفاصيل' }}
         </button>
 
         <button

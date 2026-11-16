@@ -216,9 +216,9 @@
           </td>
 
           <td class="cell-status">
-            <span class="status-badge" [ngClass]="getStatusClass(award.status)">
-              <i class="fa-solid" [ngClass]="getStatusIcon(award.status)"></i>
-              {{ getStatusLabel(award.status) }}
+            <span class="status-badge" [ngClass]="effectiveStatusClass(award)">
+              <i class="fa-solid" [ngClass]="effectiveStatusIcon(award)"></i>
+              {{ effectiveStatusLabel(award) }}
             </span>
 
             <span class="status-spinner" *ngIf="isStatusUpdating(award._id)">
@@ -293,9 +293,9 @@
             {{ fixedPrizeTitle }}
             <span class="view-sub-sep">•</span>
             <span class="status-badge status-badge-sm"
-                  [ngClass]="getStatusClass(viewingAward.status)">
-              <i class="fa-solid" [ngClass]="getStatusIcon(viewingAward.status)"></i>
-              {{ getStatusLabel(viewingAward.status) }}
+                  [ngClass]="effectiveStatusClass(viewingAward)">
+              <i class="fa-solid" [ngClass]="effectiveStatusIcon(viewingAward)"></i>
+              {{ effectiveStatusLabel(viewingAward) }}
             </span>
           </div>
         </div>

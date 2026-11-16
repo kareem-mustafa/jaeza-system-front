@@ -4,6 +4,7 @@
    ============================================================ */
 
 import { SuperiorityScientificActivity } from '../../superiority/models/superiority.models';
+import { EVALUATION_GROUP_TITLES } from '../../core/constants/evaluation-form.config';
 
 /* ============================================================
    Types
@@ -388,7 +389,7 @@ export interface HumanEvaluationGroup {
 export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   {
     key: 'councilApprovedResearchScore',
-    title: 'أبحاث المجلس الأعلى للفنون والآداب والعلوم الإنسانية',
+    title: EVALUATION_GROUP_TITLES['councilApprovedResearchScore'],
     maxTotal: 20,
     criteria: [
       {
@@ -401,7 +402,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   },
   {
     key: 'internationalResearchEvaluationScore',
-    title: 'التقييم العلمي للأبحاث الدولية',
+    title: EVALUATION_GROUP_TITLES['internationalResearchEvaluationScore'],
     maxTotal: 35,
     criteria: [
       {
@@ -420,7 +421,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   },
   {
     key: 'scientificActivity',
-    title: 'الأنشطة (بنود 1-5)',
+    title: EVALUATION_GROUP_TITLES['scientificActivity'],
     maxTotal: 35,
     criteria: [
       { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 7, hint: 'بحد أقصى 7 درجات' },
@@ -437,7 +438,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   },
   {
     key: 'block6',
-    title: 'الأنشطة الإدارية والمجتمعية (بلوك 6)',
+    title: EVALUATION_GROUP_TITLES['block6'],
     maxTotal: 10,
     criteria: [
       { path: 'studyPrograms', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية', max: 2, hint: '2 لكل برنامج' },

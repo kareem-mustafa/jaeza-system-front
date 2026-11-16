@@ -290,7 +290,8 @@
    جميع الأصناف مسبوقة بـ sup- لتفادي التعارض مع التنسيق العام (.app-card / .btn-action ...) */
 .superiority-list .sup-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  align-items: stretch;
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -299,6 +300,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  height: 100%;
   min-width: 0;
   margin: 0;
   padding: 16px 18px;

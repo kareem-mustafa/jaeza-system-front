@@ -160,10 +160,8 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
           return of([] as SuperiorityApplication[]);
         }),
       ),
-      humanApps: this.humanService.getApplicationsByJudge().pipe(
-        // لا نُفشل الصفحة كلها لو فشل القطاع الإنساني — بنسيبه فاضي
-        catchError(() => of([] as HumanSuperiorityApplication[])),
-      ),
+      // هذا القطاع التطبيقي فقط — لا ندمج طلبات القطاع الإنساني هنا.
+      humanApps: of([] as HumanSuperiorityApplication[]),
       categories: this.categoryService.getCategories().pipe(
         catchError(() => of({ success: false, data: [] as Category[] })),
       ),

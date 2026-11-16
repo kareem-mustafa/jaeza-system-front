@@ -2959,3 +2959,37 @@ body :where(.section-card, .card, .form-section) {
     flex: 1 1 100%;
   }
 }
+/* =========================================================
+   ??? ???: ????? ??????? ???????/??? ??????? + ???? ???????
+   ========================================================= */
+.award-readonly-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid #f0c36d;
+  background: #fdf6e3;
+  color: #8a5a00;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.award-readonly-banner i {
+  color: #b7791f;
+}
+
+.closed-draft-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #e2c9a0;
+  background: #fdf6e3;
+  color: #8a5a00;
+  font-size: 12px;
+  font-weight: 700;
+}

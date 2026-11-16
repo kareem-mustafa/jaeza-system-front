@@ -25,8 +25,15 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { statusTone } from '../../core/utils/status-tone';
 import {
   encouragingDetailsRoute,
+  encouragingEditRoute,
   EncouragingRoleArea,
 } from '../utils/encouraging-routes';
+import {
+  AWARD_KIND_META,
+  AwardKind,
+  filterByKind,
+  isApplicationAwardClosed,
+} from '../../core/utils/award-kind';
 
 @Component({
   selector: 'app-encouraging-my-applications',
@@ -46,6 +53,9 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
 
   readonly roleArea: EncouragingRoleArea =
     this.route.snapshot.data['roleArea'] === 'judge' ? 'judge' : 'applicant';
+
+  readonly awardKind: AwardKind = 'encouraging-applied';
+  readonly meta = AWARD_KIND_META['encouraging-applied'];
 
   applications: EncouragingApplication[] = [];
   filteredApplications: EncouragingApplication[] = [];
@@ -137,9 +147,9 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
         }),
       )
       .subscribe((apps) => {
-        this.applications = (apps || []).slice().sort(
-          (a, b) => this.toTime(b.createdAt) - this.toTime(a.createdAt),
-        );
+        this.applications = filterByKind(apps || [], this.awardKind)
+          .slice()
+          .sort((a, b) => this.toTime(b.createdAt) - this.toTime(a.createdAt));
         this.applyFilters();
         this.cdr.markForCheck();
       });
@@ -205,17 +215,30 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** الجائزة مغلقة → عرض فقط حتى لو الطلب مسودة. */
+  isAwardClosed(app: EncouragingApplication): boolean {
+    return isApplicationAwardClosed(app);
+  }
+
   viewApplication(app: EncouragingApplication): void {
     if (!app._id) return;
+    if (app.status === 'draft' && !this.isAwardClosed(app)) {
+      this.router.navigateByUrl(encouragingEditRoute(this.roleArea, app._id));
+      return;
+    }
     this.router.navigateByUrl(encouragingDetailsRoute(this.roleArea, app._id));
   }
 
   createNewApplication(): void {
-    this.router.navigate([`/${this.roleArea}/select-award`]);
+    if (this.roleArea !== 'applicant') {
+      this.router.navigate([`/${this.roleArea}/select-award`]);
+      return;
+    }
+    this.router.navigateByUrl(this.meta.applicantNewRoute);
   }
 
   canDelete(app: EncouragingApplication): boolean {
-    return app.status === 'draft';
+    return app.status === 'draft' && !this.isAwardClosed(app);
   }
 
   async deleteApplication(app: EncouragingApplication): Promise<void> {

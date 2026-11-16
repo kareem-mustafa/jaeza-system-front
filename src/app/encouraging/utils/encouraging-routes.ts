@@ -27,9 +27,8 @@ export const encouragingDetailsRoute = (
 ): string => {
   const area = (role ?? 'applicant') as EncouragingRoleArea;
   const root = LIST_ROOT[area] ?? LIST_ROOT.applicant;
-  return area === 'applicant'
-    ? `${root}/${applicationId}/edit`
-    : `${root}/${applicationId}`;
+  // صفحة التفاصيل للجميع (بما فيهم المتقدم) هي `/:id` — وليست `/edit`.
+  return `${root}/${applicationId}`;
 };
 
 export const encouragingEditRoute = (

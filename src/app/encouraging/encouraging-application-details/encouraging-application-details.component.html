@@ -79,6 +79,16 @@
   <!-- ════════════════════ LOADING / ERROR ════════════════════ -->
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
 
+  <!-- لافتة العرض فقط عند إغلاق الجائزة أو بعد التقديم -->
+  <div
+    class="award-readonly-banner"
+    *ngIf="!loading && !error && application && currentRole === 'applicant' && isReadOnlyView"
+    dir="rtl"
+  >
+    <i class="fa-solid fa-lock"></i>
+    <span>{{ readOnlyBanner }}</span>
+  </div>
+
   <div class="judge-progress-bar" *ngIf="!loading && !error && canEvaluate">
     <span class="judge-progress-label">
       <i class="fa-solid fa-gauge"></i>

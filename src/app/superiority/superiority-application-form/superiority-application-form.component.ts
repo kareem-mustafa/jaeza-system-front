@@ -568,16 +568,7 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (step > this.currentStep) {
-      for (let s = this.currentStep; s < step; s++) {
-        if (!this.validateStep(s)) {
-          // applyRuleErrors بتظبط الخطوة وبتعمل الفوكس على أول خطأ
-          this.cdr.markForCheck();
-          return;
-        }
-      }
-    }
-
+    // التنقل بين الخطوات حر دائمًا — لا تحقق إلا عند التقديم النهائي.
     this.currentStep = step;
     this.scrollToTop();
     this.cdr.markForCheck();
@@ -1308,19 +1299,6 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
 
     if (this.isManagerEdit) {
       await this.saveManagerEdit();
-      return;
-    }
-
-    const draftErrors = this.formRules.validateForm(
-      'superiority',
-      this.form,
-      {},
-      'draft',
-    );
-    if (draftErrors.length) {
-      this.submitAttempted = true;
-      this.form.markAllAsTouched();
-      this.applyRuleErrors(draftErrors);
       return;
     }
 

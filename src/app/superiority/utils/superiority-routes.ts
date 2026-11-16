@@ -27,9 +27,8 @@ export const superiorityDetailsRoute = (
 ): string => {
   const area = (role ?? 'applicant') as SuperiorityRoleArea;
   const root = LIST_ROOT[area] ?? LIST_ROOT.applicant;
-  return area === 'applicant'
-    ? `${root}/${applicationId}/edit`
-    : `${root}/${applicationId}`;
+  // صفحة التفاصيل للجميع (بما فيهم المتقدم) هي `/:id` — وليست `/edit`.
+  return `${root}/${applicationId}`;
 };
 
 /**
@@ -44,6 +43,14 @@ export const superiorityEditRoute = (
   const area = (role ?? 'applicant') as SuperiorityRoleArea;
   const root = LIST_ROOT[area] ?? LIST_ROOT.applicant;
   return `${root}/${applicationId}/edit`;
+};
+
+/** رابط إنشاء طلب تفوق جديد (القطاع التطبيقي). */
+export const superiorityNewRoute = (
+  role: SuperiorityRoleArea | null | undefined
+): string => {
+  const area = (role ?? 'applicant') as SuperiorityRoleArea;
+  return `/${area}/superiority/new`;
 };
 
 export const superiorityEvaluationRoute = (

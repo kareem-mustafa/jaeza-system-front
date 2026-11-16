@@ -47,6 +47,12 @@ import {
 } from '../utils/encouraging-human-routes';
 import { FormFieldError } from '../../core/services/form-rules.service';
 import { toDateInputValue } from '../../core/utils/date-input';
+import {
+  COUNCIL_RESEARCH_SECTION_TITLE,
+  INTERNATIONAL_RESEARCH_SECTION_TITLE,
+  RESEARCH_SECTIONS_HINT,
+  EVALUATION_STEP_TITLES,
+} from '../../core/constants/evaluation-form.config';
 
 @Component({
   selector: 'app-encouraging-human-application-form',
@@ -71,6 +77,14 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   awardTitle = 'جائزة الجامعة التشجيعية';
   sectorName = 'العلوم الإنسانية والتربوية والتجارية';
+
+  /** أسماء أقسام الأبحاث الرسمية (استمارة Z2) */
+  readonly councilResearchSectionTitle = COUNCIL_RESEARCH_SECTION_TITLE;
+  readonly internationalResearchSectionTitle = INTERNATIONAL_RESEARCH_SECTION_TITLE;
+  readonly researchSectionsHint = RESEARCH_SECTIONS_HINT;
+  readonly stepResearchTitle = EVALUATION_STEP_TITLES.research;
+  readonly stepInternationalResearchTitle = EVALUATION_STEP_TITLES.internationalResearch;
+  readonly stepScientificActivityTitle = EVALUATION_STEP_TITLES.scientificActivity;
 
   isEditMode = false;
   applicationId: string | null = null;
@@ -132,8 +146,8 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   readonly STEPS = [
     { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
-    { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
-    { num: 3, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
+    { num: 2, label: EVALUATION_STEP_TITLES.research, icon: 'fa-solid fa-book-open' },
+    { num: 3, label: EVALUATION_STEP_TITLES.scientificActivity, icon: 'fa-solid fa-flask' },
     { num: 4, label: 'المراجعة والتقديم', icon: 'fa-solid fa-clipboard-check' },
   ];
 
@@ -657,15 +671,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       return;
     }
 
-    if (step > this.currentStep) {
-      for (let s = this.currentStep; s < step; s++) {
-        if (!this.validateStep(s)) {
-          this.cdr.markForCheck();
-          return;
-        }
-      }
-    }
-
+    // التنقل بين الخطوات حر دائمًا — لا تحقق إلا عند التقديم النهائي.
     this.currentStep = step;
     this.scrollToTop();
     this.cdr.markForCheck();
@@ -1580,14 +1586,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
     if (this.isManagerEdit) {
       await this.saveManagerEdit();
-      return;
-    }
-
-    const draftErrors = this.formRules.validateForm('superiorityHuman', this.form, {}, 'draft');
-    if (draftErrors.length) {
-      this.submitAttempted = true;
-      this.form.markAllAsTouched();
-      this.applyRuleErrors(draftErrors);
       return;
     }
 

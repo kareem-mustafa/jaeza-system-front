@@ -6,9 +6,9 @@
     <div class="header-info">
       <h1>
         <i class="fa-solid fa-award"></i>
-        <span>طلباتي في التقديرية</span>
+        <span>طلباتي في التقديرية — العلوم الإنسانية والتربوية والتجارية</span>
       </h1>
-      <p class="subtitle">تابع جميع طلبات جائزة التقديرية التي قدمتها</p>
+      <p class="subtitle">تابع جميع طلبات جائزة التقديرية التي قدمتها في قطاع العلوم الإنسانية والتربوية والتجارية</p>
     </div>
     <div class="header-actions">
       <button
@@ -100,6 +100,11 @@
         ></app-status-badge>
       </div>
 
+      <div class="closed-draft-chip" *ngIf="app.status === 'draft' && isAwardClosed(app)">
+        <i class="fa-solid fa-lock"></i>
+        مسودة — الجائزة مغلقة
+      </div>
+
       <!-- الجائزة -->
       <p class="sup-award">
         <i class="fa-solid fa-trophy"></i>
@@ -125,14 +130,16 @@
           class="sup-btn sup-btn--primary"
           (click)="viewApplication(app)"
           [title]="
-            app.status === 'draft'
+            app.status === 'draft' && !isAwardClosed(app)
               ? 'استكمال الطلب المسودة أو عرضه'
-              : 'عرض تفاصيل الطلب كاملة'
+              : isAwardClosed(app)
+                ? 'عرض التفاصيل — انتهى باب التقديم'
+                : 'عرض تفاصيل الطلب كاملة'
           "
           aria-label="عرض التفاصيل"
         >
           <i class="fa-solid fa-eye"></i>
-          {{ app.status === 'draft' ? 'إكمال / عرض' : 'عرض التفاصيل' }}
+          {{ app.status === 'draft' && !isAwardClosed(app) ? 'إكمال / عرض' : 'عرض التفاصيل' }}
         </button>
 
         <button

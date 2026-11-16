@@ -24,6 +24,10 @@ import {
 import { Prize, isScientificPublishingPrize } from '../core/models/prize';
 import { getComponentErrorMessage } from '../core/utils/error-presentation';
 import { matchesAwardScope } from '../core/utils/award-scope';
+import {
+  getEffectiveAwardStatus,
+  getEffectiveAwardStatusLabel,
+} from '../core/utils/award-status';
 import { NotificationService } from '../core/services/notification.service';
 
 interface DashboardCard {
@@ -291,7 +295,8 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
     };
 
     awards.forEach((a) => {
-      if (counts[a.status] !== undefined) counts[a.status]++;
+      const status = getEffectiveAwardStatus(a);
+      if (counts[status] !== undefined) counts[status]++;
     });
 
     this.awardsByStatus = (Object.keys(counts) as AwardStatus[]).map((key) => ({
@@ -342,6 +347,15 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
 
   getStatusLabel(status: AwardStatus): string {
     return getAwardStatusLabel(status);
+  }
+
+  /** الحالة الفعلية للجائزة (تعتمد على التواريخ) */
+  getEffectiveLabel(award: Award): string {
+    return getEffectiveAwardStatusLabel(award);
+  }
+
+  getEffectiveColor(award: Award): string {
+    return getAwardStatusColor(getEffectiveAwardStatus(award));
   }
 
   getStatusColor(status: AwardStatus): string {

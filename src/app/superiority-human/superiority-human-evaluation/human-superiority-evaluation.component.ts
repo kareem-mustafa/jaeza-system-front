@@ -39,6 +39,11 @@ import {
   HumanSuperiorityStatus,
 } from '../models/superiority-human.models';
 import { humanEvaluationRoute } from '../utils/superiority-human-routes';
+import {
+  COUNCIL_RESEARCH_SECTION_TITLE,
+  INTERNATIONAL_RESEARCH_SECTION_TITLE,
+  EVALUATION_STEP_TITLES,
+} from '../../core/constants/evaluation-form.config';
 
 type ActionBannerTone = 'info' | 'neutral';
 
@@ -115,11 +120,15 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
   currentStep = 1;
 
+  readonly councilResearchSectionTitle = COUNCIL_RESEARCH_SECTION_TITLE;
+  readonly internationalResearchSectionTitle = INTERNATIONAL_RESEARCH_SECTION_TITLE;
+  readonly stepScientificActivityTitle = EVALUATION_STEP_TITLES.scientificActivity;
+
   readonly STEPS = [
     { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
-    { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
-    { num: 3, label: 'النشر الدولي', icon: 'fa-solid fa-chart-line' },
-    { num: 4, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
+    { num: 2, label: 'أ- النشر العلمي الدولي (45)', icon: 'fa-solid fa-book-open' },
+    { num: 3, label: 'ب- التقييم العلمي للبحوث الدولية (15)', icon: 'fa-solid fa-chart-line' },
+    { num: 4, label: 'ج- النشاط العلمي والمجتمعي (40)', icon: 'fa-solid fa-flask' },
     { num: 5, label: 'المراجعة والحفظ', icon: 'fa-solid fa-clipboard-check' },
   ];
 

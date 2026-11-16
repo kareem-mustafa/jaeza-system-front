@@ -39,6 +39,8 @@ import { Category } from '../../core/models/category';
 import { Prize } from '../../core/models/prize';
 import { Award } from '../../core/models/award';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { getErrorCode } from '../../core/utils/error-presentation';
+import { getEffectiveAwardStatus, hasAwardEnded } from '../../core/utils/award-status';
 import { statusTone } from '../../core/utils/status-tone';
 import { awardTypeIdOf } from '../../core/utils/award-scope';
 import { UserRole } from '../../core/models/auth';
@@ -220,18 +222,8 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
           return of([] as SuperiorityApplication[]);
         }),
       ),
-      // القطاع البشري (العلوم الإنسانية) — يُدمج في عرض الإدارة فقط
-      humanApps: this.isMergedView
-        ? this.humanService.getAllApplications().pipe(
-            catchError((err) => {
-              this.humanSectorError = getComponentErrorMessage(
-                err,
-                'فشل تحميل طلبات القطاع البشري',
-              );
-              return of([] as HumanSuperiorityApplication[]);
-            }),
-          )
-        : of([] as HumanSuperiorityApplication[]),
+      // هذا القطاع التطبيقي فقط — لا ندمج طلبات القطاع الإنساني هنا.
+      humanApps: of([] as HumanSuperiorityApplication[]),
       categories: this.categoryService.getCategories().pipe(
         catchError(() => of({ success: false, data: [] as Category[] })),
       ),
@@ -701,6 +693,59 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
 
   openJudgeModal(app: SuperiorityListRow): void {
     if (!app?._id) return;
+
+    const award = this.resolveAwardForApp(app);
+
+    // ✅ القاعدة: تعيين المحكمين يكون بعد إغلاق باب التقديم.
+    // نعتمد على الحالة الفعلية (تواريخ) وليس على الحالة المخزّنة فقط.
+    if (award) {
+      const effective = getEffectiveAwardStatus(award);
+
+      if (effective === 'open') {
+        this.notificationService.showError(
+          'لا يمكن تعيين المحكمين قبل إغلاق باب التقديم على الجائزة.',
+          'الجائزة مفتوحة',
+        );
+        return;
+      }
+
+      // الجائزة انتهى تاريخها لكن حالتها المخزّنة ما زالت "open" → نغلقها مرة واحدة.
+      if (hasAwardEnded(award) && award.status === 'open') {
+        this.closeAwardThenAssign(app, award);
+        return;
+      }
+    }
+
+    this.startJudgeAssignment(app);
+  }
+
+  /** إغلاق الجائزة عبر الـAPI الموجود ثم متابعة تعيين المحكمين. */
+  private closeAwardThenAssign(app: SuperiorityListRow, award: Award): void {
+    this.awardService
+      .updateAwardStatus(award._id, 'closed')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          const updated = res?.data as Award | undefined;
+          this.allAwards = this.allAwards.map((item) =>
+            item._id === award._id
+              ? { ...item, ...(updated || {}), status: 'closed' as const }
+              : item,
+          );
+          this.cdr.markForCheck();
+          this.startJudgeAssignment(app);
+        },
+        error: (err) => {
+          this.actionError = getComponentErrorMessage(
+            err,
+            'تعذّر إغلاق باب التقديم على الجائزة، حاول مرة أخرى.',
+          );
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private startJudgeAssignment(app: SuperiorityListRow): void {
     this.judgeModalApp = app;
     this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
     this.originalJudgeIds = [...this.selectedJudgeIds];
@@ -711,6 +756,22 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     this.showJudgeModal = true;
     this.loadJudgesList();
     this.cdr.markForCheck();
+  }
+
+  /** الجائزة المرتبطة بالطلب (من القائمة المحمّلة أو الكائن المـpopulated). */
+  private resolveAwardForApp(app: SuperiorityApplication): Award | null {
+    const awardId = this.resolveAwardId(app);
+    if (awardId) {
+      const found = this.allAwards.find((award) => award._id === awardId);
+      if (found) return found;
+    }
+
+    const rawAward = (app.awardId as any) || (app as any).award;
+    if (rawAward && typeof rawAward === 'object' && rawAward._id) {
+      return rawAward as Award;
+    }
+
+    return null;
   }
 
   closeJudgeModal(): void {
@@ -921,10 +982,11 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
           this.loadApplications();
         },
         error: (err) => {
-          this.judgeAssignmentError = getComponentErrorMessage(
-            err,
-            'فشل تعيين المحكمين',
-          );
+          const code = getErrorCode(err);
+          this.judgeAssignmentError =
+            code === 'AWARD_STILL_OPEN'
+              ? 'لا يمكن تعيين المحكمين قبل إغلاق باب التقديم على الجائزة.'
+              : getComponentErrorMessage(err, 'فشل تعيين المحكمين');
           this.cdr.markForCheck();
         },
       });

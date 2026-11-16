@@ -79,6 +79,16 @@
   <!-- ════════════════════ LOADING / ERROR ════════════════════ -->
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
 
+  <!-- لافتة العرض فقط عند إغلاق الجائزة أو بعد التقديم -->
+  <div
+    class="award-readonly-banner"
+    *ngIf="!loading && !error && application && currentRole === 'applicant' && isReadOnlyView"
+    dir="rtl"
+  >
+    <i class="fa-solid fa-lock"></i>
+    <span>{{ readOnlyBanner }}</span>
+  </div>
+
   <div class="judge-progress-bar" *ngIf="!loading && !error && canEvaluate">
     <span class="judge-progress-label">
       <i class="fa-solid fa-gauge"></i>
@@ -448,13 +458,13 @@
           <div class="score-breakdown">
             <div class="score-block" *ngIf="ev.hasCouncil">
               <span class="score-block-title">
-                أ) النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)
+                {{ researchSectionLabel }}
                 <span class="score-block-total">{{ ev.councilApprovedResearchScore }} / 40</span>
               </span>
             </div>
             <div class="score-block" *ngIf="ev.hasActivity">
               <span class="score-block-title">
-                ب) الأنشطة العلمية والمجتمعية
+                {{ scientificActivitySectionLabel }}
                 <span class="score-block-total">{{ ev.activity.total }} / 35</span>
               </span>
               <div class="score-row">
@@ -518,7 +528,7 @@
     <div class="section-card">
       <h3 class="section-title">
         <i class="fa-solid fa-book-bookmark"></i>
-        أبحاث المجلس الأعلى
+        {{ councilResearchSectionTitle }}
         <span class="section-count">({{ getCouncilResearch().length }})</span>
       </h3>
       <div *ngIf="getCouncilResearch().length === 0" class="empty-state">
@@ -611,7 +621,7 @@
               <h5 class="attachments-title"><i class="fa-solid fa-users"></i> المؤلفون:</h5>
               <div class="research-authors-list">
                 <span *ngFor="let author of entry.researchAuthors">
-                  {{ authorDisplayName(author) }}
+                  {{ author | authorSubtitle }}
                 </span>
               </div>
             </div>
@@ -667,7 +677,7 @@
     <div class="section-card">
       <h3 class="section-title">
         <i class="fa-solid fa-book-open"></i>
-        الأبحاث الدولية
+        {{ internationalResearchSectionTitle }}
         <span class="section-count">({{ getJournals().length }})</span>
       </h3>
       <div *ngIf="getJournals().length === 0" class="empty-state">
@@ -764,7 +774,7 @@
               <h5 class="attachments-title"><i class="fa-solid fa-users"></i> المؤلفون:</h5>
               <div class="research-authors-list">
                 <span *ngFor="let author of journal.researchAuthors">
-                  {{ authorDisplayName(author) }}
+                  {{ author | authorSubtitle }}
                 </span>
               </div>
             </div>
@@ -840,7 +850,7 @@
     <div *ngIf="hasScientificActivity" class="section-card">
       <h3 class="section-title">
         <i class="fa-solid fa-flask"></i>
-        النشاط العلمي
+        {{ scientificActivitySectionLabel }}
       </h3>
 
       <div class="activity-cards-grid">

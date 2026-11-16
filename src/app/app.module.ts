@@ -70,6 +70,7 @@ import { DataListComponent } from './shared/ui/data-list/data-list.component';
 import { DataTableComponent } from './shared/ui/data-table/data-table.component';
 import { FileItemComponent } from './shared/ui/file-item/file-item.component';
 import { FileUploadComponent } from './shared/ui/file-upload/file-upload.component';
+import { AuthorSubtitlePipe } from './shared/pipes/author-subtitle.pipe';
 
 // Superiority feature (isolated)
 import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
@@ -185,6 +186,7 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     DataTableComponent,
     FileItemComponent,
     FileUploadComponent,
+    AuthorSubtitlePipe,
 
     // Superiority (القطاع العلمي)
     SuperiorityListComponent,

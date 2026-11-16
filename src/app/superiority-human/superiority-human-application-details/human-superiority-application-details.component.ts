@@ -55,6 +55,16 @@ import {
   ApplicationActions,
   buildAllowedActions,
 } from '../../core/utils/application-actions';
+import {
+  COUNCIL_RESEARCH_SECTION_TITLE,
+  INTERNATIONAL_RESEARCH_SECTION_TITLE,
+  EVALUATION_FORM_SECTIONS,
+} from '../../core/constants/evaluation-form.config';
+import {
+  applicationReadOnlyBanner,
+  isApplicationAwardClosed,
+  isApplicationSubmitted,
+} from '../../core/utils/award-kind';
 
 /** الحالات المسموح فيها بالتعديل لصاحب الطلب. */
 const EDITABLE_STATUSES: ReadonlyArray<HumanSuperiorityStatus> = ['draft', 'pending'];
@@ -66,6 +76,13 @@ const EDITABLE_STATUSES: ReadonlyArray<HumanSuperiorityStatus> = ['draft', 'pend
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HumanSuperiorityApplicationDetailsComponent implements OnInit, OnDestroy {
+  /** أسماء أقسام استمارة Z2 الرسمية (عرض فقط) */
+  readonly councilResearchSectionTitle = COUNCIL_RESEARCH_SECTION_TITLE;
+  readonly internationalResearchSectionTitle = INTERNATIONAL_RESEARCH_SECTION_TITLE;
+  readonly researchSectionLabel = EVALUATION_FORM_SECTIONS[0].label;
+  readonly internationalResearchSectionLabel = EVALUATION_FORM_SECTIONS[1].label;
+  readonly scientificActivitySectionLabel = EVALUATION_FORM_SECTIONS[2].label;
+
   // ─────────────────────────────── DI ───────────────────────────────
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -223,18 +240,32 @@ export class HumanSuperiorityApplicationDetailsComponent implements OnInit, OnDe
     return !!userId && String(applicantId) === String(userId);
   }
 
+  /** الجائزة مغلقة فعليًا (انتهى باب التقديم أو أُغلقت يدويًا). */
+  get isAwardClosed(): boolean {
+    return isApplicationAwardClosed(this.application);
+  }
+
+  /** عرض فقط: الجائزة مغلقة أو الطلب خرج من مرحلة المسودة. */
+  get isReadOnlyView(): boolean {
+    return this.isAwardClosed || isApplicationSubmitted(this.application);
+  }
+
+  get readOnlyBanner(): string {
+    return applicationReadOnlyBanner(this.application);
+  }
+
   get canDeleteApplication(): boolean {
     if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
       return true;
     }
-    return this.isOwner && this.isDraft;
+    return this.isOwner && this.isDraft && !this.isAwardClosed;
   }
 
   get canDeleteResearch(): boolean {
     if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
       return true;
     }
-    return this.isOwner && this.isDraft;
+    return this.isOwner && this.isDraft && !this.isAwardClosed;
   }
 
   get canEvaluate(): boolean {
@@ -282,6 +313,7 @@ export class HumanSuperiorityApplicationDetailsComponent implements OnInit, OnDe
     if (!this.application) return false;
     if (this.isDraft && !this.isOwner) return true;
     if (!this.isOwner) return false;
+    if (this.isReadOnlyView) return true;
     return !EDITABLE_STATUSES.includes(
       this.application.status as HumanSuperiorityStatus,
     );
@@ -292,6 +324,7 @@ export class HumanSuperiorityApplicationDetailsComponent implements OnInit, OnDe
     if (this.isDraft && !this.isOwner) {
       return ACTION_REASONS.draftOwnerOnly;
     }
+    if (this.isAwardClosed) return 'انتهى باب التقديم';
     const status = this.application?.status;
     if (status === 'under_review' || status === 'evaluated') {
       return ACTION_REASONS.lockedForEdit;

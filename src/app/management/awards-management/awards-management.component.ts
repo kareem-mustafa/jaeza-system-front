@@ -18,6 +18,11 @@ import { Prize } from '../../core/models/prize';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { toDateInputValue } from '../../core/utils/date-input';
+import {
+  getEffectiveAwardStatus,
+  getEffectiveAwardStatusLabel,
+  isAwardEffectivelyOpen,
+} from '../../core/utils/award-status';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
 import { FormValidationService } from '../../core/services/form-validation.service';
@@ -425,7 +430,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     const term = this.searchTerm.trim().toLowerCase();
 
     this.filteredAwards = this.awards.filter((award) => {
-      if (this.selectedStatus && award.status !== this.selectedStatus) return false;
+      if (this.selectedStatus && this.effectiveStatus(award) !== this.selectedStatus) return false;
 
       if (this.selectedCategoryId) {
         if (this.getCategoryId(award) !== this.selectedCategoryId) return false;
@@ -479,6 +484,28 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     return getAwardStatusLabel(status);
   }
 
+  /** ✅ الحالة الفعلية المحسوبة من التواريخ (مصدر واحد لكل الشاشات). */
+  effectiveStatus(award: Award | null | undefined): AwardStatus {
+    return award ? getEffectiveAwardStatus(award) : 'draft';
+  }
+
+  /** ✅ نص/لون/أيقونة الحالة الفعلية. */
+  effectiveStatusLabel(award: Award | null | undefined): string {
+    return getEffectiveAwardStatusLabel(award);
+  }
+
+  effectiveStatusClass(award: Award | null | undefined): string {
+    return getAwardStatusClass(this.effectiveStatus(award));
+  }
+
+  effectiveStatusIcon(award: Award | null | undefined): string {
+    return this.getStatusIcon(this.effectiveStatus(award));
+  }
+
+  isEffectivelyOpen(award: Award | null | undefined): boolean {
+    return isAwardEffectivelyOpen(award);
+  }
+
   get availableCategories(): Category[] {
     if (!this.fixedPrize) return [];
     return this.categories.filter(
@@ -504,8 +531,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     };
 
     this.awards.forEach(award => {
-      if (award.status && counts[award.status] !== undefined) {
-        counts[award.status]++;
+      const status = this.effectiveStatus(award);
+      if (counts[status] !== undefined) {
+        counts[status]++;
       }
     });
 

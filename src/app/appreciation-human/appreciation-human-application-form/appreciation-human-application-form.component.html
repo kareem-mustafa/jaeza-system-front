@@ -180,15 +180,14 @@
       <section class="card" *ngIf="currentStep === 2">
         <div class="card-header">
           <h2 class="card-title">
-            <i class="fa-solid fa-book-open"></i> الأبحاث العلمية
+            <i class="fa-solid fa-book-open"></i> {{ stepResearchTitle }}
           </h2>
           <span class="badge-count">
             {{ entries.length + councilEntries.length }} / {{ MAX_ENTRIES * 2 }} مضافين
           </span>
         </div>
         <p class="section-hint">
-          أضف أبحاثك في القسمين: أبحاث المجلس الأعلى للفنون والآداب والعلوم الإنسانية،
-          والأبحاث الدولية.
+          {{ researchSectionsHint }}
         </p>
 
         <!-- أبحاث المجلس الأعلى -->
@@ -197,7 +196,7 @@
             <div class="section-header-title">
               <h3>
                 <i class="fa-solid fa-landmark"></i>
-                أبحاث المجلس الأعلى للفنون والآداب والعلوم الإنسانية
+                {{ councilResearchSectionTitle }}
               </h3>
               <span class="badge-count">{{ councilEntries.length }} / {{ MAX_ENTRIES }} مضافين</span>
             </div>
@@ -388,7 +387,7 @@
             <div class="section-header-title">
               <h3>
                 <i class="fa-solid fa-globe"></i>
-                الأبحاث الدولية
+                {{ internationalResearchSectionTitle }}
               </h3>
               <span class="badge-count">{{ entries.length }} / {{ MAX_ENTRIES }} مضافين</span>
             </div>
@@ -614,7 +613,7 @@
       <section class="card scientific-activity-section" *ngIf="currentStep === 3" formGroupName="scientificActivity">
         <div class="card-header">
           <h2 class="card-title">
-            <i class="fa-solid fa-flask"></i> النشاط العلمي
+            <i class="fa-solid fa-flask"></i> {{ stepScientificActivityTitle }}
           </h2>
         </div>
         <p class="section-hint">
@@ -1450,7 +1449,7 @@
           <div class="summary-section" *ngIf="councilEntries.length > 0">
             <h3>
               <i class="fa-solid fa-landmark"></i>
-              أبحاث المجلس الأعلى ({{ councilEntries.length }})
+              {{ councilResearchSectionTitle }} ({{ councilEntries.length }})
             </h3>
             <div *ngFor="let entry of councilEntries.controls; let i = index" class="summary-item-box">
               <div class="summary-item-head">
@@ -1503,7 +1502,7 @@
           <div class="summary-section">
             <h3>
               <i class="fa-solid fa-globe"></i>
-              الأبحاث الدولية ({{ entries.length }})
+              {{ internationalResearchSectionTitle }} ({{ entries.length }})
             </h3>
             <div *ngFor="let entry of entries.controls; let i = index" class="summary-item-box">
               <div class="summary-item-head">
@@ -1559,7 +1558,7 @@
 
           <!-- الأنشطة العلمية المفعّلة فقط -->
           <div class="summary-section">
-            <h3><i class="fa-solid fa-flask"></i> الأنشطة العلمية المفعّلة</h3>
+            <h3><i class="fa-solid fa-flask"></i> {{ stepScientificActivityTitle }}</h3>
             <p class="summary-note" *ngIf="!hasAnyActivity()">
               <i class="fa-solid fa-circle-info"></i> لم تقم بتفعيل أي نشاط علمي.
             </p>

@@ -19,6 +19,7 @@ export type GlobalErrorKey =
   | 'invalidData'
   | 'duplicate'
   | 'locked'
+  | 'awardClosed'
   | 'generic';
 
 const DEFAULT_MESSAGES: Record<GlobalErrorKey, string> = {
@@ -32,6 +33,7 @@ const DEFAULT_MESSAGES: Record<GlobalErrorKey, string> = {
   invalidData: 'البيانات المدخلة غير صحيحة',
   duplicate: 'هذه البيانات مسجّلة من قبل',
   locked: 'لا يمكن التعديل بعد بدء التحكيم',
+  awardClosed: 'لا يمكن تعيين المحكمين قبل إغلاق باب التقديم على الجائزة',
   generic: 'حدث خطأ غير متوقع',
 };
 
@@ -47,6 +49,7 @@ const DEFAULT_HINTS: Record<GlobalErrorKey, string> = {
   invalidData: 'راجع الحقول المطلوبة في الاستمارة وحاول مرة أخرى.',
   duplicate: 'استخدم بيانات أخرى أو عدّل السجل الموجود.',
   locked: 'أُغلق الطلب للتعديل لأن التحكيم قد بدأ — انتظر حتى ينهي جميع المحكّمين عملهم.',
+  awardClosed: 'انتهى وقت التقديم على الجائزة. أغلق باب التقديم ثم أعد المحاولة.',
   generic: 'حاول مرة أخرى، وإن استمرت المشكلة فأبلغ الدعم الفني.',
 };
 
@@ -68,6 +71,7 @@ const KEY_BY_BACKEND_CODE: Record<string, GlobalErrorKey> = {
   INVALID_DATA: 'invalidData',
   APPLICATION_LOCKED: 'locked',
   EVALUATION_LOCKED: 'locked',
+  AWARD_STILL_OPEN: 'awardClosed',
 };
 
 const messages: Record<GlobalErrorKey, string> = { ...DEFAULT_MESSAGES };

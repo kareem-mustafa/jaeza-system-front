@@ -188,8 +188,7 @@
                   <span class="journal-authors-label"><i class="fa-solid fa-users"></i> المؤلفون:</span>
                   <ul class="journal-authors-list">
                     <li *ngFor="let author of journal.researchAuthors">
-                      <span class="author-name" dir="auto">{{ authorName(author) }}</span>
-                      <span class="author-meta" *ngIf="authorMeta(author)">{{ authorMeta(author) }}</span>
+                      <span class="author-name" dir="auto">{{ author | authorSubtitle }}</span>
                     </li>
                   </ul>
                 </div>

@@ -4,6 +4,7 @@
    ============================================================ */
 
 import { SuperiorityScientificActivity } from '../../superiority/models/superiority.models';
+import { EVALUATION_STEP_TITLES } from '../../core/constants/evaluation-form.config';
 
 /* ============================================================
    Types
@@ -391,7 +392,7 @@ export interface HumanEvaluationGroup {
 export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   {
     key: 'councilApprovedResearchScore',
-    title: 'أ) النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)',
+    title: EVALUATION_STEP_TITLES.research,
     maxTotal: 45,
     criteria: [
       {
@@ -404,7 +405,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   },
   {
     key: 'internationalResearchEvaluationScore',
-    title: 'ب) التقييم العلمي للبحوث الدولية',
+    title: EVALUATION_STEP_TITLES.internationalResearch,
     maxTotal: 15,
     criteria: [
       { path: 'researchTypeScore', label: 'درجة جدول الربع', max: 15, hint: 'لكل بحث درجة جدول الربع كاملة (Q1/وحيد/متخصص = 7) — بحد أقصى 15 للقسم' },
@@ -413,7 +414,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   },
   {
     key: 'scientificActivity',
-    title: 'ج) النشاط العلمي والمجتمعي',
+    title: EVALUATION_STEP_TITLES.scientificActivity,
     maxTotal: 40,
     criteria: [
       { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 5, hint: 'عالمي=2، إقليمي=1، والمحلي لا يُحتسب — بحد أقصى 5' },

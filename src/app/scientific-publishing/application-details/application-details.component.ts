@@ -62,6 +62,11 @@ import { AttachmentPreviewService } from '../../core/services/attachment-preview
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { isScientificPublishingPrize } from '../../core/models/prize';
 import {
+  applicationReadOnlyBanner,
+  isApplicationAwardClosed,
+  isApplicationSubmitted,
+} from '../../core/utils/award-kind';
+import {
   AcademicRefLike,
   academicTitle,
 } from '../../core/models/college-department';
@@ -144,7 +149,7 @@ export interface EnrichedApplicant {
 
 export type JournalEntryStatus = 'pending' | 'approved' | 'rejected';
 
-type RoleArea = 'admin' | 'supervisor' | 'judge';
+type RoleArea = 'admin' | 'supervisor' | 'judge' | 'applicant';
 
 @Component({
   selector: 'app-prize-application-details',
@@ -171,8 +176,16 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     return this.currentRole === 'judge';
   }
 
+  /** وضع المتقدم: عرض فقط، بلا إجراءات إدارية. */
+  get isApplicantMode(): boolean {
+    return this.roleArea === 'applicant';
+  }
+
   get canManageReviewers(): boolean {
-    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
+    return (
+      !this.isApplicantMode &&
+      (this.currentRole === 'admin' || this.currentRole === 'supervisor')
+    );
   }
 
   get canViewReports(): boolean {
@@ -180,6 +193,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   get canChangeApplicationStatus(): boolean {
+    if (this.isApplicantMode) return false;
     if (!this.application) return true;
     return this.availableStatusOptions.length > 0;
   }
@@ -256,22 +270,40 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   get canManageApplication(): boolean {
-    return true;
+    return !this.isApplicantMode;
   }
 
   get canEditApplication(): boolean {
-    return this.isReviewerMode || this.roleArea === 'supervisor';
+    return (
+      !this.isApplicantMode &&
+      (this.isReviewerMode || this.roleArea === 'supervisor')
+    );
   }
 
   get canDeleteApplication(): boolean {
-    return true;
+    return !this.isApplicantMode;
   }
 
   get canDeleteJournal(): boolean {
-    return !this.isReviewerMode;
+    return !this.isApplicantMode && !this.isReviewerMode;
+  }
+
+  /** الجائزة مغلقة فعليًا (انتهى باب التقديم أو أُغلقت يدويًا). */
+  get isAwardClosed(): boolean {
+    return isApplicationAwardClosed(this.application);
+  }
+
+  /** عرض فقط: الجائزة مغلقة أو الطلب خرج من مرحلة المسودة. */
+  get isReadOnlyView(): boolean {
+    return this.isAwardClosed || isApplicationSubmitted(this.application);
+  }
+
+  get readOnlyBanner(): string {
+    return applicationReadOnlyBanner(this.application);
   }
 
   private get backRoute(): string[] {
+    if (this.roleArea === 'applicant') return ['/applicant/my-applications'];
     return this.roleArea === 'judge'
       ? ['/judge/scientific-judge-applications']
       : [`/${this.roleArea}/applications`];
@@ -479,11 +511,17 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   ========================================================= */
   private resolveRoleArea(fallbackRole?: UserRole | null): RoleArea {
     const area = this.route.snapshot.data['roleArea'];
-    if (area === 'admin' || area === 'supervisor' || area === 'judge') {
+    if (
+      area === 'admin' ||
+      area === 'supervisor' ||
+      area === 'judge' ||
+      area === 'applicant'
+    ) {
       return area;
     }
 
     const role = fallbackRole ?? this.auth.getCurrentUser()?.role ?? null;
+    if (role === 'applicant') return 'applicant';
     if (role === 'supervisor' || role === 'judge') return role;
     return 'admin';
   }

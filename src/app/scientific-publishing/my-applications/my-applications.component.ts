@@ -25,6 +25,7 @@ import {
   ApplicationStatus,
   APPLICATION_STATUS,
   APPLICATION_STATUS_LABELS,
+  canEdit,
   getStatusLabel,
   getStatusColor,
 } from '../../core/models/scientificPublishingFiles';
@@ -41,6 +42,12 @@ import {
   applicationCategoryIdOf,
   buildRefTitleMap,
 } from '../../core/utils/award-scope';
+import {
+  AWARD_KIND_META,
+  AwardKind,
+  filterByKind,
+  isApplicationAwardClosed,
+} from '../../core/utils/award-kind';
 
 interface StatCard {
   key: string;
@@ -76,6 +83,8 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly formValidation = inject(FormValidationService);
 
   readonly roleArea: RoleArea = this.resolveRoleArea();
+  readonly awardKind: AwardKind = 'scientific-publishing';
+  readonly meta = AWARD_KIND_META['scientific-publishing'];
 
   applications: Application[] = [];
   filteredApplications: Application[] = [];
@@ -235,7 +244,10 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
         this.applications =
           this.roleArea === 'applicant'
-            ? allApps.filter((app) => this.isScientificPublishingApp(app))
+            ? filterByKind(
+                allApps.filter((app) => this.isScientificPublishingApp(app)),
+                this.awardKind,
+              )
             : allApps;
 
         this.buildFilterOptions();
@@ -421,11 +433,33 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
      Actions
   ============================================================ */
   createNewApplication(): void {
-    this.router.navigate([`/${this.roleArea}/select-award`]);
+    if (this.roleArea !== 'applicant') {
+      this.router.navigate([`/${this.roleArea}/select-award`]);
+      return;
+    }
+    this.router.navigateByUrl(this.meta.applicantNewRoute);
+  }
+
+  /** الجائزة مغلقة → عرض فقط حتى لو الطلب مسودة. */
+  isAwardClosed(app: Application): boolean {
+    return isApplicationAwardClosed(app);
   }
 
   openApplication(app: Application): void {
     if (!app._id) return;
+
+    const closed = this.isAwardClosed(app);
+    const editable = !closed && canEdit(app);
+
+    if (this.roleArea === 'applicant' && !editable) {
+      this.router.navigate([
+        `/${this.roleArea}/scientific-publishing`,
+        app._id,
+        'details',
+      ]);
+      return;
+    }
+
     this.router.navigate([
       `/${this.roleArea}/scientific-publishing`,
       app._id,
@@ -441,7 +475,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
      Delete draft
   ============================================================ */
   canDelete(app: Application): boolean {
-    return app?.status === APPLICATION_STATUS.DRAFT;
+    return app?.status === APPLICATION_STATUS.DRAFT && !this.isAwardClosed(app);
   }
 
   async deleteApplication(app: Application): Promise<void> {

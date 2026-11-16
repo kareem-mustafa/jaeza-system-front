@@ -30,8 +30,16 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { statusTone } from '../../core/utils/status-tone';
 import {
   humanDetailsRoute,
+  humanEditRoute,
+  humanNewRoute,
   HumanRoleArea,
 } from '../utils/appreciation-human-routes';
+import {
+  AWARD_KIND_META,
+  AwardKind,
+  filterByKind,
+  isApplicationAwardClosed,
+} from '../../core/utils/award-kind';
 
 @Component({
   selector: 'app-appreciation-human-my-applications',
@@ -51,6 +59,9 @@ export class HumanAppreciationMyApplicationsComponent implements OnInit, OnDestr
 
   readonly roleArea: HumanRoleArea =
     this.route.snapshot.data['roleArea'] === 'judge' ? 'judge' : 'applicant';
+
+  readonly awardKind: AwardKind = 'appreciation-human';
+  readonly meta = AWARD_KIND_META['appreciation-human'];
 
   applications: HumanAppreciationApplication[] = [];
   filteredApplications: HumanAppreciationApplication[] = [];
@@ -133,10 +144,18 @@ export class HumanAppreciationMyApplicationsComponent implements OnInit, OnDestr
       )
       .subscribe((apps) => {
         this.loading = false;
-        this.applications = apps || [];
+        this.applications = filterByKind(apps || [], this.awardKind)
+          .slice()
+          .sort((a, b) => this.toTime(b.createdAt) - this.toTime(a.createdAt));
         this.applyFilters();
         this.cdr.markForCheck();
       });
+  }
+
+  private toTime(value?: string | null): number {
+    if (!value) return 0;
+    const t = new Date(value).getTime();
+    return isNaN(t) ? 0 : t;
   }
 
   applyFilters(): void {
@@ -193,21 +212,30 @@ export class HumanAppreciationMyApplicationsComponent implements OnInit, OnDestr
     );
   }
 
+  /** الجائزة مغلقة → عرض فقط حتى لو الطلب مسودة. */
+  isAwardClosed(app: HumanAppreciationApplication): boolean {
+    return isApplicationAwardClosed(app);
+  }
+
   viewApplication(app: HumanAppreciationApplication): void {
     if (!app._id) return;
+    if (app.status === 'draft' && !this.isAwardClosed(app)) {
+      this.router.navigateByUrl(humanEditRoute(this.roleArea, app._id));
+      return;
+    }
     this.router.navigateByUrl(humanDetailsRoute(this.roleArea, app._id));
   }
 
   createNewApplication(): void {
-    const base =
-      this.roleArea === 'judge'
-        ? `/${this.roleArea}/select-award`
-        : `/${this.roleArea}/select-award`;
-    this.router.navigate([base]);
+    if (this.roleArea !== 'applicant') {
+      this.router.navigate([`/${this.roleArea}/select-award`]);
+      return;
+    }
+    this.router.navigateByUrl(humanNewRoute(this.roleArea));
   }
 
   canDelete(app: HumanAppreciationApplication): boolean {
-    return app.status === 'draft';
+    return app.status === 'draft' && !this.isAwardClosed(app);
   }
 
   async deleteApplication(app: HumanAppreciationApplication): Promise<void> {

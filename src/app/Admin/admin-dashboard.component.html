@@ -194,11 +194,11 @@
                 <div
                   class="timeline-item"
                   *ngFor="let award of recentAwards.slice(0, 4); trackBy: trackByAwardId"
-                  [ngClass]="'timeline-' + getStatusColor(award.status)"
+                  [ngClass]="'timeline-' + getEffectiveColor(award)"
                 >
                   <div class="timeline-title">{{ award.title }}</div>
                   <div class="timeline-desc">
-                    {{ getStatusLabel(award.status) }}
+                    {{ getEffectiveLabel(award) }}
                   </div>
                   <div class="timeline-time">
                     <i class="far fa-clock" aria-hidden="true"></i>

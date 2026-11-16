@@ -8,9 +8,12 @@ import { SelectedPrizeService } from '../../core/services/selected-prize.service
 import {
   Award,
   AwardStatus,
-  getAwardStatusLabel,
-  getAwardStatusClass,
+  AWARD_STATUS_LABELS,
+  getAwardStatusColor,
 } from '../../core/models/award';
+import {
+  getEffectiveAwardStatus,
+} from '../../core/utils/award-status';
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import {
@@ -157,6 +160,14 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   enterAward(awardId: string): void {
     if (!awardId) return;
 
+    const award = this.awards.find((item) => item._id === awardId) || null;
+    if (!this.canEnterAward(award)) {
+      this.error = award
+        ? `التقديم على هذه الجائزة ${this.getStatusLabel(award)}`
+        : '';
+      return;
+    }
+
     // جميع الجوائز (بما في ذلك جائزة التفوق) → الانتقال إلى تفاصيل الجائزة أولاً
     // المستخدم يرى تفاصيل الجائزة، ثم يضغط "تقديم" للذهاب إلى نموذج الطلب
     this.router.navigate([`${this.basePath}/award-details`], {
@@ -171,11 +182,12 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     });
   }
 
-  canEnterAward(award: Award): boolean {
-    return (
-      award.isActive &&
-      (award.status === 'open' || award.status === 'grievance')
-    );
+  /** ✅ لا يُسمح بالدخول إلا إذا كانت الجائزة مفتوحة فعليًا (تواريخ + حالة). */
+  canEnterAward(award: Award | null | undefined): boolean {
+    if (!award) return false;
+    if (award.isActive === false) return false;
+    const status = getEffectiveAwardStatus(award);
+    return status === 'open' || status === 'grievance';
   }
 
   /* ============================================================
@@ -196,12 +208,18 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   /* ============================================================
      Status helpers
   ============================================================ */
-  getStatusLabel(status: AwardStatus): string {
-    return getAwardStatusLabel(status);
+  getStatusLabel(award: Award): string {
+    const status = getEffectiveAwardStatus(award);
+    return AWARD_STATUS_LABELS[status] || status;
   }
 
-  getStatusClass(status: AwardStatus): string {
-    return getAwardStatusClass(status);
+  getStatusClass(award: Award): string {
+    const status = getEffectiveAwardStatus(award);
+    return `status-${status}`;
+  }
+
+  getStatusColor(award: Award): string {
+    return getAwardStatusColor(getEffectiveAwardStatus(award));
   }
 
   /* ============================================================

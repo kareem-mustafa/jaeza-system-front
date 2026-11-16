@@ -141,7 +141,7 @@
 
           <!-- أبحاث المجلس الأعلى -->
           <app-section-card
-            title="أبحاث المجلس الأعلى"
+            [title]="councilResearchSectionTitle"
             icon="fa-book-bookmark"
             [count]="getCouncilResearch().length"
           >
@@ -189,8 +189,7 @@
                   <span class="journal-authors-label"><i class="fa-solid fa-users"></i> المؤلفون:</span>
                   <ul class="journal-authors-list">
                     <li *ngFor="let author of authorsOf(entry)">
-                      <span class="author-name" dir="auto">{{ authorName(author) }}</span>
-                      <span class="author-meta" *ngIf="authorMeta(author)">{{ authorMeta(author) }}</span>
+                      <span class="author-name" dir="auto">{{ author | authorSubtitle }}</span>
                     </li>
                   </ul>
                 </div>
@@ -233,7 +232,7 @@
 
           <!-- الأبحاث الدولية -->
           <app-section-card
-            title="الأبحاث الدولية"
+            [title]="internationalResearchSectionTitle"
             icon="fa-book-open"
             [count]="getJournals().length"
           >
@@ -284,8 +283,7 @@
                   <span class="journal-authors-label"><i class="fa-solid fa-users"></i> المؤلفون:</span>
                   <ul class="journal-authors-list">
                     <li *ngFor="let author of authorsOf(journal)">
-                      <span class="author-name" dir="auto">{{ authorName(author) }}</span>
-                      <span class="author-meta" *ngIf="authorMeta(author)">{{ authorMeta(author) }}</span>
+                      <span class="author-name" dir="auto">{{ author | authorSubtitle }}</span>
                     </li>
                   </ul>
                 </div>
@@ -433,7 +431,7 @@
   <div class="step-header">
     <div class="step-header-info">
       <i class="fa-solid fa-flask"></i>
-      <h3>النشاط العلمي والأنشطة المفعّلة</h3>
+      <h3>{{ stepScientificActivityTitle }}</h3>
       <span class="step-badge">{{ activitiesWithAttachments.length }} نشاط</span>
     </div>
     <button

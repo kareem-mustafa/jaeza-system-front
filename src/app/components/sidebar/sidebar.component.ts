@@ -41,6 +41,10 @@ interface MenuItem {
   appreciationOnly?: boolean;
   /** ✅ متاح فقط عندما تكون الجائزة المختارة جائزة الجامعة التشجيعية */
   encouragingOnly?: boolean;
+  /** ✅ حصر العنصر بقطاع محدد (تطبيقي / إنساني) */
+  sectorOnly?: 'applied' | 'human';
+  /** ✅ إضافة اسم القطاع إلى عنوان العنصر */
+  sectorLabel?: boolean;
 }
 
 interface MenuGroup {
@@ -323,6 +327,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/applicant/superiority-applications',
           roles: ['applicant'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
+          sectorLabel: true,
         },
         {
           label: 'طلباتي في التقديرية',
@@ -330,6 +335,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/applicant/appreciation-applications',
           roles: ['applicant'],
           appreciationOnly: true,
+          sectorLabel: true,
         },
         {
           label: 'طلباتي في التشجيعية',
@@ -337,6 +343,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/applicant/encouraging-applications',
           roles: ['applicant'],
           encouragingOnly: true,
+          sectorLabel: true,
         },
         {
           label: 'التقارير الخاصة بي',
@@ -440,6 +447,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
     if (item.superiorityOnly && !this.isSuperioritySelected) return false;
     if (item.appreciationOnly && !this.isAppreciationSelected) return false;
     if (item.encouragingOnly && !this.isEncouragingSelected) return false;
+    if (item.sectorOnly === 'human' && !this.isHumanitiesSectorSelected) {
+      return false;
+    }
+    if (item.sectorOnly === 'applied' && this.isHumanitiesSectorSelected) {
+      return false;
+    }
     return true;
   }
 
@@ -525,10 +538,20 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .filter((item) => item.roles.includes(role) && this.isVisibleForPrize(item))
       .map((item) => ({
         ...item,
+        label: item.sectorLabel
+          ? `${item.label} — ${this.selectedSectorName}`
+          : item.label,
         route: this.resolveHumanSectorRoute(
           this.resolveSystemRoute(item.route, role),
         ),
       }));
+  }
+
+  /** اسم القطاع المختار لعرضه في عنوان عناصر «طلباتي». */
+  get selectedSectorName(): string {
+    return this.isHumanitiesSectorSelected
+      ? 'العلوم الإنسانية والتربوية والتجارية'
+      : 'العلوم التطبيقية';
   }
 
   /* =========================================================
@@ -554,6 +577,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
       .replace(
         '/encouraging-judge-applications',
         '/encouraging-human-judge-applications',
+      )
+      .replace(
+        '/superiority-applications',
+        '/superiority-human-applications',
+      )
+      .replace(
+        '/superiority-judge-applications',
+        '/superiority-human-judge-applications',
       );
   }
 

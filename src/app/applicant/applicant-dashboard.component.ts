@@ -7,6 +7,12 @@ import { AuthService } from '../core/services/auth.service';
 import { ScientificPublishingService } from '../core/services/scientific-publishing.service';
 import { SelectedPrizeService } from '../core/services/selected-prize.service';
 import { CategoryService } from '../core/services/category.service';
+import { SuperiorityService } from '../superiority/services/superiority.service';
+import { SuperiorityHumanService } from '../superiority-human/services/superiority-human.service';
+import { AppreciationService } from '../appreciation/services/appreciation.service';
+import { HumanAppreciationService } from '../appreciation-human/services/appreciation-human.service';
+import { EncouragingService } from '../encouraging/services/encouraging.service';
+import { HumanEncouragingService } from '../encouraging-human/services/encouraging-human.service';
 import {
   Application,
   APPLICATION_STATUS,
@@ -16,6 +22,16 @@ import {
 } from '../core/models/scientificPublishingFiles';
 import { getComponentErrorMessage } from '../core/utils/error-presentation';
 import { matchesApplicationScope } from '../core/utils/award-scope';
+import { prizeKindOfTitle } from '../core/utils/prize-kind';
+import { isHumanitiesSectorTitle } from '../core/utils/sector-kind';
+import {
+  AWARD_KIND_META,
+  AwardKind,
+  awardKindOfApplication,
+  filterByKind,
+  isApplicationAwardClosed,
+  isApplicationSubmitted,
+} from '../core/utils/award-kind';
 
 interface StatCard {
   key: string;
@@ -50,6 +66,8 @@ interface RecentApplication {
   statusColor: string;
   createdAt: string;
   entriesCount: number;
+  /** المسار الصحيح لفتح الطلب حسب نوعه وحالته. */
+  route: string;
 }
 
 @Component({
@@ -95,6 +113,12 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
     private router: Router,
     private authService: AuthService,
     private spService: ScientificPublishingService,
+    private superiorityService: SuperiorityService,
+    private superiorityHumanService: SuperiorityHumanService,
+    private appreciationService: AppreciationService,
+    private appreciationHumanService: HumanAppreciationService,
+    private encouragingService: EncouragingService,
+    private encouragingHumanService: HumanEncouragingService,
     private selectedPrizeService: SelectedPrizeService,
     private categoryService: CategoryService
   ) {}
@@ -116,6 +140,11 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   ============================================================ */
   get hasApplications(): boolean {
     return this.filteredApplications.length > 0;
+  }
+
+  /** رابط صفحة «طلباتي» الخاصة بالنوع/القطاع المختار. */
+  get myApplicationsRoute(): string {
+    return AWARD_KIND_META[this.selectedAwardKind].applicantListRoute;
   }
 
   get isEmpty(): boolean {
@@ -162,11 +191,67 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
+     Selected prize kind (AwardKind)
+  ============================================================ */
+  private get selectedAwardKind(): AwardKind {
+    const family = prizeKindOfTitle(
+      this.selectedPrizeService.getSelectedPrize()
+    );
+    const human = isHumanitiesSectorTitle(this.sectorTitle);
+
+    switch (family) {
+      case 'scientific-publishing':
+        return 'scientific-publishing';
+      case 'superiority-human':
+        return 'superiority-human';
+      case 'superiority':
+        return human ? 'superiority-human' : 'superiority-applied';
+      case 'appreciation':
+        return human ? 'appreciation-human' : 'appreciation-applied';
+      case 'encouraging':
+        return human ? 'encouraging-human' : 'encouraging-applied';
+      default:
+        return 'scientific-publishing';
+    }
+  }
+
+  /** جلب طلبات المتقدم من خدمة النوع المختار فقط. */
+  private loadApplicationsForKind(
+    kind: AwardKind,
+    userId: string
+  ): ReturnType<ScientificPublishingService['getApplicationsByUserId']> {
+    switch (kind) {
+      case 'superiority-applied':
+        return this.superiorityService.getApplicationsByUserId(userId) as any;
+      case 'superiority-human':
+        return this.superiorityHumanService.getApplicationsByUserId(
+          userId
+        ) as any;
+      case 'appreciation-applied':
+        return this.appreciationService.getApplicationsByUserId(userId) as any;
+      case 'appreciation-human':
+        return this.appreciationHumanService.getApplicationsByUserId(
+          userId
+        ) as any;
+      case 'encouraging-applied':
+        return this.encouragingService.getApplicationsByUserId(userId) as any;
+      case 'encouraging-human':
+        return this.encouragingHumanService.getApplicationsByUserId(
+          userId
+        ) as any;
+      default:
+        return this.spService.getApplicationsByUserId(userId);
+    }
+  }
+
+  /* ============================================================
      Load Applications
   ============================================================ */
   private loadApplications(): void {
     this.isLoading = true;
     this.error = '';
+
+    const kind = this.selectedAwardKind;
 
     this.authService.currentUser$
       .pipe(
@@ -180,7 +265,7 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
 
           if (!this.userId) return of([]);
 
-          return this.spService.getApplicationsByUserId(this.userId).pipe(
+          return this.loadApplicationsForKind(kind, this.userId).pipe(
             catchError((err) => {
               this.error = getComponentErrorMessage(
                 err,
@@ -191,9 +276,9 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
           );
         })
       )
-      .subscribe((apps: Application[]) => {
+      .subscribe((apps: any[]) => {
         this.isLoading = false;
-        this.applications = apps || [];
+        this.applications = filterByKind(apps || [], kind);
 
         this.resolvePrizeTitleFromApplications();
         this.applyPrizeFilter();
@@ -340,7 +425,29 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
         entriesCount: Array.isArray(app?.internationalResearchEvaluation)
           ? app.internationalResearchEvaluation.length
           : 0,
+        route: this.applicationRoute(app),
       }));
+  }
+
+  /** المسار الصحيح لفتح الطلب حسب نوعه وحالته (تعديل/عرض فقط). */
+  private applicationRoute(app: any): string {
+    const id = String(app?._id || '');
+    if (!id) return '/applicant/my-applications';
+
+    const kind = awardKindOfApplication(app) ?? this.selectedAwardKind;
+    const meta = AWARD_KIND_META[kind];
+    const editable =
+      !isApplicationAwardClosed(app) && !isApplicationSubmitted(app);
+
+    if (kind === 'scientific-publishing') {
+      return editable
+        ? `/applicant/scientific-publishing/${id}/edit`
+        : `/applicant/scientific-publishing/${id}/details`;
+    }
+
+    return editable
+      ? `${meta.applicantListRoute}/${id}/edit`
+      : `${meta.applicantListRoute}/${id}`;
   }
 
   /* ============================================================
@@ -367,7 +474,7 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
           ? `تابع طلباتك على ${scopeLabel}`
           : 'تابع جميع طلبات التقديم الخاصة بك',
         icon: 'fa-solid fa-clipboard-list',
-        route: '/applicant/my-applications',
+        route: AWARD_KIND_META[this.selectedAwardKind].applicantListRoute,
         color: 'primary',
       },
       {
@@ -448,11 +555,7 @@ navigateTo(route: string): void {
 
   openApplication(app: RecentApplication): void {
     if (!app._id) return;
-    this.router.navigate([
-      '/applicant/scientific-publishing',
-      app._id,
-      'edit',
-    ]);
+    this.router.navigateByUrl(app.route || '/applicant/my-applications');
   }
 
   retry(): void {

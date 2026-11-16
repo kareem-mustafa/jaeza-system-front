@@ -8,9 +8,15 @@
     <div class="header-info">
       <h1>
         <i class="fa-solid fa-clipboard-list"></i>
-        <span>طلباتي</span>
+        <span>{{ roleArea === 'applicant' ? 'طلباتي في النشر العلمي' : 'طلباتي' }}</span>
       </h1>
-      <p class="subtitle">تابع جميع طلبات التقديم الخاصة بك</p>
+      <p class="subtitle">
+        {{
+          roleArea === 'applicant'
+            ? 'تابع جميع طلبات جائزة مساهمة تكليف النشر العلمي التي قدمتها'
+            : 'تابع جميع طلبات التقديم الخاصة بك'
+        }}
+      </p>
     </div>
 
     <div class="header-actions">
@@ -195,6 +201,11 @@
           ></app-status-badge>
         </div>
 
+        <div class="closed-draft-chip" *ngIf="app.status === 'draft' && isAwardClosed(app)">
+          <i class="fa-solid fa-lock"></i>
+          مسودة — الجائزة مغلقة
+        </div>
+
         <!-- ============ Award Title ============ -->
         <h3 class="app-title">{{ getAwardTitle(app) }}</h3>
 
@@ -315,7 +326,14 @@
           </button>
 
           <!-- View details -->
-          <span class="view-details" title="فتح صفحة تفاصيل الطلب">
+          <span
+            class="view-details"
+            [title]="
+              isAwardClosed(app)
+                ? 'عرض التفاصيل — انتهى باب التقديم'
+                : 'فتح صفحة تفاصيل الطلب'
+            "
+          >
             <span>عرض التفاصيل</span>
             <i class="fa-solid fa-chevron-left"></i>
           </span>

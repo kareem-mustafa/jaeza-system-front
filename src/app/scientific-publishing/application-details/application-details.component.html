@@ -16,6 +16,16 @@
   <!-- ============ Content ============ -->
   <ng-container *ngIf="!loading && !error && application">
 
+    <!-- لافتة العرض فقط عند إغلاق الجائزة أو بعد التقديم -->
+    <div
+      class="award-readonly-banner"
+      *ngIf="isApplicantMode && isReadOnlyView"
+      dir="rtl"
+    >
+      <i class="fa-solid fa-lock"></i>
+      <span>{{ readOnlyBanner }}</span>
+    </div>
+
     <!-- ============ Header ============ -->
     <header class="page-header">
       <div class="header-left">
@@ -536,7 +546,7 @@
                 <div class="authors-list">
                   <span class="author-chip" *ngFor="let author of journal.researchAuthors">
                     <i class="fa-solid fa-user"></i>
-                    {{ authorLabel(author) }}
+                    {{ author | authorSubtitle }}
                   </span>
                 </div>
               </div>

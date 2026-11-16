@@ -55,6 +55,11 @@ import {
   ApplicationActions,
   buildAllowedActions,
 } from '../../core/utils/application-actions';
+import {
+  applicationReadOnlyBanner,
+  isApplicationAwardClosed,
+  isApplicationSubmitted,
+} from '../../core/utils/award-kind';
 
 /** الحالات المسموح فيها بالتعديل لصاحب الطلب. */
 const EDITABLE_STATUSES: ReadonlyArray<SuperiorityStatus> = ['draft', 'pending'];
@@ -223,18 +228,32 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     return !!userId && String(applicantId) === String(userId);
   }
 
+  /** الجائزة مغلقة فعليًا (انتهى باب التقديم أو أُغلقت يدويًا). */
+  get isAwardClosed(): boolean {
+    return isApplicationAwardClosed(this.application);
+  }
+
+  /** عرض فقط: الجائزة مغلقة أو الطلب خرج من مرحلة المسودة. */
+  get isReadOnlyView(): boolean {
+    return this.isAwardClosed || isApplicationSubmitted(this.application);
+  }
+
+  get readOnlyBanner(): string {
+    return applicationReadOnlyBanner(this.application);
+  }
+
   get canDeleteApplication(): boolean {
     if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
       return true;
     }
-    return this.isOwner && this.isDraft;
+    return this.isOwner && this.isDraft && !this.isAwardClosed;
   }
 
   get canDeleteResearch(): boolean {
     if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
       return true;
     }
-    return this.isOwner && this.isDraft;
+    return this.isOwner && this.isDraft && !this.isAwardClosed;
   }
 
   get canEvaluate(): boolean {
@@ -282,6 +301,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     if (!this.application) return false;
     if (this.isDraft && !this.isOwner) return true;
     if (!this.isOwner) return false;
+    if (this.isReadOnlyView) return true;
     return !EDITABLE_STATUSES.includes(
       this.application.status as SuperiorityStatus,
     );
@@ -292,6 +312,7 @@ export class SuperiorityApplicationDetailsComponent implements OnInit, OnDestroy
     if (this.isDraft && !this.isOwner) {
       return ACTION_REASONS.draftOwnerOnly;
     }
+    if (this.isAwardClosed) return 'انتهى باب التقديم';
     const status = this.application?.status;
     if (status === 'under_review' || status === 'evaluated') {
       return ACTION_REASONS.lockedForEdit;

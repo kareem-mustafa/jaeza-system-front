@@ -8,11 +8,11 @@ import {
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
+import { Subject, takeUntil, finalize, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
 import { SuperiorityService } from '../services/superiority.service';
-import { SuperiorityHumanService } from '../../superiority-human/services/superiority-human.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import {
@@ -21,35 +21,26 @@ import {
   SUPERIORITY_STATUS_LABELS,
   SUPERIORITY_STATUS_COLORS,
 } from '../models/superiority.models';
-import {
-  HUMAN_STATUS_LABELS,
-  HUMAN_STATUS_COLORS,
-  HumanSuperiorityApplication,
-  HumanSuperiorityStatus,
-} from '../../superiority-human/models/superiority-human.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { statusTone } from '../../core/utils/status-tone';
 import {
   superiorityDetailsRoute,
+  superiorityEditRoute,
+  superiorityNewRoute,
   SuperiorityRoleArea,
 } from '../utils/superiority-routes';
-import { humanDetailsRoute } from '../../superiority-human/utils/superiority-human-routes';
-import { Subject, takeUntil, finalize, of, forkJoin } from 'rxjs';
-
-/* 🏛️ قطاعا جائزة التفوق */
-export type JudgeSector = 'applied' | 'human';
+import {
+  AWARD_KIND_META,
+  AwardKind,
+  filterByKind,
+  isApplicationAwardClosed,
+} from '../../core/utils/award-kind';
 
 /**
- * صف في قائمة «طلباتي في التفوق» — طلب من قطاع التطبيق أو العلوم الإنسانية.
- * `__sector` معلّم داخلي في الواجهة الأمامية فقط (غير وارد من الخلفية).
+ * «طلباتي في التفوق» — القطاع التطبيقي فقط.
+ * طلبات القطاع الإنساني لها صفحتها المستقلة
+ * `/applicant/superiority-human-applications`.
  */
-export interface MyApplicationRow extends SuperiorityApplication {
-  __sector: JudgeSector;
-}
-
-/* حالات القطاعين مجتمعة (الإنسانية فيها مرفوض/مقبول) */
-export type MyStatusFilter = SuperiorityStatus | 'rejected' | 'accepted' | 'all';
-
 @Component({
   selector: 'app-superiority-my-applications',
   templateUrl: './superiority-my-applications.component.html',
@@ -61,7 +52,6 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly authService = inject(AuthService);
   private readonly service = inject(SuperiorityService);
-  private readonly humanService = inject(SuperiorityHumanService);
   private readonly notificationService = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -70,34 +60,26 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
   readonly roleArea: SuperiorityRoleArea =
     this.route.snapshot.data['roleArea'] === 'judge' ? 'judge' : 'applicant';
 
-  // ✅ طلبات القطاعين مع معدرة (التطبيقي + الإنسانية)
-  applications: MyApplicationRow[] = [];
-  filteredApplications: MyApplicationRow[] = [];
+  readonly awardKind: AwardKind = 'superiority-applied';
+  readonly meta = AWARD_KIND_META['superiority-applied'];
+
+  applications: SuperiorityApplication[] = [];
+  filteredApplications: SuperiorityApplication[] = [];
   loading = false;
   error: string | null = null;
 
   searchControl = new FormControl('');
-  selectedStatus: MyStatusFilter = 'all';
-
-  /** 🏛️ فلتر القطاع (التطبيقي / الإنسانية) */
-  selectedSector: JudgeSector | 'all' = 'all';
-  readonly sectorOptions: Array<{ value: JudgeSector | 'all'; label: string }> = [
-    { value: 'all', label: 'كل القطاعات' },
-    { value: 'applied', label: 'قطاع العلوم التطبيقية' },
-    { value: 'human', label: 'قطاع العلوم الإنسانية والتربوية والتجارية' },
-  ];
+  selectedStatus: SuperiorityStatus | 'all' = 'all';
 
   readonly statusOptions: Array<{
-    value: MyStatusFilter;
+    value: SuperiorityStatus | 'all';
     label: string;
   }> = [
     { value: 'all', label: 'جميع الحالات' },
-    { value: 'draft', label: 'مسودة' },
-    { value: 'pending', label: 'معلّق' },
-    { value: 'under_review', label: 'قيد المراجعة' },
-    { value: 'evaluated', label: 'تم التقييم' },
-    { value: 'rejected', label: 'مرفوض' },
-    { value: 'accepted', label: 'مقبول' },
+    { value: 'draft', label: SUPERIORITY_STATUS_LABELS.draft },
+    { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
+    { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
+    { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
   ];
 
   currentPage = 1;
@@ -107,35 +89,20 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
   deletingId: string | null = null;
   actionError: string | null = null;
 
-  getStatusLabel(status: MyStatusFilter): string {
-    if (status === 'rejected') return 'مرفوض';
-    if (status === 'accepted') return 'مقبول';
-    if (status === 'all') return 'جميع الحالات';
+  getStatusLabel(status: SuperiorityStatus): string {
     return SUPERIORITY_STATUS_LABELS[status] ?? status;
   }
 
-  getStatusColor(status: MyStatusFilter): string {
-    if (status === 'rejected') return 'red';
-    if (status === 'accepted') return 'green';
-    if (status === 'all') return 'gray';
+  getStatusColor(status: SuperiorityStatus): string {
     return SUPERIORITY_STATUS_COLORS[status] ?? 'gray';
   }
 
-  /** تسمية الحالة حسب قطاع الطلب (الإنسانية فيها مرفوض/مقبول) */
-  getAppStatusLabel(app: MyApplicationRow): string {
-    const status = app.status as string;
-    if (this.getSector(app) === 'human') {
-      return HUMAN_STATUS_LABELS[status as HumanSuperiorityStatus] ?? status;
-    }
-    return SUPERIORITY_STATUS_LABELS[status as SuperiorityStatus] ?? status;
+  getAppStatusLabel(app: SuperiorityApplication): string {
+    return this.getStatusLabel(app.status);
   }
 
-  getAppStatusColor(app: MyApplicationRow): string {
-    const status = app.status as string;
-    if (this.getSector(app) === 'human') {
-      return HUMAN_STATUS_COLORS[status as HumanSuperiorityStatus] ?? 'gray';
-    }
-    return SUPERIORITY_STATUS_COLORS[status as SuperiorityStatus] ?? 'gray';
+  getAppStatusColor(app: SuperiorityApplication): string {
+    return this.getStatusColor(app.status);
   }
 
   readonly statusTone = statusTone;
@@ -169,69 +136,41 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     this.error = null;
     this.actionError = null;
 
-    forkJoin({
-      apps: this.service.getApplicationsByUserId(userId).pipe(
+    this.service
+      .getApplicationsByUserId(userId)
+      .pipe(
+        takeUntil(this.destroy$),
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
             'فشل تحميل طلبات التفوق الخاصة بك',
           );
-          this.cdr.markForCheck();
           return of([] as SuperiorityApplication[]);
         }),
-      ),
-      // لا نُفشل الصفحة كلها لو فشل القطاع الإنساني — بنسيبه فاضي
-      humanApps: this.humanService.getApplicationsByUserId(userId).pipe(
-        catchError(() => of([] as HumanSuperiorityApplication[])),
-      ),
-    })
-      .pipe(
-        takeUntil(this.destroy$),
         finalize(() => {
           this.loading = false;
           this.cdr.markForCheck();
         }),
       )
-      .subscribe(({ apps, humanApps }) => {
-        // ✅ ندمج طلبات القطاعين مع معلّم القطاع على كل صف
-        const appliedRows = (apps || []).map((a) => this.tagRow(a, 'applied'));
-        const humanRows = (humanApps || []).map((h) =>
-          this.tagRow(h as unknown as SuperiorityApplication, 'human'),
-        );
-        this.applications = [...appliedRows, ...humanRows];
+      .subscribe((apps) => {
+        this.applications = filterByKind(apps || [], this.awardKind)
+          .slice()
+          .sort((a, b) => this.toTime(b.createdAt) - this.toTime(a.createdAt));
         this.applyFilters();
         this.cdr.markForCheck();
       });
   }
 
-  // ─────────────────────── Sector helpers ───────────────────────
-
-  /** معلّم القطاع على الصف */
-  private tagRow(
-    app: SuperiorityApplication,
-    sector: JudgeSector,
-  ): MyApplicationRow {
-    return { ...app, __sector: sector } as MyApplicationRow;
-  }
-
-  getSector(app: MyApplicationRow): JudgeSector {
-    return app.__sector === 'human' ? 'human' : 'applied';
-  }
-
-  /** تسمية قصيرة للقطاع (تظهر على كارت الطلب) */
-  getSectorLabel(app: MyApplicationRow): string {
-    return this.getSector(app) === 'human'
-      ? 'إنسانية وتجارية'
-      : 'علوم تطبيقية';
+  private toTime(value?: string | null): number {
+    if (!value) return 0;
+    const t = new Date(value).getTime();
+    return isNaN(t) ? 0 : t;
   }
 
   applyFilters(): void {
     const term = (this.searchControl.value || '').trim().toLowerCase();
 
     this.filteredApplications = this.applications.filter((app) => {
-      if (this.selectedSector !== 'all' && app.__sector !== this.selectedSector) {
-        return false;
-      }
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
       }
@@ -264,58 +203,57 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  onSectorChange(): void {
-    this.currentPage = 1;
-    this.applyFilters();
-  }
-
   clearFilters(): void {
     this.searchControl.setValue('');
     this.selectedStatus = 'all';
-    this.selectedSector = 'all';
     this.currentPage = 1;
     this.applyFilters();
   }
 
-  get paginatedApplications(): MyApplicationRow[] {
+  get paginatedApplications(): SuperiorityApplication[] {
     const start = (this.currentPage - 1) * this.pageSize;
     return this.filteredApplications.slice(start, start + this.pageSize);
   }
 
   get hasActiveFilters(): boolean {
     return (
-      !!this.searchControl.value?.trim() ||
-      this.selectedStatus !== 'all' ||
-      this.selectedSector !== 'all'
+      !!this.searchControl.value?.trim() || this.selectedStatus !== 'all'
     );
   }
 
-  viewApplication(app: MyApplicationRow): void {
+  /** الجائزة مغلقة → عرض فقط حتى لو الطلب مسودة. */
+  isAwardClosed(app: SuperiorityApplication): boolean {
+    return isApplicationAwardClosed(app);
+  }
+
+  viewApplication(app: SuperiorityApplication): void {
     if (!app._id) return;
-    if (this.getSector(app) === 'human') {
-      this.router.navigateByUrl(humanDetailsRoute(this.roleArea, app._id));
+    if (app.status === 'draft' && !this.isAwardClosed(app)) {
+      this.router.navigateByUrl(superiorityEditRoute(this.roleArea, app._id));
       return;
     }
-    this.router.navigateByUrl(superiorityDetailsRoute(this.roleArea, app._id));
+    this.router.navigateByUrl(
+      superiorityDetailsRoute(this.roleArea, app._id),
+    );
   }
 
   createNewApplication(): void {
-    const base =
-      this.roleArea === 'judge'
-        ? `/${this.roleArea}/select-award`
-        : `/${this.roleArea}/select-award`;
-    this.router.navigate([base]);
+    if (this.roleArea !== 'applicant') {
+      this.router.navigate([`/${this.roleArea}/select-award`]);
+      return;
+    }
+    this.router.navigateByUrl(this.meta.applicantNewRoute);
   }
 
-  canDelete(app: MyApplicationRow): boolean {
-    return app.status === 'draft';
+  canDelete(app: SuperiorityApplication): boolean {
+    return app.status === 'draft' && !this.isAwardClosed(app);
   }
 
-  async deleteApplication(app: MyApplicationRow): Promise<void> {
+  async deleteApplication(app: SuperiorityApplication): Promise<void> {
     if (!app._id || !this.canDelete(app) || this.deletingId) return;
 
     const confirmed = await this.confirmationService.confirm(
-      'هل أنت متأكد من حذف طلب التفوق هذا المسودة؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.',
+      'هل أنت متأكد من حذف هذا الطلب المسودة؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.',
       {
         title: 'حذف مسودة طلب التفوق',
         confirmText: 'نعم، احذف',
@@ -329,16 +267,13 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     this.actionError = null;
     this.deletingId = id;
 
-    const isHuman = this.getSector(app) === 'human';
-
-    (isHuman
-      ? this.humanService.deleteApplication(id)
-      : this.service.deleteApplication(id)
-    )
+    this.service
+      .deleteApplication(id)
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
           this.deletingId = null;
+          this.cdr.markForCheck();
         }),
       )
       .subscribe({
@@ -355,6 +290,7 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
             err,
             'فشل حذف طلب التفوق، حاول مرة أخرى',
           );
+          this.cdr.markForCheck();
         },
       });
   }
@@ -363,30 +299,21 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     this.loadApplications();
   }
 
-  trackById(_: number, app: MyApplicationRow): string {
+  trackById(_: number, app: SuperiorityApplication): string {
     return app._id || String(_);
   }
 
-  getAwardTitle(app: MyApplicationRow): string {
-    const award =
-      (app.awardId as any) || (app as any).award;
+  getAwardTitle(app: SuperiorityApplication): string {
+    const award = (app.awardId as any) || (app as any).award;
     if (!award || typeof award === 'string') return 'جائزة بدون اسم';
     return award.title || award.name || 'جائزة بدون اسم';
   }
 
-  /**
-   * 📚 عدد الأبحاث المسجّلة في الطلب.
-   * القطاع الإنساني فيه قائتان: أبحاث المجلس + الأبحاث الدولية.
-   */
-  getResearchCount(app: MyApplicationRow): number {
-    const international = Array.isArray(app.internationalResearchEvaluation)
+  /** 📚 عدد الأبحاث المسجّلة في الطلب. */
+  getResearchCount(app: SuperiorityApplication): number {
+    return Array.isArray(app.internationalResearchEvaluation)
       ? app.internationalResearchEvaluation.length
       : 0;
-    if (this.getSector(app) === 'human') {
-      const council = (app as any).councilApprovedResearch;
-      return international + (Array.isArray(council) ? council.length : 0);
-    }
-    return international;
   }
 
   formatDate(value: string | null, fallback = '—'): string {

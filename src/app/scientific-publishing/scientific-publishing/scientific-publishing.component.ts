@@ -1740,16 +1740,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   saveDraft(): void {
     if (!this.guardEditable()) return;
 
-    // ✅ المسودة تسمح بالحقول الناقصة، لكنها تمنع الأشكال غير الصحيحة.
-    const draftErrors = this.collectRuleErrors('draft');
-    if (Object.keys(draftErrors).length > 0) {
-      this.submitAttempted = true;
-      this.applyLocalValidationErrors(draftErrors);
-      this.focusFirstError();
-      this.scrollToTop();
-      return;
-    }
-
     const targetStatus = this.isGrievance
       ? APPLICATION_STATUS.GRIEVANCE_EDITING
       : APPLICATION_STATUS.DRAFT;
