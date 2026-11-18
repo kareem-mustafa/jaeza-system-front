@@ -229,6 +229,23 @@
             </ng-template>
           </app-section-card>
 
+          <!-- تقييم المحكّم لكل بحث -->
+          <app-section-card
+            title="تقييم المحكّم لكل بحث"
+            icon="fa-clipboard-check"
+            [count]="researchEvaluations.length"
+          >
+            <app-research-evaluation
+              [entries]="researchEntriesForEval"
+              [evaluations]="researchEvaluations"
+              [mode]="researchEvaluationMode"
+              [maxPerResearch]="researchScoreMax"
+              [scoreMax]="30"
+              [disabled]="!!lockedMessage"
+              (evaluationsChange)="onResearchEvaluationsChange($event)"
+            ></app-research-evaluation>
+          </app-section-card>
+
           <!-- Eval Groups for Step 2 -->
           <ng-container *ngFor="let group of groupsForStep(2)">
             <app-section-card

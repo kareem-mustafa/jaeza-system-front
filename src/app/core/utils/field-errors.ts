@@ -335,6 +335,121 @@ export const parseFieldErrors = (error: unknown): ParsedFieldErrors => {
  * إذا كان المسار متداخلًا داخل مصفوفة، يُرجِع رقم العنصر.
  * مثال: `internationalResearchEvaluation.0.journalTitle` → `0`
  */
+/* ------------------------------------------------------------------ */
+/* تسميات الأخطاء بالعربية (بدل المسارات الخام)                        */
+/* ------------------------------------------------------------------ */
+
+const ARRAY_PREFIX_LABELS: Record<string, string> = {
+  internationalResearchEvaluation: 'الأبحاث الدولية',
+  councilApprovedResearch: 'أبحاث المجلس الأعلى للجامعات',
+};
+
+const FIELD_LABELS: Record<string, string> = {
+  researcherRole: 'دور الباحث',
+  journalRole: 'دور الباحث',
+  quartile: 'الربع (Quartile)',
+  isSpecialized: 'متخصصة',
+  researchAuthors: 'قائمة المؤلفين',
+  impactFactor: 'معامل التأثير',
+  researchTitle: 'عنوان البحث',
+  journalTitle: 'عنوان المجلة',
+  journalUrl: 'رابط المجلة',
+  researchUrl: 'رابط البحث',
+  publishDate: 'تاريخ النشر',
+  journal_ISSN: 'رقم المجلة',
+  pageCountFrom: 'رقم الصفحة الابتدائية',
+  pageCountTo: 'رقم الصفحة النهائية',
+  DOIFactor: 'DOI',
+  councilRatingBand: 'تقييم المجلس الأعلى',
+  wosQuartile: 'تصنيف WOS',
+  scopusQuartile: 'تصنيف Scopus',
+  pdf: 'ملف الإثبات',
+  image: 'صورة الإثبات',
+};
+
+/** أسماء بنود النشاط كما تظهر للمستخدم (مفاتيح ملفات الإثبات). */
+const ACTIVITY_ITEM_LABELS: Record<string, string> = {
+  'scientificActivity.awardsGrantsPatents.isGlobal.award': 'جوائز عالمية',
+  'scientificActivity.awardsGrantsPatents.isGlobal.grants': 'منح عالمية',
+  'scientificActivity.awardsGrantsPatents.isGlobal.patents': 'براءات اختراع عالمية',
+  'scientificActivity.awardsGrantsPatents.isRegional.award': 'جوائز إقليمية',
+  'scientificActivity.awardsGrantsPatents.isRegional.grants': 'منح إقليمية',
+  'scientificActivity.awardsGrantsPatents.isLocal.award': 'جوائز محلية',
+  'scientificActivity.scientificBodyMembership.isInternational': 'عضوية هيئة علمية دولية',
+  'scientificActivity.scientificBodyMembership.isSpecial': 'عضوية جمعية علمية متخصصة',
+  'scientificActivity.scientificBodyMembership.isLocal': 'عضوية هيئة علمية محلية',
+  'scientificActivity.conferenceParticipation.isInternationalConference': 'مؤتمر دولي',
+  'scientificActivity.conferenceParticipation.isLocalConference': 'مؤتمر محلي',
+  'scientificActivity.conferenceParticipation.isParticipatingConference': 'مشاركة في مؤتمر',
+  'scientificActivity.conferenceParticipation.isInternationalArtsExhibition': 'معرض فني دولي',
+  'scientificActivity.conferenceParticipation.isLocalArtsExhibition': 'معرض فني محلي',
+  'scientificActivity.thesisSupervision.isSupervised': 'الإشراف على رسائل علمية',
+  'scientificActivity.academicActivities.thesisSupervision.isSupervised': 'الإشراف على رسائل علمية',
+  'scientificActivity.reviewActivities.isInternational': 'تحكيم مجلات دولية',
+  'scientificActivity.reviewActivities.isLocal': 'تحكيم مجلات محلية',
+  'scientificActivity.reviewActivities.isThesis': 'تحكيم رسائل علمية',
+  'scientificActivity.reviewActivities.isBook': 'تحكيم كتب',
+  'scientificActivity.reviewActivities.isPromotionCommittee': 'لجان ترقيات',
+  'scientificActivity.academicActivities.reviewActivities.isInternational': 'تحكيم مجلات دولية',
+  'scientificActivity.fundedResearch.isMain': 'باحث رئيسي في بحث ممول',
+  'scientificActivity.fundedResearch.isParticipant': 'مشارك في بحث ممول',
+  'scientificActivity.fundedResearch.isCenterOrLab': 'عمل في مركز أو معمل بحثي',
+  'scientificActivity.fundedResearch.isUni': 'بحث ممول من الجامعة',
+};
+
+/**
+ * اسم عربي مقروء لمسار خطأ من الـbackend.
+ * أمثلة:
+ *   internationalResearchEvaluation.0        → الأبحاث الدولية — البحث رقم 1
+ *   councilApprovedResearch.2.journalTitle  → أبحاث المجلس الأعلى للجامعات — البحث رقم 3 — عنوان المجلة
+ *   scientificActivity...isGlobal.award     → «جوائز عالمية»
+ */
+export const errorFieldLabel = (path: string, fallback = ''): string => {
+  const normalized = normalizeFieldPath(path);
+  if (!normalized) return fallback;
+
+  if (ACTIVITY_ITEM_LABELS[normalized]) {
+    return `«${ACTIVITY_ITEM_LABELS[normalized]}»`;
+  }
+
+  const segments = normalized.split('.');
+  const rootLabel = ARRAY_PREFIX_LABELS[segments[0]];
+  if (rootLabel) {
+    const index = segments.findIndex((segment) => /^\d+$/.test(segment));
+    const number = index === -1 ? null : Number(segments[index]) + 1;
+    const rest = index === -1 ? '' : segments.slice(index + 1).join('.');
+    const restLabel = rest ? FIELD_LABELS[rest] || rest : '';
+    return [rootLabel, number ? `البحث رقم ${number}` : '', restLabel]
+      .filter(Boolean)
+      .join(' — ');
+  }
+
+  const publishedWork = /^scientificActivity\.publishedWorks\.(\d+)$/.exec(normalized);
+  if (publishedWork) return `مؤلف علمي رقم ${Number(publishedWork[1]) + 1}`;
+
+  if (fallback && fallback !== path && !fallback.includes('.')) return fallback;
+
+  const last = segments[segments.length - 1] ?? '';
+  return FIELD_LABELS[last] || fallback || last;
+};
+
+/** يمنع تكرار نفس الخطأ (نفس المسار + نفس الرسالة). */
+export const dedupeErrorList = <
+  T extends { message: string; path?: string; field?: string },
+>(
+  list: T[],
+): T[] => {
+  const seen = new Set<string>();
+  const out: T[] = [];
+  for (const item of list) {
+    const key = `${item.field ?? item.path ?? ''}|${String(item.message || '').trim()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out;
+};
+
 export const arrayIndexOfPath = (path: string): number | null => {
   const segments = normalizeFieldPath(path).split('.');
   const index = segments.findIndex((segment) => /^\d+$/.test(segment));

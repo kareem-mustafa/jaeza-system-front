@@ -43,8 +43,22 @@ export const RESEARCH_SECTIONS_HINT =
    عناوين خطوات المعالج
 ============================================================ */
 
+/**
+ * عناوين خطوات المعالج كما يراها مقدّم الطلب — بدون حروف أو أرقام أو درجات.
+ * الدرجات تظهر فقط في شاشات التحكيم والاستمارة الرسمية للطباعة.
+ */
 export const EVALUATION_STEP_TITLES = {
-  research: 'أ- النشر العلمي الدولي (45)',
+  personalData: 'البيانات الشخصية',
+  councilResearch: COUNCIL_RESEARCH_SECTION_TITLE,
+  research: COUNCIL_RESEARCH_SECTION_TITLE,
+  internationalResearch: INTERNATIONAL_RESEARCH_SECTION_TITLE,
+  scientificActivity: 'النشاط العلمي والمجتمعي',
+  review: 'المراجعة والتقديم',
+} as const;
+
+/** العناوين الرسمية لأقسام الاستمارة (للتحكيم والطباعة فقط). */
+export const EVALUATION_SECTION_OFFICIAL_TITLES = {
+  internationalPublication: 'أ- النشر العلمي الدولي (45)',
   internationalResearch:
     'ب- التقييم العلمي للبحوث الدولية (البحوث المنشورة آخر 5 سنوات) (15)',
   scientificActivity: 'ج- النشاط العلمي والمجتمعي (آخر 5 سنوات) (40)',
@@ -170,7 +184,7 @@ export const SCIENTIFIC_ACTIVITY_ITEMS: EvaluationFormItem[] = [
 export const EVALUATION_FORM_SECTIONS: readonly EvaluationFormSection[] = [
   {
     key: 'internationalPublication',
-    title: EVALUATION_STEP_TITLES.research,
+    title: EVALUATION_SECTION_OFFICIAL_TITLES.internationalPublication,
     label: 'أ- النشر العلمي الدولي',
     max: 45,
     items: RESEARCH_PUBLICATION_TYPES.map((label, index) => ({
@@ -181,14 +195,14 @@ export const EVALUATION_FORM_SECTIONS: readonly EvaluationFormSection[] = [
   },
   {
     key: 'internationalResearchEvaluation',
-    title: EVALUATION_STEP_TITLES.internationalResearch,
+    title: EVALUATION_SECTION_OFFICIAL_TITLES.internationalResearch,
     label: 'ب- التقييم العلمي للبحوث الدولية (البحوث المنشورة آخر 5 سنوات)',
     max: 15,
     items: INTERNATIONAL_RESEARCH_ITEMS,
   },
   {
     key: 'scientificActivity',
-    title: EVALUATION_STEP_TITLES.scientificActivity,
+    title: EVALUATION_SECTION_OFFICIAL_TITLES.scientificActivity,
     label: 'ج- النشاط العلمي والمجتمعي (آخر 5 سنوات)',
     max: 40,
     items: SCIENTIFIC_ACTIVITY_ITEMS,

@@ -78,6 +78,7 @@ import { SuperiorityMyApplicationsComponent } from './superiority/superiority-my
 import { SuperiorityJudgeApplicationsComponent } from './superiority/superiority-judge-applications/superiority-judge-applications.component';
 import { SuperiorityApplicationDetailsComponent } from './superiority/superiority-application-details/superiority-application-details.component';
 import { SuperiorityEvaluationComponent } from './superiority/superiority-evaluation/superiority-evaluation.component';
+import { ResearchEvaluationRowsComponent } from './core/award-form/research-evaluation-rows.component';
 import { AssignedApplicationsComponent } from './judge/assigned-applications/assigned-applications.component';
 import { SuperiorityApplicationFormComponent } from './superiority/superiority-application-form/superiority-application-form.component';
 
@@ -237,6 +238,7 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     BrowserModule,
     BrowserAnimationsModule,
     CommonModule,
+    ResearchEvaluationRowsComponent,
     AppRoutingModule,
     HttpClientModule,
     ToastrModule.forRoot({

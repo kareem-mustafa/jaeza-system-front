@@ -38,6 +38,10 @@ import {
   HUMAN_STATUS_LABELS,
   HumanSuperiorityStatus,
 } from '../models/superiority-human.models';
+import {
+  ResearchEvaluationRow,
+  ResearchEvaluationMode,
+} from '../../core/award-form/research-evaluation-rows.component';
 import { humanEvaluationRoute } from '../utils/superiority-human-routes';
 import {
   COUNCIL_RESEARCH_SECTION_TITLE,
@@ -202,6 +206,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
           this.applyGrades(grades);
           this.buildForm();
           this.applyMyEvaluation(mine);
+          this.loadResearchEvaluations();
           this.initJournalsExpanded();
           this.cdr.markForCheck();
         },
@@ -647,6 +652,8 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     this.judgmentStatus = evaluation.statusOfJudgment ?? 'قيد المراجعة';
 
     const scores = evaluation.evaluation || {};
+    this.savedResearchEvaluations =
+      (scores as any).researchEvaluations || (evaluation as any).researchEvaluations || [];
     for (const g of this.groups) {
       // تُخزَّن بنود المجموعة 6 داخل scientificActivity كما تستقبلها الخلفية
       const bucketKey = g.key === 'block6' ? 'scientificActivity' : g.key;
@@ -841,6 +848,64 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
+  councilResearchEvaluations: ResearchEvaluationRow[] = [];
+  internationalResearchEvaluations: ResearchEvaluationRow[] = [];
+  private savedResearchEvaluations: any[] = [];
+  readonly councilResearchMode: ResearchEvaluationMode = 'council';
+  readonly internationalResearchMode: ResearchEvaluationMode = 'international';
+  readonly researchScoreMax = 7;
+
+  get councilResearchEntriesForEval(): Array<Record<string, any>> {
+    return this.getCouncilResearch().map((entry: any) => ({
+      label: entry?.researchTitle || entry?.journalTitle || '—',
+    }));
+  }
+
+  get internationalResearchEntriesForEval(): Array<Record<string, any>> {
+    return this.getJournals().map((entry: any) => ({
+      label: entry?.researchTitle || entry?.journalTitle || '—',
+    }));
+  }
+
+  private loadResearchEvaluations(): void {
+    const saved = this.savedResearchEvaluations || [];
+    const council = this.getCouncilResearch();
+    this.councilResearchEvaluations = council.map((entry: any, index) => {
+      const previous = saved[index] || {};
+      return {
+        researchId: previous.researchId || entry?._id || null,
+        role: previous.role ?? entry?.researcherRole ?? entry?.journalRole ?? null,
+        quartile: previous.quartile ?? null,
+        councilRating: previous.councilRating ?? entry?.councilRatingBand ?? null,
+        isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
+        score: typeof previous.score === 'number' ? previous.score : null,
+        note: previous.note ?? null,
+      };
+    });
+    this.internationalResearchEvaluations = this.getJournals().map((entry: any, index) => {
+      const previous = saved[council.length + index] || {};
+      return {
+        researchId: previous.researchId || entry?._id || null,
+        role: previous.role ?? entry?.researcherRole ?? entry?.journalRole ?? null,
+        quartile: previous.quartile ?? entry?.wosClassification?.wosQuartile ?? null,
+        councilRating: previous.councilRating ?? null,
+        isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
+        score: typeof previous.score === 'number' ? previous.score : null,
+        note: previous.note ?? null,
+      };
+    });
+  }
+
+  onCouncilResearchEvaluationsChange(rows: ResearchEvaluationRow[]): void {
+    this.councilResearchEvaluations = rows;
+    this.cdr.markForCheck();
+  }
+
+  onInternationalResearchEvaluationsChange(rows: ResearchEvaluationRow[]): void {
+    this.internationalResearchEvaluations = rows;
+    this.cdr.markForCheck();
+  }
+
   private buildPayload(): HumanEvaluationInput {
     const out: Record<string, Record<string, number>> = {};
 
@@ -861,6 +926,14 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       } else {
         out[g.key] = bucket;
       }
+    }
+
+    const researchRows = [
+      ...this.councilResearchEvaluations,
+      ...this.internationalResearchEvaluations,
+    ].filter((row) => row.researchId);
+    if (researchRows.length > 0) {
+      (out as any).researchEvaluations = researchRows;
     }
 
     return out as HumanEvaluationInput;

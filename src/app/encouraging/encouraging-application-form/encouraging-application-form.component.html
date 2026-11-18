@@ -903,78 +903,6 @@
                   </div>
                 </div>
               </div>
-
-              <!-- ④ مرفقات البحث -->
-              <div class="cat-block no-border">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-4">4</span>
-                  مرفقات البحث
-                </h4>
-                <div class="form-grid">
-                  <div
-                    class="form-group"
-                    *ngFor="let cat of researchFileCategories"
-                  >
-                    <label>{{ researchFileLabels[cat] }}</label>
-
-                    <ng-container *ngIf="!getFilePreview(i, cat)">
-                      <input
-                        type="file"
-                        [id]="'research-file-' + i + '-' + cat"
-                        class="sa-file-input-hidden"
-                        accept="application/pdf,image/jpeg,image/png"
-                        (change)="onFileSelected($event, i, cat)"
-                      />
-                      <label
-                        [for]="'research-file-' + i + '-' + cat"
-                        class="btn-upload-proof"
-                      >
-                        <i class="fa-solid fa-cloud-arrow-up"></i> إرفاق الملف
-                      </label>
-                    </ng-container>
-
-                    <ng-container *ngIf="getFilePreview(i, cat) as preview">
-                      <div class="file-preview-box">
-                        <div class="file-info" (click)="viewFile(i, cat)">
-                          <i
-                            class="fa-solid"
-                            [ngClass]="
-                              isImageFile(i, cat) ? 'fa-image' : 'fa-file-pdf'
-                            "
-                          ></i>
-                          <span class="file-name" dir="ltr">{{
-                            preview.name
-                          }}</span>
-                        </div>
-                        <div class="file-actions">
-                          <input
-                            type="file"
-                            [id]="'replace-research-file-' + i + '-' + cat"
-                            class="sa-file-input-hidden"
-                            accept="application/pdf,image/jpeg,image/png"
-                            (change)="onFileSelected($event, i, cat)"
-                          />
-                          <label
-                            [for]="'replace-research-file-' + i + '-' + cat"
-                            class="btn-file-action replace"
-                            title="استبدال المرفق"
-                          >
-                            <i class="fa-solid fa-rotate-right"></i>
-                          </label>
-                          <button
-                            type="button"
-                            class="btn-file-action remove"
-                            (click)="removeFile(i, cat)"
-                            title="حذف المرفق"
-                          >
-                            <i class="fa-solid fa-trash"></i>
-                          </button>
-                        </div>
-                      </div>
-                    </ng-container>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
 
@@ -1067,7 +995,7 @@
           </h2>
         </div>
         <p class="section-hint">
-          قم بتفعيل الأنشطة التي تنطبق عليك، وإدخال العدد ورفع إثبات لكل نشاط.
+          قم بتفعيل الأنشطة التي تنطبق عليك، ورفع إثبات لكل نشاط.
         </p>
 
         <div
@@ -1115,17 +1043,9 @@
                       offLabel="معطّل"
                     ></app-toggle-switch>
                   </div>
-                  <!-- السطر السفلي: العدد + الإثبات -->
+                  <!-- السطر السفلي: الإثبات -->
                   <div class="sa-row-bottom">
-                    <input
-                      *ngIf="getSA('awardsGrantsPatents.isGlobal.award.active')"
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                      placeholder="العدد"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1149,17 +1069,7 @@
                     ></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input
-                      *ngIf="
-                        getSA('awardsGrantsPatents.isGlobal.grants.active')
-                      "
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                      placeholder="العدد"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1183,17 +1093,7 @@
                     ></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input
-                      *ngIf="
-                        getSA('awardsGrantsPatents.isGlobal.patents.active')
-                      "
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                      placeholder="العدد"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1231,17 +1131,7 @@
                     ></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input
-                      *ngIf="
-                        getSA('awardsGrantsPatents.isRegional.award.active')
-                      "
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                      placeholder="العدد"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1263,17 +1153,7 @@
                     ></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input
-                      *ngIf="
-                        getSA('awardsGrantsPatents.isRegional.grants.active')
-                      "
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                      placeholder="العدد"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1311,15 +1191,7 @@
                     ></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input
-                      *ngIf="getSA('awardsGrantsPatents.isLocal.award.active')"
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                      placeholder="العدد"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1354,17 +1226,8 @@
                 *ngIf="getSA('scientificBodyMembership.isInternational.active')"
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1392,17 +1255,8 @@
                 *ngIf="getSA('scientificBodyMembership.isSpecial.active')"
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1430,17 +1284,8 @@
                 *ngIf="getSA('scientificBodyMembership.isLocal.active')"
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1479,17 +1324,8 @@
                 "
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1519,17 +1355,8 @@
                 "
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1561,17 +1388,8 @@
                 "
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1603,17 +1421,8 @@
                 "
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1643,17 +1452,8 @@
                 "
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1687,17 +1487,8 @@
                 *ngIf="getSA('academicActivities.thesisSupervision.isSupervised.active')"
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1732,17 +1523,8 @@
                 *ngIf="getSA('academicActivities.reviewActivities.isInternational.active')"
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -1983,17 +1765,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('fundedResearch.isMain.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -2021,17 +1794,8 @@
                 *ngIf="getSA('fundedResearch.isParticipant.active')"
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -2059,17 +1823,8 @@
                 *ngIf="getSA('fundedResearch.isCenterOrLab.active')"
               >
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -2094,17 +1849,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('fundedResearch.isUni.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header">
-                    <span>العدد:</span>
-                  </div>
                   <div class="sa-row-bottom">
-                    <input
-                      type="number"
-                      formControlName="count"
-                      min="0"
-                      class="form-control sa-count-input"
-                    />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container
                         *ngTemplateOutlet="
                           saFileTpl;
@@ -2202,16 +1948,6 @@
                     )
                   "
                 ></app-field-errors>
-              </div>
-
-              <div class="form-group">
-                <label>عدد الأنشطة</label>
-                <input
-                  type="number"
-                  class="form-control"
-                  formControlName="count"
-                  min="0"
-                />
               </div>
 
               <div class="form-group full mt-2">

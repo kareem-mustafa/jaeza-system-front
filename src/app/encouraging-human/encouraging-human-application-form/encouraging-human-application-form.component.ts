@@ -1,4 +1,4 @@
-﻿import {
+import {
   Component,
   OnInit,
   OnDestroy,
@@ -48,11 +48,15 @@ import {
 import { FormFieldError } from '../../core/services/form-rules.service';
 import { toDateInputValue } from '../../core/utils/date-input';
 import {
-  COUNCIL_RESEARCH_SECTION_TITLE,
-  INTERNATIONAL_RESEARCH_SECTION_TITLE,
-  RESEARCH_SECTIONS_HINT,
   EVALUATION_STEP_TITLES,
 } from '../../core/constants/evaluation-form.config';
+import { awardKind } from '../../core/award-form/award-kinds.config';
+import { researchEntriesErrors } from '../../core/award-form/research-requirements';
+import {
+  appendResearchEntries,
+  appendResearchFiles,
+} from '../../core/award-form/research-form-data';
+import { AwardDraftService } from '../../core/award-form/award-draft.service';
 
 @Component({
   selector: 'app-encouraging-human-application-form',
@@ -72,19 +76,21 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   private readonly previewService = inject(AttachmentPreviewService);
   private readonly formRules = inject(FormRulesService);
   readonly rules = this.formRules;
+  private readonly draftService = inject(AwardDraftService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
   awardTitle = 'جائزة الجامعة التشجيعية';
   sectorName = 'العلوم الإنسانية والتربوية والتجارية';
 
+  readonly kind = awardKind('encouragingHuman');
+
   /** أسماء أقسام الأبحاث الرسمية (استمارة Z2) */
-  readonly councilResearchSectionTitle = COUNCIL_RESEARCH_SECTION_TITLE;
-  readonly internationalResearchSectionTitle = INTERNATIONAL_RESEARCH_SECTION_TITLE;
-  readonly researchSectionsHint = RESEARCH_SECTIONS_HINT;
-  readonly stepResearchTitle = EVALUATION_STEP_TITLES.research;
+  readonly councilResearchSectionTitle = this.kind.research.council.title;
+  readonly internationalResearchSectionTitle = this.kind.research.international.title;
   readonly stepInternationalResearchTitle = EVALUATION_STEP_TITLES.internationalResearch;
   readonly stepScientificActivityTitle = EVALUATION_STEP_TITLES.scientificActivity;
+  readonly stepReviewTitle = this.kind.steps[this.kind.steps.length - 1].title;
 
   isEditMode = false;
   applicationId: string | null = null;
@@ -93,7 +99,12 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   errorMessage = '';
   currentStep = 1;
 
-  readonly TOTAL_STEPS = 4;
+  readonly STEPS = this.kind.steps.map((step, index) => ({
+    num: index + 1,
+    label: step.title,
+    icon: step.icon,
+  }));
+  readonly TOTAL_STEPS = this.STEPS.length;
 
   get MIN_ENTRIES(): number {
     return 0;
@@ -142,13 +153,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     { value: '5-6', label: '5-6' },
     { value: '3-4', label: '3-4' },
     { value: '1-2', label: '1-2' },
-  ];
-
-  readonly STEPS = [
-    { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
-    { num: 2, label: EVALUATION_STEP_TITLES.research, icon: 'fa-solid fa-book-open' },
-    { num: 3, label: EVALUATION_STEP_TITLES.scientificActivity, icon: 'fa-solid fa-flask' },
-    { num: 4, label: 'المراجعة والتقديم', icon: 'fa-solid fa-clipboard-check' },
   ];
 
   readonly communityActivityOptions: string[] = [];
@@ -690,7 +694,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       (err) => this.stepForPath(err.path) === step,
     );
 
-    if (step === 3) {
+    if (step === 4) {
       errors.push(...this.activityValidationErrors);
     }
 
@@ -713,67 +717,16 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       push('awardId', 'الجائزة', 'الجائزة مطلوبة');
     }
 
-    const checkArray = (
-      root: 'internationalResearchEvaluation' | 'councilApprovedResearch',
-      arr: FormArray,
-    ): void => {
-      arr.controls.forEach((control, idx) => {
-        const g = control as FormGroup;
-        const require = (field: string, label: string, hint = ''): void => {
-          const v = g.get(field)?.value;
-          const empty = v === null || v === undefined || String(v).trim() === '';
-          if (requireRequired && empty) {
-            push(`${root}.${idx}.${field}`, label, `${label} مطلوب`, hint);
-          }
-        };
+    if (!requireRequired) return errors;
 
-        require('researchTitle', 'عنوان البحث');
-        require('journalTitle', 'عنوان المجلة');
-        require('publishDate', 'تاريخ النشر');
+    const councilErrors = researchEntriesErrors(this.councilEntries, this.kind.research.council, {
+      hasProof: (index) => !!(this.councilFilePreviews[index]?.['pdf'] || this.councilNewFiles[index]?.['pdf']),
+    });
+    const internationalErrors = researchEntriesErrors(this.entries, this.kind.research.international, {
+      hasProof: (index) => !!(this.filePreviews[index]?.['pdf'] || this.newFiles[index]?.['pdf']),
+    });
 
-        if (root === 'internationalResearchEvaluation') {
-          require(
-            'researcherRole',
-            'دور الباحث',
-            'اختر دورك: وحيد / مراسل / مشارك.',
-          );
-          require('quartile', 'الربع (Quartile)', 'اختر الربع من q1-q4.');
-
-          const role = g.get('researcherRole')?.value;
-          const authors = g.get('researchAuthors')?.value;
-          if (
-            (role === 'مراسل' || role === 'مشارك') &&
-            (!Array.isArray(authors) || authors.length === 0)
-          ) {
-            push(
-              `${root}.${idx}.researchAuthors`,
-              'المؤلفون',
-              'أضف مؤلفًا واحدًا على الأقل إن كان دورك «مراسل» أو «مشارك»، أو اترك القائمة فارغة إن كنت «وحيد»',
-              'أضف مؤلفًا واحدًا على الأقل إن كان دورك «مراسل» أو «مشارك»، أو اترك القائمة فارغة إن كنت «وحيد»',
-            );
-          }
-        }
-
-        const from = Number(g.get('pageCountFrom')?.value);
-        const to = Number(g.get('pageCountTo')?.value);
-        if (
-          String(g.get('pageCountFrom')?.value || '').trim() &&
-          String(g.get('pageCountTo')?.value || '').trim() &&
-          Number.isFinite(from) &&
-          Number.isFinite(to) &&
-          from > to
-        ) {
-          push(
-            `${root}.${idx}.pageCountTo`,
-            'رقم الصفحة النهائية',
-            'رقم الصفحة الابتدائية يجب أن يكون أصغر من أو يساوي رقم الصفحة النهائية',
-          );
-        }
-      });
-    };
-
-    checkArray('internationalResearchEvaluation', this.entries);
-    checkArray('councilApprovedResearch', this.councilEntries);
+    errors.push(...councilErrors, ...internationalErrors);
 
     return errors;
   }
@@ -786,10 +739,12 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
         this.form.get('status')?.markAsTouched();
         break;
       case 2:
-        this.entries.controls.forEach((control) => control.markAllAsTouched());
         this.councilEntries.controls.forEach((control) => control.markAllAsTouched());
         break;
       case 3:
+        this.entries.controls.forEach((control) => control.markAllAsTouched());
+        break;
+      case 4:
         this.scientificActivityGroup.markAllAsTouched();
         break;
       default:
@@ -1463,10 +1418,14 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     if (firstStep === 2) {
       stepPaths.forEach((p) => {
         const idx = Number(p.split('.')[1]);
-        if (Number.isInteger(idx)) {
-          if (p.startsWith('councilApprovedResearch')) this.openCouncilEntries.add(idx);
-          else this.openEntries.add(idx);
-        }
+        if (Number.isInteger(idx)) this.openCouncilEntries.add(idx);
+      });
+    }
+
+    if (firstStep === 3) {
+      stepPaths.forEach((p) => {
+        const idx = Number(p.split('.')[1]);
+        if (Number.isInteger(idx)) this.openEntries.add(idx);
       });
     }
 
@@ -1597,27 +1556,20 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     this.form.patchValue({ status: 'draft' });
     const formData = this.buildFormData();
 
-    const req = this.isEditMode && this.applicationId
-      ? this.service.updateApplication({ id: this.applicationId, formData })
-      : this.service.createApplication({ formData });
-
-    req.pipe(
+    this.draftService.saveDraft(this.kind, this.applicationId, formData).pipe(
       takeUntil(this.destroy$),
       finalize(() => { this.saving = false; this.cdr.markForCheck(); }),
       catchError((err) => { this.handleSubmitError(err); return of(null); }),
     ).subscribe((res) => {
       if (!res) return;
-      this.notificationService.showSuccess('تم حفظ طلب التشجيعية كمسودة بنجاح', 'تم بنجاح');
-
-      if (this.isEditMode && this.applicationId) {
-        this.router.navigateByUrl(humanDetailsRoute(this.roleArea, this.applicationId));
-      } else {
-        this.router.navigateByUrl(humanListRoute(this.roleArea));
-      }
+      this.applicationId = res.id;
+      this.isEditMode = true;
+      this.notificationService.showSuccess('تم حفظ المسودة', 'تم بنجاح');
+      this.cdr.markForCheck();
     });
   }
 
-  async submit(): Promise<void> {
+async submit(): Promise<void> {
     if (this.saving) return;
     this.dismissError();
 
@@ -1746,9 +1698,9 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   private stepForPath(path: string): number | null {
     const p = String(path || '');
-    if (p.startsWith('internationalResearchEvaluation')) return 2;
     if (p.startsWith('councilApprovedResearch')) return 2;
-    if (p.startsWith('scientificActivity')) return 3;
+    if (p.startsWith('internationalResearchEvaluation')) return 3;
+    if (p.startsWith('scientificActivity')) return 4;
     if (p.startsWith('awardId') || p.startsWith('status')) return 1;
     return 1;
   }
@@ -2044,112 +1996,19 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     fd.append('awardId', String(raw.awardId || ''));
     fd.append('status', raw.status);
 
-    // ========== أبحاث المجلس ==========
-    const councilEntries = raw.councilApprovedResearch || [];
-    councilEntries.forEach((entry: any, idx: number) => {
-      const prefix = `councilApprovedResearch[${idx}]`;
-      if (entry._id) fd.append(`${prefix}[_id]`, entry._id);
-      fd.append(`${prefix}[researchTitle]`, entry.researchTitle || '');
-      fd.append(`${prefix}[researchUrl]`, entry.researchUrl || '');
-      fd.append(`${prefix}[journalTitle]`, entry.journalTitle || '');
-      fd.append(`${prefix}[journalUrl]`, entry.journalUrl || '');
-      fd.append(`${prefix}[journal_ISSN]`, entry.journal_ISSN || '');
-      fd.append(`${prefix}[impactFactor]`, String(entry.impactFactor ?? 0));
-      fd.append(`${prefix}[pageCountFrom]`, String(entry.pageCountFrom || ''));
-      fd.append(`${prefix}[pageCountTo]`, String(entry.pageCountTo || ''));
-      fd.append(`${prefix}[DOIFactor]`, entry.DOIFactor || '');
-      fd.append(`${prefix}[publishDate]`, entry.publishDate || '');
-      fd.append(`${prefix}[isSpecialized]`, entry.isSpecialized === true ? 'true' : 'false');
-      fd.append(`${prefix}[isScopusIndexed]`, entry.isScopusIndexed === true ? 'true' : 'false');
-      fd.append(`${prefix}[councilRatingBand]`, entry.councilRatingBand || '7');
-      if (entry.journalRole) fd.append(`${prefix}[journalRole]`, entry.journalRole);
-
-      const authors: string[] = Array.isArray(entry.researchAuthors)
-        ? entry.researchAuthors
-            .filter((a: any) => !this.isApplicantAuthorValue(a))
-            .map((a: any) => (typeof a === 'string' ? a : a._id || ''))
-        : [];
-      authors.forEach((authorId, aIdx) => {
-        fd.append(`${prefix}[researchAuthors][${aIdx}]`, authorId);
-      });
-    });
-
-    // ========== الأبحاث الدولية ==========
-    const entries = raw.internationalResearchEvaluation || [];
-
-    // 🔍 DEBUG — شوف القيم الفعلية قبل ما تتبعت
-    console.log('🔍 [buildFormData] entries:', JSON.stringify(
-      entries.map((e: any) => ({
-        _id: e._id,
-        researchTitle: e.researchTitle,
-        researcherRole: e.researcherRole,
-        quartile: e.quartile,
-        isSpecialized: e.isSpecialized,
-      })),
-      null, 2,
-    ));
-
-    entries.forEach((entry: any, idx: number) => {
-      const prefix = `internationalResearchEvaluation[${idx}]`;
-      if (entry._id) fd.append(`${prefix}[_id]`, entry._id);
-      fd.append(`${prefix}[researchTitle]`, entry.researchTitle || '');
-      fd.append(`${prefix}[researchUrl]`, entry.researchUrl || '');
-      fd.append(`${prefix}[journalTitle]`, entry.journalTitle || '');
-      fd.append(`${prefix}[journalUrl]`, entry.journalUrl || '');
-      fd.append(`${prefix}[journal_ISSN]`, entry.journal_ISSN || '');
-      fd.append(`${prefix}[impactFactor]`, String(entry.impactFactor ?? 0));
-      fd.append(`${prefix}[pageCountFrom]`, String(entry.pageCountFrom || ''));
-      fd.append(`${prefix}[pageCountTo]`, String(entry.pageCountTo || ''));
-      fd.append(`${prefix}[DOIFactor]`, entry.DOIFactor || '');
-      fd.append(`${prefix}[publishDate]`, entry.publishDate || '');
-
-      // ✅ isSpecialized — boolean صريح
-      fd.append(`${prefix}[isSpecialized]`, entry.isSpecialized === true ? 'true' : 'false');
-
-      // ✅ researcherRole — مع default 'وحيد'
-      const role = entry.researcherRole || 'وحيد';
-      fd.append(`${prefix}[researcherRole]`, role);
-
-      // ✅ أدوار الباحث (باحث اول / باحث مراسل / غير ذلك) — للتقييم العلمي
-      if (Array.isArray(entry.researcherRoles) && entry.researcherRoles.length > 0) {
-        entry.researcherRoles.forEach((r: string, rIdx: number) => {
-          fd.append(`${prefix}[researcherRoles][${rIdx}]`, r);
-        });
-      }
-
-      // ✅ quartile — lowercase مع default 'q1'
-      const quartile = String(entry.quartile || 'q1').toLowerCase();
-      fd.append(`${prefix}[quartile]`, quartile);
-
-      const authors: string[] = Array.isArray(entry.researchAuthors)
-        ? entry.researchAuthors
-            .filter((a: any) => !this.isApplicantAuthorValue(a))
-            .map((a: any) => (typeof a === 'string' ? a : a._id || ''))
-        : [];
-      authors.forEach((authorId, aIdx) => {
-        fd.append(`${prefix}[researchAuthors][${aIdx}]`, authorId);
-      });
-    });
+    const skipAuthor = (author: unknown): boolean => this.isApplicantAuthorValue(author);
+    appendResearchEntries(fd, this.kind.research.council, this.councilEntries, { skipAuthor });
+    appendResearchEntries(fd, this.kind.research.international, this.entries, { skipAuthor });
 
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
 
-    // مرفقات الأبحاث الدولية
-    Object.keys(this.newFiles).forEach((entryIdx) => {
-      const eIdx = Number(entryIdx);
-      const cats = this.newFiles[eIdx];
-      Object.keys(cats).forEach((cat) => {
-        fd.append(`internationalResearchEvaluation[${eIdx}][attachments][${cat}]`, cats[cat]);
-      });
+    appendResearchFiles(fd, this.kind.research.international, {
+      newFiles: this.newFiles,
+      removed: this.removedAttachments,
     });
-
-    // مرفقات أبحاث المجلس
-    Object.keys(this.councilNewFiles).forEach((entryIdx) => {
-      const eIdx = Number(entryIdx);
-      const cats = this.councilNewFiles[eIdx];
-      if (!cats) return;
-      Object.keys(cats).forEach((cat) => {
-        fd.append(`councilApprovedResearch[${eIdx}][attachments][${cat}]`, cats[cat]);
-      });
+    appendResearchFiles(fd, this.kind.research.council, {
+      newFiles: this.councilNewFiles,
+      removed: this.councilRemovedAttachments,
     });
 
     // مرفقات الأنشطة
@@ -2157,20 +2016,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       const prefix = file.type.startsWith('image/') ? 'image__' : 'pdf__';
       fd.append(`${prefix}${path}`, file, file.name);
     });
-
-    // 🔍 DEBUG — بديل متوافق مع TS (بدون fd.keys())
-    const debugKeys: string[] = [];
-    fd.forEach((value, key) => {
-      if (
-        key.includes('researcherRole') ||
-        key.includes('quartile') ||
-        key.includes('isSpecialized')
-      ) {
-        const displayValue = typeof value === 'string' ? value : '[File]';
-        debugKeys.push(`${key} = ${displayValue}`);
-      }
-    });
-    console.log('🔍 [buildFormData] critical keys:', debugKeys);
 
     return fd;
   }

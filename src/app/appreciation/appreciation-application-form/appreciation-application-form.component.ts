@@ -38,7 +38,7 @@ import {
   FormFieldError,
 } from '../../core/services/form-rules.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
-import { parseFieldErrors } from '../../core/utils/field-errors';
+import { parseFieldErrors, errorFieldLabel, dedupeErrorList } from '../../core/utils/field-errors';
 import { humanizeValidationMessage } from '../../core/utils/backend-validation-errors';
 import { User } from '../../core/models/auth';
 import {
@@ -1090,25 +1090,42 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   goToStep(step: number): void {
     if (step < 1 || step > this.TOTAL_STEPS) return;
 
+    // وضع المعاينة: تنقل حر بلا تحقق.
     if (this.previewMode) {
-      this.currentStep = step;
-      this.scrollToTop();
+      this.moveToStep(step);
+      return;
+    }
+
+    // الانتقال للأمام عبر الـstepper: يجب أن تكون الخطوات السابقة صحيحة.
+    if (step > this.currentStep) {
+      for (let s = 1; s < step; s++) {
+        if (!this.validateStep(s)) return;
+      }
+    }
+
+    this.moveToStep(step);
+  }
+
+  nextStep(): void {
+    if (this.currentStep >= this.TOTAL_STEPS) return;
+
+    // «التالي» يتحقق من الخطوة الحالية فقط.
+    if (!this.previewMode && !this.validateStep(this.currentStep)) {
       this.cdr.markForCheck();
       return;
     }
 
-    // التنقل بين الخطوات حر دائمًا — لا تحقق إلا عند التقديم النهائي.
-    this.currentStep = step;
-    this.scrollToTop();
-    this.cdr.markForCheck();
-  }
-
-  nextStep(): void {
-    if (this.currentStep < this.TOTAL_STEPS) this.goToStep(this.currentStep + 1);
+    this.moveToStep(this.currentStep + 1);
   }
 
   prevStep(): void {
-    if (this.currentStep > 1) this.goToStep(this.currentStep - 1);
+    if (this.currentStep > 1) this.moveToStep(this.currentStep - 1);
+  }
+
+  private moveToStep(step: number): void {
+    this.currentStep = step;
+    this.scrollToTop();
+    this.cdr.markForCheck();
   }
 
   private stepForPath(path: string): number {
@@ -1246,6 +1263,10 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     if (this.saving) return;
     this.dismissError();
 
+    // ✅ حفظ المسودة لا يتحقق من الصحة: نمسح أي رسائل ظاهرة دون لمس الـvalidators.
+    this.submitAttempted = false;
+    this.form.markAsUntouched();
+
     if (this.isManagerEdit) {
       await this.saveManagerEdit();
       return;
@@ -1278,18 +1299,14 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       )
       .subscribe((res) => {
         if (!res) return;
-        this.notificationService.showSuccess('تم حفظ طلب التقديرية كمسودة بنجاح', 'تم بنجاح');
-        if (this.isEditMode && this.applicationId) {
-          this.router.navigateByUrl(
-            appreciationDetailsRoute(this.roleArea, this.applicationId),
-          );
-        } else {
-          this.router.navigateByUrl(appreciationListRoute(this.roleArea));
-        }
+        this.applicationId = res._id || this.applicationId;
+        this.isEditMode = true;
+        this.notificationService.showSuccess('تم حفظ المسودة', 'تم بنجاح');
+        this.cdr.markForCheck();
       });
   }
 
-  async submit(): Promise<void> {
+async submit(): Promise<void> {
     if (this.saving) return;
     this.dismissError();
 
@@ -1310,6 +1327,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     if (ruleErrors.length) {
       this.form.markAllAsTouched();
       this.applyRuleErrors(ruleErrors);
+      this.notificationService.showError('يرجى استكمال الحقول المطلوبة');
       return;
     }
 
@@ -1447,14 +1465,19 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
         })
       : [];
 
-    this.summaryErrors = parsed.list.map((item) => ({
-      key: item.field,
-      path: item.field,
-      label: this.formRules.label('appreciation', item.field) || item.field,
-      message: humanizeValidationMessage(item.message),
-      hint: item.hint ? humanizeValidationMessage(item.hint) : '',
-      code: item.code,
-    }));
+    this.summaryErrors = dedupeErrorList(
+      parsed.list.map((item) => ({
+        key: item.field,
+        path: item.field,
+        label: errorFieldLabel(
+          item.field,
+          this.formRules.label('appreciation', item.field) || item.field,
+        ),
+        message: humanizeValidationMessage(item.message),
+        hint: item.hint ? humanizeValidationMessage(item.hint) : '',
+        code: item.code,
+      })),
+    );
 
     if (isIncomplete) {
       this.completionErrors = allErrors.length

@@ -176,18 +176,16 @@
         </div>
       </section>
 
-      <!-- ════════ STEP 2: الأبحاث العلمية ════════ -->
+      <!-- ════════ STEP 2: أبحاث المجلس الأعلى للجامعات ════════ -->
       <section class="card" *ngIf="currentStep === 2">
         <div class="card-header">
           <h2 class="card-title">
-            <i class="fa-solid fa-book-open"></i> {{ stepResearchTitle }}
+            <i class="fa-solid fa-landmark"></i> {{ councilResearchSectionTitle }}
           </h2>
-          <span class="badge-count">
-            {{ entries.length + councilEntries.length }} / {{ MAX_ENTRIES * 2 }} مضافين
-          </span>
+          <span class="badge-count">{{ councilEntries.length }} / {{ MAX_ENTRIES }} مضافين</span>
         </div>
         <p class="section-hint">
-          {{ researchSectionsHint }}
+          أضف أبحاثك المنشورة في المجلات المقيمة من المجلس الأعلى للجامعات.
         </p>
 
         <!-- أبحاث المجلس الأعلى -->
@@ -373,9 +371,21 @@
           </button>
         </div>
 
-        <!-- الأبحاث الدولية -->
-        <div formArrayName="internationalResearchEvaluation" class="journals-section"
-          style="margin-top: var(--ds-space-section);">
+      </section>
+
+      <!-- ════════ STEP 3: الأبحاث الدولية ════════ -->
+      <section class="card" *ngIf="currentStep === 3">
+        <div class="card-header">
+          <h2 class="card-title">
+            <i class="fa-solid fa-globe"></i> {{ internationalResearchSectionTitle }}
+          </h2>
+          <span class="badge-count">{{ entries.length }} / {{ MAX_ENTRIES }} مضافين</span>
+        </div>
+        <p class="section-hint">
+          أضف أبحاثك المنشورة في المجلات الدولية مع تحديد الربع ودور الباحث.
+        </p>
+
+        <div formArrayName="internationalResearchEvaluation" class="journals-section">
           <div class="section-header">
             <div class="section-header-title">
               <h3>
@@ -585,15 +595,15 @@
         </div>
       </section>
 
-      <!-- ════════ STEP 3: النشاط العلمي ════════ -->
-      <section class="card scientific-activity-section" *ngIf="currentStep === 3" formGroupName="scientificActivity">
+      <!-- ════════ STEP 4: النشاط العلمي ════════ -->
+      <section class="card scientific-activity-section" *ngIf="currentStep === 4" formGroupName="scientificActivity">
         <div class="card-header">
           <h2 class="card-title">
             <i class="fa-solid fa-flask"></i> {{ stepScientificActivityTitle }}
           </h2>
         </div>
         <p class="section-hint">
-          قم بتفعيل الأنشطة التي تنطبق عليك، وإدخال العدد ورفع إثبات لكل نشاط.
+          قم بتفعيل الأنشطة التي تنطبق عليك، ورفع إثبات لكل نشاط.
         </p>
 
         <div class="activity-validation" *ngIf="activityValidationErrors.length > 0" role="alert">
@@ -625,9 +635,7 @@
                     <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input *ngIf="getSA('awardsGrantsPatents.isGlobal.award.active')" type="number"
-                      formControlName="count" min="0" class="form-control sa-count-input" placeholder="العدد" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.awardsGrantsPatents.isGlobal.award' }
@@ -642,9 +650,7 @@
                     <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input *ngIf="getSA('awardsGrantsPatents.isGlobal.grants.active')" type="number"
-                      formControlName="count" min="0" class="form-control sa-count-input" placeholder="العدد" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.awardsGrantsPatents.isGlobal.grants' }
@@ -659,9 +665,7 @@
                     <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input *ngIf="getSA('awardsGrantsPatents.isGlobal.patents.active')" type="number"
-                      formControlName="count" min="0" class="form-control sa-count-input" placeholder="العدد" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.awardsGrantsPatents.isGlobal.patents' }
@@ -684,9 +688,7 @@
                     <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input *ngIf="getSA('awardsGrantsPatents.isRegional.award.active')" type="number"
-                      formControlName="count" min="0" class="form-control sa-count-input" placeholder="العدد" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.awardsGrantsPatents.isRegional.award' }
@@ -700,9 +702,7 @@
                     <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input *ngIf="getSA('awardsGrantsPatents.isRegional.grants.active')" type="number"
-                      formControlName="count" min="0" class="form-control sa-count-input" placeholder="العدد" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.awardsGrantsPatents.isRegional.grants' }
@@ -725,9 +725,7 @@
                     <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
                   </div>
                   <div class="sa-row-bottom">
-                    <input *ngIf="getSA('awardsGrantsPatents.isLocal.award.active')" type="number"
-                      formControlName="count" min="0" class="form-control sa-count-input" placeholder="العدد" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.awardsGrantsPatents.isLocal.award' }
@@ -751,10 +749,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('scientificBodyMembership.isInternational.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.scientificBodyMembership.isInternational' }
@@ -771,10 +767,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('scientificBodyMembership.isSpecial.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.scientificBodyMembership.isSpecial' }
@@ -791,10 +785,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('scientificBodyMembership.isLocal.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.scientificBodyMembership.isLocal' }
@@ -818,10 +810,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isInternationalConference.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.conferenceParticipation.isInternationalConference' }
@@ -838,10 +828,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isLocalConference.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.conferenceParticipation.isLocalConference' }
@@ -858,10 +846,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isParticipatingConference.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.conferenceParticipation.isParticipatingConference' }
@@ -878,10 +864,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isInternationalArtsExhibition.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.conferenceParticipation.isInternationalArtsExhibition' }
@@ -898,10 +882,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isLocalArtsExhibition.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.conferenceParticipation.isLocalArtsExhibition' }
@@ -923,10 +905,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('thesisSupervision.isSupervised.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.thesisSupervision.isSupervised' }
@@ -950,10 +930,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('reviewActivities.isInternational.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.reviewActivities.isInternational' }
@@ -970,10 +948,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('reviewActivities.isThesis.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.reviewActivities.isThesis' }
@@ -990,10 +966,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('reviewActivities.isBook.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.reviewActivities.isBook' }
@@ -1017,10 +991,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('fundedResearch.isMain.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.fundedResearch.isMain' }
@@ -1037,10 +1009,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('fundedResearch.isParticipant.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.fundedResearch.isParticipant' }
@@ -1057,10 +1027,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('fundedResearch.isCenterOrLab.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.fundedResearch.isCenterOrLab' }
@@ -1077,10 +1045,8 @@
               </div>
               <div class="sa-sub" *ngIf="getSA('fundedResearch.isUni.active')">
                 <div class="sa-row">
-                  <div class="sa-row-header"><span>العدد:</span></div>
                   <div class="sa-row-bottom">
-                    <input type="number" formControlName="count" min="0" class="form-control sa-count-input" />
-                    <div class="sa-file-upload-box">
+<div class="sa-file-upload-box">
                       <ng-container *ngTemplateOutlet="
                           saFileTpl;
                           context: { path: 'scientificActivity.fundedResearch.isUni' }
@@ -1294,10 +1260,6 @@
                 <label>العنوان</label>
                 <input type="text" class="form-control" formControlName="title" />
               </div>
-              <div class="form-group">
-                <label>العدد</label>
-                <input type="number" class="form-control" formControlName="count" min="1" />
-              </div>
               <div class="form-group full">
                 <div class="sa-file-upload-box">
                   <ng-container *ngTemplateOutlet="
@@ -1378,10 +1340,10 @@
       </section>
 
       <!-- ════════ STEP 5: المراجعة والتقديم ════════ -->
-      <section class="card review-card" *ngIf="currentStep === 4">
+      <section class="card review-card" *ngIf="currentStep === 5">
         <div class="card-header">
           <h2 class="card-title">
-            <i class="fa-solid fa-clipboard-check"></i> مراجعة البيانات وتأكيد التقديم
+            <i class="fa-solid fa-clipboard-check"></i> {{ stepReviewTitle }}
           </h2>
         </div>
 

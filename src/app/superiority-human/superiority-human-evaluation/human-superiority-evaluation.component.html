@@ -324,6 +324,37 @@
             </ng-template>
           </app-section-card>
 
+          <!-- تقييم المحكّم لكل بحث -->
+          <app-section-card
+            title="تقييم أبحاث المجلس الأعلى"
+            icon="fa-clipboard-check"
+            [count]="councilResearchEvaluations.length"
+          >
+            <app-research-evaluation
+              [entries]="councilResearchEntriesForEval"
+              [evaluations]="councilResearchEvaluations"
+              [mode]="councilResearchMode"
+              [maxPerResearch]="researchScoreMax"
+              [disabled]="!canEdit"
+              (evaluationsChange)="onCouncilResearchEvaluationsChange($event)"
+            ></app-research-evaluation>
+          </app-section-card>
+
+          <app-section-card
+            title="تقييم الأبحاث الدولية"
+            icon="fa-clipboard-check"
+            [count]="internationalResearchEvaluations.length"
+          >
+            <app-research-evaluation
+              [entries]="internationalResearchEntriesForEval"
+              [evaluations]="internationalResearchEvaluations"
+              [mode]="internationalResearchMode"
+              [maxPerResearch]="researchScoreMax"
+              [disabled]="!canEdit"
+              (evaluationsChange)="onInternationalResearchEvaluationsChange($event)"
+            ></app-research-evaluation>
+          </app-section-card>
+
           <!-- Eval Groups for Step 2 (أبحاث المجلس + الأبحاث الدولية) -->
           <ng-container *ngFor="let group of groupsForStep(2)">
             <app-section-card

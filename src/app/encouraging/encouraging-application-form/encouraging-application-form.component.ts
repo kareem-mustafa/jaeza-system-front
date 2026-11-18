@@ -38,7 +38,9 @@ import {
 } from '../models/encouraging.models';
 import { FormRulesService } from '../../core/services/form-rules.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
-import { parseFieldErrors } from '../../core/utils/field-errors';
+import { parseFieldErrors, errorFieldLabel, dedupeErrorList } from '../../core/utils/field-errors';
+import { researchEntriesErrors } from '../../core/award-form/research-requirements';
+import { awardKind } from '../../core/award-form/award-kinds.config';
 import { humanizeValidationMessage } from '../../core/utils/backend-validation-errors';
 import { User } from '../../core/models/auth';
 import {
@@ -562,31 +564,49 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   goToStep(step: number): void {
     if (step < 1 || step > this.TOTAL_STEPS) return;
 
+    // وضع المعاينة: تنقل حر بلا تحقق.
     if (this.previewMode) {
-      this.currentStep = step;
-      this.scrollToTop();
+      this.moveToStep(step);
+      return;
+    }
+
+    // الانتقال للأمام عبر الـstepper: يجب أن تكون الخطوات السابقة صحيحة.
+    if (step > this.currentStep) {
+      for (let s = 1; s < step; s++) {
+        if (!this.validateStep(s)) return;
+      }
+    }
+
+    this.moveToStep(step);
+  }
+
+  nextStep(): void {
+    if (this.currentStep >= this.TOTAL_STEPS) return;
+
+    // «التالي» يتحقق من الخطوة الحالية فقط.
+    if (!this.previewMode && !this.validateStep(this.currentStep)) {
       this.cdr.markForCheck();
       return;
     }
 
-    // التنقل بين الخطوات حر دائمًا — لا تحقق إلا عند التقديم النهائي.
+    this.moveToStep(this.currentStep + 1);
+  }
+
+  prevStep(): void {
+    if (this.currentStep > 1) this.moveToStep(this.currentStep - 1);
+  }
+
+  private moveToStep(step: number): void {
     this.currentStep = step;
     this.scrollToTop();
     this.cdr.markForCheck();
   }
 
-  nextStep(): void {
-    if (this.currentStep < this.TOTAL_STEPS) this.goToStep(this.currentStep + 1);
-  }
-
-  prevStep(): void {
-    if (this.currentStep > 1) this.goToStep(this.currentStep - 1);
-  }
-
   private validateStep(step: number): boolean {
-    const errors = this.formRules
-      .validateForm('encouraging', this.form)
-      .filter((err) => this.stepForPath(err.path) === step);
+    const errors = [
+      ...this.formRules.validateForm('encouraging', this.form),
+      ...this.researchExtraErrors(),
+    ].filter((err) => this.stepForPath(err.path) === step);
 
     if (step === 4) {
       errors.push(...this.activityValidationErrors);
@@ -597,6 +617,18 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     this.markStepTouched(step);
     this.applyRuleErrors(errors);
     return false;
+  }
+
+  /** المؤلفون (حسب الدور) وملف إثبات بطاقة البحث — فحص مشترك لكل الجوائز. */
+  private researchExtraErrors(): FormFieldError[] {
+    return researchEntriesErrors(
+      this.entries,
+      awardKind('encouraging').research.international,
+      { hasProof: (index) => !!(this.filePreviews[index]?.['pdf'] || this.newFiles[index]?.['pdf']) },
+    ).filter(
+      (error) =>
+        error.path.endsWith('researchAuthors') || error.path.endsWith('attachments.pdf'),
+    );
   }
 
   private markStepTouched(step: number): void {
@@ -1264,6 +1296,9 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
       }
 
       if (last === 'pdf' || last === 'image') return fileTarget(base);
+      // خطأ «ملف إثبات مطلوب» يأتي بمسار البند نفسه (بدون pdf/image)
+      const directProof = fileTarget(path);
+      if (directProof) return directProof;
     }
 
     // 4) أي حقل تاني (البيانات الشخصية...)
@@ -1281,6 +1316,10 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   async saveDraft(): Promise<void> {
     if (this.saving) return;
     this.dismissError();
+
+    // ✅ حفظ المسودة لا يتحقق من الصحة: نمسح أي رسائل ظاهرة دون لمس الـvalidators.
+    this.submitAttempted = false;
+    this.form.markAsUntouched();
 
     if (this.isManagerEdit) {
       await this.saveManagerEdit();
@@ -1305,20 +1344,14 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
       catchError((err) => { this.handleSubmitError(err); return of(null); }),
     ).subscribe((res) => {
       if (!res) return;
-      this.notificationService.showSuccess('تم حفظ طلب جائزة الجامعة التشجيعية كمسودة بنجاح', 'تم بنجاح');
-
-      // ✅ الرجوع لصفحة التفاصيل في حالة التعديل
-      if (this.isEditMode && this.applicationId) {
-        this.router.navigateByUrl(
-          encouragingDetailsRoute(this.roleArea, this.applicationId),
-        );
-      } else {
-        this.router.navigateByUrl(encouragingListRoute(this.roleArea));
-      }
+      this.applicationId = (res as unknown as { _id?: string })._id || this.applicationId;
+      this.isEditMode = true;
+      this.notificationService.showSuccess('تم حفظ المسودة', 'تم بنجاح');
+      this.cdr.markForCheck();
     });
   }
 
-  async submit(): Promise<void> {
+async submit(): Promise<void> {
     if (this.saving) return;
     this.dismissError();
 
@@ -1337,11 +1370,13 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
 
     const ruleErrors = [
       ...this.formRules.validateForm('encouraging', this.form),
+      ...this.researchExtraErrors(),
       ...this.activityValidationErrors,
     ];
     if (ruleErrors.length) {
       this.form.markAllAsTouched();
       this.applyRuleErrors(ruleErrors);
+      this.notificationService.showError('يرجى استكمال الحقول المطلوبة');
       return;
     }
 
@@ -1502,14 +1537,19 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
         })
       : [];
 
-    this.summaryErrors = parsed.list.map((item) => ({
-      key: item.field,
-      path: item.field,
-      label: this.formRules.label('encouraging', item.field) || item.field,
-      message: humanizeValidationMessage(item.message),
-      hint: item.hint ? humanizeValidationMessage(item.hint) : '',
-      code: item.code,
-    }));
+    this.summaryErrors = dedupeErrorList(
+      parsed.list.map((item) => ({
+        key: item.field,
+        path: item.field,
+        label: errorFieldLabel(
+          item.field,
+          this.formRules.label('encouraging', item.field) || item.field,
+        ),
+        message: humanizeValidationMessage(item.message),
+        hint: item.hint ? humanizeValidationMessage(item.hint) : '',
+        code: item.code,
+      })),
+    );
 
     if (isIncomplete) {
       this.completionErrors = allErrors.length

@@ -454,6 +454,24 @@
               </div>
             </div>
           </app-section-card>
+
+          <!-- تقييم المحكّم لكل بحث: الدور/التصنيف/التخصص/الدرجة/ملاحظة -->
+          <app-section-card
+            title="تقييم المحكّم لكل بحث"
+            icon="fa-clipboard-check"
+            [count]="researchEvaluations.length"
+            *ngIf="researchEntries.length > 0"
+          >
+            <app-research-evaluation
+              [entries]="researchEntriesForEval"
+              [evaluations]="researchEvaluations"
+              [mode]="researchEvaluationMode"
+              [maxPerResearch]="researchScoreMax"
+              [scoreMax]="12"
+              [disabled]="!canEdit"
+              (evaluationsChange)="onResearchEvaluationsChange($event)"
+            ></app-research-evaluation>
+          </app-section-card>
         </section>
 
         <!-- ════════ STEP 3: التعليمات ════════ -->

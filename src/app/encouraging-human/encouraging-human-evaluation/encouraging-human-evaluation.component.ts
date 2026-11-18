@@ -43,6 +43,10 @@ import {
   HUMAN_STATUS_LABELS,
   HumanEncouragingStatus,
 } from '../models/encouraging-human.models';
+import {
+  ResearchEvaluationRow,
+  ResearchEvaluationMode,
+} from '../../core/award-form/research-evaluation-rows.component';
 import { humanEvaluationRoute } from '../utils/encouraging-human-routes';
 import {
   COUNCIL_RESEARCH_SECTION_TITLE,
@@ -211,6 +215,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
           this.buildForm();
           this.rebuildResearchScoresForm(mine);
           this.applyMyEvaluation(mine);
+          this.loadResearchEvaluations();
           this.initJournalsExpanded();
           this.cdr.markForCheck();
         },
@@ -721,6 +726,8 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     this.judgmentStatus = evaluation.statusOfJudgment ?? 'قيد المراجعة';
 
     const scores = evaluation.evaluation || {};
+    this.savedResearchEvaluations =
+      (scores as any).researchEvaluations || (evaluation as any).researchEvaluations || [];
     for (const g of this.groups) {
       for (const c of g.criteria) {
         // councilApprovedResearchScore رقم مباشر في المستوى الأعلى،
@@ -919,6 +926,36 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
+  researchEvaluations: ResearchEvaluationRow[] = [];
+  private savedResearchEvaluations: any[] = [];
+  readonly researchEvaluationMode: ResearchEvaluationMode = 'scopus';
+  readonly researchScoreMax = 3;
+
+  get researchEntriesForEval(): Array<Record<string, any>> {
+    return this.researchEntries.map((entry) => ({ label: entry.title }));
+  }
+
+  private loadResearchEvaluations(): void {
+    const saved = this.savedResearchEvaluations || [];
+    this.researchEvaluations = this.researchEntries.map((entry, index) => {
+      const previous = saved[index] || {};
+      return {
+        researchId: previous.researchId || entry.id || null,
+        role: previous.role ?? null,
+        quartile: previous.quartile ?? null,
+        councilRating: previous.councilRating ?? (entry.fromCouncil ? 'council' : 'scopus'),
+        isSpecialized: previous.isSpecialized ?? null,
+        score: typeof previous.score === 'number' ? previous.score : null,
+        note: previous.note ?? null,
+      };
+    });
+  }
+
+  onResearchEvaluationsChange(rows: ResearchEvaluationRow[]): void {
+    this.researchEvaluations = rows;
+    this.cdr.markForCheck();
+  }
+
   private buildPayload(): HumanEvaluationInput {
     const out: Record<string, unknown> = {};
 
@@ -965,6 +1002,9 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
           (item.researchScore !== null || item.researcherRoleScore !== null),
       );
     if (researchScores.length > 0) out['researchScores'] = researchScores;
+
+    const researchRows = this.researchEvaluations.filter((row) => row.researchId);
+    if (researchRows.length > 0) out['researchEvaluations'] = researchRows;
 
     return out as HumanEvaluationInput;
   }

@@ -772,25 +772,56 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ الانتقال بين الخطوات:
-   * - تنقل حرّ تمامًا بين كل الخطوات (إلى الأمام/إلى الخلف/برقم الخطوة) WITHOUT تحقق.
-   * - التحقق يحدث بعد ضغط المستخدم «تقديم» أو «حفظ» فقط.
+   * - وضع المعاينة: تنقل حر بلا تحقق.
+   * - الانتقال للأمام عبر الـstepper: يجب أن تكون الخطوات السابقة صحيحة.
+   * - «التالي»: يتحقق من الخطوة الحالية فقط.
+   * - «السابق»: مسموح دائمًا.
    */
   goToStep(step: number): void {
     if (step < 1 || step > this.TOTAL_STEPS) return;
 
-    // ✅ تنقل حر بدون validation في كل الأوضاع
+    if (this.previewMode) {
+      this.moveToStep(step);
+      return;
+    }
+
+    if (step > this.currentStep) {
+      for (let s = 1; s < step; s++) {
+        if (this.validateStepForNavigation(s)) return;
+      }
+    }
+
+    this.moveToStep(step);
+  }
+
+  nextStep(): void {
+    if (this.currentStep >= this.TOTAL_STEPS) return;
+
+    // «التالي» يتحقق من الخطوة الحالية فقط.
+    if (!this.previewMode && this.validateStepForNavigation(this.currentStep)) {
+      return;
+    }
+
+    this.moveToStep(this.currentStep + 1);
+  }
+
+  prevStep(): void {
+    if (this.currentStep > 1) this.moveToStep(this.currentStep - 1);
+  }
+
+  private moveToStep(step: number): void {
     this.currentStep = step;
     this.dismissError();
     this.scrollToTop();
   }
 
-  nextStep(): void {
-    if (this.currentStep < this.TOTAL_STEPS)
-      this.goToStep(this.currentStep + 1);
-  }
-
-  prevStep(): void {
-    if (this.currentStep > 1) this.goToStep(this.currentStep - 1);
+  /** يتحقق من خطوة واحدة عند التنقل ويعرض رسائلها فقط. */
+  private validateStepForNavigation(step: number): boolean {
+    // لا نُظهر الأخطاء إلا إذا كانت الخطوة بها خطأ فعلي.
+    if (this.collectMissing(step).length) {
+      this.submitAttempted = true;
+    }
+    return this.showMissingFields([step]);
   }
 
   /* ============================================================
@@ -1740,6 +1771,10 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   saveDraft(): void {
     if (!this.guardEditable()) return;
 
+    // ✅ حفظ المسودة لا يتحقق من الصحة: نمسح أي رسائل ظاهرة دون لمس الـvalidators.
+    this.submitAttempted = false;
+    this.form.markAsUntouched();
+
     const targetStatus = this.isGrievance
       ? APPLICATION_STATUS.GRIEVANCE_EDITING
       : APPLICATION_STATUS.DRAFT;
@@ -1763,13 +1798,17 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     this.submitAttempted = true;
     this.form.markAllAsTouched();
 
-    if (this.showMissingFields([1, 2])) return;
+    if (this.showMissingFields([1, 2])) {
+      this.notificationService.showError('يرجى استكمال الحقول المطلوبة');
+      return;
+    }
 
     const ruleErrors = this.collectRuleErrors();
     if (Object.keys(ruleErrors).length > 0) {
       this.applyLocalValidationErrors(ruleErrors);
       this.focusFirstError();
       this.scrollToTop();
+      this.notificationService.showError('يرجى استكمال الحقول المطلوبة');
       return;
     }
 
@@ -2131,6 +2170,11 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
           }
 
           // ✅ حدّث اللقطة بعد الحفظ
+          if (result?.application?._id) {
+            this.applicationId = result.application._id;
+            this.isEditMode = true;
+          }
+
           this.originalDataSnapshot = JSON.stringify({
             personalData: this.personalDataGroup.value,
             entries: this.entries.value,

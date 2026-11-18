@@ -38,6 +38,10 @@ import {
   ENCOURAGING_STATUS_LABELS,
   EncouragingStatus,
 } from '../models/encouraging.models';
+import {
+  ResearchEvaluationRow,
+  ResearchEvaluationMode,
+} from '../../core/award-form/research-evaluation-rows.component';
 import { encouragingEvaluationRoute } from '../utils/encouraging-routes';
 
 type ActionBannerTone = 'info' | 'neutral';
@@ -193,6 +197,7 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
           this.applyGrades(grades);
           this.buildForm();
           this.applyMyEvaluation(mine);
+          this.researchEvaluations = this.buildResearchEvaluations(this.researchEvaluations);
           this.initJournalsExpanded();
           this.cdr.markForCheck();
         },
@@ -586,6 +591,8 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
     this.judgmentStatus = evaluation.statusOfJudgment ?? 'قيد المراجعة';
 
     const scores = evaluation.evaluation || {};
+    this.researchEvaluations =
+      (scores as any).researchEvaluations || (evaluation as any).researchEvaluations || [];
     for (const g of this.groups) {
       const bucket = (scores as any)[g.key] || {};
       for (const c of g.criteria) {
@@ -774,6 +781,57 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
+  researchEvaluations: ResearchEvaluationRow[] = [];
+  readonly researchEvaluationMode: ResearchEvaluationMode = 'international';
+  readonly researchScoreMax = 6;
+
+  private buildResearchEvaluations(saved: any[]): ResearchEvaluationRow[] {
+    return this.getJournals().map((journal: any, index) => {
+      const previous = saved?.[index] || {};
+      return {
+        researchId: previous.researchId || journal?._id || null,
+        role: previous.role ?? journal?.journalRole ?? null,
+        quartile: previous.quartile ?? journal?.wosClassification?.wosQuartile ?? null,
+        councilRating: previous.councilRating ?? null,
+        isSpecialized: previous.isSpecialized ?? null,
+        score: typeof previous.score === 'number' ? previous.score : null,
+        note: previous.note ?? null,
+      };
+    });
+  }
+
+  get researchEntriesForEval(): Array<Record<string, any>> {
+    return this.getJournals().map((journal: any) => ({
+      label: journal?.researchTitle || journal?.journalTitle || '—',
+    }));
+  }
+
+  onResearchEvaluationsChange(rows: ResearchEvaluationRow[]): void {
+    this.researchEvaluations = rows;
+    const researchTotal = rows.reduce(
+      (total, row) => total + (Number(row?.score) || 0),
+      0,
+    );
+    this.form
+      .get('internationalResearchEvaluationScore.quartileScore')
+      ?.setValue(Math.min(researchTotal, 30));
+    const roleTotal = rows.reduce(
+      (total, row) => total + this.rolePoints(row?.role),
+      0,
+    );
+    this.form
+      .get('internationalResearchEvaluationScore.researchRoleScore')
+      ?.setValue(Math.min(roleTotal, 5));
+    this.cdr.markForCheck();
+  }
+
+  private rolePoints(role?: string | null): number {
+    const value = String(role || '');
+    if (value.includes('وحيد')) return 1;
+    if (value.includes('مراسل') || value.includes('مُراسل')) return 0.5;
+    return 0;
+  }
+
   private buildPayload(): EncouragingEvaluationInput {
     const out: Record<string, Record<string, number>> = {};
 
@@ -784,6 +842,11 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
         if (value !== null) bucket[c.path] = value;
       }
       if (Object.keys(bucket).length > 0) out[g.key] = bucket;
+    }
+
+    const researchRows = this.researchEvaluations.filter((row) => row.researchId);
+    if (researchRows.length > 0) {
+      (out as any).researchEvaluations = researchRows;
     }
 
     return out as EncouragingEvaluationInput;
