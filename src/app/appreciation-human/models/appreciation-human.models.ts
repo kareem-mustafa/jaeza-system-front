@@ -59,7 +59,6 @@ export interface HumanInternationalPublishing {
   _id?: string;
   hIndex?: number;
   citations?: number;
-  image?: string | null;
 }
 
 export type HumanResearchAuthorRef = string | { _id: string };
@@ -97,7 +96,6 @@ export interface HumanJournalEntry {
   researcherRole?: HumanResearcherRole;
   councilRatingBand?: HumanCouncilRatingBand;
   researchAuthors?: HumanResearchAuthor[] | HumanResearchAuthorRef[];
-  attachments?: Record<string, string>;
 }
 
 /* ============================================================
@@ -122,7 +120,6 @@ export interface HumanResearchEntryBase {
   isScopusIndexed?: boolean;
   /** legacy — للتوافق فقط */
   journalRole?: HumanJournalRole | '';
-  attachments?: Record<string, string>;
 }
 
 export interface HumanCouncilResearchEntry extends HumanResearchEntryBase {
@@ -150,8 +147,6 @@ export interface HumanPublishedWork {
   publishingHousesName?: string;
   publisherName?: string;
   publishYear?: number | null;
-  pdf?: string | null;
-  image?: string | null;
   /* حقول قديمة — للتوافق مع الطلبات المحفوظة قبل توحيد الشكل. */
   title?: string | null;
   publisher?: string | null;
@@ -165,8 +160,6 @@ export interface HumanTranslationWork {
   _id?: string;
   title?: string;
   url?: string | null;
-  pdf?: string | null;
-  image?: string | null;
   count?: number | null;
 }
 
@@ -177,16 +170,12 @@ export interface HumanTranslationWork {
 export interface HumanCountedItem {
   active?: boolean;
   count?: number | null;
-  pdf?: string | null;
-  image?: string | null;
 }
 
 export interface HumanCommunityActivity {
   _id?: string;
   title?: string | string[];
   administrativePosition?: string | null;
-  pdf?: string | null;
-  image?: string | null;
   active?: boolean;
   count?: number | null;
 }
@@ -194,7 +183,6 @@ export interface HumanCommunityActivity {
 export interface HumanAdministrativePosition {
   _id?: string;
   title?: string | string[];
-  pdf?: string | null;
   active?: boolean;
   count?: number | null;
 }
@@ -204,7 +192,6 @@ export interface HumanActivityField {
   label: string;
   active: boolean;
   count: number | null;
-  pdf?: string | null;
 }
 
 export interface HumanActivityGroup {
@@ -221,26 +208,6 @@ export interface HumanJudgeView {
   university: string | null;
   college: string | null;
   department: string | null;
-}
-
-/* ============================================================
-   Attachments
-   ============================================================ */
-
-export interface HumanAttachment {
-  _id?: string;
-  kind: 'research' | 'item';
-  category: string;
-  url: string;
-  originalName: string;
-  mimeType: string;
-  isImage: boolean;
-  createdAt?: string;
-  journalEntryId?: string;
-  entryIndex?: number;
-  researchTitle?: string | null;
-  itemType?: string | null;
-  itemId?: string | null;
 }
 
 /* ============================================================
@@ -295,7 +262,6 @@ export interface HumanAppreciationApplication {
   councilApprovedResearch: HumanCouncilResearchEntry[];
   internationalResearchEvaluation: HumanInternationalResearchEntry[];
   scientificActivity: SuperiorityScientificActivity;
-  attachments?: HumanAttachment[];
   createdAt: string;
   updatedAt: string;
   __v?: number;
@@ -346,6 +312,22 @@ export interface HumanAssignJudgersParams {
    Judge Evaluation Input
    ============================================================ */
 
+export interface HumanResearchScore {
+  researchId: string;
+  researchScore?: number | null;
+  researcherRoleScore?: number | null;
+  note?: string | null;
+  fromCouncil?: boolean;
+}
+
+export interface HumanReviewerInfo {
+  name?: string;
+  nationalId?: string;
+  mobile?: string;
+  specialization?: string;
+  signature?: string;
+}
+
 export interface HumanEvaluationInput {
   /** قسم النشر العلمي الدولي — بحد أقصى 40 */
   councilApprovedResearchScore?: number;
@@ -362,6 +344,12 @@ export interface HumanEvaluationInput {
     administrativePositions: number;
   }>;
   finalScore?: number;
+  /** درجات كل بحث على حدة (درجة البحث + درجة دور الباحث). */
+  researchScores?: HumanResearchScore[];
+  /** ملاحظات البنود: مفتاح البند → نص الملاحظة. */
+  notes?: Record<string, string>;
+  /** بيانات المحكّم في تذييل الاستمارة. */
+  reviewer?: HumanReviewerInfo;
 }
 
 export interface HumanEvaluationCriterion {
@@ -460,6 +448,9 @@ export interface HumanEvaluationScores {
     administrativePositions?: number | null;
     total?: number | null;
   } | null;
+  researchScores?: HumanResearchScore[] | null;
+  notes?: Record<string, string> | null;
+  reviewer?: HumanReviewerInfo | null;
   finalScore?: number | null;
 }
 
@@ -482,7 +473,7 @@ export interface HumanMyEvaluation {
 }
 
 export interface HumanEvaluationSummary {
-  suggested?: { evaluation?: HumanEvaluationScores | null; scoreDetails?: HumanScoreDetail[] | null } | null;
+  suggested?: { evaluation?: HumanEvaluationScores | null; scoreDetails?: HumanScoreDetail[] | null; researchScores?: HumanResearchScore[] | null } | null;
   finalAvgScore?: number | null;
   evaluationsCount?: number | null;
   countedEvaluations?: number | null;
@@ -499,6 +490,7 @@ export interface HumanEvaluationsResponse {
 export interface HumanSuggestedGrades {
   evaluation?: HumanEvaluationScores | null;
   scoreDetails?: HumanScoreDetail[] | null;
+  researchScores?: HumanResearchScore[] | null;
   limits?: Record<string, unknown> | null;
   status?: string | null;
   referenceCode?: string | null;
@@ -571,21 +563,19 @@ export const HUMAN_QUARTILE_LABELS: Record<HumanQuartile, string> = {
   q4: 'Q4',
 };
 
-// حدود الباك لجائزة التقديرية — القطاع الإنساني: 5 أبحاث قصوى
-export const MAX_HUMAN_RESEARCH_ENTRIES = 5;
+// لا حد فعلي لعدد بطاقات البحث في التقديرية — السقف مطبَّق على إجمالي درجة القسم.
+// القيمة الكبيرة حد تقني فقط (مطابق لحد الباك).
+export const MAX_HUMAN_RESEARCH_ENTRIES = 100;
 
 /** تفصيل درجة كل بحث داخل قسم النشر (يحدده المحكّم) — مطابق للباك */
 export const HUMAN_RESEARCH_DETAIL = {
+  /** البحث الدولي: أعلى درجة في جدول الأرباع */
   maxResearchScore: 7,
+  /** بحث المجلس الأعلى: أعلى درجة في جدول تقييم المجلس */
+  councilMaxResearchScore: 5,
+  /** درجة دور الباحث لكل بحث */
   maxRoleScore: 1,
 } as const;
-export const MAX_FILE_SIZE = 100 * 1024 * 1024;
-export const ALLOWED_FILE_MIME_TYPES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/png',
-];
-
 /* ============================================================
    Factories
    ============================================================ */
@@ -607,7 +597,6 @@ export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
   isScopusIndexed: false,
   journalRole: '',
   councilRatingBand: '7',
-  attachments: {},
 });
 
 export const createBlankHumanInternationalEntry = (): HumanInternationalResearchEntry => ({
@@ -629,14 +618,12 @@ export const createBlankHumanInternationalEntry = (): HumanInternationalResearch
   researcherRole: 'وحيد',
   researcherRoles: [],
   journalRole: '',
-  attachments: {},
 });
 
 export const createBlankHumanInternationalPublishing = (): HumanInternationalPublishing => ({
   _id: undefined,
   hIndex: 0,
   citations: 0,
-  image: null,
 });
 
 export const createBlankHumanApplication = (): HumanAppreciationApplication => ({
@@ -656,7 +643,6 @@ export const createBlankHumanApplication = (): HumanAppreciationApplication => (
   councilApprovedResearch: [],
   internationalResearchEvaluation: [],
   scientificActivity: {} as SuperiorityScientificActivity,
-  attachments: [],
   createdAt: '',
   updatedAt: '',
   __v: 0,

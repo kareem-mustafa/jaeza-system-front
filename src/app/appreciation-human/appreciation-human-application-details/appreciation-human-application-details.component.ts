@@ -35,7 +35,6 @@ import {
   HumanAdministrativePosition,
   HumanStatusHistoryItem,
   HumanActivityField,
-  HumanActivityGroup,
 } from '../models/appreciation-human.models';
 import {
   getComponentErrorMessage,
@@ -65,6 +64,39 @@ import {
   isApplicationAwardClosed,
   isApplicationSubmitted,
 } from '../../core/utils/award-kind';
+
+/** مرفق إثبات (ملف) مرتبط ببند أو بحث. */
+interface ActivityAttachment {
+  name: string;
+  url: string;
+}
+
+/** بند نشاط مع مرفقاته (إثبات). */
+interface ActivityFieldView extends HumanActivityField {
+  attachments: ActivityAttachment[];
+}
+
+interface ActivityGroupView {
+  key: string;
+  title: string;
+  fields: ActivityFieldView[];
+}
+
+/** أسماء الحقول المحتملة لمرفقات الإثبات في الـ API. */
+const ATTACHMENT_KEYS = [
+  'attachments',
+  'attachment',
+  'files',
+  'file',
+  'proofs',
+  'proof',
+  'evidence',
+  'documents',
+  'document',
+  'pdf',
+  'fileUrl',
+  'attachmentUrl',
+];
 
 /** الحالات المسموح فيها بالتعديل لصاحب الطلب. */
 const EDITABLE_STATUSES: ReadonlyArray<HumanAppreciationStatus> = ['draft', 'pending'];
@@ -155,13 +187,13 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
   evalDeleteTarget: HumanEvaluation | null = null;
   deletingEval = false;
 
-  // Reports
+  // Reports (أدمن / مشرف / محكّم غير مقدم الطلب)
   applicationReports: Report[] = [];
   reportsLoading = false;
   reportsError: string | null = null;
   deletingReportId: string | null = null;
 
-  // PDF reports
+  // PDF reports (المحكّم)
   reportLoading = false;
   reportViewLoading = false;
 
@@ -173,10 +205,14 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
   attachmentError: string | null = null;
 
   // Activity
-  activityGroups: HumanActivityGroup[] = [];
+  activityGroups: ActivityGroupView[] = [];
 
-  // Research Accordion
-  expandedResearchIndex: number | null = null;
+  // إظهار البنود غير المفعّلة في قسم النشاط العلمي
+  showInactiveActivity = false;
+
+  // Research Accordions (منفصلان: أبحاث المجلس / الأبحاث الدولية)
+  expandedCouncilIndex: number | null = null;
+  expandedInternationalIndex: number | null = null;
 
   // ─────────────────────────────── Lifecycle ────────────────────────
   ngOnInit(): void {
@@ -232,13 +268,45 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
     return this.currentRole === 'supervisor';
   }
 
-  get isOwner(): boolean {
-    const applicant = (this.application as any)?.applicantId;
-    const applicantId =
-      typeof applicant === 'string' ? applicant : applicant?._id;
-    const userId = this.authService.getCurrentUser()?.id;
-    return !!userId && String(applicantId) === String(userId);
+  /**
+   * المحكّم (وهو ليس صاحب الطلب) يستطيع إنشاء/عرض تقرير التقييم.
+   * المتقدم لا يرى التقارير نهائيًا، والمحكّم إذا كان هو نفسه مقدم الطلب لا يراها.
+   */
+  get isJudgeNotApplicant(): boolean {
+    return this.currentRole === 'judge' && !this.isOwner;
   }
+
+  /** زرّا "إنشاء التقرير / عرض التقرير" للمحكّم فقط (وليس مقدم الطلب). */
+  get canGenerateReport(): boolean {
+    return this.isJudgeNotApplicant && !!this.application;
+  }
+
+  /** التقارير المحفوظة: أدمن / مشرف / محكّم (غير مقدم الطلب). */
+  get canSeeReports(): boolean {
+    return (
+      this.currentRole === 'admin' ||
+      this.currentRole === 'supervisor' ||
+      this.isJudgeNotApplicant
+    );
+  }
+
+  /** هل يُعرض قسم "تقارير الطلب" في الصفحة؟ */
+  get canViewReportsSection(): boolean {
+    return (
+      this.canSeeReports &&
+      (this.allowedActions.canViewReports.allowed ||
+        this.applicationReports.length > 0)
+    );
+  }
+
+get isOwner(): boolean {
+  const applicant = (this.application as any)?.applicantId;
+  const applicantId =
+    typeof applicant === 'string' ? applicant : applicant?._id || applicant?.id;
+  const user = this.authService.getCurrentUser() as any;
+  const userId = user?.id || user?._id;
+  return !!userId && String(applicantId) === String(userId);
+}
 
   /** الجائزة مغلقة فعليًا (انتهى باب التقديم أو أُغلقت يدويًا). */
   get isAwardClosed(): boolean {
@@ -283,19 +351,46 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
     return !!this.application && this.application.status === 'draft';
   }
 
+  /** حالة الطلب الحالية ضمن الحالات القابلة للتعديل (draft / pending). */
+  private get isInEditableStatus(): boolean {
+    return (
+      !!this.application &&
+      EDITABLE_STATUSES.includes(
+        this.application.status as HumanAppreciationStatus,
+      )
+    );
+  }
+
+  /**
+   * صلاحية تعديل بيانات الطلب:
+   *  - المتقدم (صاحب الطلب): فقط عندما تكون الحالة draft أو pending
+   *    والجائزة مفتوحة (open).
+   *  - المحكّم المعيَّن على الطلب: في جميع الحالات.
+   *  - الأدمن / المشرف: حسب allowedActions.canEdit.
+   */
+get canEditApplication(): boolean {
+  if (!this.application) return false;
+
+  // صاحب الطلب: أيًا كان دوره، draft / pending وباب التقديم مفتوح
+  if (this.isOwner && this.isInEditableStatus && !this.isAwardClosed) {
+    return true;
+  }
+
+  if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
+    return this.allowedActions.canEdit.allowed;
+  }
+
+  if (this.currentRole === 'judge') {
+    // المحكّم يعدّل على بيانات المتقدم في كل الحالات (طالما معيَّن على الطلب)
+    return this.canEvaluate;
+  }
+
+  return false;
+}
+
+  /** للتوافق مع أي استخدام قديم. */
   get canEdit(): boolean {
-    if (!this.application) return false;
-    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
-      return this.allowedActions.canEdit.allowed;
-    }
-    if (this.currentRole === 'judge') {
-      return (
-        this.canEvaluate &&
-        this.application.status !== 'draft' &&
-        this.allowedActions.canEdit.allowed
-      );
-    }
-    return this.isOwner && this.isDraft && this.allowedActions.canEdit.allowed;
+    return this.canEditApplication;
   }
 
   get allowedActions(): ApplicationActions {
@@ -313,10 +408,8 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
     if (!this.application) return false;
     if (this.isDraft && !this.isOwner) return true;
     if (!this.isOwner) return false;
-    if (this.isReadOnlyView) return true;
-    return !EDITABLE_STATUSES.includes(
-      this.application.status as HumanAppreciationStatus,
-    );
+    // المتقدم: القفل عند خروج الحالة من draft / pending أو عند إغلاق الجائزة
+    return !this.isInEditableStatus || this.isAwardClosed;
   }
 
   get editLockReason(): string {
@@ -389,7 +482,7 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
           this.application = app;
           this.activityGroups = this.buildActivityGroups();
           this.loadMyEvaluation();
-          if (this.allowedActions.canViewReports.allowed) {
+          if (this.canSeeReports && this.allowedActions.canViewReports.allowed) {
             this.loadApplicationReports();
           }
           this.cdr.markForCheck();
@@ -460,21 +553,21 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
   }
 
   // ─────────────────────────────── Status update ────────────────────
- openStatusModal(): void {
-  if (!this.canManageStatus || !this.application) return;
+  openStatusModal(): void {
+    if (!this.canManageStatus || !this.application) return;
 
-  // ✅ يبدأ من الحالة الحالية للطلب
-  this.newStatus = this.application.status as HumanAppreciationStatus;
-  this.statusReason = this.application.statusReason || '';
-  this.showStatusModal = true;
-  this.cdr.markForCheck();
-}
+    // ✅ يبدأ من الحالة الحالية للطلب
+    this.newStatus = this.application.status as HumanAppreciationStatus;
+    this.statusReason = this.application.statusReason || '';
+    this.showStatusModal = true;
+    this.cdr.markForCheck();
+  }
 
-/** الحالات المتاحة للتغيير — مع استبعاد الحالة الحالية */
-get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: string }> {
-  const current = this.application?.status;
-  return this.statusOptions.filter((opt) => opt.value !== current);
-}
+  /** الحالات المتاحة للتغيير — مع استبعاد الحالة الحالية */
+  get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: string }> {
+    const current = this.application?.status;
+    return this.statusOptions.filter((opt) => opt.value !== current);
+  }
 
   closeStatusModal(): void {
     this.showStatusModal = false;
@@ -953,7 +1046,7 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
 
   // ─────────────────────────────── Reports ─────────────────────────
   private loadApplicationReports(): void {
-    if (!this.applicationId) return;
+    if (!this.applicationId || !this.canSeeReports) return;
     this.reportsLoading = true;
     this.reportsError = null;
     this.cdr.markForCheck();
@@ -983,7 +1076,7 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
   }
 
   viewStoredReport(report: Report): void {
-    if (!report?._id) return;
+    if (!this.canSeeReports || !report?._id) return;
     this.fileService
       .fetchReportViewBlob({ id: report._id })
       .pipe(takeUntil(this.destroy$))
@@ -998,7 +1091,7 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
   }
 
   deleteStoredReport(report: Report): void {
-    if (!report?._id || this.deletingReportId) return;
+    if (!this.canSeeReports || !report?._id || this.deletingReportId) return;
 
     this.confirmationService.confirmAction('deleteReport').then((confirmed) => {
       if (!confirmed) return;
@@ -1031,7 +1124,7 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
   }
 
   downloadEvaluationReport(): void {
-    if (!this.applicationId || this.reportLoading) return;
+    if (!this.canGenerateReport || !this.applicationId || this.reportLoading) return;
 
     this.reportLoading = true;
     this.error = null;
@@ -1052,7 +1145,7 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
   }
 
   viewEvaluationReport(): void {
-    if (!this.applicationId || this.reportViewLoading) return;
+    if (!this.canGenerateReport || !this.applicationId || this.reportViewLoading) return;
 
     this.reportViewLoading = true;
     this.error = null;
@@ -1073,9 +1166,7 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
   }
 
   private getEvaluationPdf(): Observable<Blob> {
-    return this.currentRole === 'supervisor' || this.currentRole === 'admin'
-      ? this.service.getSupervisorEvaluationPdf(this.applicationId!)
-      : this.service.getJudgeEvaluationPdf(this.applicationId!);
+    return this.service.getJudgeEvaluationPdf(this.applicationId!);
   }
 
   private buildReportFileName(): string {
@@ -1309,16 +1400,21 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
   }
 
   editApplication(): void {
-    if (!this.application?._id) return;
+    if (!this.canEditApplication || !this.application?._id) return;
     this.router.navigateByUrl(
       humanEditRoute(this.currentRole, this.application._id),
     );
   }
 
   // ─────────────────────────────── Research Accordion ──────────────
-  toggleResearch(index: number): void {
-    this.expandedResearchIndex =
-      this.expandedResearchIndex === index ? null : index;
+  toggleCouncil(index: number): void {
+    this.expandedCouncilIndex =
+      this.expandedCouncilIndex === index ? null : index;
+  }
+
+  toggleInternational(index: number): void {
+    this.expandedInternationalIndex =
+      this.expandedInternationalIndex === index ? null : index;
   }
 
   // ─────────────────────────────── Getters / display ───────────────
@@ -1597,11 +1693,11 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
     return this.application?.scientificActivity?.administrativePositions || [];
   }
 
-  private buildActivityGroups(): HumanActivityGroup[] {
+  private buildActivityGroups(): ActivityGroupView[] {
     const sa = this.application?.scientificActivity;
     if (!sa) return [];
 
-    const groups: HumanActivityGroup[] = [];
+    const groups: ActivityGroupView[] = [];
 
     const agp = sa.awardsGrantsPatents;
     const agpLevels: Array<[string, string]> = [
@@ -1625,7 +1721,7 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
             holder[itemPath],
           ),
         )
-        .filter((f): f is HumanActivityField => !!f);
+        .filter((f): f is ActivityFieldView => !!f);
       if (fields.length) {
         groups.push({
           key: `agp.${levelPath}`,
@@ -1693,13 +1789,13 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
             holder[itemPath],
           ),
         )
-        .filter((f): f is HumanActivityField => !!f);
+        .filter((f): f is ActivityFieldView => !!f);
       if (fields.length) groups.push({ key: groupKey, title, fields });
     }
 
     const academic = sa.academicActivities;
     if (academic) {
-      const fields: HumanActivityField[] = [];
+      const fields: ActivityFieldView[] = [];
       const addAcademicCounted = (
         holder: any,
         itemPath: string,
@@ -1758,15 +1854,131 @@ get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: str
     key: string,
     label: string,
     item: HumanCountedItem | undefined | null,
-  ): HumanActivityField | null {
+  ): ActivityFieldView | null {
     if (!item || typeof item !== 'object') return null;
     return {
       key,
       label,
       active: !!item.active,
       count: typeof item.count === 'number' ? item.count : null,
-      pdf: item.pdf || null,
+      attachments: this.getEntryAttachments(item),
     };
+  }
+
+  /**
+   * يستخرج مرفقات الإثبات من أي عنصر (بحث / بند نشاط / مؤلف / نشاط مجتمعي).
+   * يدعم: نص (رابط) أو مصفوفة روابط/كائنات أو كائن Key/Value،
+   * تحت أي من الأسماء المعروفة في ATTACHMENT_KEYS.
+   */
+  getEntryAttachments(entry: unknown): ActivityAttachment[] {
+    if (!entry || typeof entry !== 'object') return [];
+    const source = entry as Record<string, any>;
+    const result: ActivityAttachment[] = [];
+    const seen = new Set<string>();
+
+    const push = (url: unknown, name?: unknown): void => {
+      if (typeof url !== 'string' || !url.trim() || seen.has(url)) return;
+      seen.add(url);
+      result.push({
+        url,
+        name:
+          typeof name === 'string' && name.trim()
+            ? name
+            : this.fileNameFromUrl(url),
+      });
+    };
+    const pushObject = (obj: any, fallbackName?: string): void => {
+      push(
+        obj?.url || obj?.path || obj?.pdf || obj?.fileUrl,
+        obj?.name || obj?.filename || obj?.originalName || obj?.title || fallbackName,
+      );
+    };
+
+    for (const key of ATTACHMENT_KEYS) {
+      const value = source[key];
+      if (!value) continue;
+
+      if (typeof value === 'string') {
+        push(value);
+      } else if (Array.isArray(value)) {
+        for (const item of value) {
+          if (typeof item === 'string') push(item);
+          else if (item && typeof item === 'object') pushObject(item);
+        }
+      } else if (typeof value === 'object') {
+        if (value.url || value.path || value.pdf || value.fileUrl) {
+          pushObject(value);
+        } else {
+          for (const [k, v] of Object.entries(value)) {
+            if (typeof v === 'string') push(v, k);
+            else if (v && typeof v === 'object') pushObject(v, k);
+          }
+        }
+      }
+    }
+    return result;
+  }
+
+  /** المنصب الإداري المرتبط بنشاط مجتمعي (إن وُجد). */
+  getCommunityPosition(item: unknown): string {
+    const v = (item as { administrativePosition?: string | null } | null)
+      ?.administrativePosition;
+    return v ? String(v) : '';
+  }
+
+  toggleInactiveActivity(): void {
+    this.showInactiveActivity = !this.showInactiveActivity;
+    this.cdr.markForCheck();
+  }
+
+  /** البنود الظاهرة في المجموعة (المفعّلة فقط ما لم يُطلب إظهار الكل). */
+  visibleFields(group: ActivityGroupView): ActivityFieldView[] {
+    return this.showInactiveActivity
+      ? group.fields
+      : group.fields.filter((f) => f.active);
+  }
+
+  /** عدد البنود المفعّلة التي ليس لها أي مرفق إثبات. */
+  get missingProofCount(): number {
+    const fromGroups = this.activityGroups.reduce(
+      (sum, g) =>
+        sum + g.fields.filter((f) => f.active && f.attachments.length === 0).length,
+      0,
+    );
+    const others = [
+      ...this.getPublishedWorks(),
+      ...this.getCommunityActivities(),
+      ...this.getAdministrativePositions(),
+    ].filter((x) => this.getEntryAttachments(x).length === 0).length;
+    return fromGroups + others;
+  }
+
+  /** سنة من تاريخ (للشارات). */
+  yearOf(value?: string | null): string {
+    if (!value) return '';
+    const d = new Date(value);
+    return isNaN(d.getTime()) ? '' : String(d.getFullYear());
+  }
+
+  /** تمرير سلس لقسم داخل الصفحة. */
+  scrollToSection(id: string): void {
+    document
+      .getElementById(id)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** عدد البنود المفعّلة في قسم النشاط العلمي (للعرض في العنوان). */
+  get activeActivityItemsCount(): number {
+    const fromGroups = this.activityGroups.reduce(
+      (sum, g) => sum + g.fields.filter((f) => f.active).length,
+      0,
+    );
+    return (
+      fromGroups +
+      this.getPublishedWorks().length +
+      this.getCommunityActivities().length +
+      this.getAdministrativePositions().length
+    );
   }
 
   // ─────────────────────────────── Evaluation helpers ──────────────

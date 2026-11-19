@@ -2,7 +2,6 @@
 import {
   FormBuilder,
   FormGroup,
-  Validators,
   AbstractControl,
   ValidationErrors,
   ValidatorFn
@@ -40,6 +39,15 @@ interface PrizePageConfig {
   aliases: string[];
   fuzzyKeywords: string[];
 }
+
+/** الشكل المحفوظ في localStorage تحت المفتاح selected_sector. */
+interface StoredSector {
+  _id: string;
+  title?: string;
+  typeId?: string;
+}
+
+const SELECTED_SECTOR_KEY = 'selected_sector';
 
 const PRIZE_CONFIGS: Record<string, PrizePageConfig> = {
   'scientific-publishing': {
@@ -89,6 +97,10 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   private get prizeConfig(): PrizePageConfig {
     return PRIZE_CONFIGS[this.prizeType] || PRIZE_CONFIGS[DEFAULT_PRIZE_TYPE];
   }
+
+  /** ✅ القطاع المختار (من localStorage فقط). '' = مفيش قطاع (النشر العلمي). */
+  sectorId = '';
+  sectorTitle = '';
 
   awards: Award[] = [];
   filteredAwards: Award[] = [];
@@ -152,7 +164,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
   searchTerm = '';
   selectedStatus = '';
-  selectedCategoryId = '';
 
   page = 1;
   limit = 10;
@@ -296,6 +307,52 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     return this.formRules.hint('awardManagement', 'endDate');
   }
 
+  // ============================================================
+  //  Sector (من localStorage فقط)
+  // ============================================================
+
+  private readStoredSector(): StoredSector | null {
+    try {
+      const raw = localStorage.getItem(SELECTED_SECTOR_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as StoredSector;
+      return parsed?._id ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** بيحدد القطاع المختار (لو تابع للجائزة الحالية) بعد ما الجائزة تتلاقي. */
+  private resolveSector(): void {
+    const stored = this.readStoredSector();
+    const belongsToPrize =
+      !!stored && (!stored.typeId || stored.typeId === this.fixedPrize?._id);
+
+    if (stored && belongsToPrize) {
+      this.sectorId = stored._id;
+      this.sectorTitle = this.categoryTitleById.get(stored._id) || stored.title || '';
+    } else {
+      this.sectorId = '';
+      this.sectorTitle = '';
+    }
+  }
+
+  /** جوائز الجائزة الحالية، ولو فيه قطاع مختار: جوائز القطاع ده بس. */
+  private scopeAwards(all: Award[]): Award[] {
+    if (!this.fixedPrize) return [];
+
+    return all.filter((a) => {
+      if (this.getTypeId(a) !== this.fixedPrize!._id) return false;
+      if (this.sectorId && this.getCategoryId(a) !== this.sectorId) return false;
+      return true;
+    });
+  }
+
+  /** عمود الفئة يظهر بس لو مفيش قطاع محدد والجائزة ليها فئات. */
+  get showCategoryColumn(): boolean {
+    return this.hasCategories && !this.sectorId;
+  }
+
   private loadInitialData(): void {
     this.isLoading = true;
     this.errorMessage = '';
@@ -321,9 +378,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
             return;
           }
 
-          // ✅ كل الجوائز الفرعية التابعة للجائزة المختارة (بدون تقييد بالقطاع)
-          const allAwards = awards.data || [];
-          this.awards = allAwards.filter((a) => this.getTypeId(a) === this.fixedPrize!._id);
+          this.resolveSector();
+
+          this.awards = this.scopeAwards(awards.data || []);
 
           this.prizeControl?.setValue(this.fixedPrize._id);
           this.applyFilters();
@@ -361,10 +418,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response) => {
-          const all = response.data || [];
-          this.awards = this.fixedPrize
-            ? all.filter((a) => this.getTypeId(a) === this.fixedPrize!._id)
-            : [];
+          this.awards = this.scopeAwards(response.data || []);
           this.applyFilters();
           this.isLoading = false;
         },
@@ -380,10 +434,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          const all = res.data || [];
-          this.awards = this.fixedPrize
-            ? all.filter((a) => this.getTypeId(a) === this.fixedPrize!._id)
-            : [];
+          this.awards = this.scopeAwards(res.data || []);
           this.applyFilters();
         }
       });
@@ -399,15 +450,9 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  onCategoryFilterChange(categoryId: string): void {
-    this.selectedCategoryId = categoryId;
-    this.applyFilters();
-  }
-
   clearFilters(): void {
     this.searchTerm = '';
     this.selectedStatus = '';
-    this.selectedCategoryId = '';
     this.applyFilters();
   }
 
@@ -423,7 +468,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   get hasActiveFilters(): boolean {
-    return !!(this.searchTerm || this.selectedStatus || this.selectedCategoryId);
+    return !!(this.searchTerm || this.selectedStatus);
   }
 
   private applyFilters(): void {
@@ -431,10 +476,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
 
     this.filteredAwards = this.awards.filter((award) => {
       if (this.selectedStatus && this.effectiveStatus(award) !== this.selectedStatus) return false;
-
-      if (this.selectedCategoryId) {
-        if (this.getCategoryId(award) !== this.selectedCategoryId) return false;
-      }
 
       if (term) {
         const haystack = (award.title || '').toLowerCase();
@@ -511,10 +552,6 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     return this.categories.filter(
       (cat) => awardTypeIdOf(cat) === this.fixedPrize!._id
     );
-  }
-
-  get availableCategoriesForFilter(): Category[] {
-    return this.availableCategories;
   }
 
   get hasCategories(): boolean {
@@ -605,6 +642,15 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   //  Modal: Add / Edit / View — Unified
   // ============================================================
 
+  /** القطاع مقفول لو متحدد من localStorage، وإلا الحقل مفتوح (حالة الـ fallback). */
+  private applyCategoryLock(): void {
+    if (this.sectorId) {
+      this.categoryControl?.disable();
+    } else {
+      this.categoryControl?.enable();
+    }
+  }
+
   openAddModal(): void {
     if (!this.fixedPrize) {
       this.errorMessage = `لم يتم العثور على جائزة "${this.prizeConfig.title}" في النظام`;
@@ -622,7 +668,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       title: '',
       description: '',
       prize: this.fixedPrize._id,
-      category: '',
+      category: this.sectorId, // ✅ القطاع المختار
       startDate: '',
       endDate: '',
       status: 'draft'
@@ -635,7 +681,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.startDateControl?.enable();
     this.endDateControl?.enable();
     this.statusControl?.enable();
-    this.categoryControl?.enable();
+    this.applyCategoryLock();
 
     this.showModal = true;
   }
@@ -667,7 +713,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.startDateControl?.enable();
     this.endDateControl?.enable();
     this.statusControl?.enable();
-    this.categoryControl?.enable();
+    this.applyCategoryLock();
 
     this.showModal = true;
   }
@@ -730,7 +776,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.startDateControl?.enable();
     this.endDateControl?.enable();
     this.statusControl?.enable();
-    this.categoryControl?.enable();
+    this.applyCategoryLock();
   }
 
   closeModal(): void {
@@ -811,6 +857,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       return;
     }
 
+    // getRawValue بيشمل الحقول المقفولة (prize / category)
     const v = this.awardForm.getRawValue();
     const title       = v.title?.trim();
     const description = v.description?.trim();

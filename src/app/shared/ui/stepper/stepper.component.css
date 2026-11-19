@@ -60,6 +60,27 @@
   opacity: 0.85;
 }
 
+.app-stepper__step:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.app-stepper__step.is-locked {
+  color: var(--text-light);
+  cursor: not-allowed;
+}
+
+.app-stepper__step.is-locked .app-stepper__icon {
+  background: transparent;
+  border-style: dashed;
+  color: var(--text-light);
+}
+
+.app-stepper__step.is-locked:hover {
+  background: transparent;
+  color: var(--text-light);
+}
+
 .app-stepper__step.is-active {
   background: var(--chip-bg);
   border-color: var(--border-navy);
@@ -95,6 +116,10 @@
   color: var(--success-text);
 }
 
+.app-stepper__step.is-complete {
+  color: var(--success-text);
+}
+
 .app-stepper__text {
   display: flex;
   align-items: baseline;
@@ -116,7 +141,8 @@
   background: var(--border-light);
 }
 
-.app-stepper__step.is-complete + .app-stepper__connector {
+.app-stepper__step.is-complete + .app-stepper__connector,
+.app-stepper__connector.is-done {
   background: var(--success-border);
 }
 

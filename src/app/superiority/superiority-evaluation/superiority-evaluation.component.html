@@ -324,11 +324,11 @@
             <div class="publishing-info-card">
               <div class="publishing-stat">
                 <span class="stat-label">مؤشر هيرش (H-index)</span>
-                <span class="stat-value">{{ application.internationalPublishing.hIndex ?? 0 }}</span>
+                <span class="stat-value">{{ application.internationalPublishing?.hIndex ?? 0 }}</span>
               </div>
               <div class="publishing-stat">
                 <span class="stat-label">عدد الاستشهادات</span>
-                <span class="stat-value">{{ application.internationalPublishing.citations ?? 0 }}</span>
+                <span class="stat-value">{{ application.internationalPublishing?.citations ?? 0 }}</span>
               </div>
               <div class="publishing-stat attachments-stat" *ngIf="getPublishingImage()">
                 <span class="stat-label">مرفق الإثبات</span>
@@ -470,7 +470,7 @@
       </ng-template>
 
       <!-- Evaluation (Score for this activity) -->
-      <div class="activity-eval-wrap" *ngFor="let group of groupsForStep(4)">
+      <div class="activity-eval-wrap" *ngFor="let group of groupsForStep(4)" [formGroupName]="group.key">
         <ng-container *ngFor="let criterion of group.criteria">
           <ng-container *ngIf="isCriterionForRow(row, criterion)">
             <div class="activity-eval-card" [class.invalid]="form.get(group.key + '.' + criterion.path)?.invalid">

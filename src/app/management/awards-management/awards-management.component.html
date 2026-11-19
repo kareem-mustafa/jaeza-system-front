@@ -11,6 +11,11 @@
         <p class="subtitle">
           <i class="fa-solid fa-trophy"></i>
           <strong>{{ fixedPrizeTitle }}</strong>
+          <ng-container *ngIf="sectorTitle">
+            <span class="subtitle-sep">•</span>
+            <i class="fa-solid fa-folder-open"></i>
+            <strong>{{ sectorTitle }}</strong>
+          </ng-container>
         </p>
       </div>
     </div>
@@ -114,20 +119,6 @@
       </div>
     </div>
 
-    <div class="filter-group" *ngIf="hasCategories">
-      <div class="input-icon-wrapper">
-        <i class="fa-solid fa-folder input-icon"></i>
-        <select class="form-control"
-                [value]="selectedCategoryId"
-                (change)="onCategoryFilterChange($any($event.target).value)">
-          <option value="">جميع الفئات</option>
-          <option *ngFor="let c of availableCategoriesForFilter" [value]="c._id">
-            {{ c.title }}
-          </option>
-        </select>
-      </div>
-    </div>
-
     <div class="filter-group">
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-flag input-icon"></i>
@@ -159,7 +150,7 @@
           <th>
             العنوان
           </th>
-          <th *ngIf="hasCategories">
+          <th *ngIf="showCategoryColumn">
             <i class="fa-solid fa-folder"></i>
             الفئة
           </th>
@@ -181,7 +172,7 @@
         <tr *ngFor="let award of paginatedAwards; let i = index; trackBy: trackByAwardId">
 
           <td class="col-index">
-            <span class="index-badge">{{ i + 1 }}</span>
+            <span class="index-badge">{{ (page - 1) * limit + i + 1 }}</span>
           </td>
 
           <td class="cell-title">
@@ -192,7 +183,7 @@
             </div>
           </td>
 
-          <td *ngIf="hasCategories">
+          <td *ngIf="showCategoryColumn">
             <span class="badge badge-cat" *ngIf="getCategoryTitle(award) !== '-'">
               {{ getCategoryTitle(award) }}
             </span>
@@ -243,14 +234,16 @@
         </tr>
 
         <tr *ngIf="!isLoading && filteredAwards.length === 0">
-          <td [attr.colspan]="hasCategories ? 6 : 5" class="empty-state">
+          <td [attr.colspan]="showCategoryColumn ? 6 : 5" class="empty-state">
             <i class="fa-solid fa-award empty-icon"></i>
             <ng-container *ngIf="hasActiveFilters; else noData">
               <p class="empty-title">لا توجد نتائج مطابقة</p>
               <p class="empty-subtitle">جرّب تعديل الفلاتر أو مسحها</p>
             </ng-container>
             <ng-template #noData>
-              <p class="empty-title">لا توجد جوائز حتى الآن</p>
+              <p class="empty-title">
+                {{ sectorTitle ? 'لا توجد جوائز في هذا القطاع حتى الآن' : 'لا توجد جوائز حتى الآن' }}
+              </p>
               <p class="empty-subtitle">ابدأ بإضافة جائزة جديدة</p>
             </ng-template>
           </td>
@@ -291,6 +284,11 @@
           <div class="view-sub">
             <i class="fa-solid fa-trophy"></i>
             {{ fixedPrizeTitle }}
+            <ng-container *ngIf="sectorTitle">
+              <span class="view-sub-sep">•</span>
+              <i class="fa-solid fa-folder-open"></i>
+              {{ sectorTitle }}
+            </ng-container>
             <span class="view-sub-sep">•</span>
             <span class="status-badge status-badge-sm"
                   [ngClass]="effectiveStatusClass(viewingAward)">
@@ -342,7 +340,7 @@
           <div class="form-group" *ngIf="hasCategories">
             <label>
               <i class="fa-solid fa-folder"></i>
-              الفئة
+              {{ sectorId ? 'القطاع' : 'الفئة' }}
             </label>
             <div class="input-icon-wrapper">
               <i class="fa-solid fa-folder-open input-icon"></i>
@@ -350,7 +348,7 @@
                       formControlName="category"
                       [class.is-invalid]="hasFieldError('category')"
                       (change)="onFieldInput('category')">
-                <option value="">— بدون فئة —</option>
+                <option value="" *ngIf="!sectorId">— بدون فئة —</option>
                 <option *ngFor="let c of availableCategories" [value]="c._id">
                   {{ c.title }}
                 </option>

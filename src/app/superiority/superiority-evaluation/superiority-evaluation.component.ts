@@ -620,25 +620,30 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
   }
 
   goToStep(step: number): void {
-    if (step < 1 || step > this.STEPS.length || step === this.currentStep) {
+    const target = Number(step);
+    if (!Number.isFinite(target) || target < 1 || target > this.STEPS.length || target === this.currentStep) {
       return;
     }
 
-    if (step > this.currentStep) {
-      for (let s = this.currentStep; s < step; s++) {
-        if (!this.validateStep(s)) {
-          this.currentStep = s;
-          this.focusFirstInvalidInStep(s);
-          this.scrollToTop();
-          this.cdr.markForCheck();
-          return;
+    try {
+      if (target > this.currentStep) {
+        for (let s = this.currentStep; s < target; s++) {
+          if (!this.validateStep(s)) {
+            this.currentStep = s;
+            this.focusFirstInvalidInStep(s);
+            this.scrollToTop();
+            this.cdr.markForCheck();
+            return;
+          }
         }
       }
-    }
 
-    this.currentStep = step;
-    this.scrollToTop();
-    this.cdr.markForCheck();
+      this.currentStep = target;
+      this.scrollToTop();
+      this.cdr.markForCheck();
+    } catch (err) {
+      console.error('Error navigating step:', err);
+    }
   }
 
   nextStep(): void {

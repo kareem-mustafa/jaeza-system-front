@@ -62,6 +62,8 @@ const hasValue = (value: unknown, numeric = false): boolean => {
 export interface ResearchValidationOptions {
   /** الدالة تُرجع true إذا كان للبطاقة ملف إثبات (جديد أو محفوظ). */
   hasProof?: (index: number) => boolean;
+  /** هل يلزم ملف إثبات لكل بطاقة بحث (حسب إعداد الجائزة)؟ */
+  requiresProof?: boolean;
   /** اسم القسم كما يظهر للمستخدم — افتراضيًا عنوان القسم في الإعدادات. */
   sectionLabel?: string;
 }
@@ -119,6 +121,10 @@ export const researchEntriesErrors = (
         'pageCountTo',
         'رقم الصفحة الابتدائية يجب أن يكون أصغر من أو يساوي رقم الصفحة النهائية',
       );
+    }
+
+    if (options.requiresProof && !options.hasProof?.(index)) {
+      push('pdf', 'ملف إثبات البحث مطلوب', `${cardLabel}: أرفق ملف إثبات البحث.`);
     }
 
   });
