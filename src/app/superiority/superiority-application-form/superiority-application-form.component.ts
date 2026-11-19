@@ -164,6 +164,19 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     );
   }
 
+  /** وضع التعديل على طلب تم تقديمه (معلّق) — الحفظ يحافظ على الحالة ولا يُرجّعه لمسودة. */
+  get isSubmittedEdit(): boolean {
+    return this.isEditMode && this.currentStatus !== 'draft';
+  }
+
+  /** هل المستخدم الحالي هو صاحب الطلب المحمّل؟ (يُحدَّد عند التحميل — المحكّم ممكن يكون متقدمًا أيضًا) */
+  private isOwnApplication = true;
+
+  /** المحكّم المعيَّن يعدّل طلب متقدم آخر — الحفظ يحافظ على الحالة ولا يُقدّم الطلب. */
+  get isJudgeExternalEdit(): boolean {
+    return this.roleArea === 'judge' && this.isEditMode && !this.isOwnApplication;
+  }
+
   private currentStatus: string = 'draft';
 
   backendErrors: Record<string, string> = {};
@@ -685,6 +698,15 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
 
   private patchApplication(app: SuperiorityApplication): void {
     this.currentStatus = app.status;
+
+    // هل المستخدم الحالي هو صاحب الطلب؟ (المحكّم ممكن يكون متقدمًا أيضًا)
+    const applicantRef = (app as unknown as { applicantId?: unknown }).applicantId;
+    const applicantId =
+      typeof applicantRef === 'string'
+        ? applicantRef
+        : (applicantRef as { _id?: string } | null | undefined)?._id;
+    const userId = this.authService.getCurrentUser()?.id;
+    this.isOwnApplication = !!userId && String(applicantId) === String(userId);
 
     this.form.patchValue({
       awardId: typeof app.awardId === 'object' && app.awardId !== null ? app.awardId._id : app.awardId,
@@ -1336,7 +1358,8 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     this.submitAttempted = false;
     this.form.markAsUntouched();
 
-    if (this.isManagerEdit) {
+    // المدير أو تعديل طلب تم تقديمه (معلّق): حفظ يحافظ على الحالة
+    if (this.isManagerEdit || this.isSubmittedEdit) {
       await this.saveManagerEdit();
       return;
     }

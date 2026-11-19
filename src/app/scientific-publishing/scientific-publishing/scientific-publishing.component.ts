@@ -214,8 +214,23 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   /** معرّف مقدّم الطلب (User id) — يُستبعد من قيم المؤلفين حتى لا يُرسل كصف ملكية. */
   private applicantAuthorId: string | null = null;
 
+  /** هل المستخدم الحالي هو صاحب الطلب المحمّل؟ (يُحدَّد عند التحميل — المحكّم ممكن يكون متقدمًا أيضًا) */
+  private isOwnApplication = true;
+
+  /** المحكّم المعيَّن يعدّل طلب متقدم آخر — الحفظ يحافظ على الحالة ولا يُقدّم الطلب. */
+  get isJudgeExternalEdit(): boolean {
+    return (
+      this.roleArea === 'judge' &&
+      this.isEditMode &&
+      !this.isOwnApplication &&
+      !!this.currentStatus &&
+      this.currentStatus !== APPLICATION_STATUS.DRAFT
+    );
+  }
+
   /** الطلب مقفول للعرض فقط */
   get isReadOnly(): boolean {
+    if (this.isJudgeExternalEdit) return false;
     if (!this.isEditMode || !this.currentStatus) return false;
     return !canEdit({ status: this.currentStatus } as Application);
   }
@@ -1465,6 +1480,12 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
       });
     }
 
+    // هل المستخدم الحالي هو صاحب الطلب؟ (المحكّم ممكن يكون متقدمًا أيضًا)
+    const ownerRef = applicant?._id ?? applicant;
+    const currentUserId = this.authService.getCurrentUser()?.id;
+    this.isOwnApplication =
+      !!currentUserId && String(ownerRef ?? '') === String(currentUserId);
+
     if (this.roleArea === 'judge') {
       const ownerId =
         applicant && typeof applicant === 'object'
@@ -1775,9 +1796,13 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     this.submitAttempted = false;
     this.form.markAsUntouched();
 
-    const targetStatus = this.isGrievance
-      ? APPLICATION_STATUS.GRIEVANCE_EDITING
-      : APPLICATION_STATUS.DRAFT;
+    // المحكّم المعيَّن: الحفظ يحافظ على حالة الطلب كما هي
+    const targetStatus =
+      this.isJudgeExternalEdit && this.currentStatus
+        ? this.currentStatus
+        : this.isGrievance
+          ? APPLICATION_STATUS.GRIEVANCE_EDITING
+          : APPLICATION_STATUS.DRAFT;
 
     this.save(targetStatus, { navigateAway: !this.isGrievance });
   }
@@ -1785,6 +1810,13 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   async submitApplication(): Promise<void> {
     if (this.submitting || this.saving) return;
     if (!this.guardEditable()) return;
+
+    // المحكّم المعيَّن لا يقدّم الطلب — حفظ التعديلات فقط يحافظ على الحالة
+    if (this.isJudgeExternalEdit) {
+      this.saveDraft();
+      return;
+    }
+
     this.validationErrors = {};
 
     // في وضع المعاينة التقديم النهائي متعطّل

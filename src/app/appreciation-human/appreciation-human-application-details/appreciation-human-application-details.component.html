@@ -92,7 +92,8 @@
       </button>
 
       <button *ngIf="canAssignJudges" type="button" class="btn btn-outline" (click)="openJudgeModal()"
-        title="تعيين المحكمين">
+        [disabled]="!isAwardClosed"
+        [title]="isAwardClosed ? 'تعيين المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
         <i class="fa-solid fa-users-gear"></i>
         المحكمون
       </button>
@@ -276,7 +277,9 @@
       <div *ngIf="getJudges().length === 0" class="empty-state">
         <i class="fa-solid fa-user-slash"></i>
         <p>لا يوجد محكمون معينون.</p>
-        <button *ngIf="canAssignJudges" type="button" class="btn btn-primary" (click)="openJudgeModal()">
+        <button *ngIf="canAssignJudges" type="button" class="btn btn-primary" (click)="openJudgeModal()"
+          [disabled]="!isAwardClosed"
+          [title]="isAwardClosed ? 'تعيين المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
           <i class="fa-solid fa-user-plus"></i>
           تعيين المحكمين
         </button>
@@ -312,7 +315,9 @@
         </div>
       </div>
       <div class="section-actions" *ngIf="canAssignJudges && getJudges().length > 0">
-        <button type="button" class="btn btn-primary" (click)="openJudgeModal()">
+        <button type="button" class="btn btn-primary" (click)="openJudgeModal()"
+          [disabled]="!isAwardClosed"
+          [title]="isAwardClosed ? 'إدارة المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
           <i class="fa-solid fa-user-gear"></i>
           إدارة المحكمين
         </button>

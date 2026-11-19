@@ -8,6 +8,8 @@
 } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/services/auth.service';
+import { NotificationToggleService } from '../../core/services/notification-toggle.service';
+import { NotificationService } from '../../core/services/notification.service';
 import { User } from '../../core/models/auth';
 
 @Component({
@@ -21,10 +23,17 @@ export class NavBarComponent implements OnInit, OnDestroy {
   today = new Date();
   showLogoutConfirm = false;
 
+  // ===== تفعيل/إيقاف الإشعارات — الحالة من الـservice المشترك (متزامنة مع الملف الشخصي) =====
+  notificationsSupported = true;
+  notificationsEnabled = false;
+  isTogglingNotifications = false;
+
   private destroy$ = new Subject<void>();
 
   constructor(
     private authService: AuthService,
+    private notificationToggle: NotificationToggleService,
+    private notificationService: NotificationService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -35,6 +44,25 @@ export class NavBarComponent implements OnInit, OnDestroy {
         this.currentUser = user;
         this.cdr.markForCheck();
       });
+
+    this.notificationsSupported = this.notificationToggle.notificationsSupported;
+
+    // ✅ نفس المصدر الذي يقرأه زر الملف الشخصي — أي تغيير من أي جهة يظهر هنا فورًا
+    this.notificationToggle.notificationsEnabled$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((enabled) => {
+        this.notificationsEnabled = enabled;
+        this.cdr.markForCheck();
+      });
+
+    this.notificationToggle.isToggling$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((toggling) => {
+        this.isTogglingNotifications = toggling;
+        this.cdr.markForCheck();
+      });
+
+    this.notificationToggle.refresh();
   }
 
   ngOnDestroy(): void {
@@ -65,6 +93,26 @@ export class NavBarComponent implements OnInit, OnDestroy {
 
   getfullName(): string {
     return this.currentUser?.fullName ?? '';
+  }
+
+  // =========================================================
+  // تفعيل/إيقاف الإشعارات — عبر الـservice المشترك مع الملف الشخصي
+  // =========================================================
+
+  async toggleNotifications(): Promise<void> {
+    const success = await this.notificationToggle.toggle();
+
+    if (success) {
+      this.notificationService.showSuccess(
+        this.notificationsEnabled ? 'تم تفعيل الإشعارات بنجاح' : 'تم إيقاف الإشعارات'
+      );
+    } else {
+      this.notificationService.showError(
+        'لم يتم منح إذن الإشعارات. تأكد من إعدادات المتصفح.',
+        'لم يتم منح إذن الإشعارات. تأكد من إعدادات المتصفح.'
+      );
+    }
+    this.cdr.markForCheck();
   }
 
   private setConfirm(value: boolean): void {

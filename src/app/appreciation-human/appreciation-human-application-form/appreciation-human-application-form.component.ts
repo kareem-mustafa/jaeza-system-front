@@ -178,6 +178,19 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     return this.roleArea === 'supervisor' || this.roleArea === 'admin';
   }
 
+  /** وضع التعديل على طلب تم تقديمه (معلّق) — الحفظ يحافظ على الحالة ولا يُرجّعه لمسودة. */
+  get isSubmittedEdit(): boolean {
+    return this.isEditMode && this.currentStatus !== 'draft';
+  }
+
+  /** هل المستخدم الحالي هو صاحب الطلب المحمّل؟ (يُحدَّد عند التحميل — المحكّم ممكن يكون متقدمًا أيضًا) */
+  private isOwnApplication = true;
+
+  /** المحكّم المعيَّن يعدّل طلب متقدم آخر — الحفظ يحافظ على الحالة ولا يُقدّم الطلب. */
+  get isJudgeExternalEdit(): boolean {
+    return this.roleArea === 'judge' && this.isEditMode && !this.isOwnApplication;
+  }
+
   private currentStatus: string = 'draft';
 
   backendErrors: Record<string, string> = {};
@@ -913,6 +926,15 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
   private patchApplication(app: HumanAppreciationApplication): void {
     this.currentStatus = app.status;
 
+    // هل المستخدم الحالي هو صاحب الطلب؟ (المحكّم ممكن يكون متقدمًا أيضًا)
+    const applicantRef = (app as unknown as { applicantId?: unknown }).applicantId;
+    const applicantId =
+      typeof applicantRef === 'string'
+        ? applicantRef
+        : (applicantRef as { _id?: string } | null | undefined)?._id;
+    const userId = this.authService.getCurrentUser()?.id;
+    this.isOwnApplication = !!userId && String(applicantId) === String(userId);
+
     const loadedAwardId =
       typeof app.awardId === 'object' && app.awardId !== null
         ? (app.awardId as any)._id
@@ -1081,14 +1103,25 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
   private buildEntryGroupFromModel(entry: any): FormGroup {
     const researcherRole: HumanResearcherRole =
       (entry.researcherRole as HumanResearcherRole) || 'وحيد';
-    const quartile: HumanQuartile = (entry.quartile as HumanQuartile) || 'q1';
+    // الربع يظهر فقط عند تفعيل «مفهرسة في Scopus»
+    const quartile: HumanQuartile | null =
+      entry.isScopusIndexed === true
+        ? (entry.quartile as HumanQuartile) || 'q1'
+        : null;
 
     const group = this.fb.group({
       ...this.buildEntryBaseControls(entry, {
         conditionalAuthors: true,
         validatorsFor: 'international',
       }),
-      quartile: this.fb.control(quartile, Validators.required),
+      quartile: this.fb.control(
+        quartile,
+        // مطلوب فقط عندما تكون المجلة مفهرسة في Scopus
+        (control: AbstractControl) =>
+          control.parent?.get('isScopusIndexed')?.value === true && !control.value
+            ? { required: true }
+            : null,
+      ),
       researcherRole: this.fb.control(researcherRole, Validators.required),
       researcherRoles: this.fb.control(
         Array.isArray(entry.researcherRoles) ? [...entry.researcherRoles] : [],
@@ -1102,6 +1135,17 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       authorsCtrl?.updateValueAndValidity({ emitEvent: false });
     });
     authorsCtrl?.updateValueAndValidity({ emitEvent: false });
+
+    // عند إيقاف «مفهرسة في Scopus» يُمسح الربع ويُخفى الحقل
+    const scopusCtrl = group.get('isScopusIndexed');
+    const quartileCtrl = group.get('quartile');
+    scopusCtrl?.valueChanges.subscribe((indexed) => {
+      if (indexed !== true) {
+        quartileCtrl?.setValue(null, { emitEvent: false });
+      }
+      quartileCtrl?.updateValueAndValidity({ emitEvent: false });
+      this.cdr.markForCheck();
+    });
 
     return group;
   }
@@ -1614,7 +1658,8 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     if (this.saving) return;
     this.dismissError();
 
-    if (this.isManagerEdit) {
+    // المدير أو تعديل طلب تم تقديمه (معلّق): حفظ يحافظ على الحالة
+    if (this.isManagerEdit || this.isSubmittedEdit) {
       await this.saveManagerEdit();
       return;
     }

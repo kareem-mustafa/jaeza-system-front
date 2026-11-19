@@ -12,6 +12,26 @@
   </div>
 
   <div class="nav-right">
+    <button
+      type="button"
+      class="notif-toggle-btn"
+      *ngIf="notificationsSupported"
+      [class.enabled]="notificationsEnabled"
+      (click)="toggleNotifications()"
+      [disabled]="isTogglingNotifications"
+      [title]="notificationsEnabled ? 'اضغط لغلق إشعارات الجهاز' : 'اضغط لتفعيل إشعارات الجهاز'"
+      [attr.aria-pressed]="notificationsEnabled"
+      [attr.aria-label]="notificationsEnabled ? 'غلق إشعارات الجهاز' : 'تفعيل إشعارات الجهاز'"
+    >
+      <i
+        class="fa-solid notif-icon"
+        [ngClass]="isTogglingNotifications ? 'fa-spinner fa-spin' : (notificationsEnabled ? 'fa-bell' : 'fa-bell-slash')"
+        aria-hidden="true"
+      ></i>
+      <span class="notif-label">{{ notificationsEnabled ? 'غلق إشعارات الجهاز' : 'تفعيل إشعارات الجهاز' }}</span>
+      <span class="notif-dot" aria-hidden="true"></span>
+    </button>
+
     <app-notification></app-notification>
     <app-pwa-install></app-pwa-install>
 

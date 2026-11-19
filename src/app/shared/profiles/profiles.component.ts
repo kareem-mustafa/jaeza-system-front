@@ -20,7 +20,7 @@ import {
 } from '../../core/models/college-department';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
-import { FirebaseMessagingService } from '../../core/services/firebase-messaging.service';
+import { NotificationToggleService } from '../../core/services/notification-toggle.service';
 
 
 @Component({
@@ -101,7 +101,7 @@ set successMessage(value: string) {
     private authService: AuthService,
     private fb: FormBuilder,
     private cdService: CollegeDepartmentService,
-    private firebaseMessagingService: FirebaseMessagingService,
+    private notificationToggle: NotificationToggleService,
     private formRules: FormRulesService,
     private formValidation: FormValidationService
   ) {}
@@ -114,6 +114,19 @@ set successMessage(value: string) {
     this.isIOS = this.detectIOS();
     this.isStandalone = this.detectStandalone();
     this.checkNotificationStatus();
+
+    // ✅ نفس المصدر الذي يقرأه زر الـnavbar — أي تغيير من أي جهة يظهر هنا فورًا
+    this.notificationToggle.notificationsEnabled$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((enabled) => {
+        this.notificationsEnabled = enabled;
+      });
+
+    this.notificationToggle.isToggling$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((toggling) => {
+        this.isTogglingNotifications = toggling;
+      });
   }
 
   ngOnDestroy(): void {
@@ -506,8 +519,8 @@ set successMessage(value: string) {
   }
 
   /**
-   * زر تفعيل/إيقاف الإشعارات — نفس سلوك المحكّم ورئيس اللجنة والأدمن.
-   * إذا مُنح الإذن نوقفها، وإذا رُفض نفعّلها من جديد.
+   * زر تفعيل/إيقاف الإشعارات — عبر الـservice المشترك مع الـnavbar
+   * (نفس الحالة في الصفحتين). إذا مُنح الإذن نوقفها، وإذا رُفض نفعّلها من جديد.
    */
   async toggleNotifications(): Promise<void> {
     if (this.isTogglingNotifications) return;
@@ -515,36 +528,19 @@ set successMessage(value: string) {
     this.errorMessage = '';
     this.successMessage = '';
 
-    // ===== إيقاف الإشعارات =====
-    if (this.notificationsEnabled) {
-      this.isTogglingNotifications = true;
-      const success = await this.firebaseMessagingService.disableNotifications();
-      this.isTogglingNotifications = false;
-
-      if (success) {
-        this.notificationsEnabled = false;
-        this.successMessage = 'تم إيقاف الإشعارات';
-        setTimeout(() => (this.successMessage = ''), 3000);
-      } else {
-        this.errorMessage = 'حدث خطأ أثناء إيقاف الإشعارات';
-      }
-      return;
-    }
-
     // ===== تفعيل الإشعارات =====
     // آيفون وغير installed => نظهر له رسالة توجيهية بدل طلب الإذن والفشل بصمت
-    if (this.isIOS && !this.isStandalone) {
+    if (!this.notificationsEnabled && this.isIOS && !this.isStandalone) {
       this.showIOSInstallGuide = true;
       return;
     }
 
-    this.isTogglingNotifications = true;
-    const granted = await this.firebaseMessagingService.requestPermission();
-    this.isTogglingNotifications = false;
+    const success = await this.notificationToggle.toggle();
 
-    if (granted) {
-      this.notificationsEnabled = true;
-      this.successMessage = 'تم تفعيل الإشعارات بنجاح';
+    if (success) {
+      this.successMessage = this.notificationsEnabled
+        ? 'تم تفعيل الإشعارات بنجاح'
+        : 'تم إيقاف الإشعارات';
       setTimeout(() => (this.successMessage = ''), 3000);
     } else {
       this.errorMessage = 'لم يتم منح إذن الإشعارات. تأكد من إعدادات المتصفح.';
@@ -552,13 +548,9 @@ set successMessage(value: string) {
   }
 
   private checkNotificationStatus(): void {
-    if (typeof Notification === 'undefined') {
-      this.notificationsSupported = false;
-      this.notificationsEnabled = false;
-      return;
-    }
-    this.notificationsSupported = true;
-    this.notificationsEnabled = Notification.permission === 'granted';
+    this.notificationsSupported = this.notificationToggle.notificationsSupported;
+    this.notificationsEnabled = this.notificationToggle.notificationsEnabled;
+    this.notificationToggle.refresh();
   }
 
   dismissIOSGuide(): void {

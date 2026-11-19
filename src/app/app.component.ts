@@ -29,7 +29,10 @@ export class AppComponent implements OnInit, OnDestroy {
 
   /** 🚫 الصفحات التي لا نريدها بشريط جانبي فقط (مع إبقاء شريط المعلومات) */
   private readonly noSidebarRoutes = [
+    '/applicant/select-sector',
     '/admin/select-sector',
+    '/supervisor/select-sector',
+    '/judge/select-sector',
   ];
 
   constructor(

@@ -2248,7 +2248,7 @@
 
         <div class="spacer"></div>
 
-        <ng-container *ngIf="isManagerEdit; else applicantActions">
+        <ng-container *ngIf="isManagerEdit || isJudgeExternalEdit; else applicantActions">
           <button
             type="button"
             class="btn btn-secondary action-btn-save"
@@ -2278,11 +2278,13 @@
             class="btn btn-secondary action-btn-save"
             (click)="saveDraft()"
             [disabled]="saving"
-            title="حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت"
-            aria-label="حفظ كمسودة"
+            [title]="isSubmittedEdit
+              ? 'حفظ التعديلات على الطلب — لن تتغير حالة الطلب'
+              : 'حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت'"
+            [attr.aria-label]="isSubmittedEdit ? 'حفظ التعديلات' : 'حفظ كمسودة'"
           >
             <i class="fa-solid fa-floppy-disk"></i>
-            {{ saving ? "جاري الحفظ..." : "حفظ كمسودة" }}
+            {{ saving ? "جاري الحفظ..." : (isSubmittedEdit ? "حفظ التعديلات" : "حفظ كمسودة") }}
           </button>
           <button
             type="button"

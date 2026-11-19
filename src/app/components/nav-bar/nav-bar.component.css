@@ -63,6 +63,89 @@
   flex-shrink: 0;
 }
 
+/* Notifications toggle button — صغير ومتناسق مع أزرار الـnav */
+.notif-toggle-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #64748b;
+  font: 600 12px/1 inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s,
+    box-shadow 0.2s, transform 0.2s;
+}
+
+.notif-toggle-btn .notif-icon {
+  font-size: 12.5px;
+  color: #94a3b8;
+  transition: color 0.2s;
+}
+
+/* نقطة الحالة الصغيرة */
+.notif-toggle-btn .notif-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.notif-toggle-btn.enabled {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.notif-toggle-btn.enabled .notif-icon {
+  color: #16a34a;
+}
+
+.notif-toggle-btn.enabled .notif-dot {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+
+.notif-toggle-btn:not(.enabled):hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.notif-toggle-btn:not(.enabled):hover .notif-icon {
+  color: #475569;
+}
+
+.notif-toggle-btn.enabled:hover {
+  background: #dcfce7;
+  border-color: #86efac;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.15);
+}
+
+.notif-toggle-btn:hover {
+  transform: translateY(-1px);
+}
+
+.notif-toggle-btn:active {
+  transform: none;
+}
+
+.notif-toggle-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.notif-toggle-btn:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+
 /* Logout button */
 .logout-btn {
   display: inline-flex;
@@ -229,6 +312,16 @@
 
   .logout-btn span { display: none; }
 
+  .notif-toggle-btn {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
+  .notif-toggle-btn .notif-label,
+  .notif-toggle-btn .notif-dot { display: none; }
+
   .modal-card { padding: 26px 22px 20px; }
 
   .modal-icon {
@@ -254,6 +347,11 @@
   .logout-btn {
     width: 38px;
     height: 38px;
+  }
+
+  .notif-toggle-btn {
+    width: 34px;
+    height: 34px;
   }
 
   .modal-overlay {
@@ -286,4 +384,7 @@
 
   .logout-btn { transition: none; }
   .logout-btn:hover { transform: none; }
+
+  .notif-toggle-btn { transition: none; }
+  .notif-toggle-btn:hover { transform: none; }
 }

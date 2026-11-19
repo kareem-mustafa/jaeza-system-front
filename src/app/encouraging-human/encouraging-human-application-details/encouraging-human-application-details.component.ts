@@ -283,19 +283,46 @@ export class HumanEncouragingApplicationDetailsComponent implements OnInit, OnDe
     return !!this.application && this.application.status === 'draft';
   }
 
-  get canEdit(): boolean {
+  /** حالة الطلب الحالية ضمن الحالات القابلة للتعديل (draft / pending). */
+  private get isInEditableStatus(): boolean {
+    return (
+      !!this.application &&
+      EDITABLE_STATUSES.includes(
+        this.application.status as HumanEncouragingStatus,
+      )
+    );
+  }
+
+  /**
+   * صلاحية تعديل بيانات الطلب:
+   *  - المتقدم (صاحب الطلب): فقط عندما تكون الحالة draft أو pending
+   *    والجائزة مفتوحة (open).
+   *  - الأدمن / المشرف: حسب allowedActions.canEdit.
+   */
+  get canEditApplication(): boolean {
     if (!this.application) return false;
+
+    // صاحب الطلب: أيًا كان دوره، draft / pending وباب التقديم مفتوح
+    if (this.isOwner && this.isInEditableStatus && !this.isAwardClosed) {
+      return true;
+    }
+
     if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
       return this.allowedActions.canEdit.allowed;
     }
+
     if (this.currentRole === 'judge') {
-      return (
-        this.canEvaluate &&
-        this.application.status !== 'draft' &&
-        this.allowedActions.canEdit.allowed
-      );
+      // المحكّم المعيَّن يعدّل بيانات الطلب في كل الحالات
+      // (المسودة تبقى مقفولة عمليًا — لا يُعيَّن محكّم على طلب مسودة)
+      return this.canEvaluate;
     }
-    return this.isOwner && this.isDraft && this.allowedActions.canEdit.allowed;
+
+    return false;
+  }
+
+  /** للتوافق مع أي استخدام قديم. */
+  get canEdit(): boolean {
+    return this.canEditApplication;
   }
 
   get allowedActions(): ApplicationActions {
@@ -313,10 +340,8 @@ export class HumanEncouragingApplicationDetailsComponent implements OnInit, OnDe
     if (!this.application) return false;
     if (this.isDraft && !this.isOwner) return true;
     if (!this.isOwner) return false;
-    if (this.isReadOnlyView) return true;
-    return !EDITABLE_STATUSES.includes(
-      this.application.status as HumanEncouragingStatus,
-    );
+    // المتقدم: القفل عند خروج الحالة من draft / pending أو عند إغلاق الجائزة
+    return !this.isInEditableStatus || this.isAwardClosed;
   }
 
   get editLockReason(): string {
@@ -541,6 +566,8 @@ get availableStatusOptions(): Array<{ value: HumanEncouragingStatus; label: stri
   // ─────────────────────────────── Judges assignment ────────────────
   openJudgeModal(): void {
     if (!this.canAssignJudges || !this.application) return;
+    // تعيين المحكمين متاح فقط بعد إغلاق الجائزة
+    if (!this.isAwardClosed) return;
     this.selectedJudgeIds = this.getJudges().map((j) => j.id);
     this.judgeAssignmentError = null;
     this.replacementReason = '';

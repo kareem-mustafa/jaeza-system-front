@@ -1,6 +1,6 @@
 /* ============================================================
    ✅ Toggle Switch (shared)
-   أزرق = مفعّل · أحمر = غير مفعّل
+   أخضر = مفعّل · أحمر = غير مفعّل
    RTL friendly (يُرسل الاتجاه من الـdocument)
    ============================================================ */
 
@@ -61,13 +61,13 @@
 
 /* ------------------------------ Enabled ------------------------------ */
 .tsw-on {
-  background: var(--ds-brand-soft, rgba(31, 65, 104, 0.08));
-  border-color: var(--ds-brand-soft-2, rgba(31, 65, 104, 0.15));
-  color: var(--ds-brand-strong, var(--primary-dark, #163350));
+  background: var(--success-bg, rgba(76, 175, 80, 0.08));
+  border-color: var(--success-border, rgba(76, 175, 80, 0.35));
+  color: var(--success-text, #2e7d32);
 }
 
 .tsw-on .tsw-track {
-  background: var(--ds-brand, var(--primary, #1f4168)); /* أزرق = مفعّل */
+  background: var(--success, #4caf50); /* أخضر = مفعّل */
 }
 
 .tsw-on .tsw-thumb {

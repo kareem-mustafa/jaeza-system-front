@@ -1550,15 +1550,19 @@
           class="btn btn-outline"
           (click)="saveDraft()"
           [disabled]="saving || submitting"
-          title="حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت"
+          [title]="isJudgeExternalEdit
+            ? 'حفظ التعديلات على الطلب — لن تتغير حالة الطلب'
+            : 'حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت'"
         >
           <i class="fa-solid fa-floppy-disk"></i>
           {{
             saving
               ? "جاري الحفظ..."
-              : isGrievance
-                ? "حفظ تعديلات التظلم"
-                : "حفظ كمسودة"
+              : isJudgeExternalEdit
+                ? "حفظ التعديلات"
+                : isGrievance
+                  ? "حفظ تعديلات التظلم"
+                  : "حفظ كمسودة"
           }}
         </button>
 
@@ -1577,7 +1581,7 @@
         <button
           type="submit"
           class="btn btn-success"
-          *ngIf="currentStep === TOTAL_STEPS"
+          *ngIf="currentStep === TOTAL_STEPS && !isJudgeExternalEdit"
           [disabled]="!canSubmitFinal"
           [title]="
             !canSubmitFinal

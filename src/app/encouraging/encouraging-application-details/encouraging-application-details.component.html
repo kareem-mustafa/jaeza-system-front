@@ -50,7 +50,7 @@
         عرض التقرير
       </button>
 
-      <button *ngIf="currentRole === 'supervisor'" type="button" class="btn btn-outline" (click)="editApplication()"
+      <button *ngIf="canEditApplication" type="button" class="btn btn-outline" (click)="editApplication()"
         title="تعديل الطلب">
         <i class="fa-solid fa-pen"></i>
         تعديل
@@ -63,7 +63,8 @@
       </button>
 
       <button *ngIf="canAssignJudges" type="button" class="btn btn-outline" (click)="openJudgeModal()"
-        title="تعيين المحكمين">
+        [disabled]="!isAwardClosed"
+        [title]="isAwardClosed ? 'تعيين المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
         <i class="fa-solid fa-users-gear"></i>
         المحكمون
       </button>
@@ -82,7 +83,7 @@
   <!-- لافتة العرض فقط عند إغلاق الجائزة أو بعد التقديم -->
   <div
     class="award-readonly-banner"
-    *ngIf="!loading && !error && application && currentRole === 'applicant' && isReadOnlyView"
+    *ngIf="!loading && !error && application && currentRole === 'applicant' && isReadOnlyView && !canEditApplication"
     dir="rtl"
   >
     <i class="fa-solid fa-lock"></i>
@@ -217,7 +218,9 @@
       <div *ngIf="getJudges().length === 0" class="empty-state">
         <i class="fa-solid fa-user-slash"></i>
         <p>لا يوجد محكمون معينون.</p>
-        <button *ngIf="canAssignJudges" type="button" class="btn btn-primary" (click)="openJudgeModal()">
+        <button *ngIf="canAssignJudges" type="button" class="btn btn-primary" (click)="openJudgeModal()"
+          [disabled]="!isAwardClosed"
+          [title]="isAwardClosed ? 'تعيين المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
           <i class="fa-solid fa-user-plus"></i>
           تعيين المحكمين
         </button>
@@ -253,7 +256,9 @@
         </div>
       </div>
       <div class="section-actions" *ngIf="canAssignJudges && getJudges().length > 0">
-        <button type="button" class="btn btn-primary" (click)="openJudgeModal()">
+        <button type="button" class="btn btn-primary" (click)="openJudgeModal()"
+          [disabled]="!isAwardClosed"
+          [title]="isAwardClosed ? 'إدارة المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
           <i class="fa-solid fa-user-gear"></i>
           إدارة المحكمين
         </button>

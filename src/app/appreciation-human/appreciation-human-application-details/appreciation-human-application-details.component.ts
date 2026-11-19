@@ -634,6 +634,8 @@ get canEditApplication(): boolean {
   // ─────────────────────────────── Judges assignment ────────────────
   openJudgeModal(): void {
     if (!this.canAssignJudges || !this.application) return;
+    // تعيين المحكمين متاح فقط بعد إغلاق الجائزة
+    if (!this.isAwardClosed) return;
     this.selectedJudgeIds = this.getJudges().map((j) => j.id);
     this.judgeAssignmentError = null;
     this.replacementReason = '';

@@ -483,24 +483,25 @@
                     <label>إلى صفحة</label>
                     <input type="number" class="form-control" formControlName="pageCountTo" min="1" />
                   </div>
-                  <div class="form-group">
-                    <label>الربع (Quartile)</label>
+                  <div class="form-group" *ngIf="entry.get('isScopusIndexed')?.value">
+                    <label>الربع (Quartile) <span class="required">*</span></label>
                     <select class="form-control" formControlName="quartile">
+                      <option value="">اختر الربع</option>
                       <option *ngFor="let q of quartiles" [value]="q">{{ q | uppercase }}</option>
                     </select>
-                  </div>
-                  <div class="form-group">
-                    <label>هل المجلة متخصصة؟</label>
-                    <div class="classification-row">
-                      <app-toggle-switch formControlName="isSpecialized" onLabel="متخصصة"
-                        offLabel="غير متخصصة"></app-toggle-switch>
-                    </div>
                   </div>
                   <div class="form-group">
                     <label>مفهرسة في Scopus؟</label>
                     <div class="classification-row">
                       <app-toggle-switch formControlName="isScopusIndexed" onLabel="مفهرسة"
                         offLabel="غير مفهرسة"></app-toggle-switch>
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label>هل المجلة متخصصة؟</label>
+                    <div class="classification-row">
+                      <app-toggle-switch formControlName="isSpecialized" onLabel="متخصصة"
+                        offLabel="غير متخصصة"></app-toggle-switch>
                     </div>
                   </div>
                 </div>
@@ -1525,9 +1526,12 @@
           *ngIf="!isManagerEdit && !previewMode"
           (click)="saveDraft()"
           [disabled]="saving || !hasAwardId"
+          [title]="isSubmittedEdit
+            ? 'حفظ التعديلات على الطلب — لن تتغير حالة الطلب'
+            : 'حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت'"
         >
           <i class="fa-solid fa-floppy-disk"></i>
-          حفظ كمسودة
+          {{ isSubmittedEdit ? "حفظ التعديلات" : "حفظ كمسودة" }}
         </button>
 
         <span class="spacer"></span>
@@ -1546,7 +1550,7 @@
         <button
           type="submit"
           class="btn action-btn-submit"
-          *ngIf="currentStep === TOTAL_STEPS"
+          *ngIf="currentStep === TOTAL_STEPS && !isJudgeExternalEdit"
           [disabled]="saving || !canSubmitFinal"
         >
           <i class="fa-solid fa-paper-plane"></i>
