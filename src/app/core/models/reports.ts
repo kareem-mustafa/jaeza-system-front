@@ -28,8 +28,11 @@ export interface Report {
   /** populated بـ { fullName, email, NID, college, department } */
   applicantId?: string | Partial<User> | null;
 
-  /** ObjectId للـ Application */
-  applicationId?: string | null;
+  /** صاحب التقرير: من أنشأه أو رفعه (populated بـ { fullName, role }) */
+  createdBy?: string | Partial<User> | null;
+
+  /** ObjectId للـ Application — قد يأتي populated بـ { referenceCode, applicantId, ... } */
+  applicationId?: string | Partial<ApplicationRef> | null;
 
   /** populated بـ { _id, title } */
   type?: string | Partial<Prize> | null;
@@ -50,8 +53,25 @@ export interface Report {
    */
   fileType?: 'upload' | 'generated';
 
+  /** المستخدم الذي رفع/ولّد التقرير — يُرجِعه الباك عند توفره (لصلاحية المحكّم: uploaded_by) */
+  uploadedBy?: string | Partial<User> | null;
+
+  /** دور صاحب التقرير: "supervisor" | "judge" — يُرجِعه الباك عند توفره */
+  ownerRole?: string | null;
+
   createdAt?: string;
   updatedAt?: string;
+}
+
+/** شكل الـ Application عند الـ populate داخل Report */
+export interface ApplicationRef {
+  _id?: string;
+  id?: string;
+  referenceCode?: string;
+  applicantId?: string | Partial<User> | null;
+  userId?: string | Partial<User> | null;
+  awardId?: string | Partial<Award> | null;
+  category?: string | Partial<Category> | null;
 }
 
 /* ============================================================

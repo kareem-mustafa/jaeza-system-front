@@ -39,43 +39,49 @@
    ============================================================ */
 .welcome-header {
   position: relative;
+  isolation: isolate;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
   gap: 20px;
   flex-wrap: wrap;
-  padding: 28px 32px;
+  padding: 36px 40px;
   margin-bottom: var(--ds-space-section);
-  border-radius: var(--ds-radius-card);
+  border-radius: 28px;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--ds-banner-deep) 0%, var(--ds-banner) 60%, var(--ds-banner-light) 120%);
+  background:
+    radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
+    radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
+    linear-gradient(120deg, #0f2740, var(--ds-banner) 55%, var(--primary, #1f4168));
   color: var(--text-white);
-  box-shadow:
-    var(--ds-shadow-raised),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  box-shadow: 0 24px 48px -26px rgba(22, 51, 80, 0.65);
 }
 
+/* شبكة نقاط ناعمة — زي بانر طلبات التقديرية */
 .welcome-header::before {
   content: '';
   position: absolute;
-  top: -60%;
-  right: -8%;
-  width: 280px;
-  height: 280px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 70%);
-  border-radius: 50%;
+  inset: 0;
+  z-index: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
   pointer-events: none;
 }
 
+/* حلقات ذهبية زخرفية */
 .welcome-header::after {
   content: '';
   position: absolute;
-  bottom: -50%;
-  left: -6%;
-  width: 240px;
-  height: 240px;
-  background: radial-gradient(circle, rgba(212, 167, 44, 0.18) 0%, transparent 70%);
+  z-index: 0;
+  inset-inline-end: -90px;
+  top: -130px;
+  width: 320px;
+  height: 320px;
   border-radius: 50%;
+  border: 1px solid rgba(236, 217, 160, 0.3);
+  box-shadow: 0 0 0 48px rgba(236, 217, 160, 0.05), 0 0 0 96px rgba(236, 217, 160, 0.03);
   pointer-events: none;
 }
 
@@ -88,22 +94,22 @@
   min-width: 0;
 }
 
+/* الأيقونة الذهبية المربعة بدل الدائرة الزجاجية */
 .welcome-avatar {
   width: 68px;
   height: 68px;
-  border-radius: 50%;
-  background: rgba(212, 167, 44, 0.18);
-  border: 2px solid rgba(212, 167, 44, 0.5);
-  color: var(--accent);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #e0b64a, #b98a1e);
+  border: none;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 800;
   position: relative;
   flex-shrink: 0;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 16px 30px -10px rgba(185, 138, 30, 0.7);
 }
 
 .online-dot {
@@ -114,26 +120,36 @@
   height: 14px;
   border-radius: 50%;
   background: var(--success);
-  border: 2px solid var(--primary);
+  border: 2px solid #1f4168;
 }
 
 .welcome-text h1 {
   margin: 0 0 4px;
-  font-size: clamp(18px, 3vw, 22px);
+  font-size: clamp(20px, 3vw, 28px);
   font-weight: 800;
   color: #fff;
   letter-spacing: -0.3px;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   line-height: 1.25;
 }
 
-.welcome-text h1 .user-name { color: var(--accent); }
+/* الخط الذهبي تحت العنوان — زي باقي البانرات */
+.welcome-text h1::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e0b64a, rgba(236, 217, 160, 0.2));
+}
+
+.welcome-text h1 .user-name { color: #fff; }
 
 .welcome-text p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.92);
+  color: #dbe5f2;
   font-size: clamp(13px, 2vw, 14.5px);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* ============================================================

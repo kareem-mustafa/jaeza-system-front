@@ -1,81 +1,78 @@
 <!-- appreciation-human-judge-applications.component.html -->
 <div class="judge-page" dir="rtl">
-
   <main class="page-content">
 
     <!-- ═════════ ترويسة الصفحة ═════════ -->
-    <section class="hero ah-header">
-      <div class="ah-header__main">
-        <span class="hero__icon ah-header__icon" aria-hidden="true">
-          <i class="fa-solid fa-gavel"></i>
-        </span>
-        <div class="hero__text">
-          <h1 class="ah-header__title">طلبات التقديرية المسندة إليّ</h1>
-          <p class="ah-header__subtitle">الطلبات التي تم تعيينك كمحكّم عليها في جائزة التقديرية — القطاع الإنساني</p>
-        </div>
+    <section class="hero">
+      <span class="hero__icon" aria-hidden="true">
+        <i class="fa-solid fa-gavel"></i>
+      </span>
+      <div class="hero__text">
+        <h1 class="hero__title">طلبات التقديرية المسندة إليّ</h1>
+        <p class="hero__subtitle">الطلبات التي تم تعيينك كمحكّم عليها في جائزة التقديرية — القطاع الإنساني</p>
       </div>
     </section>
 
-    <!-- ═════════ بطاقات الإحصاء ═════════ -->
+    <!-- ═════════ الإحصاءات ═════════ -->
     <section class="stats" aria-label="إحصاءات الطلبات">
-      <div class="stat-card ah-card">
-        <span class="stat-card__icon stat-card__icon--blue"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
-        <div class="stat-card__body">
-          <strong class="stat-card__num">{{ stats.total }}</strong>
-          <span class="stat-card__label">الإجمالي</span>
+      <div class="stat">
+        <span class="stat__icon stat__icon--gold"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.total }}</strong>
+          <span class="stat__label">الإجمالي</span>
         </div>
       </div>
 
-      <div class="stat-card ah-card">
-        <span class="stat-card__icon stat-card__icon--gray"><i class="fa-solid fa-file" aria-hidden="true"></i></span>
-        <div class="stat-card__body">
-          <strong class="stat-card__num">{{ stats.draft }}</strong>
-          <span class="stat-card__label">مسودة</span>
+      <div class="stat">
+        <span class="stat__icon stat__icon--gray"><i class="fa-solid fa-file" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.draft }}</strong>
+          <span class="stat__label">مسودة</span>
         </div>
       </div>
 
-      <div class="stat-card ah-card">
-        <span class="stat-card__icon stat-card__icon--amber"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
-        <div class="stat-card__body">
-          <strong class="stat-card__num">{{ stats.pending }}</strong>
-          <span class="stat-card__label">معلّق</span>
+      <div class="stat">
+        <span class="stat__icon stat__icon--amber"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.pending }}</strong>
+          <span class="stat__label">معلّق</span>
         </div>
       </div>
 
-      <div class="stat-card ah-card">
-        <span class="stat-card__icon stat-card__icon--sky"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-        <div class="stat-card__body">
-          <strong class="stat-card__num">{{ stats.underReview }}</strong>
-          <span class="stat-card__label">قيد المراجعة</span>
+      <div class="stat">
+        <span class="stat__icon stat__icon--sky"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.underReview }}</strong>
+          <span class="stat__label">قيد المراجعة</span>
         </div>
       </div>
 
-      <div class="stat-card ah-card">
-        <span class="stat-card__icon stat-card__icon--green"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
-        <div class="stat-card__body">
-          <strong class="stat-card__num">{{ stats.evaluated }}</strong>
-          <span class="stat-card__label">تم التقييم</span>
+      <div class="stat">
+        <span class="stat__icon stat__icon--green"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.evaluated }}</strong>
+          <span class="stat__label">تم التقييم</span>
         </div>
       </div>
     </section>
 
     <!-- ═════════ شريط التصفية ═════════ -->
-    <section class="filters ah-filters">
-      <div class="ah-filters__fields">
-        <div class="search-input ah-field">
+    <section class="filters">
+      <div class="filters__fields">
+        <div class="search">
           <i class="fa-solid fa-search" aria-hidden="true"></i>
           <input
             type="text"
-            class="ah-input"
+            class="control control--search"
             placeholder="ابحثوا بالكود، أو اسم الجائزة، أو اسم المتقدّم، أو البريد الإلكتروني..."
             aria-label="بحث في الطلبات"
             [formControl]="searchControl"
           />
         </div>
 
-        <div class="ah-field">
+        <div class="select-wrap">
           <select
-            class="filter-select ah-select"
+            class="control control--select"
             aria-label="تصفية بالحالة"
             [(ngModel)]="selectedStatus"
             (ngModelChange)="onStatusChange()"
@@ -86,9 +83,9 @@
           </select>
         </div>
 
-        <div class="ah-field">
+        <div class="select-wrap">
           <select
-            class="filter-select ah-select"
+            class="control control--select"
             aria-label="تصفية بالجائزة"
             [(ngModel)]="selectedPrize"
             (ngModelChange)="onPrizeChange()"
@@ -106,7 +103,7 @@
 
       <button
         type="button"
-        class="filters__clear ah-btn"
+        class="btn btn--danger-outline filters__clear"
         *ngIf="hasActiveFilters"
         (click)="clearFilters()"
         title="إزالة البحث وتصفية الحالة والجائزة"
@@ -124,10 +121,10 @@
     ></app-page-spinner>
 
     <!-- ═════════ الخطأ ═════════ -->
-    <div *ngIf="!loading && error" class="error-state ah-card ah-empty">
+    <div *ngIf="!loading && error" class="error-state">
       <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
       <h3>{{ error }}</h3>
-      <button type="button" class="btn btn-outline ah-btn ah-btn--outline" (click)="retry()" title="إعادة تحميل الطلبات المسندة">
+      <button type="button" class="btn btn--outline" (click)="retry()" title="إعادة تحميل الطلبات المسندة">
         <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
         <span>إعادة المحاولة</span>
       </button>
@@ -146,7 +143,7 @@
     >
       <button
         type="button"
-        class="btn btn-outline ah-btn ah-btn--outline"
+        class="btn btn--outline"
         *ngIf="hasActiveFilters"
         (click)="clearFilters()"
         title="إزالة البحث وتصفية الحالة المفعّلة"
@@ -157,29 +154,27 @@
 
     <!-- ═════════ بطاقات الطلبات ═════════ -->
     <div class="cards-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
-      <article class="app-card ah-card ah-card--hover" *ngFor="let app of paginatedApplications; trackBy: trackByAppId">
+      <article class="app-card" *ngFor="let app of paginatedApplications; trackBy: trackByAppId">
 
         <!-- المتقدم + الحالة -->
         <div class="app-card__top">
           <div class="app-card__owner">
             <span class="app-card__avatar" aria-hidden="true">{{ getApplicantInitial(app) }}</span>
-            <div class="app-card__owner-info">
-              <span class="app-card__name">{{ getApplicantName(app) }}</span>
-            </div>
+            <span class="app-card__name">{{ getApplicantName(app) }}</span>
           </div>
           <span
-            class="status-pill ah-badge"
+            class="pill"
             [ngClass]="
               app.status === 'draft'
-                ? 'ah-badge--muted'
+                ? 'pill--muted'
                 : app.status === 'pending'
-                  ? 'ah-badge--warning'
+                  ? 'pill--warning'
                   : app.status === 'under_review'
-                    ? 'ah-badge--info'
-                    : 'ah-badge--success'
+                    ? 'pill--info'
+                    : 'pill--success'
             "
           >
-            <span class="status-pill__dot" aria-hidden="true"></span>
+            <span class="pill__dot" aria-hidden="true"></span>
             {{ getStatusLabel(app.status) }}
           </span>
         </div>
@@ -203,13 +198,11 @@
           </span>
         </div>
 
-        <div class="app-card__divider" aria-hidden="true"></div>
-
-        <!-- الأزرار الثلاثة المتساوية -->
+        <!-- الأزرار -->
         <div class="app-card__actions">
           <button
             type="button"
-            class="action-btn action-btn--primary ah-btn ah-btn--primary"
+            class="action-btn btn btn--primary"
             [disabled]="updatingStatusId === app._id || !canStartJudging(app)"
             (click)="judgeApplication(app)"
             [title]="
@@ -225,7 +218,7 @@
 
           <button
             type="button"
-            class="action-btn action-btn--outline ah-btn ah-btn--outline"
+            class="action-btn btn btn--outline"
             (click)="viewDetails(app)"
             title="عرض تفاصيل الطلب كاملة"
             aria-label="عرض التفاصيل"
@@ -234,7 +227,6 @@
             عرض التفاصيل
           </button>
 
-          <!-- تم تغليف المكون في div لأخذ مساحة متساوية -->
           <div class="app-card__upload-wrapper">
             <app-upload-signed-report
               variant="button"

@@ -99,7 +99,10 @@ const ATTACHMENT_KEYS = [
 ];
 
 /** الحالات المسموح فيها بالتعديل لصاحب الطلب. */
-const EDITABLE_STATUSES: ReadonlyArray<HumanAppreciationStatus> = ['draft', 'pending'];
+const EDITABLE_STATUSES: ReadonlyArray<HumanAppreciationStatus> = [
+  'draft',
+  'pending',
+];
 
 @Component({
   selector: 'app-appreciation-human-application-details',
@@ -107,12 +110,16 @@ const EDITABLE_STATUSES: ReadonlyArray<HumanAppreciationStatus> = ['draft', 'pen
   styleUrls: ['./appreciation-human-application-details.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnDestroy {
+export class HumanAppreciationApplicationDetailsComponent
+  implements OnInit, OnDestroy
+{
   /** أسماء أقسام استمارة Z2 الرسمية (عرض فقط) */
   readonly councilResearchSectionTitle = COUNCIL_RESEARCH_SECTION_TITLE;
-  readonly internationalResearchSectionTitle = INTERNATIONAL_RESEARCH_SECTION_TITLE;
+  readonly internationalResearchSectionTitle =
+    INTERNATIONAL_RESEARCH_SECTION_TITLE;
   readonly researchSectionLabel = EVALUATION_FORM_SECTIONS[0].label;
-  readonly internationalResearchSectionLabel = EVALUATION_FORM_SECTIONS[1].label;
+  readonly internationalResearchSectionLabel =
+    EVALUATION_FORM_SECTIONS[1].label;
   readonly scientificActivitySectionLabel = EVALUATION_FORM_SECTIONS[2].label;
 
   // ─────────────────────────────── DI ───────────────────────────────
@@ -170,6 +177,8 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
   evaluationsLoading = false;
   evaluationsError: string | null = null;
   myEvaluationId: string | null = null;
+  /** تقييم المحكّم نفسه — يظهر في كارته بصفحة التفاصيل (لا يرى سواه) */
+  myEvaluationView: HumanEvaluationView | null = null;
 
   // Evaluation summary
   evaluationSummary: HumanEvaluationSummary | null = null;
@@ -305,14 +314,16 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
     );
   }
 
-get isOwner(): boolean {
-  const applicant = (this.application as any)?.applicantId;
-  const applicantId =
-    typeof applicant === 'string' ? applicant : applicant?._id || applicant?.id;
-  const user = this.authService.getCurrentUser() as any;
-  const userId = user?.id || user?._id;
-  return !!userId && String(applicantId) === String(userId);
-}
+  get isOwner(): boolean {
+    const applicant = (this.application as any)?.applicantId;
+    const applicantId =
+      typeof applicant === 'string'
+        ? applicant
+        : applicant?._id || applicant?.id;
+    const user = this.authService.getCurrentUser() as any;
+    const userId = user?.id || user?._id;
+    return !!userId && String(applicantId) === String(userId);
+  }
 
   /** الجائزة مغلقة فعليًا (انتهى باب التقديم أو أُغلقت يدويًا). */
   get isAwardClosed(): boolean {
@@ -374,25 +385,25 @@ get isOwner(): boolean {
    *  - المحكّم المعيَّن على الطلب: في جميع الحالات.
    *  - الأدمن / المشرف: حسب allowedActions.canEdit.
    */
-get canEditApplication(): boolean {
-  if (!this.application) return false;
+  get canEditApplication(): boolean {
+    if (!this.application) return false;
 
-  // صاحب الطلب: أيًا كان دوره، draft / pending وباب التقديم مفتوح
-  if (this.isOwner && this.isInEditableStatus && !this.isAwardClosed) {
-    return true;
+    // صاحب الطلب: أيًا كان دوره، draft / pending وباب التقديم مفتوح
+    if (this.isOwner && this.isInEditableStatus && !this.isAwardClosed) {
+      return true;
+    }
+
+    if (this.currentRole === 'supervisor') {
+      return this.allowedActions.canEdit.allowed;
+    }
+
+    if (this.currentRole === 'judge') {
+      // المحكّم يعدّل على بيانات المتقدم في كل الحالات (طالما معيَّن على الطلب)
+      return this.canEvaluate;
+    }
+
+    return false;
   }
-
-  if (this.currentRole === 'supervisor') {
-    return this.allowedActions.canEdit.allowed;
-  }
-
-  if (this.currentRole === 'judge') {
-    // المحكّم يعدّل على بيانات المتقدم في كل الحالات (طالما معيَّن على الطلب)
-    return this.canEvaluate;
-  }
-
-  return false;
-}
 
   /** للتوافق مع أي استخدام قديم. */
   get canEdit(): boolean {
@@ -461,8 +472,8 @@ get canEditApplication(): boolean {
 
   get judgeProgressDescription(): string {
     return (
-      this.formRules.judgeProgressTransition(this.myJudgeProgress)?.description ||
-      ''
+      this.formRules.judgeProgressTransition(this.myJudgeProgress)
+        ?.description || ''
     );
   }
 
@@ -488,7 +499,10 @@ get canEditApplication(): boolean {
           this.application = app;
           this.activityGroups = this.buildActivityGroups();
           this.loadMyEvaluation();
-          if (this.canSeeReports && this.allowedActions.canViewReports.allowed) {
+          if (
+            this.canSeeReports &&
+            this.allowedActions.canViewReports.allowed
+          ) {
             this.loadApplicationReports();
           }
           this.cdr.markForCheck();
@@ -511,11 +525,17 @@ get canEditApplication(): boolean {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (payload) => {
-          this.myEvaluationId = payload?.evaluation?._id ?? null;
+          const evaluation = payload?.evaluation ?? null;
+          this.myEvaluationId = evaluation?._id ?? null;
+          // المحكّم يرى تقييمه هو في كارته بصفحة التفاصيل — ولا يرى غيره
+          this.myEvaluationView = evaluation
+            ? (this.buildEvaluationViews([evaluation])[0] ?? null)
+            : null;
           this.cdr.markForCheck();
         },
         error: () => {
           this.myEvaluationId = null;
+          this.myEvaluationView = null;
           this.cdr.markForCheck();
         },
       });
@@ -570,7 +590,10 @@ get canEditApplication(): boolean {
   }
 
   /** الحالات المتاحة للتغيير — مع استبعاد الحالة الحالية */
-  get availableStatusOptions(): Array<{ value: HumanAppreciationStatus; label: string }> {
+  get availableStatusOptions(): Array<{
+    value: HumanAppreciationStatus;
+    label: string;
+  }> {
     const current = this.application?.status;
     return this.statusOptions.filter((opt) => opt.value !== current);
   }
@@ -823,13 +846,17 @@ get canEditApplication(): boolean {
       return;
     }
 
-    this.confirmationService.confirmAction('finishJudging').then((confirmed) => {
-      if (!confirmed) return;
-      this.runJudgingAction(this.service.finishJudging(this.applicationId!));
-    });
+    this.confirmationService
+      .confirmAction('finishJudging')
+      .then((confirmed) => {
+        if (!confirmed) return;
+        this.runJudgingAction(this.service.finishJudging(this.applicationId!));
+      });
   }
 
-  private runJudgingAction(request: Observable<HumanAppreciationApplication>): void {
+  private runJudgingAction(
+    request: Observable<HumanAppreciationApplication>,
+  ): void {
     this.judgingBusy = true;
     this.error = null;
     this.cdr.markForCheck();
@@ -856,12 +883,16 @@ get canEditApplication(): boolean {
         error: (err) => {
           const status = Number((err as any)?.status || 0);
           if (status === 409) {
-            this.showWarning('تعذّر إتمام العملية لتغيّر الطلب في الوقت نفسه. يُرجى تحديث الصفحة ثم إعادة المحاولة.');
+            this.showWarning(
+              'تعذّر إتمام العملية لتغيّر الطلب في الوقت نفسه. يُرجى تحديث الصفحة ثم إعادة المحاولة.',
+            );
             this.loadApplication();
             return;
           }
           if (status === 429) {
-            this.showWarning('تعذّر إتمام العملية لكثرة الطلبات في وقت قصير. يُرجى الانتظار قليلًا ثم إعادة المحاولة.');
+            this.showWarning(
+              'تعذّر إتمام العملية لكثرة الطلبات في وقت قصير. يُرجى الانتظار قليلًا ثم إعادة المحاولة.',
+            );
             return;
           }
           this.error = getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم');
@@ -955,7 +986,9 @@ get canEditApplication(): boolean {
     this.evalStatusTarget = evaluation;
     const current = evaluation.statusOfJudgment || '';
     const options = this.evaluationStatusOptions;
-    this.newEvalStatus = options.includes(current) ? current : options[0] ?? '';
+    this.newEvalStatus = options.includes(current)
+      ? current
+      : (options[0] ?? '');
     this.showEvalStatusModal = true;
   }
 
@@ -1038,7 +1071,10 @@ get canEditApplication(): boolean {
       .subscribe({
         next: () => {
           this.cancelDeleteEval();
-          this.notificationService.showSuccess('تم حذف التقييم بنجاح', 'تم بنجاح');
+          this.notificationService.showSuccess(
+            'تم حذف التقييم بنجاح',
+            'تم بنجاح',
+          );
           this.loadEvaluations();
           this.loadEvaluationSummary();
         },
@@ -1059,8 +1095,12 @@ get canEditApplication(): boolean {
     this.reportsError = null;
     this.cdr.markForCheck();
 
-    this.reportsService
-      .getReportsByApplication(this.applicationId)
+    // المحكّم يرى مرفقاته/ملفاته هو فقط في قسم التقارير —
+    // تقارير المحكّم تتولّد باسم يتضمن اسمه (AHA-0001-judge-<الاسم>.pdf)
+    // والموقّع المرفوع كذلك، فالفلترة بالاسم داخل اسم الملف + بالـowner لو متاح
+    const all$ = this.reportsService.getReportsByApplication(this.applicationId);
+
+    all$
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -1070,7 +1110,46 @@ get canEditApplication(): boolean {
       )
       .subscribe({
         next: (res) => {
-          this.applicationReports = (res as any)?.data || [];
+          const all = (res as any)?.data || [];
+          if (this.currentRole !== 'judge') {
+            this.applicationReports = all;
+            this.cdr.markForCheck();
+            return;
+          }
+
+          const user = this.authService.getCurrentUser() as any;
+          const myId = String(user?.id || '');
+          const norm = (s: unknown): string =>
+            String(s ?? '')
+              .replace(/[_\s]+/g, ' ')
+              .replace(/[\u200e\u200f\u200b]/g, '')
+              .trim()
+              .toLowerCase();
+          const myName = norm(user?.fullName);
+          // نزيل لقب "د." أو "د/" من الاسم — الملفات قد تخزّن اللقب بشكل مختلف
+          const nameCore = myName
+            .split(' ')
+            .filter((w) => w && w.replace(/[.\/\\-]/g, '') !== 'د' && w !== 'dr' && w.length > 1)
+            .join(' ');
+
+          const ownerId = (r: any): string => {
+            const cand =
+              r?.judgeId ?? r?.judge ?? r?.createdBy ?? r?.generatedBy ?? r?.ownerId;
+            return typeof cand === 'object' && cand !== null
+              ? String((cand as any)._id || '')
+              : String(cand || '');
+          };
+
+          this.applicationReports = all.filter((r: any) => {
+            const owner = ownerId(r);
+            if (owner) return owner === myId;
+            const fn = norm(r?.filename);
+            if (!fn) return false;
+            return (
+              (!!myName && fn.includes(myName)) ||
+              (!!nameCore && fn.includes(nameCore))
+            );
+          });
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -1132,7 +1211,8 @@ get canEditApplication(): boolean {
   }
 
   downloadEvaluationReport(): void {
-    if (!this.canGenerateReport || !this.applicationId || this.reportLoading) return;
+    if (!this.canGenerateReport || !this.applicationId || this.reportLoading)
+      return;
 
     this.reportLoading = true;
     this.error = null;
@@ -1153,7 +1233,12 @@ get canEditApplication(): boolean {
   }
 
   viewEvaluationReport(): void {
-    if (!this.canGenerateReport || !this.applicationId || this.reportViewLoading) return;
+    if (
+      !this.canGenerateReport ||
+      !this.applicationId ||
+      this.reportViewLoading
+    )
+      return;
 
     this.reportViewLoading = true;
     this.error = null;
@@ -1189,11 +1274,15 @@ get canEditApplication(): boolean {
   private handleReportError(err: unknown): void {
     const status = Number((err as any)?.status || 0);
     if (status === 403) {
-      this.showWarning('لا يمكن إنشاء التقرير في الوقت الحالي. يُرجى مراجعة صلاحياتكم أو حالة الطلب.');
+      this.showWarning(
+        'لا يمكن إنشاء التقرير في الوقت الحالي. يُرجى مراجعة صلاحياتكم أو حالة الطلب.',
+      );
       return;
     }
     if (status === 429) {
-      this.showWarning('تعذّر إتمام العملية لكثرة الطلبات في وقت قصير. يُرجى الانتظار قليلًا ثم إعادة المحاولة.');
+      this.showWarning(
+        'تعذّر إتمام العملية لكثرة الطلبات في وقت قصير. يُرجى الانتظار قليلًا ثم إعادة المحاولة.',
+      );
       return;
     }
     this.error = getComponentErrorMessage(err, 'فشل إنشاء التقرير');
@@ -1309,7 +1398,10 @@ get canEditApplication(): boolean {
         next: (res) => {
           this.application = res.data || this.application;
           this.cancelDeleteResearch();
-          this.notificationService.showSuccess('تم حذف البحث بنجاح', 'تم بنجاح');
+          this.notificationService.showSuccess(
+            'تم حذف البحث بنجاح',
+            'تم بنجاح',
+          );
         },
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
@@ -1389,7 +1481,9 @@ get canEditApplication(): boolean {
   }
 
   /** ✅ يرجع مرفقات البحث كـ Key/Value (يدعم object أو array) */
-  getAttachmentEntries(attachments: unknown): Array<{ key: string; value: string }> {
+  getAttachmentEntries(
+    attachments: unknown,
+  ): Array<{ key: string; value: string }> {
     if (!attachments) return [];
     if (Array.isArray(attachments)) {
       return attachments
@@ -1445,7 +1539,10 @@ get canEditApplication(): boolean {
   }
 
   // ─────────────────────────────── Getters / display ───────────────
-  readonly statusOptions: Array<{ value: HumanAppreciationStatus; label: string }> = [
+  readonly statusOptions: Array<{
+    value: HumanAppreciationStatus;
+    label: string;
+  }> = [
     { value: 'pending', label: HUMAN_STATUS_LABELS.pending },
     { value: 'under_review', label: HUMAN_STATUS_LABELS.under_review },
     { value: 'evaluated', label: HUMAN_STATUS_LABELS.evaluated },
@@ -1566,9 +1663,9 @@ get canEditApplication(): boolean {
   researcherRoleLabel(role: string | null | undefined): string {
     if (!role) return '—';
     const labels: Record<string, string> = {
-      'وحيد': 'الباحث الوحيد',
-      'مراسل': 'الباحث المراسل',
-      'مشارك': 'مشارك',
+      وحيد: 'الباحث الوحيد',
+      مراسل: 'الباحث المراسل',
+      مشارك: 'مشارك',
     };
     return labels[role] ?? role;
   }
@@ -1586,7 +1683,11 @@ get canEditApplication(): boolean {
   /** اسم المؤلف — يقبل نص أو مرجع (_id) أو كائن مؤلف */
   authorDisplayName(author: unknown): string {
     if (typeof author === 'string') return author || '—';
-    const a = author as { nameAr?: string; nameEn?: string; email?: string } | null;
+    const a = author as {
+      nameAr?: string;
+      nameEn?: string;
+      email?: string;
+    } | null;
     return a?.nameAr || a?.nameEn || a?.email || '—';
   }
 
@@ -1610,6 +1711,23 @@ get canEditApplication(): boolean {
         college: j.college?.title || null,
         department: j.department?.title || null,
       }));
+  }
+
+  /**
+   * المحكّم في صفحة التفاصيل/التقارير يرى كارته هو فقط —
+   * لا يرى باقي المحكّمين ولا تقييماتهم؛ الإدارة ترى الجميع.
+   */
+  get visibleJudges(): HumanJudgeView[] {
+    const judges = this.getJudges();
+    if (this.currentRole !== 'judge') return judges;
+    const user = this.authService.getCurrentUser() as any;
+    const myId = String(user?.id || '');
+    const myEmail = String(user?.email || '').toLowerCase();
+    return judges.filter(
+      (j) =>
+        String(j.id) === myId ||
+        (!!myEmail && String(j.email || '').toLowerCase() === myEmail),
+    );
   }
 
   getJudgeEvaluationStatus(judgeId: string): string | null {
@@ -1837,20 +1955,22 @@ get canEditApplication(): boolean {
     // تحقيق وترجمة الكتب تُحفظ في الباك تحت scientificActivity.academicActivities.
     const translations = sa.academicActivities?.bookTranslations;
     if (Array.isArray(translations) && translations.length) {
-      const fields: ActivityFieldView[] = translations.map((entry: any, index: number) => {
-        const proofUrl = entry?.pdf || entry?.image || '';
-        return {
-          key: `academicActivities.bookTranslations.${index}`,
-          label:
-            String(entry?.title || '').trim() ||
-            `تحقيق أو ترجمة كتاب رقم ${index + 1}`,
-          count: 1,
-          active: true,
-          attachments: proofUrl
-            ? [{ url: proofUrl, name: this.fileNameFromUrl(proofUrl) }]
-            : [],
-        };
-      });
+      const fields: ActivityFieldView[] = translations.map(
+        (entry: any, index: number) => {
+          const proofUrl = entry?.pdf || entry?.image || '';
+          return {
+            key: `academicActivities.bookTranslations.${index}`,
+            label:
+              String(entry?.title || '').trim() ||
+              `تحقيق أو ترجمة كتاب رقم ${index + 1}`,
+            count: 1,
+            active: true,
+            attachments: proofUrl
+              ? [{ url: proofUrl, name: this.fileNameFromUrl(proofUrl) }]
+              : [],
+          };
+        },
+      );
       groups.push({
         key: 'academicActivities',
         title: 'تحقيق وترجمة الكتب',
@@ -1901,7 +2021,11 @@ get canEditApplication(): boolean {
     const pushObject = (obj: any, fallbackName?: string): void => {
       push(
         obj?.url || obj?.path || obj?.pdf || obj?.fileUrl,
-        obj?.name || obj?.filename || obj?.originalName || obj?.title || fallbackName,
+        obj?.name ||
+          obj?.filename ||
+          obj?.originalName ||
+          obj?.title ||
+          fallbackName,
       );
     };
 
@@ -1953,7 +2077,8 @@ get canEditApplication(): boolean {
   get missingProofCount(): number {
     const fromGroups = this.activityGroups.reduce(
       (sum, g) =>
-        sum + g.fields.filter((f) => f.active && f.attachments.length === 0).length,
+        sum +
+        g.fields.filter((f) => f.active && f.attachments.length === 0).length,
       0,
     );
     const others = [
@@ -1972,12 +2097,34 @@ get canEditApplication(): boolean {
   }
 
   /** تمرير سلس لقسم داخل الصفحة. */
-  scrollToSection(id: string): void {
-    document
-      .getElementById(id)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  scrollToSection(id: string) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el instanceof HTMLDetailsElement) el.open = true;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  // ربط تقييم بالمحكّم (عدّل أسماء الحقول لو مختلفة عندك)
+  private matchEval(ev: any, judge: any): boolean {
+    return (
+      (ev.judgeId && String(ev.judgeId) === String(judge.id)) ||
+      ev.judgeName === judge.name
+    );
   }
 
+  getEvaluationForJudge(judge: any) {
+    return this.evaluationViews.find((ev) => this.matchEval(ev, judge)) ?? null;
+  }
+
+  // تقييمات لمحكّمين اتشالوا أو اتبدّلوا، عشان ماتختفوش من الصفحة
+  getUnmatchedEvaluations() {
+    const judges = this.getJudges();
+    return this.evaluationViews.filter(
+      (ev) => !judges.some((j) => this.matchEval(ev, j)),
+    );
+  }
+cleanLabel(label: string | null | undefined): string {
+  return (label || '').replace(/^\s*[\u0621-\u064A]\s*[-–—)\.:]\s*/, '');
+}
   /** عدد البنود المفعّلة في قسم النشاط العلمي (للعرض في العنوان). */
   get activeActivityItemsCount(): number {
     const fromGroups = this.activityGroups.reduce(
@@ -2046,9 +2193,7 @@ get canEditApplication(): boolean {
           total: this.round2(activity.total),
         },
         community: {
-          communityActivitiesSub: this.round2(
-            community.communityActivitiesSub,
-          ),
+          communityActivitiesSub: this.round2(community.communityActivitiesSub),
           administrativePositions: this.round2(
             community.administrativePositions,
           ),
@@ -2065,20 +2210,25 @@ get canEditApplication(): boolean {
   }
 
   readonly scoreDetailLabels: Record<string, string> = {
-    councilApprovedResearchScore: 'قسم أ — النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)',
+    councilApprovedResearchScore:
+      'قسم أ — النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)',
     'scientificActivity.awardsGrantsPatents':
       'قسم ب — الجوائز والمنح وبراءات الاختراع',
     'scientificActivity.scientificBodyMembership':
       'قسم ب — عضوية الهيئات العلمية',
     'scientificActivity.conferenceParticipation':
       'قسم ب — المشاركة في المؤتمرات والمعارض',
-    'scientificActivity.thesisSupervision': 'قسم ب — الإشراف على الرسائل العلمية',
+    'scientificActivity.thesisSupervision':
+      'قسم ب — الإشراف على الرسائل العلمية',
     'scientificActivity.publishedWorks_reviewActivities_fundedResearch_bookTranslation':
       'قسم ب — المؤلفات والتحكيم والأبحاث الممولة وترجمة الكتب',
     'scientificActivity.total': 'قسم ب — إجمالي الأنشطة العلمية (35)',
-    'communityActivities.communityActivitiesSub': 'قسم ج — الأنشطة المجتمعية (20)',
-    'communityActivities.administrativePositions': 'قسم ج — المناصب الإدارية (5)',
-    'communityActivities.total': 'قسم ج — إجمالي الأنشطة الإدارية والمجتمعية (25)',
+    'communityActivities.communityActivitiesSub':
+      'قسم ج — الأنشطة المجتمعية (20)',
+    'communityActivities.administrativePositions':
+      'قسم ج — المناصب الإدارية (5)',
+    'communityActivities.total':
+      'قسم ج — إجمالي الأنشطة الإدارية والمجتمعية (25)',
     finalScore: 'الدرجة النهائية (100)',
   };
 
@@ -2125,10 +2275,7 @@ get canEditApplication(): boolean {
     {
       key: 'scientificActivity.conferenceParticipation',
       max: 5,
-      method: [
-        'دولي = 1، محلي/مشاركة/تنظيم/معرض = 0.5',
-        'بحد أقصى 5 درجات',
-      ],
+      method: ['دولي = 1، محلي/مشاركة/تنظيم/معرض = 0.5', 'بحد أقصى 5 درجات'],
     },
     {
       key: 'scientificActivity.thesisSupervision',
@@ -2162,12 +2309,8 @@ get canEditApplication(): boolean {
   ];
 
   private readonly totalMethods: Record<string, string[]> = {
-    councilApprovedResearchScore: [
-      'إجمالي النشر العلمي الدولي — بحد أقصى 40',
-    ],
-    'scientificActivity.total': [
-      'ب) الأنشطة العلمية والمجتمعية — بحد أقصى 35',
-    ],
+    councilApprovedResearchScore: ['إجمالي النشر العلمي الدولي — بحد أقصى 40'],
+    'scientificActivity.total': ['ب) الأنشطة العلمية والمجتمعية — بحد أقصى 35'],
     'communityActivities.total': [
       'ج) الأنشطة الإدارية والمجتمعية = الأنشطة المجتمعية (20) + المناصب الإدارية (5) — بحد أقصى 25',
     ],

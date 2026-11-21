@@ -1,19 +1,15 @@
 <!-- judge-reports.component.html — نفس شكل reports.component.html (بانر + فلاتر + جداول) لطلبات المحكّم نفسه -->
 <div class="admin-reports ds-ctx-judge" dir="rtl">
 
-  <!-- ================= Page Header ================= -->
-  <header class="page-header">
-    <div class="header-info">
-      <h1>
-        <i class="fa-solid fa-file-pdf"></i>
-        <span>تقاريري</span>
-      </h1>
-      <p class="subtitle">
-        جميع التقارير المرتبطة بطلباتك
-      </p>
+  <!-- ================= Page Header (البانر) — نفس بانر طلبات التقديرية المسندة إليّ ================= -->
+  <header class="hero">
+    <span class="hero__icon" aria-hidden="true"><i class="fa-solid fa-file-pdf"></i></span>
+    <div class="hero__text">
+      <h1 class="hero__title">تقاريري</h1>
+      <p class="hero__subtitle">جميع التقارير المرتبطة بطلباتك</p>
     </div>
 
-    <!-- ✅ البانر (سطر واحد) -->
+    <!-- شريط الجائزة | القطاع -->
     <div class="header-context" *ngIf="selectedPrize">
       <div class="context-prize">
         <i class="fa-solid fa-trophy"></i>
@@ -58,23 +54,59 @@
         </select>
       </div>
 
-      <!-- الجائزة -->
-      <div class="filter-dropdown" *ngIf="!selectedPrize">
+      <!-- الجائزة — قايمة منسدلة بخانة بحث (البحث باسم الجائزة) -->
+      <div class="filter-dropdown award-combo">
         <label class="dropdown-label">
           <i class="fa-solid fa-award"></i>
           الجائزة
         </label>
-        <select
-          class="dropdown-select"
-          [(ngModel)]="selectedAwardId"
-          (change)="onAwardChange()"
-          [disabled]="awardsLoading"
-        >
-          <option value="">— كل الجوائز —</option>
-          <option *ngFor="let a of awardOptions" [value]="a.id">
-            {{ a.label }}
-          </option>
-        </select>
+        <div class="combo-wrap">
+          <button
+            type="button"
+            class="combo-toggle"
+            (click)="awardDropdownOpen = !awardDropdownOpen"
+            [disabled]="awardsLoading"
+            aria-haspopup="listbox"
+            [attr.aria-expanded]="awardDropdownOpen"
+          >
+            <span class="combo-value">{{ selectedAwardLabel || '— كل الجوائز —' }}</span>
+            <i class="fa-solid fa-chevron-down combo-arrow" [class.open]="awardDropdownOpen"></i>
+          </button>
+
+          <div class="combo-panel" *ngIf="awardDropdownOpen" role="listbox">
+            <div class="combo-search">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input
+                type="text"
+                [(ngModel)]="awardSearchTerm"
+                placeholder="ابحث باسم الجائزة..."
+                aria-label="بحث في الجوائز"
+              />
+            </div>
+            <div class="combo-options">
+              <button
+                type="button"
+                class="combo-option"
+                [class.selected]="!selectedAwardId"
+                (click)="onAwardSelect('')"
+              >
+                كل الجوائز
+              </button>
+              <button
+                type="button"
+                class="combo-option"
+                *ngFor="let a of filteredAwardOptions; trackBy: trackByOptionId"
+                [class.selected]="a.id === selectedAwardId"
+                (click)="onAwardSelect(a.id)"
+              >
+                {{ a.label }}
+              </button>
+              <div class="combo-empty" *ngIf="filteredAwardOptions.length === 0">
+                لا توجد جوائز مطابقة
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- البحث -->
@@ -92,6 +124,25 @@
             [(ngModel)]="searchTerm"
             (ngModelChange)="onSearchChange()"
             placeholder="اسم المتقدم، البريد، أو اسم الملف"
+          />
+        </div>
+      </div>
+
+      <!-- مِن أنشأ أو رفع الملف -->
+      <div class="filter-dropdown">
+        <label class="dropdown-label" for="reports-uploader-filter">
+          <i class="fa-solid fa-user-pen"></i>
+          مِن أنشأ أو رفع الملف
+        </label>
+        <div class="filter-input-wrapper">
+          <i class="fa-solid fa-user-pen"></i>
+          <input
+            id="reports-uploader-filter"
+            class="filter-input"
+            type="search"
+            [(ngModel)]="uploaderFilter"
+            (ngModelChange)="onSearchChange()"
+            placeholder="اسم مِن أنشأ أو رفع الملف"
           />
         </div>
       </div>
@@ -133,6 +184,18 @@
           />
         </div>
       </div>
+
+      <!-- إعادة ضبط الفلاتر -->
+      <button
+        type="button"
+        class="btn btn-outline reset-filters-btn"
+        *ngIf="hasActiveFilters"
+        (click)="clearAllFilters()"
+        title="إزالة البحث وكل الفلاتر المفعّلة"
+      >
+        <i class="fa-solid fa-rotate-right"></i>
+        إعادة ضبط الفلاتر
+      </button>
     </div>
   </section>
 

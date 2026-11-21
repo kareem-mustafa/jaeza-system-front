@@ -4,6 +4,7 @@
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  HostListener,
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
@@ -308,7 +309,8 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res) => {
-          this.allFetchedReports = (res.data || []).filter((r) => this.isMyOwnReport(r));
+          // الباك يعيد للمحكّم: ما أنشأه أو رفعه هو + تقرير مشرف طلبه الشخصي الموقّع
+          this.allFetchedReports = res.data || [];
           this.updateApplicantOptions();
           this.applyClientSideFilters();
           this.cdr.markForCheck();
@@ -342,6 +344,13 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
 
     const term = this.searchTerm.trim().toLowerCase();
     if (term) filtered = filtered.filter((r) => this.getReportSearchText(r).includes(term));
+
+    // البحث باسم من أنشأ أو رفع الملف
+    const uploaderFilter = this.uploaderFilter.trim().toLowerCase();
+    if (uploaderFilter) {
+      filtered = filtered.filter((r) => this.getReportOwnerName(r).toLowerCase().includes(uploaderFilter));
+    }
+
     if (this.hasDateFilter) filtered = filtered.filter((r) => this.matchesDateFilter(r));
 
     this.total = filtered.length;
@@ -353,8 +362,63 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   }
 
   private getReportSearchText(report: Report): string {
-    return [report._id, report.filename, this.getApplicantName(report), this.getApplicantEmail(report), this.getApplicationId(report) || '']
-      .filter(Boolean).join(' ').toLowerCase();
+    return [
+      report._id,
+      report.filename,
+      this.getApplicantName(report),
+      this.getApplicantEmail(report),
+      this.getApplicationId(report) || '',
+      this.getReportRefCode(report),
+      this.getReportOwnerName(report),
+    ].filter(Boolean).join(' ').toLowerCase();
+  }
+
+  /** رقم الجائزة المرجعي (مثل AHA-0001) */
+  getReportRefCode(report: Report): string {
+    const r: any = report;
+    const app = r.applicationId;
+    return app && typeof app === 'object' ? String(app.referenceCode || '') : '';
+  }
+
+  /** صاحب التقرير: من أنشأه أو رفعه — لا صاحب الطلب */
+  getReportOwnerName(report: Report): string {
+    const r: any = report;
+    const owner = r.createdBy && typeof r.createdBy === 'object' ? r.createdBy : null;
+    return owner ? String(owner.fullName || owner.name || owner.email || '') : this.getApplicantName(report);
+  }
+
+  /** فلتر اسم صاحب التقرير */
+  uploaderFilter = '';
+
+  /* ============================================================
+     قايمة الجوائز المنسدلة بخانة بحث (البحث باسم الجائزة)
+     ============================================================ */
+
+  awardSearchTerm = '';
+  awardDropdownOpen = false;
+
+  get selectedAwardLabel(): string {
+    return this.awardOptions.find((a) => a.id === this.selectedAwardId)?.label || '';
+  }
+
+  get filteredAwardOptions(): AwardOption[] {
+    const term = this.awardSearchTerm.trim().toLowerCase();
+    if (!term) return this.awardOptions;
+    return this.awardOptions.filter((a) => a.label.toLowerCase().includes(term));
+  }
+
+  onAwardSelect(awardId: string): void {
+    this.selectedAwardId = awardId;
+    this.awardDropdownOpen = false;
+    this.awardSearchTerm = '';
+    this.onAwardChange();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (!this.awardDropdownOpen) return;
+    const target = event.target as HTMLElement | null;
+    if (!target?.closest('.award-combo')) this.awardDropdownOpen = false;
   }
 
   private matchesDateFilter(report: Report): boolean {
@@ -482,6 +546,8 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     this.toDate = '';
     this.selectedAwardId = '';
     this.selectedCategoryId = '';
+    this.awardSearchTerm = '';
+    this.awardDropdownOpen = false;
 
     if (this.searchDebounceTimer !== null) {
       window.clearTimeout(this.searchDebounceTimer);
@@ -792,6 +858,8 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   }
 
   trackByReportId(_: number, r: Report): string { return r._id; }
+
+  trackByOptionId(_: number, o: OptionItem): string { return o.id; }
 
   // ============ Notifications ============
   private showSuccess(message: string): void {

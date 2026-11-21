@@ -2589,21 +2589,9 @@ body .admin-reports {
   color: var(--text-body);
 }
 
-/* Reports/judge-reports header: نفس لغة صفحات الفورم والتفاصيل */
-body .admin-reports .page-header {
-  padding: var(--space-lg);
-  background: var(--surface-raised);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-xs);
-  color: var(--text-dark);
-}
-
-body .admin-reports .page-header::before {
-  display: none;
-}
-
-/* صفحات الإدارة: نفس شكل الهيدر بدون زخارف */
+/* Reports/judge-reports header: البانر متصمَّم بالكامل داخل الكومبوننت
+   (بانر كحلي بنفس لغة صفحات التقديرية) — لا يوجد overrides هنا.
+   صفحات الإدارة الأخرى: نفس شكل الهيدر بدون زخارف */
 body .users-page .page-header,
 body .authors-page .page-header,
 body .admin-apps .page-header {
@@ -2617,25 +2605,6 @@ body .admin-apps .page-header {
 body .users-page .page-header::after,
 body .authors-page .page-header::after {
   display: none;
-}
-
-body .admin-reports .header-info h1 {
-  color: var(--text-dark);
-}
-
-body .admin-reports .header-info h1 i {
-  width: auto;
-  height: auto;
-  display: inline-block;
-  background: transparent;
-  color: var(--primary);
-  font-size: var(--fs-xl);
-  opacity: 1;
-}
-
-body .admin-reports .subtitle {
-  padding-inline-start: 0;
-  color: var(--text-muted);
 }
 
 body .admin-reports .reports-table thead {

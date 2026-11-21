@@ -1,40 +1,39 @@
-<!-- طلباتي في التقديرية — العلوم الإنسانية والتربوية والتجارية -->
+﻿<!-- طلباتي في التقديرية — العلوم الإنسانية والتربوية والتجارية -->
 <div class="my-apps-page" dir="rtl">
 
   <main class="page-content">
+
     <!-- ═════════ الترويسة ═════════ -->
-    <section class="hero ah-header">
-      <div class="hero__lead ah-header__main">
-        <span class="hero__icon ah-header__icon" aria-hidden="true"><i class="fa-solid fa-medal"></i></span>
-        <div class="hero__text">
-          <h1 class="ah-header__title">طلباتي في التقديرية – العلوم الإنسانية والتربوية والتجارية</h1>
-          <p class="ah-header__subtitle">تابعوا جميع طلبات جائزة التقديرية التي قدمتموها في قطاع العلوم الإنسانية والتربوية والتجارية.</p>
+    <section class="ma-hero">
+      <div class="ma-hero__lead">
+        <span class="ma-hero__icon" aria-hidden="true"><i class="fa-solid fa-medal"></i></span>
+        <div class="ma-hero__text">
+          <h1 class="ma-hero__title">طلباتي في التقديرية – العلوم الإنسانية والتربوية والتجارية</h1>
+          <p class="ma-hero__subtitle">تابعوا جميع طلبات جائزة التقديرية التي قدمتموها في قطاع العلوم الإنسانية والتربوية والتجارية.</p>
         </div>
       </div>
-      <div class="hero__action ah-header__actions">
-        <span class="cta-wrap" [title]="hasOpenAward ? 'إنشاء طلب تقديري جديد' : 'لا يوجد باب تقديم مفتوح حالياً.'">
-          <button
-            type="button"
-            class="cta ah-btn ah-btn--primary"
-            (click)="createNewApplication()"
-            [disabled]="!hasOpenAward"
-            [title]="hasOpenAward ? 'إنشاء طلب تقديري جديد' : 'لا يوجد باب تقديم مفتوح حالياً.'"
-          >
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-            <span>طلب تقديري جديد</span>
-          </button>
-        </span>
-      </div>
+      <span class="ma-cta-wrap" [title]="hasOpenAward ? 'إنشاء طلب تقديري جديد' : 'لا يوجد باب تقديم مفتوح حالياً.'">
+        <button
+          type="button"
+          class="ma-cta"
+          (click)="createNewApplication()"
+          [disabled]="!hasOpenAward"
+          [title]="hasOpenAward ? 'إنشاء طلب تقديري جديد' : 'لا يوجد باب تقديم مفتوح حالياً.'"
+        >
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          <span>طلب تقديري جديد</span>
+        </button>
+      </span>
     </section>
 
     <!-- ═════════ التصفية ═════════ -->
-    <section class="filters-card ah-filters" aria-label="تصفية الطلبات">
-      <div class="filters-row ah-filters__fields">
-        <div class="search-field ah-field">
+    <section class="ma-filters" aria-label="تصفية الطلبات">
+      <div class="ma-filters__row">
+        <div class="ma-search">
           <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           <input
             type="text"
-            class="ah-input"
+            class="ma-control ma-control--search"
             placeholder="ابحثوا برقم الطلب أو اسم الجائزة..."
             aria-label="البحث في الطلبات"
             [formControl]="searchControl"
@@ -42,7 +41,7 @@
         </div>
 
         <select
-          class="field-select ah-select"
+          class="ma-control ma-control--select"
           aria-label="تصفية بالحالة"
           [(ngModel)]="selectedStatus"
           (ngModelChange)="onStatusChange()"
@@ -51,7 +50,7 @@
         </select>
 
         <select
-          class="field-select ah-select"
+          class="ma-control ma-control--select"
           aria-label="ترتيب الطلبات"
           [(ngModel)]="sortBy"
           (ngModelChange)="onSortChange()"
@@ -60,17 +59,17 @@
         </select>
       </div>
 
-      <div class="chips-row" role="group" aria-label="تصفية سريعة بالحالة">
+      <div class="ma-chips" role="group" aria-label="تصفية سريعة بالحالة">
         <button
           *ngFor="let chip of quickFilters"
           type="button"
-          class="chip"
-          [class.chip--active]="selectedStatus === chip.value"
+          class="ma-chip"
+          [class.ma-chip--active]="selectedStatus === chip.value"
           [attr.aria-pressed]="selectedStatus === chip.value"
           (click)="selectQuickFilter(chip.value)"
         >
           <span>{{ chip.label }}</span>
-          <span class="chip__count ah-count">{{ statusCount(chip.value) }}</span>
+          <span class="ma-chip__count">{{ statusCount(chip.value) }}</span>
         </button>
       </div>
     </section>
@@ -79,10 +78,10 @@
     <app-page-spinner *ngIf="loading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
 
     <!-- ═════════ الخطأ ═════════ -->
-    <div *ngIf="!loading && error" class="error-state ah-card ah-empty" dir="rtl">
+    <div *ngIf="!loading && error" class="ma-error" dir="rtl">
       <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
       <h3>{{ error }}</h3>
-      <button type="button" class="pill pill--outline ah-btn ah-btn--outline" (click)="retry()" title="إعادة تحميل الطلبات">
+      <button type="button" class="ma-btn ma-btn--outline" (click)="retry()" title="إعادة تحميل الطلبات">
         <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
         <span>إعادة المحاولة</span>
       </button>
@@ -95,69 +94,67 @@
       title="لا توجد طلبات مطابقة لخيارات البحث الحالية."
       [subtitle]="hasActiveFilters ? 'يُرجى تعديل البحث أو مسح الفلاتر ثم إعادة المحاولة.' : 'لم تقوموا بتقديم أي طلب في جائزة التقديرية حتى الآن.'"
     >
-      <button type="button" class="pill pill--outline ah-btn ah-btn--outline" *ngIf="hasActiveFilters" (click)="clearFilters()" title="مسح الفلاتر">
+      <button type="button" class="ma-btn ma-btn--outline" *ngIf="hasActiveFilters" (click)="clearFilters()" title="مسح الفلاتر">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         <span>مسح الفلاتر</span>
       </button>
     </app-empty-state>
 
     <!-- ═════════ البطاقات ═════════ -->
-    <div class="cards-grid" *ngIf="!loading && !error && paginatedApplications.length > 0">
-      <article class="app-card ah-card ah-card--hover" *ngFor="let app of paginatedApplications; trackBy: trackById">
+    <div class="ma-grid" *ngIf="!loading && !error && paginatedApplications.length > 0">
+      <article class="ma-card" *ngFor="let app of paginatedApplications; trackBy: trackById">
 
         <!-- الحالة + الرقم -->
-        <div class="card-top">
+        <div class="ma-card__top">
           <span
-            class="status-pill ah-badge"
+            class="ma-pill"
             [ngClass]="{
-              'ah-badge--muted': app.status === 'draft',
-              'ah-badge--warning': app.status === 'pending',
-              'ah-badge--info': app.status === 'under_review',
-              'ah-badge--success': app.status === 'evaluated' || app.status === 'accepted',
-              'ah-badge--danger': app.status === 'rejected'
+              'ma-pill--muted': app.status === 'draft',
+              'ma-pill--warning': app.status === 'pending',
+              'ma-pill--info': app.status === 'under_review',
+              'ma-pill--success': app.status === 'evaluated' || app.status === 'accepted',
+              'ma-pill--danger': app.status === 'rejected'
             }"
           >
-            <span class="status-pill__dot" aria-hidden="true"></span>
+            <span class="ma-pill__dot" aria-hidden="true"></span>
             {{ getStatusLabel(app.status) }}
           </span>
-          <span class="code-pill" *ngIf="app.referenceCode; else noCode" dir="ltr">{{ app.referenceCode }}</span>
-          <ng-template #noCode><span class="code-pill code-pill--draft">مسودة بدون رقم</span></ng-template>
+          <span class="ma-code" *ngIf="app.referenceCode; else noCode" dir="ltr">{{ app.referenceCode }}</span>
+          <ng-template #noCode><span class="ma-code ma-code--draft">مسودة بدون رقم</span></ng-template>
         </div>
 
         <!-- لافتة الحالة -->
-        <div class="notice" *ngIf="noticeFor(app) as notice" [ngClass]="'notice--' + notice.tone">
+        <div class="ma-notice" *ngIf="noticeFor(app) as notice" [ngClass]="'ma-notice--' + notice.tone">
           <i class="fa-solid" [ngClass]="notice.icon" aria-hidden="true"></i>
-          <span class="notice__text" [title]="notice.text">{{ notice.text }}</span>
+          <span class="ma-notice__text" [title]="notice.text">{{ notice.text }}</span>
         </div>
 
         <!-- الجائزة -->
-        <div class="award-row">
+        <div class="ma-award">
           <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-          <span class="award-row__text" [title]="getAwardTitle(app)">{{ getAwardTitle(app) }}</span>
+          <span class="ma-award__text" [title]="getAwardTitle(app)">{{ getAwardTitle(app) }}</span>
         </div>
 
         <!-- التواريخ -->
-        <div class="date-row">
-          <span class="date-pill">
+        <div class="ma-dates">
+          <span class="ma-date">
             <i class="fa-regular fa-calendar" aria-hidden="true"></i>
             <span>الإنشاء: <strong>{{ formatDate(app.createdAt) }}</strong></span>
           </span>
-          <span class="date-pill">
+          <span class="ma-date">
             <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
             <span>آخر تحديث: <strong>{{ formatDate(app.updatedAt) }}</strong></span>
           </span>
         </div>
 
-        <div class="card-divider" aria-hidden="true"></div>
-
         <!-- الإجراءات -->
-        <div class="card-actions">
+        <div class="ma-actions">
           <!-- مسودة -->
           <ng-container *ngIf="app.status === 'draft'">
-            <span class="action-wrap" [title]="canContinueDraft(app) ? 'استكمال الطلب' :' لا يمكن التعديل: باب التقديم مغلق حالياً'">
+            <span class="ma-actions__wrap" [title]="canContinueDraft(app) ? 'استكمال الطلب' : 'لا يمكن التعديل: باب التقديم مغلق حالياً'">
               <button
                 type="button"
-                class="action action--primary ah-btn ah-btn--primary"
+                class="ma-btn ma-btn--primary"
                 (click)="continueDraft(app)"
                 [disabled]="!canContinueDraft(app) || navigatingId === app._id"
               >
@@ -167,7 +164,7 @@
             </span>
             <button
               type="button"
-              class="action action--outline ah-btn ah-btn--outline"
+              class="ma-btn ma-btn--outline"
               (click)="viewDetails(app)"
               [disabled]="navigatingId === app._id"
               title="عرض التفاصيل"
@@ -175,10 +172,10 @@
               <i class="fa-solid fa-eye" aria-hidden="true"></i>
               <span>عرض التفاصيل</span>
             </button>
-            <span class="action-wrap action-wrap--icon" [title]="deletingId === app._id ? 'جارٍ حذف المسودة...' : (isAwardClosed(app) ? 'لا يمكن حذف المسودة لأن باب التقديم مغلق حالياً.' : 'حذف المسودة')">
+            <span class="ma-actions__wrap ma-actions__wrap--icon" [title]="deletingId === app._id ? 'جارٍ حذف المسودة...' : (isAwardClosed(app) ? 'لا يمكن حذف المسودة لأن باب التقديم مغلق حالياً.' : 'حذف المسودة')">
               <button
                 type="button"
-                class="action action--delete ah-btn ah-btn--danger"
+                class="ma-btn ma-btn--danger"
                 (click)="deleteApplication(app)"
                 [disabled]="deletingId === app._id || isAwardClosed(app)"
                 aria-label="حذف المسودة"
@@ -190,10 +187,10 @@
 
           <!-- معلّق -->
           <ng-container *ngIf="app.status === 'pending'">
-            <span class="action-wrap" [title]="editTooltip(app)">
+            <span class="ma-actions__wrap" [title]="editTooltip(app)">
               <button
                 type="button"
-                class="action action--primary ah-btn ah-btn--primary"
+                class="ma-btn ma-btn--primary"
                 (click)="editApplication(app)"
                 [disabled]="!canEditPending(app) || navigatingId === app._id"
               >
@@ -203,7 +200,7 @@
             </span>
             <button
               type="button"
-              class="action action--outline ah-btn ah-btn--outline"
+              class="ma-btn ma-btn--outline"
               (click)="viewDetails(app)"
               [disabled]="navigatingId === app._id"
               title="عرض التفاصيل"
@@ -217,7 +214,7 @@
           <ng-container *ngIf="app.status !== 'draft' && app.status !== 'pending'">
             <button
               type="button"
-              class="action action--primary ah-btn ah-btn--primary"
+              class="ma-btn ma-btn--primary"
               (click)="viewDetails(app)"
               [disabled]="navigatingId === app._id"
               title="عرض التفاصيل"
@@ -231,12 +228,12 @@
     </div>
 
     <!-- ═════════ الترقيم ═════════ -->
-    <footer class="pagination ah-pagination" *ngIf="!loading && !error && filteredApplications.length > 0">
-      <span class="pagination__info ah-pagination__info">عرض {{ rangeStart }} - {{ rangeEnd }} من {{ filteredApplications.length }}</span>
-      <div class="pagination__controls" role="group" aria-label="صفحات النتائج">
+    <footer class="ma-pagination" *ngIf="!loading && !error && filteredApplications.length > 0">
+      <span class="ma-pagination__info">عرض {{ rangeStart }} - {{ rangeEnd }} من {{ filteredApplications.length }}</span>
+      <div class="ma-pagination__controls" role="group" aria-label="صفحات النتائج">
         <button
           type="button"
-          class="page-btn ah-pagination__btn"
+          class="ma-page-btn"
           (click)="goToPage(currentPage - 1)"
           [disabled]="currentPage === 1"
           aria-label="الصفحة السابقة"
@@ -246,17 +243,17 @@
         <button
           *ngFor="let p of visiblePages"
           type="button"
-          class="page-btn ah-pagination__btn"
-          [class.page-btn--active]="p === currentPage"
-          [class.ah-pagination__btn--active]="p === currentPage"
+          class="ma-page-btn"
+          [class.ma-page-btn--active]="p === currentPage"
           [attr.aria-label]="'الصفحة ' + p"
+          [attr.aria-current]="p === currentPage ? 'page' : null"
           (click)="goToPage(p)"
         >
           {{ p }}
         </button>
         <button
           type="button"
-          class="page-btn ah-pagination__btn"
+          class="ma-page-btn"
           (click)="goToPage(currentPage + 1)"
           [disabled]="currentPage === totalPages"
           aria-label="الصفحة التالية"
@@ -265,5 +262,6 @@
         </button>
       </div>
     </footer>
+
   </main>
 </div>

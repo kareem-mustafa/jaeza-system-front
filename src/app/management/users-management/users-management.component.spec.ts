@@ -241,7 +241,7 @@ describe('UsersManagementComponent', () => {
     });
 
     it('يمسح الأخطاء عند طلب تغيير الدور', () => {
-      component.changeRole();
+      component.beginRoleChange();
 
       expect(component.serverErrors.hasAny).toBe(false);
     });

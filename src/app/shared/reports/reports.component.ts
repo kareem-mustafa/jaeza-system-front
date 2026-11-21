@@ -4,11 +4,12 @@
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  HostListener,
   inject,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, finalize, forkJoin, of, combineLatest } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReportsService } from '../../core/services/reports.service';
@@ -42,6 +43,19 @@ interface OptionItem {
 
 interface AwardOption extends OptionItem {
   typeId: string | null;
+}
+
+/** كارت متقدم واحد — التقارير مجمّعة حسب صاحب الطلب */
+interface ReportGroup {
+  key: string;
+  name: string;
+  email: string;
+  initial: string;
+  code: string;
+  awardTitle: string;
+  count: number;
+  originals: Report[];
+  signed: Report[];
 }
 
 @Component({
@@ -95,6 +109,10 @@ export class ReportsComponent implements OnInit, OnDestroy {
   page = 1;
   pages = 1;
   total = 0;
+  /** إحصاءات شريط البانر (المجموعة المفلترة كاملة) */
+  originalsCount = 0;
+  signedCount = 0;
+  applicantsCount = 0;
   readonly limit = 20;
 
   // ============ Current Filter ============
@@ -103,6 +121,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   // ============ Search Inputs ============
   searchTerm = '';
+  /** فلتر اسم من أنشأ أو رفع الملف */
+  uploaderFilter = '';
   selectedApplicantId = '';
   applicantOptions: OptionItem[] = [];
   dateFilter: ReportDateFilter = 'all';
@@ -143,7 +163,140 @@ export class ReportsComponent implements OnInit, OnDestroy {
   get isApplicant(): boolean { return this.roleArea === 'applicant'; }
   get isJudge(): boolean { return this.roleArea === 'judge'; }
   private get needsUser(): boolean { return this.isApplicant || this.isJudge; }
-  private get useClientSide(): boolean { return this.isClientSideFiltering || this.isJudge; }
+
+  /**
+   * الفلترة دايمًا على العميل: نجلب دفعة واحدة مُpopulate بالكامل من
+   * GET /reports (الباك يحدّها حسب الدور) ثم نطبّق كل الفلاتر محليًا —
+   * الفلترة على السيرفر كانت ترجع نتائج غير مُpopulate (أسماء تظهر كـid) والفلاتر لا تتنطبق.
+   */
+  private get useClientSide(): boolean { return true; }
+
+  /* ============================================================
+     الصلاحيات — تُطبَّق على مستوى الاستعلام قبل العرض
+     ============================================================ */
+
+  /** المتقدم لا يرى التقارير الأصلية إطلاقًا (الموقّع من رئيس اللجنة فقط). */
+  get canSeeOriginals(): boolean { return !this.isApplicant; }
+
+  /** الحذف للإدارة والمشرف فقط (الباك: allowRoles("admin","supervisor")). */
+  get canDeleteReports(): boolean {
+    return this.roleArea === 'admin' || this.roleArea === 'supervisor';
+  }
+
+  /** رفع الملف الموقّع: الإدارة والمشرف والمحكّم المسند (الباك يسمح للأدوار الثلاثة). */
+  get canUploadSigned(): boolean { return !this.isApplicant; }
+
+  /**
+   * فلترة ما بعد الجلب (قبل الربط بالعرض):
+   *  - الإدارة/المشرف: كل التقارير.
+   *  - المتقدم/المحكّم بصفته متقدمًا: التقرير الموقّع من رئيس اللجنة فقط.
+   *  - المحكّم على الطلبات المسندة إليه: التقارير التي رفعها هو فقط (uploaded_by).
+   */
+  private filterReportsForRole(fetched: Report[]): Report[] {
+    // إزالة المكرر (نفس التقرير قد يرجع من أكثر من مسار)
+    const seen = new Set<string>();
+    const unique = fetched.filter((r) => {
+      if (!r?._id || seen.has(r._id)) return false;
+      seen.add(r._id);
+      return true;
+    });
+    if (this.roleArea === 'admin' || this.roleArea === 'supervisor') return unique;
+    const uid = String(this.currentUser?.id || '');
+    return unique.filter((r) => {
+      if (this.getApplicantId(r) === uid) return r.fileType === 'upload';
+      return !!uid && this.getReportOwnerId(r) === uid;
+    });
+  }
+
+  /* ============================================================
+     التجميع حسب المتقدم
+     ============================================================ */
+
+  get reportGroups(): ReportGroup[] {
+    const groups = new Map<string, ReportGroup>();
+    for (const report of this.reports) {
+      const key = this.getApplicantId(report) || 'unknown';
+      let group = groups.get(key);
+      if (!group) {
+        const name = this.getApplicantName(report);
+        group = {
+          key,
+          name,
+          email: this.getApplicantEmail(report),
+          initial: (!name || name === '—') ? '?' : name.trim().charAt(0).toUpperCase(),
+          code: this.getApplicationCode(report),
+          awardTitle: this.getAwardTitle(report),
+          count: 0,
+          originals: [],
+          signed: [],
+        };
+        groups.set(key, group);
+      }
+      if (report.fileType === 'upload') group.signed.push(report);
+      else group.originals.push(report);
+      group.count++;
+      if (group.awardTitle === '—') group.awardTitle = this.getAwardTitle(report);
+    }
+    return Array.from(groups.values());
+  }
+
+  /** كود الطلب — referenceCode فقط؛ بدونها لا نعرض ObjectId خام. */
+  getApplicationCode(report: Report): string {
+    const a: any = report.applicationId;
+    if (a && typeof a === 'object' && a.referenceCode) return String(a.referenceCode);
+    return '';
+  }
+
+  /* ============================================================
+     صاحب التقرير ودوره (مشرف / محكّم)
+     ============================================================ */
+
+  private extractReportOwner(report: Report): any {
+    const r: any = report;
+    // صاحب التقرير = من أنشأه أو رفعه (createdBy من الباك، مع توافق قديم)
+    if (r.createdBy && typeof r.createdBy === 'object') return r.createdBy;
+    if (r.uploadedBy && typeof r.uploadedBy === 'object') return r.uploadedBy;
+    const ref = this.extractRefId(r.createdBy ?? r.uploadedBy ?? r.uploaded_by);
+    return ref ? { _id: ref } : null;
+  }
+
+  /** رقم الجائزة المرجعي (مثل AHA-0001) من الطلب المرتبط بالتقرير */
+  getReportRefCode(report: Report): string {
+    const r: any = report;
+    const app = r.applicationId;
+    return app && typeof app === 'object' ? String(app.referenceCode || '') : '';
+  }
+
+  /** معرّف المستخدم الذي رفع/ولّد التقرير (uploaded_by) — null عند غيابه. */
+  getReportOwnerId(report: Report): string | null {
+    const owner = this.extractReportOwner(report);
+    if (owner && typeof owner === 'object') {
+      return this.extractRefId(owner._id ?? owner.id);
+    }
+    const r: any = report;
+    return this.extractRefId(r.uploadedBy ?? r.uploaded_by) || null;
+  }
+
+  getReportOwnerName(report: Report): string {
+    const owner = this.extractReportOwner(report);
+    const name =
+      owner && typeof owner === 'object'
+        ? owner.fullName || owner.name || owner.email || ''
+        : '';
+    if (name) return name;
+    // بدون بيانات صاحب: التقرير المولّد آليًا يُنسب لمقدم الطلب
+    return this.getApplicantName(report);
+  }
+
+  getReportOwnerRole(report: Report): 'supervisor' | 'judge' | null {
+    const r: any = report;
+    const owner = this.extractReportOwner(report);
+    const raw = r.ownerRole || r.reportOwnerRole || owner?.role || null;
+    const value = String(raw || '').toLowerCase();
+    if (value === 'supervisor' || value === 'مشرف') return 'supervisor';
+    if (value === 'judge' || value === 'محكم' || value === 'محكّم') return 'judge';
+    return null;
+  }
 
   ngOnInit(): void {
     const user$ = this.needsUser ? this.authService.currentUser$ : of(null);
@@ -214,12 +367,6 @@ export class ReportsComponent implements OnInit, OnDestroy {
     return lastPart;
   }
 
-  private isOwnReport(report: Report): boolean {
-    const uid = this.currentUser?.id;
-    const applicantId = this.getApplicantId(report);
-    return !!uid && !!applicantId && applicantId === uid;
-  }
-
   private loadOptionsThenReports(): void {
     this.typesLoading = true;
     this.awardsLoading = true;
@@ -273,17 +420,24 @@ export class ReportsComponent implements OnInit, OnDestroy {
     this.error = null;
     this.cdr.markForCheck();
 
-    const params = { page: this.page, limit: this.limit };
     const clientSide = this.useClientSide;
 
     let request$: ReturnType<ReportsService['getAllReports']>;
-    if (this.isApplicant) {
-      const uid = this.currentUser!.id;
-      request$ = clientSide ? this.reportsService.getReportsByUser(uid, { page: 1, limit: 100 }) : this.reportsService.getReportsByUser(uid, params);
-    } else if (this.isJudge) {
-      request$ = this.reportsService.getReportsByJudge(this.currentUser!.id, { page: 1, limit: 100 });
+    if (this.isJudge) {
+      // المحكّم: تقارير تطبيقاته من /reports (populate كامل) + تقاريره بصفته متقدمًا
+      request$ = forkJoin([
+        this.reportsService.getAllReports({ page: 1, limit: 100 }),
+        this.reportsService.getReportsByUser(this.currentUser!.id, { page: 1, limit: 100 }),
+      ]).pipe(
+        map(([assigned, own]) => ({
+          ...assigned,
+          data: [...(assigned.data || []), ...(own.data || [])],
+          total: (assigned.total || 0) + (own.total || 0),
+        }))
+      );
     } else {
-      request$ = clientSide ? this.reportsService.getAllReports({ page: 1, limit: 100 }) : this.getRequestObservable(params);
+      // الإدارة/المشرف: كل التقارير — المتقدم: الباك يرجّع تقاريره هو فقط
+      request$ = this.reportsService.getAllReports({ page: 1, limit: 100 });
     }
 
     request$.pipe(
@@ -295,7 +449,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (res: ReportsResponse) => {
         const fetched = res.data || [];
-        this.allFetchedReports = this.isJudge ? fetched.filter((r) => !this.isOwnReport(r)) : fetched;
+        this.allFetchedReports = this.filterReportsForRole(fetched);
         this.updateApplicantOptions();
         if (clientSide) {
           this.applyClientSideFilters();
@@ -317,18 +471,6 @@ export class ReportsComponent implements OnInit, OnDestroy {
     });
   }
 
-  private getRequestObservable(params: { page: number; limit: number }) {
-    const f = this.currentFilter;
-    switch (f.kind) {
-      case 'user': return this.reportsService.getReportsByUser(f.userId, params);
-      case 'judge': return this.reportsService.getReportsByJudge(f.judgeId, params);
-      case 'application': return this.reportsService.getReportsByApplication(f.applicationId, params);
-      case 'award': return this.reportsService.getReportsByAward(f.awardId, params);
-      case 'type': return this.reportsService.getAllReports({ page: 1, limit: 1000 });
-      default: return this.reportsService.getAllReports(params);
-    }
-  }
-
   private applyClientSideFilters(): void {
     let filtered = [...this.allFetchedReports];
 
@@ -346,18 +488,39 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
     const searchTerm = this.searchTerm.trim().toLowerCase();
     if (searchTerm) filtered = filtered.filter((r) => this.getReportSearchText(r).includes(searchTerm));
+
+    // البحث باسم من أنشأ أو رفع الملف
+    const uploaderFilter = this.uploaderFilter.trim().toLowerCase();
+    if (uploaderFilter) {
+      filtered = filtered.filter((r) => this.getReportOwnerName(r).toLowerCase().includes(uploaderFilter));
+    }
+
     if (this.hasDateFilter) filtered = filtered.filter((r) => this.matchesDateFilter(r));
 
     this.total = filtered.length;
     this.pages = Math.max(1, Math.ceil(this.total / this.limit));
     if (this.page > this.pages) this.page = 1;
 
+    // إحصاءات شريط البانر — على المجموعة المفلترة كاملة قبل التقسيم لصفحات
+    this.originalsCount = filtered.filter((r) => r.fileType !== 'upload').length;
+    this.signedCount = filtered.filter((r) => r.fileType === 'upload').length;
+    this.applicantsCount = new Set(filtered.map((r) => this.getApplicantId(r) || 'unknown')).size;
+
     const start = (this.page - 1) * this.limit;
     this.reports = filtered.slice(start, start + this.limit);
   }
 
   private getReportSearchText(report: Report): string {
-    return [report._id, report.filename, this.getApplicantName(report), this.getApplicantEmail(report), this.getApplicationId(report) || ''].filter(Boolean).join(' ').toLowerCase();
+    return [
+      report._id,
+      report.filename,
+      this.getApplicantName(report),
+      this.getApplicantEmail(report),
+      this.getApplicationId(report) || '',
+      this.getReportOwnerName(report),
+      this.getReportRefCode(report),
+      this.getAwardTitle(report) || '',
+    ].filter(Boolean).join(' ').toLowerCase();
   }
 
   private matchesDateFilter(report: Report): boolean {
@@ -548,11 +711,14 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   clearAllFilters(): void {
     this.searchTerm = '';
+    this.uploaderFilter = '';
     this.selectedApplicantId = '';
     this.dateFilter = 'all';
     this.fromDate = '';
     this.toDate = '';
     this.selectedAwardId = '';
+    this.awardSearchTerm = '';
+    this.awardDropdownOpen = false;
 
     if (this.searchDebounceTimer !== null) { window.clearTimeout(this.searchDebounceTimer); this.searchDebounceTimer = null; }
 
@@ -714,5 +880,40 @@ export class ReportsComponent implements OnInit, OnDestroy {
     return a._id || a.id || null;
   }
 
+  /* ============================================================
+     قايمة الجوائز المنسدلة (بخانة بحث)
+     ============================================================ */
+
+  awardSearchTerm = '';
+  awardDropdownOpen = false;
+
+  get selectedAwardLabel(): string {
+    return this.awardOptions.find((a) => a.id === this.selectedAwardId)?.label || '';
+  }
+
+  get filteredAwardOptions(): AwardOption[] {
+    const term = this.awardSearchTerm.trim().toLowerCase();
+    if (!term) return this.awardOptions;
+    return this.awardOptions.filter((a) => a.label.toLowerCase().includes(term));
+  }
+
+  onAwardSelect(awardId: string): void {
+    this.selectedAwardId = awardId;
+    this.awardDropdownOpen = false;
+    this.awardSearchTerm = '';
+    this.onAwardChange();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (!this.awardDropdownOpen) return;
+    const target = event.target as HTMLElement | null;
+    if (!target?.closest('.award-combo')) this.awardDropdownOpen = false;
+  }
+
   trackByReportId(_: number, r: Report): string { return r._id; }
+
+  trackByGroupKey(_: number, g: ReportGroup): string { return g.key; }
+
+  trackByOptionId(_: number, o: OptionItem): string { return o.id; }
 }

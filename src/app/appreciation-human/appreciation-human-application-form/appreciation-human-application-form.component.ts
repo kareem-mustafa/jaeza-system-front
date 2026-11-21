@@ -351,8 +351,42 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     { value: '1-2', label: '1-2' },
   ];
 
+  /** الأنشطة المعتمدة بجدول الجائزة التقديرية الإنسانية (قسم ج) —
+   *  باقي العناوين في القواعد المشتركة مخصصة لجوائز أخرى فلا تظهر هنا. */
+  readonly humanCommunityActivityTitles: ReadonlySet<string> = new Set([
+    'المشاركة في إعداد وتنفيذ البرامج الدراسية',
+    'المشاريع القومية',
+    'برامج ذات مردود مجتمعي',
+    'القوافل',
+    'عضوية لجان علمية بالجامعة أو خارجها',
+    'استشارات وخدمات مجتمعية',
+    'الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني',
+    'مشاركة في أعمال إنسانية',
+    'المشاركة في أعمال الجودة',
+    'الأنشطة الجامعية',
+    'مناصب إدارية',
+  ]);
+
+  private communityOptionsCache: { key: string; options: string[] } | null = null;
+
   get communityActivitiesOptions(): string[] {
-    return this.formRules.communityActivityTitles;
+    const allowed = this.humanCommunityActivityTitles;
+    // قيم محفوظة من طلبات قديمة خارج القائمة المعتمدة تظهر كي لا ينكسر الاختيار عند التعديل
+    const saved = this.form?.get('scientificActivity.communityActivities') as FormArray | null;
+    const extras: string[] = [];
+    saved?.controls.forEach((control) => {
+      const title = String(control.get('title')?.value || '').trim();
+      if (title && !allowed.has(title) && !extras.includes(title)) extras.push(title);
+    });
+    // نفس المرجع ما دامت القيم المحفوظة لم تتغير — حتى لا يُعاد بناء خيارات القائمة في كل كشف تغيير
+    const key = extras.join('|');
+    if (this.communityOptionsCache?.key === key) return this.communityOptionsCache.options;
+    const options = [
+      ...this.formRules.communityActivityTitles.filter((title) => allowed.has(title)),
+      ...extras,
+    ];
+    this.communityOptionsCache = { key, options };
+    return options;
   }
 
   get administrativePositionOptions(): string[] {
