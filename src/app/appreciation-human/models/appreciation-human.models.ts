@@ -3,8 +3,24 @@
    المسار الأساسي: /appreciation/human/applications
    ============================================================ */
 
-import { SuperiorityScientificActivity } from '../../superiority/models/superiority.models';
 import { EVALUATION_STEP_TITLES } from '../../core/constants/evaluation-form.config';
+
+/* نموذج مستقل للنشاط العلمي في التقديرية (القطاع الإنساني). البنية مطابقة
+ * لباقي جوائز العلوم الإنسانية، لكنه لا يستورد نموذج جائزة التفوق حتى تظل
+ * الجوائز منفصلة تمامًا. */
+export interface HumanScientificActivity {
+  awardsGrantsPatents?: any;
+  scientificBodyMembership?: any;
+  conferenceParticipation?: any;
+  thesisSupervision?: any;
+  publishedWorks?: any[];
+  reviewActivities?: any;
+  fundedResearch?: any;
+  academicActivities?: { bookTranslations?: any[]; [key: string]: any };
+  communityActivities?: any[];
+  administrativePositions?: any[];
+  [key: string]: any;
+}
 
 /* ============================================================
    Types
@@ -261,7 +277,7 @@ export interface HumanAppreciationApplication {
   internationalPublishing: HumanInternationalPublishing;
   councilApprovedResearch: HumanCouncilResearchEntry[];
   internationalResearchEvaluation: HumanInternationalResearchEntry[];
-  scientificActivity: SuperiorityScientificActivity;
+  scientificActivity: HumanScientificActivity;
   createdAt: string;
   updatedAt: string;
   __v?: number;
@@ -380,9 +396,9 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
     criteria: [
       {
         path: 'councilApprovedResearchScore',
-        label: 'درجة النشر العلمي الدولي (الباحث)',
+        label: 'النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)',
         max: 40,
-        hint: 'جدول أبحاث المجلس الأعلى + جدول الأبحاث الدولية، لآخر 5 سنوات — بحد أقصى 40',
+        hint: 'جدول أبحاث المجلس الأعلى + جدول الأبحاث الدولية (درجة البحث + درجة دور الباحث: وحيد=2، مراسل=1، مشارك=0)، لآخر 5 سنوات، بحد أقصى 40',
       },
     ],
   },
@@ -397,9 +413,9 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
       { path: 'thesisSupervision', label: 'الإشراف على الرسائل العلمية', max: 10, hint: 'درجة لكل رسالة ماجستير أو دكتوراه — بحد أقصى 10' },
       {
         path: 'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
-        label: 'المؤلفات والتحكيم والبحوث الممولة وترجمة الكتب',
+        label: 'المؤلفات والتحكيم والأبحاث الممولة وترجمة الكتب',
         max: 10,
-        hint: 'مجموعة مجمعة — بحد أقصى 10',
+        hint: 'كتاب دولي=2، محلي=1، فصل=1؛ تحكيم دولي أو لجان ترقيات=1، تحكيم محلي أو رسائل أو كتب=0.5؛ تحقيق وترجمة=3/كتاب؛ مشروع ممول=2/1/0.5؛ بحد أقصى 10',
       },
     ],
   },
@@ -563,18 +579,17 @@ export const HUMAN_QUARTILE_LABELS: Record<HumanQuartile, string> = {
   q4: 'Q4',
 };
 
-// لا حد فعلي لعدد بطاقات البحث في التقديرية — السقف مطبَّق على إجمالي درجة القسم.
-// القيمة الكبيرة حد تقني فقط (مطابق لحد الباك).
-export const MAX_HUMAN_RESEARCH_ENTRIES = 100;
+// لا يوجد حد أقصى لعدد الأبحاث في الطلب (وفق المتطلبات المعتمدة).
+export const MAX_HUMAN_RESEARCH_ENTRIES: number | null = null;
 
 /** تفصيل درجة كل بحث داخل قسم النشر (يحدده المحكّم) — مطابق للباك */
 export const HUMAN_RESEARCH_DETAIL = {
-  /** البحث الدولي: أعلى درجة في جدول الأرباع */
-  maxResearchScore: 7,
+  /** البحث الدولي: أعلى درجة بحث في جدول الأرباع بعمود «مشارك» */
+  maxResearchScore: 5,
   /** بحث المجلس الأعلى: أعلى درجة في جدول تقييم المجلس */
   councilMaxResearchScore: 5,
-  /** درجة دور الباحث لكل بحث */
-  maxRoleScore: 1,
+  /** درجة دور الباحث للأبحاث الدولية فقط: وحيد = 2، مراسل = 1، مشارك = 0 */
+  maxRoleScore: 2,
 } as const;
 /* ============================================================
    Factories
@@ -595,7 +610,6 @@ export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
   impactFactor: null,
   isSpecialized: false,
   isScopusIndexed: false,
-  journalRole: '',
   councilRatingBand: '7',
 });
 
@@ -616,8 +630,6 @@ export const createBlankHumanInternationalEntry = (): HumanInternationalResearch
   isScopusIndexed: false,
   quartile: 'q1',
   researcherRole: 'وحيد',
-  researcherRoles: [],
-  journalRole: '',
 });
 
 export const createBlankHumanInternationalPublishing = (): HumanInternationalPublishing => ({
@@ -642,7 +654,7 @@ export const createBlankHumanApplication = (): HumanAppreciationApplication => (
   internationalPublishing: createBlankHumanInternationalPublishing(),
   councilApprovedResearch: [],
   internationalResearchEvaluation: [],
-  scientificActivity: {} as SuperiorityScientificActivity,
+  scientificActivity: {} as HumanScientificActivity,
   createdAt: '',
   updatedAt: '',
   __v: 0,

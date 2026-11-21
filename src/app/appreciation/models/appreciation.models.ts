@@ -91,6 +91,7 @@ export interface AppreciationInternationalPublishing {
   hIndex?: number;
   citations?: number;
   image?: string | null;
+  pdf?: string | null;
 }
 
 export interface AppreciationAttachment {

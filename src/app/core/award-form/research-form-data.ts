@@ -31,7 +31,16 @@ export const appendResearchEntry = (
   if (raw['_id']) formData.append(`${prefix}[_id]`, String(raw['_id']));
 
   for (const [key, value] of Object.entries(raw)) {
-    if (key === '_id' || key === 'researchAuthors' || key === 'attachments') continue;
+    // journalRole / researcherRoles: حقول قديمة يرميها الباك — لا تُرسَل أصلًا.
+    if (
+      key === '_id' ||
+      key === 'researchAuthors' ||
+      key === 'attachments' ||
+      key === 'journalRole' ||
+      key === 'researcherRoles'
+    ) {
+      continue;
+    }
     if (value === null || value === undefined) continue;
     formData.append(`${prefix}[${key}]`, String(value));
   }

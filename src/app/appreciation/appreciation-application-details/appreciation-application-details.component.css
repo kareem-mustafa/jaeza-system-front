@@ -493,6 +493,15 @@
   color: var(--primary, #1f4168);
 }
 
+/* ملف إثبات النشر — بعرض كامل ومحاذاة لليسار (البداية) */
+.pub-item-file {
+  grid-column: 1 / -1;
+}
+
+.pub-item-file .field-actions {
+  justify-content: flex-start;
+}
+
 /* ============================================================
    Research Accordion (Full Data)
    ============================================================ */
@@ -1775,4 +1784,109 @@
 .pub-detail-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pub-detail-label { color: var(--ds-ink-soft); font-size: var(--fs-xs); }
 .pub-detail-value { color: var(--ds-ink); font-size: var(--fs-sm); font-weight: var(--fw-semibold, 600); word-break: break-word; }
-.pub-detail-actions { display: flex; align-items: center; gap: 8px; }
+.pub-detail-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* ============================================================
+   ✅ عرض الملفات — شريحة اسم الملف + أزرار عرض/تحميل واضحة
+   ============================================================ */
+.field-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* شريحة الملف: أيقونة النوع + اسم الملف — الضغط عليها يعرض الملف */
+.file-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid var(--ds-line, #e2e8f0);
+  border-radius: 999px;
+  background: var(--ds-surface-sunken, #f8fafc);
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.18s ease;
+}
+
+.file-pill:hover:not(:disabled) {
+  border-color: var(--ds-brand, #1f4168);
+  background: #ffffff;
+  box-shadow: 0 4px 12px -8px rgba(15, 23, 42, 0.35);
+}
+
+.file-pill:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.file-pill-icon {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 12px;
+}
+
+.file-pill-name {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ds-ink, #0f172a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+}
+
+/* أزرار العرض/التحميل بنص واضح بدل أيقونات صغيرة */
+.file-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-line, #e2e8f0);
+  background: #ffffff;
+  color: var(--ds-brand, #1f4168);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+
+.file-act-btn:hover:not(:disabled) {
+  background: var(--ds-brand-soft, #eef4fb);
+  border-color: var(--ds-brand, #1f4168);
+}
+
+.file-act-btn.download:hover:not(:disabled) {
+  background: var(--ds-success-soft, #f0fdf4);
+  border-color: var(--ds-success, #16a34a);
+  color: var(--ds-success-text, #166534);
+}
+
+.file-act-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.file-act-btn i { font-size: 12px; }
+
+@media (max-width: 640px) {
+  .file-pill-name { max-width: 130px; }
+  .file-act-btn { padding: 0 11px; }
+  .file-act-btn span { display: none; }
+  .field-actions { justify-content: flex-start; }
+}

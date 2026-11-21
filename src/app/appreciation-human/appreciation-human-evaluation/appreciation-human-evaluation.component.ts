@@ -13,6 +13,7 @@ import { catchError, finalize, takeUntil } from 'rxjs/operators';
 
 import { HumanAppreciationService } from '../services/appreciation-human.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
 import { FormRulesService } from '../../core/services/form-rules.service';
 import { AuthService } from '../../core/services/auth.service';
 import {
@@ -34,7 +35,7 @@ import {
   HUMAN_RESEARCH_DETAIL,
 } from '../models/appreciation-human.models';
 import { ResearchEvaluationRow } from '../../core/award-form/research-evaluation-rows.component';
-import { humanEvaluationRoute } from '../utils/appreciation-human-routes';
+import { humanDetailsRoute, humanEvaluationRoute } from '../utils/appreciation-human-routes';
 
 type ActionBannerTone = 'info' | 'neutral';
 type ResearchPath = 'researchScore' | 'researcherRoleScore';
@@ -54,6 +55,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly service = inject(HumanAppreciationService);
   private readonly notificationService = inject(NotificationService);
+  private readonly confirmationService = inject(ConfirmationService);
   private readonly formRules = inject(FormRulesService);
   private readonly authService = inject(AuthService);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -65,6 +67,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   loading = true;
   saving = false;
+  confirmingSubmit = false;
   error: string | null = null;
 
   groups: HumanEvaluationGroup[] = HUMAN_EVALUATION_GROUPS.map((g) => ({
@@ -110,6 +113,11 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   /* ══════════ دورة الحياة والتحميل ══════════ */
 
   ngOnInit(): void {
+    // بناء الفورمات فورًا قبل وصول البيانات — الهيدر يعرض بيانات المحكّم
+    // من ملفه الشخصي، وأي ربط قبل البناء كان يكسر الترندر (صفحة بايظة
+    // مع «حدث خطأ غير متوقع») عند فتح الصفحة بسرعة.
+    this.buildForm();
+
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       const id = params.get('id');
       this.applicationId = id;
@@ -140,6 +148,13 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: ({ app, mine, grades }) => {
+          // data فاضية من السيرفر (نجاح بدون بيانات) = صفحة بيضاء بدون رسالة —
+          // نتعامل معها كخطأ تحميل عادي بكارت الخطأ وزر إعادة المحاولة
+          if (!app) {
+            this.error = 'تعذّر تحميل بيانات التقييم';
+            this.cdr.markForCheck();
+            return;
+          }
           this.application = app;
           this.applyGrades(grades);
           this.buildForm();
@@ -150,9 +165,9 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
           this.cdr.markForCheck();
         },
         error: (err) => {
-          if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(err, 'تعذر تحميل بيانات التقييم');
-          }
+          // الخطأ الصامت (مثل فشل getMyEvaluation غير 404) كان بيسيب الصفحة
+          // بيضاء — كارت الخطأ يظهر دايمًا بغض النظر عن العرض العالمي
+          this.error = getComponentErrorMessage(err, 'تعذّر تحميل بيانات التقييم');
           this.cdr.markForCheck();
         },
       });
@@ -205,14 +220,20 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
     this.form = this.fb.group(groups);
 
-    // بيانات المحكّم لم تعد تُدخل من الشاشة؛ الاسم يُؤخذ من المستخدم الحالي.
+    // تُملأ بيانات المحكّم من ملفه الشخصي، مع إتاحة التعديل قبل التقديم لأن
+    // الاستمارة الرسمية تشترط الاسم والرقم الوطني والجوال والتخصص والتوقيع.
     const me: any = this.authService.getCurrentUser();
+    const specialization =
+      me?.specialization ||
+      me?.department?.title ||
+      me?.scientificDegree ||
+      '';
     this.reviewerForm = this.fb.group({
       name: [me?.fullName || me?.name || ''],
-      nationalId: [''],
-      mobile: [''],
-      specialization: [''],
-      signature: [''],
+      nationalId: [me?.NID || me?.nationalId || ''],
+      mobile: [me?.phoneNumber || me?.mobile || ''],
+      specialization: [specialization],
+      signature: [me?.fullName || me?.name || ''],
     });
 
     const notes: Record<string, ReturnType<FormBuilder['control']>> = {};
@@ -275,10 +296,26 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     return this.researchScoresForm.controls as Array<FormGroup>;
   }
 
-  /** مجموعة التحكم الخاصة بصف بحث واحد (لربطها بالجدول). */
+  /** مجموعة التحكم الخاصة بصف بحث واحد (لربطها بالجدول) —
+   *  fallback فاضي بدل undefined: الصف قد يتجاوز المصفوفة لحظيًا
+   *  فتجعل الـ[formGroup] تستقبل undefined وتكسر ترندر القسم (أ). */
   researchScoreGroup(index: number): FormGroup {
-    return this.researchScoresForm.at(index) as FormGroup;
+    return (this.researchScoresForm.at(index) as FormGroup) || this.emptyResearchScoreGroup;
   }
+
+  /** مجموعة فاضية للاستخدام الاحتياطي (تُبنى مرة واحدة). */
+  private get emptyResearchScoreGroup(): FormGroup {
+    if (!this._emptyResearchScoreGroup) {
+      this._emptyResearchScoreGroup = this.fb.group({
+        researchScore: this.fb.control<number | null>(null),
+        researcherRoleScore: this.fb.control<number | null>(null),
+        note: this.fb.control(''),
+      });
+    }
+    return this._emptyResearchScoreGroup;
+  }
+
+  private _emptyResearchScoreGroup: FormGroup | null = null;
 
   researchScoreError(formIndex: number, path: ResearchPath): string {
     const errors = this.researchScoreControls()[formIndex]?.get(path)?.errors;
@@ -359,22 +396,8 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   onResearchScoreInput(idx: number, path: ResearchPath, event: Event): void {
     const input = event.target as HTMLInputElement | null;
-    const control = this.researchScoreControls()[idx]?.get(path);
-    if (!input || !control) return;
-    if (input.value === '') {
-      control.setValue(null);
-      this.syncPublishingScore();
-      return;
-    }
-    const value = Number(input.value);
-    if (!Number.isFinite(value)) return;
-    const max = this.researchMaxOf(idx, path);
-    const clamped = Math.min(Math.max(value, 0), max);
-    if (clamped !== value) {
-      control.setValue(clamped);
-      input.value = String(clamped);
-    }
-    this.syncPublishingScore();
+    if (!input) return;
+    this.setResearchScoreFromInput(idx, path, input);
   }
 
   private researchMaxOf(idx: number, path: ResearchPath): number {
@@ -543,21 +566,128 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  private toWesternDigits(value: string): string {
+    return value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  }
+
+  private cleanScoreInput(input: HTMLInputElement): string {
+    const cleaned = this.toWesternDigits(input.value).replace(/[^0-9.]/g, '').slice(0, 3);
+    if (cleaned !== input.value) input.value = cleaned;
+    return cleaned;
+  }
+
+  private clampScoreInput(input: HTMLInputElement, max: number): void {
+    if (this.cleanScoreInput(input) === '') {
+      input.value = '';
+      return;
+    }
+    const value = Number(input.value);
+    const clamped = Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), max);
+    input.value = String(clamped);
+  }
+
   onScoreInput(groupKey: string, path: string, event: Event): void {
     const input = event.target as HTMLInputElement | null;
     const control = this.form.get(`${groupKey}.${path}`);
     if (!input || !control) return;
-    if (input.value === '') {
+    const cleaned = this.cleanScoreInput(input);
+    if (cleaned === '') {
       control.setValue(null);
+      control.markAsDirty();
       return;
     }
-    const value = Number(input.value);
+    const value = Number(cleaned);
     if (!Number.isFinite(value)) return;
-    const clamped = Math.min(Math.max(value, 0), this.maxOf(groupKey, path));
-    if (clamped !== value) {
-      control.setValue(clamped);
-      input.value = String(clamped);
+    control.setValue(value);
+    control.markAsDirty();
+  }
+
+  onScoreBlur(groupKey: string, path: string, event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.clampScoreInput(input, this.maxOf(groupKey, path));
+    this.onScoreInput(groupKey, path, event);
+    if (groupKey === COUNCIL_SCORE_GROUP) this.syncPublishingScore();
+  }
+
+  stepScore(groupKey: string, path: string, delta: number): void {
+    if (!this.canEdit) return;
+    const control = this.form.get(`${groupKey}.${path}`);
+    if (!control) return;
+    const max = this.maxOf(groupKey, path);
+    const next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), max);
+    control.setValue(next);
+    control.markAsDirty();
+    if (groupKey === COUNCIL_SCORE_GROUP) this.syncPublishingScore();
+    this.cdr.markForCheck();
+  }
+
+  stepResearchScore(index: number, path: ResearchPath, delta: number): void {
+    if (!this.canEdit) return;
+    const control = this.researchScoreControls()[index]?.get(path);
+    if (!control) return;
+    const next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), this.researchMaxOf(index, path));
+    control.setValue(next);
+    control.markAsDirty();
+    this.syncPublishingScore();
+    this.cdr.markForCheck();
+  }
+
+  private setResearchScoreFromInput(index: number, path: ResearchPath, input: HTMLInputElement): void {
+    const control = this.researchScoreControls()[index]?.get(path);
+    if (!control) return;
+    const cleaned = this.cleanScoreInput(input);
+    if (cleaned === '') {
+      control.setValue(null);
+      control.markAsDirty();
+      this.syncPublishingScore();
+      return;
     }
+    const value = Number(cleaned);
+    if (!Number.isFinite(value)) return;
+    control.setValue(value);
+    control.markAsDirty();
+    this.syncPublishingScore();
+  }
+
+  onResearchBlur(index: number, path: ResearchPath, event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.clampScoreInput(input, this.researchMaxOf(index, path));
+    this.setResearchScoreFromInput(index, path, input);
+  }
+
+  get pendingSuggestionCount(): number {
+    let pending = 0;
+    for (const group of this.groups) {
+      if (group.key === COUNCIL_SCORE_GROUP) continue;
+      for (const criterion of group.criteria) {
+        const suggested = this.suggestedOf(group.key, criterion.path);
+        if (suggested !== null && this.scoreOf(group.key, criterion.path) !== suggested) pending++;
+      }
+    }
+    this.researchEntries.forEach((_, index) => {
+      (['researchScore', 'researcherRoleScore'] as ResearchPath[]).forEach((path) => {
+        const suggested = this.suggestedResearchScore(index, path);
+        if (suggested !== null && this.researchValue(index, path) !== suggested) pending++;
+      });
+    });
+    return pending;
+  }
+
+  researchSuggestionPending(index: number, path: ResearchPath): boolean {
+    const suggested = this.suggestedResearchScore(index, path);
+    return suggested !== null && this.researchValue(index, path) !== suggested;
+  }
+
+  suggestionPending(groupKey: string, path: string): boolean {
+    const suggested = this.suggestedOf(groupKey, path);
+    return suggested !== null && this.scoreOf(groupKey, path) !== suggested;
+  }
+
+  get hasUnsavedChanges(): boolean {
+    return !!this.form?.dirty || !!this.notesForm?.dirty || !!this.researchScoresForm?.dirty;
   }
 
   dismissBanner(): void {
@@ -757,19 +887,31 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     return band ? `تقييم ${band}` : '—';
   }
 
+  /**
+   * ملخص المناصب الإدارية — يُبنى من الأنشطة المجتمعية التي لها منصب إداري.
+   * الباك يحذف scientificActivity.administrativePositions ويمتصّها داخل communityActivities.
+   */
   get administrativePositions(): { title: string }[] {
-    const positions = (this.application as any)?.scientificActivity?.administrativePositions;
-    if (!Array.isArray(positions)) return [];
-    return positions.map((p: any) => ({
-      title: Array.isArray(p?.title) ? p.title.join('، ') : p?.title || '—',
-    }));
+    const activities = (this.application as any)?.scientificActivity?.communityActivities;
+    if (!Array.isArray(activities)) return [];
+    return activities
+      .filter((a: any) => String(a?.administrativePosition || '').trim())
+      .map((a: any) => {
+        const titles = Array.isArray(a?.title) ? a.title : [a?.title];
+        const activityTitle = titles
+          .map((t: any) => String(t || '').trim())
+          .filter(Boolean)
+          .join('، ');
+        const position = String(a?.administrativePosition || '').trim();
+        return { title: activityTitle ? `${activityTitle} — ${position}` : position };
+      });
   }
 
   formatDate(value?: string | null, fallback = '-'): string {
     if (!value) return fallback;
     const date = new Date(value);
     if (isNaN(date.getTime())) return fallback;
-    return date.toLocaleDateString('ar-EG', {
+    return date.toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
@@ -861,7 +1003,8 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       return {
         researchId: previous.researchId || entry?._id || null,
         role: previous.role ?? entry?.researcherRole ?? entry?.journalRole ?? null,
-        quartile: previous.quartile ?? entry?.wosClassification?.wosQuartile ?? null,
+        // تطبيقات القطاع الإنساني تخزّن quartile مباشرة؛ wosClassification مسار قديم.
+        quartile: previous.quartile ?? entry?.quartile ?? entry?.wosClassification?.wosQuartile ?? null,
         councilRating: previous.councilRating ?? null,
         isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
         score: typeof previous.score === 'number' ? previous.score : null,
@@ -872,8 +1015,17 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   /* ══════════ الحفظ والتقديم ══════════ */
 
-  submit(): void {
-    this.save('submit');
+  async submit(): Promise<void> {
+    if (this.saving || this.confirmingSubmit || !this.canEdit) return;
+    this.confirmingSubmit = true;
+    this.cdr.markForCheck();
+    const confirmed = await this.confirmationService.confirm(
+      'هل ترغبون في تقديم التحكيم؟ لا يمكن تعديله بعد التقديم.',
+      { title: 'تقديم التحكيم', confirmText: 'نعم، قدّم', cancelText: 'إلغاء', tone: 'primary' },
+    );
+    this.confirmingSubmit = false;
+    this.cdr.markForCheck();
+    if (confirmed) this.save('submit');
   }
 
   save(mode: 'draft' | 'submit'): void {
@@ -894,7 +1046,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       const missing = this.missingForSubmit();
       if (missing.length > 0) {
         this.notificationService.showWarning(
-          `أكمل ${missing.length} حقلًا مطلوبًا قبل تقديم التقييم: ${missing.slice(0, 3).join('، ')}${missing.length > 3 ? '…' : ''}`,
+          `يُرجى إكمال الحقول المطلوبة قبل تقديم التقييم: ${missing.slice(0, 3).join('، ')}${missing.length > 3 ? '…' : ''}`,
           'التقييم غير مكتمل',
         );
         this.cdr.markForCheck();
@@ -927,7 +1079,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
           this.notificationService.showSuccess(
             mode === 'draft'
-              ? 'تم حفظ مسودة التقييم بنجاح'
+              ? 'تم حفظ المسودة بنجاح.'
               : existingId
                 ? 'تم تقديم التقييم المعدّل بنجاح'
                 : 'تم تقديم التقييم بنجاح',
@@ -963,7 +1115,15 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
           }
 
           if (!isErrorPresentedGlobally(err)) {
-            this.notificationService.showError(getComponentErrorMessage(err, 'فشل حفظ التقييم'));
+            this.notificationService.showError(
+              getComponentErrorMessage(
+                err,
+                mode === 'draft'
+                  ? 'تعذّر حفظ المسودة، يُرجى المحاولة مرة أخرى.'
+                  : 'تعذّر تقديم التحكيم، يُرجى المحاولة مرة أخرى.',
+              ),
+              mode === 'draft' ? 'تعذّر حفظ المسودة' : 'تعذّر تقديم التحكيم',
+            );
           }
           this.cdr.markForCheck();
         },
@@ -983,12 +1143,13 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       }
     }
 
-    this.researchEntries.forEach((_entry, index) => {
+    this.researchEntries.forEach((entry, index) => {
       if (this.researchValue(index, 'researchScore') === null) {
         missing.push(`درجة البحث رقم ${index + 1}`);
       }
-      if (this.researchValue(index, 'researcherRoleScore') === null) {
-        missing.push(`درجة دور الباحث — البحث رقم ${index + 1}`);
+      // درجة الدور مطلوبة للأبحاث الدولية فقط (أبحاث المجلس بلا دور للباحث).
+      if (!entry.fromCouncil && this.researchValue(index, 'researcherRoleScore') === null) {
+        missing.push(`درجة دور الباحث للبحث رقم ${index + 1}`);
       }
     });
 
@@ -1082,13 +1243,17 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   /* ══════════ تنقّل ══════════ */
 
-  goBack(): void {
+  async goBack(): Promise<void> {
     const id = this.applicationId;
-    if (!id) {
-      this.router.navigateByUrl('/judge/appreciation-human-applications');
-      return;
+    const listUrl = humanDetailsRoute('judge', id || '');
+    if (this.hasUnsavedChanges) {
+      const confirmed = await this.confirmationService.confirm(
+        'لديكم تغييرات غير محفوظة. هل ترغبون في الرجوع إلى الطلب دون حفظها؟',
+        { title: 'الرجوع إلى الطلب', confirmText: 'رجوع دون حفظ', cancelText: 'إلغاء', tone: 'danger' },
+      );
+      if (!confirmed) return;
     }
-    this.router.navigateByUrl(`/judge/appreciation-human-applications/${id}`);
+    await this.router.navigateByUrl(id ? listUrl : '/judge/appreciation-human-applications');
   }
 
   reload(): void {

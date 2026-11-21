@@ -1,441 +1,468 @@
-/* ============================================================
-   Superiority Judge Applications
-   ============================================================
-   القيم الأساسية من نظام التصميم الموحّد (src/styles/design-system.css)
-   ============================================================ */
+/* ============================================================================
+   طلبات التقديرية المسندة إليّ — صفحة المحكّم (القطاع الإنساني)
+   المتغيرات العامة (design-tokens) + الكلاسات المشتركة ah-*
+   ========================================================================== */
 
 :host {
   display: block;
-
-  /* لون الأزرار: يأخذ --ds-accent من نظام التصميم، وإن لم يوجد يُستخدم #2f6f8f */
-  --accent: var(--ds-accent, #2f6f8f);
-  --accent-hover: #265a75;
-  --accent-soft: rgba(47, 111, 143, 0.1);
-  --accent-ring: rgba(47, 111, 143, 0.22);
+  font-family: var(--font-stack);
 }
 
-.superiority-judge-applications {
-  max-width: var(--container-max);
-  margin: 0 auto;
-  padding: var(--ds-space-page-y) var(--ds-space-page-x) var(--space-4xl);
-  font-family: var(--ds-font);
-  color: var(--ds-ink);
+.judge-page {
   min-height: 100vh;
-  background: var(--ds-canvas);
+  background: var(--page-bg);
+  color: var(--ink);
 }
 
-.superiority-judge-applications :focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
-/* ---------- الأزرار العامة (الهيدر / الخطأ / الحالة الفارغة) بلون الـ accent ---------- */
-.superiority-judge-applications .btn-primary {
-  color: #fff;
-  background: var(--accent);
-  border-color: var(--accent);
-}
-.superiority-judge-applications .btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-.superiority-judge-applications .btn-outline {
-  color: var(--accent);
-  border-color: var(--accent);
-}
-.superiority-judge-applications .btn-outline:hover:not(:disabled) {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-color: var(--accent);
+/* ───────── محتوى الصفحة ───────── */
+
+.page-content {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 40px;
+  display: grid;
+  gap: var(--space-xl);
 }
 
-/* ---------- Stats ---------- */
+/* ───────── ترويسة الصفحة (الأساس من ah-header) ───────── */
+
+.hero {
+  padding: 26px 32px;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, var(--primary-tint), var(--canvas));
+}
+
+.hero__icon {
+  width: 60px;
+  height: 60px;
+  font-size: 24px;
+}
+
+/* ───────── شريط الإحصاء — شريط واحد مضغوط بدل 5 كروت متفرقين ───────── */
+
 .stats {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: var(--ds-gap);
-  margin-bottom: var(--ds-space-section);
-}
-
-.stat-card {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-base);
-  padding: var(--space-base) var(--ds-space-card-pad);
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-card);
-  box-shadow: var(--ds-shadow-card);
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 14px var(--space-lg);
+  margin-block-end: var(--space-lg);
 }
 
-.stat-icon {
+.stats .stat-card.ah-card {
+  flex: 1 1 150px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  font-size: 1.1rem;
-  border-radius: var(--ds-radius-panel);
-}
-
-.stat-body strong {
-  display: block;
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-extrabold);
-  line-height: 1.2;
-}
-
-.stat-body span {
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  color: var(--ds-muted);
-}
-
-/* Stat Colors */
-.stat-total .stat-icon { color: var(--ds-brand); background: var(--ds-brand-soft); }
-.stat-draft .stat-icon { color: var(--text-secondary); background: var(--surface-muted); }
-.stat-pending .stat-icon { color: var(--ds-warning-text); background: var(--ds-warning-soft); }
-.stat-review .stat-icon { color: var(--ds-info-text); background: var(--ds-info-soft); }
-.stat-evaluated .stat-icon { color: var(--ds-brand-strong); background: var(--ds-brand-soft-2); }
-
-/* ---------- Filters: 3 عناصر متساوية على سطر واحد ---------- */
-.superiority-judge-applications .filters {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  height: auto;            /* بلاش height ثابت: الارتفاع بييجي من الحقول + الـ padding */
-  padding: 14px 16px;      /* مسافة حوالين الحقول */
-}
-
-.superiority-judge-applications .filter-fields {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 12px;
+  gap: 10px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
   min-width: 0;
+  transition: none;
 }
 
-.superiority-judge-applications .search-input,
-.superiority-judge-applications .filter-select {
-  flex: 1 1 0;
-  min-width: 0;
+.stats .stat-card.ah-card:hover {
+  transform: none;
+  box-shadow: none;
 }
 
-.superiority-judge-applications .search-input {
-  position: relative;
+.stats .stat-card + .stat-card {
+  border-inline-start: 1px solid var(--border-light);
+  padding-inline-start: var(--space-base);
 }
 
-.superiority-judge-applications .search-input i {
-  position: absolute;
-  top: 50%;
-  inset-inline-start: var(--space-base);
-  transform: translateY(-50%);
-  color: var(--gray-400);
-  pointer-events: none;
-}
-
-/* الثلاث حقول بنفس الارتفاع بالظبط */
-.superiority-judge-applications .search-input input,
-.superiority-judge-applications .filter-select {
-  box-sizing: border-box;
-  width: 100%;
-  height: 44px;
-  font-size: var(--ds-body-size);
-}
-
-.superiority-judge-applications .search-input input {
-  padding: 0 var(--input-pad-icon) 0 var(--input-pad-right);
-}
-
-.superiority-judge-applications .filter-select {
-  font-weight: var(--fw-semibold);
-  color: var(--ds-ink-soft);
-  cursor: pointer;
-}
-
-.superiority-judge-applications .search-input input:focus,
-.superiority-judge-applications .filter-select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-ring);
-  outline: none;
-}
-
-/* ---------- Status badge (span.status) ---------- */
-.superiority-judge-applications .status {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  gap: 6px;
-  padding: 4px 10px;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  line-height: 1.5;
-  white-space: nowrap;
-  border-radius: var(--ds-radius-chip);
-}
-
-.status-draft { background: var(--surface-muted); color: var(--text-secondary); }
-.status-pending { background: var(--ds-warning-soft); color: var(--ds-warning-text); }
-.status-under_review { background: var(--ds-info-soft); color: var(--ds-info-text); }
-.status-evaluated { background: var(--ds-brand-soft-2); color: var(--ds-brand-strong); }
-
-/* ---------- Cards (compact) ----------
-   جميع الأصناف مسبوقة بـ sup- لتفادي التعارض مع التنسيق العام (global) */
-.superiority-judge-applications .sup-grid {
-  display: grid;
-  /* 460px بحيث تظهر الأزرار الثلاثة في سطر واحد */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.superiority-judge-applications .sup-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
-  padding: 16px 18px;
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-card);
-  box-shadow: var(--ds-shadow-card);
-  transition: border-color var(--ds-duration) var(--ds-ease);
-}
-.superiority-judge-applications .sup-card:hover {
-  border-color: var(--accent);
-}
-
-/* المتقدم + الحالة */
-.superiority-judge-applications .sup-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.superiority-judge-applications .sup-owner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-.superiority-judge-applications .sup-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.stat-card__icon {
   flex-shrink: 0;
   width: 40px;
   height: 40px;
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  font-size: 17px;
 }
-.superiority-judge-applications .sup-owner-info {
+
+.stat-card__icon--blue {
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-line);
+  color: var(--gold-text);
+}
+
+.stat-card__icon--gray {
+  background: var(--surface-sunken);
+  color: var(--muted);
+}
+
+.stat-card__icon--amber {
+  background: var(--warning-soft);
+  color: var(--warning-text);
+}
+
+.stat-card__icon--sky {
+  background: var(--info-soft);
+  color: var(--info-text);
+}
+
+.stat-card__icon--green {
+  background: var(--success-soft);
+  color: var(--success-text);
+}
+
+.stat-card__body {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
-.superiority-judge-applications .sup-owner-name {
-  font-size: 0.95rem;
+
+.stat-card__num {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-extrabold);
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-card__label {
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+}
+
+/* ───────── شريط التصفية (الأساس من ah-filters) ───────── */
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.search-input {
+  position: relative;
+  flex: 2 1 320px;
+  min-width: 320px;
+}
+
+.search-input i {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 16px;
+  transform: translateY(-50%);
+  font-size: 15px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search-input input,
+.filter-select {
+  height: 48px;
+  border-radius: var(--radius-md);
+  font-weight: 500;
+}
+
+.search-input input {
+  padding-inline-start: 42px;
+}
+
+.filter-select {
+  flex: 1 1 200px;
+  min-width: 200px;
+  cursor: pointer;
+}
+
+.filters__clear {
+  height: 48px;
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--danger-line);
+  color: var(--danger-text);
+  font-weight: var(--fw-semibold);
+}
+
+.filters__clear:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+/* ───────── بطاقات الطلبات (الأساس من ah-card) ───────── */
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: var(--space-lg);
+}
+
+.app-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  border-block-start: 4px solid var(--gold);
+}
+
+/* المتقدم + الحالة */
+
+.app-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.app-card__owner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.app-card__avatar {
+  flex-shrink: 0;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 20px;
   font-weight: 700;
-  line-height: 1.35;
-  color: var(--ds-ink);
+  line-height: 1;
+}
+
+.app-card__owner-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.app-card__name {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
-.superiority-judge-applications .sup-owner-email {
-  overflow: hidden;
-  font-size: 0.78rem;
-  color: var(--ds-muted);
+
+.app-card__email {
+  font-size: var(--fs-md);
+  font-weight: 500;
+  color: var(--muted);
   direction: ltr;
-  text-align: right;
+  text-align: end;
+  unicode-bidi: plaintext;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  max-width: 280px;
 }
 
-/* الجائزة: سطرين بحد أقصى */
-.superiority-judge-applications .sup-award {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 0;
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.55;
-  color: var(--gray-700);
-}
-.superiority-judge-applications .sup-award i {
+/* الشارة: الأساس من ah-badge + ah-badge--* حسب الحالة */
+.status-pill {
   flex-shrink: 0;
-  margin-top: 4px;
-  color: var(--accent);
-}
-.superiority-judge-applications .sup-award span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  padding: 6px 14px;
+  gap: var(--space-sm);
 }
 
-/* شرايح: الكود / التاريخ / الأبحاث */
-.superiority-judge-applications .sup-meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, auto));
-  justify-content: space-between;
-  gap: 8px;
+.status-pill__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
 }
-.superiority-judge-applications .sup-ref,
-.superiority-judge-applications .sup-chip {
-  display: inline-flex;
+
+/* الجائزة */
+
+.app-card__award {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 28px;
-  padding: 0 10px;
-  font-size: 0.78rem;
-  line-height: 1;
-  white-space: nowrap;
-  border-radius: 999px;
-}
-.superiority-judge-applications .sup-ref {
-  font-family: 'Courier New', monospace;
-  font-weight: 800;
-  direction: ltr;
-  color: var(--ds-brand);
-  background: var(--ds-brand-soft);
-}
-.superiority-judge-applications .sup-chip {
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  font-size: var(--fs-lg);
   font-weight: 600;
-  color: var(--gray-700);
-  background: var(--gray-50, #f8fafc);
-  border: 1px solid var(--ds-line);
-}
-.superiority-judge-applications .sup-chip i {
-  font-size: 0.8rem;
-  color: var(--accent);
-}
-.superiority-judge-applications .sup-chip strong {
-  font-weight: 800;
-  color: var(--ds-ink);
+  color: var(--ink);
 }
 
-/* الأزرار */
-.superiority-judge-applications .sup-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid var(--ds-line);
+.app-card__award i {
+  flex-shrink: 0;
+  color: var(--primary);
+  font-size: 15px;
 }
-.superiority-judge-applications .sup-btn {
+
+/* الكود + التاريخ + الأبحاث */
+
+.app-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.meta-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  flex: 1 1 130px;
-  min-height: 38px;
-  padding: 0 12px;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 700;
+  gap: 7px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-light);
+  background: var(--surface-sunken);
+  color: var(--ink-soft);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-bold);
+  line-height: 1.5;
   white-space: nowrap;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: background var(--ds-duration) var(--ds-ease),
-    border-color var(--ds-duration) var(--ds-ease),
-    color var(--ds-duration) var(--ds-ease);
-}
-.superiority-judge-applications .sup-btn--primary {
-  color: #fff;
-  background: var(--accent);
-  border: 1px solid var(--accent);
-}
-.superiority-judge-applications .sup-btn--primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-hover);
-}
-.superiority-judge-applications .sup-btn--primary:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-.superiority-judge-applications .sup-btn--outline {
-  color: var(--accent);
-  background: #fff;
-  border: 1px solid var(--accent);
-}
-.superiority-judge-applications .sup-btn--outline:hover {
-  background: var(--accent-soft);
+  font-variant-numeric: tabular-nums;
 }
 
-/* زرار رفع التقرير الموقّع (كومبوننت جاهز): نفس شكل الزرار الـ outline */
-.superiority-judge-applications .sup-upload {
-  display: flex;
-  flex: 1 1 130px;
-  min-width: 0;
+.meta-pill i {
+  font-size: 12px;
+  color: var(--muted);
 }
-.superiority-judge-applications .sup-upload ::ng-deep app-upload-signed-report {
+
+.meta-pill--code {
+  direction: ltr;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 0.02em;
+}
+
+/* الفاصل + الأزرار */
+
+.app-card__divider {
+  height: 1px;
+  background: var(--border-light);
+}
+
+/* الأزرار الثلاثة متساوية 100% (الأساس من ah-btn) */
+
+.app-card__actions {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-md);
+  width: 100%;
+}
+
+.action-btn,
+.app-card__upload-wrapper {
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+}
+
+.action-btn {
+  padding: 0 14px;
+}
+
+/* ───────── زر رفع التقرير الموقّع ───────── */
+
+.app-card__upload-wrapper ::ng-deep app-upload-signed-report {
   display: flex;
   width: 100%;
 }
-.superiority-judge-applications .sup-upload ::ng-deep button,
-.superiority-judge-applications .sup-upload ::ng-deep .btn {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  width: 100% !important;
-  min-height: 38px !important;
-  padding: 0 12px !important;
-  font-size: 0.82rem !important;
-  font-weight: 700 !important;
-  white-space: nowrap !important;
-  color: var(--accent) !important;
-  background: #fff !important;
-  border: 1px solid var(--accent) !important;
-  border-radius: var(--radius-sm) !important;
-  transition: background var(--ds-duration) var(--ds-ease) !important;
-}
-.superiority-judge-applications .sup-upload ::ng-deep button:hover,
-.superiority-judge-applications .sup-upload ::ng-deep .btn:hover {
-  color: var(--accent) !important;
-  background: var(--accent-soft) !important;
-  border-color: var(--accent) !important;
+
+.app-card__upload-wrapper ::ng-deep .upload-report-btn {
+  width: 100%;
+  height: 100%;
+  min-height: var(--control-h);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease;
 }
 
-/* Error / Empty — الشكل من نظام التصميم الموحّد */
-.error-state i { font-size: 2rem; }
-
-/* ---------- Responsive ---------- */
-@media (max-width: 1200px) {
-  .stats { grid-template-columns: repeat(3, 1fr); }
+.app-card__upload-wrapper ::ng-deep .upload-report-btn:hover:not(:disabled) {
+  border-color: var(--primary);
 }
 
-@media (max-width: 768px) {
-  .superiority-judge-applications { padding: 16px; }
-  .page-header { flex-direction: column; align-items: flex-start; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
-  .superiority-judge-applications .filters { flex-direction: column; align-items: stretch; }
-  .superiority-judge-applications .filter-fields { flex-direction: column; align-items: stretch; }
-  .superiority-judge-applications .search-input,
-  .superiority-judge-applications .filter-select { flex: none; width: 100%; }
-  .superiority-judge-applications .sup-grid { grid-template-columns: 1fr; }
+.app-card__upload-wrapper ::ng-deep .upload-report-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
-@media (max-width: 520px) {
-  .superiority-judge-applications .sup-meta {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* ───────── حالة الخطأ (الأساس من ah-card + ah-empty) ───────── */
+
+.error-state {
+  padding: 48px 24px;
+}
+
+.error-state i {
+  font-size: 34px;
+  color: var(--danger-text);
+}
+
+.error-state h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ───────── الاستجابة ───────── */
+
+@media (max-width: 960px) {
+  .page-content {
+    padding: 20px 16px 40px;
   }
-  .superiority-judge-applications .sup-btn--primary {
+
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .search-input {
+    min-width: 100%;
+  }
+
+  .filter-select {
+    min-width: 100%;
+  }
+
+  .hero {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 22px 20px;
+  }
+
+  .app-card__email {
+    max-width: 100%;
+  }
+
+  /* على الموبايل تتكدس الأزرار فوق بعضها */
+  .app-card__actions {
+    flex-wrap: wrap;
+  }
+
+  .action-btn,
+  .app-card__upload-wrapper {
     flex: 1 1 100%;
+    max-width: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .superiority-judge-applications * { transition: none !important; }
+  .stat-card,
+  .action-btn {
+    transition: none;
+  }
 }

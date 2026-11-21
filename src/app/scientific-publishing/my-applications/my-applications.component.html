@@ -203,7 +203,7 @@
 
         <div class="closed-draft-chip" *ngIf="app.status === 'draft' && isAwardClosed(app)">
           <i class="fa-solid fa-lock"></i>
-          مسودة — الجائزة مغلقة
+          مسودة — باب التقديم للجائزة مغلق حاليًا
         </div>
 
         <!-- ============ Award Title ============ -->
@@ -498,7 +498,7 @@
             class="fa-solid"
             [ngClass]="savingGrievance ? 'fa-spinner fa-spin' : 'fa-paper-plane'"
           ></i>
-          <span>{{ savingGrievance ? 'جارٍ الإرسال...' : 'إرسال التظلم' }}</span>
+          <span>{{ savingGrievance ? 'جارٍ الإرسال...' : 'تقديم التظلم' }}</span>
         </button>
       </div>
     </div>

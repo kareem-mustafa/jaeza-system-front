@@ -1,0 +1,126 @@
+/* ============================================================================
+   القطاع الإنساني — مصدر واحد للهوية البصرية (appreciation-human) — CSS
+   ----------------------------------------------------------------------------
+   تم تحويله من SCSS إلى متغيرات CSS عامة على :root.
+   القيم متطابقة مع النظام العام src/styles/design-system.css.
+   • ممنوع كتابة ألوان/مسافات hard-coded داخل ملفات المكوّنات —
+     استخدم var(--…) من هنا أو من appreciation-human-shared.css.
+   • الاتجاه RTL: استخدم الخصائص المنطقية (margin-inline / padding-inline /
+     inset-inline) — لا left/right.
+   ========================================================================== */
+
+:root {
+  /* ====== Breakpoints (للاستخدام في media queries) ======
+     mobile:  max-width 600px
+     tablet:  max-width 960px */
+
+  /* ====== Brand ====== */
+  --primary: #1f4168;
+  --primary-strong: #163350;
+  --primary-darker: #142f4c;
+  --primary-light: #2a527f;
+  --primary-lighter: #3b6491;
+  --primary-soft: rgba(31, 65, 104, 0.08);
+  --primary-tint: #e8eef7;
+
+  /* ====== Gold (لمسات الجائزة التقديرية) ====== */
+  --gold: #b98a1e;
+  --gold-strong: #9a7414;
+  --gold-soft: #fdf6e3;
+  --gold-line: #ecd9a0;
+  --gold-text: #8a5a00;
+
+  /* لون التمييز داخل الموديول = هوية الجائزة (كحلي) */
+  --accent: var(--primary);
+  --accent-hover: var(--primary-strong);
+  --accent-soft: var(--primary-soft);
+  --accent-ring: rgba(31, 65, 104, 0.22);
+  --accent-line: rgba(31, 65, 104, 0.15);
+
+  /* ====== Surfaces / Lines ====== */
+  --surface: #ffffff;
+  --surface-sunken: #f1f5f9;
+  --canvas: #f8fafc;
+  --page-bg: #f3f5f9;
+  --border: #d7dee8;
+  --border-light: #e5e7eb;
+  --border-strong: #c5d0e0;
+
+  /* ====== Text tiers ====== */
+  --ink: #111827;
+  --ink-soft: #374151;
+  --muted: #6b7280;
+  --muted-2: #9ca3af;
+  --on-primary: #ffffff;
+
+  /* ====== Status ====== */
+  --success: #4caf50;
+  --success-dark: #388e3c;
+  --success-soft: #f0fdf4;
+  --success-line: #86efac;
+  --success-text: #166534;
+
+  --warning: #f59e0b;
+  --warning-dark: #d97706;
+  --warning-soft: #fffbeb;
+  --warning-line: #fde68a;
+  --warning-text: #92400e;
+
+  --danger: #dc2626;
+  --danger-dark: #b91c1c;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  --danger-text: #b91c1c;
+
+  --info: #1e40af;
+  --info-soft: #eff6ff;
+  --info-line: #bfdbfe;
+  --info-text: #1e40af;
+
+  /* ====== Spacing scale ====== */
+  --space-2xs: 4px;
+  --space-xs: 6px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-base: 16px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
+  --space-3xl: 40px;
+  --space-section: 24px;
+  --space-card-pad: 20px;
+
+  /* ====== Font sizes ====== */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-base: 15px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+  --fs-hero: 28px;
+
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --fw-extrabold: 800;
+
+  /* ====== Radius scale ====== */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+  --radius-pill: 999px;
+
+  /* ====== Shadows ====== */
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -18px rgba(15, 23, 42, 0.25);
+  --shadow-md: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --shadow-primary: 0 8px 20px rgba(31, 65, 104, 0.25);
+
+  /* ====== Controls / touch ====== */
+  --control-h: 44px;
+  --input-h: 44px;
+  --btn-h: 44px;
+  --font-stack: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+}

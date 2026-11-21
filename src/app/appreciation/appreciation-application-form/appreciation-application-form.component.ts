@@ -207,6 +207,42 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   saNewFiles: Record<string, File> = {};
   saExistingFiles: Record<string, string> = {};
 
+  // ── صفحة الجوائز والإنجازات: حالة العرض (UI فقط، لا تؤثر على الـpayload) ──
+  /** الحد الأقصى لعدد البند الواحد في صفحة الجوائز. */
+  readonly MAX_AWARD_COUNT = 20;
+
+  /** بحث وفلترة صفحة الجوائز. */
+  awardSearch = '';
+  awardFilter: 'all' | 'missing' | 'active' = 'all';
+
+  /** شارة «تغييرات غير محفوظة». */
+  isDirty = false;
+  private suppressDirty = false;
+
+  /** رسالة خطأ الرفع لكل مسار (تظهر تحت زرار الرفع بدل الـalert). */
+  uploadErrors: Record<string, string> = {};
+
+  /** إشعار مؤقت أسفل الصفحة (تم رفع الإثبات / تم حفظ التغييرات). */
+  toast: { text: string } | null = null;
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** حالة طي/فتح الكاتيجوريات (override بعد أول ضغطة من المستخدم). */
+  private catOverrides = new Map<string, boolean>();
+
+  /** سجل بنود الجوائز: المسار النسبي + الاسم + الكاتيجوري. */
+  private readonly awardRows: { rel: string; label: string; cat: string }[] = [
+    ...this.awardScopes.flatMap((s) =>
+      s.items.map((i) => ({
+        rel: `awardsGrantsPatents.${s.key}.${i.key}`,
+        label: i.label,
+        cat: 'awardsGrantsPatents',
+      })),
+    ),
+    ...this.activityGroups.flatMap((g) =>
+      g.items.map((i) => ({ rel: i.path, label: i.label, cat: g.key })),
+    ),
+  ];
+
   currentUser: User | null = null;
   readonly roleArea: AppreciationRoleArea = this.resolveRoleArea();
 
@@ -310,6 +346,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+    if (this.toastTimer) clearTimeout(this.toastTimer);
     this.revokeAllPreviews();
   }
 
@@ -338,6 +375,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     });
 
     this.wireActivityToggles();
+    this.wireDirtyTracking();
   }
 
   private countedItem(): FormGroup {
@@ -508,17 +546,19 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
   private prefillPersonalData(): void {
     const u = this.currentUser!;
-    this.personalDataGroup.patchValue(
-      {
-        fullName: u.fullName || '',
-        email: u.email || '',
-        scientificDegree: u.scientificDegree || '',
-        phoneNumber: u.phoneNumber || '',
-        university: u.university?.title || '',
-        college: u.college?.title || '',
-        department: u.department?.title || '',
-      },
-      { emitEvent: false },
+    this.patchQuietly(() =>
+      this.personalDataGroup.patchValue(
+        {
+          fullName: u.fullName || '',
+          email: u.email || '',
+          scientificDegree: u.scientificDegree || '',
+          phoneNumber: u.phoneNumber || '',
+          university: u.university?.title || '',
+          college: u.college?.title || '',
+          department: u.department?.title || '',
+        },
+        { emitEvent: false },
+      ),
     );
   }
 
@@ -589,11 +629,16 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       { hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0 },
       { emitEvent: false },
     );
-    if (typeof ip.image === 'string' && ip.image) {
-      this.saExistingFiles['internationalPublishing'] = ip.image;
+    // إثبات النشر محفوظ كصورة (image) أو PDF (pdf) — نعرض الاثنين.
+    const publishingProof =
+      (typeof ip.image === 'string' && ip.image) ||
+      (typeof ip.pdf === 'string' && ip.pdf) ||
+      '';
+    if (publishingProof) {
+      this.saExistingFiles['internationalPublishing'] = publishingProof;
     }
 
-    this.patchScientificActivity(app.scientificActivity || {});
+    this.patchQuietly(() => this.patchScientificActivity(app.scientificActivity || {}));
     this.cdr.markForCheck();
   }
 
@@ -711,15 +756,19 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
     const result = this.validateFile(file);
     if (!result.valid) {
-      this.notificationService.showError(result.hint || result.error || 'ملف غير صالح');
+      // رسالة خطأ واضحة تحت زرار الرفع بدل الـalert.
+      this.uploadErrors[path] = result.hint || result.error || 'ملف غير صالح';
+      this.cdr.markForCheck();
       return;
     }
+    delete this.uploadErrors[path];
 
     const previous = this.saExistingFiles[path];
     if (previous?.startsWith('blob:')) URL.revokeObjectURL(previous);
 
     this.saNewFiles[path] = file;
     this.saExistingFiles[path] = URL.createObjectURL(file);
+    this.showToast('تم رفع الإثبات');
     this.cdr.markForCheck();
   }
 
@@ -728,6 +777,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     const current = this.saExistingFiles[path];
     if (current?.startsWith('blob:')) URL.revokeObjectURL(current);
     delete this.saExistingFiles[path];
+    delete this.uploadErrors[path];
     this.cdr.markForCheck();
   }
 
@@ -772,6 +822,265 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     if (file) return file.type.startsWith('image/');
     const url = this.saExistingFiles[path];
     return !!url && /\.(jpe?g|png|gif|webp)$/i.test(url);
+  }
+
+  /** اسم الملف المعروض: اسم الملف الجديد أو المستخرج من رابط الملف المحفوظ. */
+  saDisplayName(path: string): string {
+    const name = this.saNewFiles[path]?.name;
+    if (name) return name;
+    const url = this.saExistingFiles[path] || '';
+    if (!url || url.startsWith('blob:')) return name || 'عرض الإثبات';
+    try {
+      const clean = url.split('?')[0].split('#')[0];
+      return decodeURIComponent(clean.substring(clean.lastIndexOf('/') + 1)) || 'عرض الإثبات';
+    } catch {
+      return 'عرض الإثبات';
+    }
+  }
+
+  /** هل يوجد ملف إثبات مرفق على هذا المسار؟ (للعرض في خطوة المراجعة) */
+  hasEvidence(path: string): boolean {
+    return !!(this.saNewFiles[path] || this.saExistingFiles[path]);
+  }
+
+  // ── صفحة الجوائز والإنجازات: حسابات العرض ─────────────────────────
+  rowsOfCat(cat: string): { rel: string; label: string }[] {
+    return this.awardRows.filter((r) => r.cat === cat);
+  }
+
+  allCatKeys(): string[] {
+    return ['awardsGrantsPatents', ...this.activityGroups.map((g) => g.key)];
+  }
+
+  catTitle(key: string): string {
+    if (key === 'awardsGrantsPatents') return 'الجوائز والمنح وبراءات الاختراع';
+    return this.activityGroups.find((g) => g.key === key)?.title || '';
+  }
+
+  catIcon(key: string): string {
+    if (key === 'awardsGrantsPatents') return 'fa-solid fa-trophy';
+    return this.activityGroups.find((g) => g.key === key)?.icon || 'fa-solid fa-star';
+  }
+
+  /** لون أيقونة الكاتيجوري: يلفّ على الألوان الخمسة بالترتيب. */
+  private static readonly CAT_TONES = ['tone-blue', 'tone-purple', 'tone-teal', 'tone-green', 'tone-amber'];
+
+  catTone(key: string): string {
+    const keys = this.allCatKeys();
+    const idx = Math.max(0, keys.indexOf(key));
+    return AppreciationApplicationFormComponent.CAT_TONES[idx % AppreciationApplicationFormComponent.CAT_TONES.length];
+  }
+
+  /** حالة البند: معطّل / ناقص إثبات / مكتمل. */
+  rowState(rel: string): 'off' | 'missing' | 'completed' {
+    if (this.getSA(`${rel}.active`) !== true) return 'off';
+    return this.hasEvidence(`scientificActivity.${rel}`) ? 'completed' : 'missing';
+  }
+
+  rowMatches(rel: string, label: string, catTitle: string): boolean {
+    const q = this.awardSearch.trim();
+    if (q && !label.includes(q) && !catTitle.includes(q)) return false;
+    const state = this.rowState(rel);
+    if (this.awardFilter === 'missing') return state === 'missing';
+    if (this.awardFilter === 'active') return state !== 'off';
+    return true;
+  }
+
+  /** المسار النسبي لبند جائزة داخل نطاق (دولي/إقليمي/محلي). */
+  scopeRowRel(scope: { key: string }, item: { key: string }): string {
+    return `awardsGrantsPatents.${scope.key}.${item.key}`;
+  }
+
+  /** هل فيه بند مطابق للبحث/الفلترة داخل نطاق الجائزة ده؟ */
+  scopeHasMatch(scope: { key: string; items: { key: string; label: string }[] }): boolean {
+    const title = this.catTitle('awardsGrantsPatents');
+    return scope.items.some((item) =>
+      this.rowMatches(this.scopeRowRel(scope, item), item.label, title),
+    );
+  }
+
+  catMatches(key: string): boolean {
+    const title = this.catTitle(key);
+    return this.rowsOfCat(key).some((r) => this.rowMatches(r.rel, r.label, title));
+  }
+
+  anyCatMatches(): boolean {
+    return this.allCatKeys().some((key) => this.catMatches(key));
+  }
+
+  get awardSearchActive(): boolean {
+    return this.awardSearch.trim().length > 0 || this.awardFilter !== 'all';
+  }
+
+  onAwardSearch(event: Event): void {
+    this.awardSearch = (event.target as HTMLInputElement).value;
+    this.cdr.markForCheck();
+  }
+
+  setAwardFilter(filter: 'all' | 'missing' | 'active'): void {
+    this.awardFilter = filter;
+    this.cdr.markForCheck();
+  }
+
+  /** عدد البنود المطابقة لفلتر معيّن (لعدّاد الـpills). */
+  filterCount(filter: 'all' | 'missing' | 'active'): number {
+    if (filter === 'all') return this.awardStats().total;
+    let count = 0;
+    for (const row of this.awardRows) {
+      const state = this.rowState(row.rel);
+      if (filter === 'missing' && state === 'missing') count++;
+      if (filter === 'active' && state !== 'off') count++;
+    }
+    return count;
+  }
+
+  catActiveCount(key: string): number {
+    return this.rowsOfCat(key).filter((r) => this.rowState(r.rel) !== 'off').length;
+  }
+
+  catMissingCount(key: string): number {
+    return this.rowsOfCat(key).filter((r) => this.rowState(r.rel) === 'missing').length;
+  }
+
+  catRowsTotal(key: string): number {
+    return this.rowsOfCat(key).length;
+  }
+
+  catStatusLabel(key: string): string {
+    if (this.catActiveCount(key) === 0) return 'لا شيء مفعّل';
+    const missing = this.catMissingCount(key);
+    return missing > 0 ? `${missing} ناقص` : 'مكتملة';
+  }
+
+  catStatusClass(key: string): string {
+    if (this.catActiveCount(key) === 0) return 'is-gray';
+    return this.catMissingCount(key) > 0 ? 'is-amber' : 'is-green';
+  }
+
+  catHasActive(key: string): boolean {
+    return this.catActiveCount(key) > 0;
+  }
+
+  /** الكاتيجوري: مفتوحة افتراضيًا لو فيها بند مفعّل، أو دايمًا أثناء البحث/الفلترة. */
+  isCatExpanded(key: string): boolean {
+    if (this.awardSearchActive) return true;
+    if (this.catOverrides.has(key)) return this.catOverrides.get(key) === true;
+    return this.catHasActive(key);
+  }
+
+  toggleCat(key: string): void {
+    this.catOverrides.set(key, !this.isCatExpanded(key));
+    this.cdr.markForCheck();
+  }
+
+  /** إحصائيات الصفحة: تشمل بنود الجوائز + المؤلفات والأنشطة والمناصب. */
+  awardStats(): { active: number; completed: number; missing: number; total: number } {
+    let active = 0;
+    let completed = 0;
+    let total = 0;
+
+    for (const row of this.awardRows) {
+      total++;
+      const state = this.rowState(row.rel);
+      if (state !== 'off') active++;
+      if (state === 'completed') completed++;
+    }
+
+    const arrayEntries: [number, (i: number) => string][] = [
+      [this.publishedWorks.length, (i) => `scientificActivity.publishedWorks.${i}`],
+      [this.communityActivities.length, (i) => `scientificActivity.communityActivities.${i}`],
+      [this.administrativePositions.length, (i) => `scientificActivity.administrativePositions.${i}`],
+    ];
+    for (const [length, pathOf] of arrayEntries) {
+      for (let i = 0; i < length; i++) {
+        total++;
+        active++;
+        if (this.hasEvidence(pathOf(i))) completed++;
+      }
+    }
+
+    return { active, completed, missing: active - completed, total };
+  }
+
+  ringPercent(): number {
+    const stats = this.awardStats();
+    if (stats.active === 0) return 0;
+    return Math.round((stats.completed / stats.active) * 100);
+  }
+
+  /** إزاحة حلقة التقدّم (محيط دائرة نصف قطرها 30). */
+  ringOffset(): number {
+    const circumference = 2 * Math.PI * 30;
+    const stats = this.awardStats();
+    const pct = stats.active === 0 ? 0 : stats.completed / stats.active;
+    return circumference * (1 - pct);
+  }
+
+  /** زيادة/تقليل العدد بخطوة واحدة (حدود 1 إلى 20). */
+  stepCount(rel: string, delta: number): void {
+    const ctrl = this.scientificActivityGroup.get(`${rel}.count`);
+    if (!ctrl || ctrl.disabled) return;
+    const current = Number(ctrl.value) || 0;
+    const next = Math.min(this.MAX_AWARD_COUNT, Math.max(1, current + delta));
+    if (next === current) return;
+    ctrl.setValue(next);
+    ctrl.markAsTouched();
+    this.cdr.markForCheck();
+  }
+
+  /** هل الإثبات مطلوب على هذا المسار؟ */
+  proofRequired(path: string): boolean {
+    if (path === 'internationalPublishing') return this.publishingProofRequired();
+    const rel = path.replace(/^scientificActivity\./, '');
+    if (
+      rel.startsWith('publishedWorks.') ||
+      rel.startsWith('communityActivities.') ||
+      rel.startsWith('administrativePositions.')
+    ) {
+      return true;
+    }
+    return this.getSA(`${rel}.active`) === true;
+  }
+
+  /** بادج نوع المرفق: PDF أو IMG. */
+  proofBadge(path: string): 'PDF' | 'IMG' {
+    const file = this.saNewFiles[path];
+    if (file) return file.type.startsWith('image/') ? 'IMG' : 'PDF';
+    const url = this.saExistingFiles[path] || '';
+    return /\.(jpe?g|png|gif|webp)$/i.test(url.split('?')[0]) ? 'IMG' : 'PDF';
+  }
+
+  uploadError(path: string): string {
+    return this.uploadErrors[path] || '';
+  }
+
+  private showToast(text: string): void {
+    this.toast = { text };
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => {
+      this.toast = null;
+      this.cdr.markForCheck();
+    }, 2200);
+  }
+
+  /** تتبّع «تغييرات غير محفوظة» — يتجاهل الـpatches البرمجية وقت التحميل. */
+  private wireDirtyTracking(): void {
+    this.form.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        if (this.suppressDirty) return;
+        this.isDirty = true;
+        this.cdr.markForCheck();
+      });
+  }
+
+  private patchQuietly(patch: () => void): void {
+    this.suppressDirty = true;
+    try {
+      patch();
+    } finally {
+      this.suppressDirty = false;
+    }
   }
 
   saFileDisabled(path: string): boolean {
@@ -1261,7 +1570,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
     if (parts[0] === 'internationalPublishing') {
       return last === 'pdf' || parts.length === 1
-        ? q('label[for="file-internationalPublishing"]') ?? q('.proof-block')
+        ? byId('proof-internationalPublishing') ?? q('.proof-block')
         : q(`[formcontrolname="${last}"]`);
     }
 
@@ -1269,8 +1578,8 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       if (last === 'pdf') {
         const base = parts.slice(0, -1).join('.');
         return (
+          byId(`proof-${base}`) ??
           q(`label[for="file-${base}"]`) ??
-          byId(`replace-file-${base}`)?.closest<HTMLElement>('.file-preview-box') ??
           q('.scientific-activity-section')
         );
       }
@@ -1324,6 +1633,8 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
         if (!res) return;
         this.applicationId = res._id || this.applicationId;
         this.isEditMode = true;
+        this.isDirty = false;
+        this.showToast('تم حفظ التغييرات');
         this.notificationService.showSuccess('تم حفظ المسودة', 'تم بنجاح');
         this.cdr.markForCheck();
       });
@@ -1434,6 +1745,8 @@ async submit(): Promise<void> {
       )
       .subscribe((res) => {
         if (!res) return;
+        this.isDirty = false;
+        this.showToast('تم حفظ التغييرات');
         this.notificationService.showSuccess('تم حفظ التعديلات بنجاح', 'تم بنجاح');
         this.router.navigateByUrl(
           appreciationDetailsRoute(this.roleArea, this.applicationId!),

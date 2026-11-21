@@ -20,6 +20,9 @@ import { catchError } from 'rxjs/operators';
 
 import { HumanAppreciationService } from '../services/appreciation-human.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
+import { AuthService } from '../../core/services/auth.service';
+import { NotificationToggleService } from '../../core/services/notification-toggle.service';
 import {
   HumanAppreciationApplication,
   HumanApplicant,
@@ -42,8 +45,73 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
   private readonly router = inject(Router);
   private readonly service = inject(HumanAppreciationService);
   private readonly notificationService = inject(NotificationService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly authService = inject(AuthService);
+  private readonly notificationToggle = inject(NotificationToggleService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
+
+  /** اسم المحكّم الحالي لشريط الترحيب. */
+  get judgeName(): string {
+    const user = this.authService.getCurrentUser();
+    return user?.fullName  || 'محكّم';
+  }
+
+  /** تاريخ اليوم بأرقام غربية — مثال: 19 نوفمبر 2026. */
+  readonly todayLabel = new Date().toLocaleDateString('ar-EG-u-nu-latn', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  get notificationsSupported(): boolean {
+    return this.notificationToggle.notificationsSupported;
+  }
+
+  get notificationsEnabled(): boolean {
+    return this.notificationToggle.notificationsEnabled;
+  }
+
+  get notificationsToggling(): boolean {
+    return this.notificationToggle.isToggling;
+  }
+
+  /** تفعيل/إيقاف إشعارات الجهاز عبر مسار الإشعارات الحالي. */
+  async toggleDeviceNotifications(): Promise<void> {
+    const enabled = await this.notificationToggle.toggle();
+    this.cdr.markForCheck();
+    if (enabled) {
+      this.notificationService.showSuccess(
+        'تم تفعيل إشعارات الجهاز بنجاح، وستصلكم تنبيهات التحكيم الجديدة.',
+        'تم التفعيل',
+      );
+    } else {
+      this.notificationService.showWarning(
+        'لم يتم تفعيل إشعارات الجهاز — يُرجى التأكد من إذن الإشعارات في المتصفح.',
+        'لم يتم التفعيل',
+      );
+    }
+  }
+
+  /** تسجيل الخروج: إنهاء الجلسة والتحويل إلى صفحة الدخول (يديره AuthService). */
+  loggingOut = false;
+
+  logout(): void {
+    if (this.loggingOut) return;
+    this.loggingOut = true;
+    this.cdr.markForCheck();
+
+    this.authService.logout().subscribe({
+      next: () => {
+        this.loggingOut = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loggingOut = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
 
   readonly getStatusLabel = (status: HumanAppreciationStatus): string =>
     HUMAN_STATUS_LABELS[status];
@@ -309,9 +377,10 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
     if (!value) return fallback;
     const d = new Date(value);
     if (isNaN(d.getTime())) return fallback;
-    return d.toLocaleDateString('ar-EG', {
+    // أرقام غربية بصيغة موحّدة — مثال: 19 نوفمبر 2026
+    return d.toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric',
-      month: 'short',
+      month: 'long',
       day: 'numeric',
     });
   }
@@ -329,25 +398,59 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
     this.router.navigateByUrl(humanDetailsRoute('judge', app._id));
   }
 
-  judgeApplication(app: HumanAppreciationApplication): void {
-    if (!app._id || this.updatingStatusId === app._id) return;
+  private myJudgeProgress(app: HumanAppreciationApplication): string {
+    const judgeId = String(this.authService.getCurrentUser()?.id || '');
+    const mine = (app.judgeProgress || []).find((p: any) => {
+      const raw = p?.judgeId;
+      const id =
+        raw && typeof raw === 'object' ? String(raw._id || '') : String(raw || '');
+      return id === judgeId;
+    });
+    return mine?.status || 'not_started';
+  }
+
+  canStartJudging(app: HumanAppreciationApplication): boolean {
+    return this.myJudgeProgress(app) === 'not_started';
+  }
+
+  judgeActionLabel(app: HumanAppreciationApplication): string {
+    const progress = this.myJudgeProgress(app);
+    if (progress === 'started') return 'متابعة التحكيم';
+    if (progress === 'finished') return 'تم التحكيم';
+    return 'بدء التحكيم';
+  }
+
+  judgeActionTooltip(app: HumanAppreciationApplication): string {
+    const progress = this.myJudgeProgress(app);
+    if (progress === 'started') return 'متابعة تحكيم هذا الطلب';
+    if (progress === 'finished') return 'أنهيتُم التحكيم على هذا الطلب';
+    return 'بدء تحكيم هذا الطلب';
+  }
+
+  async judgeApplication(app: HumanAppreciationApplication): Promise<void> {
+    if (!app._id || this.updatingStatusId) return;
 
     const goToEvaluate = () =>
       this.router.navigateByUrl(humanEvaluationRoute('judge', app._id));
 
-    if (app.status !== 'pending') {
+    const progress = this.myJudgeProgress(app);
+    if (progress === 'finished') {
+      this.notificationService.showWarning('أنهيتُم التحكيم على هذا الطلب بالفعل.', 'تحكيم مكتمل');
+      return;
+    }
+    if (progress === 'started') {
       goToEvaluate();
       return;
     }
+
+    const confirmed = await this.confirmationService.confirmAction('startJudging');
+    if (!confirmed) return;
 
     this.updatingStatusId = app._id;
     this.cdr.markForCheck();
 
     this.service
-      .updateApplicationStatus({
-        applicationId: app._id,
-        status: 'under_review',
-      })
+      .startJudging(app._id)
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -359,15 +462,18 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
         next: (updated) => {
           const idx = this.applications.findIndex((a) => a._id === app._id);
           if (idx !== -1) {
-            this.applications[idx] = {
-              ...this.applications[idx],
-              status: updated?.status ?? 'under_review',
-            };
+            this.applications[idx] = { ...this.applications[idx], ...(updated || {}) };
             this.applyFilters();
           }
+          this.notificationService.showSuccess('تم بدء التحكيم بنجاح.', 'تم بنجاح');
           goToEvaluate();
         },
-        error: () => goToEvaluate(),
+        error: (err) => {
+          this.notificationService.showError(
+            getComponentErrorMessage(err, 'تعذّر بدء التحكيم، يُرجى المحاولة مرة أخرى.'),
+            'تعذّر بدء التحكيم',
+          );
+        },
       });
   }
 }

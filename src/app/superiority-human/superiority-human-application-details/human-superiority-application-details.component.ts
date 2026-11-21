@@ -1703,7 +1703,7 @@ get availableStatusOptions(): Array<{ value: HumanSuperiorityStatus; label: stri
       ],
       [
         'fundedResearch',
-        'البحوث الممولة',
+        'الأبحاث الممولة',
         [
           ['isMain', 'باحث رئيسي'],
           ['isParticipant', 'باحث مشارك'],

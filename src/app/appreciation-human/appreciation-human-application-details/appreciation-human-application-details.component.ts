@@ -211,8 +211,10 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
   showInactiveActivity = false;
 
   // Research Accordions (منفصلان: أبحاث المجلس / الأبحاث الدولية)
-  expandedCouncilIndex: number | null = null;
-  expandedInternationalIndex: number | null = null;
+  // كل الأقسام مفتوحة افتراضيًا: null = لا يوجد قسم مطوي،
+  // ويُخزّن هنا فهرس القسم المطوي فقط عند طيّه.
+  collapsedCouncilIndex: number | null = null;
+  collapsedInternationalIndex: number | null = null;
 
   // ─────────────────────────────── Lifecycle ────────────────────────
   ngOnInit(): void {
@@ -253,19 +255,20 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
     return this.currentRole === 'admin' || this.currentRole === 'supervisor';
   }
 
+  // عرض التقييمات وإدارة حالتها (تغيير حالة تقييم المحكّم): رئيس اللجنة والأدمن
   get canViewEvaluations(): boolean {
-    return this.currentRole === 'supervisor';
+    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
   }
 
   get canManageEvaluations(): boolean {
-    return this.currentRole === 'supervisor';
+    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
   }
 
   get canViewEvaluationSummary(): boolean {
-    // الملخّص مخصص للإدارة (المشرف) فقط؛ إذ لا يملك صاحب الطلب
+    // الملخّص مخصص للإدارة (رئيس اللجنة / الأدمن) فقط؛ إذ لا يملك صاحب الطلب
     // ولا المحكّم غير المعيَّن صلاحية عرضه، ومحاولة جلبه تنتج 403
     // كانت تجعل الصفحة تفشل بسبب إعادة التوجيه العامة.
-    return this.currentRole === 'supervisor';
+    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
   }
 
   /**
@@ -276,9 +279,12 @@ export class HumanAppreciationApplicationDetailsComponent implements OnInit, OnD
     return this.currentRole === 'judge' && !this.isOwner;
   }
 
-  /** زرّا "إنشاء التقرير / عرض التقرير" للمحكّم فقط (وليس مقدم الطلب). */
+  /** زرّا "إنشاء التقرير / عرض التقرير": لرئيس اللجنة وللمحكّم (وليس مقدم الطلب). */
   get canGenerateReport(): boolean {
-    return this.isJudgeNotApplicant && !!this.application;
+    return (
+      (this.currentRole === 'supervisor' || this.isJudgeNotApplicant) &&
+      !!this.application
+    );
   }
 
   /** التقارير المحفوظة: أدمن / مشرف / محكّم (غير مقدم الطلب). */
@@ -376,7 +382,7 @@ get canEditApplication(): boolean {
     return true;
   }
 
-  if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
+  if (this.currentRole === 'supervisor') {
     return this.allowedActions.canEdit.allowed;
   }
 
@@ -685,7 +691,7 @@ get canEditApplication(): boolean {
   }
 
   get judgeRules(): JudgeAssignmentRules {
-    return this.formRules.judgeAssignmentRules('superiority');
+    return this.formRules.judgeAssignmentRules('appreciation');
   }
 
   get requiredJudgesCount(): number {
@@ -850,12 +856,12 @@ get canEditApplication(): boolean {
         error: (err) => {
           const status = Number((err as any)?.status || 0);
           if (status === 409) {
-            this.showWarning('الطلب اتغيّر في نفس الوقت — حدّث الصفحة وحاول تاني');
+            this.showWarning('تعذّر إتمام العملية لتغيّر الطلب في الوقت نفسه. يُرجى تحديث الصفحة ثم إعادة المحاولة.');
             this.loadApplication();
             return;
           }
           if (status === 429) {
-            this.showWarning('طلبات كتير في وقت قصير — استنى شوية وحاول تاني');
+            this.showWarning('تعذّر إتمام العملية لكثرة الطلبات في وقت قصير. يُرجى الانتظار قليلًا ثم إعادة المحاولة.');
             return;
           }
           this.error = getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم');
@@ -898,7 +904,7 @@ get canEditApplication(): boolean {
           if (!isErrorPresentedGlobally(err)) {
             this.evaluationsError = getComponentErrorMessage(
               err,
-              'تعذر تحميل التقييمات',
+              'تعذّر تحميل التقييمات',
             );
           }
           this.evaluations = [];
@@ -935,7 +941,7 @@ get canEditApplication(): boolean {
           if (!isErrorPresentedGlobally(err)) {
             this.summaryError = getComponentErrorMessage(
               err,
-              'تعذر تحميل ملخص التقييمات',
+              'تعذّر تحميل ملخص التقييمات',
             );
           }
           this.cdr.markForCheck();
@@ -1167,8 +1173,11 @@ get canEditApplication(): boolean {
     });
   }
 
+  /** رئيس اللجنة يجلب تقريره الخاص، والمحكّم يجلب تقرير تحكيمه. */
   private getEvaluationPdf(): Observable<Blob> {
-    return this.service.getJudgeEvaluationPdf(this.applicationId!);
+    return this.currentRole === 'supervisor'
+      ? this.service.getSupervisorEvaluationPdf(this.applicationId!)
+      : this.service.getJudgeEvaluationPdf(this.applicationId!);
   }
 
   private buildReportFileName(): string {
@@ -1180,11 +1189,11 @@ get canEditApplication(): boolean {
   private handleReportError(err: unknown): void {
     const status = Number((err as any)?.status || 0);
     if (status === 403) {
-      this.showWarning('غير مسموح لك بإنشاء التقرير في الوقت الحالي');
+      this.showWarning('لا يمكن إنشاء التقرير في الوقت الحالي. يُرجى مراجعة صلاحياتكم أو حالة الطلب.');
       return;
     }
     if (status === 429) {
-      this.showWarning('طلبات كتير في وقت قصير — استنى شوية وحاول تاني');
+      this.showWarning('تعذّر إتمام العملية لكثرة الطلبات في وقت قصير. يُرجى الانتظار قليلًا ثم إعادة المحاولة.');
       return;
     }
     this.error = getComponentErrorMessage(err, 'فشل إنشاء التقرير');
@@ -1373,6 +1382,12 @@ get canEditApplication(): boolean {
     return !!url && !!this.attachmentLoading[url];
   }
 
+  /** هل المرفق صورة؟ (لتمييز شريحة الملف ah-chip--img) */
+  isImageFile(url?: string | null): boolean {
+    if (!url) return false;
+    return /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(url.split('?')[0]);
+  }
+
   /** ✅ يرجع مرفقات البحث كـ Key/Value (يدعم object أو array) */
   getAttachmentEntries(attachments: unknown): Array<{ key: string; value: string }> {
     if (!attachments) return [];
@@ -1409,14 +1424,24 @@ get canEditApplication(): boolean {
   }
 
   // ─────────────────────────────── Research Accordion ──────────────
+  /** هل قسم بحث المجلس رقم index مفتوح؟ (الافتراضي: مفتوح) */
+  isCouncilOpen(index: number): boolean {
+    return this.collapsedCouncilIndex !== index;
+  }
+
+  /** هل البحث الدولي رقم index مفتوح؟ (الافتراضي: مفتوح) */
+  isInternationalOpen(index: number): boolean {
+    return this.collapsedInternationalIndex !== index;
+  }
+
   toggleCouncil(index: number): void {
-    this.expandedCouncilIndex =
-      this.expandedCouncilIndex === index ? null : index;
+    this.collapsedCouncilIndex =
+      this.collapsedCouncilIndex === index ? null : index;
   }
 
   toggleInternational(index: number): void {
-    this.expandedInternationalIndex =
-      this.expandedInternationalIndex === index ? null : index;
+    this.collapsedInternationalIndex =
+      this.collapsedInternationalIndex === index ? null : index;
   }
 
   // ─────────────────────────────── Getters / display ───────────────
@@ -1431,7 +1456,19 @@ get canEditApplication(): boolean {
   }
 
   getStatusBadgeClass(status: HumanAppreciationStatus): string {
-    return `status-badge status-${HUMAN_STATUS_COLORS[status] ?? 'gray'}`;
+    return this.statusToneClass(HUMAN_STATUS_COLORS[status]);
+  }
+
+  /** تحويل اسم لون عام إلى صنف شارة ah-badge الموحّدة. */
+  statusToneClass(color: string | null | undefined): string {
+    const map: Record<string, string> = {
+      green: 'ah-badge--success',
+      yellow: 'ah-badge--warning',
+      red: 'ah-badge--danger',
+      blue: 'ah-badge--info',
+      purple: 'ah-badge--info',
+    };
+    return map[String(color || '').toLowerCase()] || 'ah-badge--muted';
   }
 
   getAwardTitle(): string {
@@ -1763,14 +1800,16 @@ get canEditApplication(): boolean {
         'reviewActivities',
         'الأنشطة التحكيمية',
         [
-          ['isInternational', 'تحكيم دوريات دولية'],
+          ['isInternational', 'تحكيم دوريات دولية مفهرسة'],
+          ['isLocal', 'تحكيم دوريات أو جهات محلية'],
           ['isThesis', 'تحكيم رسائل علمية'],
-          ['isBook', 'تحكيم كتب'],
+          ['isBook', 'تحكيم كتب علمية'],
+          ['isPromotionCommittee', 'التحكيم للجان العلمية (الترقيات)'],
         ],
       ],
       [
         'fundedResearch',
-        'البحوث الممولة',
+        'الأبحاث الممولة',
         [
           ['isMain', 'باحث رئيسي'],
           ['isParticipant', 'باحث مشارك'],
@@ -1795,58 +1834,28 @@ get canEditApplication(): boolean {
       if (fields.length) groups.push({ key: groupKey, title, fields });
     }
 
-    const academic = sa.academicActivities;
-    if (academic) {
-      const fields: ActivityFieldView[] = [];
-      const addAcademicCounted = (
-        holder: any,
-        itemPath: string,
-        label: string,
-        key: string,
-      ) => {
-        const field = this.toActivityField(key, label, holder?.[itemPath]);
-        if (field) fields.push(field);
-      };
-      addAcademicCounted(
-        academic.thesisSupervision,
-        'isSupervised',
-        'رسائل جامعية مُشرَف عليها',
-        'academic.thesisSupervision.isSupervised',
-      );
-      addAcademicCounted(
-        academic.reviewActivities,
-        'isInternational',
-        'تحكيم دوريات دولية',
-        'academic.reviewActivities.isInternational',
-      );
-      addAcademicCounted(
-        academic.reviewActivities,
-        'isThesis',
-        'تحكيم رسائل علمية',
-        'academic.reviewActivities.isThesis',
-      );
-      addAcademicCounted(
-        academic.reviewActivities,
-        'isBook',
-        'تحكيم كتب',
-        'academic.reviewActivities.isBook',
-      );
-      const bookTranslation = this.toActivityField(
-        'academic.bookTranslation',
-        'ترجمة كتب',
-        academic.bookTranslation,
-      );
-      if (bookTranslation) {
-        bookTranslation.active = true;
-        fields.push(bookTranslation);
-      }
-      if (fields.length) {
-        groups.push({
-          key: 'academicActivities',
-          title: 'النشاطات الأكاديمية',
-          fields,
-        });
-      }
+    // تحقيق وترجمة الكتب تُحفظ في الباك تحت scientificActivity.academicActivities.
+    const translations = sa.academicActivities?.bookTranslations;
+    if (Array.isArray(translations) && translations.length) {
+      const fields: ActivityFieldView[] = translations.map((entry: any, index: number) => {
+        const proofUrl = entry?.pdf || entry?.image || '';
+        return {
+          key: `academicActivities.bookTranslations.${index}`,
+          label:
+            String(entry?.title || '').trim() ||
+            `تحقيق أو ترجمة كتاب رقم ${index + 1}`,
+          count: 1,
+          active: true,
+          attachments: proofUrl
+            ? [{ url: proofUrl, name: this.fileNameFromUrl(proofUrl) }]
+            : [],
+        };
+      });
+      groups.push({
+        key: 'academicActivities',
+        title: 'تحقيق وترجمة الكتب',
+        fields,
+      });
     }
 
     return groups;
@@ -2065,7 +2074,7 @@ get canEditApplication(): boolean {
       'قسم ب — المشاركة في المؤتمرات والمعارض',
     'scientificActivity.thesisSupervision': 'قسم ب — الإشراف على الرسائل العلمية',
     'scientificActivity.publishedWorks_reviewActivities_fundedResearch_bookTranslation':
-      'قسم ب — المؤلفات والتحكيم والبحوث الممولة وترجمة الكتب',
+      'قسم ب — المؤلفات والتحكيم والأبحاث الممولة وترجمة الكتب',
     'scientificActivity.total': 'قسم ب — إجمالي الأنشطة العلمية (35)',
     'communityActivities.communityActivitiesSub': 'قسم ج — الأنشطة المجتمعية (20)',
     'communityActivities.administrativePositions': 'قسم ج — المناصب الإدارية (5)',
@@ -2130,7 +2139,7 @@ get canEditApplication(): boolean {
       key: 'scientificActivity.publishedWorks_reviewActivities_fundedResearch_bookTranslation',
       max: 10,
       method: [
-        'المؤلفات (كتّاب دولي 2 / محلي 1 / فصل 1 / مرجعي 0.5) + التحكيم + البحوث الممولة + ترجمة الكتب (3 لكل كتاب)',
+        'المؤلفات (كتّاب دولي 2 / محلي 1 / فصل 1 / مرجعي 0.5) + التحكيم + الأبحاث الممولة + ترجمة الكتب (3 لكل كتاب)',
         'المجموعة مجمعة — بحد أقصى 10 درجات',
       ],
     },

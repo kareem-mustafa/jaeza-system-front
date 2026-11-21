@@ -23,7 +23,9 @@ export type FormKey =
   | 'applicationReview'
   | 'superiorityEvaluation'
   | 'appreciation'
+  | 'appreciationHuman'
   | 'appreciationEvaluation'
+  | 'appreciationHumanEvaluation'
   | 'encouraging'
   | 'encouragingEvaluation';
 

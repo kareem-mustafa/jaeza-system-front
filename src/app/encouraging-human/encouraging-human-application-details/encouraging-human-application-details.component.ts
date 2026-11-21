@@ -1699,7 +1699,7 @@ get availableStatusOptions(): Array<{ value: HumanEncouragingStatus; label: stri
       ],
       [
         'fundedResearch',
-        'البحوث الممولة',
+        'الأبحاث الممولة',
         [
           ['isMain', 'باحث رئيسي'],
           ['isParticipant', 'باحث مشارك'],
@@ -1881,7 +1881,7 @@ get availableStatusOptions(): Array<{ value: HumanEncouragingStatus; label: stri
       'قسم ج — المشاركة في المؤتمرات والمعارض',
     'scientificActivity.publishedWorks_reviewActivities_thesisSupervision':
       'قسم ج — الرسائل والمؤلفات والتحكيم',
-    'scientificActivity.fundedResearch': 'قسم ج — البحوث الممولة والمراكز',
+    'scientificActivity.fundedResearch': 'قسم ج — الأبحاث الممولة والمراكز',
     'scientificActivity.communityActivities':
       'قسم ج — الأنشطة المجتمعية والمناصب الإدارية',
     'scientificActivity.total': 'قسم ج — إجمالي النشاط العلمي والمجتمعي (40)',

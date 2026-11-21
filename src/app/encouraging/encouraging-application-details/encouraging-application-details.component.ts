@@ -1643,7 +1643,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
       ],
       [
         'fundedResearch',
-        'البحوث الممولة',
+        'الأبحاث الممولة',
         [
           ['isMain', 'باحث رئيسي'],
           ['isParticipant', 'باحث مشارك'],

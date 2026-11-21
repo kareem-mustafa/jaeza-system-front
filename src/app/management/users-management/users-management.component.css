@@ -1365,6 +1365,29 @@
   margin-left: 6px;
 }
 
+/* تلميح تغيير الدور في وضع التعديل — بيوضح إيه اللي بيتحفظ */
+.role-selection-hint {
+  text-align: center;
+  font-size: clamp(11px, 1.5vw, 12.5px);
+  font-weight: 500;
+  color: var(--gray-500);
+  background: var(--gray-50, #f9fafb);
+  border: 1px dashed var(--gray-200, #e5e7eb);
+  border-radius: var(--radius-sm);
+  padding: 7px 12px;
+  margin: -6px auto clamp(14px, 2.5vw, 18px);
+  max-width: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.role-selection-hint i {
+  color: var(--info, #0891b2);
+  flex-shrink: 0;
+}
+
 .role-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

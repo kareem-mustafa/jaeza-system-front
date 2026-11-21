@@ -78,7 +78,7 @@ describe('human award form - conditional researchAuthors', () => {
     g.patchValue({ researcherRole: null, quartile: null }, { emitEvent: false });
 
     const paths = rules
-      .validateForm('superiorityHuman', component.form)
+      .validateForm('appreciationHuman', component.form)
       .map((error) => error.path);
 
     expect(paths).toContain('internationalResearchEvaluation.0.researcherRole');
@@ -86,7 +86,7 @@ describe('human award form - conditional researchAuthors', () => {
   });
 
   it('نموذج التقديرية للقطاع الإنساني: يحتفظ بعلامات الإلزام والتلميحات لحقول Human V2', () => {
-    expect(rules.maxEntries('superiorityHuman')).toBe(5);
+    expect(rules.maxEntries('appreciationHuman')).toBe(0); // بلا حد أقصى (الباك يرسل null)
 
     for (const field of [
       'isSpecialized',
@@ -100,7 +100,7 @@ describe('human award form - conditional researchAuthors', () => {
     }
 
     for (const field of ['councilRatingBand', 'quartile', 'researcherRole']) {
-      expect(rules.hint('superiorityHuman', `internationalResearchEvaluation.*.${field}`))
+      expect(rules.hint('appreciationHuman', `internationalResearchEvaluation.*.${field}`))
         .withContext(`الحقل ${field} يجب أن يحتفظ بتلميحه`)
         .toBeTruthy();
     }

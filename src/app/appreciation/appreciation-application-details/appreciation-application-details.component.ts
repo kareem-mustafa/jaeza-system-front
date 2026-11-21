@@ -1559,7 +1559,7 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
       ],
       [
         'fundedResearch',
-        'البحوث الممولة',
+        'الأبحاث الممولة',
         [
           ['isMain', 'باحث رئيسي'],
           ['isParticipant', 'باحث مشارك'],
@@ -1598,8 +1598,29 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
       label,
       active: !!item.active,
       count: typeof item.count === 'number' ? item.count : null,
-      pdf: item.pdf || null,
+      pdf: item.pdf || item.image || null,
     };
+  }
+
+  /** رابط مرفق البند: محفوظ كـ PDF (pdf) أو صورة (image). */
+  itemFile(item: unknown): string | null {
+    if (!item || typeof item !== 'object') return null;
+    const rec = item as { pdf?: string | null; image?: string | null };
+    return rec.pdf || rec.image || null;
+  }
+
+  /** إثبات النشر العلمي الدولي (PDF أو صورة). */
+  publishingProofFile(): string | null {
+    const ip = this.application?.internationalPublishing as
+      | { pdf?: string | null; image?: string | null }
+      | undefined;
+    return ip?.pdf || ip?.image || null;
+  }
+
+  /** هل المرفق صورة؟ (لأيقونة النوع في شريحة الملف) */
+  isImageFile(url?: string | null): boolean {
+    if (!url) return false;
+    return /\.(jpe?g|png|gif|webp)$/i.test(String(url).split('?')[0]);
   }
 
   // ─────────────────────────────── Evaluation helpers ──────────────

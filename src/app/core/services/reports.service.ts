@@ -17,9 +17,9 @@ import {
 ============================================================ */
 
 export interface ReportsQueryParams {
-  /** رقم الصفحة (default: 1) — ⚠️ الباك الحالي لا يستخدمه */
+  /** رقم الصفحة (default: 1) — يقرأه الباك إلزاميًا ضمن الحدود المسموحة */
   page?: number;
-  /** عدد النتائج في الصفحة — ⚠️ الباك الحالي لا يستخدمه */
+  /** عدد النتائج في الصفحة (يقرأه الباك ضمن الحدود المسموحة) */
   limit?: number;
 }
 
@@ -168,7 +168,7 @@ export class ReportsService {
 
   /**
    * ✅ بناء HttpParams من ReportsQueryParams
-   * ⚠️ الباك الحالي لا يقرأ page/limit — لكن نتركهما للتوافق المستقبلي
+   * الباك يقرأ page/limit ويتحقق من صحة قيميهما ويطبّق حدًا أقصى للنتائج
    */
   private buildParams(params?: ReportsQueryParams): HttpParams {
     let httpParams = new HttpParams();

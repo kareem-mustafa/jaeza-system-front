@@ -5,6 +5,10 @@
 @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css');
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 
+/* القطاع الإنساني — tokens + القاموس البصري الموحد */
+@import './app/appreciation-human/_design-tokens.css';
+@import './app/appreciation-human/appreciation-human-shared.css';
+
 /* ============================================
    1) DESIGN TOKENS (Variables)
    ============================================ */

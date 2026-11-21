@@ -1531,8 +1531,8 @@
 
         <div class="review-note">
           <i class="fa-solid fa-shield-halved"></i>
-          بالضغط على "تقديم الطلب النهائي" أنت توافق على صحة البيانات المدخلة
-          وسيتم إرسال الطلب إلى نظام التفوق.
+          بالضغط على "تقديم الطلب النهائي" فإنكم توافقون على صحة البيانات المدخلة
+          وسيتم تقديم الطلب إلى نظام التفوق.
         </div>
       </section>
 
@@ -1561,7 +1561,7 @@
           <button type="button" class="btn btn-secondary action-btn-save" (click)="saveDraft()" [disabled]="saving"
             [title]="isSubmittedEdit
               ? 'حفظ التعديلات على الطلب — لن تتغير حالة الطلب'
-              : 'حفظ الطلب كمسودة — تقدر ترجعله وتكمّل في أي وقت'"
+              : 'حفظ الطلب كمسودة — يمكنكم العودة إليه وإكماله في أي وقت'"
             [attr.aria-label]="isSubmittedEdit ? 'حفظ التعديلات' : 'حفظ كمسودة'">
             <i class="fa-solid fa-floppy-disk"></i>
             {{ saving ? "جاري الحفظ..." : (isSubmittedEdit ? "حفظ التعديلات" : "حفظ كمسودة") }}

@@ -7,6 +7,8 @@ export interface ResearchRequirement {
   label: string;
   /** الحقل مطلوب فقط عندما يكون دور الباحث «مراسل» أو «مشارك». */
   conditionalOnRole?: boolean;
+  /** الحقل مطلوب فقط عندما تكون البطاقة مفهرسة في Scopus (isScopusIndexed === true). */
+  conditionalOnScopus?: boolean;
   /** حقل رقمي — القيمة 0 مقبولة. */
   numeric?: boolean;
 }
@@ -40,7 +42,8 @@ export const researchRequirements = (
   }
 
   if (section.hasQuartile) {
-    list.push({ field: 'quartile', label: 'الربع (Quartile)' });
+    // مطابق للباك (superRefine): الربع مطلوب فقط للمجلات المفهرسة في Scopus.
+    list.push({ field: 'quartile', label: 'الربع (Quartile)', conditionalOnScopus: true });
   } else if (section.arrayName === 'councilApprovedResearch') {
     list.push({ field: 'councilRatingBand', label: 'تقدير المجلس' });
   }
@@ -103,6 +106,10 @@ export const researchEntriesErrors = (
       if (requirement.conditionalOnRole) {
         const role = String(group.get('researcherRole')?.value || '').trim();
         if (role !== 'مراسل' && role !== 'مشارك') continue;
+      }
+
+      if (requirement.conditionalOnScopus && group.get('isScopusIndexed')?.value !== true) {
+        continue;
       }
 
       if (!hasValue(controlValue, requirement.numeric)) {

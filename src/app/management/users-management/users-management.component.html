@@ -126,7 +126,6 @@
           <th><i class="fas fa-user"></i> الاسم</th>
           <th><i class="fas fa-envelope"></i> البريد الإلكتروني</th>
           <th><i class="fas fa-user-tag"></i> الدور</th>
-          <th><i class="fas fa-landmark"></i> الجامعة</th>
           <th><i class="fas fa-graduation-cap"></i> الدرجة العلمية</th>
           <th><i class="fas fa-circle"></i> الحالة</th>
           <th><i class="fas fa-cogs"></i> الإجراءات</th>
@@ -160,10 +159,6 @@
               }"></i>
               {{ getRoleLabel(user.role) }}
             </span>
-          </td>
-
-          <td data-label="الجامعة">
-            {{ academicTitle(user.university) || '—' }}
           </td>
 
           <td data-label="الدرجة العلمية">
@@ -223,7 +218,7 @@
         </tr>
 
         <tr *ngIf="!isLoading && filteredUsers.length === 0">
-          <td colspan="8" class="empty-state">
+          <td colspan="6" class="empty-state">
             <i class="fas fa-users-slash empty-icon"></i>
             <p>لا يوجد مستخدمون مطابقون للبحث</p>
           </td>
@@ -310,11 +305,7 @@
               <span class="view-value" dir="ltr">{{ selectedUser.NID || '-' }}</span>
             </div>
 
-            <ng-container *ngIf="shouldShowCollegeAndDepartment() || selectedUser.university || selectedUser.scientificDegree">
-              <div class="view-item">
-                <span class="view-label"><i class="fas fa-landmark"></i> الجامعة</span>
-                <span class="view-value">{{ academicTitle(selectedUser.university) || '-' }}</span>
-              </div>
+            <ng-container *ngIf="shouldShowCollegeAndDepartment() || selectedUser.scientificDegree">
               <div class="view-item">
                 <span class="view-label"><i class="fas fa-graduation-cap"></i> الدرجة العلمية</span>
                 <span class="view-value">{{ selectedUser.scientificDegree || '-' }}</span>
@@ -373,17 +364,22 @@
       <!-- CREATE / EDIT MODE -->
       <div *ngIf="modalMode !== 'view'" class="user-form">
 
-        <div *ngIf="modalMode === 'create' && !roleSelected" class="role-selection">
+        <div *ngIf="!roleSelected" class="role-selection">
           <p class="role-selection-title">
             <i class="fas fa-hand-pointer"></i>
-            اختر دور المستخدم أولاً
+            {{ modalMode === 'edit' ? 'اختر الدور الجديد للمستخدم' : 'اختر دور المستخدم أولاً' }}
+          </p>
+
+          <p class="role-selection-hint" *ngIf="modalMode === 'edit'">
+            <i class="fas fa-circle-info"></i>
+            الفورم بيعرض البيانات المطلوبة للدور الجديد فقط
           </p>
 
           <div class="role-cards">
             <div *ngFor="let r of createRoles"
                  class="role-card"
                  [ngClass]="'role-' + r.value"
-                 (click)="selectRole(r.value)">
+                 (click)="chooseRole(r.value)">
               <div class="role-card-icon">
                 <i class="fas" [ngClass]="r.icon"></i>
               </div>
@@ -393,7 +389,7 @@
           </div>
         </div>
 
-        <form *ngIf="modalMode === 'edit' || roleSelected"
+        <form *ngIf="roleSelected"
               [formGroup]="userForm"
               class="user-form-fields">
 
@@ -415,10 +411,9 @@
               <span>الدور: <strong>{{ getRoleLabel(selectedRole) }}</strong></span>
             </div>
 
-            <button *ngIf="modalMode === 'create'"
-                    type="button"
+            <button type="button"
                     class="btn-change-role"
-                    (click)="changeRole()">
+                    (click)="beginRoleChange()">
               <i class="fas fa-exchange-alt"></i>
               تغيير الدور
             </button>
@@ -553,8 +548,8 @@
             </div>
           </section>
 
-          <!-- البيانات الأكاديمية -->
-          <section class="form-section">
+          <!-- البيانات الأكاديمية — للمتقدم والمحكّم فقط -->
+          <section class="form-section" *ngIf="isProfileRole">
             <h4 class="form-section-title">
               <span class="section-icon"><i class="fas fa-building-columns"></i></span>
               البيانات الأكاديمية
@@ -654,7 +649,7 @@
     </div>
 
     <div class="modal-footer">
-      <span class="footer-hint" *ngIf="modalMode !== 'view'">
+      <span class="footer-hint" *ngIf="roleSelected">
         <i class="fas fa-asterisk"></i>
         الحقول المعلّمة بـ<span class="req">*</span> مطلوبة
       </span>
@@ -665,7 +660,7 @@
           <span>{{ modalMode === 'view' ? 'إغلاق' : 'إلغاء' }}</span>
         </button>
 
-        <button *ngIf="modalMode !== 'view'"
+        <button *ngIf="modalMode !== 'view' && roleSelected"
                 class="btn btn-primary"
                 [disabled]="isSaving || userForm.invalid"
                 (click)="saveUser()">

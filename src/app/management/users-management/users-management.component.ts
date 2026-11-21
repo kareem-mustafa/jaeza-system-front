@@ -213,8 +213,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   private static readonly FULL_CREATE_ROLES: { value: UserRole; label: string; icon: string; desc: string }[] = [
     { value: 'applicant',  label: 'متقدم',     icon: 'fa-user-graduate',      desc: 'جميع البيانات مطلوبة' },
     { value: 'judge',      label: 'محكّم',     icon: 'fa-gavel',              desc: 'جميع البيانات مطلوبة' },
-    { value: 'supervisor', label: 'رئيس لجنة',      icon: 'fa-chalkboard-teacher', desc: 'البريد وكلمة المرور فقط' },
-    { value: 'admin',      label: 'مدير نظام', icon: 'fa-user-shield',        desc: 'البريد وكلمة المرور فقط' }
+    { value: 'supervisor', label: 'رئيس لجنة',      icon: 'fa-chalkboard-teacher', desc: 'بيانات الدخول والاسم — الهاتف اختياري' },
+    { value: 'admin',      label: 'مدير نظام', icon: 'fa-user-shield',        desc: 'بيانات الدخول والاسم — الهاتف اختياري' }
   ];
 
   /** الأدوار المتاحة للإضافة — رئيس اللجنة يرى (متقدم + محكّم) فقط، والمدير يرى الكل */
@@ -434,18 +434,65 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     this.applyRoleValidators(role);
   }
 
-  changeRole(): void {
+  /**
+   * زر "تغيير الدور" (في الإضافة والتعديل):
+   * يخفي الفورم ويعرض كروت الأدوار — البيانات تبقى كما هي لحين اختيار دور جديد.
+   */
+  beginRoleChange(): void {
     this.roleSelected = false;
-    this.selectedRole = 'applicant';
-    this.showPassword = false;
     this.serverErrors.clearAll();
+  }
+
+  /** اختيار دور من الكروت — يوجّه لسلوك الإضافة أو التعديل */
+  chooseRole(role: UserRole): void {
+    if (!this.isAllowedRole(role)) return;
+    if (this.modalMode === 'edit') {
+      this.selectEditRole(role);
+    } else {
+      this.selectRole(role);
+    }
+  }
+
+  /**
+   * تطبيق دور جديد في وضع التعديل:
+   * - الفورم بيعرض وياخد بيانات الدور الجديد بس: رئيس لجنة/مدير نظام
+   *   (بيانات دخول + اسم + هاتف/رقم قومي اختياريين) — وبيانات متقدم↔محكّم بتفل زي ما هي
+   * - يعيد تطبيق الـvalidators حسب الدور، وكلمة المرور تبقى اختيارية
+   *   (اتركها فارغة لعدم التغيير)
+   */
+  selectEditRole(role: UserRole): void {
+    this.selectedRole = role;
+    this.roleSelected = true;
+    this.serverErrors.clearAll();
+    this.summaryErrors = [];
+
+    const v = this.userForm.value;
+    // الأكاديمية للمتقدم والمحكّم فقط — الهاتف والرقم القومي اختياريين
+    // لكل الأدوار فبيتفلوا عند تغيير الدور
+    const keepAcademic = role === 'applicant' || role === 'judge';
+
     this.userForm.reset({
-      email: '', fullName: '', password: '',
-      phoneNumber: '', NID: '', university: '', scientificDegree: '',
-      college: '', department: '',
-      role: 'applicant'
+      email:       v.email || '',
+      fullName:    v.fullName || '',
+      password:    '',
+      phoneNumber: v.phoneNumber || '',
+      NID:         v.NID || '',
+      university:      keepAcademic ? (v.university || '') : '',
+      scientificDegree: keepAcademic ? (v.scientificDegree || '') : '',
+      college:     keepAcademic ? (v.college || '') : '',
+      department:  keepAcademic ? (v.department || '') : '',
+      role:        role
     });
-    this.applyRoleValidators('applicant');
+
+    this.showPassword = false;
+    this.applyRoleValidators(role);
+
+    // في وضع التعديل كلمة المرور اختيارية
+    const passwordCtrl = this.userForm.get('password');
+    passwordCtrl?.setValidators([
+      Validators.minLength(this.formRules.safeRules.passwordMinLength || 6)
+    ]);
+    passwordCtrl?.updateValueAndValidity({ emitEvent: false });
   }
 
   togglePasswordVisibility(): void {
@@ -968,10 +1015,13 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
     if (v.fullName?.trim())    payload.fullName    = v.fullName.trim();
     if (v.phoneNumber?.trim()) payload.phoneNumber = v.phoneNumber.trim();
     if (v.NID?.trim())         payload.NID         = v.NID.trim();
-    if (v.university?.trim())  payload.university  = v.university.trim();
+    // البيانات الأكاديمية للمتقدم والمحكّم فقط — إرسالها مع دور آخر
+    // ممكن يرفض الحفظ (COLLEGE_NOT_IN_UNIVERSITY)
+    const isProfileRole = v.role === 'applicant' || v.role === 'judge';
+    if (isProfileRole && v.university?.trim()) payload.university = v.university.trim();
     if (v.scientificDegree?.trim()) payload.scientificDegree = v.scientificDegree.trim();
-    if (v.college?.trim())     payload.college     = v.college.trim();
-    if (v.department?.trim())  payload.department  = v.department.trim();
+    if (isProfileRole && v.college?.trim())    payload.college    = v.college.trim();
+    if (isProfileRole && v.department?.trim()) payload.department = v.department.trim();
 
     if (v.password && v.password.trim().length >= 6) {
       payload.password = v.password;
@@ -1238,6 +1288,14 @@ shouldShowCollegeAndDepartment(): boolean {
 
   /** هل الجامعة والدرجة العلمية إجباريين في الفورم الحالي؟ (متقدم / محكّم فقط) */
   get isAcademicRequired(): boolean {
+    return this.selectedRole === 'applicant' || this.selectedRole === 'judge';
+  }
+
+  /**
+   * هل الدور الحالي (متقدم / محكّم) بيعرض البيانات الأكاديمية؟
+   * رئيس اللجنة ومدير النظام فورمهم: بيانات دخول + اسم + هاتف/رقم قومي اختياريين.
+   */
+  get isProfileRole(): boolean {
     return this.selectedRole === 'applicant' || this.selectedRole === 'judge';
   }
 

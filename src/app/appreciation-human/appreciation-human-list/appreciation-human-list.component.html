@@ -1,13 +1,13 @@
-﻿<!-- appreciation-human-list.component.html — مدير / رئيس اللجنة -->
-<div class="superiority-list ds-ctx-superiority" dir="rtl">
+<!-- appreciation-human-list.component.html — مدير / رئيس اللجنة -->
+<div class="superiority-list ds-ctx-appreciation-human" dir="rtl">
 
   <!-- Page Header -->
-  <header class="page-header">
-    <div class="header-info">
-      <h1>
+  <header class="page-header ah-header">
+    <div class="header-info ah-header__main">
+      <span class="ah-header__icon" aria-hidden="true">
         <i class="fa-solid fa-award"></i>
-        <span>طلبات جائزة الجامعة التقديرية</span>
-      </h1>
+      </span>
+      <h1 class="ah-header__title">طلبات جائزة الجامعة التقديرية</h1>
     </div>
   </header>
 
@@ -38,7 +38,7 @@
       <div class="stat-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
       <div class="stat-body">
         <strong>{{ stats.underReview }}</strong>
-        <span>تحت المراجعة</span>
+        <span>قيد المراجعة</span>
       </div>
     </div>
     <div class="stat-card stat-evaluated">
@@ -51,14 +51,15 @@
   </section>
 
   <!-- Filters: 3 عناصر متساوية على نفس السطر -->
-  <section class="filters">
-    <div class="filter-fields">
+  <section class="filters ah-filters">
+    <div class="filter-fields ah-filters__fields">
 
       <!-- 1) بحث نصي -->
-      <div class="search-input">
+      <div class="search-input ah-field">
         <i class="fa-solid fa-search"></i>
         <input
           type="text"
+          class="ah-input"
           placeholder="ابحث برقم الطلب أو اسم الجائزة أو اسم المتقدم..."
           aria-label="بحث"
           [formControl]="searchControl"
@@ -67,7 +68,7 @@
 
       <!-- 2) فلتر الحالة -->
       <select
-        class="filter-select"
+        class="filter-select ah-select"
         aria-label="تصفية بالحالة"
         [value]="selectedStatus"
         (change)="selectedStatus = $any($event.target).value; onStatusChange()"
@@ -79,7 +80,7 @@
 
       <!-- 3) فلتر الجائزة -->
       <select
-        class="filter-select"
+        class="filter-select ah-select"
         aria-label="تصفية بالجائزة"
         [value]="prizeControl.value"
         (change)="prizeControl.setValue($any($event.target).value)"
@@ -97,7 +98,7 @@
 
     <button
       type="button"
-      class="btn btn-ghost"
+      class="btn btn-ghost ah-btn ah-btn--ghost"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
       title="إزالة البحث وتصفية الحالة المفعّلة"
@@ -112,10 +113,10 @@
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل طلبات التقديرية..."></app-page-spinner>
 
   <!-- Error -->
-  <div *ngIf="!loading && error" class="error-state" dir="rtl">
+  <div *ngIf="!loading && error" class="error-state ah-empty" dir="rtl">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="loadApplications()" title="إعادة تحميل الطلبات">
+    <button type="button" class="btn btn-primary ah-btn ah-btn--primary" (click)="loadApplications()" title="إعادة تحميل الطلبات">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
@@ -132,7 +133,7 @@
         : 'لم يتم تقديم أي طلبات تقديرية حتى الآن'
     "
   >
-    <button *ngIf="hasActiveFilters" class="btn btn-primary" (click)="clearFilters()" title="إزالة البحث وتصفية الحالة المفعّلة">
+    <button *ngIf="hasActiveFilters" type="button" class="btn btn-primary ah-btn ah-btn--primary" (click)="clearFilters()" title="إزالة البحث وتصفية الحالة المفعّلة">
       <i class="fa-solid fa-rotate-right"></i>
       مسح الفلاتر
     </button>
@@ -140,7 +141,7 @@
 
   <!-- Cards View (compact) -->
   <div class="sup-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
-    <article class="sup-card" *ngFor="let app of paginatedApplications; trackBy: trackById">
+    <article class="sup-card ah-card ah-card--hover" *ngFor="let app of paginatedApplications; trackBy: trackById">
 
       <!-- المتقدم + الحالة -->
       <div class="sup-top">
@@ -148,7 +149,6 @@
           <div class="sup-avatar" aria-hidden="true">{{ getApplicantInitial(app) }}</div>
           <div class="sup-owner-info">
             <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
-            <span class="sup-owner-email" [title]="getApplicantEmail(app)">{{ getApplicantEmail(app) }}</span>
           </div>
         </div>
         <app-status-badge
@@ -181,7 +181,7 @@
       <div class="sup-actions">
         <button
           type="button"
-          class="sup-btn sup-btn--primary"
+          class="sup-btn sup-btn--primary ah-btn ah-btn--primary ah-btn--sm"
           (click)="openJudgeModal(app)"
           title="تعيين المحكمين على هذا الطلب"
           aria-label="تعيين المحكمين"
@@ -191,7 +191,7 @@
         </button>
         <button
           type="button"
-          class="sup-btn sup-btn--outline"
+          class="sup-btn sup-btn--outline ah-btn ah-btn--outline ah-btn--sm"
           (click)="viewApplication(app)"
           title="عرض تفاصيل الطلب كاملة"
           aria-label="عرض التفاصيل"
@@ -202,7 +202,7 @@
         <button
           *ngIf="canDelete(app) && currentUserRole !== 'judge'"
           type="button"
-          class="sup-btn sup-btn--danger"
+          class="sup-btn sup-btn--danger ah-btn ah-btn--danger ah-btn--sm"
           [disabled]="deletingId === app._id"
           (click)="deleteApplication(app)"
           [title]="
@@ -229,7 +229,7 @@
   ></app-pagination>
 
   <!-- Action error -->
-  <div *ngIf="actionError" class="action-error" dir="rtl">
+  <div *ngIf="actionError" class="action-error ah-banner ah-banner--error" dir="rtl">
     <i class="fa-solid fa-triangle-exclamation"></i>
     <span>{{ actionError }}</span>
   </div>
@@ -253,7 +253,7 @@
     <div class="modal-body">
 
       <!-- خطأ التعيين -->
-      <div class="judge-form-error" *ngIf="judgeAssignmentError">
+      <div class="judge-form-error ah-banner ah-banner--error" *ngIf="judgeAssignmentError">
         <i class="fa-solid fa-circle-exclamation"></i>
         <span>{{ judgeAssignmentError }}</span>
       </div>
@@ -265,7 +265,7 @@
       </div>
 
       <!-- Error -->
-      <div class="judge-form-error" *ngIf="!judgesLoading && judgesError">
+      <div class="judge-form-error ah-banner ah-banner--error" *ngIf="!judgesLoading && judgesError">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <span>{{ judgesError }}</span>
         <button type="button" class="judge-retry" (click)="loadJudgesList()" aria-label="إعادة المحاولة">
@@ -314,7 +314,7 @@
         </div>
 
         <!-- سبب الاستبدال -->
-        <div class="judge-form-error" *ngIf="showReplacementReason && !judgeAssignmentError">
+        <div class="judge-form-error ah-banner ah-banner--error" *ngIf="showReplacementReason && !judgeAssignmentError">
           <i class="fa-solid fa-circle-exclamation"></i>
           <span>يجب كتابة سبب استبدال المحكّم أو إزالته</span>
         </div>
@@ -348,10 +348,6 @@
             <span class="judge-info">
               <span class="judge-name">{{ j.fullName }}</span>
               <span class="judge-meta">
-                <span *ngIf="j.scientificDegree" class="judge-tag">
-                  <i class="fa-solid fa-graduation-cap"></i>
-                  {{ j.scientificDegree }}
-                </span>
                 <span *ngIf="j.college" class="judge-tag">
                   <i class="fa-solid fa-building-columns"></i>
                   {{ j.college }}
@@ -364,7 +360,7 @@
             </span>
           </label>
 
-          <div class="judge-empty" *ngIf="filteredJudgeOptions.length === 0">
+          <div class="judge-empty ah-empty" *ngIf="filteredJudgeOptions.length === 0">
             <i class="fa-solid fa-user-slash"></i>
             <span>لا يوجد محكمون مطابقون للبحث.</span>
           </div>
@@ -389,13 +385,13 @@
 
     <!-- Footer -->
     <div class="modal-footer">
-      <button type="button" class="btn btn-outline" (click)="closeJudgeModal()" [disabled]="savingJudges">
+      <button type="button" class="btn btn-outline ah-btn ah-btn--outline" (click)="closeJudgeModal()" [disabled]="savingJudges">
         <i class="fa-solid fa-xmark"></i>
         إلغاء
       </button>
       <button
         type="button"
-        class="btn btn-primary"
+        class="btn btn-primary ah-btn ah-btn--primary"
         (click)="saveJudges()"
         [disabled]="savingJudges || judgesLoading || !!judgesError || !isJudgeCountValid"
       >

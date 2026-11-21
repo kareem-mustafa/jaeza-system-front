@@ -1,6 +1,6 @@
 /* ============================================================
    ✅ Toggle Switch (shared)
-   أخضر = مفعّل · أحمر = غير مفعّل
+   أخضر = مفعّل · رمادي = غير مفعّل
    RTL friendly (يُرسل الاتجاه من الـdocument)
    ============================================================ */
 
@@ -13,9 +13,9 @@
   align-items: center;
   gap: 8px;
   padding: 4px 6px;
-  border: 1px solid var(--gray-200, #e5e7eb);
+  border: 1px solid var(--gray-300, #d1d5db);
   border-radius: 999px;
-  background: var(--gray-50, #f9fafb);
+  background: var(--gray-100, #f3f4f6);
   cursor: pointer;
   font-family: inherit;
   font-size: 0.78rem;
@@ -41,7 +41,7 @@
   width: var(--tsw-w);
   height: var(--tsw-h);
   border-radius: 999px;
-  background: #dc2626; /* أحمر = غير مفعّل */
+  background: var(--gray-400, #9ca3af); /* رمادي = غير مفعّل */
   transition: background-color 0.2s ease;
   flex-shrink: 0;
 }

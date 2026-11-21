@@ -213,7 +213,7 @@ export function humanizeValidationMessage(message: string): string {
       .filter(Boolean);
 
     if (values.length) {
-      return `اختر قيمة من: ${values.join('، ')}`;
+      return `يُرجى اختيار قيمة من: ${values.join('، ')}`;
     }
   }
 
@@ -227,7 +227,7 @@ export function humanizeValidationMessage(message: string): string {
 
   // 3) "Required" → مطلوب
   if (REQUIRED_MESSAGE.test(raw)) {
-    return 'مطلوب — الحقل فارغ';
+    return 'يُرجى إدخال قيمة لهذا الحقل.';
   }
 
   // 4) إذا أرسل الباك بالعربية (مثل "معامل التأثير لا يمكن أن يتجاوز 100")

@@ -35,8 +35,6 @@ import {
   SuperiorityScoreDetail,
   SuperioritySuggestedGrades,
   SUPERIORITY_EVALUATION_GROUPS,
-  SUPERIORITY_STATUS_LABELS,
-  SuperiorityStatus,
 } from '../models/superiority.models';
 import {
   ResearchEvaluationRow,
@@ -116,16 +114,6 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
   loading = true;
   saving = false;
   error: string | null = null;
-
-  currentStep = 1;
-
-  readonly STEPS = [
-    { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
-    { num: 2, label: 'الأبحاث العلمية', icon: 'fa-solid fa-book-open' },
-    { num: 3, label: 'النشر الدولي', icon: 'fa-solid fa-chart-line' },
-    { num: 4, label: 'النشاط العلمي', icon: 'fa-solid fa-flask' },
-    { num: 5, label: 'المراجعة والحفظ', icon: 'fa-solid fa-clipboard-check' },
-  ];
 
   groups: SuperiorityEvaluationGroup[] = SUPERIORITY_EVALUATION_GROUPS.map((g) => ({
     ...g,
@@ -604,101 +592,46 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     }
   }
 
-  groupsForStep(step: number): SuperiorityEvaluationGroup[] {
-    if (step === 2) {
-      return this.groups.filter(
-        (g) => g.key === 'internationalResearchEvaluationScore'
-      );
-    }
-    if (step === 3) {
-      return this.groups.filter((g) => g.key === 'scipScore');
-    }
-    if (step === 4) {
-      return this.groups.filter((g) => g.key === 'scientificActivity');
-    }
-    return [];
+  /* ══════════ أقسام الاستمارة (أ/ب/ج) ══════════ */
+
+  get aGroup(): SuperiorityEvaluationGroup {
+    return this.groups.find(
+      (g) => g.key === 'internationalResearchEvaluationScore',
+    ) as SuperiorityEvaluationGroup;
   }
 
-  goToStep(step: number): void {
-    const target = Number(step);
-    if (!Number.isFinite(target) || target < 1 || target > this.STEPS.length || target === this.currentStep) {
-      return;
-    }
-
-    try {
-      if (target > this.currentStep) {
-        for (let s = this.currentStep; s < target; s++) {
-          if (!this.validateStep(s)) {
-            this.currentStep = s;
-            this.focusFirstInvalidInStep(s);
-            this.scrollToTop();
-            this.cdr.markForCheck();
-            return;
-          }
-        }
-      }
-
-      this.currentStep = target;
-      this.scrollToTop();
-      this.cdr.markForCheck();
-    } catch (err) {
-      console.error('Error navigating step:', err);
-    }
+  get bGroup(): SuperiorityEvaluationGroup {
+    return this.groups.find((g) => g.key === 'scipScore') as SuperiorityEvaluationGroup;
   }
 
-  nextStep(): void {
-    if (this.currentStep < this.STEPS.length) {
-      this.goToStep(this.currentStep + 1);
-    }
+  get cGroup(): SuperiorityEvaluationGroup {
+    return this.groups.find((g) => g.key === 'scientificActivity') as SuperiorityEvaluationGroup;
   }
 
-  prevStep(): void {
-    if (this.currentStep > 1) {
-      this.goToStep(this.currentStep - 1);
-    }
+  groupTotalByKey(key: string): number {
+    const group = this.groups.find((g) => g.key === key);
+    return group ? this.groupTotal(group) : 0;
   }
 
-  private firstInvalidStep(): number | null {
-    for (const step of [2, 3, 4]) {
-      if (!this.validateStep(step)) return step;
-    }
-    return null;
+  /** هل قيمة البند فارغة؟ (لتظليل الحقول التي تحتاج إدخالًا) */
+  isScoreMissing(groupKey: string, path: string): boolean {
+    return this.scoreOf(groupKey, path) === null;
   }
 
-  private validateStep(step: number): boolean {
-    const groups = this.groupsForStep(step);
-    if (!groups.length) return true;
-
-    let valid = true;
-    for (const group of groups) {
-      const control = this.form.get(group.key);
-      if (!control) continue;
-      control.markAllAsTouched();
-      if (control.invalid) valid = false;
-    }
-    return valid;
+  get progressPercent(): number {
+    return this.criteriaCount ? Math.round((this.filledCount / this.criteriaCount) * 100) : 0;
   }
 
-  private focusFirstInvalidInStep(step: number): void {
-    const groups = this.groupsForStep(step);
-    for (const group of groups) {
-      for (const criterion of group.criteria) {
-        const control = this.form.get(`${group.key}.${criterion.path}`);
-        if (!control?.invalid) continue;
-        const selector = `[formcontrolname="${criterion.path}"]`;
-        const container = document.querySelector(
-          `[data-eval-group="${group.key}"]`
-        );
-        const input = container?.querySelector<HTMLElement>(selector);
-        input?.focus();
-        input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-    }
+  get judgeName(): string {
+    const me: any = this.authService.getCurrentUser();
+    return me?.fullName || me?.name || '—';
   }
 
-  scrollToTop(): void {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  /** تمرير الشاشة إلى أول حقل درجة غير صالح بعد الفشل في الحفظ. */
+  private focusFirstInvalid(): void {
+    const input = document.querySelector<HTMLInputElement>('form.sheet .grade-input.ng-invalid');
+    input?.focus();
+    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   submit(): void {
@@ -706,12 +639,7 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      const step = this.firstInvalidStep();
-      if (step) {
-        this.currentStep = step;
-        this.focusFirstInvalidInStep(step);
-        this.scrollToTop();
-      }
+      this.focusFirstInvalid();
       this.notificationService.showWarning(
         'في درجات خارج النطاق المسموح — يرجى مراجعة الحقول المميزة.',
         'التقييم غير صالح'
@@ -857,10 +785,6 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return out as SuperiorityEvaluationInput;
   }
 
-  getStatusLabel(status: SuperiorityStatus): string {
-    return SUPERIORITY_STATUS_LABELS[status] ?? status;
-  }
-
   formatDate(value?: string | null, fallback = '-'): string {
     if (!value) return fallback;
     const date = new Date(value);
@@ -993,47 +917,7 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     if (!id) return;
     this.load(id);
   }
-  /** ✅ هل المعيار ده بيخص النشاط ده؟ (للمطابقة في الخطوة 4) */
-isCriterionForRow(
-    row: { key: string; path: string },
-    criterion: { path: string },
-  ): boolean {
-    if (!criterion.path) return false;
-    // المطابقة على المفتاح الأخير (مثل award, grants, patents, isSupervised, ...)
-    const criterionKey = criterion.path.split('.').pop() || criterion.path;
-    return (
-      row.key === criterionKey ||
-      row.key === criterion.path ||
-      row.path === criterion.path ||
-      row.path.endsWith(criterion.path)
-    );
-  }
 
-  /** ✅ هل فيه معايير في المجموعة دي لم تظهر في الأنشطة؟ */
-  groupHasRemainingCriteria(group: SuperiorityEvaluationGroup): boolean {
-    if (group.key !== 'scientificActivity') return false;
-    return group.criteria.some((c) => !this.isCriterionUsedInActivities(group, c));
-  }
-
-  /** ✅ هل المعيار ده تم استخدامه في الأنشطة؟ */
-  isCriterionUsedInActivities(
-    group: SuperiorityEvaluationGroup,
-    criterion: { path: string },
-  ): boolean {
-    if (!group || group.key !== 'scientificActivity') return false;
-    return this.activitiesWithAttachments.some((row) =>
-      this.isCriterionForRow(row, criterion),
-    );
-  }
-
-  /** ✅ التقييم المقترح الإجمالي للأنشطة (للخطوة الرابعة) */
-  get suggestedCountForStep4(): number {
-    const group = this.groups.find((g) => g.key === 'scientificActivity');
-    if (!group) return 0;
-    return group.criteria.filter(
-      (c) => this.suggestedOf(group.key, c.path) !== null,
-    ).length;
-  }
   trackByRow(index: number, row: any): string {
     return `${row.path}_${index}`;
   }

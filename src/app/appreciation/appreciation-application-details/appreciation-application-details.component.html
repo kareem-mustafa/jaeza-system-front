@@ -560,6 +560,27 @@
           <span class="pub-label">عدد الاستشهادات</span>
           <span class="pub-value">{{ getInternationalPublishing().citations || '—' }}</span>
         </div>
+        <div class="pub-item pub-item-file" *ngIf="publishingProofFile() as proofFile">
+          <span class="pub-label">ملف الإثبات</span>
+          <div class="field-actions">
+            <button type="button" class="file-pill" [disabled]="isFileLoading(proofFile)"
+              (click)="viewFile(proofFile, fileNameFromUrl(proofFile))" title="اضغط لعرض الملف">
+              <span class="file-pill-icon"><i class="fa-solid" [ngClass]="isImageFile(proofFile) ? 'fa-image' : 'fa-file-pdf'"></i></span>
+              <span class="file-pill-name" dir="ltr">{{ fileNameFromUrl(proofFile) }}</span>
+            </button>
+            <button type="button" class="file-act-btn" [disabled]="isFileLoading(proofFile)"
+              (click)="viewFile(proofFile, fileNameFromUrl(proofFile))" title="عرض الملف">
+              <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(proofFile)"
+                [class.fa-spin]="isFileLoading(proofFile)"></i>
+              <span>عرض</span>
+            </button>
+            <button type="button" class="file-act-btn download" [disabled]="isFileLoading(proofFile)"
+              (click)="downloadFile(proofFile, fileNameFromUrl(proofFile))" title="تحميل الملف">
+              <i class="fa-solid fa-download"></i>
+              <span>تحميل</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -590,14 +611,22 @@
                   <span class="field-count" *ngIf="field.count !== null">({{ field.count }})</span>
                 </div>
                 <div class="field-actions" *ngIf="field.pdf">
-                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(field.pdf)"
+                  <button type="button" class="file-pill" [disabled]="isFileLoading(field.pdf)"
+                    (click)="viewFile(field.pdf, fileNameFromUrl(field.pdf))"
+                    title="اضغط لعرض الملف">
+                    <span class="file-pill-icon"><i class="fa-solid" [ngClass]="isImageFile(field.pdf) ? 'fa-image' : 'fa-file-pdf'"></i></span>
+                    <span class="file-pill-name" dir="ltr">{{ fileNameFromUrl(field.pdf) }}</span>
+                  </button>
+                  <button type="button" class="file-act-btn" [disabled]="isFileLoading(field.pdf)"
                     (click)="viewFile(field.pdf, fileNameFromUrl(field.pdf))" title="عرض الملف">
                     <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(field.pdf)"
                       [class.fa-spin]="isFileLoading(field.pdf)"></i>
+                    <span>عرض</span>
                   </button>
-                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(field.pdf)"
+                  <button type="button" class="file-act-btn download" [disabled]="isFileLoading(field.pdf)"
                     (click)="downloadFile(field.pdf, fileNameFromUrl(field.pdf))" title="تحميل الملف">
                     <i class="fa-solid fa-download"></i>
+                    <span>تحميل</span>
                   </button>
                 </div>
               </div>
@@ -624,14 +653,23 @@
                     {{ publicationScopeLabel(work.scope) }}
                   </span>
                 </div>
-                <div class="pub-detail-actions" *ngIf="work.pdf">
-                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(work.pdf)"
-                    (click)="viewFile(work.pdf, fileNameFromUrl(work.pdf))" title="عرض">
-                    <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(work.pdf)"></i>
+                <div class="pub-detail-actions" *ngIf="itemFile(work) as workFile">
+                  <button type="button" class="file-pill" [disabled]="isFileLoading(workFile)"
+                    (click)="viewFile(workFile, fileNameFromUrl(workFile))"
+                    title="اضغط لعرض الملف">
+                    <span class="file-pill-icon"><i class="fa-solid" [ngClass]="isImageFile(workFile) ? 'fa-image' : 'fa-file-pdf'"></i></span>
+                    <span class="file-pill-name" dir="ltr">{{ fileNameFromUrl(workFile) }}</span>
                   </button>
-                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(work.pdf)"
-                    (click)="downloadFile(work.pdf, fileNameFromUrl(work.pdf))" title="تحميل">
+                  <button type="button" class="file-act-btn" [disabled]="isFileLoading(workFile)"
+                    (click)="viewFile(workFile, fileNameFromUrl(workFile))" title="عرض الملف">
+                    <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(workFile)"
+                      [class.fa-spin]="isFileLoading(workFile)"></i>
+                    <span>عرض</span>
+                  </button>
+                  <button type="button" class="file-act-btn download" [disabled]="isFileLoading(workFile)"
+                    (click)="downloadFile(workFile, fileNameFromUrl(workFile))" title="تحميل الملف">
                     <i class="fa-solid fa-download"></i>
+                    <span>تحميل</span>
                   </button>
                 </div>
               </div>
@@ -671,14 +709,23 @@
                   العدد: {{ item.count }}
                 </span>
               </div>
-              <div class="field-actions" *ngIf="item.pdf">
-                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
-                  (click)="viewFile(item.pdf, fileNameFromUrl(item.pdf))" title="عرض">
-                  <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(item.pdf)"></i>
+              <div class="field-actions" *ngIf="itemFile(item) as itemFileUrl">
+                <button type="button" class="file-pill" [disabled]="isFileLoading(itemFileUrl)"
+                  (click)="viewFile(itemFileUrl, fileNameFromUrl(itemFileUrl))"
+                  title="اضغط لعرض الملف">
+                  <span class="file-pill-icon"><i class="fa-solid" [ngClass]="isImageFile(itemFileUrl) ? 'fa-image' : 'fa-file-pdf'"></i></span>
+                  <span class="file-pill-name" dir="ltr">{{ fileNameFromUrl(itemFileUrl) }}</span>
                 </button>
-                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
-                  (click)="downloadFile(item.pdf, fileNameFromUrl(item.pdf))" title="تحميل">
+                <button type="button" class="file-act-btn" [disabled]="isFileLoading(itemFileUrl)"
+                  (click)="viewFile(itemFileUrl, fileNameFromUrl(itemFileUrl))" title="عرض الملف">
+                  <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(itemFileUrl)"
+                    [class.fa-spin]="isFileLoading(itemFileUrl)"></i>
+                  <span>عرض</span>
+                </button>
+                <button type="button" class="file-act-btn download" [disabled]="isFileLoading(itemFileUrl)"
+                  (click)="downloadFile(itemFileUrl, fileNameFromUrl(itemFileUrl))" title="تحميل الملف">
                   <i class="fa-solid fa-download"></i>
+                  <span>تحميل</span>
                 </button>
               </div>
             </div>
@@ -696,14 +743,23 @@
               <div class="field-info">
                 <span class="field-label">{{ item.title?.join('، ') || '—' }}</span>
               </div>
-              <div class="field-actions" *ngIf="item.pdf">
-                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
-                  (click)="viewFile(item.pdf, fileNameFromUrl(item.pdf))" title="عرض">
-                  <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(item.pdf)"></i>
+              <div class="field-actions" *ngIf="itemFile(item) as itemFileUrl">
+                <button type="button" class="file-pill" [disabled]="isFileLoading(itemFileUrl)"
+                  (click)="viewFile(itemFileUrl, fileNameFromUrl(itemFileUrl))"
+                  title="اضغط لعرض الملف">
+                  <span class="file-pill-icon"><i class="fa-solid" [ngClass]="isImageFile(itemFileUrl) ? 'fa-image' : 'fa-file-pdf'"></i></span>
+                  <span class="file-pill-name" dir="ltr">{{ fileNameFromUrl(itemFileUrl) }}</span>
                 </button>
-                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
-                  (click)="downloadFile(item.pdf, fileNameFromUrl(item.pdf))" title="تحميل">
+                <button type="button" class="file-act-btn" [disabled]="isFileLoading(itemFileUrl)"
+                  (click)="viewFile(itemFileUrl, fileNameFromUrl(itemFileUrl))" title="عرض الملف">
+                  <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(itemFileUrl)"
+                    [class.fa-spin]="isFileLoading(itemFileUrl)"></i>
+                  <span>عرض</span>
+                </button>
+                <button type="button" class="file-act-btn download" [disabled]="isFileLoading(itemFileUrl)"
+                  (click)="downloadFile(itemFileUrl, fileNameFromUrl(itemFileUrl))" title="تحميل الملف">
                   <i class="fa-solid fa-download"></i>
+                  <span>تحميل</span>
                 </button>
               </div>
             </div>

@@ -2192,7 +2192,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
               result.message ||
               (finalStatus === APPLICATION_STATUS.GRIEVANCE
                 ? 'تم إرسال تعديلات التظلم للمراجعة'
-                : 'تم حفظ تعديلات التظلم — تقدر تكمّل تعديلك بعدين');
+                : 'تم حفظ تعديلات التظلم — يمكنكم إكمال التعديل لاحقًا');
           } else {
             this.successMessage =
               result.message ||

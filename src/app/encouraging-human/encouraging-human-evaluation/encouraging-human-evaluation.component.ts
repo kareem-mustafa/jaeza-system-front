@@ -40,19 +40,13 @@ import {
   HumanSuggestedGrades,
   HUMAN_EVALUATION_GROUPS,
   HUMAN_RESEARCH_DETAIL,
-  HUMAN_STATUS_LABELS,
-  HumanEncouragingStatus,
 } from '../models/encouraging-human.models';
 import {
   ResearchEvaluationRow,
   ResearchEvaluationMode,
 } from '../../core/award-form/research-evaluation-rows.component';
+import { authorSubtitle } from '../../core/utils/author-display';
 import { humanEvaluationRoute } from '../utils/encouraging-human-routes';
-import {
-  COUNCIL_RESEARCH_SECTION_TITLE,
-  INTERNATIONAL_RESEARCH_SECTION_TITLE,
-  EVALUATION_STEP_TITLES,
-} from '../../core/constants/evaluation-form.config';
 
 type ActionBannerTone = 'info' | 'neutral';
 
@@ -126,21 +120,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
   loading = true;
   saving = false;
   error: string | null = null;
-
-  currentStep = 1;
-
-  readonly councilResearchSectionTitle = COUNCIL_RESEARCH_SECTION_TITLE;
-  readonly internationalResearchSectionTitle = INTERNATIONAL_RESEARCH_SECTION_TITLE;
-  readonly stepScientificActivityTitle = EVALUATION_STEP_TITLES.scientificActivity;
-  readonly stepInternationalResearchTitle = EVALUATION_STEP_TITLES.internationalResearch;
-
-  readonly STEPS = [
-    { num: 1, label: 'البيانات الشخصية', icon: 'fa-solid fa-user' },
-    { num: 2, label: 'أ- النشر العلمي الدولي (45)', icon: 'fa-solid fa-book-open' },
-    { num: 3, label: 'ب- التقييم العلمي للبحوث الدولية (15)', icon: 'fa-solid fa-chart-line' },
-    { num: 4, label: 'ج- النشاط العلمي والمجتمعي (40)', icon: 'fa-solid fa-flask' },
-    { num: 5, label: 'المراجعة والحفظ', icon: 'fa-solid fa-clipboard-check' },
-  ];
 
   groups: HumanEvaluationGroup[] = HUMAN_EVALUATION_GROUPS.map((g) => ({
     ...g,
@@ -347,6 +326,35 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
       control.setValue(clamped);
       input.value = String(clamped);
     }
+  }
+
+  /** صفوف أبحاث المجلس (مع مؤشر الصف في researchScoresForm). */
+  get councilResearchRows(): Array<{ entry: HumanJournalEntry; formIndex: number }> {
+    return this.getCouncilResearch().map((entry, index) => ({ entry, formIndex: index }));
+  }
+
+  /** صفوف الأبحاث الدولية (مؤشر الصف يكمل أبحاث المجلس). */
+  get internationalResearchRows(): Array<{ entry: HumanJournalEntry; formIndex: number }> {
+    const offset = this.getCouncilResearch().length;
+    return this.getJournals().map((entry, index) => ({ entry, formIndex: offset + index }));
+  }
+
+  /** هل قيمة درجة البحث فارغة؟ (لتظليل الحقول التي تحتاج إدخالًا) */
+  isResearchScoreMissing(index: number, path: 'researchScore' | 'researcherRoleScore'): boolean {
+    const value = this.researchScoreControls()[index]?.get(path)?.value;
+    return value === null || value === undefined || value === '';
+  }
+
+  /** أسماء مؤلفي البحث كسطر مقروء واحد. */
+  authorNamesOf(entry: HumanJournalEntry | null): string {
+    return this.authorsOf(entry)
+      .map((author) => authorSubtitle(author))
+      .filter((name) => !!name)
+      .join('؛ ');
+  }
+
+  trackByResearchRow(_index: number, row: { formIndex: number }): number {
+    return row.formIndex;
   }
 
   maxFor(path: string, fallback: number): number {
@@ -744,101 +752,48 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     }
   }
 
-  groupsForStep(step: number): HumanEvaluationGroup[] {
-    if (step === 2) {
-      return this.groups.filter(
-        (g) =>
-          g.key === 'councilApprovedResearchScore' ||
-          g.key === 'internationalResearchEvaluationScore',
-      );
-    }
-    if (step === 3) {
-      return this.groups.filter((g) => g.key === 'scipScore');
-    }
-    // النشاط العلمي (+ الأنشطة الإدارية والمجتمعية في التقديرية)
-    if (step === 4) {
-      return this.groups.filter(
-        (g) => g.key === 'scientificActivity' || g.key === 'communityActivities',
-      );
-    }
-    return [];
+  /* ══════════ أقسام الاستمارة (أ/ب/ج) ══════════ */
+
+  get aGroup(): HumanEvaluationGroup {
+    return this.groups.find(
+      (g) => g.key === 'councilApprovedResearchScore',
+    ) as HumanEvaluationGroup;
   }
 
-  goToStep(step: number): void {
-    if (step < 1 || step > this.STEPS.length || step === this.currentStep) {
-      return;
-    }
-
-    if (step > this.currentStep) {
-      for (let s = this.currentStep; s < step; s++) {
-        if (!this.validateStep(s)) {
-          this.currentStep = s;
-          this.focusFirstInvalidInStep(s);
-          this.scrollToTop();
-          this.cdr.markForCheck();
-          return;
-        }
-      }
-    }
-
-    this.currentStep = step;
-    this.scrollToTop();
-    this.cdr.markForCheck();
+  get bGroup(): HumanEvaluationGroup {
+    return this.groups.find(
+      (g) => g.key === 'internationalResearchEvaluationScore',
+    ) as HumanEvaluationGroup;
   }
 
-  nextStep(): void {
-    if (this.currentStep < this.STEPS.length) {
-      this.goToStep(this.currentStep + 1);
-    }
+  get cGroup(): HumanEvaluationGroup {
+    return this.groups.find((g) => g.key === 'scientificActivity') as HumanEvaluationGroup;
   }
 
-  prevStep(): void {
-    if (this.currentStep > 1) {
-      this.goToStep(this.currentStep - 1);
-    }
+  groupTotalByKey(key: string): number {
+    const group = this.groups.find((g) => g.key === key);
+    return group ? this.groupTotal(group) : 0;
   }
 
-  private firstInvalidStep(): number | null {
-    for (const step of [2, 3, 4]) {
-      if (!this.validateStep(step)) return step;
-    }
-    return null;
+  /** هل قيمة البند فارغة؟ (لتظليل الحقول التي تحتاج إدخالًا) */
+  isScoreMissing(groupKey: string, path: string): boolean {
+    return this.scoreOf(groupKey, path) === null;
   }
 
-  private validateStep(step: number): boolean {
-    const groups = this.groupsForStep(step);
-    if (!groups.length) return true;
-
-    let valid = true;
-    for (const group of groups) {
-      const control = this.form.get(group.key);
-      if (!control) continue;
-      control.markAllAsTouched();
-      if (control.invalid) valid = false;
-    }
-    return valid;
+  get progressPercent(): number {
+    return this.criteriaCount ? Math.round((this.filledCount / this.criteriaCount) * 100) : 0;
   }
 
-  private focusFirstInvalidInStep(step: number): void {
-    const groups = this.groupsForStep(step);
-    for (const group of groups) {
-      for (const criterion of group.criteria) {
-        const control = this.form.get(`${group.key}.${criterion.path}`);
-        if (!control?.invalid) continue;
-        const selector = `[formcontrolname="${criterion.path}"]`;
-        const container = document.querySelector(
-          `[data-eval-group="${group.key}"]`
-        );
-        const input = container?.querySelector<HTMLElement>(selector);
-        input?.focus();
-        input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return;
-      }
-    }
+  get judgeName(): string {
+    const me: any = this.authService.getCurrentUser();
+    return me?.fullName || me?.name || '—';
   }
 
-  scrollToTop(): void {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  /** تمرير الشاشة إلى أول حقل درجة غير صالح بعد الفشل في الحفظ. */
+  private focusFirstInvalid(): void {
+    const input = document.querySelector<HTMLInputElement>('form.sheet .grade-input.ng-invalid');
+    input?.focus();
+    input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   submit(): void {
@@ -846,12 +801,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      const step = this.firstInvalidStep();
-      if (step) {
-        this.currentStep = step;
-        this.focusFirstInvalidInStep(step);
-        this.scrollToTop();
-      }
+      this.focusFirstInvalid();
       this.notificationService.showWarning(
         'في درجات خارج النطاق المسموح — يرجى مراجعة الحقول المميزة.',
         'التقييم غير صالح'
@@ -1009,10 +959,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     return out as HumanEvaluationInput;
   }
 
-  getStatusLabel(status: HumanEncouragingStatus): string {
-    return HUMAN_STATUS_LABELS[status] ?? status;
-  }
-
   formatDate(value?: string | null, fallback = '-'): string {
     if (!value) return fallback;
     const date = new Date(value);
@@ -1145,47 +1091,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     if (!id) return;
     this.load(id);
   }
-  /** ✅ هل يخص هذا المعيار هذا النشاط؟ (للمطابقة في الخطوة 4) */
-isCriterionForRow(
-    row: { key: string; path: string },
-    criterion: { path: string },
-  ): boolean {
-    if (!criterion.path) return false;
-    // المطابقة على المفتاح الأخير (مثل award, grants, patents, isSupervised, ...)
-    const criterionKey = criterion.path.split('.').pop() || criterion.path;
-    return (
-      row.key === criterionKey ||
-      row.key === criterion.path ||
-      row.path === criterion.path ||
-      row.path.endsWith(criterion.path)
-    );
-  }
 
-  /** ✅ هل فيه معايير في المجموعة دي لم تظهر في الأنشطة؟ */
-  groupHasRemainingCriteria(group: HumanEvaluationGroup): boolean {
-    if (group.key !== 'scientificActivity') return false;
-    return group.criteria.some((c) => !this.isCriterionUsedInActivities(group, c));
-  }
-
-  /** ✅ هل المعيار ده تم استخدامه في الأنشطة؟ */
-  isCriterionUsedInActivities(
-    group: HumanEvaluationGroup,
-    criterion: { path: string },
-  ): boolean {
-    if (!group || group.key !== 'scientificActivity') return false;
-    return this.activitiesWithAttachments.some((row) =>
-      this.isCriterionForRow(row, criterion),
-    );
-  }
-
-  /** ✅ التقييم المقترح الإجمالي للأنشطة (للخطوة الرابعة) */
-  get suggestedCountForStep4(): number {
-    const group = this.groups.find((g) => g.key === 'scientificActivity');
-    if (!group) return 0;
-    return group.criteria.filter(
-      (c) => this.suggestedOf(group.key, c.path) !== null,
-    ).length;
-  }
   trackByRow(index: number, row: any): string {
     return `${row.path}_${index}`;
   }

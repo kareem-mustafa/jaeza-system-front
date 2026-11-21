@@ -108,12 +108,12 @@ export class GrievanceSubmitComponent {
       next: () => {
         this.submitting = false;
         this.visible = false;
-        (this.notificationService as any).showSuccess('تم إرسال التظلم بنجاح — سيتم مراجعته');
+        (this.notificationService as any).showSuccess('تم تقديم التظلم بنجاح — سيتم مراجعته');
         this.router.navigate([this.grievancesRoute()]);
       },
       error: (err: any) => {
         this.submitting = false;
-        const msg = getComponentErrorMessage(err, 'تعذر إرسال التظلم');
+        const msg = getComponentErrorMessage(err, 'تعذر تقديم التظلم');
         (this.notificationService as any).showError(msg);
       },
     });
