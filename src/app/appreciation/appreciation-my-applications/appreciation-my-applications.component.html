@@ -1,182 +1,294 @@
-<!-- appreciation-my-applications.component.html — المتقدم (طلباتي) -->
-<div class="appreciation-my-applications ds-ctx-appreciation" dir="rtl">
 
-  <!-- Page Header -->
-  <header class="page-header">
-    <div class="header-info">
-      <h1>
-        <i class="fa-solid fa-award"></i>
-        <span>طلباتي في التقديرية — العلوم التطبيقية</span>
-      </h1>
-      <p class="subtitle">تابع جميع طلباتك في جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمي التطبيقي</p>
-    </div>
-    <div class="header-actions">
+<div class="my-apps-page" dir="rtl">
+  <main class="page-content">
+
+    <!-- Header -->
+    <section class="ma-hero">
+      <div class="ma-hero__lead">
+        <span class="ma-hero__icon" aria-hidden="true">
+          <i class="fa-solid fa-medal"></i>
+        </span>
+
+        <div class="ma-hero__text">
+          <h1 class="ma-hero__title">طلباتي في التقديرية – العلوم التطبيقية</h1>
+          <p class="ma-hero__subtitle">
+            تابع جميع طلبات جائزة الجامعة التقديرية التي قدمتها في قطاع العلوم والبحث العلمي التطبيقي.
+          </p>
+        </div>
+      </div>
+
+      <span class="ma-cta-wrap" title="إنشاء طلب تقديري جديد">
+        <button
+          type="button"
+          class="ma-cta"
+          (click)="createNewApplication()"
+          title="إنشاء طلب جديد"
+        >
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          <span>طلب تقديري جديد</span>
+        </button>
+      </span>
+    </section>
+
+    <!-- Filters -->
+    <section class="ma-filters" aria-label="تصفية وترتيب الطلبات">
+      <div class="ma-filters__row">
+        <div class="ma-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input
+            type="text"
+            class="ma-control ma-control--search"
+            placeholder="ابحث برقم الطلب أو اسم الجائزة..."
+            aria-label="البحث في الطلبات"
+            [formControl]="searchControl"
+          />
+        </div>
+
+        <select
+          class="ma-control ma-control--select"
+          aria-label="تصفية بالحالة"
+          [(ngModel)]="selectedStatus"
+          (ngModelChange)="onStatusChange()"
+        >
+          <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+            {{ opt.label }}
+          </option>
+        </select>
+
+        <select
+          class="ma-control ma-control--select"
+          aria-label="ترتيب الطلبات"
+          [(ngModel)]="sortBy"
+          (ngModelChange)="onSortChange()"
+        >
+          <option *ngFor="let opt of sortOptions" [ngValue]="opt.value">
+            {{ opt.label }}
+          </option>
+        </select>
+
+        <button
+          *ngIf="hasActiveFilters"
+          type="button"
+          class="ma-btn ma-btn--outline ma-clear"
+          (click)="clearFilters()"
+          title="مسح الفلاتر وإعادة الترتيب الافتراضي"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          <span>مسح الفلاتر</span>
+        </button>
+      </div>
+
+      <!-- Quick status filters and counts -->
+      <div class="ma-chips" role="group" aria-label="ملخص الطلبات والتصفية السريعة بالحالة">
+        <button
+          *ngFor="let chip of quickFilters"
+          type="button"
+          class="ma-chip"
+          [class.ma-chip--active]="selectedStatus === chip.value"
+          [attr.aria-pressed]="selectedStatus === chip.value"
+          (click)="selectQuickFilter(chip.value)"
+        >
+          <span>{{ chip.label }}</span>
+          <span class="ma-chip__count">{{ statusCount(chip.value) }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Loading -->
+    <app-page-spinner
+      *ngIf="loading"
+      text="جارٍ تحميل طلباتك..."
+    ></app-page-spinner>
+
+    <!-- Error -->
+    <div *ngIf="!loading && error" class="ma-error" dir="rtl">
+      <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+      <h3>{{ error }}</h3>
+
       <button
-        class="btn btn-primary"
-        (click)="createNewApplication()"
-        title="إنشاء طلب جديد"
-        aria-label="طلب جديد"
+        type="button"
+        class="ma-btn ma-btn--outline"
+        (click)="retry()"
+        title="إعادة تحميل الطلبات"
       >
-        <i class="fa-solid fa-plus"></i>
-        طلب جديد
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+        <span>إعادة المحاولة</span>
       </button>
     </div>
-  </header>
 
-  <!-- Filters -->
-  <section class="filters">
-    <div class="filter-fields">
-      <div class="search-input">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        <input
-          type="text"
-          placeholder="ابحث برقم الطلب أو اسم الجائزة..."
-          aria-label="بحث"
-          [formControl]="searchControl"
-        />
-      </div>
-
-      <!-- 🏛️ فلتر الحالة -->
-      <select
-        class="filter-select"
-        aria-label="تصفية بالحالة"
-        [(ngModel)]="selectedStatus"
-        (ngModelChange)="onStatusChange()"
+    <!-- Empty -->
+    <app-empty-state
+      *ngIf="!loading && !error && paginatedApplications.length === 0"
+      icon="fa-inbox"
+      title="لا توجد طلبات مطابقة"
+      [subtitle]="hasActiveFilters
+        ? 'يمكنك تعديل البحث أو مسح الفلاتر.'
+        : 'لم تقم بتقديم أي طلب في جائزة الجامعة التقديرية حتى الآن.'"
+    >
+      <button
+        *ngIf="hasActiveFilters"
+        type="button"
+        class="ma-btn ma-btn--outline"
+        (click)="clearFilters()"
       >
-        <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
-          {{ opt.label }}
-        </option>
-      </select>
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        <span>مسح الفلاتر</span>
+      </button>
+    </app-empty-state>
+
+    <!-- Applications -->
+    <div
+      class="ma-grid"
+      *ngIf="!loading && !error && paginatedApplications.length > 0"
+    >
+      <article
+        class="ma-card"
+        *ngFor="let app of paginatedApplications; trackBy: trackById"
+      >
+        <!-- Status + Reference -->
+        <div class="ma-card__top">
+          <span
+            class="ma-pill"
+            [ngClass]="{
+              'ma-pill--muted': app.status === 'draft',
+              'ma-pill--warning': app.status === 'pending',
+              'ma-pill--info': app.status === 'under_review',
+              'ma-pill--success': app.status === 'evaluated'
+            }"
+          >
+            <span class="ma-pill__dot" aria-hidden="true"></span>
+            {{ getAppStatusLabel(app) }}
+          </span>
+
+          <span
+            class="ma-code"
+            *ngIf="app.referenceCode; else noCode"
+            dir="ltr"
+          >
+            {{ app.referenceCode }}
+          </span>
+
+          <ng-template #noCode>
+            <span class="ma-code ma-code--draft">
+              مسودة بدون رقم
+            </span>
+          </ng-template>
+        </div>
+
+        <!-- Closed Draft Notice -->
+        <div
+          class="ma-notice ma-notice--amber"
+          *ngIf="app.status === 'draft' && isAwardClosed(app)"
+        >
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <span class="ma-notice__text">
+            مسودة — باب التقديم للجائزة مغلق حاليًا
+          </span>
+        </div>
+
+        <!-- Award -->
+        <div class="ma-award">
+          <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+          <span
+            class="ma-award__text"
+            [title]="getAwardTitle(app)"
+          >
+            {{ getAwardTitle(app) }}
+          </span>
+        </div>
+
+        <!-- Dates -->
+        <div class="ma-dates">
+          <span class="ma-date">
+            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+            <span>
+              الإنشاء:
+              <strong>{{ formatDate(app.createdAt) }}</strong>
+            </span>
+          </span>
+
+          <span class="ma-date">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+            <span>
+              آخر تحديث:
+              <strong>{{ formatDate(app.updatedAt) }}</strong>
+            </span>
+          </span>
+        </div>
+
+        <!-- Actions -->
+        <div class="ma-actions">
+          <button
+            type="button"
+            class="ma-btn ma-btn--primary"
+            (click)="viewApplication(app)"
+            [title]="
+              app.status === 'draft' && !isAwardClosed(app)
+                ? 'استكمال الطلب أو عرضه'
+                : 'عرض تفاصيل الطلب'
+            "
+          >
+            <i
+              class="fa-solid"
+              [ngClass]="
+                app.status === 'draft' && !isAwardClosed(app)
+                  ? 'fa-file-arrow-up'
+                  : 'fa-eye'
+              "
+              aria-hidden="true"
+            ></i>
+
+            <span>
+              {{
+                app.status === 'draft' && !isAwardClosed(app)
+                  ? 'استكمال / عرض'
+                  : 'عرض التفاصيل'
+              }}
+            </span>
+          </button>
+
+          <span
+            class="ma-actions__wrap ma-actions__wrap--icon"
+            *ngIf="canDelete(app)"
+            title="حذف المسودة"
+          >
+            <button
+              type="button"
+              class="ma-btn ma-btn--danger"
+              [disabled]="deletingId === app._id"
+              (click)="deleteApplication(app)"
+              aria-label="حذف المسودة"
+            >
+              <i
+                class="fa-solid"
+                [ngClass]="
+                  deletingId === app._id
+                    ? 'fa-spinner fa-spin'
+                    : 'fa-trash'
+                "
+                aria-hidden="true"
+              ></i>
+            </button>
+          </span>
+        </div>
+      </article>
     </div>
 
-    <button
-      *ngIf="hasActiveFilters"
-      type="button"
-      class="btn btn-ghost"
-      (click)="clearFilters()"
-      title="إزالة البحث وتصفية الحالة المفعّلة"
-      aria-label="مسح الفلاتر"
-    >
-      <i class="fa-solid fa-xmark"></i>
-      <span>مسح الفلاتر</span>
-    </button>
-  </section>
+    <!-- Pagination -->
+    <app-pagination
+      *ngIf="!loading && !error && filteredApplications.length > 0"
+      [page]="currentPage"
+      [pages]="totalPages"
+      [pageSize]="pageSize"
+      [total]="filteredApplications.length"
+      (pageChange)="onPageChange($event)"
+    ></app-pagination>
 
-  <!-- Loading -->
-  <app-page-spinner *ngIf="loading" text="جارٍ تحميل طلباتك..."></app-page-spinner>
+    <!-- Action Error -->
+    <div *ngIf="actionError" class="ma-error ma-action-error" dir="rtl">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      <span>{{ actionError }}</span>
+    </div>
 
-  <!-- Error -->
-  <div *ngIf="!loading && error" class="error-state" dir="rtl">
-    <i class="fa-solid fa-circle-exclamation"></i>
-    <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="retry()" title="إعادة تحميل الطلبات">
-      <i class="fa-solid fa-rotate-right"></i>
-      إعادة المحاولة
-    </button>
-  </div>
-
-  <!-- Empty -->
-  <app-empty-state
-    *ngIf="!loading && !error && paginatedApplications.length === 0"
-    icon="fa-inbox"
-    title="لا توجد طلبات"
-    subtitle="لم تقم بعد بتقديم أي طلب في جائزة الجامعة التقديرية."
-  >
-    <button class="btn btn-primary" (click)="createNewApplication()" title="إنشاء طلب جديد">
-      <i class="fa-solid fa-plus"></i>
-      ابدأ طلباً جديداً
-    </button>
-  </app-empty-state>
-
-  <!-- Cards (compact) -->
-  <div class="sup-grid" *ngIf="!loading && !error && paginatedApplications.length > 0">
-    <article class="sup-card" *ngFor="let app of paginatedApplications; trackBy: trackById">
-
-      <!-- رقم الطلب + الحالة -->
-      <div class="sup-top">
-        <span class="sup-ref">{{ app.referenceCode || '—' }}</span>
-        <app-status-badge
-          [tone]="statusTone(getAppStatusColor(app))"
-          icon="circle"
-          [label]="getAppStatusLabel(app)"
-        ></app-status-badge>
-      </div>
-
-      <div class="closed-draft-chip" *ngIf="app.status === 'draft' && isAwardClosed(app)">
-        <i class="fa-solid fa-lock"></i>
-        مسودة — باب التقديم للجائزة مغلق حاليًا
-      </div>
-
-      <!-- الجائزة -->
-      <p class="sup-award">
-        <i class="fa-solid fa-trophy"></i>
-        <span>{{ getAwardTitle(app) }}</span>
-      </p>
-
-      <!-- التواريخ + عدد الأبحاث -->
-      <div class="sup-meta">
-        <span class="sup-chip">
-          <i class="fa-regular fa-calendar"></i>
-          الإنشاء: <strong>{{ formatDate(app.createdAt) }}</strong>
-        </span>
-        <span class="sup-chip">
-          <i class="fa-solid fa-clock-rotate-left"></i>
-          آخر تحديث: <strong>{{ formatDate(app.updatedAt) }}</strong>
-        </span>
-      </div>
-
-      <!-- الأزرار -->
-      <div class="sup-actions">
-        <button
-          type="button"
-          class="sup-btn sup-btn--primary"
-          (click)="viewApplication(app)"
-          [title]="
-            app.status === 'draft' && !isAwardClosed(app)
-              ? 'استكمال الطلب المسودة أو عرضه'
-              : isAwardClosed(app)
-                ? 'عرض التفاصيل — انتهى باب التقديم'
-                : 'عرض تفاصيل الطلب كاملة'
-          "
-          aria-label="عرض التفاصيل"
-        >
-          <i class="fa-solid fa-eye"></i>
-          {{ app.status === 'draft' && !isAwardClosed(app) ? 'إكمال / عرض' : 'عرض التفاصيل' }}
-        </button>
-
-        <button
-          *ngIf="canDelete(app)"
-          type="button"
-          class="sup-btn sup-btn--danger"
-          [disabled]="deletingId === app._id"
-          (click)="deleteApplication(app)"
-          [title]="
-            deletingId === app._id
-              ? 'جارٍ حذف المسودة...'
-              : 'حذف المسودة نهائيًا (يتطلب تأكيد)'
-          "
-          aria-label="حذف المسودة"
-        >
-          <i class="fa-solid" [ngClass]="deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
-        </button>
-      </div>
-    </article>
-  </div>
-
-  <!-- Pagination -->
-  <app-pagination
-    *ngIf="!loading && !error && filteredApplications.length > 0"
-    [page]="currentPage"
-    [pages]="totalPages"
-    [pageSize]="pageSize"
-    [total]="filteredApplications.length"
-    (pageChange)="currentPage = $event"
-  ></app-pagination>
-
-  <!-- Action error -->
-  <div *ngIf="actionError" class="action-error" dir="rtl">
-    <i class="fa-solid fa-triangle-exclamation"></i>
-    <span>{{ actionError }}</span>
-  </div>
-
+  </main>
 </div>

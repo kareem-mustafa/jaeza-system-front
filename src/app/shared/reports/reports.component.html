@@ -17,14 +17,15 @@
     </span>
     <div class="hero-text">
       <h1 class="hero-title">
-        <span *ngIf="roleArea === 'applicant'">تقاريري</span>
-        <span *ngIf="roleArea === 'judge'">تقارير الطلبات المسندة إليّ</span>
+        <span *ngIf="myReports">تقاريري</span>
+        <span *ngIf="!myReports && roleArea === 'applicant'">تقاريري</span>
+        <span *ngIf="!myReports && roleArea === 'judge'">تقارير الطلبات المسندة إليّ</span>
         <span *ngIf="roleArea === 'admin' || roleArea === 'supervisor'">إدارة التقارير</span>
       </h1>
-      <p class="hero-subtitle" *ngIf="roleArea === 'applicant'">
+      <p class="hero-subtitle" *ngIf="roleArea === 'applicant' || myReports">
         جميع التقارير المرتبطة بطلباتك
       </p>
-      <p class="hero-subtitle" *ngIf="roleArea === 'judge'">
+      <p class="hero-subtitle" *ngIf="!myReports && roleArea === 'judge'">
         التقارير المرتبطة بالطلبات التي تم تعيينك كمحكّم عليها
       </p>
 
@@ -158,7 +159,7 @@
       </div>
 
       <!-- المتقدم -->
-      <div class="filter-dropdown" *ngIf="!isApplicant">
+      <div class="filter-dropdown" *ngIf="!isApplicant && !myReports">
         <label class="dropdown-label">
           <i class="fa-solid fa-user"></i>
           المتقدم

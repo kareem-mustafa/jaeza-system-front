@@ -90,7 +90,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     // ============ Judge ============
     { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-gavel',             route: '/judge/dashboard', roles: ['judge'] },
-    { label: 'إدارة المؤلفين',   icon: 'fa-solid fa-feather-pointed',   route: '/judge/authors',   roles: ['judge'] },
     { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/judge/profile',   roles: ['judge'] },
 
     // ============ Applicant ============

@@ -90,7 +90,12 @@ export const prizeKindOfTitle = (title: unknown): PrizeKind | null => {
   }
 
   if (norm(PRIZE_TITLES.superiority) === t) return 'superiority';
-  if (norm(PRIZE_TITLES.scientificPublishing) === t) {
+  if (
+    norm(PRIZE_TITLES.scientificPublishing) === t ||
+    t.includes('نشر علم') ||
+    t.includes('تكليف النشر') ||
+    t.includes('تكاليف النشر')
+  ) {
     return 'scientific-publishing';
   }
   return null;
@@ -106,5 +111,15 @@ export const isSuperiorityHumanPrizeRef = (prize: unknown): boolean =>
 
 export const isScientificPublishingTitle = (title: unknown): boolean => {
   const raw = typeof title === 'string' ? title : readTitle(title);
-  return raw.includes('النشر العلم');
+  if (!raw) return false;
+  const norm = raw
+    .trim()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ');
+  return (
+    norm.includes('نشر علم') ||
+    norm.includes('تكليف النشر') ||
+    norm.includes('تكاليف النشر')
+  );
 };

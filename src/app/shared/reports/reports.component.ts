@@ -68,6 +68,11 @@ export class ReportsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   readonly roleArea: 'admin' | 'supervisor' | 'applicant' | 'judge';
+  /**
+   * صفحة «التقارير الخاصة بي» للمحكّم: نفس التصميم تمامًا، لكن
+   * البيانات محصورة في تقارير المحكّم الشخصية بدل تقارير الطلبات المسندة إليه.
+   */
+  readonly myReports: boolean;
   private currentUser: User | null = null;
 
   private readonly SCIENTIFIC_PUBLISHING_TITLE = 'جائزة مساهمة تكليف النشر العلمى';
@@ -158,6 +163,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
   ) {
     const ra = route.snapshot.data['roleArea'];
     this.roleArea = ra === 'supervisor' || ra === 'applicant' || ra === 'judge' ? ra : 'admin';
+    this.myReports = route.snapshot.data['myReports'] === true;
   }
 
   get isApplicant(): boolean { return this.roleArea === 'applicant'; }
@@ -184,7 +190,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
   }
 
   /** رفع الملف الموقّع: الإدارة والمشرف والمحكّم المسند (الباك يسمح للأدوار الثلاثة). */
-  get canUploadSigned(): boolean { return !this.isApplicant; }
+  get canUploadSigned(): boolean { return !this.isApplicant && !this.myReports; }
 
   /**
    * فلترة ما بعد الجلب (قبل الربط بالعرض):
@@ -201,6 +207,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
       return true;
     });
     if (this.roleArea === 'admin' || this.roleArea === 'supervisor') return unique;
+    // صفحة «تقاريري»: الباك يرجّع تقارير المحكّم الشخصية فقط — نعرضها كما هي
+    if (this.myReports) return unique;
     const uid = String(this.currentUser?.id || '');
     return unique.filter((r) => {
       if (this.getApplicantId(r) === uid) return r.fileType === 'upload';
@@ -423,7 +431,10 @@ export class ReportsComponent implements OnInit, OnDestroy {
     const clientSide = this.useClientSide;
 
     let request$: ReturnType<ReportsService['getAllReports']>;
-    if (this.isJudge) {
+    if (this.myReports) {
+      // «تقاريري»: تقارير المحكّم نفسه فقط (ما أنشأه أو رفعه)
+      request$ = this.reportsService.getReportsByUser(this.currentUser!.id, { page: 1, limit: 100 });
+    } else if (this.isJudge) {
       // المحكّم: تقارير تطبيقاته من /reports (populate كامل) + تقاريره بصفته متقدمًا
       request$ = forkJoin([
         this.reportsService.getAllReports({ page: 1, limit: 100 }),
@@ -757,7 +768,21 @@ export class ReportsComponent implements OnInit, OnDestroy {
     }
     const appId = this.getApplicationId(report);
     if (!appId) return;
+    // «تقاريري»: تقارير النشر العلمي تُفتح في محرّر النشر العلمي كما كان قبلًا
+    if (this.myReports && this.isScientificReport(report)) {
+      this.router.navigate(['/judge/scientific-publishing', appId, 'edit'], { queryParams: { mode: 'view' } });
+      return;
+    }
     this.router.navigate([`/${this.roleArea}/applications`, appId], { queryParams: { mode: 'view' } });
+  }
+
+  private isScientificReport(report: Report): boolean {
+    const scientific = this.SCIENTIFIC_PUBLISHING_TITLE;
+    return (
+      this.getAwardTitle(report) === scientific ||
+      this.getTypeTitle(report) === scientific ||
+      (!!this.selectedTypeId && this.getTypeLabel(this.selectedTypeId) === scientific)
+    );
   }
 
   isFileLoading(report: Report): boolean { return !!this.fileLoading[report._id]; }

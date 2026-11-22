@@ -92,6 +92,21 @@
   align-items: center;
   gap: 18px;
   min-width: 0;
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+/* يدفع الجائزة والقطاع لآخر الصف (على الشمال في RTL) */
+.welcome-content .selected-prize-info {
+  margin-inline-start: auto;
+}
+
+.selected-prize-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 0;
 }
 
 /* الأيقونة الذهبية المربعة بدل الدائرة الزجاجية */
@@ -213,7 +228,7 @@
    ============================================================ */
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
   gap: var(--space-base);
   margin-bottom: var(--space-xl);
 }
@@ -615,6 +630,39 @@
   gap: 4px;
 }
 
+/* الصف الأول: اسم المتقدم + رقم الطلب المرجعي */
+.app-headline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app-headline .app-title {
+  min-width: 0;
+}
+
+.app-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary-soft, #eef4fb);
+  color: var(--primary, #1f4168);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  direction: ltr;
+  white-space: nowrap;
+}
+
+.app-code i {
+  font-size: 9px;
+  opacity: 0.65;
+}
+
 .app-title {
   font-size: 13.5px;
   font-weight: 700;
@@ -639,6 +687,20 @@
   font-size: 11.5px;
   color: var(--gray-500);
   font-weight: 600;
+  white-space: nowrap;
+}
+
+/* عنوان البحث الطويل يُقصّ بدل كسر السطر */
+.app-meta-research {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+}
+
+.app-meta-research .app-meta-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -826,7 +888,9 @@
 }
 
 .status-row .status-dot.dot-gray   { background: #94a3b8; }
+.status-row .status-dot.dot-yellow { background: #c99a3f; box-shadow: 0 0 0 3px #f7f2e4; }
 .status-row .status-dot.dot-blue   { background: #4a6fa5; box-shadow: 0 0 0 3px #e8eef7; }
+.status-row .status-dot.dot-purple { background: #7a6aa5; box-shadow: 0 0 0 3px #eeebf5; }
 .status-row .status-dot.dot-orange { background: #b87d5a; box-shadow: 0 0 0 3px #f5ebe4; }
 .status-row .status-dot.dot-red    { background: #b85c5c; box-shadow: 0 0 0 3px #f5e4e4; }
 .status-row .status-dot.dot-green  { background: #5b8c7e; box-shadow: 0 0 0 3px #e6f0ec; }
@@ -855,7 +919,9 @@
 }
 
 .status-row .status-bar.bar-gray   { background: linear-gradient(90deg, #cbd5e1, #94a3b8); }
+.status-row .status-bar.bar-yellow { background: linear-gradient(90deg, #e0c98f, #c99a3f); }
 .status-row .status-bar.bar-blue   { background: linear-gradient(90deg, #6b8ab8, #4a6fa5); }
+.status-row .status-bar.bar-purple { background: linear-gradient(90deg, #a294c9, #7a6aa5); }
 .status-row .status-bar.bar-orange { background: linear-gradient(90deg, #c99a7a, #b87d5a); }
 .status-row .status-bar.bar-red    { background: linear-gradient(90deg, #c97a7a, #b85c5c); }
 .status-row .status-bar.bar-green  { background: linear-gradient(90deg, #7aaa9c, #5b8c7e); }
@@ -886,7 +952,9 @@
 .status-pill i { font-size: 9px; }
 
 .status-pill.pill-gray   { background: #f1f5f9; color: #475569; }
+.status-pill.pill-yellow { background: #f7f2e4; color: #8f7434; }
 .status-pill.pill-blue   { background: #e8eef7; color: #3d5f8f; }
+.status-pill.pill-purple { background: #eeebf5; color: #584a7d; }
 .status-pill.pill-orange { background: #f5ebe4; color: #8f5e3d; }
 .status-pill.pill-red    { background: #f5e4e4; color: #9e4a4a; }
 .status-pill.pill-green  { background: #e6f0ec; color: #4a7a6d; }
@@ -1250,6 +1318,7 @@
 
   .app-avatar { justify-self: center; }
   .app-info   { align-items: center; text-align: center; }
+  .app-headline { justify-content: center; flex-wrap: wrap; }
   .app-meta   { justify-content: center; }
   .app-actions { justify-content: center; }
 }
@@ -1283,5 +1352,46 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Selected Prize Information */
+.selected-prize-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.selected-prize-info .prize-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.selected-prize-info .prize-badge i {
+  color: #e0b64a;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .selected-prize-info {
+    align-items: flex-start;
+  }
+
+  .selected-prize-info .prize-badge {
+    font-size: 11px;
+    padding: 5px 9px;
   }
 }

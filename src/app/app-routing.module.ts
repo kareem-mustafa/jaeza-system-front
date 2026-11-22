@@ -86,7 +86,6 @@ import { UsersManagementComponent } from './management/users-management/users-ma
 
 // Judge
 import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
-import { JudgeReportsComponent } from './judge/judge-reports/judge-reports.component';
 
 // Shared pages
 import { NotFoundComponent } from './shared/not-found/not-found.component';
@@ -476,7 +475,8 @@ const routes: Routes = [
       { path: 'profile', component: ProfilesComponent },
 
       { path: 'reports', component: ReportsComponent, data: { roleArea: 'judge' } },
-      { path: 'my-reports', component: JudgeReportsComponent },
+      // نفس تصميم صفحة تقارير المحكّم (ReportsComponent) لكن بتقارير المحكّم الشخصية فقط
+      { path: 'my-reports', component: ReportsComponent, data: { roleArea: 'judge', myReports: true } },
       { path: 'authors', component: AuthorsManagementComponent },
 
       {
@@ -546,6 +546,8 @@ const routes: Routes = [
         children: [
           { path: '', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
           { path: 'new', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
+          { path: ':id/details', component: PrizeApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          { path: ':id', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
           { path: ':id/edit', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
         ],
       },
