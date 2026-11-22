@@ -1,586 +1,501 @@
-<div class="eval-page" dir="rtl">
-  <!-- ═════════ شريط الصفحة ═════════ -->
-  <div class="eval-bar">
-    <button type="button" class="btn btn-outline eval-bar__back" (click)="goBack()">
-      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-      رجوع إلى الطلب
-    </button>
+﻿<div class="he-page" dir="rtl">
 
-    <span class="eval-bar__status" [ngClass]="'is-' + judgeProgressColor">
-      {{ judgeProgressLabel }}
-    </span>
+  <!-- ═════════ الترويسة ═════════ -->
+  <header class="he-hero">
+    <div class="he-hero__main">
+      <span class="he-hero__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></span>
+      <div class="he-hero__text">
+        <h1 class="he-hero__title">{{ sheetTitle }}</h1>
+        <p class="he-hero__subtitle">
+          حالة التحكيم: <span class="he-pill he-pill--warning">{{ judgeProgressLabel }}</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="he-hero__actions">
+      <button type="button" class="he-btn he-btn--outline" (click)="goBack()" title="الرجوع إلى الطلب">
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        <span>رجوع إلى الطلب</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- بيانات الطلب والمحكّم -->
+  <div class="he-card he-info-card">
+    <div class="he-kv-grid">
+      <div class="he-kv">
+        <span class="he-kv__label"><i class="fa-solid fa-user"></i> اسم المتقدّم</span>
+        <span class="he-kv__value">{{ getApplicantName() }}</span>
+      </div>
+      <div class="he-kv">
+        <span class="he-kv__label"><i class="fa-solid fa-hashtag"></i> رقم الطلب</span>
+        <span class="he-kv__value he-ltr" dir="ltr">{{ application?.referenceCode || '—' }}</span>
+      </div>
+      <div class="he-kv">
+        <span class="he-kv__label"><i class="fa-solid fa-award"></i> الجائزة</span>
+        <span class="he-kv__value">{{ getAwardTitle() }}</span>
+      </div>
+      <div class="he-kv">
+        <span class="he-kv__label"><i class="fa-solid fa-user-check"></i> المحكّم</span>
+        <span class="he-kv__value">{{ reviewerForm?.get('name')?.value || '—' }}</span>
+      </div>
+    </div>
   </div>
 
-  <div class="state-card" *ngIf="loading" role="status" aria-live="polite">
+  <div class="he-state-card" *ngIf="loading" role="status" aria-live="polite">
     <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
     جارٍ تحميل استمارة التحكيم…
   </div>
 
-  <div class="state-card state-card--error" *ngIf="!loading && error" role="alert">
+  <div class="he-state-card he-state-card--error" *ngIf="!loading && error" role="alert">
     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
     <span>{{ error }}</span>
-    <button type="button" class="btn btn-outline btn-sm" (click)="reload()">إعادة المحاولة</button>
+    <button type="button" class="he-btn he-btn--outline he-btn--sm" (click)="reload()" title="إعادة المحاولة">إعادة المحاولة</button>
   </div>
 
-  <ng-container *ngIf="!loading && !error && application">
-    <div class="notice notice--locked" *ngIf="lockedMessage" role="status">
+  <main class="he-page-body" *ngIf="!loading && !error && application">
+    <div class="he-notice he-notice--locked" *ngIf="lockedMessage" role="status">
       <i class="fa-solid fa-lock" aria-hidden="true"></i>
       <span>{{ lockedMessage }}</span>
     </div>
 
-    <div class="notice notice--action" *ngIf="actionBanner" role="status">
+    <div class="he-notice he-notice--action" *ngIf="actionBanner" role="status">
       <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
       <div>
         <strong>{{ actionBanner.title }}</strong>
         <p>{{ actionBanner.message }}</p>
       </div>
-      <button type="button" class="btn btn-ghost btn-sm" (click)="dismissBanner()">إغلاق</button>
+      <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="dismissBanner()">إغلاق</button>
     </div>
 
-    <form class="sheet" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <!-- ═════════ ترويسة الاستمارة ═════════ -->
-      <header class="sheet-head">
-        <div class="sheet-head__brand">
-          <span class="sheet-head__seal" aria-hidden="true">
-            <i class="fa-solid fa-award"></i>
-          </span>
-          <div class="sheet-head__text">
-            <h1>استمارة تحكيم جائزة الجامعة التشجيعية</h1>
-            <p class="sheet-head__sub">
-              القطاع الإنساني — الدرجة النهائية 100. أدخل درجة لكل بحث وكل بند وفق سقوف الأقسام.
-            </p>
-          </div>
+    <!-- ═════════ المقترحات ═════════ -->
+    <section class="he-suggestions-banner" aria-label="المقترحات الجاهزة للتقييم">
+      <div class="he-suggestions-banner__text">
+        <span class="he-suggestions-banner__icon" aria-hidden="true"><i class="fa-regular fa-lightbulb"></i></span>
+        <div>
+          <h2>المقترحات الجاهزة للتقييم</h2>
+          <p *ngIf="pendingSuggestionCount > 0">
+            لم يُقبل بعد: <strong class="he-num">{{ pendingSuggestionCount }}</strong> من
+            <strong class="he-num">{{ allSuggestionsCount }}</strong> مقترحاً. يمكنكم قبول كل مقترح على حدة أو جميعها معاً.
+          </p>
+          <p *ngIf="pendingSuggestionCount === 0">جميع المقترحات مطبَّقة على الدرجات.</p>
         </div>
+      </div>
+      <button
+        type="button"
+        class="he-btn he-btn--primary he-suggestions-banner__btn"
+        *ngIf="pendingSuggestionCount > 0"
+        [disabled]="!canEdit || saving || confirmingSubmit"
+        (click)="applyAllSuggestionsEverywhere()"
+      >
+        <i class="fa-solid fa-check" aria-hidden="true"></i>
+        <span>قبول كل المقترحات</span>
+      </button>
+      <span class="he-accepted-chip" *ngIf="pendingSuggestionCount === 0">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        تم قبول جميع المقترحات
+      </span>
+    </section>
 
-        <dl class="sheet-meta">
-          <div class="sheet-meta__row">
-            <dt>اسم المتقدم</dt>
-            <dd>{{ getApplicantName() }}</dd>
-          </div>
-          <div class="sheet-meta__row">
-            <dt>رقم الطلب</dt>
-            <dd class="num" dir="ltr">{{ application.referenceCode || '—' }}</dd>
-          </div>
-          <div class="sheet-meta__row">
-            <dt>الجائزة</dt>
-            <dd>{{ getAwardTitle() }}</dd>
-          </div>
-          <div class="sheet-meta__row">
-            <dt>المحكّم</dt>
-            <dd>{{ judgeName }}</dd>
-          </div>
-        </dl>
-      </header>
+    <div class="he-content-grid">
+      <form class="he-form-column" [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
-      <!-- ═════════ القسم أ: النشر العلمي الدولي ═════════ -->
-      <section class="band band--a" aria-labelledby="band-a-title">
-        <div class="band__head">
-          <span class="band__letter" aria-hidden="true">أ</span>
-          <div class="band__text">
-            <h2 id="band-a-title">{{ aGroup.title }}</h2>
-            <p>
-              أبحاث المجلس الأعلى للجامعات والأبحاث الدولية المنشورة خلال آخر 5 سنوات.
-              أدخل درجة لكل بحث وفق جدول الربع، ثم درجة القسم النهائية.
-            </p>
-          </div>
-          <span class="band__cap">السقف <strong class="num">{{ aGroup.maxTotal }}</strong></span>
-        </div>
+        <!-- قالب صف بحث -->
+        <ng-template #researchRowTpl let-row let-isCouncil="isCouncil" let-prefix="prefix">
+          <div class="he-criterion-row" [formGroup]="researchScoreGroup(row.formIndex)">
+            <div class="he-criterion-main">
+              <span class="he-item-tag" [ngClass]="isCouncil ? 'item-tag--council' : 'item-tag--international'">
+                {{ isCouncil ? 'بحث مجلس' : 'بحث دولي' }}
+              </span>
+              <h3 class="he-criterion-title">{{ row.entry.researchTitle || row.entry.journalTitle || '—' }}</h3>
+              <p class="he-criterion-hint">
+                {{ row.entry.journalTitle || '—' }}
+                <span *ngIf="!isCouncil"> · {{ quartileBadge(row.entry.quartile) || '—' }}</span>
+                <span *ngIf="isCouncil"> · {{ councilBandLabel(row.entry.councilRatingBand) }}</span>
+              </p>
+            </div>
 
-        <div class="table-wrap" *ngIf="researchEntries.length > 0; else noResearch">
-          <table class="score-table score-table--research">
-            <thead>
-              <tr>
-                <th scope="col" class="col-item">الأبحاث المقدَّمة</th>
-                <th scope="col" class="col-max">الدرجة النهائية</th>
-                <th scope="col" class="col-grade">الدرجة</th>
-              </tr>
-            </thead>
-
-            <!-- صفوف الأبحاث (بحث مجلس / بحث دولي) -->
-            <tbody>
-              <tr class="research-row" *ngFor="let row of councilResearchRows; trackBy: trackByResearchRow"
-                [formGroup]="researchScoreControls()[row.formIndex]">
-                <td class="cell-item" data-label="عنصر التحكيم">
-                  <div class="item-head">
-                    <span class="item-tag item-tag--council">بحث مجلس</span>
-                    <strong class="item-title">
-                      {{ row.entry.researchTitle || row.entry.journalTitle || '—' }}
-                    </strong>
-                  </div>
-                  <ul class="meta-list">
-                    <li><span>المجلة:</span> {{ row.entry.journalTitle || '—' }}</li>
-                    <li><span>تقييم المجلس:</span> {{ councilBandLabel(row.entry.councilRatingBand) }}</li>
-                    <li><span>الدور:</span> {{ researcherRoleLabel(row.entry.researcherRole || row.entry.journalRole) }}</li>
-                    <li><span>التخصص:</span> {{ specializedLabel(row.entry) }}</li>
-                    <li *ngIf="row.entry.publishDate">
-                      <span>تاريخ النشر:</span> {{ formatDate(row.entry.publishDate) }}
-                    </li>
-                  </ul>
-                  <p class="journal-authors" *ngIf="authorsOf(row.entry).length">
-                    <span>المؤلفون:</span>
-                    {{ authorNamesOf(row.entry) }}
-                  </p>
-                  <div class="file-chips" *ngIf="entryFiles(row.entry).length">
-                    <button type="button" class="file-chip"
-                      *ngFor="let file of entryFiles(row.entry); trackBy: trackByEntryFile"
-                      (click)="viewFile(file.url, file.key)">
-                      <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
-                      مرفق البحث
-                      <i class="fa-solid fa-eye file-view-icon" aria-hidden="true"></i>
+            <div class="he-score-cell">
+              <div class="he-score-field">
+                <label [for]="prefix + '-research-' + row.formIndex">درجة البحث</label>
+                <div class="he-stepper-line">
+                  <div class="he-stepper">
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', -1)">
+                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
+                    <input class="he-score-input" type="text" inputmode="numeric" maxlength="3"
+                      [id]="prefix + '-research-' + row.formIndex"
+                      formControlName="researchScore"
+                      [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'درجة البحث'"
+                      (input)="onResearchScoreInput(row.formIndex, 'researchScore', $event)"
+                      (blur)="onResearchBlur(row.formIndex, 'researchScore', $event)"
+                      (keydown.enter)="onResearchBlur(row.formIndex, 'researchScore', $event)" />
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', 1)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
-                </td>
-
-                <td class="cell-max" data-label="الدرجة النهائية">
-                  <span class="max-line"><span>البحث</span><strong class="num">{{ RESEARCH_SCORE_MAX }}</strong></span>
-                  <span class="max-line" *ngIf="RESEARCH_ROLE_MAX > 0">
-                    <span>الدور</span><strong class="num">{{ RESEARCH_ROLE_MAX }}</strong>
-                  </span>
-                </td>
-
-                <td class="cell-grade" data-label="الدرجة">
-                  <div class="grade-field">
-                    <label [for]="'research-' + row.formIndex">درجة البحث</label>
-                    <div class="grade-line">
-                      <input class="grade-input" type="number" min="0" step="0.5" inputmode="decimal"
-                        [id]="'research-' + row.formIndex"
-                        [attr.max]="RESEARCH_SCORE_MAX"
-                        formControlName="researchScore"
-                        (input)="onResearchScoreInput(row.formIndex, 'researchScore', $event)"
-                        [class.is-missing]="isResearchScoreMissing(row.formIndex, 'researchScore')"
-                        [readonly]="!canEdit" />
-                    </div>
+                  <div class="he-score-track" aria-hidden="true">
+                    <span [style.width.%]="(researchValue(row.formIndex, 'researchScore') || 0) / researchMaxFor(isCouncil) * 100"></span>
                   </div>
+                  <ng-container *ngIf="suggestedResearchScore(row.formIndex, 'researchScore') !== null">
+                    <button type="button" class="he-suggest-pill"
+                      *ngIf="researchSuggestionPending(row.formIndex, 'researchScore')"
+                      [disabled]="!canEdit || saving"
+                      (click)="useResearchSuggestion(row.formIndex, 'researchScore')">
+                      <i class="fa-regular fa-lightbulb" aria-hidden="true"></i>
+                      المقترح <span class="he-num">{{ suggestedResearchScore(row.formIndex, 'researchScore') }}</span> · قبول
+                    </button>
+                    <span class="he-accepted-mini" *ngIf="!researchSuggestionPending(row.formIndex, 'researchScore')">
+                      <i class="fa-solid fa-check" aria-hidden="true"></i> تم قبول المقترح
+                    </span>
+                  </ng-container>
+                </div>
+                <span class="he-field-error" *ngIf="researchScoreError(row.formIndex, 'researchScore')">
+                  {{ researchScoreError(row.formIndex, 'researchScore') }}
+                </span>
+              </div>
 
-                  <div class="grade-field" *ngIf="RESEARCH_ROLE_MAX > 0">
-                    <label [for]="'role-' + row.formIndex">درجة دور الباحث</label>
-                    <div class="grade-line">
-                      <input class="grade-input" type="number" min="0" step="0.5" inputmode="decimal"
-                        [id]="'role-' + row.formIndex"
-                        [attr.max]="RESEARCH_ROLE_MAX"
-                        formControlName="researcherRoleScore"
-                        (input)="onResearchScoreInput(row.formIndex, 'researcherRoleScore', $event)"
-                        [class.is-missing]="isResearchScoreMissing(row.formIndex, 'researcherRoleScore')"
-                        [readonly]="!canEdit" />
-                    </div>
-                  </div>
-                </td>
-              </tr>
-
-              <tr class="research-row" *ngFor="let row of internationalResearchRows; trackBy: trackByResearchRow"
-                [formGroup]="researchScoreControls()[row.formIndex]">
-                <td class="cell-item" data-label="عنصر التحكيم">
-                  <div class="item-head">
-                    <span class="item-tag item-tag--international">بحث دولي</span>
-                    <strong class="item-title">
-                      {{ row.entry.researchTitle || row.entry.journalTitle || '—' }}
-                    </strong>
-                  </div>
-                  <ul class="meta-list">
-                    <li><span>المجلة:</span> {{ row.entry.journalTitle || '—' }}</li>
-                    <li *ngIf="row.entry.quartile"><span>الربع:</span> {{ quartileBadge(row.entry.quartile) }}</li>
-                    <li><span>الدور:</span> {{ researcherRoleLabel(row.entry.researcherRole || row.entry.journalRole) }}</li>
-                    <li><span>التخصص:</span> {{ specializedLabel(row.entry) }}</li>
-                    <li *ngIf="row.entry.publishDate">
-                      <span>تاريخ النشر:</span> {{ formatDate(row.entry.publishDate) }}
-                    </li>
-                  </ul>
-                  <p class="journal-authors" *ngIf="authorsOf(row.entry).length">
-                    <span>المؤلفون:</span>
-                    {{ authorNamesOf(row.entry) }}
-                  </p>
-                  <div class="file-chips" *ngIf="entryFiles(row.entry).length">
-                    <button type="button" class="file-chip"
-                      *ngFor="let file of entryFiles(row.entry); trackBy: trackByEntryFile"
-                      (click)="viewFile(file.url, file.key)">
-                      <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
-                      مرفق البحث
-                      <i class="fa-solid fa-eye file-view-icon" aria-hidden="true"></i>
+              <div class="he-score-field" *ngIf="!isCouncil && RESEARCH_ROLE_MAX > 0">
+                <label [for]="prefix + '-role-' + row.formIndex">درجة دور الباحث</label>
+                <p class="he-criterion-hint">وحيد = 2 · مراسل = 1 · مشارك = 0</p>
+                <div class="he-stepper-line">
+                  <div class="he-stepper">
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', -1)">
+                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
+                    <input class="he-score-input" type="text" inputmode="numeric" maxlength="3"
+                      [id]="prefix + '-role-' + row.formIndex"
+                      formControlName="researcherRoleScore"
+                      [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'درجة دور الباحث'"
+                      (input)="onResearchScoreInput(row.formIndex, 'researcherRoleScore', $event)"
+                      (blur)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)"
+                      (keydown.enter)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)" />
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', 1)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
-                </td>
-
-                <td class="cell-max" data-label="الدرجة النهائية">
-                  <span class="max-line"><span>البحث</span><strong class="num">{{ RESEARCH_SCORE_MAX }}</strong></span>
-                  <span class="max-line" *ngIf="RESEARCH_ROLE_MAX > 0">
-                    <span>الدور</span><strong class="num">{{ RESEARCH_ROLE_MAX }}</strong>
-                  </span>
-                </td>
-
-                <td class="cell-grade" data-label="الدرجة">
-                  <div class="grade-field">
-                    <label [for]="'research-' + row.formIndex">درجة البحث</label>
-                    <div class="grade-line">
-                      <input class="grade-input" type="number" min="0" step="0.5" inputmode="decimal"
-                        [id]="'research-' + row.formIndex"
-                        [attr.max]="RESEARCH_SCORE_MAX"
-                        formControlName="researchScore"
-                        (input)="onResearchScoreInput(row.formIndex, 'researchScore', $event)"
-                        [class.is-missing]="isResearchScoreMissing(row.formIndex, 'researchScore')"
-                        [readonly]="!canEdit" />
-                    </div>
+                  <div class="he-score-track" aria-hidden="true">
+                    <span [style.width.%]="(researchValue(row.formIndex, 'researcherRoleScore') || 0) / RESEARCH_ROLE_MAX * 100"></span>
                   </div>
-
-                  <div class="grade-field" *ngIf="RESEARCH_ROLE_MAX > 0">
-                    <label [for]="'role-' + row.formIndex">درجة دور الباحث</label>
-                    <div class="grade-line">
-                      <input class="grade-input" type="number" min="0" step="0.5" inputmode="decimal"
-                        [id]="'role-' + row.formIndex"
-                        [attr.max]="RESEARCH_ROLE_MAX"
-                        formControlName="researcherRoleScore"
-                        (input)="onResearchScoreInput(row.formIndex, 'researcherRoleScore', $event)"
-                        [class.is-missing]="isResearchScoreMissing(row.formIndex, 'researcherRoleScore')"
-                        [readonly]="!canEdit" />
-                    </div>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-
-            <!-- درجة القسم النهائية -->
-            <tbody [formGroupName]="aGroup.key">
-              <tr *ngFor="let criterion of aGroup.criteria">
-                <td class="cell-item" data-label="عنصر التحكيم">
-                  <strong class="item-title">{{ criterion.label }}</strong>
-                  <p class="item-hint">{{ criterionHint(criterion.path, criterion.hint) }}</p>
-                  <p class="item-quantity" *ngIf="quantityOf(aGroup.key, criterion.path) !== null">
-                    الكمية المحتسبة من الطلب:
-                    <span class="num">{{ quantityOf(aGroup.key, criterion.path) }}</span>
-                  </p>
-                </td>
-
-                <td class="cell-max" data-label="الدرجة النهائية">
-                  <strong class="num">{{ maxOf(aGroup.key, criterion.path) }}</strong>
-                </td>
-
-                <td class="cell-grade" data-label="الدرجة">
-                  <div class="grade-line">
-                    <input class="grade-input" type="number" min="0" step="0.5" inputmode="decimal"
-                      [id]="'a-' + criterion.path"
-                      [attr.max]="maxOf(aGroup.key, criterion.path)"
-                      [formControlName]="criterion.path"
-                      (input)="onScoreInput(aGroup.key, criterion.path, $event)"
-                      [class.is-missing]="isScoreMissing(aGroup.key, criterion.path)"
-                      [readonly]="!canEdit"
-                      [attr.aria-label]="criterion.label" />
-                    <button type="button" class="suggest-chip"
-                      *ngIf="suggestedOf(aGroup.key, criterion.path) !== null"
-                      [disabled]="!canEdit"
-                      (click)="useSuggestion(aGroup.key, criterion.path)"
-                      [attr.aria-label]="'استخدام الدرجة المقترحة ' + suggestedOf(aGroup.key, criterion.path)">
-                      مقترح <span class="num">{{ suggestedOf(aGroup.key, criterion.path) }}</span>
+                  <ng-container *ngIf="suggestedResearchScore(row.formIndex, 'researcherRoleScore') !== null">
+                    <button type="button" class="he-suggest-pill"
+                      *ngIf="researchSuggestionPending(row.formIndex, 'researcherRoleScore')"
+                      [disabled]="!canEdit || saving"
+                      (click)="useResearchSuggestion(row.formIndex, 'researcherRoleScore')">
+                      <i class="fa-regular fa-lightbulb" aria-hidden="true"></i>
+                      المقترح <span class="he-num">{{ suggestedResearchScore(row.formIndex, 'researcherRoleScore') }}</span> · قبول
                     </button>
-                  </div>
-                  <span class="field-error" *ngIf="scoreError(aGroup.key, criterion.path)">
-                    {{ scoreError(aGroup.key, criterion.path) }}
-                  </span>
-                </td>
-              </tr>
+                    <span class="he-accepted-mini" *ngIf="!researchSuggestionPending(row.formIndex, 'researcherRoleScore')">
+                      <i class="fa-solid fa-check" aria-hidden="true"></i> تم قبول المقترح
+                    </span>
+                  </ng-container>
+                </div>
+                <span class="he-field-error" *ngIf="researchScoreError(row.formIndex, 'researcherRoleScore')">
+                  {{ researchScoreError(row.formIndex, 'researcherRoleScore') }}
+                </span>
+              </div>
+            </div>
 
-              <tr class="subtotal-row">
-                <td colspan="2">إجمالي القسم أ</td>
-                <td class="num">{{ groupTotalByKey(aGroup.key) }} / {{ aGroup.maxTotal }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <ng-template #noResearch>
-          <div class="table-wrap">
-            <p class="foot-empty" style="padding: 18px; text-align: center;">
-              لا توجد أبحاث مقدَّمة في هذا القسم.
-            </p>
+            <div class="he-notes-cell">
+              <span class="he-notes-label">ملاحظات المحكّم</span>
+              <input class="he-note-input" type="text" formControlName="note"
+                placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
+                [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات البحث'" />
+            </div>
           </div>
         </ng-template>
 
-        <p class="section-note">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          تُحفظ درجة كل بحث ضمن جدول الأبحاث، ودرجة القسم النهائية تُدخل في صف «درجة النشر العلمي الدولي» وفق سقف القسم.
-        </p>
-
-        <!-- تقييم المحكّم لكل بحث: الدور/التصنيف/التخصص/الدرجة/ملاحظة -->
-        <div class="research-eval-box" *ngIf="researchEntries.length > 0">
-          <app-research-evaluation
-            [entries]="researchEntriesForEval"
-            [evaluations]="researchEvaluations"
-            [mode]="researchEvaluationMode"
-            [maxPerResearch]="researchScoreMax"
-            [scoreMax]="12"
-            [disabled]="!canEdit"
-            (evaluationsChange)="onResearchEvaluationsChange($event)"
-          ></app-research-evaluation>
-        </div>
-      </section>
-
-      <!-- ═════════ القسم ب: التقييم العلمي للبحوث الدولية ═════════ -->
-      <section class="band band--b" aria-labelledby="band-b-title">
-        <div class="band__head">
-          <span class="band__letter" aria-hidden="true">ب</span>
-          <div class="band__text">
-            <h2 id="band-b-title">{{ bGroup.title }}</h2>
-            <p>درجة جدول الربع لكل بحث (Q1/وحيد/متخصص) محتسبة وفق جدول التقييم المعتمد — بحد أقصى سقف القسم.</p>
-          </div>
-          <span class="band__cap">السقف <strong class="num">{{ bGroup.maxTotal }}</strong></span>
-        </div>
-
-        <div class="table-wrap">
-          <table class="score-table score-table--three">
-            <thead>
-              <tr>
-                <th scope="col" class="col-item">عناصر التحكيم</th>
-                <th scope="col" class="col-max">الدرجة النهائية</th>
-                <th scope="col" class="col-grade">الدرجة</th>
-              </tr>
-            </thead>
-            <tbody [formGroupName]="bGroup.key">
-              <tr *ngFor="let criterion of bGroup.criteria">
-                <td class="cell-item" data-label="عنصر التحكيم">
-                  <strong class="item-title">{{ criterion.label }}</strong>
-                  <p class="item-hint">{{ criterionHint(criterion.path, criterion.hint) }}</p>
-                  <p class="item-quantity" *ngIf="quantityOf(bGroup.key, criterion.path) !== null">
-                    الكمية المحتسبة من الطلب:
-                    <span class="num">{{ quantityOf(bGroup.key, criterion.path) }}</span>
-                  </p>
-                  <div class="quartile-chips"
-                    *ngIf="bGroup.key === 'internationalResearchEvaluationScore' && criterion.path === 'researchTypeScore' && quartileBreakdown">
-                    <span class="quartile-chip num">Q1: {{ quartileBreakdown['q1'] }}</span>
-                    <span class="quartile-chip num">Q2: {{ quartileBreakdown['q2'] }}</span>
-                    <span class="quartile-chip num">Q3: {{ quartileBreakdown['q3'] }}</span>
-                    <span class="quartile-chip num">Q4: {{ quartileBreakdown['q4'] }}</span>
-                    <span class="quartile-chip other num">أخرى: {{ quartileBreakdown['other'] }}</span>
-                  </div>
-                </td>
-
-                <td class="cell-max" data-label="الدرجة النهائية">
-                  <strong class="num">{{ maxOf(bGroup.key, criterion.path) }}</strong>
-                </td>
-
-                <td class="cell-grade" data-label="الدرجة">
-                  <div class="grade-line">
-                    <input class="grade-input" type="number" min="0" step="0.5" inputmode="decimal"
-                      [id]="'b-' + criterion.path"
-                      [attr.max]="maxOf(bGroup.key, criterion.path)"
-                      [formControlName]="criterion.path"
-                      (input)="onScoreInput(bGroup.key, criterion.path, $event)"
-                      [class.is-missing]="isScoreMissing(bGroup.key, criterion.path)"
-                      [readonly]="!canEdit"
-                      [attr.aria-label]="criterion.label" />
-                    <button type="button" class="suggest-chip"
-                      *ngIf="suggestedOf(bGroup.key, criterion.path) !== null"
-                      [disabled]="!canEdit"
-                      (click)="useSuggestion(bGroup.key, criterion.path)"
-                      [attr.aria-label]="'استخدام الدرجة المقترحة ' + suggestedOf(bGroup.key, criterion.path)">
-                      مقترح <span class="num">{{ suggestedOf(bGroup.key, criterion.path) }}</span>
-                    </button>
-                  </div>
-                  <span class="field-error" *ngIf="scoreError(bGroup.key, criterion.path)">
-                    {{ scoreError(bGroup.key, criterion.path) }}
-                  </span>
-                </td>
-              </tr>
-
-              <tr class="subtotal-row">
-                <td colspan="2">إجمالي القسم ب</td>
-                <td class="num">{{ groupTotalByKey(bGroup.key) }} / {{ bGroup.maxTotal }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ═════════ القسم ج: النشاط العلمي والمجتمعي ═════════ -->
-      <section class="band band--c" aria-labelledby="band-c-title">
-        <div class="band__head">
-          <span class="band__letter" aria-hidden="true">ج</span>
-          <div class="band__text">
-            <h2 id="band-c-title">{{ cGroup.title }}</h2>
-            <p>الجوائز والعضويات والمؤتمرات والرسائل والمؤلفات والأبحاث الممولة والأنشطة المجتمعية.</p>
-          </div>
-          <span class="band__cap">السقف <strong class="num">{{ cGroup.maxTotal }}</strong></span>
-        </div>
-
-        <div class="activity-list" *ngIf="activitiesWithAttachments.length > 0" aria-label="الأنشطة المفعّلة">
-          <div class="activity-row" *ngFor="let row of activitiesWithAttachments; trackBy: trackByRow">
-            <span class="item-state" [ngClass]="row.active ? 'is-active' : 'is-off'">
-              <i class="fa-solid" [ngClass]="row.active ? 'fa-circle-check' : 'fa-circle-minus'" aria-hidden="true"></i>
-              {{ row.active ? 'مفعّل' : 'غير مفعّل' }}
-            </span>
-            <strong class="item-title">{{ row.label }}</strong>
-            <span class="activity-count" *ngIf="row.count !== null">
-              العدد <strong class="num">{{ row.count }}</strong>
-            </span>
-            <div class="file-chips" *ngIf="row.attachments.length > 0">
-              <button type="button" class="file-chip"
-                *ngFor="let file of row.attachments; trackBy: trackByFile"
-                (click)="viewFile(file.url, file.originalName)">
-                <i class="fa-solid" [ngClass]="file.isImage ? 'fa-image' : 'fa-file-pdf'" aria-hidden="true"></i>
-                {{ attachmentPrimary(file) }}
-                <i class="fa-solid fa-eye file-view-icon" aria-hidden="true"></i>
-              </button>
+        <!-- ═════════ القسم أ ═════════ -->
+        <section class="he-section-card he-section-card--a">
+          <div class="he-section-head">
+            <div class="he-section-head__title">
+              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-book"></i></span>
+              <div>
+                <span class="he-section-label">القسم أ</span>
+                <h2>النشر العلمي الدولي</h2>
+                <p>أبحاث المجلس الأعلى للجامعات والأبحاث الدولية المنشورة خلال آخر 5 سنوات.</p>
+              </div>
+            </div>
+            <div class="he-section-head__score">
+              <span class="he-cap-chip">السقف <strong class="he-num">45</strong></span>
+              <strong class="he-ratio he-num">{{ sectionATotal }} <small>/ 45</small></strong>
+              <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 45 * 100"></span></div>
             </div>
           </div>
-        </div>
 
-        <div class="table-wrap table-wrap--detached">
-          <table class="score-table score-table--three">
-            <thead>
-              <tr>
-                <th scope="col" class="col-item">عناصر التحكيم</th>
-                <th scope="col" class="col-max">الدرجة النهائية</th>
-                <th scope="col" class="col-grade">الدرجة</th>
-              </tr>
-            </thead>
-            <tbody [formGroupName]="cGroup.key">
-              <tr *ngFor="let criterion of cGroup.criteria">
-                <td class="cell-item" data-label="عنصر التحكيم">
-                  <strong class="item-title">{{ criterion.label }}</strong>
-                  <p class="item-hint">{{ criterionHint(criterion.path, criterion.hint) }}</p>
-                  <p class="item-quantity" *ngIf="quantityOf(cGroup.key, criterion.path) !== null">
-                    الكمية المحتسبة من الطلب:
-                    <span class="num">{{ quantityOf(cGroup.key, criterion.path) }}</span>
-                  </p>
-                </td>
+          <div class="he-column-head" aria-hidden="true">
+            <span>معيار التحكيم</span><span>الدرجة والمقترح</span><span>الملاحظات</span>
+          </div>
 
-                <td class="cell-max" data-label="الدرجة النهائية">
-                  <strong class="num">{{ maxOf(cGroup.key, criterion.path) }}</strong>
-                </td>
+          <ng-container *ngFor="let row of councilResearchRows; trackBy: trackByResearchRow">
+            <ng-container *ngTemplateOutlet="researchRowTpl; context: { $implicit: row, isCouncil: true, prefix: 'council' }"></ng-container>
+          </ng-container>
+          <ng-container *ngFor="let row of internationalResearchRows; trackBy: trackByResearchRow">
+            <ng-container *ngTemplateOutlet="researchRowTpl; context: { $implicit: row, isCouncil: false, prefix: 'intl' }"></ng-container>
+          </ng-container>
+          <p class="he-empty-note" *ngIf="!councilResearchRows.length && !internationalResearchRows.length">
+            لا توجد أبحاث مقدَّمة في هذا القسم.
+          </p>
 
-                <td class="cell-grade" data-label="الدرجة">
-                  <div class="grade-line">
-                    <input class="grade-input" type="number" min="0" step="0.5" inputmode="decimal"
-                      [id]="'c-' + criterion.path"
-                      [attr.max]="maxOf(cGroup.key, criterion.path)"
+          <div class="he-section-foot">
+            <span>إجمالي القسم أ (بعد تطبيق السقف)</span>
+            <strong class="he-num">{{ sectionATotal }} / 45</strong>
+          </div>
+        </section>
+
+        <!-- ═════════ القسم ب ═════════ -->
+        <section class="he-section-card he-section-card--b">
+          <div class="he-section-head">
+            <div class="he-section-head__title">
+              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-microscope"></i></span>
+              <div>
+                <span class="he-section-label">القسم ب</span>
+                <h2>التقييم العلمي للبحوث الدولية (آخر 5 سنوات)</h2>
+                <p>مفهرسة في Scopus = 3، فئة المجلس 4-7 = 2، فئة المجلس 1-3 = 1، ونصف درجة لكل بحث أول المؤلفين ومراسلًا — ولا يتجاوز إجمالي القسم السقف المحدد.</p>
+              </div>
+            </div>
+            <div class="he-section-head__score">
+              <span class="he-cap-chip">السقف <strong class="he-num">15</strong></span>
+              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ 15</small></strong>
+              <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 15 * 100"></span></div>
+            </div>
+          </div>
+
+          <div class="he-column-head" aria-hidden="true">
+            <span>معيار التحكيم</span><span>الدرجة والمقترح</span><span>الملاحظات</span>
+          </div>
+
+          <div [formGroupName]="bGroup.key">
+            <div class="he-criterion-row" *ngFor="let criterion of bGroup.criteria">
+              <div class="he-criterion-main">
+                <h3 class="he-criterion-title">{{ criterion.label }}</h3>
+                <p class="he-criterion-hint">{{ criterion.hint }}</p>
+                <span class="he-max-chip">الحد الأقصى <strong class="he-num">{{ maxOf(bGroup.key, criterion.path) }}</strong></span>
+                <span class="he-quantity-chip" *ngIf="quantityOf(bGroup.key, criterion.path) !== null">
+                  الكمية المحتسبة: <strong class="he-num">{{ quantityOf(bGroup.key, criterion.path) }}</strong>
+                </span>
+                <div class="he-count-grid" *ngIf="criterion.path === 'researchTypeScore'">
+                  <span class="he-count-grid__title">عدد الأبحاث المقدَّمة:</span>
+                  <span class="he-count-chip num" *ngFor="let cell of researchCountGrid"
+                    [class.is-zero]="cell.count === 0">{{ cell.label }}: {{ cell.count }}</span>
+                </div>
+                <ul class="he-rule-list" *ngIf="criterion.path === 'researchTypeScore'">
+                  <li *ngFor="let item of internationalResearchItems">
+                    <strong class="num">{{ item.max }}</strong> — {{ item.label }}
+                  </li>
+                </ul>
+              </div>
+              <div class="he-score-cell" *ngIf="criterion.max > 0; else zeroMaxScore">
+                <span class="he-score-label">الدرجة</span>
+                <div class="he-stepper-line">
+                  <div class="he-stepper">
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepScore(bGroup.key, criterion.path, -1)">
+                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
+                    <input class="he-score-input" type="text" inputmode="numeric" maxlength="3"
+                      [id]="'b-' + criterion.path"
                       [formControlName]="criterion.path"
-                      (input)="onScoreInput(cGroup.key, criterion.path, $event)"
-                      [class.is-missing]="isScoreMissing(cGroup.key, criterion.path)"
-                      [readonly]="!canEdit"
-                      [attr.aria-label]="criterion.label" />
-                    <button type="button" class="suggest-chip"
-                      *ngIf="suggestedOf(cGroup.key, criterion.path) !== null"
-                      [disabled]="!canEdit"
-                      (click)="useSuggestion(cGroup.key, criterion.path)"
-                      [attr.aria-label]="'استخدام الدرجة المقترحة ' + suggestedOf(cGroup.key, criterion.path)">
-                      مقترح <span class="num">{{ suggestedOf(cGroup.key, criterion.path) }}</span>
+                      [disabled]="!canEdit || saving"
+                      [attr.aria-label]="criterion.label"
+                      (input)="onScoreInput(bGroup.key, criterion.path, $event)"
+                      (blur)="onScoreBlur(bGroup.key, criterion.path, $event)"
+                      (keydown.enter)="onScoreBlur(bGroup.key, criterion.path, $event)" />
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepScore(bGroup.key, criterion.path, 1)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
-                  <span class="field-error" *ngIf="scoreError(cGroup.key, criterion.path)">
-                    {{ scoreError(cGroup.key, criterion.path) }}
-                  </span>
-                </td>
-              </tr>
-
-              <tr class="subtotal-row">
-                <td colspan="2">إجمالي القسم ج</td>
-                <td class="num">{{ groupTotalByKey(cGroup.key) }} / {{ cGroup.maxTotal }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- ═════════ ذيل الورقة: مرفقات ومحكمو الطلب ═════════ -->
-      <div class="sheet-foot">
-        <div class="foot-block">
-          <h3 class="foot-title">
-            <i class="fa-solid fa-folder-open" aria-hidden="true"></i>
-            مرفقات الطلب
-            <span class="num">({{ getAttachments().length }})</span>
-          </h3>
-          <div class="files-grid" *ngIf="getAttachments().length > 0; else noFiles">
-            <button type="button" class="file-card"
-              *ngFor="let file of getAttachments(); trackBy: trackByFile"
-              (click)="viewFile(file.url, file.originalName)">
-              <i class="fa-solid file-icon" [ngClass]="file.isImage ? 'fa-image' : 'fa-file-pdf'" aria-hidden="true"></i>
-              <span class="file-info">
-                <span class="file-name">{{ attachmentPrimary(file) }}</span>
-                <span class="file-meta" *ngIf="attachmentSecondary(file)">{{ attachmentSecondary(file) }}</span>
-              </span>
-              <i class="fa-solid fa-eye file-view-icon" aria-hidden="true"></i>
-            </button>
+                  <div class="he-score-track" aria-hidden="true">
+                    <span [style.width.%]="(scoreOf(bGroup.key, criterion.path) || 0) / maxOf(bGroup.key, criterion.path) * 100"></span>
+                  </div>
+                  <ng-container *ngIf="suggestedOf(bGroup.key, criterion.path) !== null">
+                    <button type="button" class="he-suggest-pill" *ngIf="suggestionPending(bGroup.key, criterion.path)"
+                      [disabled]="!canEdit || saving" (click)="useSuggestion(bGroup.key, criterion.path)">
+                      <i class="fa-regular fa-lightbulb" aria-hidden="true"></i>
+                      المقترح <span class="he-num">{{ suggestedOf(bGroup.key, criterion.path) }}</span> · قبول
+                    </button>
+                    <span class="he-accepted-mini" *ngIf="!suggestionPending(bGroup.key, criterion.path)">
+                      <i class="fa-solid fa-check" aria-hidden="true"></i> تم قبول المقترح
+                    </span>
+                  </ng-container>
+                </div>
+                <span class="he-field-error" *ngIf="scoreError(bGroup.key, criterion.path)">
+                  {{ scoreError(bGroup.key, criterion.path) }}
+                </span>
+              </div>
+              <div class="he-notes-cell" [formGroup]="notesForm">
+                <span class="he-notes-label">ملاحظات المحكّم</span>
+                <input class="he-note-input" type="text" [formControlName]="noteControlName(bGroup.key, criterion.path)"
+                  placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
+                  [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات ' + criterion.label" />
+              </div>
+              <ng-template #zeroMaxScore>
+                <div class="he-score-cell he-score-cell--info">
+                  <span class="he-zero-note">دور الباحث محسوب داخل جدول الربع (وحيد / مراسل / مشارك) — لا تُدخل درجة منفصلة.</span>
+                </div>
+              </ng-template>
+            </div>
           </div>
-          <ng-template #noFiles>
-            <p class="foot-empty">لا توجد مرفقات لهذا الطلب.</p>
-          </ng-template>
-        </div>
 
-        <div class="foot-block">
-          <h3 class="foot-title">
-            <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
-            محكمو الطلب
-            <span class="num">({{ judgesList.length }})</span>
-          </h3>
-          <table class="judges-table" *ngIf="judgesList.length > 0; else noJudges">
-            <thead>
-              <tr>
-                <th scope="col">المحكّم</th>
-                <th scope="col">البريد</th>
-                <th scope="col">الحالة</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let judge of judgesList">
-                <td>{{ judge.name }}</td>
-                <td dir="ltr">{{ judge.email || '—' }}</td>
-                <td>{{ judge.statusLabel }}</td>
-              </tr>
-            </tbody>
-          </table>
-          <ng-template #noJudges>
-            <p class="foot-empty">—</p>
-          </ng-template>
+          <div class="he-section-foot">
+            <span>إجمالي القسم ب (بعد تطبيق السقف)</span>
+            <strong class="he-num">{{ sectionBTotal }} / 15</strong>
+          </div>
+        </section>
+
+        <!-- ═════════ القسم ج ═════════ -->
+        <section class="he-section-card he-section-card--c">
+          <div class="he-section-head">
+            <div class="he-section-head__title">
+              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+              <div>
+                <span class="he-section-label">القسم ج</span>
+                <h2>النشاط العلمي والمجتمعي (آخر 5 سنوات)</h2>
+                <p>تُدخل درجة واحدة لكل بند، ولا يتجاوز إجمالي القسم السقف المحدد.</p>
+              </div>
+            </div>
+            <div class="he-section-head__score">
+              <span class="he-cap-chip">السقف <strong class="he-num">40</strong></span>
+              <strong class="he-ratio he-num">{{ sectionCTotal }} <small>/ 40</small></strong>
+              <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionCTotal / 40 * 100"></span></div>
+            </div>
+          </div>
+
+          <div class="he-column-head" aria-hidden="true">
+            <span>معيار التحكيم</span><span>الدرجة والمقترح</span><span>الملاحظات</span>
+          </div>
+
+          <div [formGroupName]="cGroup.key">
+            <div class="he-criterion-row" *ngFor="let criterion of cGroup.criteria">
+              <div class="he-criterion-main">
+                <h3 class="he-criterion-title">{{ criterion.label }}</h3>
+                <p class="he-criterion-hint">{{ criterion.hint }}</p>
+                <span class="he-max-chip">الحد الأقصى <strong class="he-num">{{ maxOf(cGroup.key, criterion.path) }}</strong></span>
+                <span class="he-quantity-chip" *ngIf="quantityOf(cGroup.key, criterion.path) !== null">
+                  الكمية المحتسبة: <strong class="he-num">{{ quantityOf(cGroup.key, criterion.path) }}</strong>
+                </span>
+              </div>
+              <div class="he-score-cell">
+                <span class="he-score-label">الدرجة</span>
+                <div class="he-stepper-line">
+                  <div class="he-stepper">
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepScore(cGroup.key, criterion.path, -1)">
+                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
+                    <input class="he-score-input" type="text" inputmode="numeric" maxlength="3"
+                      [id]="'c-' + criterion.path"
+                      [formControlName]="criterion.path"
+                      [disabled]="!canEdit || saving"
+                      [attr.aria-label]="criterion.label"
+                      (input)="onScoreInput(cGroup.key, criterion.path, $event)"
+                      (blur)="onScoreBlur(cGroup.key, criterion.path, $event)"
+                      (keydown.enter)="onScoreBlur(cGroup.key, criterion.path, $event)" />
+                    <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepScore(cGroup.key, criterion.path, 1)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                  <div class="he-score-track" aria-hidden="true">
+                    <span [style.width.%]="(scoreOf(cGroup.key, criterion.path) || 0) / maxOf(cGroup.key, criterion.path) * 100"></span>
+                  </div>
+                  <ng-container *ngIf="suggestedOf(cGroup.key, criterion.path) !== null">
+                    <button type="button" class="he-suggest-pill" *ngIf="suggestionPending(cGroup.key, criterion.path)"
+                      [disabled]="!canEdit || saving" (click)="useSuggestion(cGroup.key, criterion.path)">
+                      <i class="fa-regular fa-lightbulb" aria-hidden="true"></i>
+                      المقترح <span class="he-num">{{ suggestedOf(cGroup.key, criterion.path) }}</span> · قبول
+                    </button>
+                    <span class="he-accepted-mini" *ngIf="!suggestionPending(cGroup.key, criterion.path)">
+                      <i class="fa-solid fa-check" aria-hidden="true"></i> تم قبول المقترح
+                    </span>
+                  </ng-container>
+                </div>
+                <span class="he-field-error" *ngIf="scoreError(cGroup.key, criterion.path)">
+                  {{ scoreError(cGroup.key, criterion.path) }}
+                </span>
+              </div>
+              <div class="he-notes-cell" [formGroup]="notesForm">
+                <span class="he-notes-label">ملاحظات المحكّم</span>
+                <input class="he-note-input" type="text" [formControlName]="noteControlName(cGroup.key, criterion.path)"
+                  placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
+                  [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات ' + criterion.label" />
+              </div>
+            </div>
+          </div>
+
+          <div class="he-section-foot">
+            <span>إجمالي القسم ج (بعد تطبيق السقف)</span>
+            <strong class="he-num">{{ sectionCTotal }} / 40</strong>
+          </div>
+        </section>
+      </form>
+
+      <!-- ═════════ الشريط الجانبي ═════════ -->
+      <aside class="he-sidebar" aria-label="ملخص الدرجات">
+        <div class="he-donut-wrap">
+          <svg class="he-donut" viewBox="0 0 150 150" aria-hidden="true">
+            <defs>
+              <linearGradient id="evalGoldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#9a7414" />
+                <stop offset="100%" stop-color="#e0b84a" />
+              </linearGradient>
+            </defs>
+            <circle class="he-donut__track" cx="75" cy="75" r="62" />
+            <circle class="he-donut__value" cx="75" cy="75" r="62" stroke="url(#evalGoldGrad)"
+              [style.stroke-dashoffset]="389.56 - (draftTotal / 100) * 389.56" />
+          </svg>
+          <div class="he-donut__center">
+            <strong class="he-num">{{ draftTotal }}</strong>
+            <span>من 100</span>
+          </div>
         </div>
+        <p class="he-sidebar__caption">الدرجة الإجمالية الحالية</p>
+
+        <div class="he-sidebar__rows">
+          <div class="he-sidebar-row he-sidebar-row--a">
+            <div><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / 45</strong></div>
+            <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 45 * 100"></span></div>
+          </div>
+          <div class="he-sidebar-row he-sidebar-row--b">
+            <div><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / 15</strong></div>
+            <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 15 * 100"></span></div>
+          </div>
+          <div class="he-sidebar-row he-sidebar-row--c">
+            <div><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / 40</strong></div>
+            <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionCTotal / 40 * 100"></span></div>
+          </div>
+        </div>
+        <p class="he-sidebar__footnote">تُطبَّق سقوف الأقسام تلقائياً على الإجمالي.</p>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ═════════ الشريط السفلي ═════════ -->
+  <div class="he-bottom-bar" *ngIf="!loading && !error && application">
+    <div class="he-bottom-bar__inner">
+      <div class="he-total-chips">
+        <div class="he-total-chip he-total-chip--a"><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / 45</strong></div>
+        <div class="he-total-chip he-total-chip--b"><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / 15</strong></div>
+        <div class="he-total-chip he-total-chip--c"><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / 40</strong></div>
+        <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num">{{ draftTotal }} / 100</strong></div>
       </div>
-    </form>
-
-    <!-- ═════════ شريط الملخص الثابت ═════════ -->
-    <div class="sheet-summary" role="region" aria-label="ملخص الدرجات">
-      <div class="summary-scores">
-        <div class="summary-section summary-section--a">
-          <span class="summary-label">أ</span>
-          <strong class="summary-value num">{{ groupTotalByKey(aGroup.key) }}</strong>
-          <span class="summary-max num">/ {{ aGroup.maxTotal }}</span>
-        </div>
-        <div class="summary-section summary-section--b">
-          <span class="summary-label">ب</span>
-          <strong class="summary-value num">{{ groupTotalByKey(bGroup.key) }}</strong>
-          <span class="summary-max num">/ {{ bGroup.maxTotal }}</span>
-        </div>
-        <div class="summary-section summary-section--c">
-          <span class="summary-label">ج</span>
-          <strong class="summary-value num">{{ groupTotalByKey(cGroup.key) }}</strong>
-          <span class="summary-max num">/ {{ cGroup.maxTotal }}</span>
-        </div>
-        <div class="summary-total">
-          <span class="summary-label">الإجمالي</span>
-          <strong class="summary-value num">{{ draftTotal }}</strong>
-          <span class="summary-max num">/ 100</span>
-        </div>
-      </div>
-
-      <div class="summary-progress" *ngIf="criteriaCount">
-        <span class="summary-progress__text">
-          تم تعبئة <strong class="num">{{ filledCount }}</strong>
-          من <strong class="num">{{ criteriaCount }}</strong> بند
-        </span>
-        <div class="summary-progress__bar" role="progressbar" aria-label="نسبة اكتمال التقييم"
-          aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="progressPercent">
-          <span [style.width.%]="progressPercent"></span>
-        </div>
-      </div>
-
-      <div class="summary-actions">
-        <button type="button" class="btn btn-outline btn-suggest"
-          *ngIf="suggestedCount > 0"
-          [disabled]="saving || !canEdit"
-          (click)="applyAllSuggestions()">
-          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-          اعتماد كل المقترحات
-          <span class="suggest-count num">{{ suggestedCount }}</span>
+      <div class="he-bottom-actions" *ngIf="canEdit">
+        <button type="button" class="he-btn he-btn--outline" (click)="save('draft')" [disabled]="saving || confirmingSubmit" title="حفظ المسودة">
+          <i class="fa-regular fa-floppy-disk" aria-hidden="true"></i>
+          <span>حفظ المسودة</span>
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="saving || !canEdit">
+        <button type="button" class="he-btn he-btn--primary he-submit-btn" (click)="submit()" [disabled]="saving || confirmingSubmit" title="تقديم التحكيم">
           <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
-          {{ saving ? 'جارٍ الحفظ…' : hasEvaluation ? 'حفظ التعديل' : 'تقديم التقييم' }}
+          <span>{{ saving || confirmingSubmit ? 'جارٍ الحفظ…' : 'تقديم التحكيم' }}</span>
         </button>
       </div>
     </div>
-  </ng-container>
+  </div>
 </div>

@@ -27,6 +27,7 @@ export type FormKey =
   | 'appreciationEvaluation'
   | 'appreciationHumanEvaluation'
   | 'encouraging'
+  | 'encouragingHuman'
   | 'encouragingEvaluation';
 
 /**

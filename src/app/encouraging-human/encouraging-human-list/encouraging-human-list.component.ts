@@ -308,7 +308,7 @@ export class HumanEncouragingListComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.actionError = getComponentErrorMessage(
             err,
-            'فشل حذف طلب التشجيعية، حاول مرة أخرى',
+            'تعذّر حذف الطلب، يُرجى المحاولة مرة أخرى.',
           );
           this.cdr.markForCheck();
         },
@@ -457,7 +457,7 @@ export class HumanEncouragingListComponent implements OnInit, OnDestroy {
    *    يأتي النطاق من الـmetadata (0 - 3)، ولذا لا يُعد أقل من 3 ممنوعًا.
    */
   get judgeRules(): JudgeAssignmentRules {
-    return this.formRules.judgeAssignmentRules('superiority');
+    return this.formRules.judgeAssignmentRules('encouraging');
   }
 
   /** أقصى عدد محكّمين مسموح (العدد الموصى به من الباك). */

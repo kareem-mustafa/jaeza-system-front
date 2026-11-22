@@ -1,76 +1,360 @@
-<div class="superiority-application-details" dir="rtl">
+<div class="hd-page" dir="rtl">
+  <!-- ════════ قالب المرفقات (إثبات) ════════ -->
+  <ng-template #attachmentsTpl let-items>
+    <div class="hd-cat-row__files">
+      <ng-container *ngIf="items.length > 0; else noProof">
+        <span
+          class="hd-file-chip"
+          [class.hd-file-chip--img]="isImageFile(f.url)"
+          *ngFor="let f of items; trackBy: trackByIndex"
+        >
+          <span class="hd-file-chip__icon">
+            <i
+              class="fa-solid"
+              [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'"
+            ></i>
+          </span>
+          <span class="hd-file-chip__name" [title]="f.name">{{ f.name }}</span>
+          <span class="hd-file-chip__actions">
+            <button
+              type="button"
+              class="hd-file-chip__btn"
+              title="عرض المرفق"
+              aria-label="عرض المرفق"
+              (click)="viewFile(f.url, f.name)"
+              [disabled]="isFileLoading(f.url)"
+            >
+              <i
+                class="fa-solid"
+                [ngClass]="
+                  isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'
+                "
+              ></i>
+            </button>
+            <button
+              type="button"
+              class="hd-file-chip__btn"
+              title="تحميل المرفق"
+              aria-label="تحميل المرفق"
+              (click)="downloadFile(f.url, f.name)"
+              [disabled]="isFileLoading(f.url)"
+            >
+              <i class="fa-solid fa-download"></i>
+            </button>
+          </span>
+        </span>
+      </ng-container>
+      <ng-template #noProof>
+        <span class="hd-badge hd-badge--muted">
+          <i class="fa-solid fa-triangle-exclamation"></i> لا يوجد مرفق
+        </span>
+      </ng-template>
+    </div>
+  </ng-template>
+
+  <!-- ════════ قالب تقييم محكّم واحد (يُعرض تحت المحكّم) ════════ -->
+  <ng-template #evaluationTpl let-ev>
+    <div class="hd-judge-eval">
+      <div class="hd-score-breakdown">
+        <div class="hd-score-block" *ngIf="ev.hasCouncil">
+          <span class="hd-score-block-label">{{
+            cleanLabel(researchSectionLabel)
+          }}</span>
+          <strong class="hd-score-block-total"
+            >{{ ev.councilApprovedResearchScore }} / 45</strong
+          >
+        </div>
+        <div class="hd-score-block" *ngIf="ev.hasResearchEvaluation">
+          <span class="hd-score-block-label">ب- التقييم العلمي للبحوث الدولية (آخر 5 سنوات)</span>
+          <strong class="hd-score-block-total"
+            >{{ ev.researchEvaluation.total }} / 15</strong
+          >
+        </div>
+        <div class="hd-score-block" *ngIf="ev.hasActivity">
+          <span class="hd-score-block-label">{{
+            cleanLabel(scientificActivitySectionLabel)
+          }}</span>
+          <strong class="hd-score-block-total"
+            >{{ ev.activity.total }} / 40</strong
+          >
+        </div>
+      </div>
+
+      <details
+        open
+        class="hd-ev-detail"
+        *ngIf="ev.hasActivity || ev.hasResearchEvaluation"
+      >
+        <summary>
+          <i class="fa-solid fa-chevron-down"></i>
+          تفاصيل البنود
+        </summary>
+        <div class="hd-ev-detail__grid">
+          <div class="hd-ev-detail__col" *ngIf="ev.hasResearchEvaluation">
+            <h5>ب- التقييم العلمي للبحوث الدولية (آخر 5 سنوات)</h5>
+            <div class="hd-score-row">
+              <span>1) أبحاث منشورة في مجلات دولية أو محلية أو إقليمية متخصصة</span
+              ><span>{{ ev.researchEvaluation.researchTypeScore }} / 12</span>
+            </div>
+            <div class="hd-score-row">
+              <span>2) نصف درجة إذا كان اسم الباحث الأول باحث مراسل</span
+              ><span>{{ ev.researchEvaluation.researchRoleScore }} / 3</span>
+            </div>
+          </div>
+          <div class="hd-ev-detail__col" *ngIf="ev.hasActivity">
+            <h5>{{ cleanLabel(scientificActivitySectionLabel) }}</h5>
+            <div class="hd-score-row">
+              <span>1) الجوائز والمنح وبراءات الاختراع</span
+              ><span>{{ ev.activity.awardsGrantsPatents }} / 5</span>
+            </div>
+            <div class="hd-score-row">
+              <span>2) الانضمام لهيئات النشر الدولية وعضوية الجمعيات العلمية الدولية المتخصصة</span
+              ><span>{{ ev.activity.scientificBodyMembership }} / 5</span>
+            </div>
+            <div class="hd-score-row">
+              <span>3) المشاركة في المؤتمرات الدولية أو ورش العمل</span
+              ><span>{{ ev.activity.conferenceParticipation }} / 10</span>
+            </div>
+            <div class="hd-score-row">
+              <span>4) الإشراف على الرسائل العلمية، مؤلفات الكتب، التحكيم في المجلات العلمية</span
+              ><span
+                >{{
+                  ev.activity
+                    .publishedWorks_reviewActivities_thesisSupervision
+                }}
+                / 10</span
+              >
+            </div>
+            <div class="hd-score-row">
+              <span>5) المشروعات البحثية الممولة وإنشاء مراكز ومعامل بحثية</span
+              ><span>{{ ev.activity.fundedResearch }} / 5</span>
+            </div>
+            <div class="hd-score-row">
+              <span>6) المشاركة في إعداد وتنفيذ البرامج الدراسية والأنشطة المجتمعية والإدارية والمناصب</span
+              ><span>{{ ev.activity.communityActivities }} / 5</span>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="hd-evaluation-foot">
+        <span class="hd-evaluation-dates">
+          <i class="fa-regular fa-clock"></i>
+          {{ formatDate(ev.createdAt) }}
+          <ng-container *ngIf="ev.updatedAt && ev.updatedAt !== ev.createdAt">
+            — آخر تحديث: {{ formatDate(ev.updatedAt) }}
+          </ng-container>
+        </span>
+        <span
+          class="hd-evaluation-actions"
+          *ngIf="canManageEvaluations && ev.id"
+        >
+          <button
+            type="button"
+            class="hd-btn hd-btn--outline hd-btn--sm"
+            (click)="openEvalStatusModal(ev.ref)"
+          >
+            <i class="fa-solid fa-arrows-rotate"></i>
+            تغيير الحالة
+          </button>
+          <button
+            type="button"
+            class="hd-btn hd-btn--danger hd-btn--sm"
+            (click)="openDeleteEvalConfirm(ev.ref)"
+          >
+            <i class="fa-solid fa-trash"></i>
+            حذف التقييم
+          </button>
+        </span>
+      </div>
+    </div>
+  </ng-template>
 
   <!-- ════════════════════ HEADER ════════════════════ -->
-  <header class="page-header">
-    <div class="header-title">
-      <span class="header-icon"><i class="fa-solid fa-award"></i></span>
-      <div class="header-text">
-        <h1>تفاصيل الطلب</h1>
-        <p class="header-subtitle" *ngIf="application?.referenceCode">
-          رقم الطلب: <span class="ref-code">{{ application?.referenceCode }}</span>
+  <header class="hd-hero">
+    <div class="hd-hero__top">
+      <span class="hd-hero__icon"><i class="fa-solid fa-award"></i></span>
+      <div class="hd-hero__main">
+        <h1 class="hd-hero__title">تفاصيل الطلب</h1>
+        <p class="hd-hero__subtitle" *ngIf="application">
+          {{ getApplicantName() }}
+          <span class="hd-dot" aria-hidden="true"></span>
+          <span class="hd-ref-code" dir="ltr">{{
+            application?.referenceCode || "—"
+          }}</span>
         </p>
+        <div class="hd-hero__meta" *ngIf="application">
+          <span
+            class="hd-badge"
+            [ngClass]="getStatusBadgeClass(application.status)"
+          >
+            {{ getStatusLabel(application.status) }}
+          </span>
+          <span class="hd-meta-item"
+            ><i class="fa-solid fa-trophy"></i> {{ getAwardTitle() }}</span
+          >
+          <span class="hd-meta-item" *ngIf="currentRole !== 'applicant'">
+            <i class="fa-solid fa-user-tie"></i> {{ getJudgesCount() }} محكمين
+          </span>
+        </div>
+      </div>
+
+      <div
+        class="hd-score-ring"
+        *ngIf="application"
+        [style.--score]="+getFinalScore() || 0"
+        role="img"
+        [attr.aria-label]="'الدرجة النهائية ' + getFinalScore() + ' من 100'"
+      >
+        <span class="hd-score-ring__value">{{ getFinalScore() }}</span>
+        <span class="hd-score-ring__max">من 100</span>
       </div>
     </div>
 
-    <div class="header-actions">
-      <button *ngIf="canEvaluate" type="button" class="btn btn-outline" (click)="startJudging()"
-        [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed" [title]="allowedActions.canStartJudging.allowed
-          ? 'بدء التحكيم على الطلب'
-          : allowedActions.canStartJudging.reason">
-        <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'"></i>
+    <div class="hd-hero__actions">
+      <button
+        *ngIf="canEvaluate"
+        type="button"
+        class="hd-btn hd-btn--outline"
+        (click)="startJudging()"
+        [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed"
+        [title]="
+          allowedActions.canStartJudging.allowed
+            ? 'بدء التحكيم على الطلب'
+            : allowedActions.canStartJudging.reason
+        "
+      >
+        <i
+          class="fa-solid"
+          [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'"
+        ></i>
         بدء التحكيم
       </button>
 
-      <button *ngIf="canEvaluate" type="button" class="btn btn-outline" (click)="finishJudging()"
-        [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed" [title]="allowedActions.canFinishJudging.allowed
-          ? 'إنهاء التحكيم على الطلب'
-          : allowedActions.canFinishJudging.reason">
-        <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'"></i>
+      <button
+        *ngIf="canEvaluate"
+        type="button"
+        class="hd-btn hd-btn--outline"
+        (click)="finishJudging()"
+        [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed"
+        [title]="
+          allowedActions.canFinishJudging.allowed
+            ? 'إنهاء التحكيم على الطلب'
+            : allowedActions.canFinishJudging.reason
+        "
+      >
+        <i
+          class="fa-solid"
+          [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'"
+        ></i>
         إنهاء التحكيم
       </button>
 
-      <button *ngIf="canEvaluate" type="button" class="btn btn-primary" (click)="openEvaluation()" [title]="myJudgeProgress === 'finished'
-          ? 'عرض تفاصيل التقييم الخاص بي'
-          : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب'">
-        <i class="fa-solid" [ngClass]="myJudgeProgress === 'finished' ? 'fa-eye' : 'fa-clipboard-check'"></i>
-        {{ myJudgeProgress === 'finished'
-        ? 'عرض تفاصيل التقييم الخاص بي'
-        : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب' }}
+      <button
+        *ngIf="canEvaluate"
+        type="button"
+        class="hd-btn hd-btn--primary"
+        (click)="openEvaluation()"
+        [title]="
+          myJudgeProgress === 'finished'
+            ? 'عرض تفاصيل التقييم الخاص بي'
+            : hasMyEvaluation
+              ? 'تعديل تقييمي'
+              : 'تقييم الطلب'
+        "
+      >
+        <i
+          class="fa-solid"
+          [ngClass]="
+            myJudgeProgress === 'finished' ? 'fa-eye' : 'fa-clipboard-check'
+          "
+        ></i>
+        {{
+          myJudgeProgress === "finished"
+            ? "عرض تفاصيل التقييم الخاص بي"
+            : hasMyEvaluation
+              ? "تعديل تقييمي"
+              : "تقييم الطلب"
+        }}
       </button>
 
-      <button *ngIf="currentRole === 'judge' || currentRole === 'supervisor'" type="button" class="btn btn-outline"
-        (click)="downloadEvaluationReport()" [disabled]="reportLoading" title="إنشاء تقرير التقييم وتحميله (PDF)">
-        <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
+      <button
+        *ngIf="canGenerateReport"
+        type="button"
+        class="hd-btn hd-btn--outline"
+        (click)="downloadEvaluationReport()"
+        [disabled]="reportLoading"
+        title="إنشاء التقرير"
+      >
+        <i
+          class="fa-solid"
+          [ngClass]="
+            reportLoading ? 'fa-spinner fa-spin' : 'fa-file-arrow-down'
+          "
+        ></i>
         إنشاء التقرير
       </button>
 
-      <button *ngIf="currentRole === 'judge' || currentRole === 'supervisor'" type="button" class="btn btn-outline"
-        (click)="viewEvaluationReport()" [disabled]="reportViewLoading" title="عرض تقرير التقييم (PDF)">
-        <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
+      <button
+        *ngIf="canGenerateReport"
+        type="button"
+        class="hd-btn hd-btn--outline"
+        (click)="viewEvaluationReport()"
+        [disabled]="reportViewLoading"
+        title="عرض التقرير"
+      >
+        <i
+          class="fa-solid"
+          [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"
+        ></i>
         عرض التقرير
       </button>
 
-      <button *ngIf="canEditApplication" type="button" class="btn btn-outline" (click)="editApplication()"
-        title="تعديل الطلب">
+      <button
+        *ngIf="canEditApplication"
+        type="button"
+        class="hd-btn hd-btn--outline"
+        (click)="editApplication()"
+        title="تعديل بيانات الطلب"
+      >
         <i class="fa-solid fa-pen"></i>
         تعديل
       </button>
 
-      <button *ngIf="canManageStatus && currentRole !== 'judge'" type="button" class="btn btn-outline"
-        (click)="openStatusModal()" title="تغيير الحالة">
+      <button
+        *ngIf="canManageStatus && currentRole !== 'judge'"
+        type="button"
+        class="hd-btn hd-btn--outline"
+        (click)="openStatusModal()"
+        title="تغيير الحالة"
+      >
         <i class="fa-solid fa-arrows-rotate"></i>
         تغيير الحالة
       </button>
 
-      <button *ngIf="canAssignJudges" type="button" class="btn btn-outline" (click)="openJudgeModal()"
+      <button
+        *ngIf="canAssignJudges"
+        type="button"
+        class="hd-btn hd-btn--outline"
+        (click)="openJudgeModal()"
         [disabled]="!isAwardClosed"
-        [title]="isAwardClosed ? 'تعيين المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
+        [title]="
+          isAwardClosed
+            ? 'تعيين المحكمين'
+            : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
+        "
+      >
         <i class="fa-solid fa-users-gear"></i>
         المحكمون
       </button>
 
-      <button *ngIf="canDeleteApplication && application?.status === 'draft'" type="button"
-        class="btn btn-outline btn-delete" (click)="openDeleteConfirm()" title="حذف الطلب">
+      <button
+        *ngIf="canDeleteApplication && application?.status === 'draft'"
+        type="button"
+        class="hd-btn hd-btn--outline hd-btn-delete"
+        (click)="openDeleteConfirm()"
+        title="حذف الطلب"
+      >
         <i class="fa-solid fa-trash"></i>
         حذف
       </button>
@@ -78,1024 +362,1593 @@
   </header>
 
   <!-- ════════════════════ LOADING / ERROR ════════════════════ -->
-  <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
+  <app-page-spinner
+    *ngIf="loading"
+    text="جارٍ تحميل تفاصيل الطلب..."
+  ></app-page-spinner>
 
-  <!-- لافتة العرض فقط عند إغلاق الجائزة أو بعد التقديم -->
   <div
-    class="award-readonly-banner"
-    *ngIf="!loading && !error && application && currentRole === 'applicant' && isReadOnlyView && !canEditApplication"
+    class="hd-readonly-banner hd-banner hd-banner--warning"
+    *ngIf="
+      !loading &&
+      !error &&
+      application &&
+      currentRole === 'applicant' &&
+      isReadOnlyView &&
+      !canEditApplication
+    "
     dir="rtl"
   >
     <i class="fa-solid fa-lock"></i>
     <span>{{ readOnlyBanner }}</span>
   </div>
 
-  <div class="judge-progress-bar" *ngIf="!loading && !error && canEvaluate">
-    <span class="judge-progress-label">
+  <div class="hd-progress-bar" *ngIf="!loading && !error && canEvaluate">
+    <span class="hd-progress-label">
       <i class="fa-solid fa-gauge"></i>
       حالة تحكيمي:
     </span>
-    <app-status-badge [label]="judgeProgressLabel" [tone]="judgeProgressColor === 'green'
-        ? 'success'
-        : judgeProgressColor === 'yellow' ? 'warning' : 'neutral'" icon="gauge"></app-status-badge>
-    <span class="judge-progress-hint" *ngIf="judgeProgressDescription">
+    <app-status-badge
+      [label]="judgeProgressLabel"
+      [tone]="
+        judgeProgressColor === 'green'
+          ? 'success'
+          : judgeProgressColor === 'yellow'
+            ? 'warning'
+            : 'neutral'
+      "
+      icon="gauge"
+    ></app-status-badge>
+    <span class="hd-progress-hint" *ngIf="judgeProgressDescription">
       {{ judgeProgressDescription }}
     </span>
   </div>
 
-  <div *ngIf="!loading && error" class="error-state" dir="rtl">
+  <div *ngIf="!loading && error" class="hd-error-state hd-empty" dir="rtl">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="loadApplication()">
+    <button class="hd-btn hd-btn--primary" (click)="loadApplication()">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
   </div>
 
   <!-- ════════════════════ MAIN CONTENT ════════════════════ -->
-  <section *ngIf="!loading && !error && application" class="details-content">
+  <div *ngIf="!loading && !error && application" class="hd-layout">
+    <!-- ─── التنقل: rail جانبي على الديسكتوب، وشريط أفقي على الموبايل ─── -->
+    <nav class="hd-section-nav" aria-label="التنقل داخل الصفحة">
+      <button
+        type="button"
+        class="hd-nav-chip"
+        (click)="scrollToSection('sec-applicant')"
+      >
+        <i class="fa-solid fa-user"></i> المتقدم
+      </button>
+      <button
+        type="button"
+        class="hd-nav-chip"
+        *ngIf="currentRole !== 'applicant'"
+        (click)="scrollToSection('sec-judges')"
+      >
+        <i class="fa-solid fa-user-tie"></i> {{ currentRole === 'judge' ? 'تقييمي' : 'المحكمون والتقييمات' }}
+        <span class="hd-count">{{ visibleJudges.length }}</span>
+      </button>
+      <button
+        type="button"
+        class="hd-nav-chip"
+        *ngIf="
+          canViewEvaluations ||
+          currentRole === 'judge' ||
+          currentRole === 'applicant'
+        "
+        (click)="scrollToSection('sec-evaluation')"
+      >
+        <i class="fa-solid fa-chart-pie"></i> ملخص الدرجات
+      </button>
+      <button
+        type="button"
+        class="hd-nav-chip"
+        *ngIf="canViewReportsSection"
+        (click)="scrollToSection('sec-reports')"
+      >
+        <i class="fa-solid fa-file-lines"></i> التقارير
+      </button>
+      <button
+        type="button"
+        class="hd-nav-chip"
+        *ngIf="getCouncilResearch().length > 0"
+        (click)="scrollToSection('sec-council')"
+      >
+        <i class="fa-solid fa-book-bookmark"></i> أبحاث المجلس
+        <span class="hd-count">{{ getCouncilResearch().length }}</span>
+      </button>
+      <button
+        type="button"
+        class="hd-nav-chip"
+        *ngIf="getJournals().length > 0"
+        (click)="scrollToSection('sec-international')"
+      >
+        <i class="fa-solid fa-book-open"></i> الأبحاث الدولية
+        <span class="hd-count">{{ getJournals().length }}</span>
+      </button>
+      <button
+        type="button"
+        class="hd-nav-chip"
+        *ngIf="hasScientificActivity"
+        (click)="scrollToSection('sec-activity')"
+      >
+        <i class="fa-solid fa-flask"></i> النشاط العلمي
+      </button>
+      <button
+        type="button"
+        class="hd-nav-chip"
+        *ngIf="
+          getCommunityActivities().length > 0 ||
+          getAdministrativePositions().length > 0
+        "
+        (click)="scrollToSection('sec-community')"
+      >
+        <i class="fa-solid fa-people-group"></i> المجتمعية والإدارية
+      </button>
+      <button
+        type="button"
+        class="hd-nav-chip"
+        *ngIf="getStatusHistory().length > 0"
+        (click)="scrollToSection('sec-history')"
+      >
+        <i class="fa-solid fa-timeline"></i> السجل
+      </button>
+    </nav>
 
-    <!-- ─── Summary Strip ─── -->
-    <div class="summary-strip-container">
-      <div class="summary-strip" style="grid-template-columns: repeat(5, 1fr);">
-        <div class="summary-item">
-          <span class="summary-label">الحالة</span>
-          <span class="summary-value">
-            <span class="status-badge" [ngClass]="getStatusBadgeClass(application.status)">
-              {{ getStatusLabel(application.status) }}
+    <section class="hd-details-content">
+      <div
+        *ngIf="attachmentError"
+        class="hd-form-error hd-banner hd-banner--error"
+      >
+        <i class="fa-solid fa-circle-exclamation"></i> {{ attachmentError }}
+      </div>
+
+      <!-- ─── بيانات المتقدم ─── -->
+      <div class="hd-section-card hd-card" id="sec-applicant">
+        <h3 class="hd-section__title">
+          <i class="fa-solid fa-user"></i>
+          بيانات المتقدم
+        </h3>
+        <div class="hd-applicant-layout">
+          <aside class="hd-applicant-identity">
+            <div class="hd-applicant-avatar">{{ getApplicantInitial() }}</div>
+            <span class="hd-applicant-name">{{ getApplicantName() }}</span>
+            <span
+              class="hd-badge hd-badge--info"
+              *ngIf="getApplicantDegree() !== '—'"
+            >
+              <i class="fa-solid fa-graduation-cap"></i>
+              {{ getApplicantDegree() }}
             </span>
-          </span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">الدرجة النهائية</span>
-          <span class="summary-value summary-value-score">{{ getFinalScore() }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">الجائزة</span>
-          <span class="summary-value">{{ getAwardTitle() }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">المحكمون</span>
-          <span class="summary-value">{{ getJudgesCount() }}</span>
-        </div>
-        <div class="summary-item">
-          <span class="summary-label">رقم الطلب</span>
-          <span class="summary-value summary-value-code">{{ application.referenceCode || '—' }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── Applicant card ─── -->
-    <div class="section-card applicant-card">
-      <h3 class="section-title">
-        <i class="fa-solid fa-user"></i>
-        بيانات المتقدم
-      </h3>
-      <div class="applicant-layout">
-        <aside class="applicant-identity">
-          <div class="applicant-avatar">{{ getApplicantInitial() }}</div>
-          <span class="applicant-name">{{ getApplicantName() }}</span>
-          <span class="applicant-degree-badge">
-            <i class="fa-solid fa-graduation-cap"></i>
-            {{ getApplicantDegree() }}
-          </span>
-        </aside>
-        <div class="applicant-body">
-          <section class="applicant-block">
-            <h4 class="applicant-block-title">
-              <i class="fa-solid fa-id-card"></i> بيانات شخصية
-            </h4>
-            <dl class="applicant-list">
-              <div class="applicant-row">
-                <dt><i class="fa-solid fa-phone"></i> رقم الهاتف</dt>
-                <dd dir="ltr">{{ getApplicantPhone() }}</dd>
-              </div>
-              <div class="applicant-row">
-                <dt><i class="fa-solid fa-fingerprint"></i> الرقم القومي</dt>
-                <dd dir="ltr">{{ getApplicantNationalId() }}</dd>
-              </div>
-              <div class="applicant-row">
-                <dt><i class="fa-regular fa-envelope"></i> البريد الإلكتروني</dt>
-                <dd dir="ltr">{{ getApplicantEmail() }}</dd>
-              </div>
-            </dl>
-          </section>
-          <section class="applicant-block">
-            <h4 class="applicant-block-title">
-              <i class="fa-solid fa-building-columns"></i> بيانات أكاديمية
-            </h4>
-            <dl class="applicant-list">
-              <div class="applicant-row">
-                <dt><i class="fa-solid fa-university"></i> الجامعة</dt>
-                <dd>{{ getApplicantUniversity() }}</dd>
-              </div>
-              <div class="applicant-row">
-                <dt><i class="fa-solid fa-school"></i> الكلية</dt>
-                <dd>{{ getApplicantCollege() }}</dd>
-              </div>
-              <div class="applicant-row">
-                <dt><i class="fa-solid fa-diagram-project"></i> القسم</dt>
-                <dd>{{ getApplicantDepartment() }}</dd>
-              </div>
-            </dl>
-          </section>
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── Judges section ─── -->
-    <div class="section-card judges-section" *ngIf="currentRole !== 'applicant'">
-      <h3 class="section-title">
-        <i class="fa-solid fa-user-tie"></i>
-        المحكمون
-        <span class="section-count">({{ getJudges().length }})</span>
-      </h3>
-      <div *ngIf="getJudges().length === 0" class="empty-state">
-        <i class="fa-solid fa-user-slash"></i>
-        <p>لا يوجد محكمون معينون.</p>
-        <button *ngIf="canAssignJudges" type="button" class="btn btn-primary" (click)="openJudgeModal()"
-          [disabled]="!isAwardClosed"
-          [title]="isAwardClosed ? 'تعيين المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
-          <i class="fa-solid fa-user-plus"></i>
-          تعيين المحكمين
-        </button>
-      </div>
-      <div *ngIf="getJudges().length > 0" class="judges-grid">
-        <div *ngFor="let judge of getJudges(); trackBy: trackByIdFn" class="judge-card">
-          <div class="judge-card-head">
-            <span class="judge-avatar"><i class="fa-solid fa-user"></i></span>
-            <div class="judge-head-info">
-              <span class="judge-name">{{ judge.name }}</span>
-              <span class="judge-degree" *ngIf="judge.scientificDegree">
-                <i class="fa-solid fa-graduation-cap"></i>
-                {{ judge.scientificDegree }}
-              </span>
-            </div>
-          </div>
-          <div class="judge-affiliation" *ngIf="judge.college || judge.department">
-            <i class="fa-solid fa-building-columns"></i>
-            <span>
-              <ng-container *ngIf="judge.college">{{ judge.college }}</ng-container>
-              <ng-container *ngIf="judge.college && judge.department"> — </ng-container>
-              <ng-container *ngIf="judge.department">{{ judge.department }}</ng-container>
-            </span>
-          </div>
-          <div class="judge-eval-state" [class.eval-done]="!!getJudgeEvaluationStatus(judge.id)"
-            [class.eval-pending]="!getJudgeEvaluationStatus(judge.id)">
-            <i class="fa-solid fa-clipboard-check"></i>
-            <ng-container *ngIf="getJudgeEvaluationStatus(judge.id); else noEvalState">
-              {{ getJudgeEvaluationStatus(judge.id) }}
-            </ng-container>
-            <ng-template #noEvalState>{{ getJudgeProgressLabel(judge.id) }}</ng-template>
-          </div>
-        </div>
-      </div>
-      <div class="section-actions" *ngIf="canAssignJudges && getJudges().length > 0">
-        <button type="button" class="btn btn-primary" (click)="openJudgeModal()"
-          [disabled]="!isAwardClosed"
-          [title]="isAwardClosed ? 'إدارة المحكمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
-          <i class="fa-solid fa-user-gear"></i>
-          إدارة المحكمين
-        </button>
-      </div>
-    </div>
-
-    <!-- ─── Reports section ─── -->
-    <div class="section-card reports-section"
-      *ngIf="allowedActions.canViewReports.allowed || applicationReports.length > 0">
-      <h3 class="section-title">
-        <i class="fa-solid fa-file-lines"></i>
-        تقارير الطلب
-        <span class="section-count">({{ applicationReports.length }})</span>
-      </h3>
-
-      <div *ngIf="reportsLoading" class="empty-state">
-        <i class="fa-solid fa-spinner fa-spin"></i>
-        <p>جارٍ تحميل التقارير...</p>
-      </div>
-
-      <div *ngIf="!reportsLoading && reportsError" class="form-error">
-        <i class="fa-solid fa-circle-exclamation"></i> {{ reportsError }}
-      </div>
-
-      <div *ngIf="!reportsLoading && !reportsError && applicationReports.length === 0" class="empty-state">
-        <i class="fa-solid fa-file-circle-xmark"></i>
-        <p>لا توجد تقارير لهذا الطلب.</p>
-      </div>
-
-      <div class="table-wrap" *ngIf="!reportsLoading && applicationReports.length > 0">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>التقرير</th>
-              <th>النوع</th>
-              <th>تاريخ الإنشاء</th>
-              <th class="center">إجراءات</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let report of applicationReports; trackBy: trackByReportId">
-              <td class="cell-file">
-                <i class="fa-solid fa-file-pdf"></i>
-                <span dir="ltr">{{ report.filename || report._id }}</span>
-              </td>
-              <td>
-                <app-status-badge [label]="report.fileType === 'upload' ? 'موقّع مرفوع' : 'مولّد'"
-                  [tone]="report.fileType === 'upload' ? 'info' : 'neutral'" icon="file"></app-status-badge>
-              </td>
-              <td>{{ formatDateTime(report.createdAt) }}</td>
-              <td class="center">
-                <div class="row-actions">
-                  <button type="button" class="action-btn" title="عرض التقرير" (click)="viewStoredReport(report)"
-                    [disabled]="!report.filename">
-                    <i class="fa-solid fa-eye"></i>
-                    <span>عرض</span>
-                  </button>
-                  <button *ngIf="allowedActions.canDeleteReports.allowed" type="button" class="action-btn action-delete"
-                    title="حذف التقرير" (click)="deleteStoredReport(report)"
-                    [disabled]="deletingReportId === report._id">
-                    <i class="fa-solid"
-                      [ngClass]="deletingReportId === report._id ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
-                    <span>حذف</span>
-                  </button>
+          </aside>
+          <div class="hd-applicant-body">
+            <section>
+              <h4 class="hd-applicant-block-title">
+                <i class="fa-solid fa-id-card"></i> بيانات شخصية
+              </h4>
+              <div class="hd-kv-grid">
+                <div class="hd-kv" *ngIf="getApplicantPhone() !== '—'">
+                  <span class="hd-kv__label"
+                    ><i class="fa-solid fa-phone"></i> رقم الهاتف</span
+                  >
+                  <span class="hd-kv__value" dir="ltr">{{
+                    getApplicantPhone()
+                  }}</span>
                 </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ─── Evaluation summary ─── -->
-    <div class="section-card" *ngIf="canViewEvaluations || currentRole === 'judge' || currentRole === 'applicant'">
-      <h3 class="section-title">
-        <i class="fa-solid" [ngClass]="currentRole === 'judge' ? 'fa-scale-balanced' : 'fa-chart-pie'"></i>
-        {{ currentRole === 'judge' ? 'طريقة التقييم' : 'ملخص التقييمات والدرجات' }}
-      </h3>
-
-      <ng-container *ngIf="currentRole !== 'judge'">
-        <div *ngIf="summaryLoading" class="empty-state">
-          <i class="fa-solid fa-spinner fa-spin"></i>
-          <p>جارٍ تحميل ملخص التقييمات...</p>
+                <div class="hd-kv" *ngIf="getApplicantNationalId() !== '—'">
+                  <span class="hd-kv__label"
+                    ><i class="fa-solid fa-fingerprint"></i> الرقم القومي</span
+                  >
+                  <span class="hd-kv__value" dir="ltr">{{
+                    getApplicantNationalId()
+                  }}</span>
+                </div>
+                <div class="hd-kv" *ngIf="getApplicantEmail() !== '—'">
+                  <span class="hd-kv__label"
+                    ><i class="fa-regular fa-envelope"></i> البريد
+                    الإلكتروني</span
+                  >
+                  <span class="hd-kv__value" dir="ltr">{{
+                    getApplicantEmail()
+                  }}</span>
+                </div>
+              </div>
+            </section>
+            <section>
+              <h4 class="hd-applicant-block-title">
+                <i class="fa-solid fa-building-columns"></i> بيانات أكاديمية
+              </h4>
+              <div class="hd-kv-grid">
+                <div class="hd-kv" *ngIf="getApplicantUniversity() !== '—'">
+                  <span class="hd-kv__label"
+                    ><i class="fa-solid fa-university"></i> الجامعة</span
+                  >
+                  <span class="hd-kv__value">{{
+                    getApplicantUniversity()
+                  }}</span>
+                </div>
+                <div class="hd-kv" *ngIf="getApplicantCollege() !== '—'">
+                  <span class="hd-kv__label"
+                    ><i class="fa-solid fa-school"></i> الكلية</span
+                  >
+                  <span class="hd-kv__value">{{ getApplicantCollege() }}</span>
+                </div>
+                <div class="hd-kv" *ngIf="getApplicantDepartment() !== '—'">
+                  <span class="hd-kv__label"
+                    ><i class="fa-solid fa-diagram-project"></i> القسم</span
+                  >
+                  <span class="hd-kv__value">{{
+                    getApplicantDepartment()
+                  }}</span>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
-        <div *ngIf="!summaryLoading && summaryError" class="empty-state error-state">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <p>{{ summaryError }}</p>
-          <button type="button" class="btn btn-outline" (click)="loadEvaluationSummary()">
-            إعادة المحاولة
+      </div>
+
+      <!-- ─── المحكمون وتقييم كل محكّم تحته ─── -->
+      <div
+        class="hd-section-card hd-card hd-judges-section"
+        id="sec-judges"
+        *ngIf="currentRole !== 'applicant'"
+      >
+        <h3 class="hd-section__title">
+          <i class="fa-solid fa-user-tie"></i>
+          {{ currentRole === 'judge' ? 'تقييمي' : 'المحكمون وتقييماتهم' }}
+          <span class="hd-count">{{ visibleJudges.length }}</span>
+          <button
+            *ngIf="canAssignJudges && getJudges().length > 0"
+            type="button"
+            class="hd-btn hd-btn--outline hd-btn--sm hd-section-title-action"
+            (click)="openJudgeModal()"
+            [disabled]="!isAwardClosed"
+            [title]="
+              isAwardClosed
+                ? 'إدارة المحكمين'
+                : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
+            "
+          >
+            <i class="fa-solid fa-user-gear"></i>
+            إدارة المحكمين
           </button>
-        </div>
-      </ng-container>
+        </h3>
 
-      <div *ngIf="canViewEvaluations && !summaryLoading && !summaryError && evaluationSummary" class="summary-card">
-        <div class="summary-score">
-          <span class="summary-score-label">متوسط التقييم النهائي</span>
-          <span class="summary-score-value">{{ evaluationSummary.finalAvgScore ?? 0 }}</span>
-        </div>
-        <div class="summary-stats">
-          <div class="summary-stat">
-            <span class="summary-stat-value">{{ evaluationSummary.evaluationsCount ?? 0 }}</span>
-            <span class="summary-stat-label">إجمالي التقييمات</span>
+        <ng-container *ngIf="canViewEvaluations">
+          <div *ngIf="evaluationsLoading" class="hd-inline-state">
+            <i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل التقييمات...
           </div>
-          <div class="summary-stat">
-            <span class="summary-stat-value">{{ evaluationSummary.countedEvaluations ?? 0 }}</span>
-            <span class="summary-stat-label">التقييمات المحتسبة</span>
-          </div>
-        </div>
-      </div>
-
-      <div *ngIf="currentRole === 'applicant'" class="applicant-info-banner">
-        <i class="fa-solid fa-circle-info"></i>
-        <div>
-          <h4>كيف يتم حساب الدرجات؟</h4>
-          <p>
-            قسم أ: أبحاث المجلس الأعلى (20) + التقييم العلمي للأبحاث الدولية (35) = 55.
-            قسم ب: بنود النشاط العلمي 1-5 (7 لكل بند) + بلوك 6 (بحد أقصى 10) = 45.
-            الإجمالي النهائي يُحسب كمتوسط لدرجات المحكمين من 100.
-          </p>
-        </div>
-      </div>
-
-      <div *ngIf="canViewEvaluations && evaluationSummary?.suggested?.scoreDetails?.length"
-        class="score-details-table-wrap">
-        <table class="research-table">
-          <thead>
-            <tr>
-              <th>البند</th>
-              <th>أساس التقييم</th>
-              <th>الدرجة المقترحة من النظام</th>
-              <th>متوسط درجات المحكمين</th>
-              <th>الحد الأقصى</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let detail of evaluationSummary?.suggested?.scoreDetails; trackBy: trackByIndex"
-              [class.row-total]="isTotalKey(detail.key)">
-              <td class="font-bold">{{ getScoreDetailLabel(detail.key) }}</td>
-              <td class="method-cell">
-                <ul class="method-list">
-                  <li *ngFor="let line of getScoreMethodLines(detail.key)">{{ line }}</li>
-                </ul>
-              </td>
-              <td><span class="score-cell score-suggested">{{ detail.suggested ?? '—' }}</span></td>
-              <td><span class="score-cell score-entered">{{ getAverageJudgeScore(detail.key) }}</span></td>
-              <td>{{ detail.max ?? '—' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div *ngIf="currentRole === 'judge'" class="score-details-table-wrap">
-        <table class="research-table">
-          <thead>
-            <tr>
-              <th>البند</th>
-              <th>طريقة التقييم</th>
-              <th>الحد الأقصى</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let c of scoringCriteria; trackBy: trackByIndex">
-              <td class="font-bold">{{ getScoreDetailLabel(c.key) }}</td>
-              <td class="method-cell">
-                <ul class="method-list">
-                  <li *ngFor="let line of c.method">{{ line }}</li>
-                </ul>
-              </td>
-              <td>{{ c.max }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ─── Evaluations list ─── -->
-    <div class="section-card" *ngIf="canViewEvaluations">
-      <h3 class="section-title">
-        <i class="fa-solid fa-clipboard-list"></i>
-        تقييمات المحكمين
-        <span class="section-count">({{ evaluations.length }})</span>
-      </h3>
-      <div *ngIf="evaluationsLoading" class="empty-state">
-        <i class="fa-solid fa-spinner fa-spin"></i>
-        <p>جارٍ تحميل التقييمات...</p>
-      </div>
-      <div *ngIf="!evaluationsLoading && evaluationsError" class="empty-state error-state">
-        <i class="fa-solid fa-triangle-exclamation"></i>
-        <p>{{ evaluationsError }}</p>
-        <button type="button" class="btn btn-outline" (click)="loadEvaluations()">إعادة المحاولة</button>
-      </div>
-      <div *ngIf="!evaluationsLoading && !evaluationsError && evaluations.length === 0" class="empty-state">
-        <i class="fa-solid fa-inbox"></i>
-        <p>لا توجد تقييمات حتى الآن.</p>
-      </div>
-      <div class="evaluations-list" *ngIf="!evaluationsLoading && evaluationViews.length > 0">
-        <div *ngFor="let ev of evaluationViews; trackBy: trackByIdFn" class="evaluation-card">
-          <div class="evaluation-head">
-            <span class="evaluation-judge">
-              <i class="fa-solid fa-user-tie"></i>
-              {{ ev.judgeName }}
-            </span>
-            <span class="status-badge" [ngClass]="'status-badge status-' + ev.statusColor">
-              {{ ev.status }}
-            </span>
-          </div>
-          <div class="score-breakdown">
-            <div class="score-block" *ngIf="ev.hasCouncil">
-              <span class="score-block-title">
-                {{ researchSectionLabel }}
-                <span class="score-block-total">{{ ev.councilApprovedResearchScore }} / 45</span>
-              </span>
-            </div>
-            <div class="score-block" *ngIf="ev.hasResearchEvaluation">
-              <span class="score-block-title">
-                {{ internationalResearchSectionLabel }}
-                <span class="score-block-total">{{ ev.researchEvaluation.total }} / 15</span>
-              </span>
-              <div class="score-row">
-                <span>درجة نوع المجلة</span><span>{{ ev.researchEvaluation.researchTypeScore }} / 12</span>
-              </div>
-              <div class="score-row">
-                <span>درجة دور الباحث (أول + مراسل)</span><span>{{ ev.researchEvaluation.researchRoleScore }} / 3</span>
-              </div>
-            </div>
-            <div class="score-block" *ngIf="ev.hasActivity">
-              <span class="score-block-title">
-                {{ scientificActivitySectionLabel }}
-                <span class="score-block-total">{{ ev.activity.total }} / 40</span>
-              </span>
-              <div class="score-row">
-                <span>جوائز ومنح وبراءات</span><span>{{ ev.activity.awardsGrantsPatents }} / 5</span>
-              </div>
-              <div class="score-row">
-                <span>عضوية هيئات علمية</span><span>{{ ev.activity.scientificBodyMembership }} / 5</span>
-              </div>
-              <div class="score-row">
-                <span>مؤتمرات ومعارض</span><span>{{ ev.activity.conferenceParticipation }} / 10</span>
-              </div>
-              <div class="score-row">
-                <span>رسائل ومؤلفات وتحكيم</span><span>{{ ev.activity.publishedWorks_reviewActivities_thesisSupervision }} / 10</span>
-              </div>
-              <div class="score-row">
-                <span>بحوث ممولة ومراكز</span><span>{{ ev.activity.fundedResearch }} / 5</span>
-              </div>
-              <div class="score-row">
-                <span>أنشطة مجتمعية ومناصب إدارية</span><span>{{ ev.activity.communityActivities }} / 5</span>
-              </div>
-            </div>
-          </div>
-          <div class="evaluation-foot">
-            <span class="evaluation-final">
-              الدرجة النهائية: <strong>{{ ev.finalScore ?? '—' }}</strong> / 100
-            </span>
-            <span class="evaluation-dates">
-              <i class="fa-regular fa-clock"></i>
-              {{ formatDate(ev.createdAt) }}
-              <ng-container *ngIf="ev.updatedAt && ev.updatedAt !== ev.createdAt">
-                — آخر تحديث: {{ formatDate(ev.updatedAt) }}
-              </ng-container>
-            </span>
-          </div>
-          <div class="evaluation-actions" *ngIf="canManageEvaluations && ev.id">
-            <button type="button" class="btn btn-outline btn-sm" (click)="openEvalStatusModal(ev.ref)">
-              <i class="fa-solid fa-arrows-rotate"></i>
-              تغيير الحالة
+          <div
+            *ngIf="!evaluationsLoading && evaluationsError"
+            class="hd-banner hd-banner--error"
+          >
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>{{ evaluationsError }}</span>
+            <button
+              type="button"
+              class="hd-btn hd-btn--outline hd-btn--sm hd-banner-action"
+              (click)="loadEvaluations()"
+            >
+              إعادة المحاولة
             </button>
-            <button type="button" class="btn btn-danger btn-sm" (click)="openDeleteEvalConfirm(ev.ref)">
-              <i class="fa-solid fa-trash"></i>
-              حذف
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── International publishing (غير معروض في استمارة القطاع الإنساني) ─── -->
-
-    <!-- ─── أبحاث المجلس الأعلى (Accordion - Full Data) ─── -->
-    <div class="section-card">
-      <h3 class="section-title">
-        <i class="fa-solid fa-book-bookmark"></i>
-        {{ councilResearchSectionTitle }}
-        <span class="section-count">({{ getCouncilResearch().length }})</span>
-      </h3>
-      <div *ngIf="getCouncilResearch().length === 0" class="empty-state">
-        <i class="fa-solid fa-inbox"></i>
-        <p>لا توجد أبحاث معتمدة من المجلس.</p>
-      </div>
-      <div class="research-accordion-wrap" *ngIf="getCouncilResearch().length > 0">
-        <div class="research-accordion" *ngFor="let entry of getCouncilResearch(); let i = index; trackBy: trackByIndex">
-
-          <div class="research-accordion-header" (click)="toggleResearch(i)"
-            [class.is-open]="expandedResearchIndex === i">
-            <div class="research-title-group">
-              <span class="research-index">{{ i + 1 }}</span>
-              <div class="research-title-text">
-                <h4>{{ entry.researchTitle || 'بدون عنوان' }}</h4>
-                <span class="research-journal-name">{{ entry.journalTitle || 'بدون مجلة' }}</span>
-              </div>
-            </div>
-            <div class="research-header-meta">
-              <span class="band-badge" *ngIf="entry.councilRatingBand">{{ entry.councilRatingBand }}</span>
-              <span class="specialized-badge" *ngIf="entry.isSpecialized !== null && entry.isSpecialized !== undefined">
-                {{ specializedLabel(entry) }}
-              </span>
-              <i class="fa-solid fa-chevron-down toggle-icon" [class.rotated]="expandedResearchIndex === i"></i>
-            </div>
-          </div>
-
-          <div class="research-accordion-body" *ngIf="expandedResearchIndex === i">
-            <div class="research-details-grid">
-              <div class="research-detail-item">
-                <span class="detail-label">عنوان البحث</span>
-                <span class="detail-value">{{ entry.researchTitle || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">رابط البحث</span>
-                <a *ngIf="entry.researchUrl" [href]="entry.researchUrl" target="_blank" class="detail-value"
-                  dir="ltr" style="color: var(--primary); text-decoration: underline;">
-                  {{ entry.researchUrl }}
-                </a>
-                <span *ngIf="!entry.researchUrl" class="detail-value">—</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">عنوان المجلة</span>
-                <span class="detail-value">{{ entry.journalTitle || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">رابط المجلة</span>
-                <a *ngIf="entry.journalUrl" [href]="entry.journalUrl" target="_blank" class="detail-value" dir="ltr"
-                  style="color: var(--primary); text-decoration: underline;">
-                  {{ entry.journalUrl }}
-                </a>
-                <span *ngIf="!entry.journalUrl" class="detail-value">—</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">ISSN المجلة</span>
-                <span class="detail-value" dir="ltr">{{ entry.journal_ISSN || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">تقييم المجلس</span>
-                <span class="detail-value">{{ councilBandLabel(entry.councilRatingBand) }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">نوع المجلة</span>
-                <span class="detail-value">{{ specializedLabel(entry) }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">تاريخ النشر</span>
-                <span class="detail-value">{{ formatDate(entry.publishDate) }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">من صفحة</span>
-                <span class="detail-value">{{ entry.pageCountFrom || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">إلى صفحة</span>
-                <span class="detail-value">{{ entry.pageCountTo || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">DOI</span>
-                <span class="detail-value" dir="ltr">{{ entry.DOIFactor || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">معامل التأثير</span>
-                <span class="detail-value">{{ entry.impactFactor ?? '—' }}</span>
-              </div>
-            </div>
-
-            <!-- المؤلفون -->
-            <div class="research-authors" *ngIf="entry.researchAuthors?.length">
-              <h5 class="attachments-title"><i class="fa-solid fa-users"></i> المؤلفون:</h5>
-              <div class="research-authors-list">
-                <span *ngFor="let author of entry.researchAuthors">
-                  {{ author | authorSubtitle }}
-                </span>
-              </div>
-            </div>
-
-            <!-- المرفقات -->
-            <div class="research-attachments"
-              *ngIf="getAttachmentEntries(entry.attachments).length > 0; else noCouncilAttachments">
-              <h5 class="attachments-title"><i class="fa-solid fa-paperclip"></i> المرفقات:</h5>
-              <div class="attachments-list">
-                <div class="attachment-card"
-                  *ngFor="let att of getAttachmentEntries(entry.attachments); trackBy: trackByIndex">
-                  <div class="attachment-info">
-                    <i class="fa-solid fa-file-pdf file-icon"></i>
-                    <span class="file-name">{{ att.key || fileNameFromUrl(att.value) }}</span>
-                  </div>
-                  <div class="attachment-actions">
-                    <button type="button" class="btn btn-sm btn-outline"
-                      (click)="viewFile(att.value, att.key || fileNameFromUrl(att.value))"
-                      [disabled]="isFileLoading(att.value)">
-                      <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(att.value)"
-                        [class.fa-spin]="isFileLoading(att.value)"></i> عرض
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline"
-                      (click)="downloadFile(att.value, att.key || fileNameFromUrl(att.value))"
-                      [disabled]="isFileLoading(att.value)">
-                      <i class="fa-solid fa-download"></i> تحميل
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <ng-template #noCouncilAttachments>
-              <div class="research-attachments">
-                <h5 class="attachments-title"><i class="fa-solid fa-paperclip"></i> المرفقات:</h5>
-                <p style="font-size: 13px; color: var(--text-muted); margin: 8px 0 0;">لا توجد مرفقات لهذا البحث.</p>
-              </div>
-            </ng-template>
-
-            <!-- زر الحذف -->
-            <div class="research-actions-footer" *ngIf="canDeleteResearch">
-              <button type="button" class="btn btn-outline btn-delete btn-sm"
-                (click)="openDeleteResearchConfirm(i, entry._id || '')">
-                <i class="fa-solid fa-trash"></i> حذف هذا البحث
-              </button>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── الأبحاث الدولية (Accordion - Full Data) ─── -->
-    <div class="section-card">
-      <h3 class="section-title">
-        <i class="fa-solid fa-book-open"></i>
-        {{ internationalResearchSectionTitle }}
-        <span class="section-count">({{ getJournals().length }})</span>
-      </h3>
-      <div *ngIf="getJournals().length === 0" class="empty-state">
-        <i class="fa-solid fa-inbox"></i>
-        <p>لا توجد أبحاث دولية.</p>
-      </div>
-      <div class="research-accordion-wrap" *ngIf="getJournals().length > 0">
-        <div class="research-accordion" *ngFor="let journal of getJournals(); let i = index; trackBy: trackByIndex">
-
-          <div class="research-accordion-header" (click)="toggleResearch(i)"
-            [class.is-open]="expandedResearchIndex === i">
-            <div class="research-title-group">
-              <span class="research-index">{{ i + 1 }}</span>
-              <div class="research-title-text">
-                <h4>{{ journal.researchTitle || 'بدون عنوان' }}</h4>
-                <span class="research-journal-name">{{ journal.journalTitle || 'بدون مجلة' }}</span>
-              </div>
-            </div>
-            <div class="research-header-meta">
-              <span class="q-badge" *ngIf="journal.quartile">{{ quartileBadge(journal.quartile) }}</span>
-              <span class="specialized-badge" *ngIf="journal.isSpecialized !== null && journal.isSpecialized !== undefined">
-                {{ specializedLabel(journal) }}
-              </span>
-              <i class="fa-solid fa-chevron-down toggle-icon" [class.rotated]="expandedResearchIndex === i"></i>
-            </div>
-          </div>
-
-          <div class="research-accordion-body" *ngIf="expandedResearchIndex === i">
-            <div class="research-details-grid">
-              <div class="research-detail-item">
-                <span class="detail-label">عنوان البحث</span>
-                <span class="detail-value">{{ journal.researchTitle || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">رابط البحث</span>
-                <a *ngIf="journal.researchUrl" [href]="journal.researchUrl" target="_blank" class="detail-value"
-                  dir="ltr" style="color: var(--primary); text-decoration: underline;">
-                  {{ journal.researchUrl }}
-                </a>
-                <span *ngIf="!journal.researchUrl" class="detail-value">—</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">عنوان المجلة</span>
-                <span class="detail-value">{{ journal.journalTitle || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">رابط المجلة</span>
-                <a *ngIf="journal.journalUrl" [href]="journal.journalUrl" target="_blank" class="detail-value" dir="ltr"
-                  style="color: var(--primary); text-decoration: underline;">
-                  {{ journal.journalUrl }}
-                </a>
-                <span *ngIf="!journal.journalUrl" class="detail-value">—</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">ISSN المجلة</span>
-                <span class="detail-value" dir="ltr">{{ journal.journal_ISSN || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">دور الباحث</span>
-                <span class="detail-value">{{ researcherRoleLabel(journal.researcherRole || journal.journalRole) }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">ربع النشر</span>
-                <span class="detail-value" dir="ltr">{{ quartileBadge(journal.quartile) || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">نوع المجلة</span>
-                <span class="detail-value">{{ specializedLabel(journal) }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">تاريخ النشر</span>
-                <span class="detail-value">{{ formatDate(journal.publishDate) }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">من صفحة</span>
-                <span class="detail-value">{{ journal.pageCountFrom || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">إلى صفحة</span>
-                <span class="detail-value">{{ journal.pageCountTo || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">DOI</span>
-                <span class="detail-value" dir="ltr">{{ journal.DOIFactor || '—' }}</span>
-              </div>
-              <div class="research-detail-item">
-                <span class="detail-label">معامل التأثير</span>
-                <span class="detail-value">{{ journal.impactFactor ?? '—' }}</span>
-              </div>
-            </div>
-
-            <!-- المؤلفون -->
-            <div class="research-authors" *ngIf="journal.researchAuthors?.length">
-              <h5 class="attachments-title"><i class="fa-solid fa-users"></i> المؤلفون:</h5>
-              <div class="research-authors-list">
-                <span *ngFor="let author of journal.researchAuthors">
-                  {{ author | authorSubtitle }}
-                </span>
-              </div>
-            </div>
-
-            <!-- المرفقات -->
-            <div class="research-attachments"
-              *ngIf="journal.pdf || getAttachmentEntries(journal.attachments).length > 0; else noAttachments">
-              <h5 class="attachments-title"><i class="fa-solid fa-paperclip"></i> المرفقات:</h5>
-              <div class="attachments-list">
-                <div class="attachment-card" *ngIf="journal.pdf">
-                  <div class="attachment-info">
-                    <i class="fa-solid fa-file-pdf file-icon"></i>
-                    <span class="file-name">{{ fileNameFromUrl(journal.pdf) }}</span>
-                  </div>
-                  <div class="attachment-actions">
-                    <button type="button" class="btn btn-sm btn-outline"
-                      (click)="viewFile(journal.pdf, fileNameFromUrl(journal.pdf))"
-                      [disabled]="isFileLoading(journal.pdf)">
-                      <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(journal.pdf)"
-                        [class.fa-spin]="isFileLoading(journal.pdf)"></i> عرض
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline"
-                      (click)="downloadFile(journal.pdf, fileNameFromUrl(journal.pdf))"
-                      [disabled]="isFileLoading(journal.pdf)">
-                      <i class="fa-solid fa-download"></i> تحميل
-                    </button>
-                  </div>
-                </div>
-
-                <div class="attachment-card"
-                  *ngFor="let att of getAttachmentEntries(journal.attachments); trackBy: trackByIndex">
-                  <div class="attachment-info">
-                    <i class="fa-solid fa-file-pdf file-icon"></i>
-                    <span class="file-name">{{ att.key || fileNameFromUrl(att.value) }}</span>
-                  </div>
-                  <div class="attachment-actions">
-                    <button type="button" class="btn btn-sm btn-outline"
-                      (click)="viewFile(att.value, att.key || fileNameFromUrl(att.value))"
-                      [disabled]="isFileLoading(att.value)">
-                      <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(att.value)"
-                        [class.fa-spin]="isFileLoading(att.value)"></i> عرض
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline"
-                      (click)="downloadFile(att.value, att.key || fileNameFromUrl(att.value))"
-                      [disabled]="isFileLoading(att.value)">
-                      <i class="fa-solid fa-download"></i> تحميل
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <ng-template #noAttachments>
-              <div class="research-attachments">
-                <h5 class="attachments-title"><i class="fa-solid fa-paperclip"></i> المرفقات:</h5>
-                <p style="font-size: 13px; color: var(--text-muted); margin: 8px 0 0;">لا توجد مرفقات لهذا البحث.</p>
-              </div>
-            </ng-template>
-
-            <!-- زر الحذف -->
-            <div class="research-actions-footer" *ngIf="canDeleteResearch">
-              <button type="button" class="btn btn-outline btn-delete btn-sm"
-                (click)="openDeleteResearchConfirm(i, journal._id || '')">
-                <i class="fa-solid fa-trash"></i> حذف هذا البحث
-              </button>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-
-    <!-- ─── Scientific activity ─── -->
-    <div *ngIf="hasScientificActivity" class="section-card">
-      <h3 class="section-title">
-        <i class="fa-solid fa-flask"></i>
-        {{ scientificActivitySectionLabel }}
-      </h3>
-
-      <div class="activity-cards-grid">
-        <ng-container *ngFor="let group of activityGroups; let gi = index">
-          <div class="activity-card" *ngIf="group.fields.length > 0">
-            <div class="activity-card-header">
-              <i class="fa-solid fa-angle-left"></i>
-              <h4>{{ group.title }}</h4>
-              <span *ngIf="showGroupProposed(gi)" class="judge-proposed-badge">
-                المقترح: {{ getGroupProposedScore(group.key) }} / {{ getGroupMax(group.key) }}
-              </span>
-            </div>
-            <div class="activity-card-body">
-              <div *ngFor="let field of group.fields; trackBy: trackByIndex" class="activity-field-row">
-                <div class="field-info">
-                  <span class="field-label">{{ field.label }}</span>
-                  <span class="toggle-state" [class.toggle-on]="field.active" [class.toggle-off]="!field.active">
-                    {{ field.active ? 'مفعل' : 'غير مفعل' }}
-                  </span>
-                  <span class="field-count" *ngIf="field.count !== null">({{ field.count }})</span>
-                </div>
-                <div class="field-actions" *ngIf="field.pdf">
-                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(field.pdf)"
-                    (click)="viewFile(field.pdf, fileNameFromUrl(field.pdf))" title="عرض الملف">
-                    <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(field.pdf)"
-                      [class.fa-spin]="isFileLoading(field.pdf)"></i>
-                  </button>
-                  <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(field.pdf)"
-                    (click)="downloadFile(field.pdf, fileNameFromUrl(field.pdf))" title="تحميل الملف">
-                    <i class="fa-solid fa-download"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
         </ng-container>
 
-        <div *ngIf="getPublishedWorks().length > 0" class="activity-card pub-details-card">
-          <div class="activity-card-header">
-            <i class="fa-solid fa-book-open"></i>
-            <h4>
-              مؤلفات علمية تم نشرها في دور نشر دولية ({{
-                getPublishedWorks().length
-              }})
-            </h4>
-          </div>
-          <div class="activity-card-body">
-            <div *ngFor="let work of getPublishedWorks(); let i = index; trackBy: trackByIndex"
-              class="pub-detail-item">
-              <div class="pub-detail-head">
-                <div class="pub-detail-title">
-                  <span class="pub-detail-index">{{ i + 1 }}</span>
-                  <span class="pub-scope-badge">
-                    {{ publicationScopeLabel(work.scope) }}
-                  </span>
-                </div>
-                <div class="pub-detail-actions" *ngIf="work.pdf || work.image">
-                  <button type="button" class="btn btn-icon btn-sm" *ngIf="work.pdf" [disabled]="isFileLoading(work.pdf)"
-                    (click)="viewFile(work.pdf, fileNameFromUrl(work.pdf))" title="عرض">
-                    <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(work.pdf)"></i>
-                  </button>
-                  <button type="button" class="btn btn-icon btn-sm" *ngIf="work.pdf" [disabled]="isFileLoading(work.pdf)"
-                    (click)="downloadFile(work.pdf, fileNameFromUrl(work.pdf))" title="تحميل">
-                    <i class="fa-solid fa-download"></i>
-                  </button>
-                  <button type="button" class="btn btn-icon btn-sm" *ngIf="work.image" [disabled]="isFileLoading(work.image)"
-                    (click)="viewFile(work.image, 'صورة المؤلف')" title="عرض الصورة">
-                    <i class="fa-solid fa-image"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="pub-detail-grid">
-                <div class="pub-detail-field" *ngIf="work.title">
-                  <span class="pub-detail-label">العنوان</span>
-                  <span class="pub-detail-value">{{ work.title }}</span>
-                </div>
-                <div class="pub-detail-field">
-                  <span class="pub-detail-label">اسم دار النشر</span>
-                  <span class="pub-detail-value">
-                    {{ work.publishingHousesName || work.publisher || '—' }}
-                  </span>
-                </div>
-                <div class="pub-detail-field">
-                  <span class="pub-detail-label">اسم الناشر</span>
-                  <span class="pub-detail-value">{{ work.publisherName || '—' }}</span>
-                </div>
-                <div class="pub-detail-field">
-                  <span class="pub-detail-label">سنة النشر</span>
-                  <span class="pub-detail-value">
-                    {{ work.publishYear || work.year || '—' }}
-                  </span>
-                </div>
-                <div class="pub-detail-field" *ngIf="work.link || work.url">
-                  <span class="pub-detail-label">رابط المؤلف</span>
-                  <a [href]="work.link || work.url" target="_blank" class="field-link" dir="ltr">
-                    {{ work.link || work.url }}
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div *ngIf="visibleJudges.length === 0" class="hd-empty">
+          <i class="fa-solid fa-user-slash"></i>
+          <p>لا يوجد محكمون معينون.</p>
+          <button
+            *ngIf="canAssignJudges"
+            type="button"
+            class="hd-btn hd-btn--primary"
+            (click)="openJudgeModal()"
+            [disabled]="!isAwardClosed"
+            [title]="
+              isAwardClosed
+                ? 'تعيين المحكمين'
+                : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
+            "
+          >
+            <i class="fa-solid fa-user-plus"></i>
+            تعيين المحكمين
+          </button>
         </div>
 
-        <div *ngIf="getCommunityActivities().length > 0" class="activity-card">
-          <div class="activity-card-header">
-            <i class="fa-solid fa-angle-left"></i>
-            <h4>الأنشطة المجتمعية ({{ getCommunityActivities().length }})</h4>
-          </div>
-          <div class="activity-card-body">
-            <div *ngFor="let item of getCommunityActivities(); let i = index; trackBy: trackByIndex"
-              class="activity-field-row">
-              <div class="field-info">
-                <span class="field-label">{{ joinTitle(item.title) }}</span>
-                <span class="field-meta" *ngIf="item.count !== undefined && item.count !== null">
-                  العدد: {{ item.count }}
+        <div *ngIf="visibleJudges.length > 0" class="hd-judges-stack">
+          <article
+            *ngFor="let judge of visibleJudges; trackBy: trackByIdFn"
+            class="hd-judge-card"
+          >
+            <ng-container
+              *ngIf="{
+                ev:
+                  canViewEvaluations
+                    ? getEvaluationForJudge(judge)
+                    : currentRole === 'judge'
+                      ? myEvaluationView
+                      : null,
+              } as ctx"
+            >
+              <header class="hd-judge-card-head">
+                <span
+                  class="hd-judge-avatar"
+                  [class.hd-judge-avatar--idle]="canViewEvaluations && !ctx.ev"
+                >
+                  <i class="fa-solid fa-user"></i>
+                </span>
+                <div class="hd-judge-head-info">
+                  <span class="hd-judge-name">{{ judge.name }}</span>
+                  <span class="hd-judge-degree" *ngIf="judge.scientificDegree">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                    {{ judge.scientificDegree }}
+                  </span>
+                  <span
+                    class="hd-judge-affiliation"
+                    *ngIf="judge.college || judge.department"
+                  >
+                    <i class="fa-solid fa-building-columns"></i>
+                    <span>
+                      <ng-container *ngIf="judge.college">{{
+                        judge.college
+                      }}</ng-container>
+                      <ng-container *ngIf="judge.college && judge.department">
+                        —
+                      </ng-container>
+                      <ng-container *ngIf="judge.department">{{
+                        judge.department
+                      }}</ng-container>
+                    </span>
+                  </span>
+                </div>
+                <div class="hd-judge-head-side">
+                  <span
+                    class="hd-badge"
+                    [class.hd-badge--success]="
+                      !!(ctx.ev?.status || getJudgeEvaluationStatus(judge.id))
+                    "
+                    [class.hd-badge--muted]="
+                      !(ctx.ev?.status || getJudgeEvaluationStatus(judge.id))
+                    "
+                  >
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <ng-container
+                      *ngIf="
+                        ctx.ev?.status || getJudgeEvaluationStatus(judge.id);
+                        else noEvalState
+                      "
+                    >
+                      {{ ctx.ev?.status || getJudgeEvaluationStatus(judge.id) }}
+                    </ng-container>
+                    <ng-template #noEvalState>{{
+                      getJudgeProgressLabel(judge.id)
+                    }}</ng-template>
+                  </span>
+                  <span class="hd-judge-score" *ngIf="ctx.ev">
+                    <strong>{{ ctx.ev.finalScore ?? "—" }}</strong>
+                    <small>من 100</small>
+                  </span>
+                </div>
+              </header>
+
+              <ng-container *ngIf="ctx.ev">
+                <ng-container
+                  *ngTemplateOutlet="
+                    evaluationTpl;
+                    context: { $implicit: ctx.ev }
+                  "
+                ></ng-container>
+              </ng-container>
+              <div
+                class="hd-judge-eval hd-judge-eval--empty"
+                *ngIf="
+                  canViewEvaluations &&
+                  !evaluationsLoading &&
+                  !evaluationsError &&
+                  !ctx.ev
+                "
+              >
+                لا يوجد تقييم لهذا المحكّم حتى الآن.
+              </div>
+            </ng-container>
+          </article>
+
+          <!-- تقييمات لمحكّمين غير معيّنين حاليًا (مثلًا بعد الاستبدال) -->
+          <article
+            *ngFor="let ev of getUnmatchedEvaluations(); trackBy: trackByIdFn"
+            class="hd-judge-card hd-judge-card--other"
+          >
+            <header class="hd-judge-card-head">
+              <span class="hd-judge-avatar"
+                ><i class="fa-solid fa-user"></i
+              ></span>
+              <div class="hd-judge-head-info">
+                <span class="hd-judge-name">{{ ev.judgeName }}</span>
+                <span class="hd-judge-degree">محكّم غير معيّن حاليًا</span>
+              </div>
+              <div class="hd-judge-head-side">
+                <span
+                  class="hd-badge"
+                  [ngClass]="statusToneClass(ev.statusColor)"
+                  >{{ ev.status }}</span
+                >
+                <span class="hd-judge-score">
+                  <strong>{{ ev.finalScore ?? "—" }}</strong>
+                  <small>من 100</small>
                 </span>
               </div>
-              <div class="field-actions" *ngIf="item.pdf || item.image">
-                <button type="button" class="btn btn-icon btn-sm" *ngIf="item.pdf" [disabled]="isFileLoading(item.pdf)"
-                  (click)="viewFile(item.pdf, fileNameFromUrl(item.pdf))" title="عرض">
-                  <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(item.pdf)"></i>
-                </button>
-                <button type="button" class="btn btn-icon btn-sm" *ngIf="item.pdf" [disabled]="isFileLoading(item.pdf)"
-                  (click)="downloadFile(item.pdf, fileNameFromUrl(item.pdf))" title="تحميل">
-                  <i class="fa-solid fa-download"></i>
-                </button>
-                <button type="button" class="btn btn-icon btn-sm" *ngIf="item.image" [disabled]="isFileLoading(item.image)"
-                  (click)="viewFile(item.image, 'صورة النشاط')" title="عرض الصورة">
-                  <i class="fa-solid fa-image"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div *ngIf="getAdministrativePositions().length > 0" class="activity-card">
-          <div class="activity-card-header">
-            <i class="fa-solid fa-angle-left"></i>
-            <h4>المناصب الإدارية ({{ getAdministrativePositions().length }})</h4>
-          </div>
-          <div class="activity-card-body">
-            <div *ngFor="let item of getAdministrativePositions(); let i = index; trackBy: trackByIndex"
-              class="activity-field-row">
-              <div class="field-info">
-                <span class="field-label">{{ joinTitle(item.title) }}</span>
-              </div>
-              <div class="field-actions" *ngIf="item.pdf">
-                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
-                  (click)="viewFile(item.pdf, fileNameFromUrl(item.pdf))" title="عرض">
-                  <i class="fa-solid fa-eye" [class.fa-spinner]="isFileLoading(item.pdf)"></i>
-                </button>
-                <button type="button" class="btn btn-icon btn-sm" [disabled]="isFileLoading(item.pdf)"
-                  (click)="downloadFile(item.pdf, fileNameFromUrl(item.pdf))" title="تحميل">
-                  <i class="fa-solid fa-download"></i>
-                </button>
-              </div>
-            </div>
-          </div>
+            </header>
+            <ng-container
+              *ngTemplateOutlet="evaluationTpl; context: { $implicit: ev }"
+            ></ng-container>
+          </article>
         </div>
       </div>
-    </div>
 
-    <!-- ─── Status history ─── -->
-    <div *ngIf="getStatusHistory().length > 0" class="section-card">
-      <h3 class="section-title">
-        <i class="fa-solid fa-timeline"></i>
-        سجل الحالات
-      </h3>
-      <ol class="timeline">
-        <li *ngFor="let item of getStatusHistory(); trackBy: trackByIndex" class="timeline-item">
-          <span class="timeline-dot"></span>
-          <div class="timeline-body">
-            <span class="timeline-title">
-              <ng-container *ngIf="item.from">
-                {{ getStatusHistoryLabel(item.from) }}
-                <i class="fa-solid fa-arrow-left-long arrow"></i>
-              </ng-container>
-              <strong>{{ getStatusHistoryLabel(item.to) }}</strong>
-            </span>
-            <span class="timeline-meta">{{ formatDate(item.changedAt) }}</span>
+      <!-- ─── ملخص الدرجات ─── -->
+      <div
+        class="hd-section-card hd-card"
+        id="sec-evaluation"
+        *ngIf="
+          canViewEvaluations ||
+          currentRole === 'judge' ||
+          currentRole === 'applicant'
+        "
+      >
+        <h3 class="hd-section__title">
+          <i
+            class="fa-solid"
+            [ngClass]="
+              currentRole === 'judge' ? 'fa-scale-balanced' : 'fa-chart-pie'
+            "
+          ></i>
+          {{ currentRole === "judge" ? "طريقة التقييم" : "ملخص الدرجات" }}
+        </h3>
+
+        <ng-container *ngIf="currentRole !== 'judge'">
+          <div *ngIf="summaryLoading" class="hd-empty">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <p>جارٍ تحميل ملخص التقييمات...</p>
           </div>
-        </li>
-      </ol>
-    </div>
+          <div
+            *ngIf="!summaryLoading && summaryError"
+            class="hd-empty hd-error-state"
+          >
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <p>{{ summaryError }}</p>
+            <button
+              type="button"
+              class="hd-btn hd-btn--outline"
+              (click)="loadEvaluationSummary()"
+            >
+              إعادة المحاولة
+            </button>
+          </div>
+        </ng-container>
 
-  </section>
+        <div
+          *ngIf="
+            canViewEvaluations &&
+            !summaryLoading &&
+            !summaryError &&
+            evaluationSummary
+          "
+          class="hd-summary-stats"
+        >
+          <div class="hd-summary-stat">
+            <span class="hd-summary-stat-label">متوسط التقييم النهائي</span>
+            <span class="hd-summary-stat-value hd-summary-stat-value--gold">{{
+              evaluationSummary.finalAvgScore ?? 0
+            }}</span>
+          </div>
+          <div class="hd-summary-stat">
+            <span class="hd-summary-stat-label">إجمالي التقييمات</span>
+            <span class="hd-summary-stat-value">{{
+              evaluationSummary.evaluationsCount ?? 0
+            }}</span>
+          </div>
+          <div class="hd-summary-stat">
+            <span class="hd-summary-stat-label">التقييمات المحتسبة</span>
+            <span class="hd-summary-stat-value">{{
+              evaluationSummary.countedEvaluations ?? 0
+            }}</span>
+          </div>
+        </div>
+
+        <div
+          *ngIf="currentRole === 'applicant'"
+          class="hd-applicant-info-banner hd-banner hd-banner--info"
+        >
+          <i class="fa-solid fa-circle-info"></i>
+          <div>
+            <h4>كيف يتم حساب الدرجات؟</h4>
+            <p>
+              قسم أ (النشر العلمي الدولي): أبحاث مجلات المجلس الأعلى + الأبحاث
+              الدولية (Scopus/WOS) حسب جدول الربع ودور الباحث = 45 درجة. قسم ب
+              (التقييم العلمي للبحوث الدولية): يُحسب آليًا من بيانات الأبحاث —
+              مفهرسة في Scopus = 3، تقييم المجلس 4-7 = 2، تقييم المجلس 1-3 = 1،
+              ونصف درجة لكل بحث أول المؤلفين ومراسلًا = 15 درجة. قسم ج (النشاط
+              العلمي والمجتمعي — آخر 5 سنوات): البنود 1 و2 و5 و6 (5 درجات لكل
+              بند) + البندان 3 و4 (10 درجات لكل بند) = 40 درجة. الإجمالي النهائي:
+              يُحسب كمتوسط لدرجات المحكمين من 100 درجة.
+            </p>
+          </div>
+        </div>
+
+        <div
+          *ngIf="
+            canViewEvaluations &&
+            evaluationSummary?.suggested?.scoreDetails?.length
+          "
+          class="hd-score-details-table-wrap hd-table-wrap"
+        >
+          <table class="hd-research-table hd-table">
+            <thead>
+              <tr>
+                <th>البند</th>
+                <th>أساس التقييم</th>
+                <th>الدرجة المقترحة من النظام</th>
+                <th>متوسط درجات المحكمين</th>
+                <th>الحد الأقصى</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="
+                  let detail of evaluationSummary?.suggested?.scoreDetails;
+                  trackBy: trackByIndex
+                "
+                [class.hd-row-total]="isTotalKey(detail.key)"
+              >
+                <td class="hd-font-bold">
+                  {{ getScoreDetailLabel(detail.key) }}
+                </td>
+                <td class="hd-method-cell">
+                  <ul class="hd-method-list">
+                    <li *ngFor="let line of getScoreMethodLines(detail.key)">
+                      {{ line }}
+                    </li>
+                  </ul>
+                </td>
+                <td>
+                  <span class="hd-score-cell">{{
+                    detail.suggested ?? "—"
+                  }}</span>
+                </td>
+                <td>
+                  <span class="hd-score-cell">{{
+                    getAverageJudgeScore(detail.key)
+                  }}</span>
+                </td>
+                <td>
+                  <span class="hd-max-pill">{{ detail.max ?? "—" }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div
+          *ngIf="currentRole === 'judge'"
+          class="hd-score-details-table-wrap hd-table-wrap"
+        >
+          <table class="hd-research-table hd-table">
+            <thead>
+              <tr>
+                <th>البند</th>
+                <th>طريقة التقييم</th>
+                <th>الحد الأقصى</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of scoringCriteria; trackBy: trackByIndex">
+                <td class="hd-font-bold">{{ getScoreDetailLabel(c.key) }}</td>
+                <td class="hd-method-cell">
+                  <ul class="hd-method-list">
+                    <li *ngFor="let line of c.method">{{ line }}</li>
+                  </ul>
+                </td>
+                <td>
+                  <span class="hd-max-pill">{{ c.max }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ─── الأقسام المطوية (native details — بدون أي state في الـ TS) ─── -->
+      <div class="hd-card hd-folds">
+        <!-- التقارير -->
+        <details
+          open
+          class="hd-fold hd-reports-section"
+          id="sec-reports"
+          *ngIf="canViewReportsSection"
+        >
+          <summary class="hd-fold__summary">
+            <i class="fa-solid fa-file-lines hd-fold__icon"></i>
+            <span class="hd-fold__title">تقارير الطلب</span>
+            <span class="hd-count">{{ applicationReports.length }}</span>
+            <i class="fa-solid fa-chevron-down hd-fold__chev"></i>
+          </summary>
+          <div class="hd-fold__body">
+            <div *ngIf="reportsLoading" class="hd-empty">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              <p>جارٍ تحميل التقارير...</p>
+            </div>
+
+            <div
+              *ngIf="!reportsLoading && reportsError"
+              class="hd-form-error hd-banner hd-banner--error"
+            >
+              <i class="fa-solid fa-circle-exclamation"></i> {{ reportsError }}
+            </div>
+
+            <div
+              *ngIf="
+                !reportsLoading &&
+                !reportsError &&
+                applicationReports.length === 0
+              "
+              class="hd-empty"
+            >
+              <i class="fa-solid fa-file-circle-xmark"></i>
+              <p>لا توجد تقارير لهذا الطلب.</p>
+            </div>
+
+            <div
+              class="hd-table-wrap"
+              *ngIf="!reportsLoading && applicationReports.length > 0"
+            >
+              <table class="hd-data-table hd-table">
+                <thead>
+                  <tr>
+                    <th>التقرير</th>
+                    <th>النوع</th>
+                    <th>تاريخ الإنشاء</th>
+                    <th class="hd-center">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr
+                    *ngFor="
+                      let report of applicationReports;
+                      trackBy: trackByReportId
+                    "
+                  >
+                    <td class="hd-cell-file">
+                      <i class="fa-solid fa-file-pdf"></i>
+                      <span dir="ltr">{{ report.filename || report._id }}</span>
+                    </td>
+                    <td>
+                      <app-status-badge
+                        [label]="
+                          report.fileType === 'upload' ? 'موقّع مرفوع' : 'مولّد'
+                        "
+                        [tone]="
+                          report.fileType === 'upload' ? 'info' : 'neutral'
+                        "
+                        icon="file"
+                      ></app-status-badge>
+                    </td>
+                    <td>{{ formatDateTime(report.createdAt) }}</td>
+                    <td class="hd-center">
+                      <div class="hd-row-actions">
+                        <button
+                          type="button"
+                          class="hd-action-btn"
+                          title="عرض التقرير"
+                          (click)="viewStoredReport(report)"
+                          [disabled]="!report.filename"
+                        >
+                          <i class="fa-solid fa-eye"></i>
+                          <span>عرض</span>
+                        </button>
+                        <button
+                          *ngIf="allowedActions.canDeleteReports.allowed"
+                          type="button"
+                          class="hd-action-btn hd-action-delete"
+                          title="حذف التقرير"
+                          (click)="deleteStoredReport(report)"
+                          [disabled]="deletingReportId === report._id"
+                        >
+                          <i
+                            class="fa-solid"
+                            [ngClass]="
+                              deletingReportId === report._id
+                                ? 'fa-spinner fa-spin'
+                                : 'fa-trash'
+                            "
+                          ></i>
+                          <span>حذف</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </details>
+
+        <!-- أبحاث المجلس الأعلى -->
+        <details open class="hd-fold" id="sec-council">
+          <summary class="hd-fold__summary">
+            <i class="fa-solid fa-book-bookmark hd-fold__icon"></i>
+            <span class="hd-fold__title">{{
+              cleanLabel(councilResearchSectionTitle)
+            }}</span>
+            <span class="hd-count">{{ getCouncilResearch().length }}</span>
+            <i class="fa-solid fa-chevron-down hd-fold__chev"></i>
+          </summary>
+          <div class="hd-fold__body">
+            <div *ngIf="getCouncilResearch().length === 0" class="hd-empty">
+              <i class="fa-solid fa-inbox"></i>
+              <p>لا توجد أبحاث معتمدة من المجلس.</p>
+            </div>
+            <div
+              class="hd-research-accordion-wrap"
+              *ngIf="getCouncilResearch().length > 0"
+            >
+              <div
+                class="hd-research-accordion"
+                *ngFor="
+                  let entry of getCouncilResearch();
+                  let i = index;
+                  trackBy: trackByIndex
+                "
+              >
+                <div
+                  class="hd-research-accordion-header"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-expanded]="isCouncilOpen(i)"
+                  [class.hd-is-open]="isCouncilOpen(i)"
+                  (click)="toggleCouncil(i)"
+                  (keydown.enter)="toggleCouncil(i)"
+                >
+                  <div class="hd-research-title-group">
+                    <span class="hd-research-index">{{ i + 1 }}</span>
+                    <div class="hd-research-title-text">
+                      <h4>{{ entry.researchTitle || "بدون عنوان" }}</h4>
+                      <div class="hd-research-subline">
+                        <span
+                          class="hd-research-journal"
+                          *ngIf="entry.journalTitle"
+                          ><i class="fa-solid fa-book"></i>
+                          {{ entry.journalTitle }}</span
+                        >
+                        <span
+                          class="hd-research-date"
+                          *ngIf="yearOf(entry.publishDate)"
+                          ><i class="fa-regular fa-calendar"></i>
+                          {{ yearOf(entry.publishDate) }}</span
+                        >
+                      </div>
+                      <div class="hd-research-chips">
+                        <span
+                          class="hd-badge hd-badge--warning"
+                          *ngIf="entry.isScopusIndexed"
+                          >Scopus</span
+                        >
+                        <span
+                          class="hd-badge hd-badge--success"
+                          *ngIf="entry.quartile"
+                          >{{ quartileBadge(entry.quartile) }}</span
+                        >
+                        <span
+                          class="hd-badge hd-badge--info"
+                          *ngIf="entry.impactFactor"
+                          >معامل التأثير: {{ entry.impactFactor }}</span
+                        >
+                        <span
+                          class="hd-badge hd-badge--warning"
+                          *ngIf="entry.councilRatingBand"
+                          >{{ councilBandLabel(entry.councilRatingBand) }}</span
+                        >
+                        <span
+                          class="hd-badge hd-badge--info"
+                          *ngIf="entry.isSpecialized === true"
+                          >{{ specializedLabel(entry) }}</span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                  <i
+                    class="fa-solid fa-chevron-down hd-toggle-icon"
+                    [class.hd-rotated]="isCouncilOpen(i)"
+                    aria-hidden="true"
+                  ></i>
+                </div>
+
+                <div
+                  class="hd-research-accordion-body"
+                  *ngIf="isCouncilOpen(i)"
+                >
+                  <div class="hd-rb-grid">
+                    <section class="hd-rb-block">
+                      <h5 class="hd-rb-title">
+                        <i class="fa-solid fa-file-lines"></i> بيانات البحث
+                      </h5>
+                      <dl class="hd-rb-list">
+                        <div class="hd-rb-row" *ngIf="entry.publishDate">
+                          <dt>تاريخ النشر</dt>
+                          <dd dir="ltr">{{ formatDate(entry.publishDate) }}</dd>
+                        </div>
+                        <div
+                          class="hd-rb-row"
+                          *ngIf="entry.pageCountFrom || entry.pageCountTo"
+                        >
+                          <dt>الصفحات</dt>
+                          <dd dir="ltr">
+                            {{ entry.pageCountFrom || "—" }} –
+                            {{ entry.pageCountTo || "—" }}
+                          </dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="entry.researchUrl">
+                          <dt>رابط البحث</dt>
+                          <dd>
+                            <a
+                              class="hd-link-btn"
+                              [href]="entry.researchUrl"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              [title]="entry.researchUrl"
+                              ><i
+                                class="fa-solid fa-arrow-up-right-from-square"
+                              ></i>
+                              فتح الرابط</a
+                            >
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+
+                    <section class="hd-rb-block">
+                      <h5 class="hd-rb-title">
+                        <i class="fa-solid fa-book-open"></i> بيانات المجلة
+                      </h5>
+                      <dl class="hd-rb-list">
+                        <div class="hd-rb-row" *ngIf="entry.journal_ISSN">
+                          <dt>ISSN</dt>
+                          <dd dir="ltr">{{ entry.journal_ISSN }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="entry.DOIFactor">
+                          <dt>DOI</dt>
+                          <dd dir="ltr">{{ entry.DOIFactor }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="entry.journalUrl">
+                          <dt>رابط المجلة</dt>
+                          <dd>
+                            <a
+                              class="hd-link-btn"
+                              [href]="entry.journalUrl"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              [title]="entry.journalUrl"
+                              ><i
+                                class="fa-solid fa-arrow-up-right-from-square"
+                              ></i>
+                              فتح الرابط</a
+                            >
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+                  </div>
+
+                  <div
+                    class="hd-research-authors"
+                    *ngIf="entry.researchAuthors?.length"
+                  >
+                    <h5 class="hd-rb-title">
+                      <i class="fa-solid fa-users"></i> المؤلفون
+                    </h5>
+                    <div class="hd-research-authors-list">
+                      <span *ngFor="let author of entry.researchAuthors">{{
+                        author | authorSubtitle
+                      }}</span>
+                    </div>
+                  </div>
+
+                  <div
+                    class="hd-research-proof"
+                    *ngIf="getEntryAttachments(entry).length > 0"
+                  >
+                    <ng-container
+                      *ngTemplateOutlet="
+                        attachmentsTpl;
+                        context: { $implicit: getEntryAttachments(entry) }
+                      "
+                    ></ng-container>
+                  </div>
+
+                  <div
+                    class="hd-research-actions-footer"
+                    *ngIf="canDeleteResearch"
+                  >
+                    <button
+                      type="button"
+                      class="hd-btn hd-btn--outline hd-btn--sm hd-btn-delete"
+                      (click)="openDeleteResearchConfirm(i, entry._id || '')"
+                    >
+                      <i class="fa-solid fa-trash"></i> حذف هذا البحث
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- الأبحاث الدولية -->
+        <details open class="hd-fold" id="sec-international">
+          <summary class="hd-fold__summary">
+            <i class="fa-solid fa-book-open hd-fold__icon"></i>
+            <span class="hd-fold__title">{{
+              cleanLabel(internationalResearchSectionTitle)
+            }}</span>
+            <span class="hd-count">{{ getJournals().length }}</span>
+            <i class="fa-solid fa-chevron-down hd-fold__chev"></i>
+          </summary>
+          <div class="hd-fold__body">
+            <div *ngIf="getJournals().length === 0" class="hd-empty">
+              <i class="fa-solid fa-inbox"></i>
+              <p>لا توجد أبحاث دولية.</p>
+            </div>
+            <div
+              class="hd-research-accordion-wrap"
+              *ngIf="getJournals().length > 0"
+            >
+              <div
+                class="hd-research-accordion"
+                *ngFor="
+                  let journal of getJournals();
+                  let i = index;
+                  trackBy: trackByIndex
+                "
+              >
+                <div
+                  class="hd-research-accordion-header"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-expanded]="isInternationalOpen(i)"
+                  [class.hd-is-open]="isInternationalOpen(i)"
+                  (click)="toggleInternational(i)"
+                  (keydown.enter)="toggleInternational(i)"
+                >
+                  <div class="hd-research-title-group">
+                    <span class="hd-research-index">{{ i + 1 }}</span>
+                    <div class="hd-research-title-text">
+                      <h4>{{ journal.researchTitle || "بدون عنوان" }}</h4>
+                      <div class="hd-research-subline">
+                        <span
+                          class="hd-research-journal"
+                          *ngIf="journal.journalTitle"
+                          ><i class="fa-solid fa-book"></i>
+                          {{ journal.journalTitle }}</span
+                        >
+                        <span
+                          class="hd-research-date"
+                          *ngIf="yearOf(journal.publishDate)"
+                          ><i class="fa-regular fa-calendar"></i>
+                          {{ yearOf(journal.publishDate) }}</span
+                        >
+                      </div>
+                      <div class="hd-research-chips">
+                        <span
+                          class="hd-badge hd-badge--warning"
+                          *ngIf="journal.isScopusIndexed"
+                          >Scopus</span
+                        >
+                        <span
+                          class="hd-badge hd-badge--success"
+                          *ngIf="journal.quartile"
+                          >{{ quartileBadge(journal.quartile) }}</span
+                        >
+                        <span
+                          class="hd-badge hd-badge--info"
+                          *ngIf="journal.impactFactor"
+                          >معامل التأثير: {{ journal.impactFactor }}</span
+                        >
+                        <span
+                          class="hd-badge hd-badge--info"
+                          *ngIf="journal.isSpecialized === true"
+                          >{{ specializedLabel(journal) }}</span
+                        >
+                      </div>
+                    </div>
+                  </div>
+                  <i
+                    class="fa-solid fa-chevron-down hd-toggle-icon"
+                    [class.hd-rotated]="isInternationalOpen(i)"
+                    aria-hidden="true"
+                  ></i>
+                </div>
+
+                <div
+                  class="hd-research-accordion-body"
+                  *ngIf="isInternationalOpen(i)"
+                >
+                  <div class="hd-rb-grid">
+                    <section class="hd-rb-block">
+                      <h5 class="hd-rb-title">
+                        <i class="fa-solid fa-file-lines"></i> بيانات البحث
+                      </h5>
+                      <dl class="hd-rb-list">
+                        <div class="hd-rb-row" *ngIf="journal.publishDate">
+                          <dt>تاريخ النشر</dt>
+                          <dd dir="ltr">
+                            {{ formatDate(journal.publishDate) }}
+                          </dd>
+                        </div>
+                        <div
+                          class="hd-rb-row"
+                          *ngIf="journal.pageCountFrom || journal.pageCountTo"
+                        >
+                          <dt>الصفحات</dt>
+                          <dd dir="ltr">
+                            {{ journal.pageCountFrom || "—" }} –
+                            {{ journal.pageCountTo || "—" }}
+                          </dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="journal.researchUrl">
+                          <dt>رابط البحث</dt>
+                          <dd>
+                            <a
+                              class="hd-link-btn"
+                              [href]="journal.researchUrl"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              [title]="journal.researchUrl"
+                              ><i
+                                class="fa-solid fa-arrow-up-right-from-square"
+                              ></i>
+                              فتح الرابط</a
+                            >
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+
+                    <section class="hd-rb-block">
+                      <h5 class="hd-rb-title">
+                        <i class="fa-solid fa-book-open"></i> بيانات المجلة
+                      </h5>
+                      <dl class="hd-rb-list">
+                        <div class="hd-rb-row" *ngIf="journal.journal_ISSN">
+                          <dt>ISSN</dt>
+                          <dd dir="ltr">{{ journal.journal_ISSN }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="journal.DOIFactor">
+                          <dt>DOI</dt>
+                          <dd dir="ltr">{{ journal.DOIFactor }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="journal.journalUrl">
+                          <dt>رابط المجلة</dt>
+                          <dd>
+                            <a
+                              class="hd-link-btn"
+                              [href]="journal.journalUrl"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              [title]="journal.journalUrl"
+                              ><i
+                                class="fa-solid fa-arrow-up-right-from-square"
+                              ></i>
+                              فتح الرابط</a
+                            >
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+
+                    <section
+                      class="hd-rb-block"
+                      *ngIf="journal.researcherRole || journal.journalRole"
+                    >
+                      <h5 class="hd-rb-title">
+                        <i class="fa-solid fa-ranking-star"></i> التصنيف
+                      </h5>
+                      <dl class="hd-rb-list">
+                        <div class="hd-rb-row">
+                          <dt>دور الباحث</dt>
+                          <dd>
+                            {{
+                              researcherRoleLabel(
+                                journal.researcherRole || journal.journalRole
+                              )
+                            }}
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
+                  </div>
+
+                  <div
+                    class="hd-research-authors"
+                    *ngIf="journal.researchAuthors?.length"
+                  >
+                    <h5 class="hd-rb-title">
+                      <i class="fa-solid fa-users"></i> المؤلفون
+                    </h5>
+                    <div class="hd-research-authors-list">
+                      <span *ngFor="let author of journal.researchAuthors">{{
+                        author | authorSubtitle
+                      }}</span>
+                    </div>
+                  </div>
+
+                  <div
+                    class="hd-research-proof"
+                    *ngIf="getEntryAttachments(journal).length > 0"
+                  >
+                    <ng-container
+                      *ngTemplateOutlet="
+                        attachmentsTpl;
+                        context: { $implicit: getEntryAttachments(journal) }
+                      "
+                    ></ng-container>
+                  </div>
+
+                  <div
+                    class="hd-research-actions-footer"
+                    *ngIf="canDeleteResearch"
+                  >
+                    <button
+                      type="button"
+                      class="hd-btn hd-btn--outline hd-btn--sm hd-btn-delete"
+                      (click)="openDeleteResearchConfirm(i, journal._id || '')"
+                    >
+                      <i class="fa-solid fa-trash"></i> حذف هذا البحث
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- النشاط العلمي -->
+        <details
+          open
+          class="hd-fold"
+          id="sec-activity"
+          *ngIf="hasScientificActivity"
+        >
+          <summary class="hd-fold__summary">
+            <i class="fa-solid fa-flask hd-fold__icon"></i>
+            <span class="hd-fold__title">{{
+              cleanLabel(scientificActivitySectionLabel)
+            }}</span>
+            <i class="fa-solid fa-chevron-down hd-fold__chev"></i>
+          </summary>
+          <div class="hd-fold__body">
+            <div class="hd-activity-toolbar">
+              <div class="hd-activity-stats">
+                <span class="hd-badge hd-badge--success"
+                  ><i class="fa-solid fa-circle-check"></i>
+                  {{ activeActivityItemsCount }} بند مفعّل</span
+                >
+                <span
+                  class="hd-badge hd-badge--warning"
+                  *ngIf="missingProofCount > 0"
+                >
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                  {{ missingProofCount }} بدون مرفق
+                </span>
+                <span
+                  class="hd-badge hd-badge--success"
+                  *ngIf="
+                    missingProofCount === 0 && activeActivityItemsCount > 0
+                  "
+                >
+                  <i class="fa-solid fa-paperclip"></i> كل البنود لها مرفقات
+                </span>
+              </div>
+              <label class="hd-switch">
+                <input
+                  type="checkbox"
+                  [checked]="showInactiveActivity"
+                  (change)="toggleInactiveActivity()"
+                />
+                <span class="hd-switch-track"></span>
+                <span class="hd-switch-text">إظهار البنود غير المفعّلة</span>
+              </label>
+            </div>
+
+            <div class="hd-cat-grid">
+              <ng-container
+                *ngFor="let group of activityGroups; let gi = index"
+              >
+                <div
+                  class="hd-cat-card"
+                  [class.hd-cat-card--empty]="visibleFields(group).length === 0"
+                >
+                  <div class="hd-cat-head">
+                    <span class="hd-cat-head__icon"
+                      ><i class="fa-solid fa-angle-left"></i
+                    ></span>
+                    <h4 class="hd-cat-head__title">{{ group.title }}</h4>
+                    <span class="hd-count">{{
+                      visibleFields(group).length
+                    }}</span>
+                    <span
+                      *ngIf="showGroupProposed(gi)"
+                      class="hd-badge hd-badge--info hd-proposed-badge"
+                    >
+                      المقترح: {{ getGroupProposedScore(group.key) }} /
+                      {{ getGroupMax(group.key) }}
+                    </span>
+                  </div>
+                  <ng-container
+                    *ngIf="visibleFields(group).length > 0; else emptyGroup"
+                  >
+                    <div
+                      *ngFor="
+                        let field of visibleFields(group);
+                        trackBy: trackByIndex
+                      "
+                      class="hd-cat-row"
+                    >
+                      <i
+                        class="hd-cat-row__check fa-solid"
+                        [class.hd-cat-row__check--off]="!field.active"
+                        [ngClass]="
+                          field.active ? 'fa-circle-check' : 'fa-circle-minus'
+                        "
+                      ></i>
+                      <div class="hd-cat-row__body">
+                        <span class="hd-cat-row__title">
+                          {{ field.label }}
+                          <span
+                            class="hd-count"
+                            *ngIf="field.active && field.count !== null"
+                            >العدد: {{ field.count }}</span
+                          >
+                          <span
+                            class="hd-badge hd-badge--muted"
+                            *ngIf="!field.active"
+                            >غير مفعّل</span
+                          >
+                        </span>
+                        <ng-container *ngIf="field.active">
+                          <ng-container
+                            *ngTemplateOutlet="
+                              attachmentsTpl;
+                              context: { $implicit: field.attachments }
+                            "
+                          ></ng-container>
+                        </ng-container>
+                      </div>
+                    </div>
+                  </ng-container>
+                  <ng-template #emptyGroup>
+                    <div class="hd-empty">
+                      <i class="fa-solid fa-inbox"></i>
+                      <span>لا توجد بنود مفعّلة في هذا القسم</span>
+                    </div>
+                  </ng-template>
+                </div>
+              </ng-container>
+
+              <div *ngIf="getPublishedWorks().length > 0" class="hd-cat-card">
+                <div class="hd-cat-head">
+                  <span class="hd-cat-head__icon"
+                    ><i class="fa-solid fa-book-open"></i
+                  ></span>
+                  <h4 class="hd-cat-head__title">
+                    مؤلفات علمية تم نشرها في دور نشر دولية
+                  </h4>
+                  <span class="hd-count">{{ getPublishedWorks().length }}</span>
+                </div>
+                <div
+                  *ngFor="
+                    let work of getPublishedWorks();
+                    let i = index;
+                    trackBy: trackByIndex
+                  "
+                  class="hd-cat-row"
+                >
+                  <i class="hd-cat-row__check fa-solid fa-circle-check"></i>
+                  <div class="hd-cat-row__body">
+                    <span class="hd-cat-row__title">
+                      <span class="hd-count">{{ i + 1 }}</span>
+                      <span class="hd-badge hd-badge--info">{{
+                        publicationScopeLabel(work.scope)
+                      }}</span>
+                    </span>
+                    <div class="hd-kv-cols">
+                      <div class="hd-kv" *ngIf="work.title">
+                        <span class="hd-kv__label">العنوان</span>
+                        <span class="hd-kv__value">{{ work.title }}</span>
+                      </div>
+                      <div class="hd-kv">
+                        <span class="hd-kv__label">اسم دار النشر</span>
+                        <span class="hd-kv__value">{{
+                          work.publishingHousesName || work.publisher || "—"
+                        }}</span>
+                      </div>
+                      <div class="hd-kv">
+                        <span class="hd-kv__label">اسم الناشر</span>
+                        <span class="hd-kv__value">{{
+                          work.publisherName || "—"
+                        }}</span>
+                      </div>
+                      <div class="hd-kv">
+                        <span class="hd-kv__label">سنة النشر</span>
+                        <span class="hd-kv__value">{{
+                          work.publishYear || work.year || "—"
+                        }}</span>
+                      </div>
+                    </div>
+                    <a
+                      class="hd-link-btn"
+                      *ngIf="work.link || work.url"
+                      [href]="work.link || work.url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [title]="work.link || work.url"
+                    >
+                      <i class="fa-solid fa-arrow-up-right-from-square"></i> فتح
+                      الرابط
+                    </a>
+                    <ng-container
+                      *ngTemplateOutlet="
+                        attachmentsTpl;
+                        context: { $implicit: getEntryAttachments(work) }
+                      "
+                    ></ng-container>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- الأنشطة المجتمعية والإدارية (منفصلة عن النشاط العلمي) -->
+        <details
+          open
+          class="hd-fold"
+          id="sec-community"
+          *ngIf="
+            getCommunityActivities().length > 0 ||
+            getAdministrativePositions().length > 0
+          "
+        >
+          <summary class="hd-fold__summary">
+            <i class="fa-solid fa-people-group hd-fold__icon"></i>
+            <span class="hd-fold__title">الأنشطة المجتمعية والإدارية</span>
+            <span class="hd-count">{{
+              getCommunityActivities().length +
+                getAdministrativePositions().length
+            }}</span>
+            <i class="fa-solid fa-chevron-down hd-fold__chev"></i>
+          </summary>
+          <div class="hd-fold__body">
+            <div class="hd-cat-grid">
+              <div
+                *ngIf="getCommunityActivities().length > 0"
+                class="hd-cat-card"
+              >
+                <div class="hd-cat-head">
+                  <span class="hd-cat-head__icon"
+                    ><i class="fa-solid fa-people-group"></i
+                  ></span>
+                  <h4 class="hd-cat-head__title">الأنشطة المجتمعية</h4>
+                  <span class="hd-count">{{
+                    getCommunityActivities().length
+                  }}</span>
+                </div>
+                <div
+                  *ngFor="
+                    let item of getCommunityActivities();
+                    let i = index;
+                    trackBy: trackByIndex
+                  "
+                  class="hd-cat-row"
+                >
+                  <i class="hd-cat-row__check fa-solid fa-circle-check"></i>
+                  <div class="hd-cat-row__body">
+                    <span class="hd-cat-row__title">
+                      {{ joinTitle(item.title) }}
+                      <span
+                        class="hd-badge hd-badge--info"
+                        *ngIf="getCommunityPosition(item)"
+                      >
+                        <i class="fa-solid fa-user-tie"></i>
+                        {{ getCommunityPosition(item) }}
+                      </span>
+                      <span
+                        class="hd-count"
+                        *ngIf="item.count !== undefined && item.count !== null"
+                        >العدد: {{ item.count }}</span
+                      >
+                    </span>
+                    <ng-container
+                      *ngTemplateOutlet="
+                        attachmentsTpl;
+                        context: { $implicit: getEntryAttachments(item) }
+                      "
+                    ></ng-container>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                *ngIf="getAdministrativePositions().length > 0"
+                class="hd-cat-card"
+              >
+                <div class="hd-cat-head">
+                  <span class="hd-cat-head__icon"
+                    ><i class="fa-solid fa-briefcase"></i
+                  ></span>
+                  <h4 class="hd-cat-head__title">المناصب الإدارية</h4>
+                  <span class="hd-count">{{
+                    getAdministrativePositions().length
+                  }}</span>
+                </div>
+                <div
+                  *ngFor="
+                    let item of getAdministrativePositions();
+                    let i = index;
+                    trackBy: trackByIndex
+                  "
+                  class="hd-cat-row"
+                >
+                  <i class="hd-cat-row__check fa-solid fa-circle-check"></i>
+                  <div class="hd-cat-row__body">
+                    <span class="hd-cat-row__title">
+                      {{ joinTitle(item.title) }}
+                      <span
+                        class="hd-count"
+                        *ngIf="
+                          $any(item).count !== undefined &&
+                          $any(item).count !== null
+                        "
+                        >العدد: {{ $any(item).count }}</span
+                      >
+                    </span>
+                    <ng-container
+                      *ngTemplateOutlet="
+                        attachmentsTpl;
+                        context: { $implicit: getEntryAttachments(item) }
+                      "
+                    ></ng-container>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- سجل الحالات -->
+        <details
+          open
+          class="hd-fold"
+          id="sec-history"
+          *ngIf="getStatusHistory().length > 0"
+        >
+          <summary class="hd-fold__summary">
+            <i class="fa-solid fa-timeline hd-fold__icon"></i>
+            <span class="hd-fold__title">سجل الحالات</span>
+            <i class="fa-solid fa-chevron-down hd-fold__chev"></i>
+          </summary>
+          <div class="hd-fold__body">
+            <ol class="hd-timeline">
+              <li
+                *ngFor="let item of getStatusHistory(); trackBy: trackByIndex"
+                class="hd-timeline-item"
+              >
+                <span class="hd-timeline-dot"></span>
+                <div class="hd-timeline-body">
+                  <span class="hd-timeline-title">
+                    <ng-container *ngIf="item.from">
+                      {{ getStatusHistoryLabel(item.from) }}
+                      <i class="fa-solid fa-arrow-left-long hd-arrow"></i>
+                    </ng-container>
+                    <strong>{{ getStatusHistoryLabel(item.to) }}</strong>
+                  </span>
+                  <span class="hd-timeline-meta">{{
+                    formatDate(item.changedAt)
+                  }}</span>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </details>
+      </div>
+    </section>
+  </div>
 
   <!-- ════════════════════ MODALS ════════════════════ -->
 
   <!-- Status Change Modal -->
-  <div class="modal-overlay" *ngIf="showStatusModal" (click)="closeStatusModal()">
-    <div class="modal-card modal-status" dir="rtl" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">تغيير حالة الطلب</h3>
-        <button class="modal-close" (click)="closeStatusModal()" aria-label="إغلاق">
+  <div
+    class="hd-modal-overlay"
+    *ngIf="showStatusModal"
+    (click)="closeStatusModal()"
+  >
+    <div
+      class="hd-modal-card hd-modal-card--status"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="hd-modal-header">
+        <h3 class="hd-modal-title">تغيير حالة الطلب</h3>
+        <button
+          class="hd-modal-close"
+          (click)="closeStatusModal()"
+          aria-label="إغلاق"
+        >
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div class="modal-body">
-        <div class="current-status-box">
-          <span class="current-status-label">
+      <div class="hd-modal-body">
+        <div class="hd-current-status-box">
+          <span class="hd-current-status-label">
             <i class="fa-solid fa-circle-info"></i>
             الحالة الحالية
           </span>
-          <span class="status-badge" [ngClass]="getStatusBadgeClass(application!.status)">
+          <span
+            class="hd-badge"
+            [ngClass]="getStatusBadgeClass(application!.status)"
+          >
             {{ getStatusLabel(application!.status) }}
           </span>
         </div>
-        <div class="form-group">
-          <label class="form-label">الحالة الجديدة</label>
-          <div class="select-wrapper">
-            <select class="form-select" [(ngModel)]="newStatus">
-              <option *ngFor="let opt of availableStatusOptions" [value]="opt.value" [disabled]="opt.value === application!.status">
-                {{ opt.label }}{{ opt.value === application!.status ? ' (الحالية)' : '' }}
+        <div class="hd-form-group">
+          <label class="hd-form-label hd-field__label">الحالة الجديدة</label>
+          <div class="hd-select-wrapper">
+            <select class="hd-select" [(ngModel)]="newStatus">
+              <option
+                *ngFor="let opt of availableStatusOptions"
+                [value]="opt.value"
+                [disabled]="opt.value === application!.status"
+              >
+                {{ opt.label
+                }}{{ opt.value === application!.status ? " (الحالية)" : "" }}
               </option>
             </select>
-            <i class="fa-solid fa-chevron-down select-arrow"></i>
+            <i class="fa-solid fa-chevron-down hd-select-arrow"></i>
           </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">
-            سبب التغيير <span class="form-label-hint">(اختياري)</span>
+        <div class="hd-form-group">
+          <label class="hd-form-label hd-field__label">
+            سبب التغيير <span class="hd-form-label-hint">(اختياري)</span>
           </label>
-          <textarea class="form-textarea" [(ngModel)]="statusReason" placeholder="اكتب سبب تغيير الحالة هنا..."
-            maxlength="1000" rows="3"></textarea>
-          <div class="form-counter">{{ (statusReason || '').length }} / 1000</div>
+          <textarea
+            class="hd-input"
+            [(ngModel)]="statusReason"
+            placeholder="اكتب سبب تغيير الحالة هنا..."
+            maxlength="1000"
+            rows="3"
+          ></textarea>
+          <div class="hd-form-counter">
+            {{ (statusReason || "").length }} / 1000
+          </div>
         </div>
-        <div *ngIf="error" class="form-error">
+        <div *ngIf="error" class="hd-form-error hd-banner hd-banner--error">
           <i class="fa-solid fa-circle-exclamation"></i>
           {{ error }}
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" (click)="closeStatusModal()">
+      <div class="hd-modal-footer">
+        <button class="hd-btn hd-btn--outline" (click)="closeStatusModal()">
           <i class="fa-solid fa-xmark"></i> إلغاء
         </button>
-        <button class="btn btn-primary" (click)="saveStatus()" [disabled]="savingStatus">
+        <button
+          class="hd-btn hd-btn--primary"
+          (click)="saveStatus()"
+          [disabled]="savingStatus"
+        >
           <i *ngIf="savingStatus" class="fa-solid fa-circle-notch fa-spin"></i>
           <i *ngIf="!savingStatus" class="fa-solid fa-check"></i>
           حفظ التغيير
@@ -1105,78 +1958,136 @@
   </div>
 
   <!-- Assign Judges Modal -->
-  <div class="modal-overlay" *ngIf="showJudgeModal" (click)="closeJudgeModal()">
-    <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">تعيين المحكمين</h3>
-        <button class="modal-close" (click)="closeJudgeModal()" aria-label="إغلاق">
+  <div
+    class="hd-modal-overlay"
+    *ngIf="showJudgeModal"
+    (click)="closeJudgeModal()"
+  >
+    <div
+      class="hd-modal-card"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="hd-modal-header">
+        <h3 class="hd-modal-title">تعيين المحكمين</h3>
+        <button
+          class="hd-modal-close"
+          (click)="closeJudgeModal()"
+          aria-label="إغلاق"
+        >
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div class="modal-body">
-        <p class="modal-hint">{{ judgeCountHint }}</p>
-        <div *ngIf="judgeAssignmentError" class="form-error">
+      <div class="hd-modal-body">
+        <p class="hd-modal-hint">{{ judgeCountHint }}</p>
+        <div
+          *ngIf="judgeAssignmentError"
+          class="hd-form-error hd-banner hd-banner--error"
+        >
           <i class="fa-solid fa-circle-exclamation"></i>
           {{ judgeAssignmentError }}
         </div>
 
-        <div class="form-group" *ngIf="hasJudgeReplacement">
-          <label class="form-label" for="replacementReason">
+        <div class="hd-form-group" *ngIf="hasJudgeReplacement">
+          <label class="hd-form-label hd-field__label" for="replacementReason">
             <i class="fa-solid fa-user-slash"></i>
             سبب استبدال المحكّم
-            <span class="required">*</span>
+            <span class="hd-required">*</span>
           </label>
-          <textarea id="replacementReason" name="replacementReason" class="form-control" rows="2" maxlength="500"
-            [(ngModel)]="replacementReason" [placeholder]="replacementReasonHint"></textarea>
+          <textarea
+            id="replacementReason"
+            name="replacementReason"
+            class="hd-input"
+            rows="2"
+            maxlength="500"
+            [(ngModel)]="replacementReason"
+            [placeholder]="replacementReasonHint"
+          ></textarea>
         </div>
 
-        <div class="judge-search">
+        <div class="hd-judge-search">
           <i class="fa-solid fa-magnifying-glass"></i>
-          <input type="text" [(ngModel)]="judgeSearch" name="judgeSearch"
-            placeholder="ابحث بالاسم أو البريد أو الكلية..." aria-label="بحث عن محكّم" />
+          <input
+            type="text"
+            [(ngModel)]="judgeSearch"
+            name="judgeSearch"
+            placeholder="ابحث بالاسم أو البريد أو الكلية..."
+            aria-label="بحث عن محكّم"
+          />
         </div>
-        <div class="judge-chips" *ngIf="selectedJudgeIds.length > 0">
-          <span class="judge-chip" *ngFor="let id of selectedJudgeIds; trackBy: trackByIndex">
+        <div class="hd-judge-chips" *ngIf="selectedJudgeIds.length > 0">
+          <span
+            class="hd-judge-chip"
+            *ngFor="let id of selectedJudgeIds; trackBy: trackByIndex"
+          >
             {{ getJudgeOptionName(id) }}
-            <button type="button" class="judge-chip-remove" (click)="toggleJudge(id)"
-              [attr.aria-label]="'إزالة ' + getJudgeOptionName(id)">
+            <button
+              type="button"
+              class="hd-judge-chip-remove"
+              (click)="toggleJudge(id)"
+              [attr.aria-label]="'إزالة ' + getJudgeOptionName(id)"
+            >
               <i class="fa-solid fa-xmark"></i>
             </button>
           </span>
         </div>
-        <div class="judges-list">
-          <div class="judge-item" *ngFor="let j of filteredJudges(); trackBy: trackByJudgeOption">
-            <label class="judge-checkbox">
-              <input type="checkbox" [checked]="isJudgeSelected(j.id)" (change)="toggleJudge(j.id)" />
-              <span class="judge-option-name">{{ j.fullName }}</span>
-              <span class="judge-option-meta" *ngIf="j.scientificDegree">{{ j.scientificDegree }}</span>
-              <span class="judge-option-meta" *ngIf="j.college">{{ j.college }}</span>
-              <span class="judge-email">{{ j.email }}</span>
+        <div class="hd-judges-list">
+          <div
+            class="hd-judge-item"
+            *ngFor="let j of filteredJudges(); trackBy: trackByJudgeOption"
+          >
+            <label class="hd-judge-checkbox">
+              <input
+                type="checkbox"
+                [checked]="isJudgeSelected(j.id)"
+                (change)="toggleJudge(j.id)"
+              />
+              <span class="hd-judge-option-name">{{ j.fullName }}</span>
+              <span class="hd-judge-option-meta" *ngIf="j.scientificDegree">{{
+                j.scientificDegree
+              }}</span>
+              <span class="hd-judge-option-meta" *ngIf="j.college">{{
+                j.college
+              }}</span>
+              <span class="hd-judge-email">{{ j.email }}</span>
             </label>
           </div>
         </div>
-        <div class="empty-state" *ngIf="!judgesLoading && filteredJudges().length === 0">
+        <div
+          class="hd-empty"
+          *ngIf="!judgesLoading && filteredJudges().length === 0"
+        >
           <i class="fa-solid fa-user-slash"></i>
           <p>لا يوجد محكمون مطابقون للبحث.</p>
         </div>
-        <div class="judge-count" [class.is-ok]="judgeCountState === 'ok'" [class.is-below]="judgeCountState === 'below'"
-          [class.is-over]="judgeCountState === 'over'">
+        <div
+          class="hd-judge-count"
+          [class.hd-is-ok]="judgeCountState === 'ok'"
+          [class.hd-is-below]="judgeCountState === 'below'"
+          [class.hd-is-over]="judgeCountState === 'over'"
+        >
           محدد: {{ selectedJudgeIds.length }} من {{ judgeCountRange }}
         </div>
 
-        <p class="judge-count-note" *ngIf="isBelowRecommendedCount">
+        <p class="hd-judge-count-note" *ngIf="isBelowRecommendedCount">
           <i class="fa-solid fa-circle-info"></i>
           <span>
-            أقل من العدد الموصى به ({{ judgeRules.recommended }}) — مسموح،
-            لكن التقييم هيتبني على عدد محكّمين أقل.
+            أقل من العدد الموصى به ({{ judgeRules.recommended }}) — مسموح، لكن
+            التقييم هيتبني على عدد محكّمين أقل.
           </span>
         </p>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" (click)="closeJudgeModal()">
+      <div class="hd-modal-footer">
+        <button class="hd-btn hd-btn--outline" (click)="closeJudgeModal()">
           <i class="fa-solid fa-xmark"></i> إلغاء
         </button>
-        <button class="btn btn-primary" (click)="saveJudges()" [disabled]="savingJudges || !isJudgeCountValid">
+        <button
+          class="hd-btn hd-btn--primary"
+          (click)="saveJudges()"
+          [disabled]="savingJudges || !isJudgeCountValid"
+        >
           <i *ngIf="savingJudges" class="fa-solid fa-circle-notch fa-spin"></i>
           <i *ngIf="!savingJudges" class="fa-solid fa-check"></i>
           تأكيد التعيين
@@ -1186,26 +2097,44 @@
   </div>
 
   <!-- Delete Application Confirm -->
-  <div class="modal-overlay" *ngIf="showDeleteConfirm" (click)="cancelDelete()">
-    <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <i class="fa-solid fa-trash modal-icon"></i>
-        <h3 class="modal-title">حذف طلب التشجيعية</h3>
-        <button class="modal-close" (click)="cancelDelete()" aria-label="إغلاق">
+  <div
+    class="hd-modal-overlay"
+    *ngIf="showDeleteConfirm"
+    (click)="cancelDelete()"
+  >
+    <div
+      class="hd-modal-card"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="hd-modal-header">
+        <i class="fa-solid fa-trash hd-modal-icon hd-modal-icon--danger"></i>
+        <h3 class="hd-modal-title">حذف طلب التشجيعية</h3>
+        <button
+          class="hd-modal-close"
+          (click)="cancelDelete()"
+          aria-label="إغلاق"
+        >
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div class="modal-body">
+      <div class="hd-modal-body">
         <p>
           هل أنت متأكد من حذف هذا الطلب؟ سيتم حذف الطلب بكل بياناته ومرفّقاته
           ولا يمكن التراجع عن ذلك.
         </p>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" (click)="cancelDelete()">
+      <div class="hd-modal-footer">
+        <button class="hd-btn hd-btn--outline" (click)="cancelDelete()">
           <i class="fa-solid fa-xmark"></i> إلغاء
         </button>
-        <button class="btn btn-danger" (click)="executeDelete()" [disabled]="deleting">
+        <button
+          class="hd-btn hd-btn--danger"
+          (click)="executeDelete()"
+          [disabled]="deleting"
+        >
           <i *ngIf="deleting" class="fa-solid fa-circle-notch fa-spin"></i>
           <i *ngIf="!deleting" class="fa-solid fa-trash"></i>
           نعم، احذف الطلب
@@ -1215,23 +2144,47 @@
   </div>
 
   <!-- Delete Research Confirm -->
-  <div class="modal-overlay" *ngIf="showDeleteResearchConfirm" (click)="cancelDeleteResearch()">
-    <div class="modal-card" dir="rtl" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">حذف البحث</h3>
-        <button class="modal-close" (click)="cancelDeleteResearch()" aria-label="إغلاق">
+  <div
+    class="hd-modal-overlay"
+    *ngIf="showDeleteResearchConfirm"
+    (click)="cancelDeleteResearch()"
+  >
+    <div
+      class="hd-modal-card"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="hd-modal-header">
+        <h3 class="hd-modal-title">حذف البحث</h3>
+        <button
+          class="hd-modal-close"
+          (click)="cancelDeleteResearch()"
+          aria-label="إغلاق"
+        >
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div class="modal-body">
-        <p>هل أنت متأكد من حذف هذا البحث من طلب التشجيعية؟ لا يمكن التراجع عن هذا الإجراء.</p>
+      <div class="hd-modal-body">
+        <p>
+          هل أنت متأكد من حذف هذا البحث من طلب التشجيعية؟ لا يمكن التراجع عن هذا
+          الإجراء.
+        </p>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" (click)="cancelDeleteResearch()">
+      <div class="hd-modal-footer">
+        <button class="hd-btn hd-btn--outline" (click)="cancelDeleteResearch()">
           <i class="fa-solid fa-xmark"></i> إلغاء
         </button>
-        <button class="btn btn-danger" (click)="executeDeleteResearch()" [disabled]="deletingResearch">
-          <i *ngIf="deletingResearch" class="fa-solid fa-circle-notch fa-spin"></i>
+        <button
+          class="hd-btn hd-btn--danger"
+          (click)="executeDeleteResearch()"
+          [disabled]="deletingResearch"
+        >
+          <i
+            *ngIf="deletingResearch"
+            class="fa-solid fa-circle-notch fa-spin"
+          ></i>
           <i *ngIf="!deletingResearch" class="fa-solid fa-trash"></i>
           نعم، احذف البحث
         </button>
@@ -1240,43 +2193,70 @@
   </div>
 
   <!-- Evaluation Status Modal -->
-  <div class="modal-overlay" *ngIf="showEvalStatusModal" (click)="closeEvalStatusModal()">
-    <div class="modal-card modal-status" dir="rtl" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">تغيير حالة التقييم</h3>
-        <button class="modal-close" (click)="closeEvalStatusModal()" aria-label="إغلاق">
+  <div
+    class="hd-modal-overlay"
+    *ngIf="showEvalStatusModal"
+    (click)="closeEvalStatusModal()"
+  >
+    <div
+      class="hd-modal-card hd-modal-card--status"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="hd-modal-header">
+        <h3 class="hd-modal-title">تغيير حالة التقييم</h3>
+        <button
+          class="hd-modal-close"
+          (click)="closeEvalStatusModal()"
+          aria-label="إغلاق"
+        >
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div class="modal-body">
-        <div class="current-status-box">
-          <span class="current-status-label">
+      <div class="hd-modal-body">
+        <div class="hd-current-status-box">
+          <span class="hd-current-status-label">
             <i class="fa-solid fa-circle-info"></i>
             الحالة الحالية للتقييم
           </span>
-          <span class="status-badge status-blue">
-            {{ evalStatusTarget?.statusOfJudgment || 'قيد المراجعة' }}
+          <span class="hd-badge hd-badge--info">
+            {{ evalStatusTarget?.statusOfJudgment || "قيد المراجعة" }}
           </span>
         </div>
-        <div class="form-group">
-          <label class="form-label">الحالة الجديدة</label>
-          <div class="select-wrapper">
-            <select class="form-select" [(ngModel)]="newEvalStatus" name="newEvalStatus">
-              <option *ngFor="let s of evaluationStatusOptions" [value]="s">{{ s }}</option>
+        <div class="hd-form-group">
+          <label class="hd-form-label hd-field__label">الحالة الجديدة</label>
+          <div class="hd-select-wrapper">
+            <select
+              class="hd-select"
+              [(ngModel)]="newEvalStatus"
+              name="newEvalStatus"
+            >
+              <option *ngFor="let s of evaluationStatusOptions" [value]="s">
+                {{ s }}
+              </option>
             </select>
-            <i class="fa-solid fa-chevron-down select-arrow"></i>
+            <i class="fa-solid fa-chevron-down hd-select-arrow"></i>
           </div>
         </div>
-        <p class="modal-hint">
+        <p class="hd-modal-hint">
           ملاحظة: لا يمكن إضافة سبب لتغيير حالة التقييم، فقط اختيار الحالة.
         </p>
       </div>
-      <div class="modal-footer">
-        <button class="btn btn-outline" (click)="closeEvalStatusModal()">
+      <div class="hd-modal-footer">
+        <button class="hd-btn hd-btn--outline" (click)="closeEvalStatusModal()">
           <i class="fa-solid fa-xmark"></i> إلغاء
         </button>
-        <button class="btn btn-primary" (click)="saveEvalStatus()" [disabled]="savingEvalStatus">
-          <i *ngIf="savingEvalStatus" class="fa-solid fa-circle-notch fa-spin"></i>
+        <button
+          class="hd-btn hd-btn--primary"
+          (click)="saveEvalStatus()"
+          [disabled]="savingEvalStatus"
+        >
+          <i
+            *ngIf="savingEvalStatus"
+            class="fa-solid fa-circle-notch fa-spin"
+          ></i>
           <i *ngIf="!savingEvalStatus" class="fa-solid fa-check"></i>
           حفظ
         </button>
