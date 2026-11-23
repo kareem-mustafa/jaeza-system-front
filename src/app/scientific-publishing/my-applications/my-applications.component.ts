@@ -1,7 +1,7 @@
-﻿// my-applications.component.ts — مشترك بين Applicant و Judge (roleArea من route data)
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+// my-applications.component.ts — مشترك بين Applicant و Judge (roleArea من route data)
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, FormControl } from '@angular/forms';
 import { Subject, of, forkJoin } from 'rxjs';
 import {
   switchMap,
@@ -10,6 +10,8 @@ import {
   take,
   takeUntil,
   finalize,
+  debounceTime,
+  distinctUntilChanged,
 } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
@@ -64,6 +66,12 @@ interface FilterOption {
 
 type RoleArea = 'applicant' | 'judge';
 
+interface Notice {
+  tone: 'amber' | 'amber-soft' | 'neutral';
+  icon: string;
+  text: string;
+}
+
 @Component({
   selector: 'app-prize-my-applications',
   templateUrl: './my-applications.component.html',
@@ -81,10 +89,12 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly prizeService = inject(PrizeService);
   private readonly formRules = inject(FormRulesService);
   private readonly formValidation = inject(FormValidationService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly roleArea: RoleArea = this.resolveRoleArea();
   readonly awardKind: AwardKind = 'scientific-publishing';
   readonly meta = AWARD_KIND_META['scientific-publishing'];
+  readonly canEdit = canEdit;
 
   applications: Application[] = [];
   filteredApplications: Application[] = [];
@@ -99,12 +109,14 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   actionError = '';
 
   /* -------------------- Filters -------------------- */
+  searchControl = new FormControl('');
   searchTerm = '';
   selectedStatus = 'all';
   selectedAward = 'all';
   selectedCategory = 'all';
+  sortBy: 'newest' | 'oldest' | 'status' = 'newest';
 
-  statusOptions: FilterOption[] = [
+  readonly statusOptions: FilterOption[] = [
     { value: 'all', label: 'جميع الحالات' },
     { value: APPLICATION_STATUS.DRAFT, label: APPLICATION_STATUS_LABELS.draft },
     { value: APPLICATION_STATUS.PENDING, label: APPLICATION_STATUS_LABELS.pending },
@@ -118,10 +130,30 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     { value: APPLICATION_STATUS.FINISHED, label: APPLICATION_STATUS_LABELS.finished },
   ];
 
+  readonly sortOptions = [
+    { value: 'newest', label: 'الترتيب: الأحدث أولاً' },
+    { value: 'oldest', label: 'الترتيب: الأقدم أولاً' },
+    { value: 'status', label: 'الترتيب: حسب الحالة' },
+  ];
+
+  readonly quickFilters = [
+    { value: 'all', label: 'الكل' },
+    { value: APPLICATION_STATUS.DRAFT, label: 'مسودة' },
+    { value: APPLICATION_STATUS.PENDING, label: 'قيد الانتظار' },
+    { value: APPLICATION_STATUS.UNDER_REVIEW, label: 'قيد التحكيم' },
+    { value: APPLICATION_STATUS.EVALUATED, label: 'تم التحكيم' },
+    { value: APPLICATION_STATUS.GRIEVANCE, label: 'تظلم' },
+    { value: APPLICATION_STATUS.FINISHED, label: 'مكتمل' },
+  ];
+
   awardOptions: FilterOption[] = [{ value: 'all', label: 'جميع الجوائز' }];
   categoryOptions: FilterOption[] = [
     { value: 'all', label: 'جميع القطاعات' },
   ];
+
+  currentPage = 1;
+  readonly pageSize = 9;
+  totalPages = 0;
 
   /**
    * الـ backend ينفّذ `.populate("awardId")` من غير nested populate،
@@ -155,15 +187,19 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.searchControl.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe((val) => {
+        this.searchTerm = val || '';
+        this.currentPage = 1;
+        this.applyFilters();
+        this.cdr.markForCheck();
+      });
+
     this.loadApplications();
     this.loadRefTitles();
   }
 
-  /**
-   * نحمّل الجوائز والقطاعات مرة واحدة لعرض عناوينها بدل الـ
-   * ObjectId الخام الذي يرجعه `populate("awardId")` من غير nested populate.
-   * فشل التحميل هنا لا يكسر الصفحة — ننتقل fallback إلى "جائزة"/"قطاع".
-   */
   private loadRefTitles(): void {
     forkJoin({
       prizes: this.prizeService.getPrizes().pipe(
@@ -177,8 +213,8 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
       .subscribe(({ prizes, categories }) => {
         this.prizeTitleById = buildRefTitleMap(prizes?.data || []);
         this.categoryTitleById = buildRefTitleMap(categories?.data || []);
-        // الطلبات ممكن تكون اتحمّلت الأول — نعيد بناء الفلاتر بالعناوين الجديدة.
         this.buildFilterOptions();
+        this.cdr.markForCheck();
       });
   }
 
@@ -235,11 +271,13 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
           );
           return of([] as Application[]);
         }),
-        takeUntil(this.destroy$)
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        })
       )
       .subscribe((apps: Application[]) => {
-        this.isLoading = false;
-
         const allApps = apps || [];
 
         this.applications =
@@ -253,6 +291,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
         this.buildFilterOptions();
         this.computeStats();
         this.applyFilters();
+        this.cdr.markForCheck();
       });
   }
 
@@ -286,7 +325,6 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
       if (award) {
         const id = this.extractId(award);
-        // `awardId` معبّأ بالكامل من الباك → `award.title` متاح دائمًا.
         const title = award.title || award.name || 'جائزة';
         if (id && !awardsMap.has(id)) awardsMap.set(id, title);
       }
@@ -372,12 +410,12 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     Filters
+     Filters & Pagination
   ============================================================ */
   applyFilters(): void {
-    const term = this.searchTerm.trim().toLowerCase();
+    const term = (this.searchControl.value || this.searchTerm || '').trim().toLowerCase();
 
-    this.filteredApplications = this.applications.filter((app) => {
+    const matches = this.applications.filter((app) => {
       if (
         this.selectedStatus !== 'all' &&
         app.status !== this.selectedStatus
@@ -397,36 +435,128 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
       if (term) {
         const code = (app.referenceCode || '').toLowerCase();
-        if (!code.includes(term)) return false;
+        const awardTitle = this.getAwardTitle(app).toLowerCase();
+        if (!code.includes(term) && !awardTitle.includes(term)) return false;
       }
 
       return true;
     });
+
+    const statusOrder: Record<string, number> = {
+      pending: 0,
+      under_review: 1,
+      draft: 2,
+      evaluated: 3,
+      grievance: 4,
+      grievance_editing: 5,
+      finished: 6,
+    };
+
+    const toTime = (v?: string | null) => (v ? new Date(v).getTime() || 0 : 0);
+
+    this.filteredApplications = matches.sort((a, b) => {
+      if (this.sortBy === 'status') {
+        return (
+          (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9) ||
+          toTime(b.createdAt) - toTime(a.createdAt)
+        );
+      }
+      const diff = toTime(b.createdAt) - toTime(a.createdAt);
+      return this.sortBy === 'oldest' ? -diff : diff;
+    });
+
+    this.totalPages = Math.max(
+      1,
+      Math.ceil(this.filteredApplications.length / this.pageSize)
+    );
+    if (this.currentPage > this.totalPages) {
+      this.currentPage = this.totalPages;
+    }
   }
 
   onSearchChange(): void {
+    this.currentPage = 1;
     this.applyFilters();
   }
 
   onFilterChange(): void {
+    this.currentPage = 1;
     this.applyFilters();
   }
 
+  onStatusChange(): void {
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  onSortChange(): void {
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  selectQuickFilter(status: string): void {
+    this.selectedStatus = status;
+    this.onStatusChange();
+  }
+
+  statusCount(status: string): number {
+    return status === 'all'
+      ? this.applications.length
+      : this.applications.filter((a) => a.status === status).length;
+  }
+
   clearFilters(): void {
+    this.searchControl.setValue('', { emitEvent: false });
     this.searchTerm = '';
     this.selectedStatus = 'all';
     this.selectedAward = 'all';
     this.selectedCategory = 'all';
+    this.sortBy = 'newest';
+    this.currentPage = 1;
     this.applyFilters();
+    this.cdr.markForCheck();
   }
 
   get hasActiveFilters(): boolean {
     return (
-      !!this.searchTerm.trim() ||
+      !!(this.searchControl.value || this.searchTerm)?.trim() ||
       this.selectedStatus !== 'all' ||
       this.selectedAward !== 'all' ||
-      this.selectedCategory !== 'all'
+      this.selectedCategory !== 'all' ||
+      this.sortBy !== 'newest'
     );
+  }
+
+  get paginatedApplications(): Application[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredApplications.slice(start, start + this.pageSize);
+  }
+
+  get rangeStart(): number {
+    return this.filteredApplications.length === 0
+      ? 0
+      : (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get rangeEnd(): number {
+    return Math.min(
+      this.currentPage * this.pageSize,
+      this.filteredApplications.length
+    );
+  }
+
+  get visiblePages(): number[] {
+    const pages: number[] = [];
+    const from = Math.max(1, this.currentPage - 2);
+    const to = Math.min(this.totalPages, this.currentPage + 2);
+    for (let i = from; i <= to; i++) pages.push(i);
+    return pages;
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    this.cdr.markForCheck();
   }
 
   /* ============================================================
@@ -452,11 +582,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     const editable = !closed && canEdit(app);
 
     if (this.roleArea === 'applicant' && !editable) {
-      this.router.navigate([
-        `/${this.roleArea}/scientific-publishing`,
-        app._id,
-        'details',
-      ]);
+      this.viewDetails(app);
       return;
     }
 
@@ -465,6 +591,50 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
       app._id,
       'edit',
     ]);
+  }
+
+  viewDetails(app: Application): void {
+    if (!app._id) return;
+    this.router.navigate([
+      `/${this.roleArea}/scientific-publishing`,
+      app._id,
+      'details',
+    ]);
+  }
+
+  noticeFor(app: Application): Notice | null {
+    if (app.status === APPLICATION_STATUS.DRAFT) {
+      return this.isAwardClosed(app)
+        ? {
+            tone: 'amber',
+            icon: 'fa-lock',
+            text: 'مسودة — باب التقديم للجائزة مغلق حاليًا',
+          }
+        : null;
+    }
+    if (this.getStatusReason(app)) {
+      return {
+        tone: 'neutral',
+        icon: 'fa-circle-info',
+        text: `سبب تغيير الحالة: ${this.getStatusReason(app)}`,
+      };
+    }
+    if (this.hasGrievance(app)) {
+      const gReason = this.getGrievanceReason(app);
+      return {
+        tone: 'amber',
+        icon: 'fa-gavel',
+        text: gReason ? `تظلم: ${gReason}` : 'تم تقديم تظلم على نتيجة هذا الطلب',
+      };
+    }
+    if (app.status === APPLICATION_STATUS.UNDER_REVIEW) {
+      return {
+        tone: 'neutral',
+        icon: 'fa-clock',
+        text: 'الطلب قيد المراجعة والتحكيم لدى السادة المحكّمين.',
+      };
+    }
+    return null;
   }
 
   retry(): void {
@@ -499,7 +669,10 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
       .deleteApplication(id)
       .pipe(
         takeUntil(this.destroy$),
-        finalize(() => (this.deletingId = null))
+        finalize(() => {
+          this.deletingId = null;
+          this.cdr.markForCheck();
+        })
       )
       .subscribe({
         next: () => {
@@ -507,6 +680,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
           this.buildFilterOptions();
           this.computeStats();
           this.applyFilters();
+          this.cdr.markForCheck();
         },
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
@@ -514,6 +688,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
               err,
               'فشل حذف المسودة، حاول مرة أخرى'
             );
+            this.cdr.markForCheck();
           }
         },
       });
@@ -525,16 +700,13 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
   private initGrievanceForm(): void {
     this.grievanceForm = this.fb.group({
-      // ✅ القيود من قواعد الباك
       reason: ['', this.formRules.validators('grievance', 'reason')],
     });
   }
 
-  /** ✅ هل يمكن تقديم تظلم على هذا الطلب؟ */
   canSubmitGrievance(app: Application): boolean {
     if (!app || this.roleArea !== 'applicant') return false;
 
-    // ✅ لا يمكن تقديم تظلم إذا كان الطلب لا يزال مسودة أو منتهيًا أو فيه تظلم بالفعل
     const blockedStatuses: ApplicationStatus[] = [
       APPLICATION_STATUS.DRAFT,
       APPLICATION_STATUS.FINISHED,
@@ -545,13 +717,11 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
       return false;
     }
 
-    // إذا وُجد تظلم مقدم بالفعل على نفس الطلب
     if (app.grievanceAt || app.grievanceReason) return false;
 
     return true;
   }
 
-  /** ✅ فتح المودال */
   openGrievanceModal(app: Application, event?: Event): void {
     if (event) event.stopPropagation();
     if (!this.canSubmitGrievance(app)) return;
@@ -561,24 +731,23 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     this.grievanceServerErrors.clearAll();
 
     this.showGrievanceModal = true;
+    this.cdr.markForCheck();
   }
 
-/** ✅ إغلاق المودال */
-closeGrievanceModal(force = false): void {
-  if (this.savingGrievance && !force) return;
+  closeGrievanceModal(force = false): void {
+    if (this.savingGrievance && !force) return;
 
-  this.showGrievanceModal = false;
-  this.grievanceTarget = null;
-  this.grievanceForm.reset({ reason: '' });
-  this.grievanceServerErrors.clearAll();
-}
+    this.showGrievanceModal = false;
+    this.grievanceTarget = null;
+    this.grievanceForm.reset({ reason: '' });
+    this.grievanceServerErrors.clearAll();
+    this.cdr.markForCheck();
+  }
 
-  /** ✅ الحقل غير صحيح؟ */
   isGrievanceFieldInvalid(field: string): boolean {
     return !!this.grievanceFieldError(field);
   }
 
-  /** ✅ رسالة الخطأ للحقل — من الباك */
   grievanceFieldError(field: string): string {
     const serverError = this.grievanceServerErrors.message(field);
     if (serverError) return serverError;
@@ -598,93 +767,86 @@ closeGrievanceModal(force = false): void {
     return '';
   }
 
-  /** ✅ هينت الحقل — من الباك */
   grievanceFieldHint(field: string): string {
     return this.formRules.hint('grievance', field);
   }
 
-  /** ملخص أخطاء التظلم (للـapp-error-summary). */
   grievanceSummaryErrors: FormFieldError[] = [];
 
-  /** يركّز على حقل (من ملخص الأخطاء). */
   focusGrievanceField(key: string): void {
     this.formValidation.focusControl(key);
   }
 
-  /** ✅ عند الكتابة في الحقل — امسح خطأ الـbackend */
   onGrievanceFieldInput(): void {
     this.grievanceServerErrors.clear('reason');
   }
 
-  /** ✅ إرسال التظلم */
-/** ✅ إرسال التظلم */
-submitGrievance(): void {
-  if (!this.grievanceTarget?._id || this.savingGrievance) return;
+  submitGrievance(): void {
+    if (!this.grievanceTarget?._id || this.savingGrievance) return;
 
-  this.grievanceForm.markAllAsTouched();
+    this.grievanceForm.markAllAsTouched();
 
-  if (this.grievanceForm.invalid) {
-    this.grievanceSummaryErrors = this.formValidation.summaryFromForm(
-      this.grievanceForm,
-      'grievance',
-    );
-    this.formValidation.focusFirstInvalid(this.grievanceForm);
-    return;
+    if (this.grievanceForm.invalid) {
+      this.grievanceSummaryErrors = this.formValidation.summaryFromForm(
+        this.grievanceForm,
+        'grievance',
+      );
+      this.formValidation.focusFirstInvalid(this.grievanceForm);
+      return;
+    }
+    this.grievanceSummaryErrors = [];
+
+    const reason = String(this.grievanceForm.value.reason || '').trim();
+    if (!reason) {
+      this.grievanceForm.get('reason')?.setErrors({ required: true });
+      return;
+    }
+
+    this.savingGrievance = true;
+    const appId = this.grievanceTarget._id;
+
+    this.spService
+      .submitGrievance(appId, reason)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingGrievance = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (updated: any) => {
+          this.closeGrievanceModal(true);
+
+          const updatedApp = updated?.application || updated;
+          const idx = this.applications.findIndex((a) => a._id === appId);
+
+          if (idx !== -1 && updatedApp) {
+            this.applications[idx] = {
+              ...this.applications[idx],
+              ...updatedApp,
+            };
+          }
+
+          this.computeStats();
+          this.applyFilters();
+
+          this.notificationService.showSuccess(
+            'تم تقديم التظلم بنجاح',
+            'تم بنجاح'
+          );
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          const banner = this.grievanceServerErrors.apply(
+            err,
+            'فشل تقديم التظلم'
+          );
+          this.notificationService.showError(banner, 'خطأ');
+          this.cdr.markForCheck();
+        },
+      });
   }
-  this.grievanceSummaryErrors = [];
-
-  const reason = String(this.grievanceForm.value.reason || '').trim();
-  if (!reason) {
-    this.grievanceForm.get('reason')?.setErrors({ required: true });
-    return;
-  }
-
-  this.savingGrievance = true;
-  const appId = this.grievanceTarget._id;
-
-  this.spService
-    .submitGrievance(appId, reason)
-    .pipe(
-      takeUntil(this.destroy$),
-      finalize(() => {
-        this.savingGrievance = false;
-      })
-    )
-    .subscribe({
-      next: (updated: any) => {
-        // ✅ اقفل المودال الأول
-        this.closeGrievanceModal(true);
-
-        // ✅ بعدين حدّث القائمة
-        const updatedApp = updated?.application || updated;
-        const idx = this.applications.findIndex((a) => a._id === appId);
-
-        if (idx !== -1 && updatedApp) {
-          this.applications[idx] = {
-            ...this.applications[idx],
-            ...updatedApp,
-          };
-        }
-
-        this.computeStats();
-        this.applyFilters();
-
-        // ✅ الإشعار في الآخر
-        this.notificationService.showSuccess(
-          'تم تقديم التظلم بنجاح',
-          'تم بنجاح'
-        );
-      },
-      error: (err) => {
-        // في حالة الخطأ: نتركه مفتوحًا ليراه المستخدم
-        const banner = this.grievanceServerErrors.apply(
-          err,
-          'فشل تقديم التظلم'
-        );
-        this.notificationService.showError(banner, 'خطأ');
-      },
-    });
-}
 
   /* ============================================================
      Helpers
@@ -705,8 +867,8 @@ submitGrievance(): void {
 
   getAwardTitle(app: Application): string {
     const award: any = (app as any).award || (app as any).awardId;
-    if (!award || typeof award === 'string') return 'جائزة بدون اسم';
-    return award.title || award.name || 'جائزة بدون اسم';
+    if (!award || typeof award === 'string') return 'جائزة مساهمة تكاليف النشر العلمي';
+    return award.title || award.name || 'جائزة مساهمة تكاليف النشر العلمي';
   }
 
   trackById(_: number, app: Application): string {
@@ -719,7 +881,6 @@ submitGrievance(): void {
     return evalData?.journals?.length || 0;
   }
 
-  /** 📎 عدد المرفقات المرفوعة مع الطلب. */
   getAttachmentsCount(app: Application): number {
     return Array.isArray(app.attachments) ? app.attachments.length : 0;
   }

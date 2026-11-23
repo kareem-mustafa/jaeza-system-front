@@ -18,7 +18,7 @@ import { AppreciationService } from '../../appreciation/services/appreciation.se
 import { EncouragingService } from '../../encouraging/services/encouraging.service';
 import { HumanAppreciationService } from '../../appreciation-human/services/appreciation-human.service';
 import { HumanEncouragingService } from '../../encouraging-human/services/encouraging-human.service';
-import { prizeKindOfTitle } from '../../core/utils/prize-kind';
+import { isScientificPublishingTitle, prizeKindOfTitle } from '../../core/utils/prize-kind';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { AwardService } from '../../core/services/award.service';
 
@@ -138,6 +138,14 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     return prizeKindOfTitle(this.selectedPrize?.title);
   }
 
+  /** إجراء «التظلمات المسندة إليّ» متاح في جائزة النشر العلمي فقط */
+  get showGrievancesAction(): boolean {
+    return (
+      this.prizeKind === 'scientific-publishing' ||
+      isScientificPublishingTitle(this.selectedPrize?.title)
+    );
+  }
+
   /** ✅ هل القطاع المختار هو العلوم الإنسانية والتربوية والتجارية؟ */
   get isHumanitiesSector(): boolean {
     const title = String(this.selectedSector?.title || '');
@@ -153,23 +161,60 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     return kind;
   }
 
-  getBaseRoute(): string {
-    switch (this.effectiveKind) {
-      case 'appreciation':
-        return '/judge/appreciation-judge-applications';
-      case 'appreciation-human':
-        return '/judge/appreciation-human-judge-applications';
-      case 'encouraging':
-        return '/judge/encouraging-judge-applications';
-      case 'encouraging-human':
-        return '/judge/encouraging-human-judge-applications';
-      case 'superiority':
-      case 'superiority-human':
-        return '/judge/superiority-judge-applications';
-      default:
-        return '/judge/scientific-judge-applications';
-    }
+
+getBaseRoute(): string {
+  switch (this.effectiveKind) {
+
+    case 'appreciation':
+      return '/judge/appreciation-judge-applications';
+
+    case 'appreciation-human':
+      return '/judge/appreciation-human-judge-applications';
+
+    case 'encouraging':
+      return '/judge/encouraging-judge-applications';
+
+    case 'encouraging-human':
+      return '/judge/encouraging-human-judge-applications';
+
+    case 'superiority-human':
+      return '/judge/superiority-human-judge-applications';
+
+    case 'superiority':
+      return '/judge/superiority-judge-applications';
+
+    default:
+      return '/judge/scientific-judge-applications';
   }
+}
+
+
+getMyApplicationsRoute(): string {
+  switch (this.effectiveKind) {
+
+    case 'appreciation':
+      return '/judge/appreciation-applications';
+
+    case 'appreciation-human':
+      return '/judge/appreciation-human-applications';
+
+    case 'encouraging':
+      return '/judge/encouraging-applications';
+
+    case 'encouraging-human':
+      return '/judge/encouraging-human-applications';
+
+    case 'superiority-human':
+      return '/judge/superiority-human-applications';
+
+    case 'superiority':
+      return '/judge/superiority-applications';
+
+    default:
+      return '/judge/my-applications';
+  }
+}
+
 
   /** ✅ جلب الطلبات المسندة للمحكّم حسب نظام الجائزة المختارة. */
   private judgeAppsRequest(): Observable<any[]> {
@@ -260,12 +305,12 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     });
 
     // ✅ ترتيب الحالات الثابت (مطابق لمكوّن المشرف)
+    // «مسودة» مستبعدة: الطلب لا يُسند لمحكّم إلا بعد تسليمه، فلا تظهر أصلًا.
     const orderedStatuses: ApplicationStatus[] = [
-      APPLICATION_STATUS.DRAFT,
       APPLICATION_STATUS.PENDING,
       APPLICATION_STATUS.UNDER_REVIEW,
       APPLICATION_STATUS.EVALUATED,
-      APPLICATION_STATUS.GRIEVANCE,
+      ...(this.showGrievancesAction ? [APPLICATION_STATUS.GRIEVANCE] : []),
       APPLICATION_STATUS.FINISHED,
     ];
 
@@ -341,19 +386,11 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
 
     this.cards = [
       {
-        title: 'إجمالي الطلبات المعيّنة',
+        title: ' الطلبات المسنده إلي',
         value: this.totalAssigned,
         icon: 'fas fa-file-alt',
         color: 'blue',
         route: base,
-      },
-      {
-        title: APPLICATION_STATUS_LABELS.draft,
-        value: count(APPLICATION_STATUS.DRAFT),
-        icon: 'far fa-file-lines',
-        color: 'gray',
-        route: base,
-        queryParams: { status: APPLICATION_STATUS.DRAFT },
       },
       {
         title: APPLICATION_STATUS_LABELS.pending,
@@ -379,14 +416,18 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
         route: base,
         queryParams: { status: APPLICATION_STATUS.EVALUATED },
       },
-      {
-        title: APPLICATION_STATUS_LABELS.grievance,
-        value: count(APPLICATION_STATUS.GRIEVANCE),
-        icon: 'fas fa-gavel',
-        color: 'orange',
-        route: base,
-        queryParams: { status: APPLICATION_STATUS.GRIEVANCE },
-      },
+      ...(this.showGrievancesAction
+        ? [
+            {
+              title: APPLICATION_STATUS_LABELS.grievance,
+              value: count(APPLICATION_STATUS.GRIEVANCE),
+              icon: 'fas fa-gavel',
+              color: 'orange',
+              route: base,
+              queryParams: { status: APPLICATION_STATUS.GRIEVANCE },
+            },
+          ]
+        : []),
       {
         title: APPLICATION_STATUS_LABELS.finished,
         value: count(APPLICATION_STATUS.FINISHED),
@@ -498,17 +539,59 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
     return sharedStatusColor(status as ApplicationStatus);
   }
 
-  getApplicationTitle(app: Application): string {
-    return (
-      (app as any)?.title ||
-      (app as any)?.researchTitle ||
-      `طلب #${((app as any)._id || '').slice(-6)}`
-    );
+  /** بيانات المتقدم: قد تأتي كـapplicant (كائن) أو applicantId مُعبّأ من الباك */
+  private extractApplicant(app: Application): any {
+    const raw: any = app;
+    if (raw?.applicant && typeof raw.applicant === 'object') return raw.applicant;
+    if (raw?.applicantId && typeof raw.applicantId === 'object') return raw.applicantId;
+    if (raw?.userId && typeof raw.userId === 'object') return raw.userId;
+    return null;
   }
 
-  getApplicationId(app: Application): string {
-    const id = (app as any)?._id || (app as any)?.id || '';
-    return id ? `#${id.slice(-6)}` : '';
+  /** رقم الطلب المرجعي كما يراه المستخدم، مثال: AHA-0003 */
+  getApplicationReference(app: Application): string {
+    const raw: any = app;
+    const code = raw?.referenceCode ?? raw?.applicationCode ?? null;
+    return code ? String(code) : '';
+  }
+
+  /** اسم المتقدم صاحب الطلب */
+  getApplicantName(app: Application): string {
+    const applicant = this.extractApplicant(app);
+    const name =
+      applicant?.fullName ||
+      applicant?.name ||
+      applicant?.fullNameAr ||
+      applicant?.email;
+    return name ? String(name).trim() : '—';
+  }
+
+  getApplicantInitial(app: Application): string {
+    const name = this.getApplicantName(app);
+    if (!name || name === '—') return '?';
+    return name.trim().charAt(0).toUpperCase();
+  }
+
+  /** عنوان البحث/الطلب إن وُجد (النشر العلمي) */
+  getApplicationResearchTitle(app: Application): string {
+    const raw: any = app;
+    return String(raw?.researchTitle || raw?.title || '').trim();
+  }
+
+  /** اسم العرض: اسم المتقدم، وإن غاب نرجع لعنوان الطلب أو رقمه المرجعي */
+  getApplicationDisplayName(app: Application): string {
+    const name = this.getApplicantName(app);
+    return name !== '—' ? name : this.getApplicationTitle(app);
+  }
+
+  getApplicationTitle(app: Application): string {
+    const raw: any = app;
+    return (
+      raw?.title ||
+      raw?.researchTitle ||
+      this.getApplicationReference(app) ||
+      `طلب #${String(raw?._id || '').slice(-6)}`
+    );
   }
 
   formatDate(date?: string): string {

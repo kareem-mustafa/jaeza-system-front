@@ -1,139 +1,122 @@
 <!-- my-applications.component.html — مشترك بين Applicant و Judge -->
-<div class="my-applications ds-ctx-scientific" dir="rtl">
+<div class="my-apps-page" dir="rtl">
 
-  <!-- ============================================================
-       Page Header
-  ============================================================ -->
-  <header class="page-header">
-    <div class="header-info">
-      <h1>
-        <i class="fa-solid fa-clipboard-list"></i>
-        <span>{{ roleArea === 'applicant' ? 'طلباتي في النشر العلمي' : 'طلباتي' }}</span>
-      </h1>
-      <p class="subtitle">
-        {{
-          roleArea === 'applicant'
-            ? 'تابع جميع طلبات جائزة مساهمة تكليف النشر العلمي التي قدمتها'
-            : 'تابع جميع طلبات التقديم الخاصة بك'
-        }}
-      </p>
-    </div>
+  <main class="page-content">
 
-    <div class="header-actions">
-      <button
-        class="btn btn-primary"
-        (click)="createNewApplication()"
-        title="بدء طلب تقديم جديد"
-        aria-label="بدء طلب جديد"
-      >
-        <i class="fa-solid fa-plus"></i>
-        بدء طلب جديد
+    <!-- ═════════ الترويسة ═════════ -->
+    <section class="ma-hero">
+      <div class="ma-hero__lead">
+        <span class="ma-hero__icon" aria-hidden="true">
+          <i class="fa-solid fa-clipboard-list"></i>
+        </span>
+        <div class="ma-hero__text">
+          <h1 class="ma-hero__title">
+            {{ roleArea === 'applicant' ? 'طلباتي في النشر العلمي' : 'طلباتي' }}
+          </h1>
+          <p class="ma-hero__subtitle">
+            {{
+              roleArea === 'applicant'
+                ? 'تابعوا جميع طلبات جائزة مساهمة تكليف النشر العلمي التي قدمتموها.'
+                : 'تابعوا جميع طلبات التقديم الخاصة بكم والمسندة إليكم.'
+            }}
+          </p>
+        </div>
+      </div>
+      <span class="ma-cta-wrap" title="بدء طلب تقديم جديد">
+        <button
+          type="button"
+          class="ma-cta"
+          (click)="createNewApplication()"
+          title="بدء طلب تقديم جديد"
+        >
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          <span>بدء طلب جديد</span>
+        </button>
+      </span>
+    </section>
+
+    <!-- ═════════ التصفية (كارت عايم فوق البانر) ═════════ -->
+    <section class="ma-filters" aria-label="تصفية الطلبات">
+      <div class="ma-filters__row">
+        <div class="ma-search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <input
+            type="text"
+            class="ma-control ma-control--search"
+            placeholder="ابحثوا برقم الطلب أو اسم الجائزة..."
+            aria-label="البحث في الطلبات"
+            [formControl]="searchControl"
+          />
+        </div>
+
+        <select
+          *ngIf="categoryOptions.length > 1"
+          class="ma-control ma-control--select"
+          aria-label="تصفية بالقطاع"
+          [(ngModel)]="selectedCategory"
+          (ngModelChange)="onFilterChange()"
+        >
+          <option *ngFor="let opt of categoryOptions" [value]="opt.value">{{ opt.label }}</option>
+        </select>
+
+        <select
+          *ngIf="roleArea === 'judge' || awardOptions.length > 1"
+          class="ma-control ma-control--select"
+          aria-label="تصفية بالجائزة"
+          [(ngModel)]="selectedAward"
+          (ngModelChange)="onFilterChange()"
+        >
+          <option *ngFor="let opt of awardOptions" [value]="opt.value">{{ opt.label }}</option>
+        </select>
+
+        <select
+          class="ma-control ma-control--select"
+          aria-label="تصفية بالحالة"
+          [(ngModel)]="selectedStatus"
+          (ngModelChange)="onStatusChange()"
+        >
+          <option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</option>
+        </select>
+
+        <select
+          class="ma-control ma-control--select"
+          aria-label="ترتيب الطلبات"
+          [(ngModel)]="sortBy"
+          (ngModelChange)="onSortChange()"
+        >
+          <option *ngFor="let opt of sortOptions" [value]="opt.value">{{ opt.label }}</option>
+        </select>
+      </div>
+
+      <div class="ma-chips" role="group" aria-label="تصفية سريعة بالحالة">
+        <button
+          *ngFor="let chip of quickFilters"
+          type="button"
+          class="ma-chip"
+          [class.ma-chip--active]="selectedStatus === chip.value"
+          [attr.aria-pressed]="selectedStatus === chip.value"
+          (click)="selectQuickFilter(chip.value)"
+        >
+          <span>{{ chip.label }}</span>
+          <span class="ma-chip__count">{{ statusCount(chip.value) }}</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ═════════ التحميل ═════════ -->
+    <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
+
+    <!-- ═════════ الخطأ ═════════ -->
+    <div *ngIf="!isLoading && error" class="ma-error" dir="rtl">
+      <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+      <h3>{{ error }}</h3>
+      <button type="button" class="ma-btn ma-btn--outline" (click)="retry()" title="إعادة تحميل الطلبات">
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+        <span>إعادة المحاولة</span>
       </button>
     </div>
-  </header>
 
-  <!-- ============================================================
-       Stats Cards
-  ============================================================ -->
-  <section class="stats-grid">
-    <div
-      *ngFor="let stat of stats"
-      class="stat-card"
-      [ngClass]="'stat-' + stat.color"
-    >
-      <div class="stat-icon" [ngClass]="'icon-' + stat.color">
-        <i [ngClass]="stat.icon"></i>
-      </div>
-      <div class="stat-info">
-        <span class="stat-value">{{ stat.value }}</span>
-        <span class="stat-label">{{ stat.label }}</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================
-       Filters Bar
-  ============================================================ -->
-  <section class="filters-bar">
-    <div class="search-box">
-      <i class="fa-solid fa-magnifying-glass"></i>
-      <input
-        type="text"
-        placeholder="ابحث برقم الطلب أو اسم الجائزة..."
-        [(ngModel)]="searchTerm"
-        (ngModelChange)="onSearchChange()"
-      />
-    </div>
-
-    <div class="filters-group">
-      <select
-        *ngIf="categoryOptions.length > 1"
-        class="filter-select"
-        [(ngModel)]="selectedCategory"
-        (ngModelChange)="onFilterChange()"
-      >
-        <option *ngFor="let opt of categoryOptions" [value]="opt.value">
-          {{ opt.label }}
-        </option>
-      </select>
-
-      <select
-        *ngIf="roleArea === 'judge' || awardOptions.length > 1"
-        class="filter-select"
-        [(ngModel)]="selectedAward"
-        (ngModelChange)="onFilterChange()"
-      >
-        <option *ngFor="let opt of awardOptions" [value]="opt.value">
-          {{ opt.label }}
-        </option>
-      </select>
-
-      <select
-        class="filter-select"
-        [(ngModel)]="selectedStatus"
-        (ngModelChange)="onFilterChange()"
-      >
-        <option *ngFor="let opt of statusOptions" [value]="opt.value">
-          {{ opt.label }}
-        </option>
-      </select>
-
-      <button
-        *ngIf="hasActiveFilters"
-        type="button"
-        class="btn-clear-filters"
-        (click)="clearFilters()"
-        title="مسح جميع الفلاتر"
-      >
-        <i class="fa-solid fa-xmark"></i>
-        <span>مسح</span>
-      </button>
-    </div>
-  </section>
-
-  <!-- ============================================================
-       Loading
-  ============================================================ -->
-  <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
-
-  <!-- ============================================================
-       Error
-  ============================================================ -->
-  <div *ngIf="!isLoading && error" class="error-state">
-    <i class="fa-solid fa-circle-exclamation"></i>
-    <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="retry()" title="إعادة تحميل الطلبات">
-      <i class="fa-solid fa-rotate-right"></i>
-      إعادة المحاولة
-    </button>
-  </div>
-
-  <!-- ============================================================
-       Content
-  ============================================================ -->
-  <ng-container *ngIf="!isLoading && !error">
-
-    <!-- ============ Delete Error ============ -->
+    <!-- ═════════ خطأ الإجراء ═════════ -->
     <div *ngIf="actionError" class="action-error" role="alert">
       <i class="fa-solid fa-circle-exclamation"></i>
       <span>{{ actionError }}</span>
@@ -148,207 +131,220 @@
       </button>
     </div>
 
-    <!-- ============ Empty State ============ -->
+    <!-- ═════════ فارغ ═════════ -->
     <app-empty-state
-      *ngIf="filteredApplications.length === 0"
-      icon="fa-file-lines"
-      title="لا توجد طلبات حتى الآن"
-      [subtitle]="
-        hasActiveFilters
-          ? 'لا نتائج مطابقة للفلاتر الحالية'
-          : 'ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة'
-      "
+      *ngIf="!isLoading && !error && paginatedApplications.length === 0"
+      icon="fa-inbox"
+      title="لا توجد طلبات مطابقة لخيارات البحث الحالية."
+      [subtitle]="hasActiveFilters ? 'يُرجى تعديل البحث أو مسح الفلاتر ثم إعادة المحاولة.' : 'لم تقوموا بتقديم أي طلب حتى الآن.'"
     >
-      <button
-        *ngIf="!hasActiveFilters"
-        class="btn btn-primary"
-        (click)="createNewApplication()"
-        title="بدء طلب تقديم جديد"
-      >
-        <i class="fa-solid fa-plus"></i>
-        بدء طلب جديد
+      <button type="button" class="ma-btn ma-btn--outline" *ngIf="hasActiveFilters" (click)="clearFilters()" title="مسح الفلاتر">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        <span>مسح الفلاتر</span>
       </button>
-      <button
-        *ngIf="hasActiveFilters"
-        class="btn btn-outline"
-        (click)="clearFilters()"
-        title="إزالة البحث وتصفية الحالة المفعّلة"
-      >
-        <i class="fa-solid fa-xmark"></i>
-        مسح الفلاتر
+      <button type="button" class="ma-btn ma-btn--primary" *ngIf="!hasActiveFilters" (click)="createNewApplication()" title="بدء طلب جديد">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>بدء طلب جديد</span>
       </button>
     </app-empty-state>
 
-    <!-- ============ Applications List ============ -->
-    <section *ngIf="filteredApplications.length > 0" class="applications-list">
-      <div
-        *ngFor="let app of filteredApplications; trackBy: trackById"
-        class="application-card"
-        [class.has-grievance]="hasGrievance(app)"
-        (click)="openApplication(app)"
-      >
-        <!-- ============ Card Header ============ -->
-        <div class="app-card-header">
-          <div class="app-code">
-            <i class="fa-solid fa-hashtag"></i>
-            <span>{{ app.referenceCode || "بدون رقم" }}</span>
-          </div>
+    <!-- ═════════ البطاقات ═════════ -->
+    <div class="ma-grid" *ngIf="!isLoading && !error && paginatedApplications.length > 0">
+      <article class="ma-card" *ngFor="let app of paginatedApplications; trackBy: trackById">
 
-          <app-status-badge
-            [tone]="statusTone(getStatusColor(app.status))"
-            icon="circle"
-            [label]="getStatusLabel(app.status)"
-          ></app-status-badge>
-        </div>
-
-        <div class="closed-draft-chip" *ngIf="app.status === 'draft' && isAwardClosed(app)">
-          <i class="fa-solid fa-lock"></i>
-          مسودة — باب التقديم للجائزة مغلق حاليًا
-        </div>
-
-        <!-- ============ Award Title ============ -->
-        <h3 class="app-title">{{ getAwardTitle(app) }}</h3>
-
-        <!-- ============ Status Reason ============ -->
-        <div
-          *ngIf="getStatusReason(app) as reason"
-          class="status-reason"
-          [ngClass]="'reason-' + getStatusColor(app.status)"
-        >
-          <i class="fa-solid fa-circle-info reason-icon"></i>
-          <div class="reason-content">
-            <span class="reason-label">سبب تغيير الحالة</span>
-            <p class="reason-text" [title]="reason">{{ reason }}</p>
-          </div>
-        </div>
-
-        <!-- ============ Card Body ============ -->
-        <div class="app-card-body">
-          <div class="app-info">
-            <i class="fa-regular fa-calendar"></i>
-            <span>{{ formatDate(app.createdAt) }}</span>
-          </div>
-
-          <div class="app-info">
-            <i class="fa-regular fa-file-lines"></i>
-            <span>{{ getJournalsCount(app) }} أبحاث</span>
-          </div>
-
-          <div class="app-info">
-            <i class="fa-solid fa-paperclip"></i>
-            <span>{{ getAttachmentsCount(app) }} مرفقات</span>
-          </div>
-        </div>
-
-        <!-- ============ Grievance Section ============ -->
-        <div *ngIf="hasGrievance(app)" class="grievance-card">
-          <div class="grievance-card-header">
-            <div class="grievance-title">
-              <div class="grievance-icon">
-                <i class="fa-solid fa-gavel"></i>
-              </div>
-              <div>
-                <h4>تظلم على الطلب</h4>
-                <p>تم تقديم تظلم على نتيجة هذا الطلب</p>
-              </div>
-            </div>
-
-            <app-status-badge
-              [tone]="statusTone(getGrievanceStatusColor(app))"
-              icon="gavel"
-              [label]="getGrievanceStatusLabel(app)"
-            ></app-status-badge>
-          </div>
-
-          <div *ngIf="getGrievanceReason(app) as grReason" class="grievance-reason">
-            <div class="grievance-reason-label">
-              <i class="fa-solid fa-quote-right"></i>
-              <span>سبب التظلم</span>
-            </div>
-            <p class="grievance-reason-text">{{ grReason }}</p>
-          </div>
-
-          <div class="grievance-meta">
-            <div class="grievance-meta-item" *ngIf="app.grievanceAt">
-              <i class="fa-regular fa-calendar"></i>
-              <span class="meta-label">تاريخ التظلم</span>
-              <span class="meta-value">{{ formatDate(app.grievanceAt) }}</span>
-            </div>
-
-            <div
-              class="grievance-meta-item"
-              *ngIf="app.statusBeforeGrievance"
-            >
-              <i class="fa-solid fa-arrow-rotate-left"></i>
-              <span class="meta-label">الحالة قبل التظلم</span>
-              <span class="meta-value">
-                {{ getStatusBeforeGrievanceLabel(app) }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <!-- ============ Card Footer ============ -->
-        <div class="app-card-footer">
-          <!-- Delete draft -->
-          <button
-            *ngIf="canDelete(app)"
-            type="button"
-            class="btn-delete"
-            [disabled]="deletingId === app._id"
-            (click)="$event.stopPropagation(); deleteApplication(app)"
-            [title]="
-              deletingId === app._id
-                ? 'جارٍ حذف المسودة...'
-                : 'حذف المسودة نهائيًا (يتطلب تأكيد)'
-            "
-            aria-label="حذف المسودة"
-          >
-            <i
-              class="fa-solid"
-              [ngClass]="
-                deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'
-              "
-            ></i>
-            <span>{{ deletingId === app._id ? "جاري الحذف..." : "حذف المسودة" }}</span>
-          </button>
-
-          <!-- ✅ تقديم تظلم — يفتح Modal -->
-          <button
-            *ngIf="canSubmitGrievance(app)"
-            type="button"
-            class="btn-grievance"
-            (click)="openGrievanceModal(app, $event)"
-            title="تقديم تظلم على نتيجة الطلب"
-          >
-            <i class="fa-solid fa-gavel"></i>
-            <span>تقديم تظلم</span>
-          </button>
-
-          <!-- View details -->
+        <!-- الحالة + الرقم -->
+        <div class="ma-card__top">
           <span
-            class="view-details"
-            [title]="
-              isAwardClosed(app)
-                ? 'عرض التفاصيل — انتهى باب التقديم'
-                : 'فتح صفحة تفاصيل الطلب'
-            "
+            class="ma-pill"
+            [ngClass]="{
+              'ma-pill--muted': app.status === 'draft',
+              'ma-pill--warning': app.status === 'pending',
+              'ma-pill--info': app.status === 'under_review',
+              'ma-pill--purple': app.status === 'evaluated',
+              'ma-pill--orange': app.status === 'grievance' || app.status === 'grievance_editing',
+              'ma-pill--success': app.status === 'finished'
+            }"
           >
-            <span>عرض التفاصيل</span>
-            <i class="fa-solid fa-chevron-left"></i>
+            <span class="ma-pill__dot" aria-hidden="true"></span>
+            {{ getStatusLabel(app.status) }}
+          </span>
+          <span class="ma-code" *ngIf="app.referenceCode; else noCode" dir="ltr">{{ app.referenceCode }}</span>
+          <ng-template #noCode><span class="ma-code ma-code--draft">مسودة بدون رقم</span></ng-template>
+        </div>
+
+        <!-- لافتة الحالة -->
+        <div class="ma-notice" *ngIf="noticeFor(app) as notice" [ngClass]="'ma-notice--' + notice.tone">
+          <i class="fa-solid" [ngClass]="notice.icon" aria-hidden="true"></i>
+          <span class="ma-notice__text" [title]="notice.text">{{ notice.text }}</span>
+        </div>
+
+        <!-- الجائزة -->
+        <div class="ma-award">
+          <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+          <span class="ma-award__text" [title]="getAwardTitle(app)">{{ getAwardTitle(app) }}</span>
+        </div>
+
+        <!-- التواريخ والبيانات -->
+        <div class="ma-dates">
+          <span class="ma-date">
+            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+            <span>الإنشاء: <strong>{{ formatDate(app.createdAt) }}</strong></span>
+          </span>
+          <span class="ma-date" *ngIf="getJournalsCount(app) > 0">
+            <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+            <span>الأبحاث: <strong>{{ getJournalsCount(app) }}</strong></span>
+          </span>
+          <span class="ma-date" *ngIf="getAttachmentsCount(app) > 0">
+            <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
+            <span>المرفقات: <strong>{{ getAttachmentsCount(app) }}</strong></span>
           </span>
         </div>
-      </div>
-    </section>
 
-    <!-- ============ Results Count ============ -->
-    <div *ngIf="filteredApplications.length > 0" class="results-count">
-      <span>
-        عرض <strong>{{ filteredApplications.length }}</strong> من أصل
-        <strong>{{ applications.length }}</strong> طلب
-      </span>
+        <!-- صندوق التظلم إن وُجد -->
+        <div class="ma-grievance-box" *ngIf="hasGrievance(app)">
+          <div class="ma-grievance-box__header">
+            <span class="ma-grievance-box__title">
+              <i class="fa-solid fa-gavel"></i>
+              <span>تظلم على نتيجة الطلب</span>
+            </span>
+            <span class="ma-pill ma-pill--orange">
+              {{ getGrievanceStatusLabel(app) }}
+            </span>
+          </div>
+          <p class="ma-grievance-box__reason" *ngIf="getGrievanceReason(app) as grReason">
+            <i class="fa-solid fa-quote-right"></i>
+            {{ grReason }}
+          </p>
+          <div class="ma-grievance-box__meta" *ngIf="app.grievanceAt">
+            <i class="fa-regular fa-calendar"></i>
+            <span>تاريخ التظلم: {{ formatDate(app.grievanceAt) }}</span>
+          </div>
+        </div>
+
+        <!-- الإجراءات -->
+        <div class="ma-actions">
+          <!-- مسودة -->
+          <ng-container *ngIf="app.status === 'draft'">
+            <span class="ma-actions__wrap" [title]="!isAwardClosed(app) ? 'استكمال الطلب' : 'لا يمكن التعديل: باب التقديم مغلق حالياً'">
+              <button
+                type="button"
+                class="ma-btn ma-btn--primary"
+                (click)="openApplication(app)"
+                [disabled]="isAwardClosed(app)"
+              >
+                <i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i>
+                <span>استكمال الطلب</span>
+              </button>
+            </span>
+            <button
+              type="button"
+              class="ma-btn ma-btn--outline"
+              (click)="viewDetails(app)"
+              title="عرض التفاصيل"
+            >
+              <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              <span>عرض التفاصيل</span>
+            </button>
+            <span class="ma-actions__wrap ma-actions__wrap--icon" [title]="deletingId === app._id ? 'جارٍ حذف المسودة...' : (isAwardClosed(app) ? 'لا يمكن حذف المسودة لأن باب التقديم مغلق حالياً.' : 'حذف المسودة')">
+              <button
+                type="button"
+                class="ma-btn ma-btn--danger"
+                (click)="deleteApplication(app)"
+                [disabled]="deletingId === app._id || isAwardClosed(app)"
+                aria-label="حذف المسودة"
+              >
+                <i class="fa-solid" [ngClass]="deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'" aria-hidden="true"></i>
+              </button>
+            </span>
+          </ng-container>
+
+          <!-- قابل للتعديل (معلق أو تعديل بعد التظلم) -->
+          <ng-container *ngIf="app.status !== 'draft' && canEdit(app) && !isAwardClosed(app)">
+            <span class="ma-actions__wrap">
+              <button
+                type="button"
+                class="ma-btn ma-btn--primary"
+                (click)="openApplication(app)"
+              >
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                <span>تعديل الطلب</span>
+              </button>
+            </span>
+            <button
+              type="button"
+              class="ma-btn ma-btn--outline"
+              (click)="viewDetails(app)"
+              title="عرض التفاصيل"
+            >
+              <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              <span>عرض التفاصيل</span>
+            </button>
+          </ng-container>
+
+          <!-- باقي الحالات (غير قابل للتعديل) -->
+          <ng-container *ngIf="app.status !== 'draft' && (!canEdit(app) || isAwardClosed(app))">
+            <button
+              type="button"
+              class="ma-btn ma-btn--primary"
+              (click)="viewDetails(app)"
+              title="عرض التفاصيل"
+            >
+              <i class="fa-solid fa-eye" aria-hidden="true"></i>
+              <span>عرض التفاصيل</span>
+            </button>
+            <button
+              *ngIf="canSubmitGrievance(app)"
+              type="button"
+              class="ma-btn ma-btn--outline ma-btn--grievance"
+              (click)="openGrievanceModal(app, $event)"
+              title="تقديم تظلم على نتيجة الطلب"
+            >
+              <i class="fa-solid fa-gavel"></i>
+              <span>تقديم تظلم</span>
+            </button>
+          </ng-container>
+        </div>
+
+      </article>
     </div>
-  </ng-container>
+
+    <!-- ═════════ الترقيم ═════════ -->
+    <footer class="ma-pagination" *ngIf="!isLoading && !error && filteredApplications.length > 0">
+      <span class="ma-pagination__info">عرض {{ rangeStart }} - {{ rangeEnd }} من {{ filteredApplications.length }}</span>
+      <div class="ma-pagination__controls" role="group" aria-label="صفحات النتائج">
+        <button
+          type="button"
+          class="ma-page-btn"
+          (click)="goToPage(currentPage - 1)"
+          [disabled]="currentPage === 1"
+          aria-label="الصفحة السابقة"
+        >
+          <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+        </button>
+        <button
+          *ngFor="let p of visiblePages"
+          type="button"
+          class="ma-page-btn"
+          [class.ma-page-btn--active]="p === currentPage"
+          [attr.aria-label]="'الصفحة ' + p"
+          [attr.aria-current]="p === currentPage ? 'page' : null"
+          (click)="goToPage(p)"
+        >
+          {{ p }}
+        </button>
+        <button
+          type="button"
+          class="ma-page-btn"
+          (click)="goToPage(currentPage + 1)"
+          [disabled]="currentPage === totalPages"
+          aria-label="الصفحة التالية"
+        >
+          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+        </button>
+      </div>
+    </footer>
+
+  </main>
 
   <!-- ============================================================
        ✅ Grievance Modal
@@ -417,11 +413,20 @@
               <i class="fa-solid fa-circle-info"></i>
               الحالة الحالية
             </span>
-            <app-status-badge
-              [tone]="statusTone(getStatusColor(grievanceTarget.status))"
-              icon="circle"
-              [label]="getStatusLabel(grievanceTarget.status)"
-            ></app-status-badge>
+            <span
+              class="ma-pill"
+              [ngClass]="{
+                'ma-pill--muted': grievanceTarget.status === 'draft',
+                'ma-pill--warning': grievanceTarget.status === 'pending',
+                'ma-pill--info': grievanceTarget.status === 'under_review',
+                'ma-pill--purple': grievanceTarget.status === 'evaluated',
+                'ma-pill--orange': grievanceTarget.status === 'grievance' || grievanceTarget.status === 'grievance_editing',
+                'ma-pill--success': grievanceTarget.status === 'finished'
+              }"
+            >
+              <span class="ma-pill__dot" aria-hidden="true"></span>
+              {{ getStatusLabel(grievanceTarget.status) }}
+            </span>
           </div>
         </div>
 
@@ -480,7 +485,7 @@
       <div class="grievance-modal-footer">
         <button
           type="button"
-          class="btn btn-outline"
+          class="ma-btn ma-btn--outline"
           (click)="closeGrievanceModal()"
           [disabled]="savingGrievance"
         >
@@ -490,7 +495,7 @@
 
         <button
           type="button"
-          class="btn btn-primary"
+          class="ma-btn ma-btn--primary"
           (click)="submitGrievance()"
           [disabled]="savingGrievance || grievanceForm.invalid"
         >
