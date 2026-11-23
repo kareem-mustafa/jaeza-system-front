@@ -67,7 +67,7 @@ describe('error-message utilities', () => {
   it('uses the required fallback for transport errors', () => {
     const error = {
       status: 500,
-      message: 'Http failure response for http://localhost:3000/api: 500',
+      message: 'Http failure response for /api: 500',
       error: null,
     };
 

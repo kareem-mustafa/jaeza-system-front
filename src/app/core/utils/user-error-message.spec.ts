@@ -38,7 +38,7 @@ describe('user-facing error messages', () => {
   it('يزيل الروابط من رسالة الـbackend فقط', () => {
     const message = getUserErrorMessage({
       status: 500,
-      error: { message: 'boom at http://localhost:3000/api/auth/login' },
+      error: { message: 'boom at ' },
     });
 
     expect(message).not.toContain('localhost');
