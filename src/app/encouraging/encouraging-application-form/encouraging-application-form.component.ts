@@ -184,6 +184,9 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   completionFields: Record<string, string> = {};
 
   submitAttempted = false;
+
+  /** إقرار المتقدم بصحة البيانات قبل التقديم النهائي. */
+  declarationAccepted = false;
   previewMode = false;
 
   get previewDescription(): string {
@@ -1390,6 +1393,18 @@ async submit(): Promise<void> {
     }
 
     this.submitAttempted = true;
+
+    if (!this.declarationAccepted) {
+      this.notificationService.showError(
+        'يجب الإقرار بصحة البيانات قبل تقديم الطلب.',
+        'الإقرار مطلوب',
+      );
+      document
+        .querySelector('.declaration-check')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      this.cdr.markForCheck();
+      return;
+    }
 
     const ruleErrors = [
       ...this.formRules.validateForm('encouraging', this.form),

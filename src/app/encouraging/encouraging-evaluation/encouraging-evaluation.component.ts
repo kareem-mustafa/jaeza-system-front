@@ -307,11 +307,6 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
     return '';
   }
 
-  suggestedOf(groupKey: string, path: string): number | null {
-    const value = this.detailByKey.get(`${groupKey}.${path}`)?.suggested;
-    return typeof value === 'number' ? value : null;
-  }
-
   quantityOf(groupKey: string, path: string): number | null {
     if (groupKey === 'scipScore') {
       if (path === 'hindexScore') {
@@ -326,32 +321,6 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
 
     const value = this.detailByKey.get(`${groupKey}.${path}`)?.quantity;
     return typeof value === 'number' ? value : null;
-  }
-
-  get suggestedCount(): number {
-    return this.groups.reduce(
-      (n, g) => n + g.criteria.filter((c) => this.suggestedOf(g.key, c.path) !== null).length,
-      0
-    );
-  }
-
-  useSuggestion(groupKey: string, path: string): void {
-    const value = this.suggestedOf(groupKey, path);
-    if (value === null || !this.canEdit) return;
-    const clamped = Math.min(Math.max(value, 0), this.maxOf(groupKey, path));
-    this.form.get(`${groupKey}.${path}`)?.setValue(clamped);
-    this.form.get(`${groupKey}.${path}`)?.markAsDirty();
-  }
-
-  applyAllSuggestions(): void {
-    if (!this.canEdit) return;
-    for (const group of this.groups) {
-      for (const criterion of group.criteria) {
-        if (this.suggestedOf(group.key, criterion.path) !== null) {
-          this.useSuggestion(group.key, criterion.path);
-        }
-      }
-    }
   }
 
   onScoreInput(groupKey: string, path: string, event: Event): void {

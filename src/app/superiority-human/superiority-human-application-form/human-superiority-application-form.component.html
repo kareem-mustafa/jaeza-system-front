@@ -1118,15 +1118,27 @@
                   </div>
                 </details>
               </div>
-            </ng-container>
+              <div class="summary-activity-chip" *ngIf="getSA('reviewActivities.isInternational.active')">
+                <i class="fa-solid fa-check-circle text-success"></i> تحكيم دولي
+              </div>
+              <div class="summary-activity-chip" *ngIf="publishedWorks.length > 0">
+                <i class="fa-solid fa-check-circle text-success"></i> مؤلفات علمية
+                تم نشرها في دور نشر دولية ({{ publishedWorks.length }})
+              </div>
+              <div class="summary-activity-chip" *ngIf="translationWorks.length > 0">
+                <i class="fa-solid fa-check-circle text-success"></i> أعمال ترجمة ({{ translationWorks.length }})
+              </div>
+              <div class="summary-activity-chip" *ngIf="communityActivities.length > 0">
+                <i class="fa-solid fa-check-circle text-success"></i> أنشطة مجتمعية ({{ communityActivities.length }})
+              </div>
+            </div>
           </div>
-        </section>
+        </div>
 
-        <div class="hf-review-note">
-          <i class="fa-solid fa-circle-info"></i>
-          <span>
-            بمراجعتك للبيانات أعلاه، أنت تُقرّ بصحة المعلومات المُدخلة، وأنك المسؤول عن دقة المستندات المرفقة.
-          </span>
+        <div class="review-note">
+          <i class="fa-solid fa-shield-halved"></i>
+          بالضغط على "تقديم الطلب النهائي" فإنكم توافقون على صحة البيانات المدخلة
+          وسيتم تقديم الطلب إلى نظام التفوق.
         </div>
       </section>
 

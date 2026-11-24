@@ -493,37 +493,24 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return errors['max'] || errors['numeric'] || errors['min'] || errors['step'] || '';
   }
 
-  suggestedOf(groupKey: string, path: string): number | null {
-    const value = this.detailByKey.get(`${groupKey}.${path}`)?.suggested;
-    return typeof value === 'number' ? value : null;
-  }
-
   quantityOf(groupKey: string, path: string): number | null {
     const value = this.detailByKey.get(`${groupKey}.${path}`)?.quantity;
     return typeof value === 'number' ? value : null;
   }
 
-  /** عدد صفوف الاستمارة التي لها درجة مقترحة. */
   get suggestedCount(): number {
     return this.groups.reduce(
       (n, g) => n + g.criteria.filter((c) => this.suggestedOf(g.key, c.path) !== null).length,
-      0,
+      0
     );
-  }
-
-  /** إجمالي كل المقترحات في الاستمارة. */
-  get allSuggestionsCount(): number {
-    return this.suggestedCount;
   }
 
   useSuggestion(groupKey: string, path: string): void {
     const value = this.suggestedOf(groupKey, path);
     if (value === null || !this.canEdit) return;
     const clamped = Math.min(Math.max(value, 0), this.maxOf(groupKey, path));
-    const control = this.form.get(`${groupKey}.${path}`);
-    control?.setValue(clamped);
-    control?.markAsDirty();
-    this.cdr.markForCheck();
+    this.form.get(`${groupKey}.${path}`)?.setValue(clamped);
+    this.form.get(`${groupKey}.${path}`)?.markAsDirty();
   }
 
   applyAllSuggestions(): void {
@@ -535,44 +522,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         }
       }
     }
-  }
-
-  /** «تطبيق كل المقترحات»: كل صفوف الاستمارة دفعة واحدة. */
-  applyAllSuggestionsEverywhere(): void {
-    if (!this.canEdit) return;
-    const count = this.allSuggestionsCount;
-    if (!count) {
-      this.notificationService.showWarning(
-        'لا توجد درجات مقترحة لهذا الطلب.',
-        'لا توجد مقترحات',
-      );
-      return;
-    }
-    this.applyAllSuggestions();
-    this.form.markAsDirty();
-    this.notificationService.showSuccess(`تم تطبيق ${count} درجة مقترحة`, 'تم التطبيق');
-    this.cdr.markForCheck();
-  }
-
-  private toWesternDigits(value: string): string {
-    return value.replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
-  }
-
-  private cleanScoreInput(input: HTMLInputElement): string {
-    const cleaned = this.toWesternDigits(input.value).replace(/[^0-9.]/g, '').slice(0, 3);
-    if (cleaned !== input.value) input.value = cleaned;
-    return cleaned;
-  }
-
-  private clampScoreInput(input: HTMLInputElement, max: number): void {
-    if (this.cleanScoreInput(input) === '') {
-      input.value = '';
-      return;
-    }
-    const value = Number(input.value);
-    const clamped = Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), max);
-    input.value = String(clamped);
   }
 
   onScoreInput(groupKey: string, path: string, event: Event): void {

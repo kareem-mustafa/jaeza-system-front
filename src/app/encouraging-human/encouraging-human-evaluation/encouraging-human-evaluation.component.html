@@ -68,35 +68,6 @@
       <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="dismissBanner()">إغلاق</button>
     </div>
 
-    <!-- ═════════ المقترحات ═════════ -->
-    <section class="he-suggestions-banner" aria-label="المقترحات الجاهزة للتقييم">
-      <div class="he-suggestions-banner__text">
-        <span class="he-suggestions-banner__icon" aria-hidden="true"><i class="fa-regular fa-lightbulb"></i></span>
-        <div>
-          <h2>المقترحات الجاهزة للتقييم</h2>
-          <p *ngIf="pendingSuggestionCount > 0">
-            لم يُقبل بعد: <strong class="he-num">{{ pendingSuggestionCount }}</strong> من
-            <strong class="he-num">{{ allSuggestionsCount }}</strong> مقترحاً. يمكنكم قبول كل مقترح على حدة أو جميعها معاً.
-          </p>
-          <p *ngIf="pendingSuggestionCount === 0">جميع المقترحات مطبَّقة على الدرجات.</p>
-        </div>
-      </div>
-      <button
-        type="button"
-        class="he-btn he-btn--primary he-suggestions-banner__btn"
-        *ngIf="pendingSuggestionCount > 0"
-        [disabled]="!canEdit || saving || confirmingSubmit"
-        (click)="applyAllSuggestionsEverywhere()"
-      >
-        <i class="fa-solid fa-check" aria-hidden="true"></i>
-        <span>قبول كل المقترحات</span>
-      </button>
-      <span class="he-accepted-chip" *ngIf="pendingSuggestionCount === 0">
-        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-        تم قبول جميع المقترحات
-      </span>
-    </section>
-
     <div class="he-content-grid">
       <form class="he-form-column" [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
@@ -140,18 +111,6 @@
                   <div class="he-score-track" aria-hidden="true">
                     <span [style.width.%]="(researchValue(row.formIndex, 'researchScore') || 0) / researchMaxFor(isCouncil) * 100"></span>
                   </div>
-                  <ng-container *ngIf="suggestedResearchScore(row.formIndex, 'researchScore') !== null">
-                    <button type="button" class="he-suggest-pill"
-                      *ngIf="researchSuggestionPending(row.formIndex, 'researchScore')"
-                      [disabled]="!canEdit || saving"
-                      (click)="useResearchSuggestion(row.formIndex, 'researchScore')">
-                      <i class="fa-regular fa-lightbulb" aria-hidden="true"></i>
-                      المقترح <span class="he-num">{{ suggestedResearchScore(row.formIndex, 'researchScore') }}</span> · قبول
-                    </button>
-                    <span class="he-accepted-mini" *ngIf="!researchSuggestionPending(row.formIndex, 'researchScore')">
-                      <i class="fa-solid fa-check" aria-hidden="true"></i> تم قبول المقترح
-                    </span>
-                  </ng-container>
                 </div>
                 <span class="he-field-error" *ngIf="researchScoreError(row.formIndex, 'researchScore')">
                   {{ researchScoreError(row.formIndex, 'researchScore') }}
@@ -183,18 +142,6 @@
                   <div class="he-score-track" aria-hidden="true">
                     <span [style.width.%]="(researchValue(row.formIndex, 'researcherRoleScore') || 0) / RESEARCH_ROLE_MAX * 100"></span>
                   </div>
-                  <ng-container *ngIf="suggestedResearchScore(row.formIndex, 'researcherRoleScore') !== null">
-                    <button type="button" class="he-suggest-pill"
-                      *ngIf="researchSuggestionPending(row.formIndex, 'researcherRoleScore')"
-                      [disabled]="!canEdit || saving"
-                      (click)="useResearchSuggestion(row.formIndex, 'researcherRoleScore')">
-                      <i class="fa-regular fa-lightbulb" aria-hidden="true"></i>
-                      المقترح <span class="he-num">{{ suggestedResearchScore(row.formIndex, 'researcherRoleScore') }}</span> · قبول
-                    </button>
-                    <span class="he-accepted-mini" *ngIf="!researchSuggestionPending(row.formIndex, 'researcherRoleScore')">
-                      <i class="fa-solid fa-check" aria-hidden="true"></i> تم قبول المقترح
-                    </span>
-                  </ng-container>
                 </div>
                 <span class="he-field-error" *ngIf="researchScoreError(row.formIndex, 'researcherRoleScore')">
                   {{ researchScoreError(row.formIndex, 'researcherRoleScore') }}
@@ -230,7 +177,7 @@
           </div>
 
           <div class="he-column-head" aria-hidden="true">
-            <span>معيار التحكيم</span><span>الدرجة والمقترح</span><span>الملاحظات</span>
+            <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
           </div>
 
           <ng-container *ngFor="let row of councilResearchRows; trackBy: trackByResearchRow">
@@ -268,7 +215,7 @@
           </div>
 
           <div class="he-column-head" aria-hidden="true">
-            <span>معيار التحكيم</span><span>الدرجة والمقترح</span><span>الملاحظات</span>
+            <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
           </div>
 
           <div [formGroupName]="bGroup.key">
@@ -315,16 +262,6 @@
                   <div class="he-score-track" aria-hidden="true">
                     <span [style.width.%]="(scoreOf(bGroup.key, criterion.path) || 0) / maxOf(bGroup.key, criterion.path) * 100"></span>
                   </div>
-                  <ng-container *ngIf="suggestedOf(bGroup.key, criterion.path) !== null">
-                    <button type="button" class="he-suggest-pill" *ngIf="suggestionPending(bGroup.key, criterion.path)"
-                      [disabled]="!canEdit || saving" (click)="useSuggestion(bGroup.key, criterion.path)">
-                      <i class="fa-regular fa-lightbulb" aria-hidden="true"></i>
-                      المقترح <span class="he-num">{{ suggestedOf(bGroup.key, criterion.path) }}</span> · قبول
-                    </button>
-                    <span class="he-accepted-mini" *ngIf="!suggestionPending(bGroup.key, criterion.path)">
-                      <i class="fa-solid fa-check" aria-hidden="true"></i> تم قبول المقترح
-                    </span>
-                  </ng-container>
                 </div>
                 <span class="he-field-error" *ngIf="scoreError(bGroup.key, criterion.path)">
                   {{ scoreError(bGroup.key, criterion.path) }}
@@ -369,7 +306,7 @@
           </div>
 
           <div class="he-column-head" aria-hidden="true">
-            <span>معيار التحكيم</span><span>الدرجة والمقترح</span><span>الملاحظات</span>
+            <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
           </div>
 
           <div [formGroupName]="cGroup.key">
@@ -406,16 +343,6 @@
                   <div class="he-score-track" aria-hidden="true">
                     <span [style.width.%]="(scoreOf(cGroup.key, criterion.path) || 0) / maxOf(cGroup.key, criterion.path) * 100"></span>
                   </div>
-                  <ng-container *ngIf="suggestedOf(cGroup.key, criterion.path) !== null">
-                    <button type="button" class="he-suggest-pill" *ngIf="suggestionPending(cGroup.key, criterion.path)"
-                      [disabled]="!canEdit || saving" (click)="useSuggestion(cGroup.key, criterion.path)">
-                      <i class="fa-regular fa-lightbulb" aria-hidden="true"></i>
-                      المقترح <span class="he-num">{{ suggestedOf(cGroup.key, criterion.path) }}</span> · قبول
-                    </button>
-                    <span class="he-accepted-mini" *ngIf="!suggestionPending(cGroup.key, criterion.path)">
-                      <i class="fa-solid fa-check" aria-hidden="true"></i> تم قبول المقترح
-                    </span>
-                  </ng-container>
                 </div>
                 <span class="he-field-error" *ngIf="scoreError(cGroup.key, criterion.path)">
                   {{ scoreError(cGroup.key, criterion.path) }}

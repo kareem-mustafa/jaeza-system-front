@@ -865,58 +865,34 @@
           </div>
         </div>
 
-        <div
-          *ngIf="
-            canViewEvaluations &&
-            evaluationSummary?.suggested?.scoreDetails?.length
-          "
-          class="hd-score-details-table-wrap hd-table-wrap"
-        >
-          <table class="hd-research-table hd-table">
-            <thead>
-              <tr>
-                <th>البند</th>
-                <th>أساس التقييم</th>
-                <th>الدرجة المقترحة من النظام</th>
-                <th>متوسط درجات المحكمين</th>
-                <th>الحد الأقصى</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                *ngFor="
-                  let detail of evaluationSummary?.suggested?.scoreDetails;
-                  trackBy: trackByIndex
-                "
-                [class.hd-row-total]="isTotalKey(detail.key)"
-              >
-                <td class="hd-font-bold">
-                  {{ getScoreDetailLabel(detail.key) }}
-                </td>
-                <td class="hd-method-cell">
-                  <ul class="hd-method-list">
-                    <li *ngFor="let line of getScoreMethodLines(detail.key)">
-                      {{ line }}
-                    </li>
-                  </ul>
-                </td>
-                <td>
-                  <span class="hd-score-cell">{{
-                    detail.suggested ?? "—"
-                  }}</span>
-                </td>
-                <td>
-                  <span class="hd-score-cell">{{
-                    getAverageJudgeScore(detail.key)
-                  }}</span>
-                </td>
-                <td>
-                  <span class="hd-max-pill">{{ detail.max ?? "—" }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <div *ngIf="canViewEvaluations && evaluationSummary?.suggested?.scoreDetails?.length"
+        class="score-details-table-wrap">
+        <table class="research-table">
+          <thead>
+            <tr>
+              <th>البند</th>
+              <th>أساس التقييم</th>
+              <th>الدرجة المقترحة من النظام</th>
+              <th>متوسط درجات المحكمين</th>
+              <th>الحد الأقصى</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let detail of evaluationSummary?.suggested?.scoreDetails; trackBy: trackByIndex"
+              [class.row-total]="isTotalKey(detail.key)">
+              <td class="font-bold">{{ getScoreDetailLabel(detail.key) }}</td>
+              <td class="method-cell">
+                <ul class="method-list">
+                  <li *ngFor="let line of getScoreMethodLines(detail.key)">{{ line }}</li>
+                </ul>
+              </td>
+              <td><span class="score-cell score-suggested">{{ detail.suggested ?? '—' }}</span></td>
+              <td><span class="score-cell score-entered">{{ getAverageJudgeScore(detail.key) }}</span></td>
+              <td>{{ detail.max ?? '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
         <div
           *ngIf="currentRole === 'judge'"

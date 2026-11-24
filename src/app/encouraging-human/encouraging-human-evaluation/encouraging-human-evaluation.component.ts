@@ -30,7 +30,6 @@ import {
   HumanJudgeProgress,
   HumanScoreDetail,
   HumanSuggestedGrades,
-  HumanResearchScore,
   HUMAN_EVALUATION_GROUPS,
   HUMAN_RESEARCH_DETAIL,
 } from '../models/encouraging-human.models';
@@ -104,9 +103,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     { groupKey: 'scientificActivity', path: 'communityActivities' },
   ];
 
-  /** اقتراحات النظام لدرجات الأبحاث (من الـbackend). */
-  private researchSuggestions = new Map<string, HumanResearchScore>();
-
   /** درجات كل بحث (researchScores) — مطابق للباك. */
   researchScoresForm: FormArray = this.fb.array([]);
 
@@ -179,13 +175,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
 
   private applyGrades(grades: HumanSuggestedGrades | null): void {
     this.detailByKey.clear();
-    this.researchSuggestions.clear();
-
-    for (const row of grades?.researchScores ?? []) {
-      if (row?.researchId) {
-        this.researchSuggestions.set(String(row.researchId), row);
-      }
-    }
 
     const details = grades?.scoreDetails ?? [];
     if (!details.length) return;
@@ -410,44 +399,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
       : this.RESEARCH_ROLE_MAX;
   }
 
-  suggestedResearchScore(formIndex: number, path: ResearchPath): number | null {
-    const entry = this.researchEntries[formIndex];
-    if (!entry) return null;
-    const value = this.researchSuggestions.get(entry.id)?.[path];
-    return typeof value === 'number' ? value : null;
-  }
-
-  useResearchSuggestion(formIndex: number, path: ResearchPath): void {
-    if (!this.canEdit) return;
-    const value = this.suggestedResearchScore(formIndex, path);
-    if (value === null) return;
-    const max = this.researchMaxOf(formIndex, path);
-    const control = this.researchScoreControls()[formIndex]?.get(path);
-    control?.setValue(Math.min(Math.max(value, 0), max));
-    control?.markAsDirty();
-    this.syncPublishingScore();
-    this.cdr.markForCheck();
-  }
-
-  useAllResearchSuggestions(): void {
-    if (!this.canEdit) return;
-    this.researchEntries.forEach((_, index) => {
-      this.useResearchSuggestion(index, 'researchScore');
-      this.useResearchSuggestion(index, 'researcherRoleScore');
-    });
-  }
-
-  /** عدد حقول أبحاث القسم (أ) التي لها درجة مقترحة. */
-  get researchSuggestionFieldsCount(): number {
-    return this.researchEntries.reduce(
-      (n, _entry, index) =>
-        n +
-        (this.suggestedResearchScore(index, 'researchScore') !== null ? 1 : 0) +
-        (this.suggestedResearchScore(index, 'researcherRoleScore') !== null ? 1 : 0),
-      0,
-    );
-  }
-
   /** يُحدِّث درجة قسم (أ) المحسوبة من صفوف الأبحاث. */
   private syncPublishingScore(): void {
     this.form
@@ -503,71 +454,9 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     return errors['max'] || errors['numeric'] || errors['min'] || errors['step'] || '';
   }
 
-  suggestedOf(groupKey: string, path: string): number | null {
-    const value = this.detailByKey.get(`${groupKey}.${path}`)?.suggested;
-    return typeof value === 'number' ? value : null;
-  }
-
   quantityOf(groupKey: string, path: string): number | null {
     const value = this.detailByKey.get(`${groupKey}.${path}`)?.quantity;
     return typeof value === 'number' ? value : null;
-  }
-
-  /** عدد بنود ب/ج التي لها درجة مقترحة (قسم أ يُحسب تلقائيًا من الأبحاث فلا يدخل هنا). */
-  get suggestedCount(): number {
-    return this.groups.reduce(
-      (n, g) =>
-        g.key === COUNCIL_SCORE_GROUP
-          ? n
-          : n + g.criteria.filter((c) => this.suggestedOf(g.key, c.path) !== null).length,
-      0,
-    );
-  }
-
-  /** إجمالي كل المقترحات في الأقسام أ + ب + ج. */
-  get allSuggestionsCount(): number {
-    return this.suggestedCount + this.researchSuggestionFieldsCount;
-  }
-
-  useSuggestion(groupKey: string, path: string): void {
-    const value = this.suggestedOf(groupKey, path);
-    if (value === null || !this.canEdit) return;
-    const clamped = Math.min(Math.max(value, 0), this.maxOf(groupKey, path));
-    const control = this.form.get(`${groupKey}.${path}`);
-    control?.setValue(clamped);
-    control?.markAsDirty();
-    this.cdr.markForCheck();
-  }
-
-  applyAllSuggestions(): void {
-    if (!this.canEdit) return;
-    for (const group of this.groups) {
-      if (group.key === COUNCIL_SCORE_GROUP) continue;
-      for (const criterion of group.criteria) {
-        if (this.suggestedOf(group.key, criterion.path) !== null) {
-          this.useSuggestion(group.key, criterion.path);
-        }
-      }
-    }
-  }
-
-  /** «تطبيق كل المقترحات»: أبحاث القسم أ + بنود القسمين ب وج دفعة واحدة. */
-  applyAllSuggestionsEverywhere(): void {
-    if (!this.canEdit) return;
-    const count = this.allSuggestionsCount;
-    if (!count) {
-      this.notificationService.showWarning(
-        'لا توجد درجات مقترحة لهذا الطلب.',
-        'لا توجد مقترحات',
-      );
-      return;
-    }
-    this.applyAllSuggestions();
-    this.useAllResearchSuggestions();
-    this.syncPublishingScore();
-    this.form.markAsDirty();
-    this.notificationService.showSuccess(`تم تطبيق ${count} درجة مقترحة`, 'تم التطبيق');
-    this.cdr.markForCheck();
   }
 
   private toWesternDigits(value: string): string {
@@ -660,34 +549,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     if (!input) return;
     this.clampScoreInput(input, this.researchMaxOf(index, path));
     this.setResearchScoreFromInput(index, path, input);
-  }
-
-  get pendingSuggestionCount(): number {
-    let pending = 0;
-    for (const group of this.groups) {
-      if (group.key === COUNCIL_SCORE_GROUP) continue;
-      for (const criterion of group.criteria) {
-        const suggested = this.suggestedOf(group.key, criterion.path);
-        if (suggested !== null && this.scoreOf(group.key, criterion.path) !== suggested) pending++;
-      }
-    }
-    this.researchEntries.forEach((_, index) => {
-      (['researchScore', 'researcherRoleScore'] as ResearchPath[]).forEach((path) => {
-        const suggested = this.suggestedResearchScore(index, path);
-        if (suggested !== null && this.researchValue(index, path) !== suggested) pending++;
-      });
-    });
-    return pending;
-  }
-
-  researchSuggestionPending(index: number, path: ResearchPath): boolean {
-    const suggested = this.suggestedResearchScore(index, path);
-    return suggested !== null && this.researchValue(index, path) !== suggested;
-  }
-
-  suggestionPending(groupKey: string, path: string): boolean {
-    const suggested = this.suggestedOf(groupKey, path);
-    return suggested !== null && this.scoreOf(groupKey, path) !== suggested;
   }
 
   get hasUnsavedChanges(): boolean {

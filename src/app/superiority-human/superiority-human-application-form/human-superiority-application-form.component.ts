@@ -463,6 +463,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   completionFields: Record<string, string> = {};
 
   submitAttempted = false;
+
+  /** إقرار المتقدم بصحة البيانات قبل التقديم النهائي. */
+  declarationAccepted = false;
   previewMode = false;
 
   get previewDescription(): string {
@@ -2658,16 +2661,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     }
 
     this.submitAttempted = true;
-
-    // فحص صريح لمعرّف الجائزة قبل أي تحقق آخر — يمنع وصول طلب بلا awardId للباك إند
-    if (!this.hasAwardId) {
-      this.errorMessage =
-        'لم يتم تحديد الجائزة. افتح الطلب من صفحة الجوائز بالضغط على «تقديم» في الجائزة المتاحة.';
-      this.currentStep = 1;
-      this.scrollToTop();
-      this.cdr.markForCheck();
-      return;
-    }
 
     const ruleErrors = [
       ...this.validateHumanForm('submit'),

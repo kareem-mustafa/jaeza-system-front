@@ -517,6 +517,9 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   completionFields: Record<string, string> = {};
 
   submitAttempted = false;
+
+  /** إقرار المتقدم بصحة البيانات قبل التقديم النهائي. */
+  declarationAccepted = false;
   previewMode = false;
 
   get previewDescription(): string {
@@ -2736,6 +2739,18 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     }
 
     this.submitAttempted = true;
+
+    if (!this.declarationAccepted) {
+      this.notificationService.showError(
+        'يجب الإقرار بصحة البيانات قبل تقديم الطلب.',
+        'الإقرار مطلوب',
+      );
+      document
+        .querySelector('.declaration-check')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      this.cdr.markForCheck();
+      return;
+    }
 
     // فحص صريح لمعرّف الجائزة قبل أي تحقق آخر — يمنع وصول طلب بلا awardId للباك إند
     if (!this.hasAwardId) {

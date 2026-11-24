@@ -388,7 +388,6 @@
             <tr>
               <th>البند</th>
               <th>أساس التقييم</th>
-              <th>الدرجة المقترحة من النظام</th>
               <th>متوسط درجات المحكمين</th>
               <th>الحد الأقصى</th>
             </tr>
@@ -402,7 +401,6 @@
                   <li *ngFor="let line of getScoreMethodLines(detail.key)">{{ line }}</li>
                 </ul>
               </td>
-              <td><span class="score-cell score-suggested">{{ detail.suggested ?? '—' }}</span></td>
               <td><span class="score-cell score-entered">{{ getAverageJudgeScore(detail.key) }}</span></td>
               <td>{{ detail.max ?? '—' }}</td>
             </tr>

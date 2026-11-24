@@ -271,6 +271,9 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   completionFields: Record<string, string> = {};
 
   submitAttempted = false;
+
+  /** إقرار المتقدم بصحة البيانات قبل التقديم النهائي. */
+  declarationAccepted = false;
   previewMode = false;
   summaryErrors: FormFieldError[] = [];
 
@@ -1656,6 +1659,18 @@ async submit(): Promise<void> {
     }
 
     this.submitAttempted = true;
+
+    if (!this.declarationAccepted) {
+      this.notificationService.showError(
+        'يجب الإقرار بصحة البيانات قبل تقديم الطلب.',
+        'الإقرار مطلوب',
+      );
+      document
+        .querySelector('.declaration-check')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      this.cdr.markForCheck();
+      return;
+    }
 
     const ruleErrors = [...this.stepErrors, ...this.activityValidationErrors];
     if (ruleErrors.length) {
