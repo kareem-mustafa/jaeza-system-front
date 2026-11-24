@@ -28,7 +28,7 @@ interface SimpleResponse {
 
 /**
  * ✅ SuperiorityHumanService — قطاع العلوم الإنسانية والتربوية والتجارية
- * المسار الأساسي: /superiority/human/applications (نفس endpoints القطاع العام)
+ * المسار الأساسي: /superiority/human/applications
  */
 @Injectable({ providedIn: 'root' })
 export class SuperiorityHumanService {

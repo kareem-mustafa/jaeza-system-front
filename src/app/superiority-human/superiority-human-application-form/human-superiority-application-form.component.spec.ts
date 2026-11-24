@@ -1,4 +1,4 @@
-﻿import { HttpClientTestingModule } from '@angular/common/http/testing';
+import { HttpClientTestingModule } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of, Subject } from 'rxjs';
@@ -11,9 +11,9 @@ import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { FormRulesService } from '../../core/services/form-rules.service';
 import { loadFormRules } from '../../core/services/form-rules.test-helpers';
-import { HumanSuperiorityApplicationFormComponent } from './human-superiority-application-form.component';
+import { HumanSuperiorityApplicationFormComponent } from './superiority-human-application-form.component';
 
-describe('human superiority form - conditional researchAuthors', () => {
+describe('human award form - conditional researchAuthors', () => {
   let component: HumanSuperiorityApplicationFormComponent;
   let rules: FormRulesService;
 
@@ -73,7 +73,7 @@ describe('human superiority form - conditional researchAuthors', () => {
     expect(paths).not.toContain('internationalResearchEvaluation.0.researchAuthors');
   });
 
-  it('نموذج التفوق الإنساني: غياب الدور أو الربع لا يزال خطأ مطلوبًا', () => {
+  it('نموذج التفوق للقطاع الإنساني: غياب الدور أو الربع لا يزال خطأ مطلوبًا', () => {
     const g = (component as any).entries.at(0);
     g.patchValue({ researcherRole: null, quartile: null }, { emitEvent: false });
 
@@ -85,8 +85,8 @@ describe('human superiority form - conditional researchAuthors', () => {
     expect(paths).toContain('internationalResearchEvaluation.0.quartile');
   });
 
-  it('نموذج التفوق الإنساني: يحتفظ بعلامات الإلزام والتلميحات لحقول Human V2', () => {
-    expect(rules.maxEntries('superiorityHuman')).toBe(6);
+  it('نموذج التفوق للقطاع الإنساني: يحتفظ بعلامات الإلزام والتلميحات لحقول Human V2', () => {
+    expect(rules.maxEntries('superiorityHuman')).toBe(0); // بلا حد أقصى (الباك يرسل null)
 
     for (const field of [
       'isSpecialized',
@@ -95,7 +95,7 @@ describe('human superiority form - conditional researchAuthors', () => {
       'researcherRole',
     ]) {
       expect(component.isEntryRequired(field))
-        .withContext(`الحقل ${field} يجب أن يظل إلزاميًا في نموذج التفوق الإنساني`)
+        .withContext(`الحقل ${field} يجب أن يظل إلزاميًا في نموذج التفوق للقطاع الإنساني`)
         .toBeTrue();
     }
 

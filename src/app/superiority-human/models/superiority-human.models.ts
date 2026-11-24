@@ -1,10 +1,25 @@
 /* ============================================================
-   Superiority Human Sector — Model (مطابق للباك: superiority/human)
+   Human Superiority Award — Model (مطابق للباك: superiority/human)
    المسار الأساسي: /superiority/human/applications
    ============================================================ */
 
-import { SuperiorityScientificActivity } from '../../superiority/models/superiority.models';
-import { EVALUATION_GROUP_TITLES } from '../../core/constants/evaluation-form.config';
+
+/* نموذج مستقل للنشاط العلمي في التفوق (القطاع الإنساني). البنية مطابقة
+ * لباقي جوائز العلوم الإنسانية، لكنه لا يستورد نموذج جائزة التفوق حتى تظل
+ * الجوائز منفصلة تمامًا. */
+export interface HumanScientificActivity {
+  awardsGrantsPatents?: any;
+  scientificBodyMembership?: any;
+  conferenceParticipation?: any;
+  thesisSupervision?: any;
+  publishedWorks?: any[];
+  reviewActivities?: any;
+  fundedResearch?: any;
+  academicActivities?: { bookTranslations?: any[]; [key: string]: any };
+  communityActivities?: any[];
+  administrativePositions?: any[];
+  [key: string]: any;
+}
 
 /* ============================================================
    Types
@@ -59,7 +74,6 @@ export interface HumanInternationalPublishing {
   _id?: string;
   hIndex?: number;
   citations?: number;
-  image?: string | null;
 }
 
 export type HumanResearchAuthorRef = string | { _id: string };
@@ -97,7 +111,6 @@ export interface HumanJournalEntry {
   researcherRole?: HumanResearcherRole;
   councilRatingBand?: HumanCouncilRatingBand;
   researchAuthors?: HumanResearchAuthor[] | HumanResearchAuthorRef[];
-  attachments?: Record<string, string>;
 }
 
 /* ============================================================
@@ -118,9 +131,10 @@ export interface HumanResearchEntryBase {
   DOIFactor: string;
   impactFactor: number | null;
   isSpecialized: boolean;
+  /** بحث مفهرس Scopus درجة واحدة (3 درجات عند الغياب). */
+  isScopusIndexed?: boolean;
   /** legacy — للتوافق فقط */
   journalRole?: HumanJournalRole | '';
-  attachments?: Record<string, string>;
 }
 
 export interface HumanCouncilResearchEntry extends HumanResearchEntryBase {
@@ -130,6 +144,10 @@ export interface HumanCouncilResearchEntry extends HumanResearchEntryBase {
 export interface HumanInternationalResearchEntry extends HumanResearchEntryBase {
   quartile: HumanQuartile;
   researcherRole: HumanResearcherRole;
+  /** أدوار الباحث لقسم «دور الباحث» في التقييم العلمي (باحث اول / باحث مراسل / غير ذلك). */
+  researcherRoles?: HumanJournalRole[];
+  isFirstAuthor?: boolean;
+  isCorrespondingAuthor?: boolean;
 }
 
 /* ============================================================
@@ -144,8 +162,6 @@ export interface HumanPublishedWork {
   publishingHousesName?: string;
   publisherName?: string;
   publishYear?: number | null;
-  pdf?: string | null;
-  image?: string | null;
   /* حقول قديمة — للتوافق مع الطلبات المحفوظة قبل توحيد الشكل. */
   title?: string | null;
   publisher?: string | null;
@@ -159,8 +175,6 @@ export interface HumanTranslationWork {
   _id?: string;
   title?: string;
   url?: string | null;
-  pdf?: string | null;
-  image?: string | null;
   count?: number | null;
 }
 
@@ -171,16 +185,12 @@ export interface HumanTranslationWork {
 export interface HumanCountedItem {
   active?: boolean;
   count?: number | null;
-  pdf?: string | null;
-  image?: string | null;
 }
 
 export interface HumanCommunityActivity {
   _id?: string;
   title?: string | string[];
   administrativePosition?: string | null;
-  pdf?: string | null;
-  image?: string | null;
   active?: boolean;
   count?: number | null;
 }
@@ -188,7 +198,6 @@ export interface HumanCommunityActivity {
 export interface HumanAdministrativePosition {
   _id?: string;
   title?: string | string[];
-  pdf?: string | null;
   active?: boolean;
   count?: number | null;
 }
@@ -198,7 +207,6 @@ export interface HumanActivityField {
   label: string;
   active: boolean;
   count: number | null;
-  pdf?: string | null;
 }
 
 export interface HumanActivityGroup {
@@ -215,26 +223,6 @@ export interface HumanJudgeView {
   university: string | null;
   college: string | null;
   department: string | null;
-}
-
-/* ============================================================
-   Attachments
-   ============================================================ */
-
-export interface HumanAttachment {
-  _id?: string;
-  kind: 'research' | 'item';
-  category: string;
-  url: string;
-  originalName: string;
-  mimeType: string;
-  isImage: boolean;
-  createdAt?: string;
-  journalEntryId?: string;
-  entryIndex?: number;
-  researchTitle?: string | null;
-  itemType?: string | null;
-  itemId?: string | null;
 }
 
 /* ============================================================
@@ -288,8 +276,7 @@ export interface HumanSuperiorityApplication {
   internationalPublishing: HumanInternationalPublishing;
   councilApprovedResearch: HumanCouncilResearchEntry[];
   internationalResearchEvaluation: HumanInternationalResearchEntry[];
-  scientificActivity: SuperiorityScientificActivity;
-  attachments?: HumanAttachment[];
+  scientificActivity: HumanScientificActivity;
   createdAt: string;
   updatedAt: string;
   __v?: number;
@@ -340,36 +327,55 @@ export interface HumanAssignJudgersParams {
    Judge Evaluation Input
    ============================================================ */
 
+export interface HumanResearchScore {
+  researchId: string;
+  researchScore?: number | null;
+  researcherRoleScore?: number | null;
+  note?: string | null;
+  fromCouncil?: boolean;
+}
+
+export interface HumanReviewerInfo {
+  name?: string;
+  nationalId?: string;
+  mobile?: string;
+  specialization?: string;
+  signature?: string;
+}
+
 export interface HumanEvaluationInput {
+  /** أ-1 أبحاث المجلس الأعلى — بحد أقصى 20 */
   councilApprovedResearchScore?: number;
-  internationalResearchEvaluationScore?: {
-    total?: number;
-    researchRoleScore?: number;
-    publicationTierScore?: number;
-  };
+  /** أ-2 الأبحاث الدولية — بحد أقصى 35 */
+  internationalResearchEvaluationScore?: Partial<{
+    total: number;
+    researchRoleScore: number;
+    publicationTierScore: number;
+  }>;
   scientificActivity?: Partial<{
     awardsGrantsPatents: number;
     scientificBodyMembership: number;
     conferenceParticipation: number;
     thesisSupervision: number;
     combinedGroupScore: number;
-    publicationsScore: number;
-    reviewActivitiesScore: number;
-    translationWorksScore: number;
-    fundedResearchScore: number;
     studyPrograms: number;
     nationalProjects: number;
     caravansConsultations: number;
     communityPrograms: number;
     charitableAssociations: number;
     publicServiceWorks: number;
-    studentCommunityActivities: number;
     qualityActivities: number;
+    studentCommunityActivities: number;
     administrativePositions: number;
-    universityActivities: number;
   }>;
-  scientificActivityTotal?: number;
+  block6?: Partial<{ total: number }>;
   finalScore?: number;
+  /** درجات كل بحث على حدة (درجة البحث + درجة دور الباحث). */
+  researchScores?: HumanResearchScore[];
+  /** ملاحظات البنود: مفتاح البند → نص الملاحظة. */
+  notes?: Record<string, string>;
+  /** بيانات المحكّم في تذييل الاستمارة. */
+  reviewer?: HumanReviewerInfo;
 }
 
 export interface HumanEvaluationCriterion {
@@ -386,70 +392,66 @@ export interface HumanEvaluationGroup {
   criteria: HumanEvaluationCriterion[];
 }
 
+/* 
+ * ✅ مجموعات تقييم جائزة الجامعة للتفوق — القطاع الإنساني (مطابق للباك):
+ *   أ) النشر العلمي (55): أ-1 أبحاث المجلس (20) + أ-2 الأبحاث الدولية (35)
+ *   ب) الأنشطة العلمية والإدارية والمجتمعية (45): ب-1…ب-5 (7 لكل بند) + ب-6 (10)
+ */
 export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   {
     key: 'councilApprovedResearchScore',
-    title: EVALUATION_GROUP_TITLES['councilApprovedResearchScore'],
+    title: 'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)',
     maxTotal: 20,
     criteria: [
       {
         path: 'councilApprovedResearchScore',
-        label: 'درجة أبحاث المجلس الأعلى',
+        label: 'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)',
         max: 20,
-        hint: 'حسب نطاق تقييم المجلس (7 / 5-6 / 3-4 / 1-2) والمتخصصة منها فقط',
+        hint: 'حسب شريحة تقييم المجلس (7 / 5-6 / 3-4 / 1-2) ومتخصصة/غير متخصصة — آخر 5 سنوات، بحد أقصى 20 درجة',
       },
     ],
   },
   {
     key: 'internationalResearchEvaluationScore',
-    title: EVALUATION_GROUP_TITLES['internationalResearchEvaluationScore'],
+    title: 'أ-2 أبحاث منشورة في مجلات دولية (آخر 5 سنوات)',
     maxTotal: 35,
     criteria: [
       {
-        path: 'researchRoleScore',
-        label: 'درجة دور الباحث',
-        max: 4,
-        hint: 'نصف درجة لكل بحث من دور البحث الأول أو المراسل — بحد أقصى 4 درجات',
-      },
-      {
-        path: 'publicationTierScore',
-        label: 'درجة مستوى النشر (Publication Tier)',
-        max: 16,
-        hint: 'حسب الربع ودور الباحث: جدول الدرجة بيُحسب تلقائياً في النظام',
+        path: 'total',
+        label: 'أ-2 أبحاث منشورة في مجلات دولية (آخر 5 سنوات)',
+        max: 35,
+        hint: 'جدول الربع (Q1-Q4) × دور الباحث (وحيد/مراسل/مشارك) × التخصص — آخر 5 سنوات، بحد أقصى 35 درجة',
       },
     ],
   },
   {
     key: 'scientificActivity',
-    title: EVALUATION_GROUP_TITLES['scientificActivity'],
+    title: 'ب) الأنشطة العلمية والأنشطة الإدارية والمجتمعية',
     maxTotal: 35,
     criteria: [
-      { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 7, hint: 'بحد أقصى 7 درجات' },
-      { path: 'scientificBodyMembership', label: 'العضوية في الهيئات العلمية', max: 7, hint: 'بحد أقصى 7 درجات' },
-      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات', max: 7, hint: 'بحد أقصى 7 درجات' },
-      { path: 'thesisSupervision', label: 'الإشراف على الرسائل', max: 7, hint: 'بحد أقصى 7 درجات' },
+      { path: 'awardsGrantsPatents', label: 'ب-1 الجوائز والمنح وبراءات الاختراع', max: 7, hint: 'عالمي 2، إقليمي 1، محلي 0.5 — بحد أقصى 7 درجات' },
+      { path: 'scientificBodyMembership', label: 'ب-2 الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة', max: 7, hint: 'هيئة دولية 1، جمعية متخصصة 0.5، محلية 0.5 — بحد أقصى 7 درجات' },
+      { path: 'conferenceParticipation', label: 'ب-3 المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية', max: 7, hint: 'مؤتمر دولي 1، محلي/تنظيم/معارض 0.5 — بحد أقصى 7 درجات' },
+      { path: 'thesisSupervision', label: 'ب-4 الإشراف على الرسائل العلمية', max: 7, hint: 'درجة لكل رسالتين (ماجستير أو دكتوراه) — بحد أقصى 7 درجات' },
       {
         path: 'combinedGroupScore',
-        label: 'المؤلفات والتحكيم والترجمة والمشروعات الممولة ولجان الترقيات',
+        label: 'ب-5 مؤلفات علمية منشورة في دور نشر دولية - التحكيم الخارجي للرسائل والكتب - المشاركة في المشروعات البحثية الممولة',
         max: 7,
-        hint: 'المجموع بحد أقصى 7 درجات',
+        hint: 'كتاب دولي 2، محلي 1، فصل 1؛ تحكيم دولي أو لجان ترقيات 1، تحكيم محلي أو رسائل أو كتب 0.5؛ تحقيق وترجمة 3/كتاب؛ مشروع ممول 2/1/0.5 — بحد أقصى 7 درجات',
       },
     ],
   },
   {
     key: 'block6',
-    title: EVALUATION_GROUP_TITLES['block6'],
+    title: 'ب-6 المشاركة في إعداد وتنفيذ البرامج الدراسية والمشروعات القومية والقوافل والاستشارات والخدمات المجتمعية والثقافية وأنشطة الجودة والمناصب الإدارية',
     maxTotal: 10,
     criteria: [
-      { path: 'studyPrograms', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية', max: 2, hint: '2 لكل برنامج' },
-      { path: 'nationalProjects', label: 'المشاريع القومية', max: 3, hint: 'بحد أقصى 3 درجات' },
-      { path: 'caravansConsultations', label: 'القوافل والاستشارات وخدمات مجتمعية', max: 2, hint: 'بحد أقصى درجتين' },
-      { path: 'communityPrograms', label: 'برامج ذات مردود مجتمعي', max: 2, hint: 'بحد أقصى درجتين' },
-      { path: 'charitableAssociations', label: 'الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني', max: 2, hint: 'بحد أقصى درجتين' },
-      { path: 'publicServiceWorks', label: 'مشاركة في أعمال إنشائية / خدمة عامة', max: 2, hint: 'بحد أقصى درجتين' },
-      { path: 'qualityActivities', label: 'أعمال الجودة (مدير وحدة / رئيس معيار / عضو)', max: 10, hint: 'مدير وحدة=3، رئيس معيار=2، عضو=1' },
-      { path: 'studentCommunityActivities', label: 'الأنشطة الطلابية والمجتمعية', max: 10, hint: '2 لكل نشاط' },
-      { path: 'administrativePositions', label: 'المناصب الإدارية', max: 10, hint: 'رئيس جامعة/نائب=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3' },
+      {
+        path: 'total',
+        label: 'ب-6 المشاركة في إعداد وتنفيذ البرامج الدراسية والمشروعات القومية والقوافل والاستشارات والخدمات المجتمعية والثقافية وأنشطة الجودة والمناصب الإدارية',
+        max: 10,
+        hint: 'البرامج الدراسية 2، المشروعات القومية 3، القوافل والاستشارات 2، البرامج المجتمعية 2، الجمعيات الخيرية 2، الخدمة العامة 2، الجودة 3/2/1، الأنشطة الطلابية 2، المناصب الإدارية 5/4/3 — بحد أقصى 10 درجات',
+      },
     ],
   },
 ];
@@ -478,12 +480,6 @@ export interface HumanEvaluationScores {
     total?: number | null;
     researchRoleScore?: number | null;
     publicationTierScore?: number | null;
-    quartileScore?: number | null;
-  } | null;
-  scipScore?: {
-    hindexScore?: number | null;
-    citationsScore?: number | null;
-    total?: number | null;
   } | null;
   scientificActivity?: {
     awardsGrantsPatents?: number | null;
@@ -491,14 +487,6 @@ export interface HumanEvaluationScores {
     conferenceParticipation?: number | null;
     thesisSupervision?: number | null;
     combinedGroupScore?: number | null;
-    publicationsScore?: number | null;
-    reviewActivitiesScore?: number | null;
-    translationWorksScore?: number | null;
-    fundedResearchScore?: number | null;
-    publishedWorks?: number | null;
-    reviewActivities?: number | null;
-    fundedResearch?: number | null;
-    communityActivities?: number | null;
     studyPrograms?: number | null;
     nationalProjects?: number | null;
     caravansConsultations?: number | null;
@@ -508,10 +496,13 @@ export interface HumanEvaluationScores {
     qualityActivities?: number | null;
     studentCommunityActivities?: number | null;
     administrativePositions?: number | null;
-    universityActivities?: number | null;
     total?: number | null;
   } | null;
+  block6?: { total?: number | null } | null;
   scientificActivityTotal?: number | null;
+  researchScores?: HumanResearchScore[] | null;
+  notes?: Record<string, string> | null;
+  reviewer?: HumanReviewerInfo | null;
   finalScore?: number | null;
 }
 
@@ -534,7 +525,7 @@ export interface HumanMyEvaluation {
 }
 
 export interface HumanEvaluationSummary {
-  suggested?: { evaluation?: HumanEvaluationScores | null; scoreDetails?: HumanScoreDetail[] | null } | null;
+  suggested?: { evaluation?: HumanEvaluationScores | null; scoreDetails?: HumanScoreDetail[] | null; researchScores?: HumanResearchScore[] | null } | null;
   finalAvgScore?: number | null;
   evaluationsCount?: number | null;
   countedEvaluations?: number | null;
@@ -551,6 +542,7 @@ export interface HumanEvaluationsResponse {
 export interface HumanSuggestedGrades {
   evaluation?: HumanEvaluationScores | null;
   scoreDetails?: HumanScoreDetail[] | null;
+  researchScores?: HumanResearchScore[] | null;
   limits?: Record<string, unknown> | null;
   status?: string | null;
   referenceCode?: string | null;
@@ -564,28 +556,16 @@ export interface HumanEvaluationView {
   status: string;
   statusColor: string;
   hasCouncil: boolean;
-  hasResearch: boolean;
   hasActivity: boolean;
   councilApprovedResearchScore: number;
-  research: {
-    total: number;
-  };
+  internationalResearchEvaluationScore: number;
   activity: {
     awardsGrantsPatents: number;
     scientificBodyMembership: number;
     conferenceParticipation: number;
     thesisSupervision: number;
     combinedGroupScore: number;
-    studyPrograms: number;
-    nationalProjects: number;
-    caravansConsultations: number;
-    communityPrograms: number;
-    charitableAssociations: number;
-    publicServiceWorks: number;
-    qualityActivities: number;
-    studentCommunityActivities: number;
-    administrativePositions: number;
-    block6: number;
+    block6Total: number;
     total: number;
   };
   finalScore: number | null;
@@ -631,14 +611,18 @@ export const HUMAN_QUARTILE_LABELS: Record<HumanQuartile, string> = {
   q4: 'Q4',
 };
 
-export const MAX_HUMAN_RESEARCH_ENTRIES = 6;
-export const MAX_FILE_SIZE = 100 * 1024 * 1024;
-export const ALLOWED_FILE_MIME_TYPES = [
-  'application/pdf',
-  'image/jpeg',
-  'image/png',
-];
+// لا يوجد حد أقصى لعدد الأبحاث في الطلب (وفق المتطلبات المعتمدة).
+export const MAX_HUMAN_RESEARCH_ENTRIES: number | null = null;
 
+/** تفصيل درجة كل بحث داخل قسم النشر (يحدده المحكّم) — مطابق للباك */
+export const HUMAN_RESEARCH_DETAIL = {
+  /** البحث الدولي: أعلى درجة بحث في جدول الأرباع بعمود «مشارك» */
+  maxResearchScore: 5,
+  /** بحث المجلس الأعلى: أعلى درجة في جدول تقييم المجلس */
+  councilMaxResearchScore: 5,
+  /** درجة دور الباحث للأبحاث الدولية فقط: وحيد = 2، مراسل = 1، مشارك = 0 */
+  maxRoleScore: 2,
+} as const;
 /* ============================================================
    Factories
    ============================================================ */
@@ -657,9 +641,8 @@ export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
   DOIFactor: '',
   impactFactor: null,
   isSpecialized: false,
-  journalRole: '',
+  isScopusIndexed: false,
   councilRatingBand: '7',
-  attachments: {},
 });
 
 export const createBlankHumanInternationalEntry = (): HumanInternationalResearchEntry => ({
@@ -676,17 +659,15 @@ export const createBlankHumanInternationalEntry = (): HumanInternationalResearch
   DOIFactor: '',
   impactFactor: null,
   isSpecialized: false,
+  isScopusIndexed: false,
   quartile: 'q1',
   researcherRole: 'وحيد',
-  journalRole: '',
-  attachments: {},
 });
 
 export const createBlankHumanInternationalPublishing = (): HumanInternationalPublishing => ({
   _id: undefined,
   hIndex: 0,
   citations: 0,
-  image: null,
 });
 
 export const createBlankHumanApplication = (): HumanSuperiorityApplication => ({
@@ -705,8 +686,7 @@ export const createBlankHumanApplication = (): HumanSuperiorityApplication => ({
   internationalPublishing: createBlankHumanInternationalPublishing(),
   councilApprovedResearch: [],
   internationalResearchEvaluation: [],
-  scientificActivity: {} as SuperiorityScientificActivity,
-  attachments: [],
+  scientificActivity: {} as HumanScientificActivity,
   createdAt: '',
   updatedAt: '',
   __v: 0,

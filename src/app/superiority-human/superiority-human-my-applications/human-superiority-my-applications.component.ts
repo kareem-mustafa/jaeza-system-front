@@ -12,6 +12,8 @@ import {
   Subject,
   takeUntil,
   finalize,
+  debounceTime,
+  distinctUntilChanged,
   of,
 } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -20,14 +22,15 @@ import { AuthService } from '../../core/services/auth.service';
 import { SuperiorityHumanService } from '../services/superiority-human.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { NotificationToggleService } from '../../core/services/notification-toggle.service';
+import { PwaInstallService } from '../../core/services/pwa-install.service';
+import { AwardService } from '../../core/services/award.service';
 import {
   HumanSuperiorityApplication,
   HumanSuperiorityStatus,
   HUMAN_STATUS_LABELS,
-  HUMAN_STATUS_COLORS,
 } from '../models/superiority-human.models';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
-import { statusTone } from '../../core/utils/status-tone';
 import {
   humanDetailsRoute,
   humanEditRoute,
@@ -37,9 +40,17 @@ import {
 import {
   AWARD_KIND_META,
   AwardKind,
+  awardKindOfApplication,
   filterByKind,
   isApplicationAwardClosed,
 } from '../../core/utils/award-kind';
+import { getEffectiveAwardStatus } from '../../core/utils/award-status';
+
+interface Notice {
+  tone: 'amber' | 'amber-soft' | 'neutral';
+  icon: string;
+  text: string;
+}
 
 @Component({
   selector: 'app-human-superiority-my-applications',
@@ -54,6 +65,9 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
   private readonly service = inject(SuperiorityHumanService);
   private readonly notificationService = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationService);
+  private readonly notificationToggle = inject(NotificationToggleService);
+  private readonly pwaInstall = inject(PwaInstallService);
+  private readonly awardService = inject(AwardService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
@@ -70,6 +84,7 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
 
   searchControl = new FormControl('');
   selectedStatus: HumanSuperiorityStatus | 'all' = 'all';
+  sortBy: 'newest' | 'oldest' | 'status' = 'newest';
 
   readonly statusOptions: Array<{
     value: HumanSuperiorityStatus | 'all';
@@ -82,35 +97,142 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
     { value: 'evaluated', label: HUMAN_STATUS_LABELS.evaluated },
   ];
 
+  readonly sortOptions: Array<{
+    value: 'newest' | 'oldest' | 'status';
+    label: string;
+  }> = [
+    { value: 'newest', label: 'الترتيب: الأحدث أولاً' },
+    { value: 'oldest', label: 'الترتيب: الأقدم أولاً' },
+    { value: 'status', label: 'الترتيب: حسب الحالة' },
+  ];
+
+  readonly quickFilters: Array<{
+    value: 'all' | HumanSuperiorityStatus;
+    label: string;
+  }> = [
+    { value: 'all', label: 'الكل' },
+    { value: 'draft', label: 'مسودة' },
+    { value: 'under_review', label: 'قيد المراجعة' },
+    { value: 'pending', label: 'معلّق' },
+  ];
+
   currentPage = 1;
   readonly pageSize = 10;
   totalPages = 0;
 
   deletingId: string | null = null;
-  actionError: string | null = null;
+  navigatingId: string | null = null;
+  loggingOut = false;
+  installing = false;
+  hasOpenAward = true;
 
-  getStatusLabel(status: HumanSuperiorityStatus): string {
-    return HUMAN_STATUS_LABELS[status];
+  pwaAvailable = false;
+  notificationsSupported = false;
+  notificationsEnabled = false;
+  notificationsToggling = false;
+
+  readonly todayLabel = new Date().toLocaleDateString('ar-EG-u-nu-latn', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+  get userName(): string {
+    const name = this.authService.getCurrentUser()?.fullName?.trim() || 'اسم المستخدم';
+    return /^(د|أ\.?\s*د)\b/.test(name) ? name : `د / ${name}`;
   }
-
-  getStatusColor(status: HumanSuperiorityStatus): string {
-    return HUMAN_STATUS_COLORS[status];
-  }
-
-  readonly statusTone = statusTone;
 
   constructor() {
-    this.searchControl.valueChanges.subscribe(() => this.applyFilters());
+    this.searchControl.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.currentPage = 1;
+        this.applyFilters();
+        this.cdr.markForCheck();
+      });
+
+    this.notificationToggle.notificationsEnabled$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((enabled) => {
+        this.notificationsEnabled = enabled;
+        this.cdr.markForCheck();
+      });
+    this.notificationToggle.isToggling$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((toggling) => {
+        this.notificationsToggling = toggling;
+        this.cdr.markForCheck();
+      });
+    this.notificationsSupported = this.notificationToggle.notificationsSupported;
+
+    this.pwaInstall.available$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((available) => {
+        this.pwaAvailable = available;
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnInit(): void {
     this.loadApplications();
+    this.loadOpenAwardState();
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
   }
+
+  /* --------------------------- Top bar --------------------------- */
+
+  async toggleDeviceNotifications(): Promise<void> {
+    if (this.notificationsToggling) return;
+    const enabled = await this.notificationToggle.toggle();
+    this.cdr.markForCheck();
+    if (enabled) {
+      this.notificationService.showSuccess(
+        'تم تفعيل إشعارات الجهاز بنجاح، وستصلكم تنبيهات التحكيم الجديدة.',
+        'تم التفعيل',
+      );
+    } else {
+      this.notificationService.showWarning(
+        'لم يتم تفعيل إشعارات الجهاز — يُرجى التأكد من إذن الإشعارات في المتصفح.',
+        'لم يتم التفعيل',
+      );
+    }
+  }
+
+  async installApp(): Promise<void> {
+    if (this.installing) return;
+    this.installing = true;
+    try {
+      const outcome = await this.pwaInstall.install();
+      if (outcome === 'accepted') {
+        this.notificationService.showSuccess('تم تثبيت التطبيق بنجاح.', 'تم بنجاح');
+      }
+    } finally {
+      this.installing = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  logout(): void {
+    if (this.loggingOut) return;
+    this.loggingOut = true;
+    this.cdr.markForCheck();
+    this.authService.logout().subscribe({
+      next: () => {
+        this.loggingOut = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.loggingOut = false;
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /* --------------------------- Data --------------------------- */
 
   private get currentUserId(): string | null {
     return this.authService.getUserId();
@@ -126,28 +248,47 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
 
     this.loading = true;
     this.error = null;
-    this.actionError = null;
 
     this.service
       .getApplicationsByUserId(userId)
       .pipe(
         takeUntil(this.destroy$),
         catchError((err) => {
-          this.loading = false;
           this.error = getComponentErrorMessage(
             err,
             'فشل تحميل طلبات التفوق الخاصة بك',
           );
-          this.cdr.markForCheck();
           return of([] as HumanSuperiorityApplication[]);
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.cdr.markForCheck();
         }),
       )
       .subscribe((apps) => {
-        this.loading = false;
         this.applications = filterByKind(apps || [], this.awardKind)
           .slice()
           .sort((a, b) => this.toTime(b.createdAt) - this.toTime(a.createdAt));
         this.applyFilters();
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** هل يوجد باب تقديم مفتوح لهذه الجائزة؟ (يُستخدم لتفعيل زر الإنشاء) */
+  private loadOpenAwardState(): void {
+    this.awardService
+      .getAwards()
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError(() => of({ success: true, message: '', data: [] })),
+      )
+      .subscribe((res) => {
+        const awards = res?.data || [];
+        this.hasOpenAward = awards.some(
+          (award) =>
+            awardKindOfApplication({ awardId: award }) === this.awardKind &&
+            getEffectiveAwardStatus(award) === 'open',
+        );
         this.cdr.markForCheck();
       });
   }
@@ -161,23 +302,38 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
   applyFilters(): void {
     const term = (this.searchControl.value || '').trim().toLowerCase();
 
-    this.filteredApplications = this.applications.filter((app) => {
+    const matches = this.applications.filter((app) => {
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
       }
+      if (!term) return true;
 
-      if (term) {
-        const code = (app.referenceCode || '').toLowerCase();
-        const awardTitle =
-          typeof app.awardId === 'object' && app.awardId
-            ? (app.awardId.title || '')
-            : '';
-        if (!code.includes(term) && !awardTitle.includes(term)) {
-          return false;
-        }
+      const code = (app.referenceCode || '').toLowerCase();
+      const awardTitle =
+        typeof app.awardId === 'object' && app.awardId
+          ? (app.awardId.title || '').toLowerCase()
+          : '';
+      return code.includes(term) || awardTitle.includes(term);
+    });
+
+    const statusOrder: Record<string, number> = {
+      pending: 0,
+      under_review: 1,
+      draft: 2,
+      evaluated: 3,
+      accepted: 4,
+      rejected: 5,
+    };
+
+    this.filteredApplications = matches.sort((a, b) => {
+      if (this.sortBy === 'status') {
+        return (
+          (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9) ||
+          this.toTime(b.createdAt) - this.toTime(a.createdAt)
+        );
       }
-
-      return true;
+      const diff = this.toTime(b.createdAt) - this.toTime(a.createdAt);
+      return this.sortBy === 'oldest' ? -diff : diff;
     });
 
     this.totalPages = Math.max(
@@ -194,11 +350,29 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
     this.applyFilters();
   }
 
-  clearFilters(): void {
-    this.searchControl.setValue('');
-    this.selectedStatus = 'all';
+  onSortChange(): void {
     this.currentPage = 1;
     this.applyFilters();
+  }
+
+  selectQuickFilter(value: 'all' | HumanSuperiorityStatus): void {
+    this.selectedStatus = value;
+    this.onStatusChange();
+  }
+
+  statusCount(value: 'all' | HumanSuperiorityStatus): number {
+    return value === 'all'
+      ? this.applications.length
+      : this.applications.filter((a) => a.status === value).length;
+  }
+
+  clearFilters(): void {
+    this.searchControl.setValue('', { emitEvent: false });
+    this.selectedStatus = 'all';
+    this.sortBy = 'newest';
+    this.currentPage = 1;
+    this.applyFilters();
+    this.cdr.markForCheck();
   }
 
   get paginatedApplications(): HumanSuperiorityApplication[] {
@@ -208,30 +382,151 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
 
   get hasActiveFilters(): boolean {
     return (
-      !!this.searchControl.value?.trim() || this.selectedStatus !== 'all'
+      !!this.searchControl.value?.trim() ||
+      this.selectedStatus !== 'all' ||
+      this.sortBy !== 'newest'
     );
   }
 
-  /** الجائزة مغلقة → عرض فقط حتى لو الطلب مسودة. */
+  get rangeStart(): number {
+    return this.filteredApplications.length === 0
+      ? 0
+      : (this.currentPage - 1) * this.pageSize + 1;
+  }
+
+  get rangeEnd(): number {
+    return Math.min(this.currentPage * this.pageSize, this.filteredApplications.length);
+  }
+
+  get visiblePages(): number[] {
+    const pages: number[] = [];
+    const from = Math.max(1, this.currentPage - 2);
+    const to = Math.min(this.totalPages, this.currentPage + 2);
+    for (let i = from; i <= to; i++) pages.push(i);
+    return pages;
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    this.cdr.markForCheck();
+  }
+
+  /* --------------------------- Status / notices --------------------------- */
+
+  getStatusLabel(status: HumanSuperiorityStatus): string {
+    return HUMAN_STATUS_LABELS[status] ?? status;
+  }
+
   isAwardClosed(app: HumanSuperiorityApplication): boolean {
     return isApplicationAwardClosed(app);
   }
 
-  viewApplication(app: HumanSuperiorityApplication): void {
-    if (!app._id) return;
-    if (app.status === 'draft' && !this.isAwardClosed(app)) {
-      this.router.navigateByUrl(humanEditRoute(this.roleArea, app._id));
-      return;
+  /** هل تم تحكيم الطلب بالفعل؟ */
+  isApplicationJudged(app: HumanSuperiorityApplication): boolean {
+    if (app.finalAvgScore != null) return true;
+    return (app.judgeProgress || []).some((p) =>
+      /finish|complete|submitted|evaluated|done/i.test(String(p?.status || '')),
+    );
+  }
+
+  noticeFor(app: HumanSuperiorityApplication): Notice | null {
+    if (app.status === 'draft') {
+      return this.isAwardClosed(app)
+        ? {
+            tone: 'amber',
+            icon: 'fa-lock',
+            text: 'مسودة — باب التقديم للجائزة مغلق حاليًا',
+          }
+        : null;
     }
-    this.router.navigateByUrl(humanDetailsRoute(this.roleArea, app._id));
+    if (app.status === 'under_review') {
+      return {
+        tone: 'neutral',
+        icon: 'fa-clock',
+        text: 'الطلب قيد المراجعة لدى السادة المحكّمين.',
+      };
+    }
+    if (app.status === 'pending') {
+      if (this.isAwardClosed(app)) {
+        return {
+          tone: 'amber-soft',
+          icon: 'fa-triangle-exclamation',
+          text:'لا يمكن التعديل: باب التقديم مغلق حالياً',
+        };
+      }
+      if (this.isApplicationJudged(app)) {
+        return {
+          tone: 'amber-soft',
+          icon: 'fa-circle-info',
+          text: 'لا يمكن تعديل الطلب لأنه تم تحكيمه.',
+        };
+      }
+      return {
+        tone: 'amber-soft',
+        icon: 'fa-triangle-exclamation',
+        text: 'الطلب لم يُحكَّم بعد، ويمكنكم تعديله ما دام باب التقديم للجائزة مفتوحاً.',
+      };
+    }
+    return {
+      tone: 'neutral',
+      icon: 'fa-circle-check',
+      text: 'تم إنهاء التقييم — يمكنكم الاطلاع على تفاصيل الطلب.',
+    };
+  }
+
+  /* --------------------------- Actions --------------------------- */
+
+  canContinueDraft(app: HumanSuperiorityApplication): boolean {
+    return app.status === 'draft' && !this.isAwardClosed(app);
+  }
+
+  canEditPending(app: HumanSuperiorityApplication): boolean {
+    return (
+      app.status === 'pending' &&
+      !this.isApplicationJudged(app) &&
+      !this.isAwardClosed(app)
+    );
+  }
+
+  editTooltip(app: HumanSuperiorityApplication): string {
+    if (this.canEditPending(app)) return 'تعديل الطلب';
+    if (this.isApplicationJudged(app)) return 'لا يمكن تعديل الطلب لأنه تم تحكيمه.';
+    return 'لا يمكن تعديل الطلب لأن باب التقديم للجائزة مغلق حالياً.';
+  }
+
+  private navigate(url: string, app?: HumanSuperiorityApplication): void {
+    if (this.navigatingId) return;
+    if (app) this.navigatingId = app._id;
+    this.cdr.markForCheck();
+    void this.router.navigateByUrl(url).finally(() => {
+      this.navigatingId = null;
+      this.cdr.markForCheck();
+    });
+  }
+
+  continueDraft(app: HumanSuperiorityApplication): void {
+    if (!app._id || !this.canContinueDraft(app)) return;
+    this.navigate(humanEditRoute(this.roleArea, app._id), app);
+  }
+
+  editApplication(app: HumanSuperiorityApplication): void {
+    if (!app._id || !this.canEditPending(app)) return;
+    this.navigate(humanEditRoute(this.roleArea, app._id), app);
+  }
+
+  viewDetails(app: HumanSuperiorityApplication): void {
+    if (!app._id) return;
+    this.navigate(humanDetailsRoute(this.roleArea, app._id), app);
   }
 
   createNewApplication(): void {
+    if (!this.hasOpenAward) return;
     if (this.roleArea !== 'applicant') {
-      this.router.navigate([`/${this.roleArea}/select-award`]);
+      this.navigate(`/${this.roleArea}/select-award`);
       return;
     }
-    this.router.navigateByUrl(humanNewRoute(this.roleArea));
+    this.navigate(humanNewRoute(this.roleArea));
   }
 
   canDelete(app: HumanSuperiorityApplication): boolean {
@@ -242,10 +537,10 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
     if (!app._id || !this.canDelete(app) || this.deletingId) return;
 
     const confirmed = await this.confirmationService.confirm(
-      'هل أنت متأكد من حذف طلب التفوق هذا المسودة؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.',
+      'هل ترغبون في حذف هذه المسودة؟ لا يمكن التراجع عن هذا الإجراء.',
       {
-        title: 'حذف مسودة طلب التفوق',
-        confirmText: 'نعم، احذف',
+        title: 'حذف مسودة الطلب',
+        confirmText: 'نعم،احذف',
         cancelText: 'إلغاء',
         tone: 'danger',
       },
@@ -253,8 +548,8 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
     if (!confirmed) return;
 
     const id = app._id;
-    this.actionError = null;
     this.deletingId = id;
+    this.cdr.markForCheck();
 
     this.service
       .deleteApplication(id)
@@ -262,6 +557,7 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
         takeUntil(this.destroy$),
         finalize(() => {
           this.deletingId = null;
+          this.cdr.markForCheck();
         }),
       )
       .subscribe({
@@ -269,14 +565,14 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
           this.applications = this.applications.filter((a) => a._id !== id);
           this.applyFilters();
           this.notificationService.showSuccess(
-            'تم حذف طلب التفوق بنجاح',
+            'تم حذف المسودة بنجاح.',
             'تم بنجاح',
           );
         },
         error: (err) => {
-          this.actionError = getComponentErrorMessage(
-            err,
-            'فشل حذف طلب التفوق، حاول مرة أخرى',
+          this.notificationService.showError(
+            getComponentErrorMessage(err, 'تعذّر حذف المسودة، يُرجى المحاولة مرة أخرى.'),
+            'تعذّر حذف المسودة',
           );
         },
       });
@@ -291,26 +587,18 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
   }
 
   getAwardTitle(app: HumanSuperiorityApplication): string {
-    const award =
-      (app.awardId as any) || (app as any).award;
+    const award = (app.awardId as any) || (app as any).award;
     if (!award || typeof award === 'string') return 'جائزة بدون اسم';
     return award.title || award.name || 'جائزة بدون اسم';
-  }
-
-  /** 📚 عدد الأبحاث الدولية المسجّلة في الطلب. */
-  getResearchCount(app: HumanSuperiorityApplication): number {
-    return Array.isArray(app.internationalResearchEvaluation)
-      ? app.internationalResearchEvaluation.length
-      : 0;
   }
 
   formatDate(value: string | null, fallback = '—'): string {
     if (!value) return fallback;
     const d = new Date(value);
     if (isNaN(d.getTime())) return fallback;
-    return d.toLocaleDateString('ar-EG', {
+    return d.toLocaleDateString('ar-EG-u-nu-latn', {
       year: 'numeric',
-      month: 'short',
+      month: 'long',
       day: 'numeric',
     });
   }

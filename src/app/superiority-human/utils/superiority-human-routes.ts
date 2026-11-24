@@ -1,5 +1,5 @@
 /**
- * ✅ Superiority Human routes — مصدر واحد للروابط (قطاع العلوم الإنسانية)
+ * ✅ where-award routes — مصدر واحد للروابط (جائزة الجامعة التفوق — القطاع الإنساني)
  * ==================================================================
  * الـroutes الحقيقية (من app-routing.module.ts):
  *   /admin/superiority-human-applications/:id

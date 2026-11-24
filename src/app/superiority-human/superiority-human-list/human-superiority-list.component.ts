@@ -308,7 +308,7 @@ export class HumanSuperiorityListComponent implements OnInit, OnDestroy {
         error: (err) => {
           this.actionError = getComponentErrorMessage(
             err,
-            'فشل حذف طلب التفوق، حاول مرة أخرى',
+            'تعذّر حذف الطلب، يُرجى المحاولة مرة أخرى.',
           );
           this.cdr.markForCheck();
         },

@@ -5,1583 +5,1176 @@
         ? 'تعديل طلب التفوق'
         : 'طلب تفوق جديد'
   " icon="fa-trophy" [showSummary]="false" [showActions]="false">
-  <div class="app-form-container ds-ctx-superiority">
+  <div class="hf-app-form-container ds-ctx-superiority-human">
+
     <!-- شريط سياق الجائزة -->
-    <div class="award-context-bar">
-      <div class="award-context-item award-context-title">
+    <div class="hf-award-context-bar">
+      <div class="hf-award-context-item hf-award-context-title">
         <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-        <span>{{ awardTitle || 'جائزة الجامعة للتفوق' }}</span>
+        <span>{{ awardTitle || 'جائزة الجامعة التفوق' }}</span>
       </div>
-
-      <span class="award-context-divider" aria-hidden="true"></span>
-
-      <div class="award-context-item award-context-field">
+      <span class="hf-award-context-divider" aria-hidden="true"></span>
+      <div class="hf-award-context-item hf-award-context-field">
         <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
         <span>{{ sectorName || 'العلوم الإنسانية والتربوية والتجارية' }}</span>
       </div>
     </div>
 
     <!-- ════════ وضع المعاينة ════════ -->
-    <div class="preview-banner" *ngIf="previewMode" role="status" aria-live="polite">
-      <span class="preview-banner-icon" aria-hidden="true">
-        <i class="fa-solid fa-circle-info"></i>
-      </span>
-      <div class="preview-banner-text">
+    <div class="hf-preview-banner" *ngIf="previewMode" role="status" aria-live="polite">
+      <span class="hf-preview-banner-icon" aria-hidden="true"><i class="fa-solid fa-circle-info"></i></span>
+      <div class="hf-preview-banner-text">
         <strong>وضع المعاينة مفعّل</strong>
         <span>{{ previewDescription }}</span>
       </div>
-      <button type="button" class="btn btn-outline btn-sm" (click)="exitPreviewMode()"
+      <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="exitPreviewMode()"
         title="الخروج من وضع المعاينة والرجوع للتحقق الطبيعي">
         <i class="fa-solid fa-arrow-rotate-left"></i>
         رجوع للتعديل
       </button>
     </div>
 
-    <div class="preview-cta" *ngIf="!previewMode && !isManagerEdit">
-      <span class="preview-cta-icon" aria-hidden="true">
-        <i class="fa-solid fa-eye"></i>
-      </span>
-      <div class="preview-cta-text">
+    <div class="hf-preview-cta" *ngIf="!previewMode && !isManagerEdit">
+      <span class="hf-preview-cta-icon" aria-hidden="true"><i class="fa-solid fa-eye"></i></span>
+      <div class="hf-preview-cta-text">
         <strong>وضع المعاينة</strong>
         <span>
           تفقّد الملفات والبيانات المطلوبة لإتمام التقديم بدون أي قيود، أو احفظ
           الطلب كمسودة للعودة إليه لاحقاً.
         </span>
       </div>
-      <button type="button" class="btn btn-primary btn-sm preview-cta-btn" (click)="togglePreviewMode()"
+      <button type="button" class="hf-btn hf-btn--primary hf-btn--sm hf-preview-cta-btn" (click)="togglePreviewMode()"
         title="معاينة الطلب بدون تحقق — للتأكد من البيانات قبل التقديم">
         <i class="fa-solid fa-eye"></i>
         معاينة الطلب
       </button>
     </div>
 
-    <app-error-summary [errors]="summaryErrors" [visible]="
-        !loading && !previewMode && submitAttempted && summaryErrors.length > 0
-      " (focusField)="focusError($event)"></app-error-summary>
+    <app-error-summary [errors]="summaryErrors" [visible]="showErrorSummary" (focusField)="focusError($event)"></app-error-summary>
 
-    <div *ngIf="errorMessage" class="alert alert-error" role="alert" aria-live="assertive">
-      <i class="fa-solid fa-circle-exclamation alert-icon" aria-hidden="true"></i>
-      <div class="alert-content">
+    <div *ngIf="errorMessage" class="hf-alert hf-banner hf-banner--error" role="alert" aria-live="assertive">
+      <i class="fa-solid fa-circle-exclamation hf-alert-icon" aria-hidden="true"></i>
+      <div class="hf-alert-content">
         <span>{{ errorMessage }}</span>
-        <ul class="missing-list" *ngIf="
+        <ul class="hf-missing-list" *ngIf="
             completionErrors.length > 0 ||
             (completionFields | keyvalue).length > 0
           ">
           <li *ngFor="let err of completionErrors">{{ err }}</li>
           <ng-container *ngIf="completionErrors.length === 0">
-            <li *ngFor="let field of completionFields | keyvalue">
-              {{ field.value }}
-            </li>
+            <li *ngFor="let field of completionFields | keyvalue">{{ field.value }}</li>
           </ng-container>
         </ul>
       </div>
-      <button type="button" class="alert-close" aria-label="إغلاق رسالة الخطأ" (click)="dismissError()">
+      <button type="button" class="hf-alert-close" aria-label="إغلاق رسالة الخطأ" (click)="dismissError()">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
 
     <app-page-spinner *ngIf="loading" text="جاري التحميل..."></app-page-spinner>
 
-    <app-stepper *ngIf="!loading" [steps]="STEPS" [current]="currentStep" ariaLabel="خطوات طلب التميز"
-      (stepChange)="goToStep($event)"></app-stepper>
+    <app-stepper class="hf-stepper-banner" *ngIf="!loading" [steps]="STEPS" [current]="currentStep" [maxReachable]="maxReachableStep"
+      ariaLabel="خطوات طلب التميز" (stepChange)="goToStep($event)"></app-stepper>
 
     <form [formGroup]="form" *ngIf="!loading" (ngSubmit)="submit()" (focusout)="onFormFocusout()" novalidate
-      class="form-container">
-      <ng-template #saFileTpl let-path="path" let-label="label">
-        <div class="sa-file-upload-box">
-          <ng-container *ngIf="!saExistingFile(path) && !saFileName(path)">
-            <input type="file" [id]="'file-' + path" class="sa-file-input-hidden"
-              accept="application/pdf,image/jpeg,image/png" [disabled]="saFileDisabled(path)"
-              (change)="onSAFileSelected(path, $event)" />
-            <label [for]="'file-' + path" class="btn-upload-proof" [class.disabled]="saFileDisabled(path)">
-              <i class="fa-solid fa-cloud-arrow-up"></i> إرفاق الإثبات
+      class="hf-form-container">
+
+      <!-- قالب إرفاق ملفات الإثبات (يُستخدم لكل نشاط / مؤلف) -->
+      <ng-template #proofTpl let-key="key">
+        <div class="hf-proof-slot" [attr.id]="'proof-' + key">
+          <ng-container *ngIf="!rowHasProof(key)">
+            <label class="hf-proof-upload-btn" title="رفع ملف الإثبات (PDF أو صورة، حتى 100 ميجا بايت للملف)">
+              <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+              <span>رفع الإثبات</span>
+              <input type="file" hidden multiple [attr.accept]="proofAccept" (change)="onProofSelected(key, $event)" />
             </label>
+            <span class="hf-proof-required-pill">مطلوب</span>
           </ng-container>
 
-          <ng-container *ngIf="saExistingFile(path) || saFileName(path)">
-            <div class="file-preview-box">
-              <div class="file-info" (click)="viewFile(saExistingFile(path), saFileName(path))">
-                <i class="fa-solid" [ngClass]="saIsImage(path) ? 'fa-image' : 'fa-file-pdf'"></i>
-                <span class="file-name" dir="ltr">{{
-                  saFileName(path) || "عرض الإثبات"
-                  }}</span>
-              </div>
-              <div class="file-actions">
-                <input type="file" [id]="'replace-file-' + path" class="sa-file-input-hidden"
-                  accept="application/pdf,image/jpeg,image/png" (change)="onSAFileSelected(path, $event)" />
-                <label [for]="'replace-file-' + path" class="btn-file-action replace" title="استبدال المرفق">
-                  <i class="fa-solid fa-rotate-right"></i>
-                </label>
-
-                <button type="button" class="btn-file-action remove" (click)="clearSAFile(path)" title="حذف المرفق">
-                  <i class="fa-solid fa-trash"></i>
+          <div class="hf-proof-chips" *ngIf="rowHasProof(key)">
+            <div class="hf-chip hf-proof-chip hf-proof-chip--saved" *ngFor="let p of savedProofsOf(key); let pi = index">
+              <span class="hf-chip__icon hf-proof-badge">{{ proofBadge(p.name) }}</span>
+              <button type="button" class="hf-chip__name hf-proof-chip-name" dir="ltr" (click)="viewSavedProof(key, pi)"
+                [disabled]="!p.url && !p.id && !p.file"
+                [title]="(p.url || p.id || p.file) ? ('اضغط لمعاينة ' + p.name) : 'الملف غير متاح للمعاينة'"
+                [attr.aria-label]="'معاينة ' + p.name">{{ p.name }}</button>
+              <i class="fa-solid fa-spinner fa-spin hf-proof-view-icon" *ngIf="proofLoadingKey === key + '.' + pi" aria-hidden="true"></i>
+              <i class="fa-solid fa-eye hf-proof-view-icon hf-proof-saved-check" *ngIf="proofLoadingKey !== key + '.' + pi" aria-hidden="true"></i>
+              <span class="hf-chip__actions">
+                <button type="button" class="hf-chip__btn" (click)="removeSavedProof(key, pi)" title="حذف الإثبات واستبداله" aria-label="حذف الإثبات">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
-              </div>
+              </span>
             </div>
-          </ng-container>
+            <span class="hf-chip hf-proof-chip" *ngFor="let f of proofFilesOf(key); let fi = index">
+              <span class="hf-chip__icon hf-proof-badge">{{ proofBadge(f) }}</span>
+              <button type="button" class="hf-chip__name hf-proof-chip-name" dir="ltr" (click)="viewProof(f)" [title]="'اضغط لمعاينة ' + f.name">{{ f.name }}</button>
+              <span class="hf-chip__actions">
+                <button type="button" class="hf-chip__btn" (click)="viewProof(f)" title="معاينة الملف" aria-label="معاينة الملف">
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="hf-chip__btn" (click)="removeProof(key, fi)" title="حذف الملف" aria-label="حذف الملف">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              </span>
+            </span>
+          </div>
 
-          <p class="field-error" *ngIf="activityError(path)">
-            {{ activityError(path) }}
-          </p>
+          <p class="hf-proof-error hf-field__error" *ngIf="proofError(key)">{{ proofError(key) }}</p>
         </div>
       </ng-template>
 
       <!-- ════════ STEP 1: البيانات الشخصية ════════ -->
-      <section class="card" *ngIf="currentStep === 1">
-        <div class="card-header">
-          <h2 class="card-title">
-            <i class="fa-solid fa-user"></i> البيانات الشخصية
-          </h2>
-        </div>
-        <p class="section-hint">
-          هذه البيانات تُعرض من ملفك الشخصي ولا يمكن تعديلها من الطلب.
-          <span class="ds-lock-hint">
+      <section class="hf-section hf-personal-card" *ngIf="currentStep === 1">
+        <header class="hf-personal-head">
+          <div class="hf-personal-head__identity">
+            <span class="hf-personal-avatar" aria-hidden="true">{{
+              (personalDataGroup.get('fullName')?.value || '؟') | slice: 0 : 1
+            }}</span>
+            <div class="hf-personal-head__text">
+              <h2 class="hf-personal-name">{{ personalDataGroup.get('fullName')?.value || '—' }}</h2>
+              <p class="hf-personal-title-line">
+                <ng-container *ngFor="let part of personalTitleParts; let last = last">{{ part }}<ng-container *ngIf="!last"> · </ng-container></ng-container>
+                <ng-container *ngIf="personalTitleParts.length === 0">—</ng-container>
+              </p>
+            </div>
+          </div>
+          <span class="hf-personal-readonly-badge">
             <i class="fa-solid fa-lock" aria-hidden="true"></i>
             للعرض فقط
           </span>
-        </p>
-        <div class="grid-2" formGroupName="personalData">
-          <div class="form-group">
-            <label>الاسم الكامل</label>
-            <input type="text" formControlName="fullName" class="form-control" readonly />
-          </div>
-          <div class="form-group">
-            <label>البريد الإلكتروني</label>
-            <input type="email" formControlName="email" class="form-control" dir="ltr" readonly />
-          </div>
-          <div class="form-group">
-            <label>الدرجة العلمية</label>
-            <input type="text" formControlName="scientificDegree" class="form-control" readonly />
-          </div>
-          <div class="form-group">
-            <label>رقم الهاتف</label>
-            <input type="tel" formControlName="phoneNumber" class="form-control" dir="ltr" readonly />
-          </div>
-          <div class="form-group">
-            <label>الجامعة</label>
-            <input type="text" formControlName="university" class="form-control" readonly />
-          </div>
-          <div class="form-group">
-            <label>الكلية</label>
-            <input type="text" formControlName="college" class="form-control" readonly />
-          </div>
-          <div class="form-group full">
-            <label>القسم</label>
-            <input type="text" formControlName="department" class="form-control" readonly />
-          </div>
-        </div>
+        </header>
 
-        <div class="grid-2" style="margin-top: var(--ds-space-section);">
+        <div class="hf-personal-body">
+          <div class="hf-award-missing hf-banner hf-banner--warning" *ngIf="!hasAwardId && !isManagerEdit && !previewMode" role="alert">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            <div>
+              <strong>لم يتم تحديد الجائزة</strong>
+              <span>افتح الطلب من صفحة الجوائز بالضغط على «تقديم» في الجائزة المتاحة، وإلا لن يمكن حفظ الطلب.</span>
+              <span class="hf-field-error hf-field__error" *ngIf="backendError('awardId')">{{ backendError('awardId') }}</span>
+            </div>
+          </div>
 
+          <p class="hf-personal-note">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            <span>هذه البيانات تُعرض من ملفك الشخصي ولا يمكن تعديلها من الطلب.</span>
+          </p>
+
+          <div class="hf-personal-grid">
+            <div class="hf-personal-tile">
+              <span class="hf-personal-tile__icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span>
+              <div class="hf-personal-tile__text">
+                <span class="hf-personal-tile__label">الدرجة العلمية</span>
+                <span class="hf-personal-tile__value">{{ personalDataGroup.get('scientificDegree')?.value || '—' }}</span>
+              </div>
+            </div>
+            <div class="hf-personal-tile">
+              <span class="hf-personal-tile__icon"><i class="fa-solid fa-building" aria-hidden="true"></i></span>
+              <div class="hf-personal-tile__text">
+                <span class="hf-personal-tile__label">الجامعة</span>
+                <span class="hf-personal-tile__value">{{ personalDataGroup.get('university')?.value || '—' }}</span>
+              </div>
+            </div>
+            <div class="hf-personal-tile">
+              <span class="hf-personal-tile__icon"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
+              <div class="hf-personal-tile__text">
+                <span class="hf-personal-tile__label">الكلية</span>
+                <span class="hf-personal-tile__value">{{ personalDataGroup.get('college')?.value || '—' }}</span>
+              </div>
+            </div>
+            <div class="hf-personal-tile">
+              <span class="hf-personal-tile__icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
+              <div class="hf-personal-tile__text">
+                <span class="hf-personal-tile__label">القسم</span>
+                <span class="hf-personal-tile__value">{{ personalDataGroup.get('department')?.value || '—' }}</span>
+              </div>
+            </div>
+            <div class="hf-personal-tile">
+              <span class="hf-personal-tile__icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
+              <div class="hf-personal-tile__text">
+                <span class="hf-personal-tile__label">البريد الإلكتروني</span>
+                <span class="hf-personal-tile__value hf-personal-tile__value--ltr">{{ personalDataGroup.get('email')?.value || '—' }}</span>
+              </div>
+            </div>
+            <div class="hf-personal-tile">
+              <span class="hf-personal-tile__icon"><i class="fa-solid fa-phone" aria-hidden="true"></i></span>
+              <div class="hf-personal-tile__text">
+                <span class="hf-personal-tile__label">رقم الهاتف</span>
+                <span class="hf-personal-tile__value hf-personal-tile__value--ltr">{{ personalDataGroup.get('phoneNumber')?.value || '—' }}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- ════════ STEP 2: أبحاث المجلس الأعلى للجامعات ════════ -->
-      <section class="card" *ngIf="currentStep === 2">
-        <div class="card-header">
-          <h2 class="card-title">
-            <i class="fa-solid fa-landmark"></i> {{ councilResearchSectionTitle }}
-          </h2>
-          <span class="badge-count">{{ councilEntries.length }} / {{ MAX_ENTRIES }} مضافين</span>
-        </div>
-        <p class="section-hint">
-          أضف أبحاثك المنشورة في المجلات المقيمة من المجلس الأعلى للجامعات.
+      <!-- ════════ STEP 2/3: أ- النشر العلمي (أ-1 مجلس / أ-2 دولي) ════════ -->
+      <section class="hf-section hf-paper-section" *ngIf="currentStep === 2 || currentStep === 3">
+        <h2 class="hf-section__title" *ngIf="currentStep === 2">
+          <i class="fa-solid fa-landmark"></i> {{ stepCouncilTitle }} — 20 درجة
+        </h2>
+        <p class="hf-section-hint" *ngIf="currentStep === 2">
+          أ) النشر العلمي (55 درجة): أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات خلال آخر 5 سنوات.
         </p>
 
-        <!-- أبحاث المجلس الأعلى -->
-        <div class="journals-section" formArrayName="councilApprovedResearch">
-          <div class="section-header">
-            <div class="section-header-title">
-              <h3>
-                <i class="fa-solid fa-landmark"></i>
-                {{ councilResearchSectionTitle }}
-              </h3>
-              <span class="badge-count">{{ councilEntries.length }} / {{ MAX_ENTRIES }} مضافين</span>
+        <h2 class="hf-section__title" *ngIf="currentStep === 3">
+          <i class="fa-solid fa-globe"></i> {{ stepInternationalTitle }} — 35 درجة
+        </h2>
+        <p class="hf-section-hint" *ngIf="currentStep === 3">
+          أ) النشر العلمي (55 درجة): أبحاث منشورة في مجلات دولية خلال آخر 5 سنوات، مع تحديد الربع ودور الباحث.
+        </p>
+
+        <!-- ───── أ-1: أبحاث المجلس الأعلى ───── -->
+        <div class="journals-section hf-journals-section" formArrayName="councilApprovedResearch" *ngIf="currentStep === 2">
+          <div class="hf-section-header">
+            <div class="hf-sub-header-text">
+              <div class="hf-sub-header-title-row">
+                <h3><i class="fa-solid fa-landmark"></i> {{ stepCouncilTitle }}</h3>
+                <span class="hf-badge-count hf-count">{{ councilEntries.length }} مضاف</span>
+              </div>
+              <p class="hf-sub-header-desc">أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات) — 20 درجة.</p>
             </div>
-            <div class="section-header-actions">
-              <button type="button" class="btn btn-ghost btn-sm"
+            <div class="hf-section-header-actions">
+              <button type="button" class="hf-btn hf-btn--ghost hf-btn--sm"
                 (click)="allCouncilOpen ? collapseAllCouncil() : openAllCouncil()"
                 [title]="allCouncilOpen ? 'طوي الكل' : 'فتح الكل'">
                 <i class="fa-solid" [ngClass]="allCouncilOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
                 {{ allCouncilOpen ? 'طوي الكل' : 'فتح الكل' }}
               </button>
-              <button type="button" class="btn btn-outline btn-sm" (click)="addCouncilEntry()"
-                [disabled]="councilEntries.length >= MAX_ENTRIES" title="إضافة بحث مجلس جديد">
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addCouncilEntry()" title="إضافة بحث مجلس جديد">
                 <i class="fa-solid fa-plus"></i> إضافة بحث
               </button>
             </div>
           </div>
 
           <div *ngFor="let entry of councilEntries.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i"
-            class="research-card" [ngClass]="'tone-' + (i % 3)" [class.is-collapsed]="!isCouncilOpen(i)"
-            [id]="'council-card-' + i">
-            <header class="research-card-head" role="button" tabindex="0" [attr.aria-expanded]="isCouncilOpen(i)"
+            class="hf-research-card" [class.is-collapsed]="!isCouncilOpen(i)" [id]="'council-card-' + i">
+            <header class="research-card-head hf-research-card-head" role="button" tabindex="0" [attr.aria-expanded]="isCouncilOpen(i)"
               (click)="toggleCouncilEntry(i)" (keydown.enter)="toggleCouncilEntry(i)"
               (keydown.space)="toggleCouncilEntry(i); $event.preventDefault()">
-              <div class="rc-badge">
-                <span class="rc-badge-num">{{ i + 1 }}</span>
-                <div class="rc-badge-text">
-                  <div class="rc-title-row">
+              <div class="hf-rc-badge">
+                <span class="hf-rc-badge-num">{{ i + 1 }}</span>
+                <div class="hf-rc-badge-text">
+                  <div class="hf-rc-title-row">
                     <strong>بحث المجلس رقم {{ i + 1 }}</strong>
-                    <span class="entry-status-badge" [ngClass]="'entry-status-' + getCouncilEntryStatusColor(i)">
+                    <span class="hf-entry-status-badge" [ngClass]="'entry-status-' + getCouncilEntryStatusColor(i)">
                       {{ getCouncilEntryStatusLabel(i) }}
                     </span>
                   </div>
                   <small>{{ getCouncilEntrySummary(i) }}</small>
                 </div>
               </div>
-              <div class="rc-head-actions">
-                <button type="button" class="ds-item-delete" (click)="$event.stopPropagation(); removeCouncilEntry(i)"
+              <div class="hf-rc-head-actions">
+                <button type="button" class="hf-item-delete" (click)="$event.stopPropagation(); removeCouncilEntry(i)"
                   [disabled]="councilEntries.length <= MIN_ENTRIES" aria-label="حذف البحث">
                   <i class="fa-solid fa-trash"></i> حذف
                 </button>
-                <span class="rc-chevron" aria-hidden="true">
+                <span class="hf-rc-chevron" aria-hidden="true">
                   <i class="fa-solid" [ngClass]="isCouncilOpen(i) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </span>
               </div>
             </header>
 
-            <div class="research-card-body" *ngIf="isCouncilOpen(i)">
-              <div class="cat-block">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-1">1</span> بيانات البحث
-                </h4>
-                <div class="form-grid">
-                  <div class="form-group full">
-                    <label>عنوان البحث <span class="required">*</span></label>
-                    <input type="text" class="form-control" formControlName="researchTitle"
+            <div class="hf-research-card-body" *ngIf="isCouncilOpen(i)">
+              <div class="hf-cat-block">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">1</span> بيانات البحث</h4>
+                <p class="hf-cat-block-desc">عنوان البحث ورابطه والمؤلفون المشاركون في النشر.</p>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group hf-full">
+                    <label class="hf-field__label">عنوان البحث <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="researchTitle"
                       [class.is-invalid]="!!backendError('councilApprovedResearch.' + i + '.researchTitle')" />
-                    <span class="field-error" *ngIf="backendError('councilApprovedResearch.' + i + '.researchTitle')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('councilApprovedResearch.' + i + '.researchTitle')">
                       {{ backendError('councilApprovedResearch.' + i + '.researchTitle') }}
                     </span>
                   </div>
-                  <div class="form-group">
-                    <label>رابط البحث</label>
-                    <input type="url" class="form-control" formControlName="researchUrl" dir="ltr" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">رابط البحث <span class="hf-required">*</span></label>
+                    <input type="url" class="hf-form-control hf-input" formControlName="researchUrl" dir="ltr" placeholder="https://" />
                   </div>
-                  <div class="form-group">
-                    <label>المؤلفون</label>
-                    <app-author-multi-select formControlName="researchAuthors"
-                      [fixedAuthor]="applicantAuthor"
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">المؤلفون <span class="hf-required">*</span></label>
+                    <app-author-multi-select formControlName="researchAuthors" [fixedAuthor]="applicantAuthor"
                       placeholder="اختر المؤلفين"></app-author-multi-select>
                   </div>
                 </div>
               </div>
 
-              <div class="cat-block">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-2">2</span> المجلة والنشر
-                </h4>
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label>عنوان المجلة <span class="required">*</span></label>
-                    <input type="text" class="form-control" formControlName="journalTitle"
+              <div class="hf-cat-block">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">2</span> المجلة والنشر</h4>
+                <p class="hf-cat-block-desc">بيانات المجلة التي نُشر فيها البحث وتاريخ النشر.</p>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">عنوان المجلة <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="journalTitle"
                       [class.is-invalid]="!!backendError('councilApprovedResearch.' + i + '.journalTitle')" />
-                    <span class="field-error" *ngIf="backendError('councilApprovedResearch.' + i + '.journalTitle')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('councilApprovedResearch.' + i + '.journalTitle')">
                       {{ backendError('councilApprovedResearch.' + i + '.journalTitle') }}
                     </span>
                   </div>
-                  <div class="form-group">
-                    <label>رابط المجلة</label>
-                    <input type="url" class="form-control" formControlName="journalUrl" dir="ltr" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">رابط المجلة <span class="hf-required">*</span></label>
+                    <input type="url" class="hf-form-control hf-input" formControlName="journalUrl" dir="ltr" placeholder="https://" />
                   </div>
-                  <div class="form-group">
-                    <label>ISSN المجلة</label>
-                    <input type="text" class="form-control" formControlName="journal_ISSN" dir="ltr" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">ISSN المجلة <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="journal_ISSN" dir="ltr" />
                   </div>
-                  <div class="form-group">
-                    <label>تاريخ النشر <span class="required">*</span></label>
-                    <input type="date" class="form-control" formControlName="publishDate"
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">تاريخ النشر <span class="hf-required">*</span></label>
+                    <input type="date" dir="ltr" class="hf-form-control hf-input" formControlName="publishDate"
                       [class.is-invalid]="!!backendError('councilApprovedResearch.' + i + '.publishDate')" />
-                    <span class="field-error" *ngIf="backendError('councilApprovedResearch.' + i + '.publishDate')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('councilApprovedResearch.' + i + '.publishDate')">
                       {{ backendError('councilApprovedResearch.' + i + '.publishDate') }}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div class="cat-block">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-3">3</span> القياس والتصنيف
-                </h4>
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label>DOI</label>
-                    <input type="text" class="form-control" formControlName="DOIFactor" dir="ltr" />
+              <div class="hf-cat-block hf-no-border">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">3</span> القياس والتصنيف</h4>
+                <p class="hf-cat-block-desc">مؤشرات التقييم والتصنيف الخاصة بهذا النشر.</p>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">DOI <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="DOIFactor" dir="ltr" />
                   </div>
-                  <div class="form-group">
-                    <label>معامل التأثير</label>
-                    <input type="number" class="form-control" formControlName="impactFactor" min="0" step="0.001" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">معامل التأثير <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="impactFactor" min="0" step="0.001" />
                   </div>
-                  <div class="form-group">
-                    <label>من صفحة</label>
-                    <input type="number" class="form-control" formControlName="pageCountFrom" min="1" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">من صفحة <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="pageCountFrom" min="1" />
                   </div>
-                  <div class="form-group">
-                    <label>إلى صفحة</label>
-                    <input type="number" class="form-control" formControlName="pageCountTo" min="1" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">إلى صفحة <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="pageCountTo" min="1" />
                   </div>
-                  <div class="form-group">
-                    <label>نطاق تقييم المجلس <span class="required">*</span></label>
-                    <select class="form-control" formControlName="councilRatingBand">
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">نطاق تقييم المجلس <span class="hf-required">*</span></label>
+                    <select class="hf-form-control hf-select" formControlName="councilRatingBand">
                       <option *ngFor="let band of councilRatingBands" [value]="band.value">{{ band.label }}</option>
                     </select>
                   </div>
-                  <div class="form-group">
-                    <label>هل المجلة متخصصة؟</label>
-                    <div class="classification-row">
-                      <app-toggle-switch formControlName="isSpecialized" onLabel="متخصصة"
-                        offLabel="غير متخصصة"></app-toggle-switch>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">هل المجلة متخصصة؟</label>
+                    <div class="hf-classification-row">
+                      <app-toggle-switch formControlName="isSpecialized" onLabel="متخصصة" offLabel="غير متخصصة"></app-toggle-switch>
                     </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="cat-block no-border">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-4">4</span> مرفقات البحث
-                </h4>
-                <div class="sa-file-upload-box">
-                  <ng-container *ngIf="!getCouncilFilePreview(i, 'pdf')">
-                    <input type="file" [id]="'council-file-' + i" class="sa-file-input-hidden"
-                      accept="application/pdf,image/jpeg,image/png"
-                      (change)="onCouncilFileSelected($event, i, 'pdf')" />
-                    <label [for]="'council-file-' + i" class="btn-upload-proof">
-                      <i class="fa-solid fa-cloud-arrow-up"></i> إرفاق ملف PDF
-                    </label>
-                  </ng-container>
-                  <div *ngIf="getCouncilFilePreview(i, 'pdf')" class="file-preview-box" style="margin-top: 8px;">
-                    <div class="file-info"
-                      (click)="viewFile(getCouncilFilePreview(i, 'pdf')!.url, getCouncilFilePreview(i, 'pdf')!.name)">
-                      <i class="fa-solid fa-file-pdf"></i>
-                      <span class="file-name" dir="ltr">{{ getCouncilFilePreview(i, 'pdf')?.name }}</span>
-                    </div>
-                    <button type="button" class="btn-file-action remove" (click)="removeCouncilFile(i, 'pdf')">
-                      <i class="fa-solid fa-trash"></i>
-                    </button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <button type="button" class="btn btn-outline sa-add-btn" (click)="addCouncilEntry()"
-            *ngIf="councilEntries.length < MAX_ENTRIES">
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addCouncilEntry()">
             <i class="fa-solid fa-plus"></i> إضافة بحث مجلس جديد
           </button>
         </div>
 
-      </section>
-
-      <!-- ════════ STEP 3: الأبحاث الدولية ════════ -->
-      <section class="card" *ngIf="currentStep === 3">
-        <div class="card-header">
-          <h2 class="card-title">
-            <i class="fa-solid fa-globe"></i> {{ internationalResearchSectionTitle }}
-          </h2>
-          <span class="badge-count">{{ entries.length }} / {{ MAX_ENTRIES }} مضافين</span>
-        </div>
-        <p class="section-hint">
-          أضف أبحاثك المنشورة في المجلات الدولية مع تحديد الربع ودور الباحث.
-        </p>
-
-        <div formArrayName="internationalResearchEvaluation" class="journals-section">
-          <div class="section-header">
-            <div class="section-header-title">
-              <h3>
-                <i class="fa-solid fa-globe"></i>
-                {{ internationalResearchSectionTitle }}
-              </h3>
-              <span class="badge-count">{{ entries.length }} / {{ MAX_ENTRIES }} مضافين</span>
+        <!-- ───── أ-2: الأبحاث الدولية ───── -->
+        <div formArrayName="internationalResearchEvaluation" class="journals-section hf-journals-section" *ngIf="currentStep === 3">
+          <div class="hf-section-header">
+            <div class="hf-sub-header-text">
+              <div class="hf-sub-header-title-row">
+                <h3><i class="fa-solid fa-earth-europe"></i> {{ stepInternationalTitle }}</h3>
+                <span class="hf-badge-count hf-count">{{ entries.length }} مضاف</span>
+              </div>
+              <p class="hf-sub-header-desc">أبحاث منشورة في مجلات دولية (آخر 5 سنوات) مع تحديد الربع ودور الباحث — 35 درجة.</p>
             </div>
-            <div class="section-header-actions">
-              <button type="button" class="btn btn-ghost btn-sm"
+            <div class="hf-section-header-actions">
+              <button type="button" class="hf-btn hf-btn--ghost hf-btn--sm"
                 (click)="allEntriesOpen ? collapseAllEntries() : openAllEntries()"
                 [title]="allEntriesOpen ? 'طوي كل الأبحاث' : 'فتح كل الأبحاث'">
                 <i class="fa-solid" [ngClass]="allEntriesOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
                 {{ allEntriesOpen ? 'طوي الكل' : 'فتح الكل' }}
               </button>
-              <button type="button" class="btn btn-outline btn-sm" (click)="addEntry()"
-                [disabled]="entries.length >= MAX_ENTRIES" title="إضافة بحث جديد">
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addEntry()" title="إضافة بحث جديد">
                 <i class="fa-solid fa-plus"></i> إضافة بحث
               </button>
             </div>
           </div>
 
           <div *ngFor="let entry of entries.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i"
-            class="research-card" [ngClass]="'tone-' + (i % 3)" [class.is-collapsed]="!isEntryOpen(i)"
-            [id]="'entry-card-' + i">
-            <header class="research-card-head" role="button" tabindex="0" [attr.aria-expanded]="isEntryOpen(i)"
+            class="hf-research-card" [class.is-collapsed]="!isEntryOpen(i)" [id]="'entry-card-' + i">
+            <header class="research-card-head hf-research-card-head" role="button" tabindex="0" [attr.aria-expanded]="isEntryOpen(i)"
               [attr.aria-label]="'البحث رقم ' + (i + 1)" (click)="toggleEntry(i)" (keydown.enter)="toggleEntry(i)"
               (keydown.space)="toggleEntry(i); $event.preventDefault()">
-              <div class="rc-badge">
-                <span class="rc-badge-num">{{ i + 1 }}</span>
-                <div class="rc-badge-text">
-                  <div class="rc-title-row">
+              <div class="hf-rc-badge">
+                <span class="hf-rc-badge-num">{{ i + 1 }}</span>
+                <div class="hf-rc-badge-text">
+                  <div class="hf-rc-title-row">
                     <strong>البحث الدولي رقم {{ i + 1 }}</strong>
-                    <span class="entry-status-badge" [ngClass]="'entry-status-' + getEntryStatusColor(i)">
+                    <span class="hf-entry-status-badge" [ngClass]="'entry-status-' + getEntryStatusColor(i)">
                       {{ getEntryStatusLabel(i) }}
                     </span>
                   </div>
                   <small>{{ getEntrySummary(i) }}</small>
                 </div>
               </div>
-              <div class="rc-head-actions">
-                <button type="button" class="ds-item-delete" (click)="$event.stopPropagation(); removeEntry(i)"
+              <div class="hf-rc-head-actions">
+                <button type="button" class="hf-item-delete" (click)="$event.stopPropagation(); removeEntry(i)"
                   [disabled]="entries.length <= MIN_ENTRIES" aria-label="حذف البحث">
                   <i class="fa-solid fa-trash"></i> حذف
                 </button>
-                <span class="rc-chevron" aria-hidden="true">
+                <span class="hf-rc-chevron" aria-hidden="true">
                   <i class="fa-solid" [ngClass]="isEntryOpen(i) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
                 </span>
               </div>
             </header>
 
-            <div class="research-card-body" *ngIf="isEntryOpen(i)">
-              <div class="cat-block">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-1">1</span> بيانات البحث
-                </h4>
-                <div class="form-grid">
-                  <div class="form-group full">
-                    <label>عنوان البحث <span class="required">*</span></label>
-                    <input type="text" class="form-control" formControlName="researchTitle"
+            <div class="hf-research-card-body" *ngIf="isEntryOpen(i)">
+              <div class="hf-cat-block">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">1</span> بيانات البحث</h4>
+                <p class="hf-cat-block-desc">عنوان البحث ورابطه والمؤلفون المشاركون في النشر.</p>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group hf-full">
+                    <label class="hf-field__label">عنوان البحث <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="researchTitle"
                       [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.researchTitle')" />
-                    <span class="field-error"
-                      *ngIf="backendError('internationalResearchEvaluation.' + i + '.researchTitle')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.researchTitle')">
                       {{ backendError('internationalResearchEvaluation.' + i + '.researchTitle') }}
                     </span>
                   </div>
-                  <div class="form-group">
-                    <label>رابط البحث</label>
-                    <input type="url" class="form-control" formControlName="researchUrl" dir="ltr" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">رابط البحث <span class="hf-required">*</span></label>
+                    <input type="url" class="hf-form-control hf-input" formControlName="researchUrl" dir="ltr" placeholder="https://"
+                      [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.researchUrl')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.researchUrl')">
+                      {{ backendError('internationalResearchEvaluation.' + i + '.researchUrl') }}
+                    </span>
                   </div>
-                  <div class="form-group">
-                    <label>المؤلفون</label>
-                    <app-author-multi-select formControlName="researchAuthors"
-                      [fixedAuthor]="applicantAuthor"
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">المؤلفون <span class="hf-required">*</span></label>
+                    <app-author-multi-select formControlName="researchAuthors" [fixedAuthor]="applicantAuthor"
+                      [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.researchAuthors')"
                       placeholder="اختر المؤلفين"></app-author-multi-select>
-                    <span class="field-error"
-                      *ngIf="backendError('internationalResearchEvaluation.' + i + '.researchAuthors')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.researchAuthors')">
                       {{ backendError('internationalResearchEvaluation.' + i + '.researchAuthors') }}
                     </span>
-                    <span class="field-hint">
-                      أضف مؤلفًا واحدًا على الأقل إن كان دورك «مراسل» أو «مشارك»، أو اترك القائمة فارغة إن كنت «وحيد».
+                    <span class="hf-field-hint hf-field__hint">
+                      إلزامي عند اختيار دور «مراسل» أو «مشارك» — ويُترك فارغًا إن كنت «وحيد».
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div class="cat-block">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-2">2</span> المجلة والنشر
-                </h4>
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label>عنوان المجلة <span class="required">*</span></label>
-                    <input type="text" class="form-control" formControlName="journalTitle"
+              <div class="hf-cat-block">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">2</span> المجلة والنشر</h4>
+                <p class="hf-cat-block-desc">بيانات المجلة التي نُشر فيها البحث وتاريخ النشر.</p>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">عنوان المجلة <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="journalTitle"
                       [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.journalTitle')" />
-                    <span class="field-error"
-                      *ngIf="backendError('internationalResearchEvaluation.' + i + '.journalTitle')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.journalTitle')">
                       {{ backendError('internationalResearchEvaluation.' + i + '.journalTitle') }}
                     </span>
                   </div>
-                  <div class="form-group">
-                    <label>رابط المجلة</label>
-                    <input type="url" class="form-control" formControlName="journalUrl" dir="ltr" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">رابط المجلة <span class="hf-required">*</span></label>
+                    <input type="url" class="hf-form-control hf-input" formControlName="journalUrl" dir="ltr" placeholder="https://"
+                      [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.journalUrl')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.journalUrl')">
+                      {{ backendError('internationalResearchEvaluation.' + i + '.journalUrl') }}
+                    </span>
                   </div>
-                  <div class="form-group">
-                    <label>ISSN المجلة</label>
-                    <input type="text" class="form-control" formControlName="journal_ISSN" dir="ltr" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">ISSN المجلة <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="journal_ISSN" dir="ltr"
+                      [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.journal_ISSN')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.journal_ISSN')">
+                      {{ backendError('internationalResearchEvaluation.' + i + '.journal_ISSN') }}
+                    </span>
                   </div>
-                  <div class="form-group">
-                    <label>تاريخ النشر <span class="required">*</span></label>
-                    <input type="date" class="form-control" formControlName="publishDate"
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">تاريخ النشر <span class="hf-required">*</span></label>
+                    <input type="date" dir="ltr" class="hf-form-control hf-input" formControlName="publishDate"
                       [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.publishDate')" />
-                    <span class="field-error"
-                      *ngIf="backendError('internationalResearchEvaluation.' + i + '.publishDate')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.publishDate')">
                       {{ backendError('internationalResearchEvaluation.' + i + '.publishDate') }}
                     </span>
                   </div>
-                  <!-- ✅ دور الباحث — researcherRole (وحيد / مراسل / مشارك) -->
-                  <div class="form-group">
-                    <label>دور الباحث <span class="required">*</span></label>
-                    <select class="form-control" formControlName="researcherRole"
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">دور الباحث <span class="hf-required">*</span></label>
+                    <select class="hf-form-control hf-select" formControlName="researcherRole"
                       [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.researcherRole')">
                       <option value="">اختر الدور</option>
                       <option *ngFor="let role of researcherRoles" [value]="role">{{ role }}</option>
                     </select>
-                    <span class="field-error"
-                      *ngIf="backendError('internationalResearchEvaluation.' + i + '.researcherRole')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.researcherRole')">
                       {{ backendError('internationalResearchEvaluation.' + i + '.researcherRole') }}
                     </span>
                   </div>
                 </div>
               </div>
 
-              <div class="cat-block">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-3">3</span> القياس والتصنيف
-                </h4>
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label>DOI</label>
-                    <input type="text" class="form-control" formControlName="DOIFactor" dir="ltr" />
+              <div class="hf-cat-block hf-no-border">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">3</span> القياس والتصنيف</h4>
+                <p class="hf-cat-block-desc">مؤشرات التقييم والتصنيف الخاصة بهذا النشر.</p>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">DOI <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="DOIFactor" dir="ltr"
+                      [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.DOIFactor')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.DOIFactor')">
+                      {{ backendError('internationalResearchEvaluation.' + i + '.DOIFactor') }}
+                    </span>
                   </div>
-                  <div class="form-group">
-                    <label>معامل التأثير</label>
-                    <input type="number" class="form-control" formControlName="impactFactor" min="0" step="0.001" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">معامل التأثير <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="impactFactor" min="0" step="0.001"
+                      [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.impactFactor')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.impactFactor')">
+                      {{ backendError('internationalResearchEvaluation.' + i + '.impactFactor') }}
+                    </span>
                   </div>
-                  <div class="form-group">
-                    <label>من صفحة</label>
-                    <input type="number" class="form-control" formControlName="pageCountFrom" min="1" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">من صفحة <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="pageCountFrom" min="1"
+                      [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.pageCountFrom')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.pageCountFrom')">
+                      {{ backendError('internationalResearchEvaluation.' + i + '.pageCountFrom') }}
+                    </span>
                   </div>
-                  <div class="form-group">
-                    <label>إلى صفحة</label>
-                    <input type="number" class="form-control" formControlName="pageCountTo" min="1" />
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">إلى صفحة <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="pageCountTo" min="1"
+                      [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.pageCountTo')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.pageCountTo')">
+                      {{ backendError('internationalResearchEvaluation.' + i + '.pageCountTo') }}
+                    </span>
                   </div>
-                  <div class="form-group">
-                    <label>الربع (Quartile) <span class="required">*</span></label>
-                    <select class="form-control" formControlName="quartile"
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">مفهرسة في Scopus؟</label>
+                    <div class="hf-classification-row">
+                      <app-toggle-switch formControlName="isScopusIndexed" onLabel="مفهرسة" offLabel="غير مفهرسة"></app-toggle-switch>
+                    </div>
+                  </div>
+                  <div class="hf-form-group" *ngIf="entry.get('isScopusIndexed')?.value">
+                    <label class="hf-field__label">الربع (Quartile) <span class="hf-required">*</span></label>
+                    <select class="hf-form-control hf-select" formControlName="quartile"
                       [class.is-invalid]="!!backendError('internationalResearchEvaluation.' + i + '.quartile')">
+                      <option value="">اختر الربع</option>
                       <option *ngFor="let q of quartiles" [value]="q">{{ q | uppercase }}</option>
                     </select>
-                    <span class="field-error"
-                      *ngIf="backendError('internationalResearchEvaluation.' + i + '.quartile')">
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalResearchEvaluation.' + i + '.quartile')">
                       {{ backendError('internationalResearchEvaluation.' + i + '.quartile') }}
                     </span>
                   </div>
-                  <div class="form-group">
-                    <label>هل المجلة متخصصة؟</label>
-                    <div class="classification-row">
-                      <app-toggle-switch formControlName="isSpecialized" onLabel="متخصصة"
-                        offLabel="غير متخصصة"></app-toggle-switch>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">هل المجلة متخصصة؟</label>
+                    <div class="hf-classification-row">
+                      <app-toggle-switch formControlName="isSpecialized" onLabel="متخصصة" offLabel="غير متخصصة"></app-toggle-switch>
                     </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="cat-block no-border">
-                <h4 class="cat-block-title">
-                  <span class="rc-cat-num rc-cat-4">4</span> مرفقات البحث
-                </h4>
-                <div class="sa-file-upload-box">
-                  <ng-container *ngIf="!getFilePreview(i, 'pdf')">
-                    <input type="file" [id]="'entry-file-' + i" class="sa-file-input-hidden"
-                      accept="application/pdf,image/jpeg,image/png" (change)="onFileSelected($event, i, 'pdf')" />
-                    <label [for]="'entry-file-' + i" class="btn-upload-proof">
-                      <i class="fa-solid fa-cloud-arrow-up"></i> إرفاق ملف PDF
-                    </label>
-                  </ng-container>
-                  <div *ngIf="getFilePreview(i, 'pdf')" class="file-preview-box" style="margin-top: 8px;">
-                    <div class="file-info"
-                      (click)="viewFile(getFilePreview(i, 'pdf')!.url, getFilePreview(i, 'pdf')!.name)">
-                      <i class="fa-solid fa-file-pdf"></i>
-                      <span class="file-name" dir="ltr">{{ getFilePreview(i, 'pdf')?.name }}</span>
-                    </div>
-                    <button type="button" class="btn-file-action remove" (click)="removeFile(i, 'pdf')">
-                      <i class="fa-solid fa-trash"></i>
-                    </button>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <button type="button" class="btn btn-outline sa-add-btn" (click)="addEntry()"
-            *ngIf="entries.length < MAX_ENTRIES">
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addEntry()">
             <i class="fa-solid fa-plus"></i> إضافة بحث دولي جديد
           </button>
         </div>
       </section>
 
-      <!-- ════════ STEP 4: النشاط العلمي ════════ -->
-      <section class="card scientific-activity-section" *ngIf="currentStep === 4" formGroupName="scientificActivity">
-        <div class="card-header">
-          <h2 class="card-title">
-            <i class="fa-solid fa-flask"></i> {{ stepScientificActivityTitle }}
-          </h2>
-        </div>
-        <p class="section-hint">
-          قم بتفعيل الأنشطة التي تنطبق عليك، ورفع إثبات لكل نشاط.
+      <!-- ════════ STEP 4: ب- الأنشطة العلمية والأنشطة الإدارية والمجتمعية (45) ════════ -->
+      <section class="hf-section hf-scientific-activity-section" *ngIf="currentStep === 4" formGroupName="scientificActivity">
+        <h2 class="hf-section__title">
+          <i class="fa-solid fa-flask"></i> {{ stepActivityTitle }}
+        </h2>
+        <p class="hf-section-hint">
+          ب) الأنشطة العلمية والأنشطة الإدارية والمجتمعية (45 درجة): بنود 1-5 بحد أقصى 7 درجات لكل بند، والبند 6 بحد أقصى 10 درجات.
         </p>
 
-        <div class="activity-validation" *ngIf="activityValidationErrors.length > 0" role="alert">
-          <strong>
-            <i class="fa-solid fa-circle-exclamation"></i> أكمل بيانات الأنشطة المفعّلة
-          </strong>
+        <!-- كارت الملخص -->
+        <div class="hf-awards-summary">
+          <div class="hf-awards-summary-main">
+            <div class="hf-ring-wrap">
+              <svg viewBox="0 0 72 72" class="hf-ring" aria-hidden="true">
+                <circle class="hf-ring-track" cx="36" cy="36" r="30"></circle>
+                <circle class="hf-ring-fill" cx="36" cy="36" r="30" [style.stroke-dashoffset]="ringOffset()"></circle>
+              </svg>
+              <span class="hf-ring-num">{{ ringPercent() }}%</span>
+            </div>
+            <div class="hf-awards-summary-text">
+              <h2 class="hf-awards-summary-title">الجوائز والإنجازات</h2>
+              <p class="hf-awards-summary-hint">
+                فعّل الجائزة، حدّد العدد، وارفع إثباتاً واحداً أو أكثر
+                (<bdi>PDF</bdi> أو صورة، حتى 100 ميجا بايت للملف).
+              </p>
+            </div>
+          </div>
+          <div class="hf-awards-stats">
+            <div class="hf-stat-box">
+              <span class="hf-stat-num">{{ awardStats().active }}</span>
+              <span class="hf-stat-label">مفعّلة</span>
+            </div>
+            <div class="hf-stat-box is-green">
+              <span class="hf-stat-num">{{ awardStats().completed }}</span>
+              <span class="hf-stat-label">مكتملة</span>
+            </div>
+            <div class="hf-stat-box is-amber">
+              <span class="hf-stat-num">{{ awardStats().missing }}</span>
+              <span class="hf-stat-label">ناقصة</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- شريط البحث والفلاتر -->
+        <div class="hf-awards-toolbar">
+          <div class="hf-awards-search">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <input type="text" [value]="awardSearch" (input)="onAwardSearch($event)"
+              placeholder="ابحث باسم الجائزة أو الكاتيجوري" aria-label="بحث في الجوائز والإنجازات" />
+          </div>
+          <div class="hf-awards-filters" role="group" aria-label="فلترة الجوائز">
+            <button type="button" class="hf-filter-pill" [class.is-on]="awardFilter === 'all'" (click)="setAwardFilter('all')">
+              الكل <span class="hf-pill-count">{{ filterCount('all') }}</span>
+            </button>
+            <button type="button" class="hf-filter-pill" [class.is-on]="awardFilter === 'missing'" (click)="setAwardFilter('missing')">
+              ناقص إثبات <span class="hf-pill-count">{{ filterCount('missing') }}</span>
+            </button>
+            <button type="button" class="hf-filter-pill" [class.is-on]="awardFilter === 'active'" (click)="setAwardFilter('active')">
+              مفعّلة <span class="hf-pill-count">{{ filterCount('active') }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hf-awards-empty hf-empty" *ngIf="awardSearchActive && !anyCatMatches()">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span>لا توجد جوائز مطابقة. يُرجى تعديل كلمة البحث أو اختيار فلتر مختلف.</span>
+        </div>
+
+        <div class="hf-activity-validation hf-banner hf-banner--error" *ngIf="showGroupErrors('scientific') && scientificActivityErrors.length > 0" role="alert">
+          <strong><i class="fa-solid fa-circle-exclamation"></i> أكمل بيانات الأنشطة المفعّلة</strong>
           <ul>
-            <li *ngFor="let error of activityValidationErrors">
-              {{ error.message }}
-            </li>
+            <li *ngFor="let error of scientificActivityErrors">{{ error.message }}</li>
           </ul>
         </div>
 
-        <div class="activity-grid">
-          <!-- Awards -->
-          <div class="sa-group" formGroupName="awardsGrantsPatents">
-            <h3 class="sa-title">الجوائز والمنح وبراءات الاختراع</h3>
+        <!-- 1) الجوائز والمنح وبراءات الاختراع -->
+        <h3 class="hf-sa-title">
+          1) الجوائز والمنح وبراءات الاختراع <span class="hf-badge-count hf-count">7 درجات</span>
+        </h3>
+        <section class="hf-award-cat" *ngIf="!awardSearchActive || catMatches('awardsGrantsPatents')" [class.is-expanded]="isCatExpanded('awardsGrantsPatents')">
+          <button type="button" class="hf-award-cat-head" (click)="toggleCat('awardsGrantsPatents')" [attr.aria-expanded]="isCatExpanded('awardsGrantsPatents')">
+            <span class="hf-cat-icon" aria-hidden="true"><i class="fa-solid fa-trophy"></i></span>
+            <span class="hf-cat-title">الجوائز والمنح وبراءات الاختراع</span>
+            <span class="hf-cat-counter hf-count">{{ catActiveCount('awardsGrantsPatents') }} من {{ catRowsTotal('awardsGrantsPatents') }}</span>
+            <span class="hf-cat-status" [ngClass]="catStatusClass('awardsGrantsPatents')">{{ catStatusLabel('awardsGrantsPatents') }}</span>
+            <i class="fa-solid fa-chevron-down hf-cat-chevron" aria-hidden="true"></i>
+          </button>
 
-            <div class="sa-item" formGroupName="isGlobal">
-              <div class="sa-item-head">
-                <span class="sa-item-label">دولي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-
-              <div class="sa-sub" *ngIf="getSA('awardsGrantsPatents.isGlobal.active')">
-                <div class="sa-row" formGroupName="award">
-                  <div class="sa-row-header">
-                    <span>جائزة دولية:</span>
-                    <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
+          <div class="hf-award-cat-body" *ngIf="isCatExpanded('awardsGrantsPatents')">
+            <div formGroupName="awardsGrantsPatents">
+              <ng-container *ngFor="let scope of humanScopes">
+                <div class="hf-scope-block" [formGroupName]="scope.key" *ngIf="!awardSearchActive || scopeHasMatch(scope)">
+                  <div class="hf-scope-head">
+                    <span class="hf-scope-label">{{ scope.label }}</span>
+                    <input type="checkbox" formControlName="active" class="hf-switch" role="switch"
+                      [attr.aria-checked]="getSA('awardsGrantsPatents.' + scope.key + '.active') ? 'true' : 'false'"
+                      [attr.aria-label]="'تفعيل جوائز ' + scope.label" />
                   </div>
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.awardsGrantsPatents.isGlobal.award' }
-                        "></ng-container>
-                    </div>
-                  </div>
+                  <p class="hf-scope-hint" *ngIf="scope.key === 'isLocal'">لا تُحتسب جوائز الجامعة للنشر العلمي</p>
+                  <ng-container *ngIf="getSA('awardsGrantsPatents.' + scope.key + '.active')">
+                    <ng-container *ngFor="let item of scope.items">
+                      <div class="hf-award-row" *ngIf="rowMatches(scopeRowRel(scope, item), item.label, catTitle('awardsGrantsPatents'))"
+                        [formGroupName]="item.key"
+                        [class.is-on]="getSA(scopeRowRel(scope, item) + '.active')"
+                        [class.is-missing]="rowState(scopeRowRel(scope, item)) === 'missing'">
+                        <input type="checkbox" formControlName="active" class="hf-switch" role="switch"
+                          [attr.aria-checked]="getSA(scopeRowRel(scope, item) + '.active') ? 'true' : 'false'"
+                          [attr.aria-label]="item.label" />
+                        <span class="hf-award-row-name">
+                          <ng-container *ngIf="rowState(scopeRowRel(scope, item)) !== 'off'">
+                            <i class="fa-solid hf-state-icon" [ngClass]="rowState(scopeRowRel(scope, item)) === 'completed' ? 'fa-circle-check is-done' : 'fa-circle-exclamation is-missing'" [attr.title]="missingHint(scopeRowRel(scope, item))" aria-hidden="true"></i>
+                          </ng-container>
+                          {{ item.label }}
+                        </span>
+                        <div class="hf-award-count" *ngIf="getSA(scopeRowRel(scope, item) + '.active')">
+                          <button type="button" class="hf-step-btn" (click)="stepCount(scopeRowRel(scope, item), -1)" [disabled]="countOf(scopeRowRel(scope, item)) <= 0" aria-label="تقليل العدد">−</button>
+                          <input type="number" formControlName="count" min="0" class="hf-count-input" inputmode="numeric" [attr.aria-label]="'عدد ' + item.label" />
+                          <button type="button" class="hf-step-btn" (click)="stepCount(scopeRowRel(scope, item), 1)" aria-label="زيادة العدد">+</button>
+                        </div>
+                        <ng-container *ngIf="getSA(scopeRowRel(scope, item) + '.active')">
+                          <ng-container *ngTemplateOutlet="proofTpl; context: { key: scopeRowRel(scope, item) }"></ng-container>
+                        </ng-container>
+                      </div>
+                      <p class="hf-row-error hf-field__error" *ngIf="getSA(scopeRowRel(scope, item) + '.active') && (activityError('scientificActivity.' + scopeRowRel(scope, item) + '.count') || rowProofError(scopeRowRel(scope, item)))">
+                        {{ activityError('scientificActivity.' + scopeRowRel(scope, item) + '.count') || rowProofError(scopeRowRel(scope, item)) }}
+                      </p>
+                    </ng-container>
+                  </ng-container>
                 </div>
-
-                <div class="sa-row" formGroupName="grants">
-                  <div class="sa-row-header">
-                    <span>منحة دولية:</span>
-                    <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
-                  </div>
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.awardsGrantsPatents.isGlobal.grants' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="sa-row" formGroupName="patents">
-                  <div class="sa-row-header">
-                    <span>براءة اختراع دولية:</span>
-                    <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
-                  </div>
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.awardsGrantsPatents.isGlobal.patents' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="sa-item" formGroupName="isRegional">
-              <div class="sa-item-head">
-                <span class="sa-item-label">إقليمي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('awardsGrantsPatents.isRegional.active')">
-                <div class="sa-row" formGroupName="award">
-                  <div class="sa-row-header">
-                    <span>جائزة إقليمية:</span>
-                    <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
-                  </div>
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.awardsGrantsPatents.isRegional.award' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-                <div class="sa-row" formGroupName="grants">
-                  <div class="sa-row-header">
-                    <span>منحة إقليمية:</span>
-                    <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
-                  </div>
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.awardsGrantsPatents.isRegional.grants' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div class="sa-item" formGroupName="isLocal">
-              <div class="sa-item-head">
-                <span class="sa-item-label">محلي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('awardsGrantsPatents.isLocal.active')">
-                <div class="sa-row" formGroupName="award">
-                  <div class="sa-row-header">
-                    <span>جائزة محلية:</span>
-                    <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="معطّل"></app-toggle-switch>
-                  </div>
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.awardsGrantsPatents.isLocal.award' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              </ng-container>
             </div>
           </div>
+        </section>
 
-          <!-- Scientific body membership -->
-          <div class="sa-group" formGroupName="scientificBodyMembership">
-            <h3 class="sa-title">
-              الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة
-            </h3>
-            <div class="sa-item" formGroupName="isInternational">
-              <div class="sa-item-head">
-                <span class="sa-item-label">هيئة دولية</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('scientificBodyMembership.isInternational.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.scientificBodyMembership.isInternational' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isSpecial">
-              <div class="sa-item-head">
-                <span class="sa-item-label">هيئة متخصصة</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('scientificBodyMembership.isSpecial.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.scientificBodyMembership.isSpecial' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isLocal">
-              <div class="sa-item-head">
-                <span class="sa-item-label">هيئة محلية</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('scientificBodyMembership.isLocal.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.scientificBodyMembership.isLocal' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+        <!-- كاتيجوريات النشاط العلمي: 2) و3) و4) -->
+        <ng-container *ngFor="let group of primaryHumanGroups">
+          <h3 class="hf-sa-title" *ngIf="group.heading">
+            {{ group.heading }} <span class="hf-badge-count hf-count">{{ group.weight }}</span>
+          </h3>
+          <section class="hf-award-cat" *ngIf="!awardSearchActive || catMatches(group.key)" [class.is-expanded]="isCatExpanded(group.key)">
+            <button type="button" class="hf-award-cat-head" (click)="toggleCat(group.key)" [attr.aria-expanded]="isCatExpanded(group.key)">
+              <span class="hf-cat-icon" aria-hidden="true"><i [ngClass]="group.icon"></i></span>
+              <span class="hf-cat-title">{{ group.title }}</span>
+              <span class="hf-cat-counter hf-count">{{ catActiveCount(group.key) }} من {{ catRowsTotal(group.key) }}</span>
+              <span class="hf-cat-status" [ngClass]="catStatusClass(group.key)">{{ catStatusLabel(group.key) }}</span>
+              <i class="fa-solid fa-chevron-down hf-cat-chevron" aria-hidden="true"></i>
+            </button>
 
-          <!-- Conferences -->
-          <div class="sa-group" formGroupName="conferenceParticipation">
-            <h3 class="sa-title">
-              المشاركة في المؤتمرات الدولية أو ورش العمل
-            </h3>
-            <div class="sa-item" formGroupName="isInternationalConference">
-              <div class="sa-item-head">
-                <span class="sa-item-label">مؤتمر دولي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isInternationalConference.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.conferenceParticipation.isInternationalConference' }
-                        "></ng-container>
-                    </div>
+            <div class="hf-award-cat-body" *ngIf="isCatExpanded(group.key)" [formGroupName]="group.key">
+              <ng-container *ngFor="let item of group.items">
+                <div class="hf-award-row" *ngIf="rowMatches(group.key + '.' + item.key, item.label, group.title)"
+                  [formGroupName]="item.key"
+                  [class.is-on]="getSA(group.key + '.' + item.key + '.active')"
+                  [class.is-missing]="rowState(group.key + '.' + item.key) === 'missing'">
+                  <input type="checkbox" formControlName="active" class="hf-switch" role="switch"
+                    [attr.aria-checked]="getSA(group.key + '.' + item.key + '.active') ? 'true' : 'false'"
+                    [attr.aria-label]="item.label" />
+                  <span class="hf-award-row-name">
+                    <ng-container *ngIf="rowState(group.key + '.' + item.key) !== 'off'">
+                      <i class="fa-solid hf-state-icon" [ngClass]="rowState(group.key + '.' + item.key) === 'completed' ? 'fa-circle-check is-done' : 'fa-circle-exclamation is-missing'" [attr.title]="missingHint(group.key + '.' + item.key)" aria-hidden="true"></i>
+                    </ng-container>
+                    {{ item.label }}
+                  </span>
+                  <div class="hf-award-count" *ngIf="getSA(group.key + '.' + item.key + '.active')">
+                    <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, -1)" [disabled]="countOf(group.key + '.' + item.key) <= 0" aria-label="تقليل العدد">−</button>
+                    <input type="number" formControlName="count" min="0" class="hf-count-input" inputmode="numeric" [attr.aria-label]="'عدد ' + item.label" />
+                    <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, 1)" aria-label="زيادة العدد">+</button>
                   </div>
+                  <ng-container *ngIf="getSA(group.key + '.' + item.key + '.active')">
+                    <ng-container *ngTemplateOutlet="proofTpl; context: { key: group.key + '.' + item.key }"></ng-container>
+                  </ng-container>
                 </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isLocalConference">
-              <div class="sa-item-head">
-                <span class="sa-item-label">مؤتمر محلي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isLocalConference.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.conferenceParticipation.isLocalConference' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isParticipatingConference">
-              <div class="sa-item-head">
-                <span class="sa-item-label">مشارك في مؤتمر</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isParticipatingConference.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.conferenceParticipation.isParticipatingConference' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isInternationalArtsExhibition">
-              <div class="sa-item-head">
-                <span class="sa-item-label">معرض فني دولي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isInternationalArtsExhibition.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.conferenceParticipation.isInternationalArtsExhibition' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isLocalArtsExhibition">
-              <div class="sa-item-head">
-                <span class="sa-item-label">معرض فني محلي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('conferenceParticipation.isLocalArtsExhibition.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.conferenceParticipation.isLocalArtsExhibition' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Thesis supervision -->
-          <div class="sa-group" formGroupName="thesisSupervision">
-            <h3 class="sa-title">الإشراف على الرسائل العلمية</h3>
-            <div class="sa-item" formGroupName="isSupervised">
-              <div class="sa-item-head">
-                <span class="sa-item-label">الإشراف على رسائل علمية</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('thesisSupervision.isSupervised.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.thesisSupervision.isSupervised' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Review -->
-          <div class="sa-group" formGroupName="reviewActivities">
-            <h3 class="sa-title">
-              التحكيم للمجلات العلمية المتخصصة والتحكيم الخارجي للرسائل العلمية وتحكيم الكتب المنشورة بدور نشر دولية
-            </h3>
-            <div class="sa-item" formGroupName="isInternational">
-              <div class="sa-item-head">
-                <span class="sa-item-label">تحكيم أبحاث دولي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('reviewActivities.isInternational.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.reviewActivities.isInternational' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isThesis">
-              <div class="sa-item-head">
-                <span class="sa-item-label">مراجعة رسائل علمية</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('reviewActivities.isThesis.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.reviewActivities.isThesis' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isBook">
-              <div class="sa-item-head">
-                <span class="sa-item-label">مراجعة كتب علمية</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('reviewActivities.isBook.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.reviewActivities.isBook' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Funded research -->
-          <div class="sa-group" formGroupName="fundedResearch">
-            <h3 class="sa-title">
-              الحصول على المشروعات البحثية الممولة أو إنشاء مراكز ومعامل بحثية بالجامعة
-            </h3>
-            <div class="sa-item" formGroupName="isMain">
-              <div class="sa-item-head">
-                <span class="sa-item-label">باحث رئيسي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('fundedResearch.isMain.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.fundedResearch.isMain' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isParticipant">
-              <div class="sa-item-head">
-                <span class="sa-item-label">مشارك</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('fundedResearch.isParticipant.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.fundedResearch.isParticipant' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isCenterOrLab">
-              <div class="sa-item-head">
-                <span class="sa-item-label">مركز أو معمل</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('fundedResearch.isCenterOrLab.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.fundedResearch.isCenterOrLab' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="sa-item" formGroupName="isUni">
-              <div class="sa-item-head">
-                <span class="sa-item-label">بحث جامعي</span>
-                <app-toggle-switch formControlName="active" onLabel="مفعّل" offLabel="غير مفعّل"></app-toggle-switch>
-              </div>
-              <div class="sa-sub" *ngIf="getSA('fundedResearch.isUni.active')">
-                <div class="sa-row">
-                  <div class="sa-row-bottom">
-<div class="sa-file-upload-box">
-                      <ng-container *ngTemplateOutlet="
-                          saFileTpl;
-                          context: { path: 'scientificActivity.fundedResearch.isUni' }
-                        "></ng-container>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- ✅ مؤلفات علمية تم نشرها في دور نشر دولية (publishedWorks) -->
-        <div class="sa-group full-width mt-4 pub-section" formArrayName="publishedWorks">
-          <div class="pub-header">
-            <div class="pub-header-main">
-              <span class="pub-header-icon" aria-hidden="true">
-                <i class="fa-solid fa-book-open"></i>
-              </span>
-              <div class="pub-header-text">
-                <h3 class="sa-title">مؤلفات علمية تم نشرها في دور نشر دولية</h3>
-                <p class="pub-subtitle">
-                  أضف الكتب أو الفصول أو الأبحاث المرجعية المنشورة في دور النشر،
-                  مع إرفاق مستند إثبات لكل مؤلف.
+                <p class="hf-row-error hf-field__error" *ngIf="getSA(group.key + '.' + item.key + '.active') && (activityError('scientificActivity.' + group.key + '.' + item.key + '.count') || rowProofError(group.key + '.' + item.key))">
+                  {{ activityError('scientificActivity.' + group.key + '.' + item.key + '.count') || rowProofError(group.key + '.' + item.key) }}
                 </p>
-              </div>
+              </ng-container>
             </div>
-            <div class="pub-header-actions">
-              <span class="badge-count">
-                {{ publishedWorks.length }} / {{ MAX_PUBLISHED_WORKS }}
-              </span>
-              <button
-                type="button"
-                class="btn btn-primary btn-sm"
-                (click)="addPublishedWork()"
-                [disabled]="publishedWorks.length >= MAX_PUBLISHED_WORKS"
-                title="إضافة مؤلف علمي"
-                aria-label="إضافة مؤلف علمي"
-              >
-                <i class="fa-solid fa-plus"></i> إضافة مؤلف
+          </section>
+        </ng-container>
+
+        <!-- 5) المؤلفات والتحكيم والمشروعات البحثية الممولة -->
+        <h3 class="hf-sa-title">
+          5) مؤلفات علمية منشورة في دور نشر دولية - التحكيم الخارجي للرسائل والكتب - المشاركة في المشروعات البحثية الممولة
+          <span class="hf-badge-count hf-count">7 درجات</span>
+        </h3>
+        <h4 class="hf-sa-record-title">المؤلفات</h4>
+
+        <!-- مؤلفات علمية تم نشرها في دور نشر دولية -->
+        <section class="hf-list-card hf-works-card" formArrayName="publishedWorks">
+          <header class="hf-list-card-head">
+            <span class="hf-cat-icon" aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+            <div class="hf-list-card-text">
+              <h3 class="hf-list-card-title">مؤلفات علمية تم نشرها في دور نشر دولية</h3>
+              <p class="hf-list-card-hint">
+                أضف الكتب أو الفصول أو الأبحاث المرجعية المنشورة في دور النشر، مع رفع مستند إثبات لكل مؤلف.
+              </p>
+            </div>
+            <div class="hf-list-card-actions">
+              <span class="hf-cat-counter hf-count">{{ publishedWorks.length }}</span>
+              <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addPublishedWork()"
+                title="إضافة مؤلف علمي" aria-label="إضافة مؤلف علمي">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                إضافة مؤلف
               </button>
             </div>
-          </div>
+          </header>
 
-          <div class="pub-empty" *ngIf="publishedWorks.length === 0">
+          <div class="hf-list-empty hf-empty" *ngIf="publishedWorks.length === 0">
             <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
             <span>لا توجد مؤلفات مضافة بعد. اضغط «إضافة مؤلف» للبدء.</span>
           </div>
 
-          <div
-            class="pub-card"
-            *ngFor="let w of publishedWorks.controls; let i = index; trackBy: trackByIndex"
-            [formGroupName]="i"
-          >
-            <div class="pub-card-head">
-              <div class="pub-card-title">
-                <span class="pub-index">{{ i + 1 }}</span>
-                <div class="pub-title-text">
-                  <strong>
-                    {{
-                      publicationScopeLabel(w.get("scope")?.value) === "—"
-                        ? "مؤلف علمي"
-                        : publicationScopeLabel(w.get("scope")?.value)
-                    }}
-                  </strong>
-                  <small>
-                    {{
-                      w.get("publishingHousesName")?.value ||
-                        "لم يتم إدخال دار النشر بعد"
-                    }}
-                  </small>
-                </div>
+          <article class="hf-work-entry" *ngFor="let w of publishedWorks.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
+            <header class="hf-work-entry-head">
+              <span class="hf-work-num">{{ i + 1 }}</span>
+              <div class="hf-work-entry-title">
+                <strong>
+                  {{ publicationScopeLabel(w.get("scope")?.value) === "—" ? "مؤلف علمي" : publicationScopeLabel(w.get("scope")?.value) }}
+                </strong>
+                <small>{{ w.get("publishingHousesName")?.value || "لم يتم إدخال دار النشر بعد" }}</small>
               </div>
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm pub-remove"
-                (click)="removePublishedWork(i)"
-                title="حذف هذا المؤلف"
-                aria-label="حذف هذا المؤلف"
-              >
-                <i class="fa-solid fa-trash"></i>
+              <button type="button" class="hf-btn-remove-entry" (click)="removePublishedWork(i)"
+                title="حذف هذا المؤلف" aria-label="حذف هذا المؤلف">
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
                 <span>حذف</span>
               </button>
+            </header>
+
+            <div class="hf-work-grid">
+              <label class="hf-w-field">
+                <span class="hf-w-label hf-field__label">النوع <span class="hf-required">*</span></span>
+                <select class="hf-w-input hf-select" formControlName="scope"
+                  [class.is-invalid]="!!activityError('scientificActivity.publishedWorks.' + i + '.scope')">
+                  <option value="">اختر النوع</option>
+                  <option *ngFor="let scope of publicationScopes" [value]="scope">{{ publicationScopeLabels[scope] }}</option>
+                </select>
+                <span class="hf-field-error hf-field__error" *ngIf="activityError('scientificActivity.publishedWorks.' + i + '.scope')">
+                  {{ activityError("scientificActivity.publishedWorks." + i + ".scope") }}
+                </span>
+              </label>
+
+              <label class="hf-w-field">
+                <span class="hf-w-label hf-field__label">اسم دار النشر</span>
+                <input type="text" class="hf-w-input hf-input" formControlName="publishingHousesName" />
+              </label>
+
+              <label class="hf-w-field">
+                <span class="hf-w-label hf-field__label">اسم الناشر</span>
+                <input type="text" class="hf-w-input hf-input" formControlName="publisherName" />
+              </label>
+
+              <label class="hf-w-field">
+                <span class="hf-w-label hf-field__label">سنة النشر</span>
+                <input type="number" class="hf-w-input hf-input" formControlName="publishYear" min="1900" max="2100" placeholder="2024" />
+              </label>
+
+              <label class="hf-w-field hf-w-span2">
+                <span class="hf-w-label hf-field__label">رابط المؤلف</span>
+                <input type="url" class="hf-w-input hf-input" formControlName="link" dir="ltr" placeholder="https://" />
+              </label>
+
+              <div class="hf-w-field hf-w-full">
+                <span class="hf-w-label hf-field__label">مستند الإثبات</span>
+                <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'publishedWorks.' + i }"></ng-container>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- أعمال الترجمة -->
+        <div formGroupName="academicActivities">
+          <section class="hf-list-card" formArrayName="bookTranslations">
+            <header class="hf-list-card-head">
+              <span class="hf-cat-icon" aria-hidden="true"><i class="fa-solid fa-language"></i></span>
+              <div class="hf-list-card-text">
+                <h3 class="hf-list-card-title">أعمال الترجمة</h3>
+                <p class="hf-list-card-hint">أضف الأعمال المترجمة مع رفع مستند إثبات لكل عمل.</p>
+              </div>
+              <div class="hf-list-card-actions">
+                <span class="hf-cat-counter hf-count">{{ bookTranslations.length }}</span>
+                <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addTranslationWork()">
+                  <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  إضافة ترجمة
+                </button>
+              </div>
+            </header>
+
+            <div class="hf-list-empty hf-empty" *ngIf="bookTranslations.length === 0">
+              <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+              <span>لا توجد ترجمات مضافة بعد. اضغط «إضافة ترجمة» للبدء.</span>
             </div>
 
-            <div class="pub-card-body">
-              <div class="form-grid">
-                <div class="form-group">
-                  <label>
-                    النوع
-                    <span class="required">*</span>
-                  </label>
-                  <select
-                    class="form-control"
-                    formControlName="scope"
-                    [class.is-invalid]="
-                      !!activityError(
-                        'scientificActivity.publishedWorks.' + i + '.scope'
-                      )
-                    "
-                  >
-                    <option value="">اختر النوع</option>
-                    <option *ngFor="let scope of publicationScopes" [value]="scope">
-                      {{ publicationScopeLabels[scope] }}
-                    </option>
-                  </select>
-                  <span
-                    class="field-error"
-                    *ngIf="
-                      activityError(
-                        'scientificActivity.publishedWorks.' + i + '.scope'
-                      )
-                    "
-                  >
-                    {{
-                      activityError(
-                        "scientificActivity.publishedWorks." + i + ".scope"
-                      )
-                    }}
+            <article class="hf-work-entry" *ngFor="let t of bookTranslations.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
+              <header class="hf-work-entry-head">
+                <span class="hf-work-num">{{ i + 1 }}</span>
+                <div class="hf-work-entry-title">
+                  <strong>ترجمة {{ i + 1 }}</strong>
+                  <small>{{ t.get("title")?.value || "لم يتم إدخال العنوان بعد" }}</small>
+                </div>
+                <button type="button" class="hf-btn-remove-entry" (click)="removeTranslationWork(i)"
+                  title="حذف هذه الترجمة" aria-label="حذف هذه الترجمة">
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  <span>حذف</span>
+                </button>
+              </header>
+
+              <div class="hf-work-grid">
+                <label class="hf-w-field hf-w-full">
+                  <span class="hf-w-label hf-field__label">العنوان</span>
+                  <input type="text" class="hf-w-input hf-input" formControlName="title" />
+                </label>
+                <div class="hf-w-field hf-w-full">
+                  <span class="hf-w-label hf-field__label">مستند الإثبات</span>
+                  <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'academicActivities.bookTranslations.' + i }"></ng-container>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+
+        <!-- التحكيم الخارجي للرسائل والكتب + المشروعات البحثية الممولة -->
+        <ng-container *ngFor="let group of combinedHumanGroups">
+          <h4 class="hf-sa-record-title" *ngIf="group.key === 'reviewActivities'">التحكيم الخارجي للرسائل والكتب</h4>
+          <h4 class="hf-sa-record-title" *ngIf="group.key === 'fundedResearch'">المشاركة في المشروعات البحثية الممولة</h4>
+          <section class="hf-award-cat" *ngIf="!awardSearchActive || catMatches(group.key)" [class.is-expanded]="isCatExpanded(group.key)">
+            <button type="button" class="hf-award-cat-head" (click)="toggleCat(group.key)" [attr.aria-expanded]="isCatExpanded(group.key)">
+              <span class="hf-cat-icon" aria-hidden="true"><i [ngClass]="group.icon"></i></span>
+              <span class="hf-cat-title">{{ group.title }}</span>
+              <span class="hf-cat-counter hf-count">{{ catActiveCount(group.key) }} من {{ catRowsTotal(group.key) }}</span>
+              <span class="hf-cat-status" [ngClass]="catStatusClass(group.key)">{{ catStatusLabel(group.key) }}</span>
+              <i class="fa-solid fa-chevron-down hf-cat-chevron" aria-hidden="true"></i>
+            </button>
+
+            <div class="hf-award-cat-body" *ngIf="isCatExpanded(group.key)" [formGroupName]="group.key">
+              <ng-container *ngFor="let item of group.items">
+                <div class="hf-award-row" *ngIf="rowMatches(group.key + '.' + item.key, item.label, group.title)"
+                  [formGroupName]="item.key"
+                  [class.is-on]="getSA(group.key + '.' + item.key + '.active')"
+                  [class.is-missing]="rowState(group.key + '.' + item.key) === 'missing'">
+                  <input type="checkbox" formControlName="active" class="hf-switch" role="switch"
+                    [attr.aria-checked]="getSA(group.key + '.' + item.key + '.active') ? 'true' : 'false'"
+                    [attr.aria-label]="item.label" />
+                  <span class="hf-award-row-name">
+                    <ng-container *ngIf="rowState(group.key + '.' + item.key) !== 'off'">
+                      <i class="fa-solid hf-state-icon" [ngClass]="rowState(group.key + '.' + item.key) === 'completed' ? 'fa-circle-check is-done' : 'fa-circle-exclamation is-missing'" [attr.title]="missingHint(group.key + '.' + item.key)" aria-hidden="true"></i>
+                    </ng-container>
+                    {{ item.label }}
                   </span>
-                </div>
-
-                <div class="form-group">
-                  <label>رابط المؤلف</label>
-                  <input
-                    type="url"
-                    class="form-control"
-                    formControlName="link"
-                    dir="ltr"
-                    placeholder="https://"
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label>اسم دار النشر</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    formControlName="publishingHousesName"
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label>اسم الناشر</label>
-                  <input
-                    type="text"
-                    class="form-control"
-                    formControlName="publisherName"
-                  />
-                </div>
-
-                <div class="form-group">
-                  <label>سنة النشر</label>
-                  <input
-                    type="number"
-                    class="form-control"
-                    formControlName="publishYear"
-                    min="1900"
-                    max="2100"
-                    placeholder="2024"
-                  />
-                </div>
-
-                <div class="form-group pub-file-field">
-                  <label>
-                    ملف الإثبات
-                    <span class="required">*</span>
-                  </label>
-                  <div class="sa-file-upload-box">
-                    <ng-container
-                      *ngTemplateOutlet="
-                        saFileTpl;
-                        context: { path: 'scientificActivity.publishedWorks.' + i }
-                      "
-                    ></ng-container>
+                  <div class="hf-award-count" *ngIf="getSA(group.key + '.' + item.key + '.active')">
+                    <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, -1)" [disabled]="countOf(group.key + '.' + item.key) <= 0" aria-label="تقليل العدد">−</button>
+                    <input type="number" formControlName="count" min="0" class="hf-count-input" inputmode="numeric" [attr.aria-label]="'عدد ' + item.label" />
+                    <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, 1)" aria-label="زيادة العدد">+</button>
                   </div>
-                  <span
-                    class="field-error"
-                    *ngIf="
-                      activityError(
-                        'scientificActivity.publishedWorks.' + i + '.pdf'
-                      )
-                    "
-                  >
-                    {{
-                      activityError(
-                        "scientificActivity.publishedWorks." + i + ".pdf"
-                      )
-                    }}
-                  </span>
+                  <ng-container *ngIf="getSA(group.key + '.' + item.key + '.active')">
+                    <ng-container *ngTemplateOutlet="proofTpl; context: { key: group.key + '.' + item.key }"></ng-container>
+                  </ng-container>
                 </div>
-              </div>
+                <p class="hf-row-error hf-field__error" *ngIf="getSA(group.key + '.' + item.key + '.active') && (activityError('scientificActivity.' + group.key + '.' + item.key + '.count') || rowProofError(group.key + '.' + item.key))">
+                  {{ activityError('scientificActivity.' + group.key + '.' + item.key + '.count') || rowProofError(group.key + '.' + item.key) }}
+                </p>
+              </ng-container>
             </div>
-          </div>
+          </section>
+        </ng-container>
+
+        <!-- 6) الأنشطة الإدارية والمجتمعية -->
+        <h3 class="hf-sa-title">
+          6) المشاركة في إعداد وتنفيذ البرامج الدراسية والمشروعات القومية والقوافل والاستشارات والخدمات المجتمعية والثقافية وأنشطة الجودة والمناصب الإدارية
+          <span class="hf-badge-count hf-count">10 درجات</span>
+        </h3>
+
+        <div class="hf-activity-validation hf-banner hf-banner--error"
+          *ngIf="showGroupErrors('administrative') && administrativeActivityErrors.length > 0" role="alert">
+          <strong><i class="fa-solid fa-circle-exclamation"></i> أكمل بيانات الأنشطة</strong>
+          <ul>
+            <li *ngFor="let error of administrativeActivityErrors">{{ error.message }}</li>
+          </ul>
         </div>
 
-        <!-- ✅ بند الترجمة (translationWorks) -->
-        <div class="sa-group full-width mt-4" formArrayName="translationWorks">
-          <h3 class="sa-title">أعمال الترجمة</h3>
-
-          <div class="sa-record" *ngFor="let t of translationWorks.controls; let i = index; trackBy: trackByIndex"
-            [formGroupName]="i">
-            <div class="sa-record-head">
-              <span class="sa-record-title">ترجمة {{ i + 1 }}</span>
-              <button type="button" class="btn btn-outline btn-sm text-danger" (click)="removeTranslationWork(i)">
-                <i class="fa-solid fa-trash"></i> حذف
-              </button>
-            </div>
-            <div class="form-grid">
-              <div class="form-group full">
-                <label>العنوان</label>
-                <input type="text" class="form-control" formControlName="title" />
-              </div>
-              <div class="form-group full">
-                <div class="sa-file-upload-box">
-                  <ng-container *ngTemplateOutlet="
-                      saFileTpl;
-                      context: { path: 'scientificActivity.translationWorks.' + i }
-                    "></ng-container>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <button type="button" class="btn btn-outline sa-add-btn" (click)="addTranslationWork()">
-            <i class="fa-solid fa-plus"></i> إضافة ترجمة
-          </button>
-        </div>
-
-        <!-- Community activities -->
-        <div class="sa-group full-width mt-4" formArrayName="communityActivities">
-          <h3 class="sa-title">
+        <div class="sa-group hf-sa-group full-width hf-full-width" formArrayName="communityActivities">
+          <h3 class="hf-sa-title">
             المشاركة في إعداد وتنفيذ البرامج الدراسية - المشاريع القومية - برامج ذات مردود مجتمعي - قوافل - عضوية لجان
             علمية بالجامعة أو خارجها - استشارات وخدمات مجتمعية - الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني -
-            مشاركة في أعمال الشؤون - المشاركة في أعمال الجودة - الأنشطة الجامعية - مناصب إدارية
+            مشاركة في أعمال إنسانية - المشاركة في أعمال الجودة - الأنشطة الجامعية - مناصب إدارية
           </h3>
 
-          <div class="sa-record" *ngFor="let a of communityActivities.controls; let i = index; trackBy: trackByIndex"
-            [formGroupName]="i">
-            <div class="sa-record-head">
-              <span class="sa-record-title">النشاط {{ i + 1 }}</span>
-              <button type="button" class="btn btn-outline btn-sm text-danger" (click)="removeCommunityActivity(i)">
+          <div class="sa-record hf-sa-record" *ngFor="let a of communityActivities.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
+            <div class="hf-sa-record-head">
+              <span class="hf-sa-record-title">النشاط {{ i + 1 }}</span>
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm hf-text-danger" (click)="removeCommunityActivity(i)">
                 <i class="fa-solid fa-trash"></i> حذف
               </button>
             </div>
 
-            <div class="form-grid">
-              <div class="form-group">
-                <label>نوع النشاط</label>
-                <select class="form-control" formControlName="title">
+            <div class="hf-form-grid">
+              <div class="hf-form-group">
+                <label class="hf-field__label">نوع النشاط</label>
+                <select class="hf-form-control hf-select" formControlName="title">
                   <option value="">اختر النشاط</option>
-                  <option *ngFor="let opt of communityActivitiesOptions" [value]="opt">
-                    {{ opt }}
-                  </option>
+                  <option *ngFor="let opt of communityActivitiesOptions" [value]="opt">{{ opt }}</option>
                 </select>
               </div>
-              <div class="form-group" *ngIf="needsAdministrativePosition(a.get('title')?.value)">
-                <label class="form-label" for="adminPos-{{ i }}">
+              <div class="hf-form-group" *ngIf="needsAdministrativePosition(a.get('title')?.value)">
+                <label class="hf-form-label hf-field__label" for="adminPos-{{ i }}">
                   <i class="fa-solid fa-user-tie"></i>
                   المنصب الإداري
                 </label>
-
-                <select id="adminPos-{{ i }}" class="form-control" formControlName="administrativePosition"
-                  [attr.disabled]="null">
+                <select id="adminPos-{{ i }}" class="hf-form-control hf-select" formControlName="administrativePosition" [attr.disabled]="null">
                   <option value="">اختر المنصب</option>
-                  <option *ngFor="let pos of administrativePositionOptions" [value]="pos">
-                    {{ pos }}
-                  </option>
+                  <option *ngFor="let pos of administrativePositionOptions" [value]="pos">{{ pos }}</option>
                 </select>
-
                 <app-field-errors
                   [message]="backendError('scientificActivity.communityActivities.' + i + '.administrativePosition')"
                   [hint]="rules.hint('superiorityHuman', 'scientificActivity.communityActivities.administrativePosition')"></app-field-errors>
               </div>
 
-              <div class="form-group full mt-2">
-                <div class="sa-file-upload-box">
-                  <ng-container *ngTemplateOutlet="
-                      saFileTpl;
-                      context: { path: 'scientificActivity.communityActivities.' + i }
-                    "></ng-container>
-                </div>
+              <div class="hf-form-group">
+                <label class="hf-field__label">العدد</label>
+                <input type="number" class="hf-form-control hf-input hf-sa-count-input" formControlName="count" min="0" step="1" inputmode="numeric"
+                  [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.count')" />
+                <span class="hf-field-error hf-field__error" *ngIf="activityError('scientificActivity.communityActivities.' + i + '.count')">{{ activityError('scientificActivity.communityActivities.' + i + '.count') }}</span>
+              </div>
+              <div class="hf-form-group hf-full hf-pub-file-field">
+                <label class="hf-field__label">مستند الإثبات</label>
+                <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'communityActivities.' + i }"></ng-container>
               </div>
             </div>
           </div>
 
-          <button type="button" class="btn btn-outline sa-add-btn" (click)="addCommunityActivity()">
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addCommunityActivity()">
             <i class="fa-solid fa-plus"></i> إضافة نشاط جديد
           </button>
         </div>
       </section>
 
       <!-- ════════ STEP 5: المراجعة والتقديم ════════ -->
-      <section class="card review-card" *ngIf="currentStep === 5">
-        <div class="card-header">
-          <h2 class="card-title">
-            <i class="fa-solid fa-clipboard-check"></i> {{ stepReviewTitle }}
-          </h2>
-        </div>
-
-        <div class="review-summary">
-          <!-- البيانات الشخصية -->
-          <div class="summary-section">
-            <h3><i class="fa-solid fa-user"></i> البيانات الشخصية</h3>
-            <div class="summary-grid">
-              <div>
-                <strong>الاسم:</strong>
-                {{ personalDataGroup.get("fullName")?.value || "—" }}
-              </div>
-              <div>
-                <strong>البريد الإلكتروني:</strong>
-                {{ personalDataGroup.get("email")?.value || "—" }}
-              </div>
-              <div>
-                <strong>الدرجة العلمية:</strong>
-                {{ personalDataGroup.get("scientificDegree")?.value || "—" }}
-              </div>
-              <div>
-                <strong>رقم الهاتف:</strong>
-                {{ personalDataGroup.get("phoneNumber")?.value || "—" }}
-              </div>
-              <div>
-                <strong>الجامعة:</strong>
-                {{ personalDataGroup.get("university")?.value || "—" }}
-              </div>
-              <div>
-                <strong>الكلية:</strong>
-                {{ personalDataGroup.get("college")?.value || "—" }}
-              </div>
-              <div>
-                <strong>القسم:</strong>
-                {{ personalDataGroup.get("department")?.value || "—" }}
+      <section class="hf-review-card" *ngIf="currentStep === 5">
+        <div class="hf-rv-hero">
+          <div class="hf-rv-hero-main">
+            <div class="hf-rv-avatar" aria-hidden="true">{{ reviewIdentity.initial }}</div>
+            <div class="hf-rv-hero-copy">
+              <span class="hf-rv-eyebrow">{{ stepReviewTitle }}</span>
+              <h2>{{ reviewIdentity.name }}</h2>
+              <p class="hf-rv-hero-place">
+                <span *ngIf="reviewIdentity.college">{{ reviewIdentity.college }}</span>
+                <span *ngIf="reviewIdentity.department">{{ reviewIdentity.department }}</span>
+              </p>
+              <p class="hf-rv-hero-sub" *ngIf="reviewIdentity.degree || reviewIdentity.university">
+                <span *ngIf="reviewIdentity.degree">{{ reviewIdentity.degree }}</span>
+                <span *ngIf="reviewIdentity.university">{{ reviewIdentity.university }}</span>
+              </p>
+              <div class="hf-rv-hero-chips">
+                <span class="hf-rv-contact-chip" *ngIf="reviewIdentity.email" dir="ltr">
+                  <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                  {{ reviewIdentity.email }}
+                </span>
+                <span class="hf-rv-contact-chip" *ngIf="reviewIdentity.phone" dir="ltr">
+                  <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                  {{ reviewIdentity.phone }}
+                </span>
               </div>
             </div>
           </div>
 
-          <!-- أبحاث المجلس الأعلى -->
-          <div class="summary-section" *ngIf="councilEntries.length > 0">
-            <h3>
-              <i class="fa-solid fa-landmark"></i>
-              {{ councilResearchSectionTitle }} ({{ councilEntries.length }})
-            </h3>
-            <div *ngFor="let entry of councilEntries.controls; let i = index" class="summary-item-box">
-              <div class="summary-item-head">
-                <span class="badge-num">{{ i + 1 }}</span>
-                {{ entry.get("researchTitle")?.value || "بدون عنوان" }}
-              </div>
-              <div class="summary-grid small">
-                <div>
-                  <strong>المجلة:</strong>
-                  {{ entry.get("journalTitle")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>ISSN:</strong>
-                  {{ entry.get("journal_ISSN")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>نطاق تقييم المجلس:</strong>
-                  {{ entry.get("councilRatingBand")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>تاريخ النشر:</strong>
-                  {{ entry.get("publishDate")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>DOI:</strong>
-                  {{ entry.get("DOIFactor")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>معامل التأثير:</strong>
-                  {{ entry.get("impactFactor")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>متخصصة:</strong>
-                  {{ entry.get("isSpecialized")?.value ? "نعم" : "لا" }}
-                </div>
-              </div>
-              <div class="summary-files" *ngIf="getCouncilAttachmentCategories(i).length > 0">
-                <strong>المرفقات:</strong>
-                <div class="summary-files-list">
-                  <span class="file-chip" *ngFor="let cat of getCouncilAttachmentCategories(i)">
-                    <i class="fa-solid fa-paperclip"></i>
-                    {{ getCouncilFilePreview(i, cat)?.name || cat }}
-                  </span>
-                </div>
-              </div>
+          <div class="hf-rv-hero-stats" aria-label="ملخص الأعداد">
+            <div class="hf-rv-stat">
+              <strong>{{ reviewResearchCount }}</strong>
+              <span>الأبحاث</span>
             </div>
-          </div>
-
-          <!-- الأبحاث الدولية -->
-          <div class="summary-section">
-            <h3>
-              <i class="fa-solid fa-globe"></i>
-              {{ internationalResearchSectionTitle }} ({{ entries.length }})
-            </h3>
-            <div *ngFor="let entry of entries.controls; let i = index" class="summary-item-box">
-              <div class="summary-item-head">
-                <span class="badge-num">{{ i + 1 }}</span>
-                {{ entry.get("researchTitle")?.value || "بدون عنوان" }}
-              </div>
-              <div class="summary-grid small">
-                <div>
-                  <strong>المجلة:</strong>
-                  {{ entry.get("journalTitle")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>ISSN:</strong>
-                  {{ entry.get("journal_ISSN")?.value || "—" }}
-                </div>
-                <!-- ✅ دور الباحث — researcherRole -->
-                <div>
-                  <strong>دور الباحث:</strong>
-                  {{ entry.get("researcherRole")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>الربع:</strong>
-                  {{ entry.get("quartile")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>تاريخ النشر:</strong>
-                  {{ entry.get("publishDate")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>DOI:</strong>
-                  {{ entry.get("DOIFactor")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>معامل التأثير:</strong>
-                  {{ entry.get("impactFactor")?.value || "—" }}
-                </div>
-                <div>
-                  <strong>متخصصة:</strong>
-                  {{ entry.get("isSpecialized")?.value ? "نعم" : "لا" }}
-                </div>
-              </div>
-              <div class="summary-files" *ngIf="getAttachmentCategories(i).length > 0">
-                <strong>المرفقات:</strong>
-                <div class="summary-files-list">
-                  <span class="file-chip" *ngFor="let cat of getAttachmentCategories(i)">
-                    <i class="fa-solid fa-paperclip"></i>
-                    {{ getFilePreview(i, cat)?.name || cat }}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- الأنشطة العلمية المفعّلة فقط -->
-          <div class="summary-section">
-            <h3><i class="fa-solid fa-flask"></i> {{ stepScientificActivityTitle }}</h3>
-            <p class="summary-note" *ngIf="!hasAnyActivity()">
-              <i class="fa-solid fa-circle-info"></i> لم تقم بتفعيل أي نشاط علمي.
-            </p>
-
-            <div class="summary-activities-list" *ngIf="hasAnyActivity()">
-              <div class="summary-activity-chip" *ngIf="getSA('awardsGrantsPatents.isGlobal.active')">
-                <i class="fa-solid fa-check-circle text-success"></i> جوائز ومنح دولية
-              </div>
-              <div class="summary-activity-chip" *ngIf="getSA('scientificBodyMembership.isInternational.active')">
-                <i class="fa-solid fa-check-circle text-success"></i> عضوية هيئات دولية
-              </div>
-              <div class="summary-activity-chip"
-                *ngIf="getSA('conferenceParticipation.isInternationalConference.active')">
-                <i class="fa-solid fa-check-circle text-success"></i> مؤتمرات دولية
-              </div>
-              <div class="summary-activity-chip" *ngIf="getSA('reviewActivities.isInternational.active')">
-                <i class="fa-solid fa-check-circle text-success"></i> تحكيم دولي
-              </div>
-              <div class="summary-activity-chip" *ngIf="publishedWorks.length > 0">
-                <i class="fa-solid fa-check-circle text-success"></i> مؤلفات علمية
-                تم نشرها في دور نشر دولية ({{ publishedWorks.length }})
-              </div>
-              <div class="summary-activity-chip" *ngIf="translationWorks.length > 0">
-                <i class="fa-solid fa-check-circle text-success"></i> أعمال ترجمة ({{ translationWorks.length }})
-              </div>
-              <div class="summary-activity-chip" *ngIf="communityActivities.length > 0">
-                <i class="fa-solid fa-check-circle text-success"></i> أنشطة مجتمعية ({{ communityActivities.length }})
-              </div>
+            <div class="hf-rv-stat">
+              <strong>{{ reviewActivityCount }}</strong>
+              <span>الأنشطة</span>
             </div>
           </div>
         </div>
 
-        <div class="review-note">
-          <i class="fa-solid fa-shield-halved"></i>
-          بالضغط على "تقديم الطلب النهائي" فإنكم توافقون على صحة البيانات المدخلة
-          وسيتم تقديم الطلب إلى نظام التفوق.
+        <nav class="hf-rv-section-nav" *ngIf="reviewSections.length > 0" aria-label="التنقل بين أقسام المراجعة">
+          <button type="button" class="hf-rv-nav-btn" *ngFor="let section of reviewSections" (click)="scrollToReviewSection(section.id)">
+            <i [class]="section.icon" aria-hidden="true"></i>
+            <span>{{ section.title }}</span>
+            <b>{{ section.count }}</b>
+          </button>
+        </nav>
+
+        <section class="hf-rv-section" [id]="'review-' + section.id" *ngFor="let section of reviewSections">
+          <header class="hf-rv-section-head">
+            <span class="hf-rv-section-icon"><i [class]="section.icon" aria-hidden="true"></i></span>
+            <div class="hf-rv-section-titles"><h3>{{ section.title }}</h3></div>
+            <span class="hf-rv-section-count hf-count" [attr.aria-label]="'عدد الإدخالات ' + section.count">{{ section.count }}</span>
+            <button type="button" class="hf-btn hf-btn--outline hf-btn--sm hf-rv-edit-btn" (click)="editReviewSection(section)">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              تعديل
+            </button>
+          </header>
+
+          <div class="hf-rv-section-body" [ngSwitch]="section.kind">
+            <ng-container *ngSwitchCase="'research'">
+              <article class="hf-rv-paper" *ngFor="let paper of reviewResearchPapers(section.formPath); let i = index">
+                <header class="hf-rv-paper-head">
+                  <span class="hf-rv-paper-index">{{ i + 1 }}</span>
+                  <div class="hf-rv-paper-main">
+                    <h4>{{ paper.title }}</h4>
+                    <p class="hf-rv-paper-meta" *ngIf="paper.meta.length">
+                      <span *ngFor="let meta of paper.meta">{{ meta }}</span>
+                    </p>
+                  </div>
+                </header>
+
+                <div class="hf-rv-chips" *ngIf="paper.chips.length">
+                  <span class="hf-rv-chip" *ngFor="let chip of paper.chips" [class.is-gold]="chip.tone === 'gold'" [attr.dir]="chip.ltr ? 'ltr' : null">
+                    {{ chip.chipText }}
+                  </span>
+                </div>
+
+                <div class="hf-rv-field-grid" *ngIf="paper.fields.length">
+                  <div class="hf-rv-field" *ngFor="let field of paper.fields">
+                    <span class="hf-rv-field-label">{{ field.label }}</span>
+                    <span class="hf-rv-field-value" [attr.dir]="field.ltr ? 'ltr' : null">{{ field.value }}</span>
+                  </div>
+                </div>
+              </article>
+            </ng-container>
+
+            <ng-container *ngSwitchCase="'activities'">
+              <div class="hf-rv-activity-grid">
+                <details class="hf-rv-activity-tile" *ngFor="let tile of reviewActivityTiles()">
+                  <summary>
+                    <span class="hf-rv-tile-count">{{ tile.count }}</span>
+                    <span class="hf-rv-tile-title">{{ tile.title }}</span>
+                    <i class="fa-solid fa-chevron-left hf-rv-tile-arrow" aria-hidden="true"></i>
+                  </summary>
+                  <div class="hf-rv-tile-details">
+                    <div class="hf-rv-activity-entry" *ngFor="let entry of tile.entries">
+                      <strong [attr.dir]="entry.ltr ? 'ltr' : null">{{ entry.label }}</strong>
+                      <span *ngIf="entry.detail" [attr.dir]="entry.ltr ? 'ltr' : null">{{ entry.detail }}</span>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </ng-container>
+          </div>
+        </section>
+
+        <div class="hf-review-note">
+          <i class="fa-solid fa-circle-info"></i>
+          <span>
+            بمراجعتك للبيانات أعلاه، أنت تُقرّ بصحة المعلومات المُدخلة، وأنك المسؤول عن دقة المستندات المرفقة.
+          </span>
         </div>
       </section>
 
-      <!-- ════════ Actions ════════ -->
-      <div class="form-actions">
-        <button type="button" class="btn btn-outline action-btn-prev" (click)="prevStep()" *ngIf="currentStep > 1"
-          title="الرجوع للخطوة السابقة" aria-label="السابق">
-          <i class="fa-solid fa-arrow-right"></i> السابق
+      <!-- ════════ شريط الأزرار ════════ -->
+      <div class="hf-form-actions">
+        <button type="button" class="hf-btn hf-btn--outline hf-action-btn-prev" *ngIf="currentStep > 1" (click)="prevStep()" [disabled]="saving">
+          <i class="fa-solid fa-arrow-right"></i>
+          السابق
         </button>
 
-        <div class="spacer"></div>
+        <span class="hf-step-meter">الخطوة {{ currentStep }} من {{ TOTAL_STEPS }}</span>
 
-        <ng-container *ngIf="isManagerEdit || isJudgeExternalEdit; else applicantActions">
-          <button type="button" class="btn btn-secondary action-btn-save" (click)="saveDraft()" [disabled]="saving"
-            title="حفظ التعديلات على الطلب — لن تتغير حالة الطلب" aria-label="حفظ التعديلات">
-            <i class="fa-solid fa-floppy-disk"></i>
-            {{ saving ? "جاري الحفظ..." : "حفظ التعديلات" }}
-          </button>
-          <button type="button" class="btn btn-primary action-btn-next" (click)="nextStep()"
-            *ngIf="currentStep < TOTAL_STEPS" title="الانتقال للخطوة التالية" aria-label="التالي">
-            التالي <i class="fa-solid fa-arrow-left"></i>
-          </button>
-        </ng-container>
+        <span class="hf-missing-pill is-warn" *ngIf="currentStep === 4 && awardStats().missing > 0">
+          {{ awardStats().missing }} ناقصها إثبات
+        </span>
+        <span class="hf-missing-pill is-ok" *ngIf="currentStep === 4 && awardStats().active > 0 && awardStats().missing === 0">
+          كل الإثباتات مكتملة
+        </span>
+        <span class="hf-dirty-badge" *ngIf="isDirty && !saving">
+          <span class="hf-dirty-dot" aria-hidden="true"></span>
+          تغييرات غير محفوظة
+        </span>
+        <span class="hf-save-toast" *ngIf="toast" role="status">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          {{ toast.text }}
+        </span>
 
-        <ng-template #applicantActions>
-          <button type="button" class="btn btn-secondary action-btn-save" (click)="saveDraft()" [disabled]="saving"
-            [title]="isSubmittedEdit
-              ? 'حفظ التعديلات على الطلب — لن تتغير حالة الطلب'
-              : 'حفظ الطلب كمسودة — يمكنكم العودة إليه وإكماله في أي وقت'"
-            [attr.aria-label]="isSubmittedEdit ? 'حفظ التعديلات' : 'حفظ كمسودة'">
-            <i class="fa-solid fa-floppy-disk"></i>
-            {{ saving ? "جاري الحفظ..." : (isSubmittedEdit ? "حفظ التعديلات" : "حفظ كمسودة") }}
-          </button>
-          <button type="button" class="btn btn-primary action-btn-next" (click)="nextStep()"
-            *ngIf="currentStep < TOTAL_STEPS" title="الانتقال للخطوة التالية" aria-label="التالي">
-            التالي <i class="fa-solid fa-arrow-left"></i>
-          </button>
-          <button type="submit" class="btn btn-success action-btn-submit" *ngIf="currentStep === TOTAL_STEPS"
-            [disabled]="!canSubmitFinal" [title]="
-              !canSubmitFinal
-                ? 'أكمل الحقول المطلوبة قبل التقديم'
-                : previewMode
-                  ? 'وضع المعاينة مفعّل — ارجع للتعديل قبل التقديم'
-                  : 'تقديم الطلب للمراجعة — لا يمكن التعديل بعد التقديم'
-            " aria-label="تقديم الطلب النهائي">
-            <i *ngIf="saving" class="fa-solid fa-circle-notch fa-spin"></i>
-            {{ saving ? "جاري التقديم..." : "تقديم الطلب النهائي" }}
-          </button>
-        </ng-template>
+        <button type="button" class="hf-btn hf-btn--outline hf-action-btn-save" *ngIf="!isManagerEdit && !previewMode"
+          (click)="saveDraft()" [disabled]="saving || !hasAwardId"
+          [title]="isSubmittedEdit
+            ? 'حفظ التعديلات على الطلب — لن تتغير حالة الطلب'
+            : 'حفظ الطلب كمسودة — يمكنكم العودة إليه وإكماله في أي وقت'">
+          <i class="fa-solid fa-floppy-disk"></i>
+          {{ isSubmittedEdit ? "حفظ التعديلات" : "حفظ كمسودة" }}
+        </button>
+
+        <span class="hf-spacer"></span>
+
+        <button type="button" class="hf-btn hf-btn--primary hf-action-btn-next" *ngIf="currentStep < TOTAL_STEPS" (click)="nextStep()" [disabled]="saving">
+          التالي
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+
+        <button type="submit" class="hf-btn hf-btn--primary hf-action-btn-submit" *ngIf="currentStep === TOTAL_STEPS && !isJudgeExternalEdit"
+          [disabled]="saving || !canSubmitFinal">
+          <i class="fa-solid fa-paper-plane"></i>
+          {{ saving ? 'جاري التقديم...' : 'تقديم الطلب' }}
+        </button>
       </div>
     </form>
   </div>

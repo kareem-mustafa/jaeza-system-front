@@ -9,6 +9,10 @@
 @import './app/appreciation-human/_design-tokens.css';
 @import './app/appreciation-human/appreciation-human-shared.css';
 
+/* جائزة التفوق — القطاع الإنساني (مستقل تمامًا) */
+@import './app/superiority-human/_design-tokens.css';
+@import './app/superiority-human/superiority-human-shared.css';
+
 /* ============================================
    1) DESIGN TOKENS (Variables)
    ============================================ */
