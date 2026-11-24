@@ -1529,6 +1529,23 @@
           </div>
         </div>
 
+        <label class="declaration-check" [class.is-invalid]="submitAttempted && !declarationAccepted">
+          <input
+            type="checkbox"
+            [checked]="declarationAccepted"
+            [disabled]="saving"
+            (change)="declarationAccepted = $any($event.target).checked"
+          />
+          <span>
+            <strong>إقرار بصحة البيانات:</strong>
+            أُقرّ بأن جميع البيانات والمعلومات والمستندات المرفقة في هذا الطلب صحيحة ودقيقة،
+            وأتحمّل كامل المسؤولية القانونية عن أي بيانات غير صحيحة.
+          </span>
+        </label>
+        <p class="declaration-error" *ngIf="submitAttempted && !declarationAccepted">
+          يجب الإقرار بصحة البيانات قبل تقديم الطلب.
+        </p>
+
         <div class="review-note">
           <i class="fa-solid fa-shield-halved"></i>
           بالضغط على "تقديم الطلب النهائي" فإنكم توافقون على صحة البيانات المدخلة

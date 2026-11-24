@@ -1896,3 +1896,46 @@ app-author-multi-select.is-invalid {
     transform: none;
   }
 }
+
+/* ══════════ الإقرار بصحة البيانات ══════════ */
+.declaration-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: var(--r-md, 12px);
+  background: var(--surface-2, #fffdf7);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.9;
+  color: var(--ink, #374151);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.declaration-check:hover { border-color: var(--brand-300, #d6b25e); }
+
+.declaration-check input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  flex-shrink: 0;
+  accent-color: var(--brand-600, #9a7414);
+  cursor: pointer;
+}
+
+.declaration-check strong { color: var(--brand-900, #5a4308); }
+
+.declaration-check.is-invalid {
+  border-color: #dc2626;
+  background: #fef2f2;
+}
+
+.declaration-error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #b91c1c;
+}

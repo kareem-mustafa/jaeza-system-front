@@ -205,13 +205,6 @@
                       [class.is-missing]="isScoreMissing(aGroup.key, criterion.path)"
                       [readonly]="!canEdit"
                       [attr.aria-label]="criterion.label" />
-                    <button type="button" class="suggest-chip"
-                      *ngIf="suggestedOf(aGroup.key, criterion.path) !== null"
-                      [disabled]="!canEdit"
-                      (click)="useSuggestion(aGroup.key, criterion.path)"
-                      [attr.aria-label]="'استخدام الدرجة المقترحة ' + suggestedOf(aGroup.key, criterion.path)">
-                      مقترح <span class="num">{{ suggestedOf(aGroup.key, criterion.path) }}</span>
-                    </button>
                   </div>
                   <span class="field-error" *ngIf="scoreError(aGroup.key, criterion.path)">
                     {{ scoreError(aGroup.key, criterion.path) }}
@@ -344,13 +337,6 @@
                       [class.is-missing]="isScoreMissing(bGroup.key, criterion.path)"
                       [readonly]="!canEdit"
                       [attr.aria-label]="criterion.label" />
-                    <button type="button" class="suggest-chip"
-                      *ngIf="suggestedOf(bGroup.key, criterion.path) !== null"
-                      [disabled]="!canEdit"
-                      (click)="useSuggestion(bGroup.key, criterion.path)"
-                      [attr.aria-label]="'استخدام الدرجة المقترحة ' + suggestedOf(bGroup.key, criterion.path)">
-                      مقترح <span class="num">{{ suggestedOf(bGroup.key, criterion.path) }}</span>
-                    </button>
                   </div>
                   <span class="field-error" *ngIf="scoreError(bGroup.key, criterion.path)">
                     {{ scoreError(bGroup.key, criterion.path) }}
@@ -434,13 +420,6 @@
                       [class.is-missing]="isScoreMissing(cGroup.key, criterion.path)"
                       [readonly]="!canEdit"
                       [attr.aria-label]="criterion.label" />
-                    <button type="button" class="suggest-chip"
-                      *ngIf="suggestedOf(cGroup.key, criterion.path) !== null"
-                      [disabled]="!canEdit"
-                      (click)="useSuggestion(cGroup.key, criterion.path)"
-                      [attr.aria-label]="'استخدام الدرجة المقترحة ' + suggestedOf(cGroup.key, criterion.path)">
-                      مقترح <span class="num">{{ suggestedOf(cGroup.key, criterion.path) }}</span>
-                    </button>
                   </div>
                   <span class="field-error" *ngIf="scoreError(cGroup.key, criterion.path)">
                     {{ scoreError(cGroup.key, criterion.path) }}
@@ -514,13 +493,6 @@
                       [class.is-missing]="isScoreMissing(dGroup.key, criterion.path)"
                       [readonly]="!canEdit"
                       [attr.aria-label]="criterion.label" />
-                    <button type="button" class="suggest-chip"
-                      *ngIf="suggestedOf(dGroup.key, criterion.path) !== null"
-                      [disabled]="!canEdit"
-                      (click)="useSuggestion(dGroup.key, criterion.path)"
-                      [attr.aria-label]="'استخدام الدرجة المقترحة ' + suggestedOf(dGroup.key, criterion.path)">
-                      مقترح <span class="num">{{ suggestedOf(dGroup.key, criterion.path) }}</span>
-                    </button>
                   </div>
                   <span class="field-error" *ngIf="scoreError(dGroup.key, criterion.path)">
                     {{ scoreError(dGroup.key, criterion.path) }}
@@ -633,14 +605,6 @@
       </div>
 
       <div class="summary-actions">
-        <button type="button" class="btn btn-outline btn-suggest"
-          *ngIf="suggestedCount > 0"
-          [disabled]="saving || !canEdit"
-          (click)="applyAllSuggestions()">
-          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
-          اعتماد كل المقترحات
-          <span class="suggest-count num">{{ suggestedCount }}</span>
-        </button>
         <button type="submit" class="btn btn-primary" [disabled]="saving || !canEdit">
           <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
           {{ saving ? 'جارٍ الحفظ…' : hasEvaluation ? 'حفظ التعديل' : 'تقديم التقييم' }}
