@@ -1,0 +1,96 @@
+:host {
+  display: block;
+  padding: 16px 20px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 39, 73, 0.08));
+  scroll-margin-top: 16px;
+  transition: border-color 0.2s ease;
+}
+
+:host(:hover) {
+  border-color: var(--border-strong, #cbd5e1);
+}
+
+.hd-fold__summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline: -8px;
+  padding: 8px;
+  border-radius: var(--radius-sm, 10px);
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--primary, #0f2749);
+  transition: background-color 0.15s ease;
+}
+
+.hd-fold__summary::-webkit-details-marker {
+  display: none;
+}
+
+.hd-fold__summary:hover {
+  background: var(--primary-soft, #eef4fb);
+}
+
+.hd-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--gold-soft, #fbf5e2);
+  border: 1px solid var(--gold-line, #e8d79a);
+  color: var(--gold-text, #8a6d1b);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-fold__chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--canvas, #f7f9fc);
+  border: 1px solid var(--border-light, #e2e8f0);
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  transition: transform 0.2s ease, background-color 0.2s ease,
+    color 0.2s ease, border-color 0.2s ease;
+}
+
+.hd-fold[open] > .hd-fold__summary .hd-fold__chev {
+  transform: rotate(180deg);
+  background: var(--primary-tint, #eaf1f9);
+  border-color: var(--border-strong, #cbd5e1);
+  color: var(--primary, #0f2749);
+}
+
+.hd-fold__body {
+  padding-block: 2px 2px;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  :host {
+    padding: 12px 14px;
+  }
+
+  .hd-fold__summary {
+    margin-inline: -6px;
+    padding: 6px;
+    font-size: 14px;
+  }
+}

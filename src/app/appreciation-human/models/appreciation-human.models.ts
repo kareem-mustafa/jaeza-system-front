@@ -111,7 +111,6 @@ export interface HumanJournalEntry {
   quartile?: HumanQuartile;
   researcherRole?: HumanResearcherRole;
   councilRatingBand?: HumanCouncilRatingBand;
-  researchAuthors?: HumanResearchAuthor[] | HumanResearchAuthorRef[];
 }
 
 /* ============================================================
@@ -120,7 +119,6 @@ export interface HumanJournalEntry {
 
 export interface HumanResearchEntryBase {
   _id?: string;
-  researchAuthors: HumanResearchAuthorRef[];
   journalTitle: string;
   journalUrl: string;
   researchTitle: string;
@@ -408,12 +406,12 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
     maxTotal: 35,
     criteria: [
       { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 5, hint: 'عالمي=2، إقليمي=1، محلي=0.5 — بحد أقصى 5' },
-      { path: 'scientificBodyMembership', label: 'عضوية الهيئات العلمية', max: 5, hint: 'عضوية Scopus/WOS=1، جمعية متخصصة/محلية=0.5 — بحد أقصى 5' },
-      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات والمعارض', max: 5, hint: 'دولي=1، محلي/مشاركة/تنظيم=0.5 — بحد أقصى 5' },
+      { path: 'scientificBodyMembership', label: 'الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة', max: 5, hint: 'عضوية Scopus/WOS=1، جمعية متخصصة/محلية=0.5 — بحد أقصى 5' },
+      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات الدولية وورش العمل - المشاركة في المعارض الفنية', max: 5, hint: 'دولي=1، محلي/مشاركة/تنظيم=0.5 — بحد أقصى 5' },
       { path: 'thesisSupervision', label: 'الإشراف على الرسائل العلمية', max: 10, hint: 'درجة لكل رسالة ماجستير أو دكتوراه — بحد أقصى 10' },
       {
         path: 'publishedWorks_reviewActivities_fundedResearch_bookTranslation',
-        label: 'المؤلفات والتحكيم والأبحاث الممولة وترجمة الكتب',
+        label: 'مؤلفات علمية تم نشرها في دور نشر - التحكيم للمجلات والتحكيم الخارجي للرسائل واللجان (الترقيات) ويمكن الكتب المنشورة بدور نشر علمية - المشاركة في المشروعات البحثية الممولة - تحقيق وترجمة كتب',
         max: 10,
         hint: 'كتاب دولي=2، محلي=1، فصل=1؛ تحكيم دولي أو لجان ترقيات=1، تحكيم محلي أو رسائل أو كتب=0.5؛ تحقيق وترجمة=3/كتاب؛ مشروع ممول=2/1/0.5؛ بحد أقصى 10',
       },
@@ -424,8 +422,8 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
     title: 'ج) الأنشطة الإدارية والمجتمعية',
     maxTotal: 25,
     criteria: [
-      { path: 'communityActivitiesSub', label: 'الأنشطة المجتمعية', max: 20, hint: 'أوزان أنواع الأنشطة المجتمعية — بحد أقصى 20' },
-      { path: 'administrativePositions', label: 'المناصب الإدارية', max: 5, hint: 'رئيس/نائب/مرموق=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3 — بحد أقصى 5' },
+      { path: 'communityActivitiesSub', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية - المشاركة في المشاريع القومية - برامج ذات مردود مجتمعي - القوافل - عضوية لجان علمية بالجامعة أو خارجها - استشارات وخدمات مجتمعية - الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني - مشاركة في أعمال إنشائية - المشاركة في أعمال الجودة - الأنشطة الجامعية والتفاعلية المتحققة', max: 20, hint: 'أوزان أنواع الأنشطة المجتمعية — بحد أقصى 20' },
+      { path: 'administrativePositions', label: 'مناصب إدارية', max: 5, hint: 'رئيس/نائب/مرموق=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3 — بحد أقصى 5' },
     ],
   },
 ];
@@ -597,7 +595,6 @@ export const HUMAN_RESEARCH_DETAIL = {
 
 export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
   _id: undefined,
-  researchAuthors: [],
   journalTitle: '',
   journalUrl: '',
   researchTitle: '',
@@ -615,7 +612,6 @@ export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
 
 export const createBlankHumanInternationalEntry = (): HumanInternationalResearchEntry => ({
   _id: undefined,
-  researchAuthors: [],
   journalTitle: '',
   journalUrl: '',
   researchTitle: '',

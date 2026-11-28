@@ -29,16 +29,19 @@ const COMMON_REQUIREMENTS: readonly ResearchRequirement[] = [
 /** الحقول المطلوبة في كل بطاقة بحث — مصدر واحد لكل الجوائز. */
 export const researchRequirements = (
   section: AwardResearchSection,
+  options: { includeAuthors?: boolean } = {},
 ): readonly ResearchRequirement[] => {
   const list: ResearchRequirement[] = [...COMMON_REQUIREMENTS];
 
   if (section.hasResearcherRole) {
     list.push({ field: 'researcherRole', label: 'دور الباحث' });
-    list.push({
-      field: 'researchAuthors',
-      label: 'المؤلفون',
-      conditionalOnRole: true,
-    });
+    if (options.includeAuthors !== false) {
+      list.push({
+        field: 'researchAuthors',
+        label: 'المؤلفون',
+        conditionalOnRole: true,
+      });
+    }
   }
 
   if (section.hasQuartile) {
@@ -69,6 +72,8 @@ export interface ResearchValidationOptions {
   requiresProof?: boolean;
   /** اسم القسم كما يظهر للمستخدم — افتراضيًا عنوان القسم في الإعدادات. */
   sectionLabel?: string;
+  /** استثناء حقل المؤلفين من التحقق (جوائز القطاع الإنساني). */
+  includeAuthors?: boolean;
 }
 
 /**
@@ -84,7 +89,9 @@ export const researchEntriesErrors = (
   if (!section.enabled) return errors;
 
   const sectionLabel = options.sectionLabel || section.title;
-  const requirements = researchRequirements(section);
+  const requirements = researchRequirements(section, {
+    includeAuthors: options.includeAuthors,
+  });
 
   entries.controls.forEach((control, index) => {
     const group = control as FormGroup;

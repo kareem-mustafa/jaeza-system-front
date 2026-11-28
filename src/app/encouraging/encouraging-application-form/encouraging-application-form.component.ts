@@ -211,8 +211,23 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  /** أخطاء مسار «حفظ التعديلات» نفسه (saveManagerEdit) — بدون أخطاء الإرسال الإضافية. */
+  private saveEditErrors(): FormFieldError[] {
+    return [...this.formRules.validateForm('encouraging', this.form), ...this.activityValidationErrors];
+  }
+
+  /** زر «حفظ التعديلات»: يتفعّل فقط عندما يقبل مسار الحفظ نفس التحقق (+ الإقرار للمتقدم). */
+  get canSaveEdit(): boolean {
+    if (this.previewMode || this.saving) return false;
+    if (!this.isManagerEdit && !this.isJudgeExternalEdit && !this.declarationAccepted) return false;
+    return this.saveEditErrors().length === 0;
+  }
+
   get canSubmitFinal(): boolean {
-    return !this.previewMode && !this.saving;
+    if (this.previewMode || this.saving) return false;
+    if (!this.isManagerEdit && !this.declarationAccepted) return false;
+    if (this.researchExtraErrors().length > 0) return false;
+    return this.saveEditErrors().length === 0;
   }
 
   summaryErrors: FormFieldError[] = [];

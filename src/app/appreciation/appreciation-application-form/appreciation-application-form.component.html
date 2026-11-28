@@ -1707,7 +1707,7 @@
             type="button"
             class="btn btn-secondary action-btn-save"
             (click)="saveDraft()"
-            [disabled]="saving"
+            [disabled]="saving || !canSaveEdit"
             title="حفظ التعديلات على الطلب — لن تتغير حالة الطلب"
             aria-label="حفظ التعديلات"
           >
@@ -1731,7 +1731,7 @@
             type="button"
             class="btn btn-secondary action-btn-save"
             (click)="saveDraft()"
-            [disabled]="saving"
+            [disabled]="saving || (isSubmittedEdit && !canSaveEdit)"
             [title]="isSubmittedEdit
               ? 'حفظ التعديلات على الطلب — لن تتغير حالة الطلب'
               : 'حفظ الطلب كمسودة — يمكنكم العودة إليه وإكماله في أي وقت'"

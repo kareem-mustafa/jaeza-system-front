@@ -331,7 +331,32 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     const value = this.researchScoreControls()[formIndex]?.get(path)?.value;
     return value === null || value === undefined || value === '' ? null : Number(value);
   }
+  /** عدد الأبحاث الدولية لكل ربع (Q1..Q4) — يُعرض أعلى بند "تصنيف المجلة". */
+  get researchCountGrid(): Array<{ label: string; count: number }> {
+    const counts = new Map<string, number>();
+    for (const entry of this.getJournals()) {
+      const q = this.quartileBadge(entry?.quartile);
+      if (q) counts.set(q, (counts.get(q) ?? 0) + 1);
+    }
+    return ['Q1', 'Q2', 'Q3', 'Q4'].map((label) => ({
+      label,
+      count: counts.get(label) ?? 0,
+    }));
+  }
 
+  /**
+   * قواعد درجات البحث الدولي { max, label } — تُقرأ من الـ API أو من ثابت الموديل،
+   * ولا تُكتب أرقام ثابتة هنا. لو المصدر مش موفّرها ترجع [] والقايمة تختفي.
+   */
+  get internationalResearchItems(): Array<{ max: number; label: string }> {
+    const detail: any = this.detailByKey.get('scientificActivity.researchTypeScore');
+    const fromApi = detail?.items ?? detail?.rules;
+    const fromModel = (HUMAN_RESEARCH_DETAIL as any)?.internationalItems;
+    const source = Array.isArray(fromApi) ? fromApi : Array.isArray(fromModel) ? fromModel : [];
+    return source
+      .filter((item: any) => item && typeof item.max === 'number' && item.label)
+      .map((item: any) => ({ max: item.max, label: String(item.label) }));
+  }
   private researchValidator(max: number) {
     return (control: { value: unknown }): Record<string, string> | null => {
       const raw = control.value;

@@ -1,4 +1,4 @@
-import {
+﻿import {
   Component,
   OnInit,
   OnDestroy,
@@ -59,6 +59,7 @@ import {
   isApplicationAwardClosed,
   isApplicationSubmitted,
 } from '../../core/utils/award-kind';
+import { cleanAwardSectionTitle } from '../../shared/ui/award-form/award-section-title';
 
 /** مرفق إثبات (ملف) مرتبط ببند أو بحث. */
 interface ActivityAttachment {
@@ -67,7 +68,10 @@ interface ActivityAttachment {
 }
 
 /** بند نشاط مع مرفقاته (إثبات). */
-interface ActivityFieldView extends HumanActivityField {
+interface ActivityFieldView {
+  key: string;
+  label: string;
+  active: boolean;
   attachments: ActivityAttachment[];
 }
 
@@ -75,6 +79,17 @@ interface ActivityGroupView {
   key: string;
   title: string;
   fields: ActivityFieldView[];
+}
+
+/** صف في جدول ملخص الدرجات (بند أو إجمالي أو الدرجة النهائية). */
+interface SummaryRow {
+  key: string;
+  label: string;
+  method: string[];
+  max: number;
+  kind: 'item' | 'total' | 'final';
+  /** درجة المحكّم الواحد لهذا الصف (null لو غير متاحة). */
+  value: (ev: HumanEvaluation) => number | null;
 }
 
 /** أسماء الحقول المحتملة لمرفقات الإثبات في الـ API. */
@@ -108,16 +123,19 @@ const EDITABLE_STATUSES: ReadonlyArray<HumanSuperiorityStatus> = [
 export class HumanSuperiorityApplicationDetailsComponent
   implements OnInit, OnDestroy
 {
+  /** تنقية عناوين الأقسام من حروف التقسيم والدرجات — للعرض فقط. */
+  readonly cleanAwardSectionTitle = cleanAwardSectionTitle;
+
   /** أسماء أقسام استمارة التفوق الرسمية (عرض فقط) */
   readonly councilResearchSectionTitle =
-    'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)';
+    'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)';
   readonly internationalResearchSectionTitle =
-    'أ-2 أبحاث منشورة في مجلات دولية (آخر 5 سنوات)';
-  readonly researchSectionLabel = 'أ) النشر العلمي (55)';
+    'أبحاث منشورة في مجلات دولية (آخر 5 سنوات)';
+  readonly researchSectionLabel = 'أ- النشر العلمي (55 درجة)';
   readonly internationalResearchSectionLabel =
-    'أ-2 أبحاث منشورة في مجلات دولية (آخر 5 سنوات)';
+    'أبحاث منشورة في مجلات دولية (آخر 5 سنوات)';
   readonly scientificActivitySectionLabel =
-    'ب) الأنشطة العلمية والأنشطة الإدارية والمجتمعية (45)';
+    'ب- الأنشطة العلمية والأنشطة الإدارية والمجتمعية (45 درجة)';
 
   // ─────────────────────────────── DI ───────────────────────────────
   private readonly route = inject(ActivatedRoute);
@@ -248,6 +266,7 @@ export class HumanSuperiorityApplicationDetailsComponent
   }
 
   ngOnDestroy(): void {
+    this.sectionObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -503,6 +522,8 @@ export class HumanSuperiorityApplicationDetailsComponent
             this.loadApplicationReports();
           }
           this.cdr.markForCheck();
+          // الأقسام تظهر بعد التحميل — ابدأ ملاحظتها لتظليل التنقل الجانبي
+          setTimeout(() => this.observeSections());
         },
         error: (err) => {
           this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
@@ -1677,17 +1698,6 @@ export class HumanSuperiorityApplicationDetailsComponent
     return band ? `تقييم ${band}` : '—';
   }
 
-  /** اسم المؤلف — يقبل نص أو مرجع (_id) أو كائن مؤلف */
-  authorDisplayName(author: unknown): string {
-    if (typeof author === 'string') return author || '—';
-    const a = author as {
-      nameAr?: string;
-      nameEn?: string;
-      email?: string;
-    } | null;
-    return a?.nameAr || a?.nameEn || a?.email || '—';
-  }
-
   /** يدعم العنوان كنص أو كمصفوفة */
   joinTitle(title: string | string[] | null | undefined): string {
     if (Array.isArray(title)) return title.join('، ') || '—';
@@ -1983,7 +1993,6 @@ export class HumanSuperiorityApplicationDetailsComponent
             label:
               String(entry?.title || '').trim() ||
               `تحقيق أو ترجمة كتاب رقم ${index + 1}`,
-            count: 1,
             active: true,
             attachments: proofUrl
               ? [{ url: proofUrl, name: this.fileNameFromUrl(proofUrl) }]
@@ -2011,7 +2020,6 @@ export class HumanSuperiorityApplicationDetailsComponent
       key,
       label,
       active: !!item.active,
-      count: typeof item.count === 'number' ? item.count : null,
       attachments: this.getEntryAttachments(item),
     };
   }
@@ -2123,6 +2131,34 @@ export class HumanSuperiorityApplicationDetailsComponent
     if (el instanceof HTMLDetailsElement) el.open = true;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // ─────────────────────── التنقل الجانبي (القسم النشط) ───────────────────────
+  /** معرّف القسم الظاهر حاليًا — لتظليل عنصر التنقل الجانبي أثناء التمرير. */
+  activeSection = 'sec-judges';
+
+  private sectionObserver: IntersectionObserver | null = null;
+
+  /** ملاحظة الأقسام داخل الصفحة وتحديث القسم النشط أثناء التمرير (عرض فقط). */
+  private observeSections(): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    this.sectionObserver?.disconnect();
+    const sections = document.querySelectorAll<HTMLElement>(
+      '.hd-panel[id^="sec-"]',
+    );
+    if (!sections.length) return;
+    this.sectionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            this.activeSection = entry.target.id;
+            this.cdr.markForCheck();
+          }
+        }
+      },
+      { rootMargin: '-20% 0px -60% 0px' },
+    );
+    sections.forEach((section) => this.sectionObserver!.observe(section));
+  }
+
   // ربط تقييم بالمحكّم (عدّل أسماء الحقول لو مختلفة عندك)
   private matchEval(ev: any, judge: any): boolean {
     return (
@@ -2242,28 +2278,28 @@ cleanLabel(label: string | null | undefined): string {
 
   readonly scoreDetailLabels: Record<string, string> = {
     councilApprovedResearchScore:
-      'أ-1 أبحاث المجلس الأعلى للجامعات (20)',
+      'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات',
     'councilApprovedResearchScore.councilApprovedResearchScore':
-      'أ-1 أبحاث المجلس الأعلى للجامعات (20)',
-    'councilApprovedResearchScore.total': 'أ-1 إجمالي أبحاث المجلس (20)',
+      'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات',
+    'councilApprovedResearchScore.total': 'أ-1 إجمالي أبحاث المجلس الأعلى',
     'internationalResearchEvaluationScore.total':
-      'أ-2 الأبحاث المنشورة في مجلات دولية (35)',
+      'أ-2 أبحاث منشورة في مجلات دولية',
     'scientificActivity.awardsGrantsPatents':
-      'ب-1 الجوائز والمنح وبراءات الاختراع (7)',
+      'ب-1 الجوائز والمنح وبراءات الاختراع',
     'scientificActivity.scientificBodyMembership':
-      'ب-2 الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة (7)',
+      'ب-2 الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة',
     'scientificActivity.conferenceParticipation':
-      'ب-3 المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية (7)',
+      'ب-3 المشاركة في المؤتمرات الدولية أو ورش العمل والمعارض الفنية',
     'scientificActivity.thesisSupervision':
-      'ب-4 الإشراف على الرسائل العلمية (7)',
+      'ب-4 الإشراف على الرسائل العلمية',
     'scientificActivity.combinedGroupScore':
-      'ب-5 المؤلفات والتحكيم والمشروعات البحثية الممولة (7)',
-    'scientificActivity.part1Total': 'بنود ب-1 إلى ب-5 (35)',
-    'scientificActivity.total': 'إجمالي الأنشطة العلمية (35)',
+      'ب-5 المؤلفات العلمية والتحكيم الخارجي والمشروعات البحثية الممولة',
+    'scientificActivity.part1Total': 'إجمالي ب-1 إلى ب-5',
+    'scientificActivity.total': 'إجمالي ب- الأنشطة العلمية',
     'block6.total':
-      'ب-6 المشاركة في البرامج والقوافل والاستشارات والخدمات المجتمعية والجودة والمناصب الإدارية (10)',
-    scientificActivityTotal: 'إجمالي القسم ب (45)',
-    finalScore: 'الدرجة النهائية (100)',
+      'ب-6 البرامج الدراسية والمشروعات القومية والخدمات المجتمعية والجودة والمناصب الإدارية',
+    scientificActivityTotal: 'إجمالي ب- الأنشطة العلمية والإدارية والمجتمعية',
+    finalScore: 'الدرجة النهائية',
   };
 
   getScoreDetailLabel(key?: string | null): string {
@@ -2280,7 +2316,7 @@ cleanLabel(label: string | null | undefined): string {
       key: 'councilApprovedResearchScore',
       max: 20,
       method: [
-        'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات):',
+        'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات):',
         'تقييم 7: متخصصة 5 — غير متخصصة 4',
         'تقييم 5-6: متخصصة 4 — غير متخصصة 3',
         'تقييم 3-4: متخصصة 3 — غير متخصصة 2',
@@ -2292,7 +2328,7 @@ cleanLabel(label: string | null | undefined): string {
       key: 'internationalResearchEvaluationScore.total',
       max: 35,
       method: [
-        'أ-2 أبحاث منشورة في مجلات دولية (آخر 5 سنوات):',
+        'أبحاث منشورة في مجلات دولية (آخر 5 سنوات):',
         'حسب الربع (Q1-Q4) ودور الباحث (وحيد/مراسل/مشارك) والمتخصصة',
         'الإجمالي بحد أقصى 35 درجة',
       ],
@@ -2410,6 +2446,154 @@ cleanLabel(label: string | null | undefined): string {
       }
     }
 
+    return count > 0 ? this.round2(sum / count) : '—';
+  }
+
+  // ─────────────────────────────── Summary table ───────────────────
+  /** قراءة درجة رقمية من تقييم محكّم بمسار نقطي (a.b.c). */
+  private evalNum(ev: HumanEvaluation, path: string): number | null {
+    let cur: any = ev.evaluation;
+    for (const part of path.split('.')) {
+      if (cur === undefined || cur === null) return null;
+      cur = cur[part];
+    }
+    return typeof cur === 'number' && Number.isFinite(cur) ? cur : null;
+  }
+
+  /** مجموع ب-6 (مقصوص عند 10) من نفس مفاتيح buildEvaluationViews. */
+  private evalBlock6(ev: HumanEvaluation): number | null {
+    const sa: any = ev.evaluation?.scientificActivity;
+    if (!sa) return null;
+    const keys = [
+      'studyPrograms',
+      'nationalProjects',
+      'caravansConsultations',
+      'communityPrograms',
+      'charitableAssociations',
+      'publicServiceWorks',
+      'qualityActivities',
+      'studentCommunityActivities',
+      'administrativePositions',
+    ];
+    const sum = keys.reduce((s, k) => s + this.round2(sa[k]), 0);
+    return Math.min(10, this.round2(sum));
+  }
+
+  /** أسس التقييم للبند — أول سطر عنوان البند وهو موجود في عمود "البند". */
+  private criteriaMethod(key: string): string[] {
+    return (
+      this.scoringCriteria.find((c) => c.key === key)?.method.slice(1) ?? []
+    );
+  }
+
+  /** صفوف جدول ملخص الدرجات حسب استمارة التفوق (55 + 45 = 100). */
+  get summaryRows(): SummaryRow[] {
+    const item = (
+      key: string,
+      label: string,
+      max: number,
+      value?: (ev: HumanEvaluation) => number | null,
+    ): SummaryRow => ({
+      key,
+      label,
+      max,
+      kind: 'item',
+      method: this.criteriaMethod(key),
+      value: value ?? ((ev) => this.evalNum(ev, key)),
+    });
+
+    return [
+      item(
+        'councilApprovedResearchScore',
+        'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات',
+        20,
+      ),
+      item(
+        'internationalResearchEvaluationScore.total',
+        'أ-2 أبحاث منشورة في مجلات دولية',
+        35,
+      ),
+      {
+        key: 'sectionA.total',
+        label: 'أ- إجمالي النشر العلمي',
+        max: 55,
+        kind: 'total',
+        method: ['أ-1 (20) + أ-2 (35) — بحد أقصى 55 درجة'],
+        value: (ev) => {
+          const a = this.evalNum(ev, 'councilApprovedResearchScore');
+          const b = this.evalNum(
+            ev,
+            'internationalResearchEvaluationScore.total',
+          );
+          return a === null && b === null
+            ? null
+            : this.round2((a ?? 0) + (b ?? 0));
+        },
+      },
+      item(
+        'scientificActivity.awardsGrantsPatents',
+        'ب-1 الجوائز والمنح وبراءات الاختراع',
+        7,
+      ),
+      item(
+        'scientificActivity.scientificBodyMembership',
+        'ب-2 الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية',
+        7,
+      ),
+      item(
+        'scientificActivity.conferenceParticipation',
+        'ب-3 المشاركة في المؤتمرات وورش العمل والمعارض الفنية',
+        7,
+      ),
+      item(
+        'scientificActivity.thesisSupervision',
+        'ب-4 الإشراف على الرسائل العلمية',
+        7,
+      ),
+      item(
+        'scientificActivity.combinedGroupScore',
+        'ب-5 المؤلفات العلمية والتحكيم الخارجي والمشروعات البحثية الممولة',
+        7,
+      ),
+      item(
+        'block6.total',
+        'ب-6 البرامج الدراسية والمشروعات القومية والخدمات المجتمعية والجودة والمناصب الإدارية',
+        10,
+        (ev) => this.evalBlock6(ev),
+      ),
+      {
+        key: 'scientificActivityTotal',
+        label: 'ب- إجمالي الأنشطة العلمية والإدارية والمجتمعية',
+        max: 45,
+        kind: 'total',
+        method: ['ب-1 إلى ب-5 (7 لكل بند) + ب-6 (10) — بحد أقصى 45 درجة'],
+        value: (ev) => this.evalNum(ev, 'scientificActivityTotal'),
+      },
+      {
+        key: 'finalScore',
+        label: 'الدرجة النهائية',
+        max: 100,
+        kind: 'final',
+        method: ['أ) النشر العلمي (55) + ب) الأنشطة (45) — بحد أقصى 100 درجة'],
+        value: (ev) => this.evalNum(ev, 'finalScore'),
+      },
+    ];
+  }
+
+  /** متوسط درجات المحكّمين المحتسبة (بدون المرفوض/المستبدل) للصف. */
+  getRowAverage(row: SummaryRow): number | string {
+    let sum = 0;
+    let count = 0;
+    for (const ev of this.evaluations || []) {
+      if (ev.statusOfJudgment === 'مرفوض' || ev.statusOfJudgment === 'مستبدل') {
+        continue;
+      }
+      const v = row.value(ev);
+      if (v !== null) {
+        sum += v;
+        count++;
+      }
+    }
     return count > 0 ? this.round2(sum / count) : '—';
   }
 

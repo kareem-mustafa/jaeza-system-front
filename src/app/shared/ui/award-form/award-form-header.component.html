@@ -1,0 +1,12 @@
+<header class="award-form-header" [class.award-form-header--compact]="compact">
+  <div class="award-form-header__main">
+    <h2 class="award-form-header__title">
+      <i *ngIf="iconClass" [ngClass]="iconClass" aria-hidden="true"></i>
+      <span>{{ title }}</span>
+    </h2>
+  </div>
+
+  <div class="award-form-header__actions">
+    <ng-content></ng-content>
+  </div>
+</header>

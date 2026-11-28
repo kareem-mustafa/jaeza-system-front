@@ -30,7 +30,6 @@ import {
   HumanJudgeProgress,
   HumanScoreDetail,
   HumanSuggestedGrades,
-  HumanResearchScore,
   HUMAN_EVALUATION_GROUPS,
   HUMAN_RESEARCH_DETAIL,
 } from '../models/superiority-human.models';
@@ -38,9 +37,8 @@ import { ResearchEvaluationRow } from '../../core/award-form/research-evaluation
 import { humanDetailsRoute, humanEvaluationRoute } from '../utils/superiority-human-routes';
 
 type ActionBannerTone = 'info' | 'neutral';
-type ResearchPath = 'researchScore' | 'researcherRoleScore';
 
-/** المجموعة التي تُحسب درجتها تلقائيًا من صفوف الأبحاث (القسم أ). */
+/** المجموعة التي تُرسل درجتها رقمًا مباشرًا في المستوى الأعلى (القسم أ-1). */
 const COUNCIL_SCORE_GROUP = 'councilApprovedResearchScore';
 
 @Component({
@@ -83,10 +81,9 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   readonly editableJudgmentStatuses = ['قيد المراجعة'];
 
   form!: FormGroup;
-  reviewerForm!: FormGroup;
   notesForm!: FormGroup;
 
-  /** أهداف الملاحظات: كل صفوف الاستمارة (أ + ب). */
+  /** أهداف الملاحظات: صفوف الاستمارة (أ + ب). */
   readonly noteTargets: ReadonlyArray<{ groupKey: string; path: string }> = [
     { groupKey: 'councilApprovedResearchScore', path: 'councilApprovedResearchScore' },
     { groupKey: 'internationalResearchEvaluationScore', path: 'total' },
@@ -98,10 +95,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     { groupKey: 'block6', path: 'total' },
   ];
 
-  /** اقتراحات النظام لدرجات الأبحاث (من الـbackend). */
-  private researchSuggestions = new Map<string, HumanResearchScore>();
-
-  /** درجات كل بحث (researchScores) — مطابق للباك. */
+  /** درجات كل بحث المحفوظة سابقًا (تُعاد كما هي مع الـpayload). */
   researchScoresForm: FormArray = this.fb.array([]);
 
   councilResearchEvaluations: ResearchEvaluationRow[] = [];
@@ -111,9 +105,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   /* ══════════ دورة الحياة والتحميل ══════════ */
 
   ngOnInit(): void {
-    // بناء الفورمات فورًا قبل وصول البيانات — الهيدر يعرض بيانات المحكّم
-    // من ملفه الشخصي، وأي ربط قبل البناء كان يكسر الترندر (صفحة بايظة
-    // مع «حدث خطأ غير متوقع») عند فتح الصفحة بسرعة.
     this.buildForm();
 
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -146,8 +137,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: ({ app, mine, grades }) => {
-          // data فاضية من السيرفر (نجاح بدون بيانات) = صفحة بيضاء بدون رسالة —
-          // نتعامل معها كخطأ تحميل عادي بكارت الخطأ وزر إعادة المحاولة
           if (!app) {
             this.error = 'تعذّر تحميل بيانات التقييم';
             this.cdr.markForCheck();
@@ -158,28 +147,19 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
           this.buildForm();
           this.rebuildResearchScoresForm(mine);
           this.applyMyEvaluation(mine);
-          this.syncPublishingScore();
           this.loadResearchEvaluations();
           this.cdr.markForCheck();
         },
         error: (err) => {
-          // الخطأ الصامت (مثل فشل getMyEvaluation غير 404) كان بيسيب الصفحة
-          // بيضاء — كارت الخطأ يظهر دايمًا بغض النظر عن العرض العالمي
           this.error = getComponentErrorMessage(err, 'تعذّر تحميل بيانات التقييم');
           this.cdr.markForCheck();
         },
       });
   }
 
+  /** يطبّق التلميحات والسقوف والكميات القادمة من الخلفية. */
   private applyGrades(grades: HumanSuggestedGrades | null): void {
     this.detailByKey.clear();
-    this.researchSuggestions.clear();
-
-    for (const row of grades?.researchScores ?? []) {
-      if (row?.researchId) {
-        this.researchSuggestions.set(String(row.researchId), row);
-      }
-    }
 
     const details = grades?.scoreDetails ?? [];
     if (!details.length) return;
@@ -194,7 +174,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         const detail = byKey.get(`${group.key}.${criterion.path}`) ?? byKey.get(criterion.path);
         if (!detail) continue;
         this.detailByKey.set(`${group.key}.${criterion.path}`, detail);
-        if (detail.hint) criterion.hint = detail.hint;
+        // التسميات تُعرض كما وردت في الورقة الرسمية ولا تُستبدل بتسميات الخلفية.
         if (typeof detail.max === 'number') criterion.max = detail.max;
       }
       const total = byKey.get(`${group.key}.total`);
@@ -209,7 +189,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       const fields: Record<string, ReturnType<FormBuilder['control']>> = {};
       for (const c of g.criteria) {
         fields[c.path] = this.fb.control<number | null>(null, {
-          validators: [this.scoreValidator(c.max)],
+          validators: [this.scoreValidator(g.key, c.path)],
         });
       }
       groups[g.key] = this.fb.group(fields);
@@ -217,27 +197,16 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
     this.form = this.fb.group(groups);
 
-    // تُملأ بيانات المحكّم من ملفه الشخصي، مع إتاحة التعديل قبل التقديم لأن
-    // الاستمارة الرسمية تشترط الاسم والرقم الوطني والجوال والتخصص والتوقيع.
-    const me: any = this.authService.getCurrentUser();
-    const specialization =
-      me?.specialization ||
-      me?.department?.title ||
-      me?.scientificDegree ||
-      '';
-    this.reviewerForm = this.fb.group({
-      name: [me?.fullName || me?.name || ''],
-      nationalId: [me?.NID || me?.nationalId || ''],
-      mobile: [me?.phoneNumber || me?.mobile || ''],
-      specialization: [specialization],
-      signature: [me?.fullName || me?.name || ''],
-    });
-
     const notes: Record<string, ReturnType<FormBuilder['control']>> = {};
     this.noteTargets.forEach((_, index) => {
       notes[`n${index}`] = this.fb.control('');
     });
     this.notesForm = this.fb.group(notes);
+  }
+
+  /** هل للبند حقل ملاحظات؟ */
+  hasNote(groupKey: string, path: string): boolean {
+    return this.noteTargets.some((t) => t.groupKey === groupKey && t.path === path);
   }
 
   noteControlName(groupKey: string, path: string): string {
@@ -251,93 +220,18 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return `${groupKey}.${path}`;
   }
 
-  /* ══════════ درجات الأبحاث (القسم أ) ══════════ */
+  /* ══════════ درجات الأبحاث المحفوظة (تمرير فقط) ══════════ */
 
-  get researchEntries(): Array<{ id: string; title: string; fromCouncil: boolean }> {
+  get researchEntries(): Array<{ id: string; fromCouncil: boolean }> {
     const app = this.application as any;
-    const rows: Array<{ id: string; title: string; fromCouncil: boolean }> = [];
+    const rows: Array<{ id: string; fromCouncil: boolean }> = [];
     (app?.councilApprovedResearch || []).forEach((e: any) =>
-      rows.push({
-        id: String(e?._id || ''),
-        title: e?.researchTitle || e?.journalTitle || 'بحث مجلس',
-        fromCouncil: true,
-      }),
+      rows.push({ id: String(e?._id || ''), fromCouncil: true }),
     );
     (app?.internationalResearchEvaluation || []).forEach((e: any) =>
-      rows.push({
-        id: String(e?._id || ''),
-        title: e?.researchTitle || e?.journalTitle || 'بحث دولي',
-        fromCouncil: false,
-      }),
+      rows.push({ id: String(e?._id || ''), fromCouncil: false }),
     );
     return rows;
-  }
-
-  get RESEARCH_SCORE_MAX(): number {
-    return HUMAN_RESEARCH_DETAIL.maxResearchScore;
-  }
-
-  get RESEARCH_COUNCIL_MAX(): number {
-    return HUMAN_RESEARCH_DETAIL.councilMaxResearchScore;
-  }
-
-  get RESEARCH_ROLE_MAX(): number {
-    return HUMAN_RESEARCH_DETAIL.maxRoleScore;
-  }
-
-  researchMaxFor(fromCouncil: boolean): number {
-    return fromCouncil ? this.RESEARCH_COUNCIL_MAX : this.RESEARCH_SCORE_MAX;
-  }
-
-  researchScoreControls(): Array<FormGroup> {
-    return this.researchScoresForm.controls as Array<FormGroup>;
-  }
-
-  /** مجموعة التحكم الخاصة بصف بحث واحد (لربطها بالجدول) —
-   *  fallback فاضي بدل undefined: الصف قد يتجاوز المصفوفة لحظيًا
-   *  فتجعل الـ[formGroup] تستقبل undefined وتكسر ترندر القسم (أ). */
-  researchScoreGroup(index: number): FormGroup {
-    return (this.researchScoresForm.at(index) as FormGroup) || this.emptyResearchScoreGroup;
-  }
-
-  /** مجموعة فاضية للاستخدام الاحتياطي (تُبنى مرة واحدة). */
-  private get emptyResearchScoreGroup(): FormGroup {
-    if (!this._emptyResearchScoreGroup) {
-      this._emptyResearchScoreGroup = this.fb.group({
-        researchScore: this.fb.control<number | null>(null),
-        researcherRoleScore: this.fb.control<number | null>(null),
-        note: this.fb.control(''),
-      });
-    }
-    return this._emptyResearchScoreGroup;
-  }
-
-  private _emptyResearchScoreGroup: FormGroup | null = null;
-
-  researchScoreError(formIndex: number, path: ResearchPath): string {
-    const errors = this.researchScoreControls()[formIndex]?.get(path)?.errors;
-    if (!errors) return '';
-    return errors['max'] || errors['step'] || errors['numeric'] || errors['min'] || '';
-  }
-
-  get councilResearchRows(): Array<{ entry: any; formIndex: number }> {
-    return this.getCouncilResearch().map((entry, index) => ({
-      entry,
-      formIndex: index,
-    }));
-  }
-
-  get internationalResearchRows(): Array<{ entry: any; formIndex: number }> {
-    const offset = this.getCouncilResearch().length;
-    return this.getJournals().map((entry, index) => ({
-      entry,
-      formIndex: offset + index,
-    }));
-  }
-
-  researchValue(formIndex: number, path: ResearchPath): number | null {
-    const value = this.researchScoreControls()[formIndex]?.get(path)?.value;
-    return value === null || value === undefined || value === '' ? null : Number(value);
   }
 
   private researchValidator(max: number) {
@@ -348,9 +242,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       if (!Number.isFinite(value)) return { numeric: 'يُرجى إدخال الدرجات بصيغة رقمية.' };
       if (value < 0) return { min: 'يُرجى إدخال درجة بقيمة غير سالبة.' };
       if (value > max) return { max: `يُرجى ألا تزيد هذه الدرجة عن ${max}.` };
-      if (Math.round(value * 2) !== value * 2) {
-        return { step: 'تُدخل الدرجات بخطوة 0.5.' };
-      }
+      if (Math.round(value * 2) !== value * 2) return { step: 'تُدخل الدرجات بخطوة 0.5.' };
       return null;
     };
   }
@@ -375,15 +267,15 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         );
         return;
       }
+      const scoreMax = row.fromCouncil
+        ? HUMAN_RESEARCH_DETAIL.councilMaxResearchScore
+        : HUMAN_RESEARCH_DETAIL.maxResearchScore;
       this.researchScoresForm.push(
         this.fb.group({
-          researchScore: [
-            prev?.researchScore ?? null,
-            this.researchValidator(this.researchMaxFor(row.fromCouncil)),
-          ],
+          researchScore: [prev?.researchScore ?? null, this.researchValidator(scoreMax)],
           researcherRoleScore: [
             prev?.researcherRoleScore ?? null,
-            this.researchValidator(this.RESEARCH_ROLE_MAX),
+            this.researchValidator(HUMAN_RESEARCH_DETAIL.maxRoleScore),
           ],
           note: [prev?.note ?? ''],
         }),
@@ -391,72 +283,18 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     });
   }
 
-  onResearchScoreInput(idx: number, path: ResearchPath, event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.setResearchScoreFromInput(idx, path, input);
+  /* ══════════ بنود الأقسام ══════════ */
+
+  groupByKey(key: string): HumanEvaluationGroup | undefined {
+    return this.groups.find((g) => g.key === key);
   }
 
-  private researchMaxOf(idx: number, path: ResearchPath): number {
-    return path === 'researchScore'
-      ? this.researchMaxFor(this.researchEntries[idx]?.fromCouncil === true)
-      : this.RESEARCH_ROLE_MAX;
-  }
-
-  suggestedResearchScore(formIndex: number, path: ResearchPath): number | null {
-    const entry = this.researchEntries[formIndex];
-    if (!entry) return null;
-    const value = this.researchSuggestions.get(entry.id)?.[path];
-    return typeof value === 'number' ? value : null;
-  }
-
-  useResearchSuggestion(formIndex: number, path: ResearchPath): void {
-    if (!this.canEdit) return;
-    const value = this.suggestedResearchScore(formIndex, path);
-    if (value === null) return;
-    const max = this.researchMaxOf(formIndex, path);
-    const control = this.researchScoreControls()[formIndex]?.get(path);
-    control?.setValue(Math.min(Math.max(value, 0), max));
-    control?.markAsDirty();
-    this.syncPublishingScore();
-    this.cdr.markForCheck();
-  }
-
-  useAllResearchSuggestions(): void {
-    if (!this.canEdit) return;
-    this.researchEntries.forEach((_, index) => {
-      this.useResearchSuggestion(index, 'researchScore');
-      this.useResearchSuggestion(index, 'researcherRoleScore');
-    });
-  }
-
-  /** عدد حقول أبحاث القسم (أ) التي لها درجة مقترحة. */
-  get researchSuggestionFieldsCount(): number {
-    return this.researchEntries.reduce(
-      (n, _entry, index) =>
-        n +
-        (this.suggestedResearchScore(index, 'researchScore') !== null ? 1 : 0) +
-        (this.suggestedResearchScore(index, 'researcherRoleScore') !== null ? 1 : 0),
-      0,
-    );
-  }
-
-  /** الدرجات أصبحت صفوفًا مباشرة في الاستمارة (لا مزامنة من جداول الأبحاث). */
-  private syncPublishingScore(): void {
-    // لا شيء: صفوف الاستمارة (أ-1/أ-2/ب-1…ب-6) تُدخل مباشرة.
-  }
-
-  /* ══════════ بنود القسمين ب وج ══════════ */
-
-  maxFor(path: string, fallback: number): number {
-    return this.groups.flatMap((g) => g.criteria).find((c) => c.path === path)?.max ?? fallback;
-  }
-
-  private scoreValidator(max: number) {
+  private scoreValidator(groupKey: string, path: string) {
     return (control: { value: unknown }): Record<string, string> | null => {
       const raw = control.value;
       if (raw === null || raw === undefined || raw === '') return null;
 
+      const max = this.maxOf(groupKey, path);
       const value = Number(raw);
       if (!Number.isFinite(value)) {
         return { numeric: 'يُرجى إدخال الدرجات بصيغة رقمية صحيحة.' };
@@ -498,30 +336,29 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return typeof value === 'number' ? value : null;
   }
 
-  get suggestedCount(): number {
-    return this.groups.reduce(
-      (n, g) => n + g.criteria.filter((c) => this.suggestedOf(g.key, c.path) !== null).length,
-      0
-    );
+  private toWesternDigits(value: string): string {
+    return value
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
   }
 
-  useSuggestion(groupKey: string, path: string): void {
-    const value = this.suggestedOf(groupKey, path);
-    if (value === null || !this.canEdit) return;
-    const clamped = Math.min(Math.max(value, 0), this.maxOf(groupKey, path));
-    this.form.get(`${groupKey}.${path}`)?.setValue(clamped);
-    this.form.get(`${groupKey}.${path}`)?.markAsDirty();
+  private cleanScoreInput(input: HTMLInputElement): string {
+    const cleaned = this.toWesternDigits(input.value)
+      .replace(/[^0-9.]/g, '')
+      .replace(/(\..*)\./g, '$1')
+      .slice(0, 4);
+    if (cleaned !== input.value) input.value = cleaned;
+    return cleaned;
   }
 
-  applyAllSuggestions(): void {
-    if (!this.canEdit) return;
-    for (const group of this.groups) {
-      for (const criterion of group.criteria) {
-        if (this.suggestedOf(group.key, criterion.path) !== null) {
-          this.useSuggestion(group.key, criterion.path);
-        }
-      }
+  private clampScoreInput(input: HTMLInputElement, max: number): void {
+    if (this.cleanScoreInput(input) === '') {
+      input.value = '';
+      return;
     }
+    const value = Number(input.value);
+    const clamped = Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), max);
+    input.value = String(clamped);
   }
 
   onScoreInput(groupKey: string, path: string, event: Event): void {
@@ -545,7 +382,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     if (!input) return;
     this.clampScoreInput(input, this.maxOf(groupKey, path));
     this.onScoreInput(groupKey, path, event);
-    if (groupKey === COUNCIL_SCORE_GROUP) this.syncPublishingScore();
   }
 
   stepScore(groupKey: string, path: string, delta: number): void {
@@ -556,68 +392,11 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     const next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), max);
     control.setValue(next);
     control.markAsDirty();
-    if (groupKey === COUNCIL_SCORE_GROUP) this.syncPublishingScore();
     this.cdr.markForCheck();
-  }
-
-  stepResearchScore(index: number, path: ResearchPath, delta: number): void {
-    if (!this.canEdit) return;
-    const control = this.researchScoreControls()[index]?.get(path);
-    if (!control) return;
-    const next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), this.researchMaxOf(index, path));
-    control.setValue(next);
-    control.markAsDirty();
-    this.syncPublishingScore();
-    this.cdr.markForCheck();
-  }
-
-  private setResearchScoreFromInput(index: number, path: ResearchPath, input: HTMLInputElement): void {
-    const control = this.researchScoreControls()[index]?.get(path);
-    if (!control) return;
-    const cleaned = this.cleanScoreInput(input);
-    if (cleaned === '') {
-      control.setValue(null);
-      control.markAsDirty();
-      this.syncPublishingScore();
-      return;
-    }
-    const value = Number(cleaned);
-    if (!Number.isFinite(value)) return;
-    control.setValue(value);
-    control.markAsDirty();
-    this.syncPublishingScore();
-  }
-
-  onResearchBlur(index: number, path: ResearchPath, event: Event): void {
-    const input = event.target as HTMLInputElement | null;
-    if (!input) return;
-    this.clampScoreInput(input, this.researchMaxOf(index, path));
-    this.setResearchScoreFromInput(index, path, input);
-  }
-
-  get pendingSuggestionCount(): number {
-    let pending = 0;
-    for (const group of this.groups) {
-      for (const criterion of group.criteria) {
-        const suggested = this.suggestedOf(group.key, criterion.path);
-        if (suggested !== null && this.scoreOf(group.key, criterion.path) !== suggested) pending++;
-      }
-    }
-    return pending;
-  }
-
-  researchSuggestionPending(index: number, path: ResearchPath): boolean {
-    const suggested = this.suggestedResearchScore(index, path);
-    return suggested !== null && this.researchValue(index, path) !== suggested;
-  }
-
-  suggestionPending(groupKey: string, path: string): boolean {
-    const suggested = this.suggestedOf(groupKey, path);
-    return suggested !== null && this.scoreOf(groupKey, path) !== suggested;
   }
 
   get hasUnsavedChanges(): boolean {
-    return !!this.form?.dirty || !!this.notesForm?.dirty || !!this.researchScoresForm?.dirty;
+    return !!this.form?.dirty || !!this.notesForm?.dirty;
   }
 
   dismissBanner(): void {
@@ -628,12 +407,9 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return group.criteria.reduce((sum, c) => sum + (this.scoreOf(group.key, c.path) ?? 0), 0);
   }
 
-  get bGroup(): HumanEvaluationGroup {
-    return this.groups.find((g) => g.key === 'scientificActivity') as HumanEvaluationGroup;
-  }
-
-  get cGroup(): HumanEvaluationGroup {
-    return this.groups.find((g) => g.key === 'communityActivities') as HumanEvaluationGroup;
+  groupTotalByKey(key: string): number {
+    const group = this.groups.find((g) => g.key === key);
+    return group ? this.groupTotal(group) : 0;
   }
 
   /* ══════════ إجماليات الأقسام والسقوف ══════════ */
@@ -647,9 +423,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get sectionBGroups(): HumanEvaluationGroup[] {
-    return this.groups.filter(
-      (g) => g.key === 'scientificActivity' || g.key === 'block6',
-    );
+    return this.groups.filter((g) => g.key === 'scientificActivity' || g.key === 'block6');
   }
 
   get sectionARaw(): number {
@@ -660,14 +434,9 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return Math.min(55, this.sectionARaw);
   }
 
-  get sectionACapped(): boolean {
-    return this.sectionARaw > 55;
-  }
-
   get sectionBRaw(): number {
     return (
-      this.groupTotalByKey('scientificActivity') +
-      Math.min(10, this.groupTotalByKey('block6'))
+      this.groupTotalByKey('scientificActivity') + Math.min(10, this.groupTotalByKey('block6'))
     );
   }
 
@@ -675,55 +444,8 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return Math.min(45, this.sectionBRaw);
   }
 
-  get sectionBCapped(): boolean {
-    return this.sectionBRaw > 45;
-  }
-
-  groupTotalByKey(key: string): number {
-    const group = this.groups.find((g) => g.key === key);
-    return group ? this.groupTotal(group) : 0;
-  }
-
   get draftTotal(): number {
     return Math.min(100, this.sectionATotal + this.sectionBTotal);
-  }
-
-  get totalCapped(): boolean {
-    return this.sectionATotal + this.sectionBTotal > 100;
-  }
-
-  /* ══════════ التقدم والاكتمال ══════════ */
-
-  /** هل قيمة البند فارغة؟ (لتظليل الحقول التي تحتاج إدخالًا) */
-  isScoreMissing(groupKey: string, path: string): boolean {
-    return this.scoreOf(groupKey, path) === null;
-  }
-
-  isResearchScoreMissing(formIndex: number, path: ResearchPath): boolean {
-    return this.researchValue(formIndex, path) === null;
-  }
-
-  /** كل البنود المطلوبة: صفوف الاستمارة (أ-1/أ-2/ب-1…ب-6). */
-  get criteriaCount(): number {
-    return this.groups.reduce((n, g) => n + g.criteria.length, 0);
-  }
-
-  get filledCount(): number {
-    let count = 0;
-    for (const group of this.groups) {
-      for (const criterion of group.criteria) {
-        if (this.scoreOf(group.key, criterion.path) !== null) count++;
-      }
-    }
-    return count;
-  }
-
-  get needsInputCount(): number {
-    return this.criteriaCount - this.filledCount;
-  }
-
-  get progressPercent(): number {
-    return this.criteriaCount ? Math.round((this.filledCount / this.criteriaCount) * 100) : 0;
   }
 
   /* ══════════ الصلاحيات وحالة المحكّم ══════════ */
@@ -758,10 +480,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return this.formRules.judgeProgressLabel(this.myJudgeProgress);
   }
 
-  get judgeProgressColor(): string {
-    return this.formRules.judgeProgressColor(this.myJudgeProgress);
-  }
-
   get lockedMessage(): string | null {
     if (this.myJudgeProgress === 'not_started') {
       return 'يجب بدء التحكيم أولًا من صفحة تفاصيل الطلب قبل تقدير الدرجات.';
@@ -784,66 +502,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return ((this.application as any)?.councilApprovedResearch || []) as HumanJournalEntry[];
   }
 
-  /** ملصق دور الباحث في القطاع الإنساني (وحيد/مراسل/مشارك) */
-  researcherRoleLabel(role: string | null | undefined): string {
-    if (!role) return '—';
-    const labels: Record<string, string> = {
-      'وحيد': 'الباحث الوحيد',
-      'مراسل': 'الباحث المراسل',
-      'مشارك': 'مشارك',
-    };
-    return labels[role] ?? role;
-  }
-
-  /** متخصصة / غير متخصصة */
-  specializedLabel(entry: { isSpecialized?: boolean | null }): string {
-    if (entry?.isSpecialized === true) return 'متخصصة';
-    if (entry?.isSpecialized === false) return 'غير متخصصة';
-    return 'غير محدد';
-  }
-
-  /** شارة ربع النشر (q1 → Q1) */
-  quartileBadge(quartile: string | null | undefined): string {
-    if (!quartile) return '';
-    return String(quartile).toUpperCase();
-  }
-
-  /** شريحة تقييم المجلس (7 / 5-6 / 3-4 / 1-2) */
-  councilBandLabel(band: string | null | undefined): string {
-    return band ? `تقييم ${band}` : '—';
-  }
-
-  /**
-   * ملخص المناصب الإدارية — يُبنى من الأنشطة المجتمعية التي لها منصب إداري.
-   * الباك يحذف scientificActivity.administrativePositions ويمتصّها داخل communityActivities.
-   */
-  get administrativePositions(): { title: string }[] {
-    const activities = (this.application as any)?.scientificActivity?.communityActivities;
-    if (!Array.isArray(activities)) return [];
-    return activities
-      .filter((a: any) => String(a?.administrativePosition || '').trim())
-      .map((a: any) => {
-        const titles = Array.isArray(a?.title) ? a.title : [a?.title];
-        const activityTitle = titles
-          .map((t: any) => String(t || '').trim())
-          .filter(Boolean)
-          .join('، ');
-        const position = String(a?.administrativePosition || '').trim();
-        return { title: activityTitle ? `${activityTitle} — ${position}` : position };
-      });
-  }
-
-  formatDate(value?: string | null, fallback = '-'): string {
-    if (!value) return fallback;
-    const date = new Date(value);
-    if (isNaN(date.getTime())) return fallback;
-    return date.toLocaleDateString('ar-EG-u-nu-latn', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
-  }
-
   getAwardTitle(): string {
     const award: any = this.application?.awardId;
     return award && typeof award === 'object' ? award.title || '—' : '—';
@@ -855,7 +513,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get evaluationTitle(): string {
-    return `استمارة تقييم لنيل جائزة التفوق لعام (${this.awardYear || '—'}) في العلوم الإنسانية والتربوية والتجارية`;
+    return `استمارة تقييم لنيل جائزة التفوق في العلوم الإنسانية والتربوية والتجارية`;
   }
 
   getApplicantName(): string {
@@ -884,8 +542,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
     for (const g of this.groups) {
       for (const c of g.criteria) {
-        // councilApprovedResearchScore رقم مباشر في المستوى الأعلى،
-        // وباقي المجموعات تُخزَّن كائنات تحت مفتاحها كما تستقبلها الخلفية
         const raw = (scores as any)[g.key];
         let value: unknown =
           typeof raw === 'number' ? (c.path === g.key ? raw : null) : ((raw || {})[c.path] ?? null);
@@ -910,20 +566,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
 
         this.form.get(`${g.key}.${c.path}`)?.setValue(typeof value === 'number' ? value : null);
       }
-    }
-
-    const reviewer = (scores as any).reviewer;
-    if (reviewer && typeof reviewer === 'object') {
-      this.reviewerForm.patchValue(
-        {
-          name: reviewer.name || this.reviewerForm.get('name')?.value || '',
-          nationalId: reviewer.nationalId || '',
-          mobile: reviewer.mobile || '',
-          specialization: reviewer.specialization || '',
-          signature: reviewer.signature || '',
-        },
-        { emitEvent: false },
-      );
     }
 
     const notes = (scores as any).notes;
@@ -957,8 +599,8 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       return {
         researchId: previous.researchId || entry?._id || null,
         role: previous.role ?? entry?.researcherRole ?? entry?.journalRole ?? null,
-        // تطبيقات القطاع الإنساني تخزّن quartile مباشرة؛ wosClassification مسار قديم.
-        quartile: previous.quartile ?? entry?.quartile ?? entry?.wosClassification?.wosQuartile ?? null,
+        quartile:
+          previous.quartile ?? entry?.quartile ?? entry?.wosClassification?.wosQuartile ?? null,
         councilRating: previous.councilRating ?? null,
         isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
         score: typeof previous.score === 'number' ? previous.score : null,
@@ -1087,7 +729,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   /** الحقول المطلوبة قبل «تقديم التقييم» (المسودة لا تتطلب شيئًا). */
   private missingForSubmit(): string[] {
     const missing: string[] = [];
-
     for (const group of this.groups) {
       for (const criterion of group.criteria) {
         if (this.scoreOf(group.key, criterion.path) === null) {
@@ -1095,7 +736,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         }
       }
     }
-
     return missing;
   }
 
@@ -1103,7 +743,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     const out: Record<string, unknown> = {};
 
     for (const g of this.groups) {
-      // درجة النشر العلمي الدولي تُرسل رقمًا مباشرًا في المستوى الأعلى
+      // درجة أبحاث المجلس تُرسل رقمًا مباشرًا في المستوى الأعلى
       if (g.key === COUNCIL_SCORE_GROUP) {
         const value = this.scoreOf(g.key, COUNCIL_SCORE_GROUP);
         if (value !== null) out[g.key] = value;
@@ -1128,20 +768,16 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       }
     }
 
-    // درجات كل بحث (تُستخدم لحساب قسم النشر/التقييم العلمي تلقائيًا)
+    // درجات الأبحاث المحفوظة سابقًا تُعاد كما هي
+    const entries = this.researchEntries;
     const researchScores = this.researchScoresForm.controls
-      .map(
-        (ctrl) =>
-          (ctrl as FormGroup).value as {
-            researchScore: number | null;
-            researcherRoleScore: number | null;
-            note?: string | null;
-          },
-      )
-      .map((val, idx) => {
-        const row: Record<string, unknown> = {
-          researchId: this.researchEntries[idx]?.id || '',
+      .map((ctrl, idx) => {
+        const val = (ctrl as FormGroup).value as {
+          researchScore: number | null;
+          researcherRoleScore: number | null;
+          note?: string | null;
         };
+        const row: Record<string, unknown> = { researchId: entries[idx]?.id || '' };
         if (val.researchScore !== null && val.researchScore !== undefined) {
           row['researchScore'] = val.researchScore;
         }
@@ -1165,15 +801,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       if (text) notes[this.noteKeyOf(target.groupKey, target.path)] = text;
     });
     if (Object.keys(notes).length > 0) out['notes'] = notes;
-
-    const reviewer = this.reviewerForm?.getRawValue() || {};
-    out['reviewer'] = {
-      name: String(reviewer.name || '').trim(),
-      nationalId: String(reviewer.nationalId || '').trim(),
-      mobile: String(reviewer.mobile || '').trim(),
-      specialization: String(reviewer.specialization || '').trim(),
-      signature: String(reviewer.signature || '').trim(),
-    };
 
     const researchRows = [
       ...this.councilResearchEvaluations,
@@ -1203,9 +830,5 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     const id = this.applicationId;
     if (!id) return;
     this.load(id);
-  }
-
-  trackByResearchRow(_index: number, row: { formIndex: number }): number {
-    return row.formIndex;
   }
 }

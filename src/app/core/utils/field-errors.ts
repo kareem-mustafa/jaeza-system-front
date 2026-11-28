@@ -349,7 +349,6 @@ const FIELD_LABELS: Record<string, string> = {
   journalRole: 'دور الباحث',
   quartile: 'الربع (Quartile)',
   isSpecialized: 'متخصصة',
-  researchAuthors: 'قائمة المؤلفين',
   impactFactor: 'معامل التأثير',
   researchTitle: 'عنوان البحث',
   journalTitle: 'عنوان المجلة',

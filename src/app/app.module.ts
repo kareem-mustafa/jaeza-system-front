@@ -71,6 +71,14 @@ import { DataTableComponent } from './shared/ui/data-table/data-table.component'
 import { FileItemComponent } from './shared/ui/file-item/file-item.component';
 import { FileUploadComponent } from './shared/ui/file-upload/file-upload.component';
 import { AuthorSubtitlePipe } from './shared/pipes/author-subtitle.pipe';
+import { AwardFormHeaderComponent } from './shared/ui/award-form/award-form-header.component';
+import { AwardFormSectionComponent } from './shared/ui/award-form/award-form-section.component';
+import { AwardDetailsCategoryComponent } from './shared/ui/award-details/award-details-category.component';
+import { AwardDetailsSectionComponent } from './shared/ui/award-details/award-details-section.component';
+import { AwardDetailsFoldComponent } from './shared/ui/award-details/award-details-fold.component';
+import { AwardDetailsFieldComponent } from './shared/ui/award-details/award-details-field.component';
+import { AwardDetailsCardComponent } from './shared/ui/award-details/award-details-card.component';
+import { AwardDetailsTableComponent } from './shared/ui/award-details/award-details-table.component';
 
 // Superiority feature (isolated)
 import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
@@ -188,6 +196,14 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     FileItemComponent,
     FileUploadComponent,
     AuthorSubtitlePipe,
+    AwardFormHeaderComponent,
+    AwardFormSectionComponent,
+    AwardDetailsCategoryComponent,
+    AwardDetailsSectionComponent,
+    AwardDetailsFoldComponent,
+    AwardDetailsFieldComponent,
+    AwardDetailsCardComponent,
+    AwardDetailsTableComponent,
 
     // Superiority (القطاع العلمي)
     SuperiorityListComponent,

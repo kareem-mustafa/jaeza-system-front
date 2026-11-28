@@ -1,0 +1,72 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 20px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: var(--radius-md, 12px);
+}
+
+.hd-cat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block-end: 8px;
+  margin-block-end: 6px;
+  border-block-end: 1px solid var(--border-light, #e2e8f0);
+}
+
+.hd-cat-head__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--gold-soft, #fbf5e2);
+  border: 1px solid var(--gold-line, #e8d79a);
+  color: var(--gold-text, #8a6d1b);
+  font-size: 14px;
+}
+
+.hd-cat-head__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--primary, #0f2749);
+  line-height: 1.4;
+}
+
+.hd-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--gold-soft, #fbf5e2);
+  border: 1px solid var(--gold-line, #e8d79a);
+  color: var(--gold-text, #8a6d1b);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* شارة إضافية في الرأس (مثل درجة المقترح) تبقى عنصر flex مثل بقية الرأس */
+.hd-cat-head__actions {
+  display: contents;
+}
+
+@media (max-width: 640px) {
+  :host {
+    padding: 12px 14px;
+  }
+}

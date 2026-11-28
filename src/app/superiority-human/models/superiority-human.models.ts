@@ -110,7 +110,6 @@ export interface HumanJournalEntry {
   quartile?: HumanQuartile;
   researcherRole?: HumanResearcherRole;
   councilRatingBand?: HumanCouncilRatingBand;
-  researchAuthors?: HumanResearchAuthor[] | HumanResearchAuthorRef[];
 }
 
 /* ============================================================
@@ -119,7 +118,6 @@ export interface HumanJournalEntry {
 
 export interface HumanResearchEntryBase {
   _id?: string;
-  researchAuthors: HumanResearchAuthorRef[];
   journalTitle: string;
   journalUrl: string;
   researchTitle: string;
@@ -378,11 +376,18 @@ export interface HumanEvaluationInput {
   reviewer?: HumanReviewerInfo;
 }
 
+/** جدول «أسس احتساب الدرجة» كما ورد في الورقة الرسمية. */
+export interface HumanScoreBasis {
+  head: string[];
+  rows: { label: string; values: string[] }[];
+}
+
 export interface HumanEvaluationCriterion {
   path: string;
   label: string;
   max: number;
   hint: string;
+  basis?: HumanScoreBasis;
 }
 
 export interface HumanEvaluationGroup {
@@ -400,42 +405,62 @@ export interface HumanEvaluationGroup {
 export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   {
     key: 'councilApprovedResearchScore',
-    title: 'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)',
+    title: 'أبحاث منشورة في مجالات مخصصة من المجلس الأعلى للجامعات (آخر 5 سنوات)',
     maxTotal: 20,
     criteria: [
       {
         path: 'councilApprovedResearchScore',
-        label: 'أ-1 أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)',
+        label: 'أبحاث منشورة في مجالات مخصصة من المجلس الأعلى للجامعات (آخر 5 سنوات)',
         max: 20,
-        hint: 'حسب شريحة تقييم المجلس (7 / 5-6 / 3-4 / 1-2) ومتخصصة/غير متخصصة — آخر 5 سنوات، بحد أقصى 20 درجة',
+        hint: 'آخر 5 سنوات — بحد أقصى 20 درجة',
+        basis: {
+          head: ['تقييم المجلس الأعلى للجامعات', '7', '6-5', '4-3', '2-1'],
+          rows: [
+            { label: 'درجة المجلة المتخصصة', values: ['5', '4', '3', '2'] },
+            { label: 'درجة المجلة غير المتخصصة', values: ['4', '3', '2', '1'] },
+          ],
+        },
       },
     ],
   },
   {
     key: 'internationalResearchEvaluationScore',
-    title: 'أ-2 أبحاث منشورة في مجلات دولية (آخر 5 سنوات)',
+    title: 'أبحاث منشورة في مجلات دولية (آخر 5 سنوات)',
     maxTotal: 35,
     criteria: [
       {
         path: 'total',
-        label: 'أ-2 أبحاث منشورة في مجلات دولية (آخر 5 سنوات)',
+        label: 'أبحاث منشورة في مجلات دولية (آخر 5 سنوات)',
         max: 35,
-        hint: 'جدول الربع (Q1-Q4) × دور الباحث (وحيد/مراسل/مشارك) × التخصص — آخر 5 سنوات، بحد أقصى 35 درجة',
+        hint: 'آخر 5 سنوات — بحد أقصى 35 درجة',
+        basis: {
+          head: ['الربع × دور المتقدم', 'باحث وحيد (Single)', 'باحث مُراسل', 'باحث مُشارك'],
+          rows: [
+            { label: 'Q1 متخصصة', values: ['7', '6', '5'] },
+            { label: 'Q1 غير متخصصة', values: ['6', '5', '4'] },
+            { label: 'Q2 متخصصة', values: ['6', '5', '4'] },
+            { label: 'Q2 غير متخصصة', values: ['5', '4', '3'] },
+            { label: 'Q3 متخصصة', values: ['5', '4', '3'] },
+            { label: 'Q3 غير متخصصة', values: ['4', '3', '2'] },
+            { label: 'Q4 متخصصة', values: ['4', '3', '2'] },
+            { label: 'Q4 غير متخصصة', values: ['3', '2', '1'] },
+          ],
+        },
       },
     ],
   },
   {
     key: 'scientificActivity',
-    title: 'ب) الأنشطة العلمية والأنشطة الإدارية والمجتمعية',
+    title: 'ب- الأنشطة العلمية والأنشطة الإدارية والمجتمعية',
     maxTotal: 35,
     criteria: [
-      { path: 'awardsGrantsPatents', label: 'ب-1 الجوائز والمنح وبراءات الاختراع', max: 7, hint: 'عالمي 2، إقليمي 1، محلي 0.5 — بحد أقصى 7 درجات' },
-      { path: 'scientificBodyMembership', label: 'ب-2 الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة', max: 7, hint: 'هيئة دولية 1، جمعية متخصصة 0.5، محلية 0.5 — بحد أقصى 7 درجات' },
-      { path: 'conferenceParticipation', label: 'ب-3 المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية', max: 7, hint: 'مؤتمر دولي 1، محلي/تنظيم/معارض 0.5 — بحد أقصى 7 درجات' },
-      { path: 'thesisSupervision', label: 'ب-4 الإشراف على الرسائل العلمية', max: 7, hint: 'درجة لكل رسالتين (ماجستير أو دكتوراه) — بحد أقصى 7 درجات' },
+      { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 7, hint: 'عالمي 2، إقليمي 1، محلي 0.5 — بحد أقصى 7 درجات' },
+      { path: 'scientificBodyMembership', label: 'الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة', max: 7, hint: 'هيئة دولية 1، جمعية متخصصة 0.5، محلية 0.5 — بحد أقصى 7 درجات' },
+      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات الدولية أو ورش العمل والمشاركة في المعارض العلمية', max: 7, hint: 'مؤتمر دولي 1، محلي/تنظيم/معارض 0.5 — بحد أقصى 7 درجات' },
+      { path: 'thesisSupervision', label: 'الإشراف على الرسائل العلمية', max: 7, hint: 'درجة لكل رسالتين (ماجستير أو دكتوراه) — بحد أقصى 7 درجات' },
       {
         path: 'combinedGroupScore',
-        label: 'ب-5 مؤلفات علمية منشورة في دور نشر دولية - التحكيم الخارجي للرسائل والكتب - المشاركة في المشروعات البحثية الممولة',
+        label: 'مؤلفات علمية منشورة في دور نشر دولية - التحكيم للمجلات والرسائل والكتب - المشاركة في المشروعات البحثية الممولة',
         max: 7,
         hint: 'كتاب دولي 2، محلي 1، فصل 1؛ تحكيم دولي أو لجان ترقيات 1، تحكيم محلي أو رسائل أو كتب 0.5؛ تحقيق وترجمة 3/كتاب؛ مشروع ممول 2/1/0.5 — بحد أقصى 7 درجات',
       },
@@ -443,12 +468,12 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   },
   {
     key: 'block6',
-    title: 'ب-6 المشاركة في إعداد وتنفيذ البرامج الدراسية والمشروعات القومية والقوافل والاستشارات والخدمات المجتمعية والثقافية وأنشطة الجودة والمناصب الإدارية',
+    title: 'المشاركة في إعداد وتنفيذ البرامج الدراسية والمشروعات القومية، والقوافل والاستشارات والخدمات المجتمعية والثقافية، وأنشطة الجودة والمناصب الإدارية',
     maxTotal: 10,
     criteria: [
       {
         path: 'total',
-        label: 'ب-6 المشاركة في إعداد وتنفيذ البرامج الدراسية والمشروعات القومية والقوافل والاستشارات والخدمات المجتمعية والثقافية وأنشطة الجودة والمناصب الإدارية',
+        label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية والفعاليات والاستشارات والخدمات المجتمعية، والأنشطة الجودة والمناصب الإدارية',
         max: 10,
         hint: 'البرامج الدراسية 2، المشروعات القومية 3، القوافل والاستشارات 2، البرامج المجتمعية 2، الجمعيات الخيرية 2، الخدمة العامة 2، الجودة 3/2/1، الأنشطة الطلابية 2، المناصب الإدارية 5/4/3 — بحد أقصى 10 درجات',
       },
@@ -629,7 +654,6 @@ export const HUMAN_RESEARCH_DETAIL = {
 
 export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
   _id: undefined,
-  researchAuthors: [],
   journalTitle: '',
   journalUrl: '',
   researchTitle: '',
@@ -647,7 +671,6 @@ export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
 
 export const createBlankHumanInternationalEntry = (): HumanInternationalResearchEntry => ({
   _id: undefined,
-  researchAuthors: [],
   journalTitle: '',
   journalUrl: '',
   researchTitle: '',

@@ -84,6 +84,7 @@
                 <span *ngIf="!isCouncil"> · {{ quartileBadge(row.entry.quartile) || '—' }}</span>
                 <span *ngIf="isCouncil"> · {{ councilBandLabel(row.entry.councilRatingBand) }}</span>
               </p>
+              <span class="he-max-chip">الدرجة العظمى للبحث: <strong class="he-num">{{ researchMaxFor(isCouncil) }}</strong></span>
             </div>
 
             <div class="he-score-cell">
@@ -164,13 +165,10 @@
             <div class="he-section-head__title">
               <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-book"></i></span>
               <div>
-                <span class="he-section-label">القسم أ</span>
                 <h2>النشر العلمي الدولي</h2>
-                <p>أبحاث المجلس الأعلى للجامعات والأبحاث الدولية المنشورة خلال آخر 5 سنوات.</p>
               </div>
             </div>
             <div class="he-section-head__score">
-              <span class="he-cap-chip">السقف <strong class="he-num">45</strong></span>
               <strong class="he-ratio he-num">{{ sectionATotal }} <small>/ 45</small></strong>
               <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 45 * 100"></span></div>
             </div>
@@ -202,13 +200,10 @@
             <div class="he-section-head__title">
               <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-microscope"></i></span>
               <div>
-                <span class="he-section-label">القسم ب</span>
                 <h2>التقييم العلمي للبحوث الدولية (آخر 5 سنوات)</h2>
-                <p>مفهرسة في Scopus = 3، فئة المجلس 4-7 = 2، فئة المجلس 1-3 = 1، ونصف درجة لكل بحث أول المؤلفين ومراسلًا — ولا يتجاوز إجمالي القسم السقف المحدد.</p>
               </div>
             </div>
             <div class="he-section-head__score">
-              <span class="he-cap-chip">السقف <strong class="he-num">15</strong></span>
               <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ 15</small></strong>
               <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 15 * 100"></span></div>
             </div>
@@ -223,7 +218,8 @@
               <div class="he-criterion-main">
                 <h3 class="he-criterion-title">{{ criterion.label }}</h3>
                 <p class="he-criterion-hint">{{ criterion.hint }}</p>
-                <span class="he-max-chip">الحد الأقصى <strong class="he-num">{{ maxOf(bGroup.key, criterion.path) }}</strong></span>
+                <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(cGroup.key, criterion.path) }}</strong></span>
+                <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(bGroup.key, criterion.path) }}</strong></span>
                 <span class="he-quantity-chip" *ngIf="quantityOf(bGroup.key, criterion.path) !== null">
                   الكمية المحتسبة: <strong class="he-num">{{ quantityOf(bGroup.key, criterion.path) }}</strong>
                 </span>
@@ -293,13 +289,10 @@
             <div class="he-section-head__title">
               <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
               <div>
-                <span class="he-section-label">القسم ج</span>
                 <h2>النشاط العلمي والمجتمعي (آخر 5 سنوات)</h2>
-                <p>تُدخل درجة واحدة لكل بند، ولا يتجاوز إجمالي القسم السقف المحدد.</p>
               </div>
             </div>
             <div class="he-section-head__score">
-              <span class="he-cap-chip">السقف <strong class="he-num">40</strong></span>
               <strong class="he-ratio he-num">{{ sectionCTotal }} <small>/ 40</small></strong>
               <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionCTotal / 40 * 100"></span></div>
             </div>
@@ -314,7 +307,6 @@
               <div class="he-criterion-main">
                 <h3 class="he-criterion-title">{{ criterion.label }}</h3>
                 <p class="he-criterion-hint">{{ criterion.hint }}</p>
-                <span class="he-max-chip">الحد الأقصى <strong class="he-num">{{ maxOf(cGroup.key, criterion.path) }}</strong></span>
                 <span class="he-quantity-chip" *ngIf="quantityOf(cGroup.key, criterion.path) !== null">
                   الكمية المحتسبة: <strong class="he-num">{{ quantityOf(cGroup.key, criterion.path) }}</strong>
                 </span>

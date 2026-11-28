@@ -13,7 +13,7 @@ import { FormRulesService } from '../../core/services/form-rules.service';
 import { loadFormRules } from '../../core/services/form-rules.test-helpers';
 import { HumanEncouragingApplicationFormComponent } from './encouraging-human-application-form.component';
 
-describe('human award form - conditional researchAuthors', () => {
+describe('human award form - validation', () => {
   let component: HumanEncouragingApplicationFormComponent;
   let rules: FormRulesService;
 
@@ -49,29 +49,8 @@ describe('human award form - conditional researchAuthors', () => {
     component = fixture.componentInstance;
   });
 
-  it('وحيد without authors => valid', () => {
-    const g = (component as any).entries.at(0);
-    g.patchValue({ researcherRole: 'وحيد', researchAuthors: [] }, { emitEvent: false });
-    const errors = (component as any).validateHumanForm('submit') as { path: string }[];
-    const paths = errors.map((e) => e.path);
-    expect(paths).not.toContain('internationalResearchEvaluation.0.researchAuthors');
-  });
 
-  it('مراسل without authors => invalid', () => {
-    const g = (component as any).entries.at(0);
-    g.patchValue({ researcherRole: 'مراسل', researchAuthors: [] }, { emitEvent: false });
-    const errors = (component as any).validateHumanForm('submit') as { path: string }[];
-    const paths = errors.map((e) => e.path);
-    expect(paths).toContain('internationalResearchEvaluation.0.researchAuthors');
-  });
 
-  it('مراسل with author => valid', () => {
-    const g = (component as any).entries.at(0);
-    g.patchValue({ researcherRole: 'مراسل', researchAuthors: ['author1'] }, { emitEvent: false });
-    const errors = (component as any).validateHumanForm('submit') as { path: string }[];
-    const paths = errors.map((e) => e.path);
-    expect(paths).not.toContain('internationalResearchEvaluation.0.researchAuthors');
-  });
 
   it('نموذج التشجيعية للقطاع الإنساني: غياب الدور أو الربع لا يزال خطأ مطلوبًا', () => {
     const g = (component as any).entries.at(0);
@@ -111,50 +90,5 @@ describe('human award form - conditional researchAuthors', () => {
     expect(g.get('quartile').hasError('required')).toBeTrue();
   });
 
-  it('لا يُدخل صف مقدّم الطلب في قيمة المؤلفين عند إعادة فتح الطلب', () => {
-    const APPLICANT = 'aaaaaaaaaaaaaaaaaaaaaaaa';
-    const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
-    (component as any).applicantAuthor = {
-      _id: APPLICANT,
-      nameAr: 'Applicant',
-      nameEn: 'Applicant',
-    };
 
-    const group = (component as any).buildEntryGroupFromModel({
-      researchTitle: 'title',
-      researchAuthors: [
-        { _id: APPLICANT, isApplicant: true, nameAr: 'Applicant' },
-        { _id: OTHER, nameAr: 'Other' },
-        APPLICANT,
-      ],
-    });
-
-    expect(group.get('researchAuthors')?.value).toEqual([OTHER]);
-  });
-
-  it('لا يُرسل معرّف مقدّم الطلب ضمن researchAuthors في الـpayload', () => {
-    const APPLICANT = 'aaaaaaaaaaaaaaaaaaaaaaaa';
-    const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
-    (component as any).applicantAuthor = {
-      _id: APPLICANT,
-      nameAr: 'Applicant',
-      nameEn: 'Applicant',
-    };
-
-    const entry = (component as any).entries.at(0);
-    entry.patchValue(
-      { researchAuthors: [APPLICANT, OTHER] },
-      { emitEvent: false },
-    );
-
-    const fd = (component as any).buildFormData() as FormData;
-    const sentAuthors = fd.getAll('internationalResearchEvaluation[0][researchAuthors][0]');
-
-    expect(sentAuthors).toEqual([OTHER]);
-    expect(fd.getAll('internationalResearchEvaluation[0][researchAuthors][1]')).toEqual([]);
-
-    const allValues: string[] = [];
-    fd.forEach((value) => allValues.push(String(value)));
-    expect(allValues).not.toContain(APPLICANT);
-  });
 });

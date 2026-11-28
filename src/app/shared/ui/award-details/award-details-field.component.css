@@ -1,0 +1,28 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hd-kv__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted, #64748b);
+}
+
+.hd-kv__label i {
+  color: var(--primary-light, #1f4168);
+  font-size: 12px;
+}
+
+.hd-kv__value {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft, #334155);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}

@@ -64,6 +64,7 @@ import {
   isApplicationAwardClosed,
   isApplicationSubmitted,
 } from '../../core/utils/award-kind';
+import { cleanAwardSectionTitle } from '../../shared/ui/award-form/award-section-title';
 
 /** مرفق إثبات (ملف) مرتبط ببند أو بحث. */
 interface ActivityAttachment {
@@ -72,7 +73,10 @@ interface ActivityAttachment {
 }
 
 /** بند نشاط مع مرفقاته (إثبات). */
-interface ActivityFieldView extends HumanActivityField {
+interface ActivityFieldView {
+  key: string;
+  label: string;
+  active: boolean;
   attachments: ActivityAttachment[];
 }
 
@@ -113,6 +117,9 @@ const EDITABLE_STATUSES: ReadonlyArray<HumanEncouragingStatus> = [
 export class HumanEncouragingApplicationDetailsComponent
   implements OnInit, OnDestroy
 {
+  /** تنقية عناوين الأقسام من حروف التقسيم والدرجات — للعرض فقط. */
+  readonly cleanAwardSectionTitle = cleanAwardSectionTitle;
+
   /** أسماء أقسام استمارة Z2 الرسمية (عرض فقط) */
   readonly councilResearchSectionTitle = COUNCIL_RESEARCH_SECTION_TITLE;
   readonly internationalResearchSectionTitle =
@@ -251,6 +258,7 @@ export class HumanEncouragingApplicationDetailsComponent
   }
 
   ngOnDestroy(): void {
+    this.sectionObserver?.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -506,6 +514,8 @@ export class HumanEncouragingApplicationDetailsComponent
             this.loadApplicationReports();
           }
           this.cdr.markForCheck();
+          // الأقسام تظهر بعد التحميل — ابدأ ملاحظتها لتظليل التنقل الجانبي
+          setTimeout(() => this.observeSections());
         },
         error: (err) => {
           this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
@@ -1680,16 +1690,6 @@ export class HumanEncouragingApplicationDetailsComponent
     return band ? `تقييم ${band}` : '—';
   }
 
-  /** اسم المؤلف — يقبل نص أو مرجع (_id) أو كائن مؤلف */
-  authorDisplayName(author: unknown): string {
-    if (typeof author === 'string') return author || '—';
-    const a = author as {
-      nameAr?: string;
-      nameEn?: string;
-      email?: string;
-    } | null;
-    return a?.nameAr || a?.nameEn || a?.email || '—';
-  }
 
   /** يدعم العنوان كنص أو كمصفوفة */
   joinTitle(title: string | string[] | null | undefined): string {
@@ -1963,7 +1963,6 @@ export class HumanEncouragingApplicationDetailsComponent
             label:
               String(entry?.title || '').trim() ||
               `تحقيق أو ترجمة كتاب رقم ${index + 1}`,
-            count: 1,
             active: true,
             attachments: proofUrl
               ? [{ url: proofUrl, name: this.fileNameFromUrl(proofUrl) }]
@@ -1991,7 +1990,6 @@ export class HumanEncouragingApplicationDetailsComponent
       key,
       label,
       active: !!item.active,
-      count: typeof item.count === 'number' ? item.count : null,
       attachments: this.getEntryAttachments(item),
     };
   }
@@ -2103,6 +2101,34 @@ export class HumanEncouragingApplicationDetailsComponent
     if (el instanceof HTMLDetailsElement) el.open = true;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // ─────────────────────── التنقل الجانبي (القسم النشط) ───────────────────────
+  /** معرّف القسم الظاهر حاليًا — لتظليل عنصر التنقل الجانبي أثناء التمرير. */
+  activeSection = 'sec-judges';
+
+  private sectionObserver: IntersectionObserver | null = null;
+
+  /** ملاحظة الأقسام داخل الصفحة وتحديث القسم النشط أثناء التمرير (عرض فقط). */
+  private observeSections(): void {
+    if (typeof IntersectionObserver === 'undefined') return;
+    this.sectionObserver?.disconnect();
+    const sections = document.querySelectorAll<HTMLElement>(
+      '.hd-panel[id^="sec-"]',
+    );
+    if (!sections.length) return;
+    this.sectionObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            this.activeSection = entry.target.id;
+            this.cdr.markForCheck();
+          }
+        }
+      },
+      { rootMargin: '-20% 0px -60% 0px' },
+    );
+    sections.forEach((section) => this.sectionObserver!.observe(section));
+  }
+
   // ربط تقييم بالمحكّم (عدّل أسماء الحقول لو مختلفة عندك)
   private matchEval(ev: any, judge: any): boolean {
     return (
@@ -2211,32 +2237,58 @@ cleanLabel(label: string | null | undefined): string {
 
   readonly scoreDetailLabels: Record<string, string> = {
     councilApprovedResearchScore:
-      'أ- النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية) (45)',
+      'أ- النشر العلمي الدولي (أبحاث المجلس + الأبحاث الدولية)',
     'internationalResearchEvaluationScore.researchTypeScore':
-      'ب-1) أبحاث منشورة في مجلات دولية أو محلية أو إقليمية متخصصة (12)',
+      'ب-1 أبحاث منشورة في مجلات دولية أو محلية أو إقليمية متخصصة',
     'internationalResearchEvaluationScore.researchRoleScore':
-      'ب-2) نصف درجة إذا كان اسم الباحث الأول باحث مراسل (3)',
+      'ب-2 أبحاث باسم الباحث المراسل (نصف درجة لكل بحث)',
     'internationalResearchEvaluationScore.total':
-      'ب- التقييم العلمي للبحوث الدولية (آخر 5 سنوات) (15)',
+      'إجمالي ب- التقييم العلمي للبحوث الدولية',
     'scientificActivity.awardsGrantsPatents':
-      'ج-1) الجوائز والمنح وبراءات الاختراع (5)',
+      'ج-1 الجوائز والمنح وبراءات الاختراع',
     'scientificActivity.scientificBodyMembership':
-      'ج-2) الانضمام لهيئات النشر الدولية وعضوية الجمعيات العلمية الدولية المتخصصة (5)',
+      'ج-2 الانضمام لهيئات النشر الدولية وعضوية الجمعيات العلمية الدولية المتخصصة',
     'scientificActivity.conferenceParticipation':
-      'ج-3) المشاركة في المؤتمرات الدولية أو ورش العمل — آخر 5 سنوات (10)',
+      'ج-3 المشاركة في المؤتمرات الدولية أو ورش العمل (آخر 5 سنوات)',
     'scientificActivity.publishedWorks_reviewActivities_thesisSupervision':
-      'ج-4) الإشراف على الرسائل العلمية، مؤلفات الكتب، التحكيم في المجلات العلمية (10)',
+      'ج-4 الإشراف على الرسائل العلمية ومؤلفات الكتب والتحكيم في المجلات العلمية',
     'scientificActivity.fundedResearch':
-      'ج-5) المشروعات البحثية الممولة وإنشاء مراكز ومعامل بحثية (5)',
+      'ج-5 المشروعات البحثية الممولة وإنشاء مراكز ومعامل بحثية',
     'scientificActivity.communityActivities':
-      'ج-6) المشاركة في إعداد وتنفيذ البرامج الدراسية والأنشطة المجتمعية والإدارية والمناصب (5)',
-    'scientificActivity.total': 'ج- النشاط العلمي والمجتمعي (آخر 5 سنوات) — الإجمالي (40)',
-    finalScore: 'الدرجة النهائية (100)',
+      'ج-6 البرامج الدراسية والأنشطة المجتمعية والإدارية والمناصب',
+          'scientificActivity.total': 'إجمالي ج- النشاط العلمي والمجتمعي',
+    finalScore: 'الدرجة النهائية',
   };
 
   getScoreDetailLabel(key?: string | null): string {
     if (!key) return '—';
     return this.scoreDetailLabels[key] || key;
+  }
+
+  /** ترتيب بنود استمارة التقييم (الترتيب الرسمي في الاستمارة). */
+  private readonly scoreDetailOrder: string[] = [
+    'councilApprovedResearchScore',
+    'internationalResearchEvaluationScore.researchTypeScore',
+    'internationalResearchEvaluationScore.researchRoleScore',
+    'internationalResearchEvaluationScore.total',
+    'scientificActivity.awardsGrantsPatents',
+    'scientificActivity.scientificBodyMembership',
+    'scientificActivity.conferenceParticipation',
+    'scientificActivity.publishedWorks_reviewActivities_thesisSupervision',
+    'scientificActivity.fundedResearch',
+    'scientificActivity.communityActivities',
+    'scientificActivity.total',
+    'finalScore',
+  ];
+
+  /** بنود ملخص الدرجات مرتبة حسب استمارة التقييم. */
+  get orderedScoreDetails(): any[] {
+    const details = this.evaluationSummary?.suggested?.scoreDetails ?? [];
+    const rank = (key?: string | null) => {
+      const i = this.scoreDetailOrder.indexOf(key ?? '');
+      return i === -1 ? this.scoreDetailOrder.length : i;
+    };
+    return [...details].sort((a: any, b: any) => rank(a?.key) - rank(b?.key));
   }
 
   readonly scoringCriteria: Array<{

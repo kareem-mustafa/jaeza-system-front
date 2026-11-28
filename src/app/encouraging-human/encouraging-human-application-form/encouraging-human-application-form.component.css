@@ -296,12 +296,6 @@ app-author-multi-select.is-invalid {
   color: var(--danger-text);
 }
 
-.hf-field__hint,
-.hf-field-hint {
-  font-size: 12px;
-  color: var(--muted);
-}
-
 .hf-row-error { margin: 0; padding: 0 6px 8px; }
 .hf-proof-error { margin: 0; }
 
@@ -380,7 +374,6 @@ app-author-multi-select.is-invalid {
   font-variant-numeric: tabular-nums;
 }
 
-.hf-badge-count,
 .hf-cat-counter { flex-shrink: 0; }
 
 /* ── الحالة الفارغة ── */
@@ -501,22 +494,6 @@ app-author-multi-select.is-invalid {
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
-
-.hf-section__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding-block-end: 12px;
-  border-block-end: 1px solid var(--border-light);
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--primary);
-}
-
-.hf-section__title i { color: var(--gold); }
-
-.hf-section-hint { margin: 0 0 16px; font-size: 13px; line-height: 1.8; color: var(--muted); }
 
 .hf-form-container {
   min-width: 0;
@@ -764,26 +741,6 @@ app-author-multi-select.is-invalid {
 .hf-classification-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: var(--control-h); }
 
 .hf-journals-section { margin-top: 16px; }
-
-.hf-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
-}
-
-.hf-sub-header-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.hf-sub-header-title-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.hf-sub-header-text h3 { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; color: var(--primary); }
-.hf-sub-header-desc { margin: 0; font-size: 13px; color: var(--muted); }
-.hf-section-header-actions { display: flex; align-items: center; gap: 8px; }
 
 .hf-research-card {
   margin-bottom: 14px;
@@ -1340,13 +1297,13 @@ app-author-multi-select.is-invalid {
   box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
-
-.hf-list-card-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border-light); }
-.hf-list-card-text { flex: 1; min-width: 0; }
-.hf-list-card-title { margin: 0 0 3px; font-size: 15px; font-weight: 800; color: var(--ink); }
-.hf-list-card-hint { margin: 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
-.hf-list-card-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 .hf-list-empty { font-size: 14px; }
+
+/* فاصل بصري بين الأنشطة وقائمتي المؤلفات والترجمة في نهاية الخطوة */
+.hf-works-card { margin-top: 10px; margin-bottom: 22px; }
+
+.hf-translations-card { margin-bottom: 0; }
+.hf-translations-card > .hf-list-card { margin-bottom: 0; }
 
 .hf-work-entry { border-bottom: 1px solid var(--border-light); }
 .hf-work-entry:last-child { border-bottom: 0; }
@@ -1399,19 +1356,7 @@ app-author-multi-select.is-invalid {
    ============================================================ */
 
 .hf-sa-group { border: 1px solid var(--border-light); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
-.hf-sa-group.hf-full-width { margin-top: 0; padding: 24px; }
-
-.hf-sa-title {
-  margin: 0 0 20px;
-  padding: 12px 16px;
-  border: 1px solid var(--gold-line);
-  border-radius: var(--radius-md);
-  background: var(--gold-soft);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.9;
-  color: var(--gold-text);
-}
+.hf-sa-group.hf-full-width { margin-top: 22px; padding: 24px; }
 
 .hf-sa-record {
   margin-bottom: 14px;
@@ -1432,7 +1377,7 @@ app-author-multi-select.is-invalid {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.hf-pub-file-field { margin-top: 2px; }
+/* العدد بنفس بنية الفيلد: ليبل فوق + إنبوت بنفس عرض/ارتفاع السيلكت — في نفس المستوى */.hf-pub-file-field { margin-top: 2px; }
 
 /* ============================================================
    14) الخطوة 5 — المراجعة والتقديم
@@ -1650,6 +1595,27 @@ app-author-multi-select.is-invalid {
 .hf-rv-field-label { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .hf-rv-field-value { display: block; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
 
+/* روابط المراجعة تُعرض كأزرار */
+.hf-rv-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px 12px;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.hf-rv-link-btn:hover { background: var(--primary); color: #fff; }
+.hf-rv-link-btn i { font-size: 11px; }
+
 .hf-rv-activity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; align-items: start; }
 
 .hf-rv-activity-tile {
@@ -1696,22 +1662,6 @@ app-author-multi-select.is-invalid {
 
 .hf-rv-activity-entry strong { font-weight: 700; color: var(--ink); }
 .hf-rv-activity-entry span { flex: 0 0 auto; font-weight: 800; color: var(--primary); }
-
-.hf-review-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 16px;
-  border: 1px solid var(--info-line);
-  border-radius: var(--radius-sm);
-  background: var(--info-soft);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.8;
-  color: var(--info-text);
-}
-
-.hf-review-note i { margin-top: 5px; }
 
 /* ============================================================
    15) شريط الأزرار السفلي (شريط أبيض واحد)
@@ -1826,9 +1776,6 @@ app-author-multi-select.is-invalid {
 
   .hf-personal-grid { grid-template-columns: repeat(2, 1fr); }
   .hf-personal-head, .hf-personal-body { padding-inline: 24px; }
-
-  .hf-section-header { flex-direction: column; align-items: stretch; }
-  .hf-section-header-actions { justify-content: space-between; }
   .hf-rc-head-actions { width: 100%; justify-content: space-between; }
 
   .hf-awards-summary { flex-direction: column; align-items: stretch; }
@@ -1842,10 +1789,7 @@ app-author-multi-select.is-invalid {
   .hf-award-row .hf-proof-slot, .hf-proof-slot { order: 4; width: 100%; max-width: none; }
 
   .hf-work-grid { grid-template-columns: 1fr; }
-  .hf-w-field.hf-w-span2 { grid-column: auto; }
-  .hf-list-card-head { flex-wrap: wrap; }
-  .hf-list-card-actions { width: 100%; justify-content: space-between; }
-  .hf-sa-group.hf-full-width, .hf-sa-record { padding: 16px; }
+  .hf-w-field.hf-w-span2 { grid-column: auto; }  .hf-sa-group.hf-full-width, .hf-sa-record { padding: 16px; }
 
   .hf-rv-hero { flex-direction: column; align-items: flex-start; gap: 18px; padding: 22px; }
   .hf-rv-hero-stats { width: 100%; }
@@ -1868,7 +1812,7 @@ app-author-multi-select.is-invalid {
   .hf-personal-avatar { width: 56px; height: 56px; font-size: 24px; }
   .hf-personal-name { font-size: 21px; }
 
-  .hf-section { padding: 16px; }
+  .hf-section, section[app-award-form-section] { padding: 16px; }
   .hf-cat-block { padding: 16px 14px 18px; }
   .hf-award-cat-head { flex-wrap: wrap; }
   .hf-cat-title { flex: 1 1 calc(100% - 60px); }
@@ -1897,129 +1841,14 @@ app-author-multi-select.is-invalid {
   }
 }
 
-/* ───────── بنود القسم ج المرقّمة (استمارة Z2) ───────── */
-
-.hf-item-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  margin: 18px 0 10px;
-  border-radius: 12px;
-  background: var(--surface-sunken, rgba(15, 39, 73, 0.04));
-  border-inline-start: 4px solid var(--gold, #c9a227);
-}
-
-.hf-item-num {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--navy, #0f2749);
-  color: #fff;
-  font-weight: 800;
-  font-size: 14px;
-}
-
-.hf-item-head-text { min-width: 0; flex: 1; }
-
-.hf-item-title {
-  margin: 0 0 2px;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--ink, #10233f);
-  line-height: 1.5;
-}
-
-.hf-item-hint {
-  margin: 0;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-soft, #4b5b73);
-  line-height: 1.6;
-}
-
-.hf-item-max {
-  flex: none;
-  align-self: center;
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--navy, #0f2749);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.hf-item-max strong { color: var(--gold, #e0b84a); }
-
-/* شارة السقف بجوار عناوين الأقسام */
-.hf-cap-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-inline-start: 10px;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: var(--surface-sunken, rgba(15, 39, 73, 0.06));
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink-soft, #4b5b73);
-  vertical-align: middle;
-}
-
-.hf-cap-pill strong { color: var(--gold-text, #9a7414); }
-
-/* ملاحظة القسم ب المحسوب آليًا */
-.hf-computed-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(201, 162, 39, 0.08);
-  border: 1px dashed rgba(154, 116, 20, 0.4);
-  color: var(--ink-soft, #4b5b73);
-}
-
-.hf-computed-note i { color: var(--gold-text, #9a7414); margin-top: 3px; }
-
-/* ب) المراجعة — قسم مقروء فقط */
-.hf-rv-computed { padding: 4px 2px; }
-
-.hf-rv-computed p {
-  margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-soft, #4b5b73);
-}
-
-.hf-rv-computed ul {
-  margin: 0;
-  padding: 0 18px 0 0;
-  display: grid;
-  gap: 6px;
-}
-
-.hf-rv-computed li {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink, #10233f);
-  line-height: 1.7;
-}
-
-.hf-rv-computed li strong { color: var(--gold-text, #9a7414); }
-
 /* ══════════ الإقرار بصحة البيانات ══════════ */
 .declaration-check {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   margin-top: 24px;
-  padding: 16px;
+  padding: 16px 18px;
   border: 1px solid var(--line, #e5e7eb);
   border-radius: var(--r-md, 12px);
   background: var(--surface-2, #fffdf7);
@@ -2033,13 +1862,21 @@ app-author-multi-select.is-invalid {
 
 .declaration-check:hover { border-color: var(--brand-300, #d6b25e); }
 
+/* مربع الاختيار في بداية الصف (يمين الواجهة في RTL) والنص بجانبه */
+.declaration-check > span { flex: 1 1 auto; min-width: 0; }
+
 .declaration-check input[type="checkbox"] {
   width: 20px;
   height: 20px;
-  margin-top: 4px;
+  margin: 0;
   flex-shrink: 0;
   accent-color: var(--brand-600, #9a7414);
   cursor: pointer;
+}
+
+.declaration-check input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--brand-600, #9a7414);
+  outline-offset: 2px;
 }
 
 .declaration-check strong { color: var(--brand-900, #5a4308); }
@@ -2054,4 +1891,10 @@ app-author-multi-select.is-invalid {
   font-size: 13px;
   font-weight: 700;
   color: #b91c1c;
+}
+
+/* ترتيب صفحة الأنشطة يتبع ترتيب DOM: الأنشطة ثم المؤلفات ثم الترجمة ثم الأنشطة المجتمعية */
+.hf-scientific-activity-section {
+  display: flex;
+  flex-direction: column;
 }

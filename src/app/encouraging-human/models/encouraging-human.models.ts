@@ -111,7 +111,6 @@ export interface HumanJournalEntry {
   quartile?: HumanQuartile;
   researcherRole?: HumanResearcherRole;
   councilRatingBand?: HumanCouncilRatingBand;
-  researchAuthors?: HumanResearchAuthor[] | HumanResearchAuthorRef[];
 }
 
 /* ============================================================
@@ -120,7 +119,6 @@ export interface HumanJournalEntry {
 
 export interface HumanResearchEntryBase {
   _id?: string;
-  researchAuthors: HumanResearchAuthorRef[];
   journalTitle: string;
   journalUrl: string;
   researchTitle: string;
@@ -405,11 +403,11 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
   },
   {
     key: 'internationalResearchEvaluationScore',
-    title: 'التقييم العلمي للبحوث الدولية (آخر 5 سنوات)',
+    title: 'التقييم العلمي للبحوث الدولية (البحوث المنشورة آخر 5 سنوات)',
     maxTotal: 15,
     criteria: [
       { path: 'researchTypeScore', label: 'أبحاث منشورة في مجلات دولية أو محلية أو إقليمية متخصصة', max: 12, hint: 'مفهرسة في Scopus=3، فئة المجلس 4-7=2، فئة المجلس 1-3=1، لآخر 5 سنوات، بحد أقصى 12' },
-      { path: 'researchRoleScore', label: 'نصف درجة إذا كان اسم الباحث الأول باحث مراسل', max: 3, hint: 'نصف درجة لكل بحث يكون فيه الباحث أول المؤلفين ومراسلًا، بحد أقصى 3' },
+      { path: 'researchRoleScore', label: 'نصف درجة إذا كان اسم الباحث الأول باحث مراسل ولا يعطى أي نقاط إذا كان خلاف ذلك', max: 3, hint: 'نصف درجة لكل بحث يكون فيه الباحث أول المؤلفين ومراسلًا، بحد أقصى 3' },
     ],
   },
   {
@@ -419,15 +417,15 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
     criteria: [
       { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 5, hint: 'دولي=2، إقليمي=1، محلي=0.5 (لا تُحتسب جوائز الجامعة للنشر العلمي) — بحد أقصى 5' },
       { path: 'scientificBodyMembership', label: 'الانضمام لهيئات النشر الدولية وعضوية الجمعيات العلمية الدولية المتخصصة', max: 5, hint: 'هيئة تحرير مجلة دولية مفهرسة Scopus/WOS=1، جمعية علمية متخصصة=0.5 — بحد أقصى 5' },
-      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات الدولية أو ورش العمل — آخر 5 سنوات', max: 10, hint: 'مؤتمر دولي بإلقاء بحث=1، محلي=0.5، تنظيم مؤتمر/ورشة أو رئاسة جلسات=0.5، المعارض الفنية=0.5 — بحد أقصى 10' },
+      { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات الدولية أو ورش العمل (خلال آخر خمس سنوات قبل التقدم للجائزة)', max: 10, hint: 'مؤتمر دولي بإلقاء بحث=1، محلي=0.5، تنظيم مؤتمر/ورشة أو رئاسة جلسات=0.5، المعارض الفنية=0.5 — بحد أقصى 10' },
       {
         path: 'publishedWorks_reviewActivities_thesisSupervision',
-        label: 'الإشراف على الرسائل العلمية، مؤلفات الكتب، التحكيم في المجلات العلمية',
+        label: 'الإشراف على الرسائل العلمية - مؤلفات كتب علمية تم نشرها في دور نشر - التحكيم في المجلات العلمية',
         max: 10,
         hint: 'رسالة ماجستير/دكتوراه=1، كتاب دولي=2، محلي/فصل=1؛ تحكيم مجلة دولية Scopus/WOS=1، محلية متخصصة=0.5، رسالة أو كتاب=0.5، لجان ترقيات=1؛ تحقيق وترجمة كتب=3 — بحد أقصى 10',
       },
-      { path: 'fundedResearch', label: 'المشروعات البحثية الممولة وإنشاء مراكز ومعامل بحثية', max: 5, hint: 'باحث رئيسي/مركز أو معمل=2، باحث مشارك=1، مشاركة في مشروع جامعي=0.5 — بحد أقصى 5' },
-      { path: 'communityActivities', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية والأنشطة المجتمعية والإدارية والمناصب', max: 5, hint: 'أوزان الأنشطة والمناصب معًا (رئيس جامعة/نائب/مرموقة=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3) — بحد أقصى 5' },
+      { path: 'fundedResearch', label: 'المشروعات البحثية الممولة - إنشاء مراكز ومعامل بحثية بالجامعة', max: 5, hint: 'باحث رئيسي/مركز أو معمل=2، باحث مشارك=1، مشاركة في مشروع جامعي=0.5 — بحد أقصى 5' },
+      { path: 'communityActivities', label: 'المشاركة في إعداد وتنفيذ البرامج الدراسية - المشاريع القومية - برامج ذات مردود مجتمعي - القوافل - عضوية لجان علمية بالجامعة أو خارجها - استشارات وخدمات مجتمعية - الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني - مشاركة في أعمال إنشائية - المشاركة في أعمال الجودة - الأنشطة الجامعية - مناصب إدارية أو مناصب مرموقة', max: 5, hint: 'أوزان الأنشطة والمناصب معًا (رئيس جامعة/نائب/مرموقة=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3) — بحد أقصى 5' },
     ],
   },
 ];
@@ -615,7 +613,6 @@ export const ALLOWED_FILE_MIME_TYPES = [
 
 export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
   _id: undefined,
-  researchAuthors: [],
   journalTitle: '',
   journalUrl: '',
   researchTitle: '',
@@ -633,7 +630,6 @@ export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
 
 export const createBlankHumanInternationalEntry = (): HumanInternationalResearchEntry => ({
   _id: undefined,
-  researchAuthors: [],
   journalTitle: '',
   journalUrl: '',
   researchTitle: '',
