@@ -135,6 +135,24 @@ export class ReportsComponent implements OnInit, OnDestroy {
   toDate = '';
   private searchDebounceTimer: number | null = null;
 
+  // ============ فلاتر إضافية ============
+  /** نوع الملف: '' (الكل) | 'generated' (مولّد آليًا) | 'upload' (موقّع مرفوع) */
+  fileTypeFilter: '' | 'generated' | 'upload' = '';
+  /** الكلية / القسم / الدرجة العلمية — من بيانات المتقدم المُpopulate */
+  collegeFilter = '';
+  departmentFilter = '';
+  scientificDegreeFilter = '';
+  /** القطاع — قائمة يدوية تظهر فقط حين لا توجد جائزة مختارة مسبقًا */
+  categoryFilter = '';
+
+  collegeOptions: OptionItem[] = [];
+  departmentOptions: OptionItem[] = [];
+  scientificDegreeOptions: OptionItem[] = [];
+  categoryOptions: OptionItem[] = [];
+
+  /** الفرز: الأحدث / الأقدم */
+  sortFilter: 'newest' | 'oldest' = 'newest';
+
   // ============ Dropdown Filters ============
   typeOptions: OptionItem[] = [];
   selectedTypeId = '';
@@ -337,7 +355,16 @@ export class ReportsComponent implements OnInit, OnDestroy {
   }
 
   get hasAdvancedFilters(): boolean {
-    return !!this.searchTerm.trim() || !!this.selectedApplicantId || this.hasDateFilter;
+    return (
+      !!this.searchTerm.trim() ||
+      !!this.selectedApplicantId ||
+      this.hasDateFilter ||
+      !!this.fileTypeFilter ||
+      !!this.collegeFilter ||
+      !!this.departmentFilter ||
+      !!this.scientificDegreeFilter ||
+      !!this.categoryFilter
+    );
   }
 
   get hasActiveFilters(): boolean {
@@ -349,6 +376,13 @@ export class ReportsComponent implements OnInit, OnDestroy {
     if (this.searchTerm.trim()) parts.push(`بحث: ${this.searchTerm.trim()}`);
     if (this.selectedApplicantId) parts.push(`المتقدم: ${this.getApplicantLabel(this.selectedApplicantId)}`);
     if (this.hasDateFilter) parts.push(this.getDateFilterLabel());
+    if (this.fileTypeFilter) {
+      parts.push(this.fileTypeFilter === 'upload' ? 'التقارير الموقّعة' : 'التقارير الأصلية');
+    }
+    if (this.collegeFilter) parts.push(`الكلية: ${this.collegeFilter}`);
+    if (this.departmentFilter) parts.push(`القسم: ${this.departmentFilter}`);
+    if (this.scientificDegreeFilter) parts.push(`الدرجة العلمية: ${this.scientificDegreeFilter}`);
+    if (this.categoryFilter) parts.push(`القطاع: ${this.categoryFilter}`);
 
     if (!this.selectedPrize && (this.selectedTypeId || this.selectedAwardId)) {
       if (this.selectedTypeId) parts.push(`النوع: ${this.getTypeLabel(this.selectedTypeId)}`);
@@ -462,6 +496,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
         const fetched = res.data || [];
         this.allFetchedReports = this.filterReportsForRole(fetched);
         this.updateApplicantOptions();
+        this.updateFilterOptions();
         if (clientSide) {
           this.applyClientSideFilters();
         } else {
@@ -508,6 +543,32 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
     if (this.hasDateFilter) filtered = filtered.filter((r) => this.matchesDateFilter(r));
 
+    // نوع التقرير: مولّد آليًا / موقّع مرفوع
+    if (this.fileTypeFilter) {
+      filtered = filtered.filter((r) =>
+        this.fileTypeFilter === 'upload' ? r.fileType === 'upload' : r.fileType !== 'upload',
+      );
+    }
+
+    // بيانات المتقدم: الكلية / القسم / الدرجة العلمية
+    if (this.collegeFilter) {
+      filtered = filtered.filter((r) => this.getApplicantField(r, 'college') === this.collegeFilter);
+    }
+    if (this.departmentFilter) {
+      filtered = filtered.filter((r) => this.getApplicantField(r, 'department') === this.departmentFilter);
+    }
+    if (this.scientificDegreeFilter) {
+      filtered = filtered.filter((r) => this.getApplicantField(r, 'scientificDegree') === this.scientificDegreeFilter);
+    }
+
+    // القطاع (القائمة اليدوية — تظهر حين لا توجد جائزة مختارة)
+    if (this.categoryFilter) {
+      filtered = filtered.filter((r) => this.getCategoryTitle(r) === this.categoryFilter);
+    }
+
+    // الفرز — قبل الإحصاءات والتقسيم لصفحات
+    this.sortReports(filtered);
+
     this.total = filtered.length;
     this.pages = Math.max(1, Math.ceil(this.total / this.limit));
     if (this.page > this.pages) this.page = 1;
@@ -519,6 +580,30 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
     const start = (this.page - 1) * this.limit;
     this.reports = filtered.slice(start, start + this.limit);
+  }
+
+  /**
+   * فرز التقارير حسب الاختيار — المجموعات (الكروت المجمّعة) تظهر بالترتيب
+   * نفسه لأنها تُبنى من ترتيب هذه القائمة.
+   */
+  private sortReports(reports: Report[]): void {
+    const byDateDesc = (a: Report, b: Report) =>
+      new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+
+    if (this.sortFilter === 'oldest') reports.sort((a, b) => -byDateDesc(a, b));
+    else reports.sort(byDateDesc);
+  }
+
+  /** معالج موحّد للفلاتر المنسدلة الجديدة — كلها فلترة محلية فورية دون إعادة جلب */
+  onSimpleFilterChange(): void {
+    this.page = 1;
+    this.isClientSideFiltering = true;
+    this.applyClientSideFilters();
+    this.cdr.markForCheck();
+  }
+
+  onSortChange(): void {
+    this.onSimpleFilterChange();
   }
 
   private getReportSearchText(report: Report): string {
@@ -606,6 +691,37 @@ export class ReportsComponent implements OnInit, OnDestroy {
       options.set(id, email !== '—' ? `${name} — ${email}` : name);
     }
     this.applicantOptions = Array.from(options.entries()).map(([id, label]) => ({ id, label }));
+  }
+
+  /**
+   * خيارات فلاتر الكلية/القسم/الدرجة/القطاع — القيم الموجودة فعلًا في
+   * التقارير المجلوبة (بعد فلترة الدور) مرتبة أبجديًا، مع تصفير أي فلتر
+   * مختار لم يعد موجودًا بعد تحديث البيانات.
+   */
+  private updateFilterOptions(): void {
+    const distinct = (extractor: (r: Report) => string): string[] => {
+      const set = new Set<string>();
+      for (const r of this.allFetchedReports) {
+        const value = (extractor(r) || '').trim();
+        if (value) set.add(value);
+      }
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'ar'));
+    };
+
+    const colleges = distinct((r) => this.getApplicantField(r, 'college'));
+    const departments = distinct((r) => this.getApplicantField(r, 'department'));
+    const degrees = distinct((r) => this.getApplicantField(r, 'scientificDegree'));
+    const categories = distinct((r) => this.getCategoryTitle(r));
+
+    this.collegeOptions = colleges.map((v) => ({ id: v, label: v }));
+    this.departmentOptions = departments.map((v) => ({ id: v, label: v }));
+    this.scientificDegreeOptions = degrees.map((v) => ({ id: v, label: v }));
+    this.categoryOptions = categories.map((v) => ({ id: v, label: v }));
+
+    if (this.collegeFilter && !colleges.includes(this.collegeFilter)) this.collegeFilter = '';
+    if (this.departmentFilter && !departments.includes(this.departmentFilter)) this.departmentFilter = '';
+    if (this.scientificDegreeFilter && !degrees.includes(this.scientificDegreeFilter)) this.scientificDegreeFilter = '';
+    if (this.categoryFilter && !categories.includes(this.categoryFilter)) this.categoryFilter = '';
   }
 
   onSearchChange(): void {
@@ -730,6 +846,12 @@ export class ReportsComponent implements OnInit, OnDestroy {
     this.selectedAwardId = '';
     this.awardSearchTerm = '';
     this.awardDropdownOpen = false;
+    this.fileTypeFilter = '';
+    this.collegeFilter = '';
+    this.departmentFilter = '';
+    this.scientificDegreeFilter = '';
+    this.categoryFilter = '';
+    this.sortFilter = 'newest';
 
     if (this.searchDebounceTimer !== null) { window.clearTimeout(this.searchDebounceTimer); this.searchDebounceTimer = null; }
 
@@ -864,6 +986,29 @@ export class ReportsComponent implements OnInit, OnDestroy {
       if (fromUser) return fromUser;
     }
     return this.extractRefId(r.userId);
+  }
+
+  /** حقل من بيانات المتقدم المُpopulate (college / department / scientificDegree...)
+   *  — قد يكون نصًا أو مرجعًا مُpopulate ({ _id, title }) */
+  private getApplicantField(report: Report, field: string): string {
+    const applicant: any = this.extractApplicant(report);
+    const value = applicant ? applicant[field] : '';
+    if (!value) return '';
+    if (typeof value === 'string') return value;
+    if (typeof value === 'object') {
+      const ref: any = value;
+      return String(ref.title || ref.name || ref._id || '');
+    }
+    return String(value);
+  }
+
+  /** عنوان القطاع (Category) المُpopulate على التقرير */
+  getCategoryTitle(report: Report): string {
+    const category: any = this.extractCategoryRef(report);
+    if (category && typeof category === 'object' && category.title) {
+      return String(category.title);
+    }
+    return '';
   }
 
   getTypeTitle(report: Report): string {

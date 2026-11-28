@@ -22,7 +22,6 @@ import { catchError } from 'rxjs/operators';
 import { SuperiorityService } from '../services/superiority.service';
 import { SuperiorityHumanService } from '../../superiority-human/services/superiority-human.service';
 import { NotificationService } from '../../core/services/notification.service';
-import { CategoryService } from '../../core/services/category.service';
 import { AwardService } from '../../core/services/award.service';
 import { PrizeService } from '../../core/services/prize.service';
 import {
@@ -31,7 +30,6 @@ import {
   SuperiorityStatus,
   SUPERIORITY_STATUS_LABELS,
 } from '../models/superiority.models';
-import { Category } from '../../core/models/category';
 import { Award } from '../../core/models/award';
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
@@ -71,7 +69,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   private readonly router = inject(Router);
   private readonly service = inject(SuperiorityService);
   private readonly humanService = inject(SuperiorityHumanService);
-  private readonly categoryService = inject(CategoryService);
   private readonly awardService = inject(AwardService);
   private readonly prizeService = inject(PrizeService);
   private readonly notificationService = inject(NotificationService);
@@ -105,13 +102,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   selectedPrize = 'all';
   availablePrizes: Array<{ _id: string; title: string }> = [];
 
-  /** 🗂️ فلتر القطاع (Category) */
-  selectedCategory = 'all';
-  availableCategories: Category[] = [];
-
-  /** كل الفئات الخام من الـ API */
-  private allCategories: Category[] = [];
-
   /** كل الجوائز الخام من الـ API (قبل الفلترة) */
   private allAwards: Award[] = [];
 
@@ -123,10 +113,10 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     label: string;
   }> = [
     { value: 'all', label: 'جميع الحالات' },
-    { value: 'draft', label: SUPERIORITY_STATUS_LABELS.draft },
     { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
     { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
     { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
+    { value: 'finished', label: SUPERIORITY_STATUS_LABELS.finished },
   ];
 
   // Pagination
@@ -162,9 +152,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       ),
       // هذا القطاع التطبيقي فقط — لا ندمج طلبات القطاع الإنساني هنا.
       humanApps: of([] as HumanSuperiorityApplication[]),
-      categories: this.categoryService.getCategories().pipe(
-        catchError(() => of({ success: false, data: [] as Category[] })),
-      ),
       awards: this.awardService.getAwards().pipe(
         catchError(() => of({ success: false, data: [] as Award[] })),
       ),
@@ -179,7 +166,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
           this.cdr.markForCheck();
         }),
       )
-      .subscribe(({ apps, humanApps, categories, awards, prizes }) => {
+      .subscribe(({ apps, humanApps, awards, prizes }) => {
         // ✅ ندمج طلبات القطاعين مع معلّم القطاع على كل صف
         const appliedRows = (apps || []).map((a) => this.tagRow(a, 'applied'));
         const humanRows = (humanApps || []).map((h) =>
@@ -187,20 +174,13 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
         );
         this.applications = [...appliedRows, ...humanRows];
 
-        this.allCategories = categories?.data || [];
         this.allAwards = awards?.data || [];
 
         // ✅ نحدد جائزة التفوق الأم
         this.fixedPrize = this.findSuperiorityPrize(prizes?.data || []);
 
-        // ✅ قطاعات جائزة التفوق (بدون تكرار)
-        this.availableCategories = this.buildAvailableCategories();
-
         // ✅ كل جوائز جائزة التفوق (بدون تكرار)
         this.availablePrizes = this.buildAllAwardsOptions();
-
-        // ✅ نبني الجوائز المفلترة حسب القطاع (لو محدد)
-        this.refreshAvailablePrizesForCategory();
 
         this.applyFilters();
       });
@@ -218,57 +198,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     this.searchControl.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntil(this.destroy$))
       .subscribe(() => this.applyFilters());
-  }
-
-  /**
-   * ✅ بناء قائمة القطاعات من كل قطاعات جائزة التفوق.
-   */
-  private buildAvailableCategories(): Category[] {
-    let list: Category[];
-
-    if (this.fixedPrize) {
-      const prizeId = this.fixedPrize._id;
-      list = this.allCategories.filter(
-        (cat) => this.resolveCategoryPrizeId(cat) === prizeId,
-      );
-      if (list.length === 0) list = this.allCategories;
-    } else {
-      list = this.allCategories;
-    }
-
-    return this.dedupeCategories(list);
-  }
-
-  private dedupeCategories(categories: Category[]): Category[] {
-    const byTitle = new Map<string, Category>();
-    for (const cat of categories) {
-      const key = this.normalizeArabic(cat.title || '');
-      if (key && !byTitle.has(key)) {
-        byTitle.set(key, cat);
-      }
-    }
-    return Array.from(byTitle.values()).sort((a, b) =>
-      (a.title || '').localeCompare(b.title || '', 'ar'),
-    );
-  }
-
-  private normalizeArabic(str: string): string {
-    return (str || '')
-      .replace(/[\u064B-\u065F\u0670]/g, '')
-      .replace(/[إأآا]/g, 'ا')
-      .replace(/ى/g, 'ي')
-      .replace(/ؤ/g, 'و')
-      .replace(/ئ/g, 'ي')
-      .replace(/ة/g, 'ه')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .toLowerCase();
-  }
-
-  private resolveCategoryPrizeId(cat: Category): string | null {
-    const raw = (cat as any).type || (cat as any).prize;
-    if (!raw) return null;
-    return typeof raw === 'object' ? (raw._id || raw.id) : raw;
   }
 
   private findSuperiorityPrize(prizes: Prize[]): Prize | null {
@@ -335,51 +264,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     );
   }
 
-  /**
-   * ✅ فلترة الجوائز حسب القطاع المختار (لو محدد)، وإلا كل الجوائز.
-   */
-  private refreshAvailablePrizesForCategory(): void {
-    const allPrizes = this.buildAllAwardsOptions();
-
-    if (this.selectedCategory === 'all') {
-      this.availablePrizes = allPrizes;
-      this.resetInvalidPrizeSelection();
-      return;
-    }
-
-    // حاول الفلترة من award.category مباشرة
-    const awardCategoryMap = new Map<string, string>();
-    for (const a of this.allAwards) {
-      const catId = this.resolveAwardCategoryId(a);
-      if (catId) awardCategoryMap.set(a._id, catId);
-    }
-
-    let filtered: Array<{ _id: string; title: string }> = [];
-
-    if (awardCategoryMap.size > 0) {
-      filtered = allPrizes.filter(
-        (p) => awardCategoryMap.get(p._id) === this.selectedCategory,
-      );
-    }
-
-    // fallback: من الطلبات (في حال غياب category في الجائزة)
-    if (filtered.length === 0) {
-      const awardIdsInCategory = new Set<string>();
-      for (const app of this.applications) {
-        if (this.resolveCategoryId(app) === this.selectedCategory) {
-          const awardId = this.getAwardId(app);
-          if (awardId) awardIdsInCategory.add(awardId);
-        }
-      }
-      filtered = allPrizes.filter((p) => awardIdsInCategory.has(p._id));
-    }
-
-    // في حال إرجاع الفلترة نتيجة فارغة (تختلف بنية البيانات) → نعرض الكل بدل إبقائها فارغة
-    this.availablePrizes = filtered.length > 0 ? filtered : allPrizes;
-
-    this.resetInvalidPrizeSelection();
-  }
-
   private resetInvalidPrizeSelection(): void {
     if (
       this.selectedPrize !== 'all' &&
@@ -387,41 +271,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     ) {
       this.selectedPrize = 'all';
     }
-  }
-
-  private resolveAwardCategoryId(award: Award): string | null {
-    const raw = (award as any).category || (award as any).categoryId;
-    if (!raw) return null;
-    return typeof raw === 'object' ? (raw._id || raw.id) : raw;
-  }
-
-  private resolveCategoryId(app: SuperiorityApplication): string | null {
-    const raw = (app as any).categoryId || (app as any).category;
-    if (raw) {
-      return typeof raw === 'object' ? (raw._id || raw.id) : raw;
-    }
-
-    const award = (app as any).awardId;
-    if (award && typeof award === 'object') {
-      const awardCat = award.category || award.categoryId;
-      if (awardCat) {
-        return typeof awardCat === 'object'
-          ? (awardCat._id || awardCat.id)
-          : awardCat;
-      }
-    }
-
-    const applicant = (app as any).applicantId;
-    if (applicant && typeof applicant === 'object') {
-      const userCat = applicant.category || applicant.categoryId;
-      if (userCat) {
-        return typeof userCat === 'object'
-          ? (userCat._id || userCat.id)
-          : userCat;
-      }
-    }
-
-    return null;
   }
 
   private getAwardId(app: SuperiorityApplication): string | null {
@@ -442,12 +291,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
         return false;
       }
       if (this.selectedPrize !== 'all' && this.getAwardId(app) !== this.selectedPrize) {
-        return false;
-      }
-      if (
-        this.selectedCategory !== 'all' &&
-        this.resolveCategoryId(app) !== this.selectedCategory
-      ) {
         return false;
       }
       return !term || this.buildSearchText(app).includes(term);
@@ -489,17 +332,11 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     this.applyFilters();
   }
 
-  onCategoryChange(): void {
-    this.refreshAvailablePrizesForCategory();
-    this.applyFilters();
-  }
-
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
     this.selectedStatus = 'all';
     this.selectedSector = 'all';
     this.selectedPrize = 'all';
-    this.selectedCategory = 'all';
     this.availablePrizes = this.buildAllAwardsOptions();
     this.applyFilters();
   }
@@ -509,8 +346,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       !!this.searchControl.value?.trim() ||
       this.selectedStatus !== 'all' ||
       this.selectedSector !== 'all' ||
-      this.selectedPrize !== 'all' ||
-      this.selectedCategory !== 'all'
+      this.selectedPrize !== 'all'
     );
   }
 
@@ -534,20 +370,20 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
 
   get stats(): {
     total: number;
-    draft: number;
     pending: number;
     underReview: number;
     evaluated: number;
+    finished: number;
   } {
     const count = (status: SuperiorityStatus) =>
       this.applications.filter((a) => a.status === status).length;
 
     return {
       total: this.applications.length,
-      draft: count('draft'),
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),
+      finished: count('finished'),
     };
   }
 
@@ -647,10 +483,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
 
   trackByPrizeId(_: number, prize: { _id: string }): string {
     return prize._id;
-  }
-
-  trackByCategoryId(_: number, category: Category): string {
-    return category._id;
   }
 
   viewDetails(app: JudgeApplicationRow): void {

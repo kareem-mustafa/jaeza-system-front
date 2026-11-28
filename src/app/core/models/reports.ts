@@ -68,6 +68,10 @@ export interface ApplicationRef {
   _id?: string;
   id?: string;
   referenceCode?: string;
+  /** حالة الطلب — تُدمج من الباك (attachReferenceCodes) لفلاتر الواجهة */
+  status?: string;
+  /** تاريخ إنشاء الطلب — تُدمج من الباك كذلك */
+  createdAt?: string;
   applicantId?: string | Partial<User> | null;
   userId?: string | Partial<User> | null;
   awardId?: string | Partial<Award> | null;

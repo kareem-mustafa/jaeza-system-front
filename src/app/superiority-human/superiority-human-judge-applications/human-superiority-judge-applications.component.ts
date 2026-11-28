@@ -137,10 +137,10 @@ export class HumanSuperiorityJudgeApplicationsComponent implements OnInit, OnDes
     label: string;
   }> = [
     { value: 'all', label: 'جميع الحالات' },
-    { value: 'draft', label: HUMAN_STATUS_LABELS.draft },
     { value: 'pending', label: HUMAN_STATUS_LABELS.pending },
     { value: 'under_review', label: HUMAN_STATUS_LABELS.under_review },
     { value: 'evaluated', label: HUMAN_STATUS_LABELS.evaluated },
+    { value: 'finished', label: HUMAN_STATUS_LABELS.finished },
   ];
 
   // Pagination
@@ -315,20 +315,20 @@ export class HumanSuperiorityJudgeApplicationsComponent implements OnInit, OnDes
 
   get stats(): {
     total: number;
-    draft: number;
     pending: number;
     underReview: number;
     evaluated: number;
+    finished: number;
   } {
     const count = (status: HumanSuperiorityStatus) =>
       this.applications.filter((a) => a.status === status).length;
 
     return {
       total: this.applications.length,
-      draft: count('draft'),
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),
+      finished: count('finished'),
     };
   }
 

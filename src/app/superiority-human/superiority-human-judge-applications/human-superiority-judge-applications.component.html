@@ -9,7 +9,6 @@
       </span>
       <div class="hero__text">
         <h1 class="hero__title">طلبات التفوق المسندة إليّ</h1>
-        <p class="hero__subtitle">الطلبات التي تم تعيينك كمحكّم عليها في جائزة التفوق — القطاع الإنساني</p>
       </div>
     </section>
 
@@ -20,14 +19,6 @@
         <div class="stat__body">
           <strong class="stat__num">{{ stats.total }}</strong>
           <span class="stat__label">الإجمالي</span>
-        </div>
-      </div>
-
-      <div class="stat">
-        <span class="stat__icon stat__icon--gray"><i class="fa-solid fa-file" aria-hidden="true"></i></span>
-        <div class="stat__body">
-          <strong class="stat__num">{{ stats.draft }}</strong>
-          <span class="stat__label">مسودة</span>
         </div>
       </div>
 
@@ -48,10 +39,18 @@
       </div>
 
       <div class="stat">
-        <span class="stat__icon stat__icon--green"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
+        <span class="stat__icon stat__icon--purple"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
         <div class="stat__body">
           <strong class="stat__num">{{ stats.evaluated }}</strong>
           <span class="stat__label">تم التقييم</span>
+        </div>
+      </div>
+
+      <div class="stat">
+        <span class="stat__icon stat__icon--green"><i class="fa-solid fa-check-double" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.finished }}</strong>
+          <span class="stat__label">مُنجز</span>
         </div>
       </div>
     </section>

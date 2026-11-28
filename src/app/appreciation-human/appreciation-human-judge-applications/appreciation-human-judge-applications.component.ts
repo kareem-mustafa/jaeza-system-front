@@ -15,6 +15,7 @@ import {
   debounceTime,
   distinctUntilChanged,
   of,
+  combineLatest,
 } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
@@ -23,6 +24,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationToggleService } from '../../core/services/notification-toggle.service';
+import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import {
   HumanAppreciationApplication,
   HumanApplicant,
@@ -48,8 +50,13 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
   private readonly confirmationService = inject(ConfirmationService);
   private readonly authService = inject(AuthService);
   private readonly notificationToggle = inject(NotificationToggleService);
+  private readonly selectedPrizeService = inject(SelectedPrizeService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
+
+  /** الجائزة والقطاع المختاران — للعرض في ترويسة الصفحة (زي الصفحة الرئيسية). */
+  selectedPrize: any = null;
+  selectedSector: any = null;
 
   /** اسم المحكّم الحالي لشريط الترحيب. */
   get judgeName(): string {
@@ -128,7 +135,7 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
   searchControl = new FormControl('');
   selectedStatus: HumanAppreciationStatus | 'all' = 'all';
   /** 🏆 فلتر الجائزة: 'all' أو _id الجائزة */
-  selectedPrize = 'all';
+  prizeFilter = 'all';
   /** الجوائز الموجودة فعلاً في الطلبات المسندة (بدون تكرار) */
   availablePrizes: Array<{ _id: string; title: string }> = [];
 
@@ -137,10 +144,10 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
     label: string;
   }> = [
     { value: 'all', label: 'جميع الحالات' },
-    { value: 'draft', label: HUMAN_STATUS_LABELS.draft },
     { value: 'pending', label: HUMAN_STATUS_LABELS.pending },
     { value: 'under_review', label: HUMAN_STATUS_LABELS.under_review },
     { value: 'evaluated', label: HUMAN_STATUS_LABELS.evaluated },
+    { value: 'finished', label: HUMAN_STATUS_LABELS.finished },
   ];
 
   // Pagination
@@ -150,7 +157,22 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
 
   ngOnInit(): void {
     this.setupSearchListener();
+    this.setupSelectedPrizeListener();
     this.loadApplications();
+  }
+
+  /** مزامنة الجائزة والقطاع المختارين للعرض في الترويسة (زي الصفحة الرئيسية). */
+  private setupSelectedPrizeListener(): void {
+    combineLatest([
+      this.selectedPrizeService.selectedPrize$,
+      this.selectedPrizeService.selectedSector$,
+    ])
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(([prize, sector]: [any, any]) => {
+        this.selectedPrize = prize;
+        this.selectedSector = sector;
+        this.cdr.markForCheck();
+      });
   }
 
   ngOnDestroy(): void {
@@ -221,10 +243,10 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
 
     // لو الجائزة المختارة مبقتش موجودة بعد التحديث، نرجع لـ "الكل"
     if (
-      this.selectedPrize !== 'all' &&
-      !seen.has(this.selectedPrize)
+      this.prizeFilter !== 'all' &&
+      !seen.has(this.prizeFilter)
     ) {
-      this.selectedPrize = 'all';
+      this.prizeFilter = 'all';
     }
   }
 
@@ -242,7 +264,7 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
       }
-      if (this.selectedPrize !== 'all' && this.getAwardId(app) !== this.selectedPrize) {
+      if (this.prizeFilter !== 'all' && this.getAwardId(app) !== this.prizeFilter) {
         return false;
       }
       return !term || this.buildSearchText(app).includes(term);
@@ -283,7 +305,7 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
     this.selectedStatus = 'all';
-    this.selectedPrize = 'all';
+    this.prizeFilter = 'all';
     this.applyFilters();
   }
 
@@ -291,7 +313,7 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
     return (
       !!this.searchControl.value?.trim() ||
       this.selectedStatus !== 'all' ||
-      this.selectedPrize !== 'all'
+      this.prizeFilter !== 'all'
     );
   }
 
@@ -315,20 +337,20 @@ export class HumanAppreciationJudgeApplicationsComponent implements OnInit, OnDe
 
   get stats(): {
     total: number;
-    draft: number;
     pending: number;
     underReview: number;
     evaluated: number;
+    finished: number;
   } {
     const count = (status: HumanAppreciationStatus) =>
       this.applications.filter((a) => a.status === status).length;
 
     return {
       total: this.applications.length,
-      draft: count('draft'),
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),
+      finished: count('finished'),
     };
   }
 

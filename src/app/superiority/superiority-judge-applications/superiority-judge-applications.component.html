@@ -24,14 +24,6 @@
       </div>
     </div>
 
-    <div class="stat-card stat-draft">
-      <div class="stat-icon"><i class="fa-solid fa-file"></i></div>
-      <div class="stat-body">
-        <strong>{{ stats.draft }}</strong>
-        <span>مسودة</span>
-      </div>
-    </div>
-
     <div class="stat-card stat-pending">
       <div class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
       <div class="stat-body">
@@ -53,6 +45,14 @@
       <div class="stat-body">
         <strong>{{ stats.evaluated }}</strong>
         <span>تم التقييم</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-finished">
+      <div class="stat-icon"><i class="fa-solid fa-check-double"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.finished }}</strong>
+        <span>مُنجز</span>
       </div>
     </div>
   </section>
@@ -93,23 +93,7 @@
         </option>
       </select>
 
-      <!-- 🗂️ فلتر القطاع -->
-      <select
-        class="filter-select"
-        aria-label="تصفية بالقطاع"
-        [(ngModel)]="selectedCategory"
-        (ngModelChange)="onCategoryChange()"
-      >
-        <option value="all">جميع القطاعات</option>
-        <option
-          *ngFor="let cat of availableCategories; trackBy: trackByCategoryId"
-          [ngValue]="cat._id"
-        >
-          {{ cat.title }}
-        </option>
-      </select>
-
-      <!-- 🏆 فلتر الجائزة (مفلتر حسب القطاع) -->
+      <!-- 🏆 فلتر الجائزة -->
       <select
         class="filter-select"
         aria-label="تصفية بالجائزة"

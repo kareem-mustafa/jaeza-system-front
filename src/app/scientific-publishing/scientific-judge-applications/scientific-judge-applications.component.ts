@@ -79,7 +79,6 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
     label: string;
   }> = [
     { value: 'all', label: 'جميع الحالات' },
-    { value: APPLICATION_STATUS.DRAFT, label: APPLICATION_STATUS_LABELS.draft },
     { value: APPLICATION_STATUS.PENDING, label: APPLICATION_STATUS_LABELS.pending },
     {
       value: APPLICATION_STATUS.UNDER_REVIEW,
@@ -92,6 +91,10 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
     {
       value: APPLICATION_STATUS.GRIEVANCE,
       label: APPLICATION_STATUS_LABELS.grievance,
+    },
+    {
+      value: APPLICATION_STATUS.GRIEVANCE_EDITING,
+      label: APPLICATION_STATUS_LABELS.grievance_editing,
     },
     {
       value: APPLICATION_STATUS.FINISHED,
@@ -290,20 +293,24 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
 
   get stats(): {
     total: number;
-    draft: number;
     pending: number;
     underReview: number;
     evaluated: number;
+    finished: number;
+    grievance: number;
+    grievanceEditing: number;
   } {
     const count = (status: ApplicationStatus) =>
       this.applications.filter((a) => a.status === status).length;
 
     return {
       total: this.applications.length,
-      draft: count(APPLICATION_STATUS.DRAFT),
       pending: count(APPLICATION_STATUS.PENDING),
       underReview: count(APPLICATION_STATUS.UNDER_REVIEW),
       evaluated: count(APPLICATION_STATUS.EVALUATED),
+      finished: count(APPLICATION_STATUS.FINISHED),
+      grievance: count(APPLICATION_STATUS.GRIEVANCE),
+      grievanceEditing: count(APPLICATION_STATUS.GRIEVANCE_EDITING),
     };
   }
 

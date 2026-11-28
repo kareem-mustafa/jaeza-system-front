@@ -8,8 +8,26 @@
         <i class="fa-solid fa-gavel"></i>
       </span>
       <div class="hero__text">
-        <h1 class="hero__title">طلبات التقديرية المسندة إليّ</h1>
-        <p class="hero__subtitle">الطلبات التي تم تعيينك كمحكّم عليها في جائزة التقديرية — القطاع الإنساني</p>
+        <h1 class="hero__title">الطلبات المسندة إليّ</h1>
+      </div>
+
+      <!-- الجائزة والقطاع على الشمال — زي الصفحة الرئيسية -->
+      <div class="hero__prize-info" *ngIf="selectedPrize">
+        <span class="prize-badge">
+          <i class="fa-solid fa-award" aria-hidden="true"></i>
+          {{ selectedPrize?.title || 'الجائزة المختارة' }}
+        </span>
+        <span class="prize-badge" *ngIf="selectedSector">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+          {{ selectedSector?.title || 'القطاع المختار' }}
+        </span>
+      </div>
+
+      <div class="hero__prize-info" *ngIf="!selectedPrize">
+        <span class="prize-badge">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          لم يتم اختيار جائزة
+        </span>
       </div>
     </section>
 
@@ -20,14 +38,6 @@
         <div class="stat__body">
           <strong class="stat__num">{{ stats.total }}</strong>
           <span class="stat__label">الإجمالي</span>
-        </div>
-      </div>
-
-      <div class="stat">
-        <span class="stat__icon stat__icon--gray"><i class="fa-solid fa-file" aria-hidden="true"></i></span>
-        <div class="stat__body">
-          <strong class="stat__num">{{ stats.draft }}</strong>
-          <span class="stat__label">مسودة</span>
         </div>
       </div>
 
@@ -48,10 +58,18 @@
       </div>
 
       <div class="stat">
-        <span class="stat__icon stat__icon--green"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
+        <span class="stat__icon stat__icon--purple"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
         <div class="stat__body">
           <strong class="stat__num">{{ stats.evaluated }}</strong>
           <span class="stat__label">تم التقييم</span>
+        </div>
+      </div>
+
+      <div class="stat">
+        <span class="stat__icon stat__icon--green"><i class="fa-solid fa-check-double" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.finished }}</strong>
+          <span class="stat__label">مُنجز</span>
         </div>
       </div>
     </section>
@@ -87,7 +105,7 @@
           <select
             class="control control--select"
             aria-label="تصفية بالجائزة"
-            [(ngModel)]="selectedPrize"
+            [(ngModel)]="prizeFilter"
             (ngModelChange)="onPrizeChange()"
           >
             <option value="all">جميع الجوائز</option>

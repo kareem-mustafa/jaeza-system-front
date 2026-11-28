@@ -196,8 +196,8 @@
         </div>
       </div>
 
-      <!-- البحث باسم من أنشأ أو رفع الملف -->
-      <div class="filter-dropdown">
+      <!-- البحث باسم من أنشأ أو رفع الملف — مخفي في «تقاريري» (كل التقارير للمحكّم نفسه) -->
+      <div class="filter-dropdown" *ngIf="!myReports">
         <label class="dropdown-label" for="reports-uploader-filter">
           <i class="fa-solid fa-user-pen"></i>
           صاحب التقرير
@@ -236,6 +236,133 @@
         </select>
       </div>
 
+      <!-- نوع التقرير: مولّد آليًا / موقّع مرفوع -->
+      <div class="filter-dropdown">
+        <label class="dropdown-label" for="reports-filetype-filter">
+          <i class="fa-solid fa-file-circle-check"></i>
+          نوع التقرير
+        </label>
+        <select
+          id="reports-filetype-filter"
+          class="dropdown-select"
+          [(ngModel)]="fileTypeFilter"
+          (change)="onSimpleFilterChange()"
+        >
+          <option value="">— كل الأنواع —</option>
+          <option value="generated">مولّد آليًا</option>
+          <option value="upload">موقّع مرفوع</option>
+        </select>
+      </div>
+
+      <!-- الكلية -->
+      <div class="filter-dropdown" *ngIf="!isApplicant && !myReports">
+        <label class="dropdown-label" for="reports-college-filter">
+          <i class="fa-solid fa-building-columns"></i>
+          الكلية
+        </label>
+        <select
+          id="reports-college-filter"
+          class="dropdown-select"
+          [(ngModel)]="collegeFilter"
+          (change)="onSimpleFilterChange()"
+          [disabled]="collegeOptions.length === 0"
+        >
+          <option value="">— كل الكليات —</option>
+          <option *ngFor="let c of collegeOptions" [value]="c.id">
+            {{ c.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- القسم -->
+      <div class="filter-dropdown" *ngIf="!isApplicant && !myReports">
+        <label class="dropdown-label" for="reports-department-filter">
+          <i class="fa-solid fa-sitemap"></i>
+          القسم
+        </label>
+        <select
+          id="reports-department-filter"
+          class="dropdown-select"
+          [(ngModel)]="departmentFilter"
+          (change)="onSimpleFilterChange()"
+          [disabled]="departmentOptions.length === 0"
+        >
+          <option value="">— كل الأقسام —</option>
+          <option *ngFor="let d of departmentOptions" [value]="d.id">
+            {{ d.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- الدرجة العلمية -->
+      <div class="filter-dropdown" *ngIf="!isApplicant && !myReports">
+        <label class="dropdown-label" for="reports-degree-filter">
+          <i class="fa-solid fa-graduation-cap"></i>
+          الدرجة العلمية
+        </label>
+        <select
+          id="reports-degree-filter"
+          class="dropdown-select"
+          [(ngModel)]="scientificDegreeFilter"
+          (change)="onSimpleFilterChange()"
+          [disabled]="scientificDegreeOptions.length === 0"
+        >
+          <option value="">— كل الدرجات —</option>
+          <option *ngFor="let deg of scientificDegreeOptions" [value]="deg.id">
+            {{ deg.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- القطاع — قائمة يدوية تظهر فقط حين لا توجد جائزة مختارة -->
+      <div class="filter-dropdown" *ngIf="!selectedPrize">
+        <label class="dropdown-label" for="reports-category-filter">
+          <i class="fa-solid fa-diagram-project"></i>
+          القطاع
+        </label>
+        <select
+          id="reports-category-filter"
+          class="dropdown-select"
+          [(ngModel)]="categoryFilter"
+          (change)="onSimpleFilterChange()"
+          [disabled]="categoryOptions.length === 0"
+        >
+          <option value="">— كل القطاعات —</option>
+          <option *ngFor="let cat of categoryOptions" [value]="cat.id">
+            {{ cat.label }}
+          </option>
+        </select>
+      </div>
+
+      <!-- الفرز -->
+      <div class="filter-dropdown">
+        <label class="dropdown-label" for="reports-sort-filter">
+          <i class="fa-solid fa-arrow-down-short-wide"></i>
+          الفرز
+        </label>
+        <select
+          id="reports-sort-filter"
+          class="dropdown-select"
+          [(ngModel)]="sortFilter"
+          (change)="onSortChange()"
+        >
+          <option value="newest">الأحدث أولًا</option>
+          <option value="oldest">الأقدم أولًا</option>
+        </select>
+      </div>
+
+    </div>
+
+    <!-- ✅ ملخص الفلاتر النشطة + زر المسح -->
+    <div class="filters-footer" *ngIf="hasActiveFilters">
+      <span class="active-filters-label">
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+        {{ activeFilterLabel }}
+      </span>
+      <button type="button" class="clear-filters-btn" (click)="clearAllFilters()">
+        <i class="fa-solid fa-xmark"></i>
+        مسح الفلاتر
+      </button>
     </div>
 
     <!-- ✅ نطاق التاريخ المخصص — صف جديد مستقل بعرض كامل -->
@@ -338,14 +465,14 @@
             <table class="reports-table">
               <thead>
                 <tr>
-                  <th>صاحب التقرير</th>
+                  <th *ngIf="!myReports">صاحب التقرير</th>
                   <th>اسم الملف</th>
                   <th class="center">إجراءات</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let report of group.originals; trackBy: trackByReportId">
-                  <td>
+                  <td *ngIf="!myReports">
                     <div class="owner-cell">
                       <span class="owner-name" [title]="getReportOwnerName(report)">
                         {{ getReportOwnerName(report) }}
@@ -436,14 +563,14 @@
             <table class="reports-table">
               <thead>
                 <tr>
-                  <th>صاحب الملف الموقّع</th>
+                  <th *ngIf="!myReports">صاحب الملف الموقّع</th>
                   <th>اسم الملف</th>
                   <th class="center">إجراءات</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let report of group.signed; trackBy: trackByReportId">
-                  <td>
+                  <td *ngIf="!myReports">
                     <div class="owner-cell">
                       <span class="owner-name" [title]="getReportOwnerName(report)">
                         {{ getReportOwnerName(report) }}

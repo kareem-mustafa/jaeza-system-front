@@ -8,9 +8,6 @@
         <i class="fa-solid fa-gavel"></i>
         <span>طلبات النشر العلمي المسندة إليّ</span>
       </h1>
-      <p class="subtitle">
-        الطلبات التي تم تعيينك كمحكّم عليها في جائزة النشر العلمي
-      </p>
     </div>
   </header>
 
@@ -21,14 +18,6 @@
       <div class="stat-body">
         <strong>{{ stats.total }}</strong>
         <span>الإجمالي</span>
-      </div>
-    </div>
-
-    <div class="stat-card stat-draft">
-      <div class="stat-icon"><i class="fa-solid fa-file"></i></div>
-      <div class="stat-body">
-        <strong>{{ stats.draft }}</strong>
-        <span>مسودة</span>
       </div>
     </div>
 
@@ -53,6 +42,30 @@
       <div class="stat-body">
         <strong>{{ stats.evaluated }}</strong>
         <span>تم التقييم</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-finished">
+      <div class="stat-icon"><i class="fa-solid fa-check-double"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.finished }}</strong>
+        <span>مُنجز</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-grievance">
+      <div class="stat-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.grievance }}</strong>
+        <span>قيد تظلم</span>
+      </div>
+    </div>
+
+    <div class="stat-card stat-grievance-editing">
+      <div class="stat-icon"><i class="fa-solid fa-pen-to-square"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.grievanceEditing }}</strong>
+        <span>قيد تعديل الطلب بعد التظلم</span>
       </div>
     </div>
   </section>

@@ -10,7 +10,12 @@
 /** ✅ حالات جائزة الجامعة التشجيعية المطابقة للباك (enum من documentation):
  * draft | pending | under_review | evaluated
  */
-export type EncouragingStatus = 'draft' | 'pending' | 'under_review' | 'evaluated';
+export type EncouragingStatus =
+  | 'draft'
+  | 'pending'
+  | 'under_review'
+  | 'evaluated'
+  | 'finished';
 
 /** حالة البحث (الداخلية) المطابقة للباك */
 export type EncouragingResearchStatus = 'pending' | 'approved' | 'rejected';
@@ -594,6 +599,7 @@ export const ENCOURAGING_STATUS_LABELS: Record<EncouragingStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
+  finished: 'مُنجز',
 };
 
 export const ENCOURAGING_STATUS_COLORS: Record<EncouragingStatus, string> = {
@@ -601,6 +607,7 @@ export const ENCOURAGING_STATUS_COLORS: Record<EncouragingStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
+  finished: 'green',
 };
 
 export const ENCOURAGING_RESEARCH_STATUS_LABELS: Record<EncouragingResearchStatus, string> = {

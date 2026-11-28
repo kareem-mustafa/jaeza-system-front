@@ -31,6 +31,7 @@ export type HumanEncouragingStatus =
   | 'pending'
   | 'under_review'
   | 'evaluated'
+  | 'finished'
   | 'rejected'
   | 'accepted';
 
@@ -561,6 +562,7 @@ export const HUMAN_STATUS_LABELS: Record<HumanEncouragingStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
+  finished: 'مُنجز',
   rejected: 'مرفوض',
   accepted: 'مقبول',
 };
@@ -570,6 +572,7 @@ export const HUMAN_STATUS_COLORS: Record<HumanEncouragingStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
+  finished: 'green',
   rejected: 'red',
   accepted: 'green',
 };

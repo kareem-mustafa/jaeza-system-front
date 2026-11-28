@@ -230,18 +230,74 @@
   align-items: stretch;
 }
 
-/* ✅ Grid الفلاتر — الجائزة دايمًا ظاهرة: 5 أعمدة (جائزة/متقدم/بحث/صاحب التقرير/تاريخ) */
+/* ✅ Grid الفلاتر — أعمدة تلقائية تلف على صفوف حسب عدد الفلاتر الظاهرة */
 .admin-reports .filter-dropdowns-grid {
   display: grid;
-  grid-template-columns: 1.4fr 1.2fr 1.6fr 1.6fr 1.2fr;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--space-md);
   align-items: end;
   width: 100%;
 }
 
-/* مع نوع الجائزة: 6 أعمدة */
+/* مع نوع الجائزة: نفس السلوك (خلفية توافقية مع الكود القديم) */
 .admin-reports .filter-dropdowns-grid.has-extra-filters {
-  grid-template-columns: 1.1fr 1.4fr 1.2fr 1.6fr 1.6fr 1.2fr;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+/* البحث ياخوز عرضًا أكبر من باقي الفلاتر */
+.admin-reports .filter-dropdown.search-filter {
+  grid-column: span 2;
+}
+
+/* ===== ملخص الفلاتر النشطة + زر المسح ===== */
+.admin-reports .filters-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: var(--space-md);
+  padding: 10px 14px;
+  background: var(--bg-soft, #f1f5f9);
+  border: 1px dashed var(--border, #d7dee8);
+  border-radius: var(--radius-lg, 11px);
+}
+
+.admin-reports .active-filters-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--fs-sm, 13px);
+  font-weight: var(--fw-semibold, 600);
+  color: var(--text-body, #374151);
+  overflow-wrap: anywhere;
+}
+
+.admin-reports .active-filters-label i {
+  flex: 0 0 auto;
+  color: var(--ds-accent, var(--primary, #1f4168));
+}
+
+.admin-reports .clear-filters-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--danger-border, #fecaca);
+  border-radius: 999px;
+  background: var(--danger-bg, #fef2f2);
+  color: var(--danger-text, #b91c1c);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--fs-sm, 13px);
+  font-weight: var(--fw-bold, 700);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-reports .clear-filters-btn:hover {
+  border-color: var(--danger, #dc2626);
 }
 
 .admin-reports .filter-dropdown {
@@ -1054,9 +1110,10 @@
 @media (max-width: 992px) {
   .admin-reports .filter-dropdowns-grid,
   .admin-reports .filter-dropdowns-grid.has-extra-filters {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   }
-  .admin-reports .search-filter {
+  .admin-reports .filter-dropdown.search-filter {
+    grid-column: 1 / -1;
     min-width: 100%;
   }
 }

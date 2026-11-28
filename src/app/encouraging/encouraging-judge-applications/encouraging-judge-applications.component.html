@@ -8,9 +8,6 @@
         <i class="fa-solid fa-gavel"></i>
         <span>طلبات جائزة الجامعة التشجيعية المسندة إليّ</span>
       </h1>
-      <p class="subtitle">
-        الطلبات التي تم تعيينك كمحكّم عليها في جائزة الجامعة التشجيعية — قطاع العلوم والبحث العلمي التطبيقي
-      </p>
     </div>
   </header>
 
@@ -21,14 +18,6 @@
       <div class="stat-body">
         <strong>{{ stats.total }}</strong>
         <span>الإجمالي</span>
-      </div>
-    </div>
-
-    <div class="stat-card stat-draft">
-      <div class="stat-icon"><i class="fa-solid fa-file"></i></div>
-      <div class="stat-body">
-        <strong>{{ stats.draft }}</strong>
-        <span>مسودة</span>
       </div>
     </div>
 
@@ -55,9 +44,17 @@
         <span>تم التقييم</span>
       </div>
     </div>
+
+    <div class="stat-card stat-finished">
+      <div class="stat-icon"><i class="fa-solid fa-check-double"></i></div>
+      <div class="stat-body">
+        <strong>{{ stats.finished }}</strong>
+        <span>مُنجز</span>
+      </div>
+    </div>
   </section>
 
-  <!-- Filters: بحث + حالة + قطاع + جائزة -->
+  <!-- Filters: بحث + حالة + جائزة -->
   <section class="filters">
     <div class="filter-fields">
       <div class="search-input">
@@ -81,23 +78,7 @@
         </option>
       </select>
 
-      <!-- 🗂️ فلتر القطاع -->
-      <select
-        class="filter-select"
-        aria-label="تصفية بالقطاع"
-        [(ngModel)]="selectedCategory"
-        (ngModelChange)="onCategoryChange()"
-      >
-        <option value="all">جميع القطاعات</option>
-        <option
-          *ngFor="let cat of availableCategories; trackBy: trackByCategoryId"
-          [ngValue]="cat._id"
-        >
-          {{ cat.title }}
-        </option>
-      </select>
-
-      <!-- 🏆 فلتر الجائزة (مفلتر حسب القطاع) -->
+      <!-- 🏆 فلتر الجائزة -->
       <select
         class="filter-select"
         aria-label="تصفية بالجائزة"
@@ -119,7 +100,7 @@
       class="btn btn-ghost"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
-      title="إزالة البحث وتصفية الحالة والقطاع والجائزة"
+      title="إزالة البحث وتصفية الحالة والجائزة"
       aria-label="مسح الفلاتر"
     >
       <i class="fa-solid fa-xmark"></i>

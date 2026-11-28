@@ -31,6 +31,8 @@ export interface ActionExplanation {
   cancelText: string;
   /** نبرة الحوار (المودال) */
   tone: ActionTone;
+  /** أيقونة رأس المودال (تتجاوز الافتراضي حسب النبرة) */
+  icon?: string;
   /** تلميح صغير على الزر نفسه (title attribute) */
   tooltip: string;
 }
@@ -62,6 +64,7 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     confirmText: 'نعم، قدّم الطلب',
     cancelText: 'إلغاء',
     tone: 'primary',
+    icon: 'fa-solid fa-paper-plane',
     tooltip: 'تقديم الطلب للمراجعة — بعد التقديم لا يمكن التعديل فيه',
   },
 
@@ -197,6 +200,7 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     confirmText: 'نعم، ابدأ التحكيم',
     cancelText: 'إلغاء',
     tone: 'primary',
+    icon: 'fa-solid fa-gavel',
     tooltip: 'بدء التحكيم على الطلب',
   },
 
@@ -211,6 +215,7 @@ export const ACTION_EXPLANATIONS: Record<ActionKey, ActionExplanation> = {
     confirmText: 'نعم، أنهِ التحكيم',
     cancelText: 'إلغاء',
     tone: 'warning',
+    icon: 'fa-solid fa-flag-checkered',
     tooltip: 'إنهاء التحكيم — لا يمكن تعديل التقييم بعده',
   },
 

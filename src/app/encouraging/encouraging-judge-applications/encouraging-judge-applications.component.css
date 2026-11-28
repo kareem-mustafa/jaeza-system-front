@@ -97,6 +97,7 @@
 .stat-pending .stat-icon { color: var(--ds-warning-text); background: var(--ds-warning-soft); }
 .stat-review .stat-icon { color: var(--ds-info-text); background: var(--ds-info-soft); }
 .stat-evaluated .stat-icon { color: var(--ds-brand-strong); background: var(--ds-brand-soft-2); }
+.stat-finished .stat-icon { color: var(--success-text, #166534); background: var(--success-bg, #f0fdf4); }
 
 /* ---------- Filters: 3 عناصر متساوية على سطر واحد ---------- */
 .encouraging-judge-applications .filters {

@@ -10,7 +10,12 @@
 /** ✅ حالات طلب التفوق المطابقة للباك (enum من documentation):
  * draft | pending | under_review | evaluated
  */
-export type SuperiorityStatus = 'draft' | 'pending' | 'under_review' | 'evaluated';
+export type SuperiorityStatus =
+  | 'draft'
+  | 'pending'
+  | 'under_review'
+  | 'evaluated'
+  | 'finished';
 
 /** حالة البحث (الداخلية) المطابقة للباك */
 export type SuperiorityResearchStatus = 'pending' | 'approved' | 'rejected';
@@ -598,6 +603,7 @@ export const SUPERIORITY_STATUS_LABELS: Record<SuperiorityStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
+  finished: 'مُنجز',
 };
 
 export const SUPERIORITY_STATUS_COLORS: Record<SuperiorityStatus, string> = {
@@ -605,6 +611,7 @@ export const SUPERIORITY_STATUS_COLORS: Record<SuperiorityStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
+  finished: 'green',
 };
 
 export const SUPERIORITY_RESEARCH_STATUS_LABELS: Record<SuperiorityResearchStatus, string> = {

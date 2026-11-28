@@ -1,355 +1,237 @@
+<!-- appreciation-judge-applications.component.html -->
+<div class="judge-page" dir="rtl">
+  <main class="page-content">
 
-<div class="appreciation-judge-applications" dir="rtl">
-
-  <!-- Hero -->
-  <header class="hero">
-    <div class="hero-pattern"></div>
-
-    <div class="hero-content">
-      <div class="hero-icon">
+    <!-- ═════════ ترويسة الصفحة ═════════ -->
+    <section class="hero">
+      <span class="hero__icon" aria-hidden="true">
         <i class="fa-solid fa-gavel"></i>
+      </span>
+      <div class="hero__text">
+        <h1 class="hero__title">طلبات جائزة التقديرية المسندة إليّ</h1>
+        <p class="hero__subtitle">الطلبات التي تم تعيينك كمحكّم عليها في جائزة الجامعة التقديرية</p>
       </div>
 
-      <div class="hero-info">
-        <span class="hero-eyebrow">بوابة التحكيم الأكاديمي</span>
-        <h1>طلبات جائزة الجامعة التقديرية المسندة إليّ</h1>
-        <p>
-          الطلبات التي تم تعيينك كمحكّم عليها في جائزة الجامعة التقديرية
-          — قطاع العلوم والبحث العلمي التطبيقي
-        </p>
-      </div>
-    </div>
-
-    <div class="hero-decoration hero-decoration-one"></div>
-    <div class="hero-decoration hero-decoration-two"></div>
-  </header>
-
-  <!-- Statistics -->
-  <section class="stats">
-
-    <article class="stat-card stat-total">
-      <div class="stat-icon">
-        <i class="fa-solid fa-layer-group"></i>
-      </div>
-      <div class="stat-body">
-        <strong>{{ stats.total }}</strong>
-        <span>إجمالي الطلبات</span>
-      </div>
-    </article>
-
-    <article class="stat-card stat-draft">
-      <div class="stat-icon">
-        <i class="fa-solid fa-file"></i>
-      </div>
-      <div class="stat-body">
-        <strong>{{ stats.draft }}</strong>
-        <span>مسودة</span>
-      </div>
-    </article>
-
-    <article class="stat-card stat-pending">
-      <div class="stat-icon">
-        <i class="fa-solid fa-hourglass-half"></i>
-      </div>
-      <div class="stat-body">
-        <strong>{{ stats.pending }}</strong>
-        <span>معلّق</span>
-      </div>
-    </article>
-
-    <article class="stat-card stat-review">
-      <div class="stat-icon">
-        <i class="fa-solid fa-magnifying-glass"></i>
-      </div>
-      <div class="stat-body">
-        <strong>{{ stats.underReview }}</strong>
-        <span>قيد المراجعة</span>
-      </div>
-    </article>
-
-    <article class="stat-card stat-evaluated">
-      <div class="stat-icon">
-        <i class="fa-solid fa-clipboard-check"></i>
-      </div>
-      <div class="stat-body">
-        <strong>{{ stats.evaluated }}</strong>
-        <span>تم التقييم</span>
-      </div>
-    </article>
-
-  </section>
-
-  <!-- Filters -->
-  <section class="filters-panel">
-
-    <div class="filters-heading">
-      <div class="filters-title">
-        <span class="filters-title-icon">
-          <i class="fa-solid fa-sliders"></i>
+      <!-- الجائزة والقطاع على الشمال — زي باقي صفحات الجوائز -->
+      <div class="hero__prize-info" *ngIf="headerPrize">
+        <span class="prize-badge">
+          <i class="fa-solid fa-award" aria-hidden="true"></i>
+          {{ headerPrize?.title || 'الجائزة المختارة' }}
         </span>
-        <div>
-          <h2>البحث وتصفية الطلبات</h2>
-          <p>استخدم خيارات التصفية للوصول إلى الطلب المطلوب</p>
+        <span class="prize-badge" *ngIf="headerSector">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+          {{ headerSector?.title || 'القطاع المختار' }}
+        </span>
+      </div>
+
+      <div class="hero__prize-info" *ngIf="!headerPrize">
+        <span class="prize-badge">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          لم يتم اختيار جائزة
+        </span>
+      </div>
+    </section>
+
+    <!-- ═════════ شريط الإحصاءات ═════════ -->
+    <section class="stats" aria-label="إحصاءات الطلبات">
+      <div class="stat">
+        <span class="stat__icon stat__icon--gold"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.total }}</strong>
+          <span class="stat__label">الإجمالي</span>
+        </div>
+      </div>
+
+      <div class="stat">
+        <span class="stat__icon stat__icon--amber"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.pending }}</strong>
+          <span class="stat__label">معلّق</span>
+        </div>
+      </div>
+
+      <div class="stat">
+        <span class="stat__icon stat__icon--sky"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.underReview }}</strong>
+          <span class="stat__label">قيد المراجعة</span>
+        </div>
+      </div>
+
+      <div class="stat">
+        <span class="stat__icon stat__icon--purple"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.evaluated }}</strong>
+          <span class="stat__label">تم التقييم</span>
+        </div>
+      </div>
+
+      <div class="stat">
+        <span class="stat__icon stat__icon--green"><i class="fa-solid fa-check-double" aria-hidden="true"></i></span>
+        <div class="stat__body">
+          <strong class="stat__num">{{ stats.finished }}</strong>
+          <span class="stat__label">مُنجز</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═════════ شريط التصفية ═════════ -->
+    <section class="filters">
+      <div class="filters__fields">
+        <div class="search">
+          <i class="fa-solid fa-search" aria-hidden="true"></i>
+          <input
+            type="text"
+            class="control control--search"
+            placeholder="الكود، اسم الجائزة، اسم المتقدم أو البريد..."
+            aria-label="بحث في الطلبات"
+            [formControl]="searchControl"
+          />
+        </div>
+
+        <div class="select-wrap">
+          <select
+            class="control control--select"
+            aria-label="تصفية بالحالة"
+            [(ngModel)]="selectedStatus"
+            (ngModelChange)="onStatusChange()"
+          >
+            <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
+              {{ opt.label }}
+            </option>
+          </select>
+        </div>
+
+        <div class="select-wrap">
+          <select
+            class="control control--select"
+            aria-label="تصفية بالجائزة"
+            [(ngModel)]="selectedPrize"
+            (ngModelChange)="onPrizeChange()"
+          >
+            <option value="all">جميع الجوائز</option>
+            <option
+              *ngFor="let prize of availablePrizes; trackBy: trackByPrizeId"
+              [ngValue]="prize._id"
+            >
+              {{ prize.title }}
+            </option>
+          </select>
         </div>
       </div>
 
       <button
         type="button"
-        class="clear-filters"
+        class="btn btn--danger-outline filters__clear"
         *ngIf="hasActiveFilters"
         (click)="clearFilters()"
         title="إزالة جميع الفلاتر"
         aria-label="مسح الفلاتر"
       >
-        <i class="fa-solid fa-rotate-left"></i>
-        <span>مسح الفلاتر</span>
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        مسح الفلاتر
+      </button>
+    </section>
+
+    <!-- ═════════ التحميل ═════════ -->
+    <app-page-spinner
+      *ngIf="loading"
+      text="جارٍ تحميل الطلبات المسندة إليك..."
+    ></app-page-spinner>
+
+    <!-- ═════════ الخطأ ═════════ -->
+    <div *ngIf="!loading && error" class="error-state">
+      <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+      <h3>{{ error }}</h3>
+      <button
+        type="button"
+        class="btn btn--outline"
+        (click)="retry()"
+        title="إعادة تحميل الطلبات المسندة"
+      >
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+        <span>إعادة المحاولة</span>
       </button>
     </div>
 
-    <div class="filter-fields">
-
-      <div class="filter-group search-group">
-        <label>
-          <i class="fa-solid fa-magnifying-glass"></i>
-          البحث
-        </label>
-
-        <div class="search-input">
-          <input
-            type="text"
-            placeholder="الكود، اسم الجائزة، اسم المتقدم أو البريد..."
-            aria-label="بحث"
-            [formControl]="searchControl"
-          />
-        </div>
-      </div>
-
-      <div class="filter-group">
-        <label>
-          <i class="fa-solid fa-circle-check"></i>
-          حالة الطلب
-        </label>
-
-        <select
-          class="filter-select"
-          aria-label="تصفية بالحالة"
-          [(ngModel)]="selectedStatus"
-          (ngModelChange)="onStatusChange()"
-        >
-          <option *ngFor="let opt of statusOptions" [ngValue]="opt.value">
-            {{ opt.label }}
-          </option>
-        </select>
-      </div>
-
-      <div class="filter-group">
-        <label>
-          <i class="fa-solid fa-building-columns"></i>
-          القطاع
-        </label>
-
-        <select
-          class="filter-select"
-          aria-label="تصفية بالقطاع"
-          [(ngModel)]="selectedCategory"
-          (ngModelChange)="onCategoryChange()"
-        >
-          <option value="all">جميع القطاعات</option>
-
-          <option
-            *ngFor="let cat of availableCategories; trackBy: trackByCategoryId"
-            [ngValue]="cat._id"
-          >
-            {{ cat.title }}
-          </option>
-        </select>
-      </div>
-
-      <div class="filter-group">
-        <label>
-          <i class="fa-solid fa-trophy"></i>
-          الجائزة
-        </label>
-
-        <select
-          class="filter-select"
-          aria-label="تصفية بالجائزة"
-          [(ngModel)]="selectedPrize"
-          (ngModelChange)="onPrizeChange()"
-        >
-          <option value="all">جميع الجوائز</option>
-
-          <option
-            *ngFor="let prize of availablePrizes; trackBy: trackByPrizeId"
-            [ngValue]="prize._id"
-          >
-            {{ prize.title }}
-          </option>
-        </select>
-      </div>
-
-    </div>
-
-  </section>
-
-  <!-- Loading -->
-  <app-page-spinner
-    *ngIf="loading"
-    text="جارٍ تحميل الطلبات المسندة إليك..."
-  ></app-page-spinner>
-
-  <!-- Error -->
-  <div *ngIf="!loading && error" class="error-state">
-    <div class="state-icon error-icon">
-      <i class="fa-solid fa-circle-exclamation"></i>
-    </div>
-
-    <h3>{{ error }}</h3>
-    <p>حدثت مشكلة أثناء تحميل الطلبات، يرجى المحاولة مرة أخرى.</p>
-
-    <button
-      type="button"
-      class="state-action"
-      (click)="retry()"
-      title="إعادة تحميل الطلبات المسندة"
+    <!-- ═════════ لا توجد طلبات ═════════ -->
+    <app-empty-state
+      *ngIf="!loading && !error && filteredApplications.length === 0"
+      icon="fa-inbox"
+      title="لا توجد طلبات مسندة"
+      [subtitle]="
+        hasActiveFilters
+          ? 'لا توجد نتائج مطابقة للفلاتر الحالية'
+          : 'لم يتم تعيينك كمحكّم على أي طلب حتى الآن'
+      "
     >
-      <i class="fa-solid fa-rotate-right"></i>
-      إعادة المحاولة
-    </button>
-  </div>
+      <button
+        type="button"
+        class="btn btn--outline"
+        *ngIf="hasActiveFilters"
+        (click)="clearFilters()"
+        title="إزالة الفلاتر"
+      >
+        مسح الفلاتر
+      </button>
+    </app-empty-state>
 
-  <!-- Empty -->
-  <app-empty-state
-    *ngIf="!loading && !error && filteredApplications.length === 0"
-    icon="fa-inbox"
-    title="لا توجد طلبات مسندة"
-    [subtitle]="
-      hasActiveFilters
-        ? 'لا توجد نتائج مطابقة للفلاتر الحالية'
-        : 'لم يتم تعيينك كمحكّم على أي طلب حتى الآن'
-    "
-  >
-    <button
-      type="button"
-      class="state-action"
-      *ngIf="hasActiveFilters"
-      (click)="clearFilters()"
-      title="إزالة الفلاتر"
+    <!-- ═════════ بطاقات الطلبات ═════════ -->
+    <div
+      class="cards-grid"
+      *ngIf="!loading && !error && filteredApplications.length > 0"
     >
-      <i class="fa-solid fa-filter-circle-xmark"></i>
-      مسح الفلاتر
-    </button>
-  </app-empty-state>
-
-  <!-- Applications -->
-  <ng-container
-    *ngIf="!loading && !error && filteredApplications.length > 0"
-  >
-
-    <div class="results-heading">
-      <div class="results-title">
-        <span class="results-icon">
-          <i class="fa-solid fa-folder-open"></i>
-        </span>
-
-        <div>
-          <h2>الطلبات المسندة إليّ</h2>
-          <p>قائمة الطلبات التي يمكنك مراجعتها وتحكيمها</p>
-        </div>
-      </div>
-
-      <span class="results-count">
-        {{ filteredApplications.length }} طلب
-      </span>
-    </div>
-
-    <div class="applications-grid">
-
       <article
-        class="application-card"
+        class="app-card"
         *ngFor="let app of paginatedApplications; trackBy: trackByAppId"
       >
-
-        <!-- Card Header -->
-        <div class="card-header">
-
-          <div class="applicant-info">
-            <div class="applicant-avatar">
-              {{ getApplicantInitial(app) }}
-            </div>
-
-            <div class="applicant-details">
-              <h3>{{ getApplicantName(app) }}</h3>
-              <span [title]="getApplicantEmail(app)">
-                <i class="fa-regular fa-envelope"></i>
-                {{ getApplicantEmail(app) }}
-              </span>
-            </div>
+        <!-- المتقدم + الحالة -->
+        <div class="app-card__top">
+          <div class="app-card__owner">
+            <span class="app-card__avatar" aria-hidden="true">{{ getApplicantInitial(app) }}</span>
+            <span class="app-card__name">{{ getApplicantName(app) }}</span>
           </div>
-
           <span
-            class="status-badge"
-            [ngClass]="'status-' + app.status"
+            class="pill"
+            [ngClass]="
+              app.status === 'draft'
+                ? 'pill--muted'
+                : app.status === 'pending'
+                  ? 'pill--warning'
+                  : app.status === 'under_review'
+                    ? 'pill--info'
+                    : 'pill--success'
+            "
           >
-            <span class="status-dot"></span>
+            <span class="pill__dot" aria-hidden="true"></span>
             {{ getAppStatusLabel(app) }}
           </span>
-
         </div>
 
-        <!-- Award -->
-        <div class="award-section">
-          <div class="award-icon">
-            <i class="fa-solid fa-trophy"></i>
-          </div>
-
-          <div class="award-info">
-            <span class="field-label">الجائزة</span>
-            <h4>{{ getAwardTitle(app) }}</h4>
-          </div>
+        <!-- الجائزة -->
+        <div class="app-card__award">
+          <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+          <span>{{ getAwardTitle(app) }}</span>
         </div>
 
-        <!-- Metadata -->
-        <div class="card-meta">
-
-          <div class="meta-item reference-item">
-            <span class="meta-icon">
-              <i class="fa-solid fa-hashtag"></i>
-            </span>
-            <div>
-              <span class="meta-label">كود الطلب</span>
-              <strong>{{ app.referenceCode || '—' }}</strong>
-            </div>
-          </div>
-
-          <div class="meta-item">
-            <span class="meta-icon">
-              <i class="fa-regular fa-calendar"></i>
-            </span>
-            <div>
-              <span class="meta-label">تاريخ التقديم</span>
-              <strong>{{ formatDate(app.createdAt) }}</strong>
-            </div>
-          </div>
-
-          <div class="meta-item">
-            <span class="meta-icon">
-              <i class="fa-solid fa-file-lines"></i>
-            </span>
-            <div>
-              <span class="meta-label">المؤلفات المنشورة</span>
-              <strong>{{ getPublishedWorksCount(app) }}</strong>
-            </div>
-          </div>
-
+        <!-- الكود + التاريخ + المؤلفات -->
+        <div class="app-card__meta">
+          <span class="meta-pill meta-pill--code" dir="ltr">{{ app.referenceCode || '—' }}</span>
+          <span class="meta-pill">
+            <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+            {{ formatDate(app.createdAt) }}
+          </span>
+          <span class="meta-pill">
+            <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
+            المؤلفات: <strong class="num">{{ getPublishedWorksCount(app) }}</strong>
+          </span>
         </div>
 
-        <!-- Actions -->
-        <div class="card-actions">
-
+        <!-- الأزرار -->
+        <div class="app-card__actions">
           <button
             type="button"
-            class="action-btn action-primary"
+            class="action-btn btn btn--primary"
             [disabled]="updatingStatusId === app._id"
             (click)="judgeApplication(app)"
             [title]="
@@ -361,45 +243,36 @@
           >
             <i
               class="fa-solid"
-              [ngClass]="
-                updatingStatusId === app._id
-                  ? 'fa-spinner fa-spin'
-                  : 'fa-gavel'
-              "
+              [ngClass]="updatingStatusId === app._id ? 'fa-spinner fa-spin' : 'fa-gavel'"
+              aria-hidden="true"
             ></i>
-
-            <span>
-              {{ updatingStatusId === app._id ? 'جارٍ التحميل...' : 'بدء التحكيم' }}
-            </span>
+            {{ updatingStatusId === app._id ? 'جارٍ البدء…' : 'بدء التحكيم' }}
           </button>
 
           <button
             type="button"
-            class="action-btn action-secondary"
+            class="action-btn btn btn--outline"
             (click)="viewDetails(app)"
             title="عرض تفاصيل الطلب كاملة"
             aria-label="عرض التفاصيل"
           >
-            <i class="fa-regular fa-eye"></i>
+            <i class="fa-regular fa-eye" aria-hidden="true"></i>
             <span>عرض التفاصيل</span>
           </button>
 
-          <div class="upload-action">
+          <div class="app-card__upload-wrapper">
             <app-upload-signed-report
               variant="button"
               [applicationId]="app._id"
             ></app-upload-signed-report>
           </div>
-
         </div>
-
       </article>
-
     </div>
 
-    <!-- Pagination -->
+    <!-- ═════════ الترقيم ═════════ -->
     <app-pagination
-      *ngIf="filteredApplications.length > 0"
+      *ngIf="!loading && !error && filteredApplications.length > 0"
       [page]="currentPage"
       [pages]="totalPages"
       [pageSize]="pageSize"
@@ -407,6 +280,5 @@
       (pageChange)="goToPage($event)"
     ></app-pagination>
 
-  </ng-container>
-
+  </main>
 </div>

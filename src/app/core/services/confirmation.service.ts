@@ -12,6 +12,8 @@ export interface ConfirmationOptions {
   confirmText?: string;
   cancelText?: string;
   tone?: ConfirmationTone;
+  /** أيقونة رأس المودال (تتجاوز الافتراضي حسب النبرة) */
+  icon?: string;
   /** الحالة قبل الإجراء */
   statusBefore?: string;
   /** الحالة بعد الإجراء */
@@ -47,6 +49,7 @@ export class ConfirmationService {
       confirmText: base.confirmText,
       cancelText: base.cancelText,
       tone: base.tone,
+      icon: base.icon,
       statusBefore: base.statusBefore,
       statusAfter: base.statusAfter,
       reversible: base.reversible,
@@ -82,6 +85,13 @@ export class ConfirmationService {
       const confirmText = options.confirmText || 'تأكيد';
       const cancelText = options.cancelText || 'إلغاء';
 
+      /* أيقونة الرأس: مخصّصة للإجراء، وإلا فافتراضية حسب النبرة. */
+      const iconClass =
+        options.icon ||
+        (tone === 'primary'
+          ? 'fa-solid fa-circle-question'
+          : 'fa-solid fa-triangle-exclamation');
+
       const overlay = document.createElement('div');
       overlay.className = 'app-confirm-overlay';
       overlay.setAttribute('role', 'presentation');
@@ -96,7 +106,7 @@ export class ConfirmationService {
       const icon = document.createElement('div');
       icon.className = 'app-confirm-icon';
       icon.setAttribute('aria-hidden', 'true');
-      icon.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      icon.innerHTML = `<i class="${iconClass}"></i>`;
 
       const titleElement = document.createElement('h2');
       titleElement.className = 'app-confirm-title';

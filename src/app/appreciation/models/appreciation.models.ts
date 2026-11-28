@@ -7,8 +7,13 @@
    Types
    ============================================================ */
 
-/** حالات الطلب المطابقة للباك (enum): draft | pending | under_review | evaluated */
-export type AppreciationStatus = 'draft' | 'pending' | 'under_review' | 'evaluated';
+/** حالات الطلب المطابقة للباك (enum): draft | pending | under_review | evaluated | finished */
+export type AppreciationStatus =
+  | 'draft'
+  | 'pending'
+  | 'under_review'
+  | 'evaluated'
+  | 'finished';
 
 /** تصنيف WOS */
 export type AppreciationQuartile = 'q1' | 'q2' | 'q3' | 'q4' | 'other';
@@ -581,6 +586,7 @@ export const APPRECIATION_STATUS_LABELS: Record<AppreciationStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
+  finished: 'مُنجز',
 };
 
 export const APPRECIATION_STATUS_COLORS: Record<AppreciationStatus, string> = {
@@ -588,6 +594,7 @@ export const APPRECIATION_STATUS_COLORS: Record<AppreciationStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
+  finished: 'green',
 };
 
 export const APPRECIATION_PUBLICATION_SCOPES: AppreciationPublicationScope[] = [

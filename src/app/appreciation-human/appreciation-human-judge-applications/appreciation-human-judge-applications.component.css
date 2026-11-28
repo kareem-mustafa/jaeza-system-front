@@ -152,6 +152,7 @@
   overflow: hidden;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 22px;
   padding: 36px 40px 76px;
   border-radius: 28px;
@@ -232,6 +233,38 @@
   background: linear-gradient(90deg, var(--gold-bright), rgba(236, 217, 160, 0.2));
 }
 
+/* الجائزة والقطاع على الشمال — زي الصفحة الرئيسية */
+
+.hero__prize-info {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hero__prize-info .prize-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hero__prize-info .prize-badge i {
+  flex-shrink: 0;
+}
+
 /* ───────── شريط الإحصاء (عايم فوق الترويسة) ───────── */
 
 .stats {
@@ -271,10 +304,10 @@
 }
 
 .stat__icon--gold  { background: var(--gold-soft);      color: var(--gold-text); }
-.stat__icon--gray  { background: var(--surface-sunken); color: #4b5563; }
 .stat__icon--amber { background: var(--warning-soft);   color: var(--warning-text); }
 .stat__icon--sky   { background: var(--info-soft);      color: var(--info-text); }
 .stat__icon--green { background: var(--success-soft);   color: var(--success-text); }
+.stat__icon--purple { background: #f5f3ff;              color: #6d28d9; }
 
 .stat__body {
   display: flex;
@@ -659,6 +692,11 @@
 }
 
 @media (max-width: 600px) {
+  .hero__prize-info .prize-badge {
+    font-size: 11px;
+    padding: 5px 9px;
+  }
+
   .stat {
     flex-basis: 45%;
     border-inline-start: none !important;
