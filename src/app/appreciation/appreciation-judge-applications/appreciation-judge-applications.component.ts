@@ -314,6 +314,7 @@ export class AppreciationJudgeApplicationsComponent
 
   get stats(): {
     total: number;
+    draft: number;
     pending: number;
     underReview: number;
     evaluated: number;
@@ -324,6 +325,7 @@ export class AppreciationJudgeApplicationsComponent
 
     return {
       total: this.applications.length,
+      draft: count('draft'),
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),

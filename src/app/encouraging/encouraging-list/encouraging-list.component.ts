@@ -117,6 +117,22 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
   readonly currentUserRole: UserRole | null =
     this.authService.getCurrentUser()?.role ?? null;
 
+  get pageTitle(): string {
+    return 'طلبات الجائزة';
+  }
+
+  getJudgesNames(app: any): string {
+    const judges = app?.judges ?? app?.assignedJudges ?? [];
+    return judges
+      .map((j: any) => j?.fullName ?? j?.name ?? '')
+      .filter(Boolean)
+      .join('، ');
+  }
+
+  trackByJudgeId(_: number, judge: any): string {
+    return String(judge?.id ?? judge?._id ?? '');
+  }
+
   constructor() {
     this.searchControl.valueChanges
       .pipe(takeUntil(this.destroy$))

@@ -1,4 +1,4 @@
-<!-- appreciation-judge-applications.component.html -->
+<!-- appreciation-human-judge-applications.component.html -->
 <div class="judge-page" dir="rtl">
   <main class="page-content">
 
@@ -8,19 +8,18 @@
         <i class="fa-solid fa-gavel"></i>
       </span>
       <div class="hero__text">
-        <h1 class="hero__title">طلبات جائزة التقديرية المسندة إليّ</h1>
-        <p class="hero__subtitle">الطلبات التي تم تعيينك كمحكّم عليها في جائزة الجامعة التقديرية</p>
+        <h1 class="hero__title">الطلبات المسندة إليّ</h1>
       </div>
 
-      <!-- الجائزة والقطاع على الشمال — زي باقي صفحات الجوائز -->
+      <!-- الجائزة والقطاع على الشمال — زي الصفحة الرئيسية -->
       <div class="hero__prize-info" *ngIf="headerPrize">
         <span class="prize-badge">
           <i class="fa-solid fa-award" aria-hidden="true"></i>
           {{ headerPrize?.title || 'الجائزة المختارة' }}
         </span>
-        <span class="prize-badge" *ngIf="headerSector">
+        <span class="prize-badge" *ngIf="headerPrize">
           <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-          {{ headerSector?.title || 'القطاع المختار' }}
+          {{ 'قطاع العلوم والبحث العلمي التطبيقي' || 'القطاع المختار' }}
         </span>
       </div>
 
@@ -32,7 +31,7 @@
       </div>
     </section>
 
-    <!-- ═════════ شريط الإحصاءات ═════════ -->
+    <!-- ═════════ الإحصاءات ═════════ -->
     <section class="stats" aria-label="إحصاءات الطلبات">
       <div class="stat">
         <span class="stat__icon stat__icon--gold"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
@@ -83,7 +82,7 @@
           <input
             type="text"
             class="control control--search"
-            placeholder="الكود، اسم الجائزة، اسم المتقدم أو البريد..."
+            placeholder="ابحثوا بالكود، أو اسم الجائزة، أو اسم المتقدّم، أو البريد الإلكتروني..."
             aria-label="بحث في الطلبات"
             [formControl]="searchControl"
           />
@@ -125,7 +124,7 @@
         class="btn btn--danger-outline filters__clear"
         *ngIf="hasActiveFilters"
         (click)="clearFilters()"
-        title="إزالة جميع الفلاتر"
+        title="إزالة البحث وتصفية الحالة والجائزة"
         aria-label="مسح الفلاتر"
       >
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -143,12 +142,7 @@
     <div *ngIf="!loading && error" class="error-state">
       <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
       <h3>{{ error }}</h3>
-      <button
-        type="button"
-        class="btn btn--outline"
-        (click)="retry()"
-        title="إعادة تحميل الطلبات المسندة"
-      >
+      <button type="button" class="btn btn--outline" (click)="retry()" title="إعادة تحميل الطلبات المسندة">
         <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
         <span>إعادة المحاولة</span>
       </button>
@@ -158,11 +152,11 @@
     <app-empty-state
       *ngIf="!loading && !error && filteredApplications.length === 0"
       icon="fa-inbox"
-      title="لا توجد طلبات مسندة"
+      title="لا توجد طلبات مطابقة لخيارات البحث الحالية."
       [subtitle]="
         hasActiveFilters
-          ? 'لا توجد نتائج مطابقة للفلاتر الحالية'
-          : 'لم يتم تعيينك كمحكّم على أي طلب حتى الآن'
+          ? 'يُرجى تعديل البحث أو مسح الفلاتر ثم إعادة المحاولة.'
+          : 'لم يتم تعيينكم كمحكّمين على أي طلب في جائزة التقديرية حتى الآن.'
       "
     >
       <button
@@ -170,21 +164,16 @@
         class="btn btn--outline"
         *ngIf="hasActiveFilters"
         (click)="clearFilters()"
-        title="إزالة الفلاتر"
+        title="إزالة البحث وتصفية الحالة المفعّلة"
       >
         مسح الفلاتر
       </button>
     </app-empty-state>
 
     <!-- ═════════ بطاقات الطلبات ═════════ -->
-    <div
-      class="cards-grid"
-      *ngIf="!loading && !error && filteredApplications.length > 0"
-    >
-      <article
-        class="app-card"
-        *ngFor="let app of paginatedApplications; trackBy: trackByAppId"
-      >
+    <div class="cards-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
+      <article class="app-card" *ngFor="let app of paginatedApplications; trackBy: trackByAppId">
+
         <!-- المتقدم + الحالة -->
         <div class="app-card__top">
           <div class="app-card__owner">
@@ -204,7 +193,7 @@
             "
           >
             <span class="pill__dot" aria-hidden="true"></span>
-            {{ getAppStatusLabel(app) }}
+            {{ getStatusLabel(app.status) }}
           </span>
         </div>
 
@@ -214,7 +203,7 @@
           <span>{{ getAwardTitle(app) }}</span>
         </div>
 
-        <!-- الكود + التاريخ + المؤلفات -->
+        <!-- الكود + التاريخ + الأبحاث -->
         <div class="app-card__meta">
           <span class="meta-pill meta-pill--code" dir="ltr">{{ app.referenceCode || '—' }}</span>
           <span class="meta-pill">
@@ -223,7 +212,7 @@
           </span>
           <span class="meta-pill">
             <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
-            المؤلفات: <strong class="num">{{ getPublishedWorksCount(app) }}</strong>
+            الأبحاث: <strong class="num">{{ getPublishedWorksCount(app) }}</strong>
           </span>
         </div>
 
@@ -234,19 +223,11 @@
             class="action-btn btn btn--primary"
             [disabled]="updatingStatusId === app._id"
             (click)="judgeApplication(app)"
-            [title]="
-              updatingStatusId === app._id
-                ? 'جارٍ بدء التحكيم...'
-                : 'بدء تحكيم هذا الطلب'
-            "
-            aria-label="بدء التحكيم"
+            [title]="'بدء التحكيم على هذا الطلب'"
+            [attr.aria-label]="'تقييم الطلب'"
           >
-            <i
-              class="fa-solid"
-              [ngClass]="updatingStatusId === app._id ? 'fa-spinner fa-spin' : 'fa-gavel'"
-              aria-hidden="true"
-            ></i>
-            {{ updatingStatusId === app._id ? 'جارٍ البدء…' : 'بدء التحكيم' }}
+            <i class="fa-solid" [ngClass]="updatingStatusId === app._id ? 'fa-spinner fa-spin' : 'fa-gavel'" aria-hidden="true"></i>
+            {{ updatingStatusId === app._id ? 'جارٍ البدء…' : 'تقييم الطلب' }}
           </button>
 
           <button
@@ -256,13 +237,14 @@
             title="عرض تفاصيل الطلب كاملة"
             aria-label="عرض التفاصيل"
           >
-            <i class="fa-regular fa-eye" aria-hidden="true"></i>
-            <span>عرض التفاصيل</span>
+            <i class="fa-solid fa-eye" aria-hidden="true"></i>
+            عرض التفاصيل
           </button>
 
           <div class="app-card__upload-wrapper">
             <app-upload-signed-report
               variant="button"
+              label="رفع التقرير الموقّع"
               [applicationId]="app._id"
             ></app-upload-signed-report>
           </div>

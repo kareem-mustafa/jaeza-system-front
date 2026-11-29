@@ -368,8 +368,13 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     this.cdr.markForCheck();
   }
 
+  get headerPrize(): { title: string } {
+    return { title: this.fixedPrize?.title || this.availablePrizes[0]?.title || '' };
+  }
+
   get stats(): {
     total: number;
+    draft: number;
     pending: number;
     underReview: number;
     evaluated: number;
@@ -380,6 +385,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
 
     return {
       total: this.applications.length,
+      draft: count('draft'),
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),
@@ -479,6 +485,10 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
 
   trackByAppId(_: number, app: SuperiorityApplication): string {
     return app._id || String(_);
+  }
+
+  getPublishedWorksCount(app: any): number {
+    return app?.scientificActivity?.academicActivities?.publishedWorks?.length ?? 0;
   }
 
   trackByPrizeId(_: number, prize: { _id: string }): string {

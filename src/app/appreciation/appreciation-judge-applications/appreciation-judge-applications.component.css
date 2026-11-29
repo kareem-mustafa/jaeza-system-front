@@ -1,7 +1,7 @@
 /* ============================================================================
-   طلبات جائزة التقديرية المسندة إليّ — صفحة المحكّم (القطاع العام)
-   نفس ديزاين وحدة التقديرية الإنساني — ملف مستقل بالكامل:
-   المتغيرات + كل الأنماط هنا.
+   طلبات التقديرية المسندة إليّ — صفحة المحكّم (القطاع الإنساني)
+   ملف مستقل بالكامل: المتغيرات + كل الأنماط هنا، بدون أي اعتماد على
+   appreciation-human-shared.css أو ملف الـ tokens.
    ========================================================================== */
 
 :host {
@@ -304,7 +304,6 @@
 }
 
 .stat__icon--gold  { background: var(--gold-soft);      color: var(--gold-text); }
-.stat__icon--gray  { background: var(--surface-sunken); color: #4b5563; }
 .stat__icon--amber { background: var(--warning-soft);   color: var(--warning-text); }
 .stat__icon--sky   { background: var(--info-soft);      color: var(--info-text); }
 .stat__icon--green { background: var(--success-soft);   color: var(--success-text); }

@@ -4,12 +4,14 @@ import { Award, AwardStatus, AWARD_STATUS_LABELS } from '../models/award';
  * الحالة الفعلية للجائزة — مصدر واحد لكل الشاشات (إدارة الجوائز / المتقدم /
  * تفاصيل الجائزة / طلبات التفوق).
  *
- * القواعد:
+ * القاعدة (نفس مصدر الحقيقة في الباك إند):
+ * - الباك إند يقبل/يرفض التقديم على `status` المخزّن فقط
+ *   (`utils/awardStatus.js` → isAwardOpen = status === "open")،
+ *   والتواريخ تُحدَّث بها الحالة عبر Cron (`awardStatusScheduler`).
+ * - لذلك لا نعيد حساب فتح/غلق الجائزة من التواريخ في الواجهة: أي اختلاف
+ *   في التوقيت أو تاريخ بلا وقت أو تأخّر الـCron كان يجعل جائزة "open"
+ *   في قاعدة البيانات تظهر "closed".
  * - "مسودة" و"قيد تظلم" و"مُنجزة" تُترك كما جاءت من الـAPI.
- * - "مفتوحة" فقط إذا كان الآن داخل [startDate, endDate] مع احتساب آخر يوم كامل.
- * - إذا تجاوز الآن نهاية اليوم الأخير → "مغلقة" حتى لو كان المخزّن "مفتوحة".
- * - قبل تاريخ البداية تُعامل كـ"مغلقة".
- * - الجائزة المغلقة يدويًا تبقى "مغلقة".
  */
 
 type AwardLike = Pick<Award, 'status' | 'startDate' | 'endDate'>;
@@ -20,37 +22,32 @@ const parseDate = (value?: string | null): Date | null => {
   return isNaN(date.getTime()) ? null : date;
 };
 
-const startOfDay = (date: Date): number =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0).getTime();
-
 /** نهاية اليوم الأخير شاملًا كل ساعاته (23:59:59.999) */
 export const endOfDay = (date: Date): number =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999).getTime();
 
+/** تطبيع الحالة القادمة من الـAPI (`OPEN` / `active` / true → `open`). */
+export const normalizeAwardStatus = (
+  status: unknown,
+): AwardStatus | null => {
+  if (status === true) return 'open';
+  if (status === false || status === null || status === undefined) return null;
+
+  const value = String(status).trim().toLowerCase();
+  if (!value) return null;
+  if (value === 'active' || value === 'opened') return 'open';
+
+  return (Object.keys(AWARD_STATUS_LABELS) as AwardStatus[]).includes(
+    value as AwardStatus,
+  )
+    ? (value as AwardStatus)
+    : null;
+};
+
 export const getEffectiveAwardStatus = (
   award: AwardLike | null | undefined,
-  now: Date = new Date(),
-): AwardStatus => {
-  if (!award?.status) return 'draft';
-
-  const stored = award.status;
-
-  if (stored === 'draft' || stored === 'grievance' || stored === 'finished') {
-    return stored;
-  }
-
-  const nowTime = now.getTime();
-  const start = parseDate(award.startDate);
-  const end = parseDate(award.endDate);
-
-  // انتهى وقت التقديم (نهاية اليوم الأخير غير مشمولة بعد انقضائها)
-  if (end && nowTime > endOfDay(end)) return 'closed';
-
-  // لم يبدأ بعد
-  if (start && nowTime < startOfDay(start)) return 'closed';
-
-  return stored;
-};
+  _now: Date = new Date(),
+): AwardStatus => normalizeAwardStatus(award?.status) ?? 'draft';
 
 export const getEffectiveAwardStatusLabel = (
   award: AwardLike | null | undefined,

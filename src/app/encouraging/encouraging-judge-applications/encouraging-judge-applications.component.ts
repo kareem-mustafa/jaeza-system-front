@@ -290,8 +290,13 @@ export class EncouragingJudgeApplicationsComponent
     this.cdr.markForCheck();
   }
 
+  get headerPrize(): { title: string } {
+    return { title: this.fixedPrize?.title || this.availablePrizes[0]?.title || '' };
+  }
+
   get stats(): {
     total: number;
+    draft: number;
     pending: number;
     underReview: number;
     evaluated: number;
@@ -302,6 +307,7 @@ export class EncouragingJudgeApplicationsComponent
 
     return {
       total: this.applications.length,
+      draft: count('draft'),
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),

@@ -1542,6 +1542,62 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
   }
 
   // ─────────────────────────────── Activity groups ─────────────────
+  /** روابط التنقل الجانبي داخل صفحة التفاصيل. */
+  isImageFile(url: string | null | undefined): boolean {
+    if (!url) return false;
+    return /\.(png|jpe?g|gif|webp|bmp|svg)(\?|#|$)/i.test(url);
+  }
+
+  itemFile(item: any): string | null {
+    if (!item) return null;
+    return item.pdf || item.file || item.attachment || item.url || null;
+  }
+
+  publishingProofFile(): string | null {
+    const pub: any = this.getInternationalPublishing();
+    const atts: any = pub?.attachments;
+    if (atts && typeof atts === 'object') {
+      const first = Object.values(atts).find((v) => typeof v === 'string' && v);
+      if (first) return first as string;
+    }
+    return pub?.proof || pub?.pdf || null;
+  }
+
+  readonly navLinks: Array<{ id: string; label: string; icon: string }> = [
+    { id: 'sec-applicant', label: 'البيانات الشخصية والأكاديمية', icon: 'fa-user' },
+    { id: 'sec-research', label: 'النشر العلمي الدولي', icon: 'fa-chart-line' },
+    { id: 'sec-research-eval', label: 'الأبحاث الدولية', icon: 'fa-microscope' },
+    { id: 'sec-activity', label: 'النشاط العلمي', icon: 'fa-flask' },
+    { id: 'sec-community', label: 'الأنشطة المجتمعية والإدارية', icon: 'fa-people-group' },
+    { id: 'sec-judges', label: 'المحكمون وتقييماتهم', icon: 'fa-user-tie' },
+    { id: 'sec-method', label: 'طريقة احتساب الدرجات', icon: 'fa-scale-balanced' },
+  ];
+
+  scrollTo(sectionId: string): void {
+    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** إزاحة حلقة الدرجة النهائية (محيط الدائرة 326.7). */
+  ringOffset(): number {
+    const raw = Number(this.getFinalScore());
+    const pct = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;
+    return 326.7 * (1 - pct / 100);
+  }
+
+  /** تقييم محكّم معيّن لعرضه داخل كارت المحكّم. */
+  evaluationForJudge(judgeId: string): any {
+    return (
+      this.evaluationViews.find(
+        (view: any) => this.evaluationJudgeId(view) === String(judgeId),
+      ) ?? null
+    );
+  }
+
+  private evaluationJudgeId(view: any): string {
+    const ref = view?.ref ?? view;
+    return String(ref?.judgeId ?? ref?.judge?._id ?? ref?.judge?.id ?? '');
+  }
+
   get hasScientificActivity(): boolean {
     return (
       this.activityGroups.length > 0 ||

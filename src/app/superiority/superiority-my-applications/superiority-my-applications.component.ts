@@ -107,6 +107,46 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
 
   readonly statusTone = statusTone;
 
+  sortBy = 'newest';
+
+  readonly sortOptions: Array<{ value: string; label: string }> = [
+    { value: 'newest', label: 'الأحدث' },
+    { value: 'oldest', label: 'الأقدم' },
+  ];
+
+  readonly quickFilters: Array<{ value: string; label: string }> = [
+    { value: 'all', label: 'الكل' },
+    { value: 'draft', label: 'مسودة' },
+    { value: 'pending', label: 'قيد الانتظار' },
+    { value: 'under_review', label: 'قيد المراجعة' },
+    { value: 'evaluated', label: 'تم التقييم' },
+    { value: 'finished', label: 'منتهي' },
+  ];
+
+  selectQuickFilter(value: string): void {
+    this.selectedStatus = value as any;
+    this.onStatusChange();
+  }
+
+  statusCount(value: string): number {
+    return this.applications.filter((app) => value === 'all' || app.status === value).length;
+  }
+
+  onSortChange(): void {
+    this.applyFilters();
+    const dir = this.sortBy === 'oldest' ? 1 : -1;
+    this.filteredApplications = [...this.filteredApplications].sort(
+      (a, b) => dir * (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+    );
+    this.cdr.markForCheck();
+  }
+
+  onPageChange(page: number): void {
+    if (page < 1 || page > this.totalPages) return;
+    this.currentPage = page;
+    this.cdr.markForCheck();
+  }
+
   constructor() {
     this.searchControl.valueChanges.subscribe(() => this.applyFilters());
   }

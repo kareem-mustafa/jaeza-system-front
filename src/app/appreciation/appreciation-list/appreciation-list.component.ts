@@ -486,6 +486,10 @@ export class AppreciationListComponent implements OnInit, OnDestroy {
     return app._id || String(_);
   }
 
+  trackByJudgeId(_: number, judge: AppreciationJudgeOption): string {
+    return judge.id;
+  }
+
   trackByString(_: number, value: string): string {
     return value;
   }

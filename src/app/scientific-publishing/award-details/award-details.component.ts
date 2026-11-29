@@ -251,21 +251,8 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
     if (award.isActive === false) return 'inactive';
 
     const now = new Date();
-    const nowTime = now.getTime();
 
-    if (award.startDate) {
-      const start = new Date(award.startDate);
-      if (!isNaN(start.getTime())) {
-        const startTime = new Date(
-          start.getFullYear(),
-          start.getMonth(),
-          start.getDate(),
-        ).getTime();
-        if (nowTime < startTime) return 'not_started';
-      }
-    }
-
-    // ✅ الحالة الفعلية: "مفتوحة" فقط داخل [startDate, endDate] مع آخر يوم كامل
+    // ✅ الحالة من الـAPI فقط (نفس ما يعتمده الباك إند لقبول/رفض التقديم)
     const effective = getEffectiveAwardStatus(award, now);
 
     if (effective === 'open' || effective === 'grievance') return 'open';

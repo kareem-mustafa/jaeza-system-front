@@ -10,6 +10,7 @@ import {
   FormBuilder,
   FormGroup,
   FormArray,
+  FormControl,
   AbstractControl,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -533,6 +534,23 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   /** مجموعة نشاط فرعية عبر مسار مثل `awardsGrantsPatents.isGlobal`. */
   activityGroup(path: string): FormGroup {
     return this.scientificActivityGroup.get(path) as FormGroup;
+  }
+
+  /** نفس `saControl` لكن بنوع غير قابل للعدم — لربط القوالب مباشرة. */
+  saCtl(path: string): FormControl {
+    return this.saControl(path) as FormControl;
+  }
+
+  /** الرجوع لصفحة الطلبات (زر الخروج من النموذج). */
+  goBack(): void {
+    this.router.navigateByUrl(appreciationListRoute(this.roleArea));
+  }
+
+  /** عنصر تحكم بأي مسار داخل `scientificActivity` (للتغليف في القوالب). */
+  saControl(path: string): AbstractControl | null {
+    let ctrl: AbstractControl | null = this.scientificActivityGroup;
+    for (const part of path.split('.')) ctrl = ctrl ? ctrl.get(part) : null;
+    return ctrl;
   }
 
   getSA(path: string): any {
@@ -2000,5 +2018,25 @@ async submit(): Promise<void> {
 
   trackByIndex(index: number, item: any): string {
     return item?._id || String(index);
+  }
+
+  // ── هوية العرض (مطابقة للقطاع الإنساني) ─────────────────────────
+  readonly awardTitle = 'جائزة الجامعة التقديرية — قطاع العلوم';
+  readonly sectorName = 'قطاع العلوم';
+  readonly stepPublishingTitle = 'النشر العلمي الدولي';
+  readonly stepScientificTitle = 'النشاط العلمي والمجتمعي';
+  readonly stepReviewTitle = 'المراجعة والتقديم';
+
+  get hasAwardId(): boolean {
+    return !!this.form?.get('awardId')?.value;
+  }
+
+  get personalTitleParts(): string[] {
+    const group = this.personalDataGroup;
+    return [
+      group?.get('scientificDegree')?.value,
+      group?.get('college')?.value,
+      group?.get('department')?.value,
+    ].filter((part): part is string => !!part);
   }
 }

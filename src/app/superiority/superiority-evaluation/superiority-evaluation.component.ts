@@ -587,6 +587,22 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return this.scoreOf(groupKey, path) === null;
   }
 
+  scorePercent(groupKey: string, path: string): number {
+    const max = this.maxOf(groupKey, path);
+    if (!max) return 0;
+    return Math.min(100, Math.max(0, ((this.scoreOf(groupKey, path) ?? 0) / max) * 100));
+  }
+
+  /** حرف القسم في الاستمارة الرسمية (أ / ب / ج / د). */
+  sectionLetter(index: number): string {
+    return ['أ', 'ب', 'ج', 'د'][index] || String(index + 1);
+  }
+
+  /** إزاحة حلقة التقدم (محيط الدائرة 326.7). */
+  donutOffset(): number {
+    return 326.7 * (1 - this.progressPercent / 100);
+  }
+
   get progressPercent(): number {
     return this.criteriaCount ? Math.round((this.filledCount / this.criteriaCount) * 100) : 0;
   }

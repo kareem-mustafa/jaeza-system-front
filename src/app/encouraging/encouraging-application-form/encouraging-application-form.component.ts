@@ -10,6 +10,7 @@ import {
   FormBuilder,
   FormGroup,
   FormArray,
+  FormControl,
   AbstractControl,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -555,6 +556,147 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
       default:
         return 'gray';
     }
+  }
+
+  // ═══════ طبقة توافق: أسماء يقرأها القالب المشترك ═══════
+
+  /** عناصر نشاط علمي بسيطة (مفتاح/عدد) بنفس شكل استمارة الجائزة. */
+  readonly activityGroups: Array<{
+    key: string;
+    icon: string;
+    title: string;
+    items: Array<{ path: string; label: string }>;
+  }> = [
+    {
+      key: 'scientificBodyMembership',
+      icon: 'fa-solid fa-id-badge',
+      title: 'الانضمام لهيئات النشر العلمية أو عضوية الجمعيات العلمية الدولية المتخصصة',
+      items: [
+        { path: 'scientificBodyMembership.isInternational', label: 'هيئة نشر دولية' },
+        { path: 'scientificBodyMembership.isSpecial', label: 'جمعية علمية متخصصة' },
+        { path: 'scientificBodyMembership.isLocal', label: 'هيئة نشر محلية' },
+      ],
+    },
+    {
+      key: 'conferenceParticipation',
+      icon: 'fa-solid fa-users',
+      title: 'المشاركة في المؤتمرات الدولية أو ورش العمل',
+      items: [
+        { path: 'conferenceParticipation.isInternationalConference', label: 'مؤتمر دولي' },
+        { path: 'conferenceParticipation.isLocalConference', label: 'مؤتمر محلي' },
+        { path: 'conferenceParticipation.isParticipatingConference', label: 'مشاركة في تنظيم مؤتمر/ورشة' },
+      ],
+    },
+    {
+      key: 'academicActivities',
+      icon: 'fa-solid fa-graduation-cap',
+      title: 'الإشراف على الرسائل العلمية والتحكيم',
+      items: [
+        { path: 'academicActivities.thesisSupervision.isSupervised', label: 'الإشراف على رسائل علمية' },
+        { path: 'academicActivities.reviewActivities.isInternational', label: 'التحكيم في مجلات علمية' },
+      ],
+    },
+    {
+      key: 'fundedResearch',
+      icon: 'fa-solid fa-sack-dollar',
+      title: 'المشروعات البحثية الممولة',
+      items: [
+        { path: 'fundedResearch.isMain', label: 'باحث رئيسي' },
+        { path: 'fundedResearch.isParticipant', label: 'باحث مشارك' },
+        { path: 'fundedResearch.isCenterOrLab', label: 'إنشاء مركز أو معمل بحثي' },
+        { path: 'fundedResearch.isUni', label: 'تمويل من الجامعة' },
+      ],
+    },
+  ];
+
+  /** نطاقات الجوائز والمنح والبراءات. */
+  readonly awardScopes: Array<{
+    key: string;
+    label: string;
+    items: Array<{ key: string; label: string }>;
+  }> = [
+    {
+      key: 'isGlobal',
+      label: 'دولية',
+      items: [
+        { key: 'award', label: 'جوائز' },
+        { key: 'grants', label: 'منح' },
+        { key: 'patents', label: 'براءات اختراع' },
+      ],
+    },
+    {
+      key: 'isRegional',
+      label: 'إقليمية',
+      items: [
+        { key: 'award', label: 'جوائز' },
+        { key: 'grants', label: 'منح' },
+      ],
+    },
+    {
+      key: 'isLocal',
+      label: 'محلية',
+      items: [{ key: 'award', label: 'جوائز' }],
+    },
+  ];
+
+  /** عنصر تحكم داخل scientificActivity بالمسار. */
+  saCtl(path: string): FormControl {
+    return this.controlForPath('scientificActivity.' + path) as FormControl;
+  }
+
+  /** عنصر تحكم مباشر (للاستخدام مع formControlName عبر saCtl). */
+  saControl(path: string): FormControl | null {
+    return this.controlForPath('scientificActivity.' + path) as FormControl | null;
+  }
+
+  /** ملخص تعبئة بنود النشاط العلمي. */
+  awardStats(): { active: number; total: number; completed: number; missing: number } {
+    const all = this.allActivityFields();
+    const active = all.filter((f) => !!this.saControl(f.path)?.value).length;
+    const missing = all.length - active;
+    return { active, total: all.length, completed: active, missing };
+  }
+
+  private allActivityFields(): Array<{ path: string }> {
+    const scopes = this.awardScopes.flatMap((s) =>
+      s.items.map((i) => ({ path: `awardsGrantsPatents.${s.key}.${i.key}.active` })),
+    );
+    const groups = this.activityGroups.flatMap((g) =>
+      g.items.map((i) => ({ path: i.path + '.active' })),
+    );
+    return [...scopes, ...groups];
+  }
+
+  /** ملصق إثبات البند: مطلوب / اختياري. */
+  proofBadge(path: string): string {
+    return this.proofRequired(path) ? 'إثبات مطلوب' : 'إثبات اختياري';
+  }
+
+  proofRequired(path: string): boolean {
+    const ctrl = this.saControl(path);
+    return !!ctrl?.value;
+  }
+
+  uploadError(path: string): string {
+    return this.backendError('scientificActivity.' + path) || '';
+  }
+
+  /** زر الرجوع خطوة واحدة. */
+  goBack(): void {
+    this.prevStep();
+  }
+
+  /** زيادة/تقليل عدّاد بند نشاط داخل scientificActivity. */
+  stepCount(path: string, delta: number): void {
+    const ctrl = this.saControl(path + '.count');
+    if (!ctrl) return;
+    const next = Math.max(0, Number(ctrl.value || 0) + delta);
+    ctrl.setValue(next);
+    ctrl.markAsDirty();
+  }
+
+  get isDirty(): boolean {
+    return !!this.form?.dirty;
   }
 
   get personalDataGroup(): FormGroup {
@@ -2082,5 +2224,41 @@ async submit(): Promise<void> {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+  }
+
+  // ── هوية العرض (مطابقة للقطاع الإنساني) ─────────────────────────
+  readonly awardTitle = 'جائزة الجامعة التشجيعية — قطاع العلوم';
+  readonly sectorName = 'قطاع العلوم';
+  readonly stepPublishingTitle = 'الأبحاث العلمية';
+  readonly stepScientificTitle = 'النشاط العلمي والمجتمعي';
+  readonly stepReviewTitle = 'المراجعة والتقديم';
+
+  get hasAwardId(): boolean {
+    return !!this.form?.get('awardId')?.value;
+  }
+
+  get personalTitleParts(): string[] {
+    const group = this.personalDataGroup;
+    return [
+      group?.get('scientificDegree')?.value,
+      group?.get('college')?.value,
+      group?.get('department')?.value,
+    ].filter((part): part is string => !!part);
+  }
+
+  // ── حلقة التقدّم ومسار ملفات المؤلفات ───────────────────────────
+  readonly publishedWorksFileBase = 'scientificActivity.academicActivities.publishedWorks';
+
+  ringPercent(): number {
+    const stats = this.awardStats();
+    if (stats.active === 0) return 0;
+    return Math.round((stats.completed / stats.active) * 100);
+  }
+
+  ringOffset(): number {
+    const circumference = 2 * Math.PI * 30;
+    const stats = this.awardStats();
+    const pct = stats.active === 0 ? 0 : stats.completed / stats.active;
+    return circumference * (1 - pct);
   }
 }

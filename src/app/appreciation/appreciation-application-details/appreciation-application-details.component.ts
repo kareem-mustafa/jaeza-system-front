@@ -1457,6 +1457,37 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
   }
 
   // ─────────────────────────────── Activity groups ─────────────────
+  /** روابط التنقل الجانبي (sticky) داخل صفحة التفاصيل. */
+  readonly navLinks: Array<{ id: string; label: string; icon: string }> = [
+    { id: 'sec-applicant', label: 'البيانات الشخصية والأكاديمية', icon: 'fa-user' },
+    { id: 'sec-research', label: 'النشر العلمي الدولي', icon: 'fa-chart-line' },
+    { id: 'sec-activity', label: 'النشاط العلمي', icon: 'fa-flask' },
+    { id: 'sec-community', label: 'الأنشطة الإدارية والمجتمعية', icon: 'fa-people-group' },
+    { id: 'sec-judges', label: 'المحكمون وتقييماتهم', icon: 'fa-user-tie' },
+    { id: 'sec-method', label: 'طريقة احتساب الدرجات', icon: 'fa-scale-balanced' },
+  ];
+
+  scrollTo(sectionId: string): void {
+    const target = typeof document === 'undefined' ? null : document.getElementById(sectionId);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** إزاحة حلقة الدرجة النهائية (محيط الدائرة 326.7). */
+  ringOffset(): number {
+    const raw = Number(this.getFinalScore());
+    const pct = Number.isFinite(raw) ? Math.min(100, Math.max(0, raw)) : 0;
+    return 326.7 * (1 - pct / 100);
+  }
+
+  /** تقييم محكّم معيّن لعرضه داخل كارت المحكّم نفسه. */
+  evaluationForJudge(judgeId: string): any | null {
+    return (
+      this.evaluationViews.find(
+        (view) => this.getEvaluationJudgeId(view.ref) === String(judgeId),
+      ) ?? null
+    );
+  }
+
   get hasScientificActivity(): boolean {
     return (
       this.activityGroups.length > 0 ||
