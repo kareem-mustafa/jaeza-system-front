@@ -41,6 +41,13 @@ type ActionBannerTone = 'info' | 'neutral';
 /** المجموعة التي تُرسل درجتها رقمًا مباشرًا في المستوى الأعلى (القسم أ-1). */
 const COUNCIL_SCORE_GROUP = 'councilApprovedResearchScore';
 
+/* مفاتيح الخلفية تختلف عن مفاتيح الاستمارة في مجموعتين:
+ * - أ-2 تُخزَّن كحقل رقمي مستقل: evaluation.internationalResearchScore
+ * - ب-6 تُخزَّن كحقل رقمي داخل: evaluation.scientificActivity.block6
+ * تُستخدم هذه الثوابت عند الحفظ والتحميل حتى تبقى القيم متطابقة في الاتجاهين. */
+const INTERNATIONAL_SCORE_GROUP = 'internationalResearchEvaluationScore';
+const BLOCK6_SCORE_GROUP = 'block6';
+
 @Component({
   selector: 'app-human-superiority-evaluation',
   templateUrl: './human-superiority-evaluation.component.html',
@@ -540,29 +547,27 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     this.savedResearchEvaluations =
       (scores as any).researchEvaluations || (evaluation as any).researchEvaluations || [];
 
+    const scientificActivity = ((scores as any).scientificActivity || {}) as Record<string, unknown>;
+
     for (const g of this.groups) {
       for (const c of g.criteria) {
-        const raw = (scores as any)[g.key];
-        let value: unknown =
-          typeof raw === 'number' ? (c.path === g.key ? raw : null) : ((raw || {})[c.path] ?? null);
-
-        // ب-6 يُخزَّن في الخلفية كبنود منفصلة داخل scientificActivity.
-        if (g.key === 'block6') {
-          const sa = (scores as any).scientificActivity || {};
-          const block6Keys = [
-            'studyPrograms',
-            'nationalProjects',
-            'caravansConsultations',
-            'communityPrograms',
-            'charitableAssociations',
-            'publicServiceWorks',
-            'qualityActivities',
-            'studentCommunityActivities',
-            'administrativePositions',
-          ];
-          const sum = block6Keys.reduce((total, key) => total + (Number(sa[key]) || 0), 0);
-          value = Math.min(10, sum);
+        // أ-2: تُقرأ من الحقل الرقمي المستقل internationalResearchScore
+        if (g.key === INTERNATIONAL_SCORE_GROUP) {
+          const value = (scores as any).internationalResearchScore;
+          this.form.get(`${g.key}.${c.path}`)?.setValue(typeof value === 'number' ? value : null);
+          continue;
         }
+
+        // ب-6: تُقرأ من الحقل الرقمي scientificActivity.block6
+        if (g.key === BLOCK6_SCORE_GROUP) {
+          const value = scientificActivity['block6'];
+          this.form.get(`${g.key}.${c.path}`)?.setValue(typeof value === 'number' ? value : null);
+          continue;
+        }
+
+        const raw = (scores as any)[g.key];
+        const value =
+          typeof raw === 'number' ? (c.path === g.key ? raw : null) : ((raw || {})[c.path] ?? null);
 
         this.form.get(`${g.key}.${c.path}`)?.setValue(typeof value === 'number' ? value : null);
       }
@@ -757,15 +762,22 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       }
       if (Object.keys(bucket).length === 0) continue;
 
-      // مطابقة للخلفية: تُرسل بنود المجموعة 6 داخل scientificActivity وليس كمجموعة مستقلة
-      if (g.key === 'block6') {
+      // أ-2: الخلفية تتوقع رقمًا في internationalResearchScore (وليس كائنًا)
+      if (g.key === INTERNATIONAL_SCORE_GROUP) {
+        out['internationalResearchScore'] = bucket['total'];
+        continue;
+      }
+
+      // ب-6: الخلفية تتوقع رقمًا داخل scientificActivity.block6
+      if (g.key === BLOCK6_SCORE_GROUP) {
         out['scientificActivity'] = {
           ...((out['scientificActivity'] as object) || {}),
-          ...bucket,
+          block6: bucket['total'],
         };
-      } else {
-        out[g.key] = bucket;
+        continue;
       }
+
+      out[g.key] = bucket;
     }
 
     // درجات الأبحاث المحفوظة سابقًا تُعاد كما هي

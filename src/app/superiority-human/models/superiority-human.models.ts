@@ -345,12 +345,8 @@ export interface HumanReviewerInfo {
 export interface HumanEvaluationInput {
   /** أ-1 أبحاث المجلس الأعلى — بحد أقصى 20 */
   councilApprovedResearchScore?: number;
-  /** أ-2 الأبحاث الدولية — بحد أقصى 35 */
-  internationalResearchEvaluationScore?: Partial<{
-    total: number;
-    researchRoleScore: number;
-    publicationTierScore: number;
-  }>;
+  /** أ-2 الأبحاث الدولية — بحد أقصى 35 (حقل رقمي مستقل في الخلفية) */
+  internationalResearchScore?: number;
   scientificActivity?: Partial<{
     awardsGrantsPatents: number;
     scientificBodyMembership: number;
@@ -366,8 +362,9 @@ export interface HumanEvaluationInput {
     qualityActivities: number;
     studentCommunityActivities: number;
     administrativePositions: number;
+    /** ب-6 — بحد أقصى 10 (حقل رقمي داخل scientificActivity) */
+    block6: number;
   }>;
-  block6?: Partial<{ total: number }>;
   finalScore?: number;
   /** درجات كل بحث على حدة (درجة البحث + درجة دور الباحث). */
   researchScores?: HumanResearchScore[];
@@ -502,6 +499,7 @@ export interface HumanScoreDetail {
 
 export interface HumanEvaluationScores {
   councilApprovedResearchScore?: number | null;
+  internationalResearchScore?: number | null;
   internationalResearchEvaluationScore?: {
     total?: number | null;
     researchRoleScore?: number | null;
@@ -522,6 +520,7 @@ export interface HumanEvaluationScores {
     qualityActivities?: number | null;
     studentCommunityActivities?: number | null;
     administrativePositions?: number | null;
+    block6?: number | null;
     total?: number | null;
   } | null;
   block6?: { total?: number | null } | null;

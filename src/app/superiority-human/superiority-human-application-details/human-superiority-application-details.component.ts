@@ -2219,11 +2219,14 @@ cleanLabel(label: string | null | undefined): string {
     return (evaluations || []).map((ev) => {
       const scores = ev.evaluation || ({} as any);
       const council = this.round2(scores.councilApprovedResearchScore);
+      // الخلفية تخزّن أ-2 في حقل رقمي مستقل (internationalResearchScore).
       const international = this.round2(
-        scores.internationalResearchEvaluationScore?.total,
+        scores.internationalResearchScore ??
+          scores.internationalResearchEvaluationScore?.total,
       );
       const activity = scores.scientificActivity || {};
-      const block6Keys = [
+      // الخلفية تخزّن ب-6 في scientificActivity.block6 (وليست بنودًا منفصلة).
+      const legacyBlock6Keys = [
         'studyPrograms',
         'nationalProjects',
         'caravansConsultations',
@@ -2236,10 +2239,11 @@ cleanLabel(label: string | null | undefined): string {
       ];
       const block6Total = Math.min(
         10,
-        block6Keys.reduce(
-          (sum, key) => sum + this.round2(activity[key]),
-          0,
-        ),
+        this.round2(activity.block6) ||
+          legacyBlock6Keys.reduce(
+            (sum, key) => sum + this.round2(activity[key]),
+            0,
+          ),
       );
       const status = ev.statusOfJudgment || 'قيد المراجعة';
 
@@ -2264,7 +2268,7 @@ cleanLabel(label: string | null | undefined): string {
           thesisSupervision: this.round2(activity.thesisSupervision),
           combinedGroupScore: this.round2(activity.combinedGroupScore),
           block6Total: this.round2(block6Total),
-          total: this.round2(scores.scientificActivityTotal),
+          total: this.round2(activity.total ?? scores.scientificActivityTotal),
         },
         finalScore:
           scores.finalScore === null || scores.finalScore === undefined
@@ -2452,19 +2456,43 @@ cleanLabel(label: string | null | undefined): string {
   // ─────────────────────────────── Summary table ───────────────────
   /** قراءة درجة رقمية من تقييم محكّم بمسار نقطي (a.b.c). */
   private evalNum(ev: HumanEvaluation, path: string): number | null {
-    let cur: any = ev.evaluation;
-    for (const part of path.split('.')) {
-      if (cur === undefined || cur === null) return null;
-      cur = cur[part];
+    const scores: any = ev.evaluation || {};
+    const read = (p: string): number | null => {
+      let cur: any = scores;
+      for (const part of p.split('.')) {
+        if (cur === undefined || cur === null) return null;
+        cur = cur[part];
+      }
+      return typeof cur === 'number' && Number.isFinite(cur) ? cur : null;
+    };
+
+    // بعض المفاتيح في الاستمارة تختلف عن مسار التخزين في الخلفية.
+    const aliases: Record<string, string[]> = {
+      'internationalResearchEvaluationScore.total': [
+        'internationalResearchScore',
+        'internationalResearchEvaluationScore.total',
+      ],
+      scientificActivityTotal: [
+        'scientificActivity.total',
+        'scientificActivityTotal',
+      ],
+    };
+    for (const candidate of aliases[path] ?? [path]) {
+      const value = read(candidate);
+      if (value !== null) return value;
     }
-    return typeof cur === 'number' && Number.isFinite(cur) ? cur : null;
+    return null;
   }
 
-  /** مجموع ب-6 (مقصوص عند 10) من نفس مفاتيح buildEvaluationViews. */
+  /** مجموع ب-6 (مقصوص عند 10) — الحقل الرقمي الجديد مع توافق للبيانات القديمة. */
   private evalBlock6(ev: HumanEvaluation): number | null {
     const sa: any = ev.evaluation?.scientificActivity;
     if (!sa) return null;
-    const keys = [
+    const direct =
+      typeof sa.block6 === 'number' && Number.isFinite(sa.block6)
+        ? this.round2(sa.block6)
+        : null;
+    const legacyKeys = [
       'studyPrograms',
       'nationalProjects',
       'caravansConsultations',
@@ -2475,8 +2503,8 @@ cleanLabel(label: string | null | undefined): string {
       'studentCommunityActivities',
       'administrativePositions',
     ];
-    const sum = keys.reduce((s, k) => s + this.round2(sa[k]), 0);
-    return Math.min(10, this.round2(sum));
+    const legacy = legacyKeys.reduce((s, k) => s + this.round2(sa[k]), 0);
+    return Math.min(10, direct ?? legacy);
   }
 
   /** أسس التقييم للبند — أول سطر عنوان البند وهو موجود في عمود "البند". */
