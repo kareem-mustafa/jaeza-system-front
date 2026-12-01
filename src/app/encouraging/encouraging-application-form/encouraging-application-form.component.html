@@ -471,6 +471,9 @@
           </ul>
         </div>
 
+        <!-- publishedWorks موجودة تحت academicActivities في الـFormGroup وفي الباك،
+             فلازم نربط الـFormArray داخل formGroupName="academicActivities". -->
+        <div formGroupName="academicActivities">
         <section class="hf-list-card hf-works-card" formArrayName="publishedWorks">
           <app-award-form-header title="المؤلفات" icon="fa-solid fa-book-open">
             <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addPublishedWork()">
@@ -529,6 +532,7 @@
             </div>
           </article>
         </section>
+        </div>
 
         <app-award-form-header title="الأنشطة" icon="fa-solid fa-clipboard-list"></app-award-form-header>
 

@@ -38,6 +38,14 @@ const EXCLUDED_KEYS = new Set([
   'type',
   'ok',
   'headers',
+  // الأكواد وأسماء الحقول ليست رسائل للمستخدم: بدون هذا كان
+  // `normalizeHttpError` يستبدل رسالة الباك العربية بكود مثل
+  // INCOMPLETE_PENDING أو باسم حقل مثل researches.
+  'code',
+  'errorcode',
+  'field',
+  'path',
+  'param',
 ]);
 
 const collectMessageCandidates = (

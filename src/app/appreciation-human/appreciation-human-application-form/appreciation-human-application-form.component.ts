@@ -2869,6 +2869,13 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
         })
       : [];
 
+    // رسالة الـbackend العامة + التلميح (كانا يُمسحان فيختفي البانر كله).
+    const headerParts = [errorData.message, errorData.hint]
+      .filter((part) => typeof part === 'string')
+      .map((part) => String(part).trim())
+      .filter((part, index, list) => part !== '' && list.indexOf(part) === index);
+    const summaryMessage = headerParts.join(' — ') || allErrors[0] || '';
+
     this.summaryErrors = parsed.list.map((item) => ({
       key: item.field,
       path: item.field,
@@ -2886,11 +2893,11 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
           );
       this.completionFields = parsed.fields;
       this.form.patchValue({ status: 'draft' });
-      this.errorMessage = '';
+      this.errorMessage = summaryMessage;
       this.scrollToTop();
     } else if (hasFields || errorData.code === 'VALIDATION_ERROR') {
       this.completionErrors = allErrors;
-      this.errorMessage = '';
+      this.errorMessage = summaryMessage;
       this.focusFirstError(parsed.fields);
     } else {
       this.summaryErrors = [];

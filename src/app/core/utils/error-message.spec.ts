@@ -74,6 +74,39 @@ describe('error-message utilities', () => {
     expect(getSafeErrorMessage(error)).toBe('حدث خطأ');
   });
 
+  it('keeps the Arabic backend message instead of the error code', () => {
+    const error = {
+      status: 400,
+      error: {
+        success: false,
+        code: 'INCOMPLETE_PENDING',
+        message: 'بيانات الطلب غير مكتملة لتحويله إلى معلّق.',
+        hint: 'يُرجى إكمال الحقول والملفات المطلوبة ثم إعادة المحاولة.',
+        errors: [
+          {
+            code: 'AT_LEAST_ONE_ENTRY',
+            field: 'researches',
+            message: 'يجب إضافة بحث واحد على الأقل',
+            hint: 'يُرجى إضافة بحث واحد على الأقل قبل تقديم الطلب.',
+          },
+        ],
+        errorsByField: { researches: 'يجب إضافة بحث واحد على الأقل' },
+      },
+    };
+
+    expect(getSafeErrorMessage(error)).toBe(
+      'بيانات الطلب غير مكتملة لتحويله إلى معلّق.'
+    );
+
+    const normalized: any = normalizeHttpError(error);
+    expect(normalized.error.message).toBe(
+      'بيانات الطلب غير مكتملة لتحويله إلى معلّق.'
+    );
+    expect(normalized.error.hint).toBe(
+      'يُرجى إكمال الحقول والملفات المطلوبة ثم إعادة المحاولة.'
+    );
+  });
+
   it('normalizes messages without removing structured field errors', () => {
     const error: any = {
       error: {
