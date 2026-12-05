@@ -372,7 +372,6 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       internationalPublishing: this.fb.group({
         hIndex: [0],
         citations: [0],
-        scopusUrl: [''],
       }),
 
       scientificActivity: this.buildScientificActivityGroup(),
@@ -647,7 +646,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
     const ip = app.internationalPublishing || {};
     this.publishingGroup.patchValue(
-      { hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0, scopusUrl: ip.scopusUrl ?? '' },
+      { hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0 },
       { emitEvent: false },
     );
     // إثبات النشر محفوظ كصورة (image) أو PDF (pdf) — نعرض الاثنين.
@@ -663,8 +662,12 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  private patchScientificActivity(sa: any): void {
-    if (!sa || typeof sa !== 'object') return;
+  private patchScientificActivity(rawSa: any): void {
+    if (!rawSa || typeof rawSa !== 'object') return;
+
+    // الباك بيخزّن بنود النشاط كقوائم عناصر (scope/kind/type/role)،
+    // بينما الاستمارة بتتعامل بأعلام وعدّادات. نحوّلها هنا قبل الـpatch.
+    const sa = this.normalizeActivityLists(rawSa);
 
     const setGroup = (path: string, value: any): void => {
       const ctrl = this.scientificActivityGroup.get(path);
@@ -743,6 +746,86 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
     this.harvestSaFiles(sa, 'scientificActivity');
     this.syncActivityDisabledStates();
+  }
+
+  /**
+   * يعيد قوائم عناصر النشاط القادمة من الباك إلى شكل الاستمارة (أعلام + عدّادات + ملف).
+   * الباك بيستقبل/بيرجّع مصفوفات عناصر، والحفظ بيحوّل الأعلام لمصفوفات بالفعل.
+   * الطلبات القديمة اللي لسه محفوظة ككائنات بتُترك كما هي.
+   */
+  private normalizeActivityLists(rawSa: any): any {
+    if (!rawSa || typeof rawSa !== 'object') return rawSa;
+    const sa: any = { ...rawSa };
+
+    if (Array.isArray(rawSa.awardsGrantsPatents)) {
+      const scopeKeyByLabel = this.reverseLabels(
+        AppreciationApplicationFormComponent.AGP_SCOPE_VALUES,
+      );
+      const kindKeyByLabel = this.reverseLabels(
+        AppreciationApplicationFormComponent.AGP_KIND_VALUES,
+      );
+      const agp: any = {};
+      for (const scopeKey of Object.keys(AppreciationApplicationFormComponent.AGP_SCOPE_VALUES)) {
+        agp[scopeKey] = { active: false };
+      }
+      for (const entry of rawSa.awardsGrantsPatents) {
+        const scopeKey = scopeKeyByLabel[String(entry?.scope ?? '')];
+        const kindKey = kindKeyByLabel[String(entry?.kind ?? '')];
+        if (!scopeKey || !kindKey) continue;
+        const scope = agp[scopeKey] || (agp[scopeKey] = { active: false });
+        const item = scope[kindKey] || (scope[kindKey] = { active: false, count: 0 });
+        item.active = true;
+        item.count = Number(item.count || 0) + 1;
+        if (!item.pdf && entry.pdf) item.pdf = entry.pdf;
+        if (!item.image && entry.image) item.image = entry.image;
+        scope.active = true;
+      }
+      sa.awardsGrantsPatents = agp;
+    }
+
+    const listGroups: Array<[string, string, Record<string, string>]> = [
+      ['scientificBodyMembership', 'type', AppreciationApplicationFormComponent.SCIENTIFIC_BODY_TYPES],
+      ['conferenceParticipation', 'type', AppreciationApplicationFormComponent.CONFERENCE_TYPES],
+      ['reviewActivities', 'type', AppreciationApplicationFormComponent.REVIEW_TYPES],
+      ['fundedResearch', 'role', AppreciationApplicationFormComponent.FUNDED_ROLES],
+    ];
+    for (const [group, field, labels] of listGroups) {
+      if (!Array.isArray(rawSa[group])) continue;
+      const keyByLabel = this.reverseLabels(labels);
+      const holder: any = {};
+      for (const entry of rawSa[group]) {
+        const key = keyByLabel[String(entry?.[field] ?? '')];
+        if (!key) continue;
+        const item = holder[key] || (holder[key] = { active: false, count: 0 });
+        item.active = true;
+        item.count = Number(item.count || 0) + 1;
+        if (!item.pdf && entry.pdf) item.pdf = entry.pdf;
+        if (!item.image && entry.image) item.image = entry.image;
+      }
+      sa[group] = holder;
+    }
+
+    if (Array.isArray(rawSa.thesisSupervision)) {
+      const count = rawSa.thesisSupervision.reduce(
+        (sum: number, row: any) => sum + (Number(row?.thesesCount) || 0),
+        0,
+      );
+      const withFile = rawSa.thesisSupervision.find((row: any) => row?.pdf || row?.image);
+      sa.thesisSupervision = {
+        isSupervised: {
+          active: count > 0,
+          count,
+          pdf: withFile?.pdf || undefined,
+          image: withFile?.image || undefined,
+        },
+      };
+    }
+
+    return sa;
+  }
+
+  private reverseLabels(labels: Record<string, string>): Record<string, string> {
+    return Object.fromEntries(Object.entries(labels).map(([key, label]) => [label, key]));
   }
 
   /** أول قيمة نصية (يدعم المصفوفة في الطلبات القديمة). */
@@ -1904,7 +1987,6 @@ async submit(): Promise<void> {
 
     fd.append('internationalPublishing[hIndex]', String(raw.internationalPublishing?.hIndex ?? 0));
     fd.append('internationalPublishing[citations]', String(raw.internationalPublishing?.citations ?? 0));
-    fd.append('internationalPublishing[scopusUrl]', raw.internationalPublishing?.scopusUrl || '');
 
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
 
@@ -1978,6 +2060,18 @@ async submit(): Promise<void> {
     isCenterOrLab: 'إنشاء معمل تخصصي أو مركز بحثي',
   };
 
+  /** نفس قيم enums الباك في `subschemas/appreciation/general/awardsGrantsPatentsEntry`. */
+  private static readonly AGP_SCOPE_VALUES: Record<string, string> = {
+    isGlobal: 'عالمي',
+    isRegional: 'إقليمي',
+    isLocal: 'محلي',
+  };
+  private static readonly AGP_KIND_VALUES: Record<string, string> = {
+    award: 'جائزة',
+    grants: 'منحة',
+    patents: 'براءة اختراع',
+  };
+
   /** فهرس الملفات: مسار البند في الاستمارة → رقم العنصر داخل المصفوفة المُرسلة. */
   private saFileIndex = new Map<string, number>();
 
@@ -2006,12 +2100,12 @@ async submit(): Promise<void> {
       Math.min(Math.max(Number(value) || 1, 1), 50);
 
     const agp = sa.awardsGrantsPatents || {};
-    const agpScopeLabels: Record<string, string> = { isGlobal: 'عالمي', isRegional: 'إقليمي', isLocal: 'محلي' };
-    const agpKindLabels: Record<string, string> = { award: 'جائزة', grants: 'منحة', patents: 'براءة اختراع' };
+    const agpScopeLabels = AppreciationApplicationFormComponent.AGP_SCOPE_VALUES;
+    const agpKindLabels = AppreciationApplicationFormComponent.AGP_KIND_VALUES;
     let agpIndex = 0;
-    for (const scopeKey of ['isGlobal', 'isRegional', 'isLocal']) {
+    for (const scopeKey of Object.keys(agpScopeLabels)) {
       const holder = agp[scopeKey] || {};
-      for (const kindKey of ['award', 'grants', 'patents']) {
+      for (const kindKey of Object.keys(agpKindLabels)) {
         const entry = holder[kindKey];
         if (!entry?.active) continue;
         this.saFileIndex.set(`awardsGrantsPatents.${scopeKey}.${kindKey}`, agpIndex);

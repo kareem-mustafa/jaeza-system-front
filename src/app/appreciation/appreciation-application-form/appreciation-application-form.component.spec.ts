@@ -249,6 +249,71 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
     expect(paths).not.toContain(`${base}.pdf`);
   });
 
+  it('تحميل مسودة: الجوائز المحفوظة كمصفوفة عناصر تُسترجع كأعلام وعدّادات', () => {
+    (component as any).patchScientificActivity({
+      awardsGrantsPatents: [
+        { scope: 'عالمي', kind: 'جائزة', image: '/uploads/appreciation/general/award.png' },
+        { scope: 'عالمي', kind: 'جائزة' },
+        { scope: 'إقليمي', kind: 'منحة' },
+        { scope: 'محلي', kind: 'جائزة' },
+      ],
+    });
+
+    const base = 'scientificActivity.awardsGrantsPatents';
+    expect(component.form.get(`${base}.isGlobal.active`)?.value).toBeTrue();
+    expect(component.form.get(`${base}.isGlobal.award.active`)?.value).toBeTrue();
+    expect(component.form.get(`${base}.isGlobal.award.count`)?.value).toBe(2);
+    expect(component.form.get(`${base}.isRegional.award.count`)?.value).toBe(0);
+    expect(component.form.get(`${base}.isRegional.grants.active`)?.value).toBeTrue();
+    expect(component.form.get(`${base}.isRegional.grants.count`)?.value).toBe(1);
+    expect(component.form.get(`${base}.isLocal.award.count`)?.value).toBe(1);
+    expect(component.saExistingFile(`${base}.isGlobal.award`)).toBe(
+      '/uploads/appreciation/general/award.png',
+    );
+  });
+
+  it('دورة تحميل→حفظ: إعادة بناء الـpayload تحافظ على scope/kind والعدد والملف', () => {
+    (component as any).patchScientificActivity({
+      awardsGrantsPatents: [
+        { scope: 'عالمي', kind: 'جائزة', image: '/uploads/appreciation/general/award.png' },
+        { scope: 'عالمي', kind: 'جائزة' },
+        { scope: 'إقليمي', kind: 'منحة' },
+        { scope: 'محلي', kind: 'جائزة' },
+      ],
+    });
+
+    const fd: FormData = (component as any).buildFormData();
+    const key = (i: number, field: string) =>
+      `scientificActivity[awardsGrantsPatents][${i}][${field}]`;
+
+    expect(fd.get(key(0, 'scope'))).toBe('عالمي');
+    expect(fd.get(key(0, 'kind'))).toBe('جائزة');
+    expect(fd.get(key(1, 'scope'))).toBe('عالمي');
+    expect(fd.get(key(2, 'kind'))).toBe('منحة');
+    expect(fd.get(key(3, 'scope'))).toBe('محلي');
+    expect(fd.get(key(4, 'scope'))).toBeNull();
+    expect(fd.get(key(0, 'image'))).toBe('/uploads/appreciation/general/award.png');
+  });
+
+  it('تحميل مسودة: بقية بنود النشاط المحفوظة كمصفوفات تُسترجع بنفس الطريقة', () => {    (component as any).patchScientificActivity({
+      scientificBodyMembership: [{ type: 'عضوية جمعية علمية متخصصة' }],
+      conferenceParticipation: [
+        { type: 'حضور مؤتمر محلي' },
+        { type: 'حضور مؤتمر محلي' },
+      ],
+      reviewActivities: [{ type: 'تحكيم رسائل علمية' }],
+      fundedResearch: [{ role: 'مشروع بحثي ممول من الجامعة' }],
+      thesisSupervision: [{ thesesCount: 3 }],
+    });
+
+    const sa = 'scientificActivity';
+    expect(component.form.get(`${sa}.scientificBodyMembership.isSpecial.count`)?.value).toBe(1);
+    expect(component.form.get(`${sa}.conferenceParticipation.isLocalConference.count`)?.value).toBe(2);
+    expect(component.form.get(`${sa}.reviewActivities.isThesis.active`)?.value).toBeTrue();
+    expect(component.form.get(`${sa}.fundedResearch.isUni.count`)?.value).toBe(1);
+    expect(component.form.get(`${sa}.thesisSupervision.isSupervised.count`)?.value).toBe(3);
+  });
+
   it('وضع المعاينة بيمنع الأخطاء الحمرا والتقديم النهائي', () => {
     component.form.get('internationalResearchEvaluation.0.researchTitle')?.markAsTouched();
     component.previewMode = true;

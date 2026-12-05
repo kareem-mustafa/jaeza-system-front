@@ -216,16 +216,6 @@
                       {{ backendError('internationalPublishing.hIndex') }}
                     </span>
                   </div>
-                  <div class="hf-form-group hf-full">
-                    <label class="hf-field__label">رابط الموقع الشخصي على Scopus <span class="hf-required">*</span></label>
-                    <input type="url" dir="ltr" class="hf-form-control hf-input" formControlName="scopusUrl"
-                      placeholder="https://www.scopus.com/authid/detail.uri?authorId=..."
-                      [class.is-invalid]="!!backendError('internationalPublishing.scopusUrl')" />
-                    <span class="hf-field-hint">رابط كامل يبدأ بـ http:// أو https:// — مطلوب عند تقديم الطلب.</span>
-                    <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.scopusUrl')">
-                      {{ backendError('internationalPublishing.scopusUrl') }}
-                    </span>
-                  </div>
                   <div class="hf-form-group">
                     <label class="hf-field__label">مجموع الاستشهادات (Citations) <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="citations" min="0" step="1"

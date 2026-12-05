@@ -32,6 +32,8 @@ import {
   EncouragingCountedItem,
   EncouragingPublishedWork,
   ENCOURAGING_PUBLICATION_SCOPE_LABELS,
+  ENCOURAGING_RESEARCH_FILE_LABELS,
+  ENCOURAGING_APPLICANT_ROLES,
   EncouragingCommunityActivity,
   EncouragingAdministrativePosition,
   EncouragingStatusHistoryItem,
@@ -1437,6 +1439,43 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
 
   getJournals(): any[] {
     return this.application?.researches || [];
+  }
+
+  /** تسمية الربع (Quartile) لعرضه في كارت البحث. */
+  quartileLabel(value: unknown): string {
+    const key = String(value || '');
+    const labels: Record<string, string> = {
+      q1: 'Q1',
+      q2: 'Q2',
+      q3: 'Q3',
+      q4: 'Q4',
+      other: 'أخرى',
+    };
+    return labels[key] || '—';
+  }
+
+  /** تسمية دور مقدّم الطلب في البحث. */
+  applicantRoleLabel(value: unknown): string {
+    const key = String(value || '');
+    return (
+      ENCOURAGING_APPLICANT_ROLES.find((role) => role.value === key)?.label ||
+      '—'
+    );
+  }
+
+  /** مرفقات البحث الجاهزة للعرض (ملف المجلة / شهادة النشر / مرفق آخر). */
+  researchAttachments(
+    research: any,
+  ): Array<{ key: string; label: string; url: string }> {
+    const attachments = research?.attachments;
+    if (!attachments || typeof attachments !== 'object') return [];
+    return Object.entries(attachments)
+      .filter(([, url]) => typeof url === 'string' && !!url)
+      .map(([key, url]) => ({
+        key,
+        label: ENCOURAGING_RESEARCH_FILE_LABELS[key] || key,
+        url: url as string,
+      }));
   }
 
   getInternationalPublishing(): any {

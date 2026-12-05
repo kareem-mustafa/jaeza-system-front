@@ -227,6 +227,63 @@
         </div>
       </section>
 
+      <!-- ── الأبحاث الدولية ── -->
+      <section class="hd-panel" id="sec-research-eval">
+        <div class="hd-sec-head">
+          <span class="hd-sec-head__icon"><i class="fa-solid fa-microscope"></i></span>
+          <div class="hd-sec-head__text">
+            <h2 class="hd-sec-head__title">الأبحاث الدولية</h2>
+            <p class="hd-sec-head__hint">الأبحاث المنشورة في مجلات دولية مع مستندات الإثبات</p>
+          </div>
+          <span class="hd-sec-head__count hd-num">{{ getJournals().length }}</span>
+        </div>
+        <div class="hd-sec-body">
+          <div *ngIf="getJournals().length === 0" class="hd-empty">
+            <i class="fa-solid fa-inbox"></i>
+            <p>لا توجد أبحاث دولية.</p>
+          </div>
+          <div class="hd-items-stack" *ngIf="getJournals().length > 0">
+            <article class="hd-item-card"
+              *ngFor="let research of getJournals(); let i = index; trackBy: trackByIndex">
+              <header class="hd-item-card__head">
+                <span class="hd-item-card__index hd-num">{{ i + 1 }}</span>
+                <div class="hd-item-card__title-wrap">
+                  <h4 class="hd-item-card__title">{{ research.title || 'بدون عنوان' }}</h4>
+                  <p class="hd-item-card__meta">
+                    <span *ngIf="research.journalName">
+                      <i class="fa-solid fa-book"></i> {{ research.journalName }}
+                    </span>
+                    <span *ngIf="research.publicationYear">
+                      <i class="fa-regular fa-calendar"></i> {{ research.publicationYear }}
+                    </span>
+                  </p>
+                </div>
+                <div class="hd-item-card__badges hd-chips">
+                  <span class="hd-badge hd-badge--gold" *ngIf="research.quartile">
+                    {{ quartileLabel(research.quartile) }}
+                  </span>
+                  <span class="hd-badge hd-badge--info" *ngIf="research.applicantRole">
+                    {{ applicantRoleLabel(research.applicantRole) }}
+                  </span>
+                </div>
+              </header>
+              <div class="hd-item-card__foot" *ngIf="researchAttachments(research).length > 0">
+                <div class="hd-chips">
+                  <button type="button" class="hd-action-btn"
+                    *ngFor="let file of researchAttachments(research); trackBy: trackByIndex"
+                    [disabled]="isFileLoading(file.url)"
+                    (click)="viewFile(file.url, file.label)" [title]="file.label">
+                    <i class="fa-solid"
+                      [ngClass]="isImageFile(file.url) ? 'fa-file-image' : 'fa-file-pdf'"></i>
+                    <span>{{ file.label }}</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- ── النشاط العلمي ── -->
       <section class="hd-panel" id="sec-activity" *ngIf="hasScientificActivity">
         <div class="hd-sec-head">
