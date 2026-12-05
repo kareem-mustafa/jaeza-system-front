@@ -42,7 +42,14 @@ export class ConfirmationService {
     const target = overrides.targetName
       ? ` ${overrides.label ? overrides.label + ' ' : ''}"${overrides.targetName}"`
       : '';
-    const message = `${base.message}${target}؟`;
+    // علامة الاستفهام تُضاف مرة واحدة فقط: بعض الرسائل تنتهي بنقطة أو بعلامة
+    // استفهام أصلًا، وكان ذلك يُنتج «…في أي وقت.؟» أو «…؟؟».
+    const baseMessage = `${base.message}${target}`.trim();
+    const message = /[؟?!]$/.test(baseMessage)
+      ? baseMessage
+      : /[.]$/.test(baseMessage)
+        ? `${baseMessage.slice(0, -1)}؟`
+        : `${baseMessage}؟`;
 
     return this.confirm(message, {
       title: base.title,

@@ -95,6 +95,7 @@ export interface AppreciationInternationalPublishing {
   _id?: string;
   hIndex?: number;
   citations?: number;
+  scopusUrl?: string | null;
   image?: string | null;
   pdf?: string | null;
 }
@@ -668,6 +669,7 @@ export const createBlankInternationalPublishing = (): AppreciationInternationalP
   _id: undefined,
   hIndex: 0,
   citations: 0,
+  scopusUrl: '',
   image: null,
 });
 

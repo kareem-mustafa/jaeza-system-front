@@ -123,7 +123,6 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       items: [
         { path: 'scientificBodyMembership.isInternational', key: 'isInternational', label: 'عضوية هيئة علمية دولية' },
         { path: 'scientificBodyMembership.isSpecial', key: 'isSpecial', label: 'عضوية جمعية علمية متخصصة' },
-        { path: 'scientificBodyMembership.isLocal', key: 'isLocal', label: 'عضوية هيئة علمية محلية' },
       ],
     },
     {
@@ -373,6 +372,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       internationalPublishing: this.fb.group({
         hIndex: [0],
         citations: [0],
+        scopusUrl: [''],
       }),
 
       scientificActivity: this.buildScientificActivityGroup(),
@@ -647,7 +647,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
     const ip = app.internationalPublishing || {};
     this.publishingGroup.patchValue(
-      { hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0 },
+      { hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0, scopusUrl: ip.scopusUrl ?? '' },
       { emitEvent: false },
     );
     // إثبات النشر محفوظ كصورة (image) أو PDF (pdf) — نعرض الاثنين.
@@ -1904,12 +1904,17 @@ async submit(): Promise<void> {
 
     fd.append('internationalPublishing[hIndex]', String(raw.internationalPublishing?.hIndex ?? 0));
     fd.append('internationalPublishing[citations]', String(raw.internationalPublishing?.citations ?? 0));
+    fd.append('internationalPublishing[scopusUrl]', raw.internationalPublishing?.scopusUrl || '');
 
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
 
     Object.entries(this.saNewFiles).forEach(([path, file]) => {
-      const prefix = file.type.startsWith('image/') ? 'image__' : 'pdf__';
-      fd.append(`${prefix}${path}`, file, file.name);
+      // البنود اللي بقت قوائم عناصر في الباك: الملف يتوجّه لعنصر المصفوفة المطابق.
+      const target = this.entryFileTarget(path) || path;
+      // الباك بيتعرّف على إثبات البند من اسم الحقل `<path>[proof]` (وبيعتبره pdf)،
+      // والصور بتروح بـ`image__`. الـ`pdf__` القديم مش معروف في فحص الملفات المطلوبة.
+      if (file.type.startsWith('image/')) fd.append(`image__${target}`, file, file.name);
+      else fd.append(`${target}[proof]`, file, file.name);
     });
 
     this.appendStoredItemFiles(fd);
@@ -1936,8 +1941,53 @@ async submit(): Promise<void> {
       if (!path.startsWith('scientificActivity.')) return;
 
       const key = /\.(jpe?g|png|webp|gif)$/i.test(url.split('?')[0]) ? 'image' : 'pdf';
+
+      const entryTarget = this.entryFileTarget(path);
+      if (entryTarget) {
+        fd.append(`${entryTarget}[${key}]`, url);
+        return;
+      }
+
       fd.append(`${this.toBracketPath(path)}[${key}]`, url);
     });
+  }
+
+  /**
+   * خرائط لفّ مجموعات النشاط العلمي إلى قوائم عناصر — نفس قيم الـenums في الباك
+   * (`subschemas/appreciation/general/*`)، لأن الباك يستقبل مصفوفات لا أعلامًا.
+   */
+  private static readonly SCIENTIFIC_BODY_TYPES: Record<string, string> = {
+    isInternational: 'هيئة تحرير مجلة دولية مفهرسة في Scopus أو WoS',
+    isSpecial: 'عضوية جمعية علمية متخصصة',
+  };
+  private static readonly CONFERENCE_TYPES: Record<string, string> = {
+    isInternationalConference: 'حضور مؤتمر دولي',
+    isLocalConference: 'حضور مؤتمر محلي',
+    isParticipatingConference: 'تنظيم مؤتمر أو ورشة عمل أو رئاسة جلسات',
+  };
+  private static readonly REVIEW_TYPES: Record<string, string> = {
+    isInternational: 'تحكيم أبحاث لمجلة علمية مفهرسة في Scopus أو WoS',
+    isThesis: 'تحكيم رسائل علمية',
+    isBook: 'تحكيم كتب لدور النشر الدولية',
+    isPromotionCommittee: 'تحكيم للجان العلمية (لجان الترقيات)',
+  };
+  private static readonly FUNDED_ROLES: Record<string, string> = {
+    isMain: 'باحث رئيسي في مشروع ممول من أكاديمية البحث العلمي والتكنولوجيا أو جهة دولية',
+    isParticipant: 'باحث مشارك في مشروع ممول من أكاديمية البحث العلمي والتكنولوجيا أو جهة دولية',
+    isUni: 'مشروع بحثي ممول من الجامعة',
+    isCenterOrLab: 'إنشاء معمل تخصصي أو مركز بحثي',
+  };
+
+  /** فهرس الملفات: مسار البند في الاستمارة → رقم العنصر داخل المصفوفة المُرسلة. */
+  private saFileIndex = new Map<string, number>();
+
+  /** يترجم مسار ملف بند إلى `scientificActivity[group][index]` لو البند بقى قائمة عناصر. */
+  private entryFileTarget(path: string): string | null {
+    if (!path.startsWith('scientificActivity.')) return null;
+    const rel = path.slice('scientificActivity.'.length);
+    const index = this.saFileIndex.get(rel);
+    if (index === undefined) return null;
+    return `scientificActivity[${rel.split('.')[0]}][${index}]`;
   }
 
   /** يحوّل `a.b.c` إلى `a[b][c]` (صيغة الحقول المتداخلة في FormData). */
@@ -1949,53 +1999,55 @@ async submit(): Promise<void> {
   private appendScientificActivityFormData(fd: FormData, sa: any): void {
     const base = 'scientificActivity';
 
-    const setBool = (path: string, value: any): void =>
-      fd.append(`${base}[${path}]`, String(!!value));
-    const setNum = (path: string, value: any): void =>
-      fd.append(`${base}[${path}]`, String(Number(value) || 0));
+    // الباك بيستقبل مجموعات النشاط العلمي كقوائم عناصر (scope/kind/type/role/pdf)،
+    // والاستمارة بتخزّنها كأعلام وعدّادات؛ فنحوّلها هنا لعناصر بعدد العدّاد المختار.
+    this.saFileIndex.clear();
+    const times = (value: any): number =>
+      Math.min(Math.max(Number(value) || 1, 1), 50);
 
     const agp = sa.awardsGrantsPatents || {};
-    for (const scope of ['isGlobal', 'isRegional', 'isLocal']) {
-      const holder = agp[scope] || {};
-      setBool(`awardsGrantsPatents[${scope}][active]`, holder.active);
-      for (const item of ['award', 'grants', 'patents']) {
-        const entry = holder[item];
-        if (!entry) continue;
-        setBool(`awardsGrantsPatents[${scope}][${item}][active]`, entry.active);
-        if (entry.active) {
-          setNum(`awardsGrantsPatents[${scope}][${item}][count]`, entry.count);
+    const agpScopeLabels: Record<string, string> = { isGlobal: 'عالمي', isRegional: 'إقليمي', isLocal: 'محلي' };
+    const agpKindLabels: Record<string, string> = { award: 'جائزة', grants: 'منحة', patents: 'براءة اختراع' };
+    let agpIndex = 0;
+    for (const scopeKey of ['isGlobal', 'isRegional', 'isLocal']) {
+      const holder = agp[scopeKey] || {};
+      for (const kindKey of ['award', 'grants', 'patents']) {
+        const entry = holder[kindKey];
+        if (!entry?.active) continue;
+        this.saFileIndex.set(`awardsGrantsPatents.${scopeKey}.${kindKey}`, agpIndex);
+        for (let n = 0; n < times(entry.count); n += 1) {
+          fd.append(`${base}[awardsGrantsPatents][${agpIndex}][scope]`, agpScopeLabels[scopeKey]);
+          fd.append(`${base}[awardsGrantsPatents][${agpIndex}][kind]`, agpKindLabels[kindKey]);
+          agpIndex += 1;
         }
       }
     }
 
-    const appendCountedGroup = (group: string, keys: string[]): void => {
+    const emitEntries = (group: string, field: string, labels: Record<string, string>): void => {
       const holder = sa[group] || {};
-      for (const key of keys) {
+      let index = 0;
+      for (const [key, label] of Object.entries(labels)) {
         const entry = holder[key] || {};
-        setBool(`${group}[${key}][active]`, entry.active);
-        if (entry.active) setNum(`${group}[${key}][count]`, entry.count);
+        if (!entry.active) continue;
+        this.saFileIndex.set(`${group}.${key}`, index);
+        for (let n = 0; n < times(entry.count); n += 1) {
+          fd.append(`${base}[${group}][${index}][${field}]`, label);
+          index += 1;
+        }
       }
     };
 
-    appendCountedGroup('scientificBodyMembership', ['isInternational', 'isSpecial', 'isLocal']);
-    appendCountedGroup('conferenceParticipation', [
-      'isInternationalConference',
-      'isLocalConference',
-      'isParticipatingConference',
-    ]);
-    appendCountedGroup('thesisSupervision', ['isSupervised']);
-    appendCountedGroup('reviewActivities', [
-      'isInternational',
-      'isThesis',
-      'isBook',
-      'isPromotionCommittee',
-    ]);
-    appendCountedGroup('fundedResearch', [
-      'isMain',
-      'isParticipant',
-      'isCenterOrLab',
-      'isUni',
-    ]);
+    emitEntries('scientificBodyMembership', 'type', AppreciationApplicationFormComponent.SCIENTIFIC_BODY_TYPES);
+    emitEntries('conferenceParticipation', 'type', AppreciationApplicationFormComponent.CONFERENCE_TYPES);
+    emitEntries('reviewActivities', 'type', AppreciationApplicationFormComponent.REVIEW_TYPES);
+    emitEntries('fundedResearch', 'role', AppreciationApplicationFormComponent.FUNDED_ROLES);
+
+    // الإشراف على الرسائل: عنصر واحد بيتحمّل عدد الرسائل (درجة الرسالة اختيارية في الباك).
+    const supervision = sa.thesisSupervision?.isSupervised;
+    if (supervision?.active) {
+      fd.append(`${base}[thesisSupervision][0][thesesCount]`, String(times(supervision.count)));
+      this.saFileIndex.set('thesisSupervision.isSupervised', 0);
+    }
 
     const works = Array.isArray(sa.publishedWorks) ? sa.publishedWorks : [];
     works.forEach((work: any, idx: number) => {

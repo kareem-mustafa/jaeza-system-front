@@ -216,7 +216,6 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       items: [
         { key: 'isInternational', label: 'هيئة تحرير مجلة دولية (Scopus/WOS)' },
         { key: 'isSpecial', label: 'جمعية علمية متخصصة' },
-        { key: 'isLocal', label: 'هيئة محلية' },
       ],
     },
     {
@@ -227,8 +226,6 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
         { key: 'isInternationalConference', label: 'مؤتمر دولي' },
         { key: 'isLocalConference', label: 'مؤتمر محلي' },
         { key: 'isParticipatingConference', label: 'مشارك في مؤتمر' },
-        { key: 'isInternationalArtsExhibition', label: 'معرض فني دولي' },
-        { key: 'isLocalArtsExhibition', label: 'معرض فني محلي' },
       ],
     },
     {
@@ -2588,8 +2585,6 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     this.cdr.markForCheck();
     this.form.patchValue({ status: 'draft' });
 
-    // إعادة إرسال الملفات المحفوظة من السيرفر مع التعديلات حتى لا تضيع
-    await this.materializeSavedProofFiles();
 
     let formData: FormData;
     try {
@@ -2688,8 +2683,6 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     this.cdr.markForCheck();
     this.form.patchValue({ status: 'pending' });
 
-    // إعادة إرسال الملفات المحفوظة من السيرفر مع التعديلات حتى لا تضيع
-    await this.materializeSavedProofFiles();
 
     let formData: FormData;
     try {
@@ -2771,8 +2764,6 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     this.cdr.markForCheck();
     this.form.patchValue({ status: this.currentStatus });
 
-    // إعادة إرسال الملفات المحفوظة من السيرفر مع التعديلات حتى لا تضيع
-    await this.materializeSavedProofFiles();
 
     let formData: FormData;
     try {
@@ -3219,6 +3210,9 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     }
 
     if (fresh.length) {
+      // الملف الجديد يحل محل الإثبات المحفوظ في نفس البند — نحذف بطاقته
+      // حتى لا يظهر الملف مرتين ولا يُرفع مرتين عند الحفظ.
+      this.savedProofs.delete(key);
       this.proofFiles.set(key, [...existing, ...fresh]);
       this.showToast('تم رفع الإثبات');
     }
@@ -3306,56 +3300,8 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     // ملفات جديدة اختارها المستخدم في هذه الجلسة
     this.proofFiles.forEach((files, key) => append(key, files));
 
-    // الملفات المحفوظة (المجلوبة من السيرفر) تُعاد مع التعديلات —
-    // بدونها يسقط الإثبات من الطلب ويضيع الملف المحفوظ عند حفظ التعديلات
-    this.savedProofs.forEach((proofs, key) =>
-      append(key, proofs.map((p) => p.file)),
-    );
   }
 
-  /**
-   * تحويل الإثباتات المحفوظة (روابط من السيرفر) إلى ملفات فعلية قبل الحفظ —
-   * حفظ التعديلات يعيد إرسالها تحت نفس حقل [proof] حتى لا تسقط من الطلب.
-   * فشل جلب ملف واحد لا يوقف الحفظ — يُرسل الباقي كما هو.
-   */
-  private async materializeSavedProofFiles(): Promise<void> {
-    const pending: Array<{ proof: SavedProof }> = [];
-    this.savedProofs.forEach((proofs, key) => {
-      if (!this.isProofKeyLive(key)) return;
-      proofs.forEach((proof) => {
-        if (!proof.file && (proof.url || proof.id)) pending.push({ proof });
-      });
-    });
-    if (!pending.length) return;
-
-    await Promise.all(
-      pending.map(async ({ proof }) => {
-        try {
-          const blob = await firstValueFrom(
-            this.fileService
-              .fetchAttachmentViewBlob({ id: proof.id, url: proof.url })
-              .pipe(takeUntil(this.destroy$)),
-          );
-          if (!blob) return;
-          // الـmime من الامتداد نفسه — السيرفر قد يعيد content-type عام
-          // (application/octet-stream) فيرفضه فحص isAllowedProof
-          const ext = (proof.name.split('.').pop() || '').toLowerCase();
-          const extMime: Record<string, string> = {
-            pdf: 'application/pdf',
-            jpg: 'image/jpeg',
-            jpeg: 'image/jpeg',
-            png: 'image/png',
-          };
-          proof.file = new File([blob], proof.name, {
-            type: extMime[ext] || blob.type || '',
-          });
-        } catch {
-          // تجاهل — الملف يبقى بدون إعادة إرسال
-        }
-      }),
-    );
-    this.cdr.markForCheck();
-  }
 
   /* ============================================================
      مراجعة الطلب — نماذج عرض فقط (لا تغيّر الفورم أو الإرسال)

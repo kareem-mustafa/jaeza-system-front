@@ -577,6 +577,11 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
         finalize(() => {
           this.loading = false;
+          // لا بيانات ولا خطأ (مثلاً 403 مُعالَج عامًا) — نوضّح السبب بدل صفحة فاضية.
+          if (!this.application && !this.error) {
+            this.error =
+              "لا تملك صلاحية عرض هذا الطلب، أو أنه غير مسند إليك.";
+          }
           this.cdr.markForCheck();
         }),
       )
