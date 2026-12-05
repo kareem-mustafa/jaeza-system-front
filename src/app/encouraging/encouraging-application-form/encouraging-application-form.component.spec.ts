@@ -8,7 +8,6 @@ import { FormRulesService } from '../../core/services/form-rules.service';
 import { FormValidationService } from '../../core/services/form-validation.service';
 import { loadFormRules } from '../../core/services/form-rules.test-helpers';
 import { EncouragingApplicationFormComponent } from './encouraging-application-form.component';
-import { encouragingListRoute } from '../utils/encouraging-routes';
 import { AuthService } from '../../core/services/auth.service';
 import { EncouragingService } from '../services/encouraging.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -174,11 +173,11 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
     expect(component.submitAttempted).toBeFalse();
     expect(component.summaryErrors.length).toBe(0);
     expect(component.form.get('awardId')?.touched).toBeFalse();
-    expect(component.backendError('internationalResearchEvaluation.0.researchTitle')).toBe('');
+    expect(component.backendError('researches.0.title')).toBe('');
   });
 
   it('الخطأ بيظهر بعد الـblur بس', () => {
-    const path = 'internationalResearchEvaluation.0.researchTitle';
+    const path = 'researches.0.title';
     const control = component.form.get(path);
     expect(control).toBeTruthy();
 
@@ -209,6 +208,7 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
 
   it('التقديم بيتحقق من كل الخطوات وينقل لأول خطوة فيها خطأ', async () => {
     component.form.patchValue({ awardId: VALID_AWARD, status: 'draft' });
+    component.declarationAccepted = true;
     component.currentStep = 4;
 
     await component.submit();
@@ -225,10 +225,11 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
     expect(createApplication).toHaveBeenCalled();
   });
 
-  it('بعد حفظ المسودة بيرجع لصفحة «طلباتي» من غير query params', async () => {
+  it('بعد حفظ المسودة يبقى في الصفحة ويحفظ بنجاح', async () => {
     await component.saveDraft();
 
-    expect(navigateByUrl).toHaveBeenCalledWith(encouragingListRoute('applicant'));
+    expect(createApplication).toHaveBeenCalled();
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('يجب أن يكون للنشاط المفعّل عدد موجب وملف إثبات', () => {
@@ -250,10 +251,76 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
   });
 
   it('وضع المعاينة بيمنع الأخطاء الحمرا والتقديم النهائي', () => {
-    component.form.get('internationalResearchEvaluation.0.researchTitle')?.markAsTouched();
+    component.form.get('researches.0.title')?.markAsTouched();
     component.previewMode = true;
 
-    expect(component.backendError('internationalResearchEvaluation.0.researchTitle')).toBe('');
+    expect(component.backendError('researches.0.title')).toBe('');
     expect(component.canSubmitFinal).toBeFalse();
+  });
+
+  it('يرسل البحث بصيغة researches مع _id ويحوّل حذف المرفق إلى remove', () => {
+    component.form.patchValue({ awardId: VALID_AWARD, status: 'draft' });
+    component.entries.at(0).patchValue({
+      _id: '507f1f77bcf86cd799439021',
+      title: 'بحث محفوظ',
+      journalName: 'مجلة علمية',
+      publicationYear: 2024,
+      quartile: 'q1',
+      applicantRole: 'first_author',
+    });
+    (component as any).newFiles[0] = {
+      journalFile: new File(['proof'], 'proof.pdf', { type: 'application/pdf' }),
+    };
+    (component as any).removedAttachments[0] = ['other'];
+
+    const fd = (component as any).buildFormData() as FormData;
+
+    expect(fd.get('researches[0][_id]')).toBe('507f1f77bcf86cd799439021');
+    expect(fd.get('researches[0][title]')).toBe('بحث محفوظ');
+    expect(fd.get('researches[0][journalName]')).toBe('مجلة علمية');
+    expect(fd.get('researches[0][publicationYear]')).toBe('2024');
+    expect(fd.get('researches[0][quartile]')).toBe('q1');
+    expect(fd.get('researches[0][applicantRole]')).toBe('first_author');
+    expect(fd.get('researches[0][attachments][journalFile]')).toBeInstanceOf(File);
+    expect(fd.get('researches[0][attachments][other]')).toBe('remove');
+    expect(fd.has('internationalResearchEvaluation[0][researchTitle]')).toBeFalse();
+  });
+
+  it('لا يرسل بطاقة بحث فارغة تمامًا (مسودة بلا أبحاث تبقى researches فارغة)', () => {
+    component.form.patchValue({ awardId: VALID_AWARD, status: 'draft' });
+    component.entries.at(0).patchValue({
+      title: '',
+      journalName: '',
+      publicationYear: null,
+      quartile: '',
+      applicantRole: '',
+    });
+
+    const fd = (component as any).buildFormData() as FormData;
+
+    expect(fd.has('researches[0][title]')).toBeFalse();
+    expect(fd.has('researches[0][journalName]')).toBeFalse();
+  });
+
+  it('تخطّي البطاقة الفارغة لا يغيّر ترقيم ملفات البحث غير الفارغ', () => {
+    component.form.patchValue({ awardId: VALID_AWARD, status: 'draft' });
+    component.addEntry();
+    component.entries.at(1).patchValue({
+      title: 'بحث ثانٍ',
+      journalName: 'مجلة ثانية',
+      publicationYear: 2025,
+      quartile: 'q2',
+      applicantRole: 'corresponding_author',
+    });
+    (component as any).newFiles[1] = {
+      certificateFile: new File(['proof'], 'proof.pdf', { type: 'application/pdf' }),
+    };
+
+    const fd = (component as any).buildFormData() as FormData;
+
+    expect(fd.get('researches[0][title]')).toBe('بحث ثانٍ');
+    expect(fd.get('researches[0][quartile]')).toBe('q2');
+    expect(fd.get('researches[0][attachments][certificateFile]')).toBeInstanceOf(File);
+    expect(fd.has('researches[1][title]')).toBeFalse();
   });
 });

@@ -5887,209 +5887,89 @@ export const FORM_RULES_FIXTURE = {
             "allowedValues": "حالة الطلب غير صالحة، القيم المسموحة: draft، pending"
           }
         },
-        "internationalResearchEvaluation": {
+        "researches": {
           "type": "array",
-          "label": "قائمة الأبحاث العلمية",
+          "label": "ب) التقييم العلمي للبحوث الدولية",
+          "hint": "يُرجى إضافة الأبحاث الدولية (آخر 5 سنوات) مع بيانات كل بحث ومستنداته، بحد أقصى 5 أبحاث.",
           "maxItems": 5,
-          "minItemsOnSubmit": 1,
-          "hint": "يُرجى إضافة بحث واحد على الأقل، وبحد أقصى 5 أبحاث.",
           "messages": {
             "required": "قائمة الأبحاث العلمية مطلوبة",
-            "maxItems": "قائمة الأبحاث العلمية يجب ألا تتجاوز 5 عناصر",
-            "minItems": "قائمة الأبحاث العلمية يجب أن تتضمن عنصر واحد على الأقل"
-          }
-        },
-        "internationalResearchEvaluation.*.journalTitle": {
-          "type": "text",
-          "label": "عنوان المجلة",
-          "maxLength": 500,
-          "hint": "يُرجى كتابة الاسم الكامل للمجلة كما هو منشور (حتى 500 حرف).",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "عنوان المجلة مطلوب",
-            "maxLength": "عنوان المجلة طويل جدًا، الحد الأقصى 500 حرف",
-            "type": "عنوان المجلة يجب أن يكون نصًا"
-          }
-        },
-        "internationalResearchEvaluation.*.journalUrl": {
-          "type": "text",
-          "format": "url",
-          "pattern": "httpUrl",
-          "label": "رابط المجلة",
-          "maxLength": 2048,
-          "hint": "يُرجى إدخال رابط المجلة كاملًا، على أن يبدأ بـ http:// أو https://.",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "رابط المجلة مطلوب",
-            "maxLength": "رابط المجلة طويل جدًا، الحد الأقصى 2048 حرف",
-            "type": "رابط المجلة يجب أن يكون نصًا",
-            "pattern": "رابط المجلة غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
-            "format": "رابط المجلة غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
-          }
-        },
-        "internationalResearchEvaluation.*.wosClassification": {
-          "type": "object",
-          "label": "تصنيف WOS",
+            "maxItems": "يُرجى ألا يزيد عدد الأبحاث في الطلب عن 5."
+          },
           "fields": {
-            "active": {
-              "type": "boolean",
-              "label": "مفعّل",
-              "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+            "title": {
+              "type": "text",
+              "label": "عنوان البحث",
+              "maxLength": 500,
+              "requiredOnSubmit": true,
               "messages": {
-                "required": "مفعّل مطلوب"
+                "required": "عنوان البحث مطلوب",
+                "maxLength": "عنوان البحث طويل جدًا، الحد الأقصى 500 حرف",
+                "type": "عنوان البحث يجب أن يكون نصًا"
               }
             },
-            "wosQuartile": {
+            "journalName": {
+              "type": "text",
+              "label": "اسم المجلة",
+              "maxLength": 500,
+              "requiredOnSubmit": true,
+              "messages": {
+                "required": "اسم المجلة مطلوب",
+                "maxLength": "اسم المجلة طويل جدًا، الحد الأقصى 500 حرف",
+                "type": "اسم المجلة يجب أن يكون نصًا"
+              }
+            },
+            "publicationYear": {
+              "type": "number",
+              "label": "سنة النشر",
+              "min": 1900,
+              "max": 2100,
+              "integer": true,
+              "messages": {
+                "required": "سنة النشر مطلوب",
+                "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
+                "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
+                "type": "سنة النشر يجب أن يكون رقمًا",
+                "integer": "سنة النشر يجب أن يكون رقمًا صحيحًا دون كسور"
+              },
+              "requiredOnSubmit": true
+            },
+            "quartile": {
               "type": "enum",
-              "label": "ربع WOS",
+              "label": "الربع (Quartile)",
               "allowedValues": [
                 "q1",
                 "q2",
                 "q3",
-                "q4",
+                "q4"
+              ],
+              "hint": "Q1=6، Q2=5، Q3=4، Q4=3.",
+              "messages": {
+                "required": "الربع (Quartile) مطلوب",
+                "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
+              },
+              "requiredOnSubmit": true
+            },
+            "applicantRole": {
+              "type": "enum",
+              "label": "دور الباحث",
+              "allowedValues": [
+                "first_author",
+                "corresponding_author",
                 "other"
               ],
-              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4، other.",
+              "hint": "باحث أول: نصف درجة، باحث مراسل: نصف درجة، غير ذلك: لا درجة.",
               "messages": {
-                "required": "ربع WOS مطلوب",
-                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4، other"
-              }
+                "required": "دور الباحث مطلوب",
+                "allowedValues": "دور الباحث غير صالح، القيم المسموحة: first_author، corresponding_author، other"
+              },
+              "requiredOnSubmit": true
+            },
+            "attachments": {
+              "type": "record",
+              "label": "مرفقات البحث",
+              "hint": "يُرجى إرفاق مستندات البحث (PDF) باسم researches[{index}][attachments][{name}]."
             }
-          },
-          "messages": {
-            "required": "تصنيف WOS مطلوب"
-          }
-        },
-        "internationalResearchEvaluation.*.journalRole": {
-          "type": "enum",
-          "label": "دور الباحث",
-          "allowedValues": [
-            "باحث اول",
-            "باحث مراسل",
-            "غير ذلك"
-          ],
-          "hint": "يُرجى اختيار دورك في البحث من: باحث اول، باحث مراسل، غير ذلك.",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "دور الباحث مطلوب",
-            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: باحث اول، باحث مراسل، غير ذلك"
-          }
-        },
-        "internationalResearchEvaluation.*.researchTitle": {
-          "type": "text",
-          "label": "عنوان البحث",
-          "maxLength": 500,
-          "hint": "يُرجى كتابة عنوان البحث كاملًا كما هو منشور (حتى 500 حرف).",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "عنوان البحث مطلوب",
-            "maxLength": "عنوان البحث طويل جدًا، الحد الأقصى 500 حرف",
-            "type": "عنوان البحث يجب أن يكون نصًا"
-          }
-        },
-        "internationalResearchEvaluation.*.researchUrl": {
-          "type": "text",
-          "format": "url",
-          "pattern": "httpUrl",
-          "label": "رابط البحث",
-          "maxLength": 2048,
-          "hint": "يُرجى إدخال رابط البحث كاملًا، على أن يبدأ بـ http:// أو https://.",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "رابط البحث مطلوب",
-            "maxLength": "رابط البحث طويل جدًا، الحد الأقصى 2048 حرف",
-            "type": "رابط البحث يجب أن يكون نصًا",
-            "pattern": "رابط البحث غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
-            "format": "رابط البحث غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
-          }
-        },
-        "internationalResearchEvaluation.*.researchAuthors": {
-          "type": "array",
-          "label": "قائمة المؤلفين",
-          "maxItems": 50,
-          "minItemsOnSubmit": 0,
-          "rule": "unique",
-          "hint": "يُرجى إضافة مؤلف واحد على الأقل إن كان دورك «مراسل» أو «مشارك»، أو ترك القائمة فارغة إن كنت «وحيد» (حتى 50 مؤلفًا).",
-          "messages": {
-            "required": "قائمة المؤلفين مطلوبة",
-            "duplicate": "قائمة المؤلفين تحتوي على تكرار، ويجب كتابة كل عنصر مرة واحدة",
-            "maxItems": "قائمة المؤلفين يجب ألا تتجاوز 50 عنصرًا",
-            "minItems": "قائمة المؤلفين يجب أن تتضمن 0 عناصر على الأقل"
-          }
-        },
-        "internationalResearchEvaluation.*.publishDate": {
-          "type": "date",
-          "format": "YYYY-MM-DD",
-          "pattern": "isoDate",
-          "label": "تاريخ النشر",
-          "hint": "يُرجى استخدام الصيغة YYYY-MM-DD (مثال: 2026-09-30).",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "تاريخ النشر مطلوب",
-            "pattern": "تاريخ النشر غير صالح، تاريخ بصيغة YYYY-MM-DD (مثال: 2026-09-30)",
-            "format": "تاريخ النشر غير صالح، الصيغة المطلوبة YYYY-MM-DD (مثال: 2026-09-30)"
-          }
-        },
-        "internationalResearchEvaluation.*.journal_ISSN": {
-          "type": "text",
-          "label": "رقم ISSN للمجلة",
-          "maxLength": 100,
-          "hint": "يُرجى إدخال رقم ISSN كما هو مكتوب على المجلة (حتى 100 حرف).",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "رقم ISSN للمجلة مطلوب",
-            "maxLength": "رقم ISSN للمجلة طويل جدًا، الحد الأقصى 100 حرف",
-            "type": "رقم ISSN للمجلة يجب أن يكون نصًا"
-          }
-        },
-        "internationalResearchEvaluation.*.pageCountFrom": {
-          "type": "text",
-          "label": "رقم الصفحة الابتدائية",
-          "maxLength": 20,
-          "hint": "يُرجى إدخال رقم الصفحة الابتدائية بالأرقام الإنجليزية (حتى 20 خانة).",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "رقم الصفحة الابتدائية مطلوب",
-            "maxLength": "رقم الصفحة الابتدائية طويل جدًا، الحد الأقصى 20 حرف",
-            "type": "رقم الصفحة الابتدائية يجب أن يكون نصًا"
-          }
-        },
-        "internationalResearchEvaluation.*.pageCountTo": {
-          "type": "text",
-          "label": "رقم الصفحة النهائية",
-          "maxLength": 20,
-          "hint": "يُرجى إدخال رقم الصفحة النهائية بالأرقام الإنجليزية، على ألا يقل عن رقم الصفحة الابتدائية.",
-          "requiredOnSubmit": true,
-          "rule": "pageRange",
-          "messages": {
-            "required": "رقم الصفحة النهائية مطلوب",
-            "maxLength": "رقم الصفحة النهائية طويل جدًا، الحد الأقصى 20 حرف",
-            "type": "رقم الصفحة النهائية يجب أن يكون نصًا",
-            "pageRange": "رقم الصفحة الابتدائية يجب ألا يتجاوز رقم الصفحة النهائية"
-          }
-        },
-        "internationalResearchEvaluation.*.DOIFactor": {
-          "type": "text",
-          "label": "DOI",
-          "maxLength": 255,
-          "hint": "يُرجى إدخال معرّف DOI كاملًا (حتى 255 حرفًا).",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "DOI مطلوب",
-            "maxLength": "DOI طويل جدًا، الحد الأقصى 255 حرف",
-            "type": "DOI يجب أن يكون نصًا"
-          }
-        },
-        "internationalResearchEvaluation.*.impactFactor": {
-          "type": "number",
-          "label": "معامل التأثير",
-          "min": 0,
-          "integer": false,
-          "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
-          "messages": {
-            "required": "معامل التأثير مطلوب",
-            "min": "معامل التأثير أقل من الحد الأدنى المسموح (0)",
-            "type": "معامل التأثير يجب أن يكون رقمًا"
           }
         },
         "internationalPublishing": {

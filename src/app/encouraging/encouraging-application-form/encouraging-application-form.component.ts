@@ -26,22 +26,21 @@ import { AttachmentPreviewService } from '../../core/services/attachment-preview
 import {
   EncouragingApplication,
   EncouragingStatus,
-  EncouragingJournalRole,
   EncouragingQuartile,
-  createBlankClassification,
-  createBlankJournalEntry,
+  EncouragingApplicantRole,
+  createBlankResearchEntry,
   ENCOURAGING_STATUS_LABELS,
   ENCOURAGING_PUBLICATION_SCOPES,
   ENCOURAGING_PUBLICATION_SCOPE_LABELS,
   ENCOURAGING_RESEARCH_FILE_CATEGORIES,
   ENCOURAGING_RESEARCH_FILE_LABELS,
+  ENCOURAGING_RESEARCH_QUARTILES,
+  ENCOURAGING_APPLICANT_ROLES,
   EncouragingPublishedWork,
 } from '../models/encouraging.models';
 import { FormRulesService } from '../../core/services/form-rules.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { parseFieldErrors, errorFieldLabel, dedupeErrorList } from '../../core/utils/field-errors';
-import { researchEntriesErrors } from '../../core/award-form/research-requirements';
-import { awardKind } from '../../core/award-form/award-kinds.config';
 import { humanizeValidationMessage } from '../../core/utils/backend-validation-errors';
 import { User } from '../../core/models/auth';
 import {
@@ -50,7 +49,6 @@ import {
   EncouragingRoleArea,
 } from '../utils/encouraging-routes';
 import { FormFieldError } from '../../core/services/form-rules.service';
-import { toDateInputValue } from '../../core/utils/date-input';
 
 @Component({
   selector: 'app-encouraging-application-form',
@@ -84,7 +82,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   readonly TOTAL_STEPS = 5;
 
   get MIN_ENTRIES(): number {
-    return this.formRules.minEntries('encouraging', 'internationalResearchEvaluation');
+    return this.formRules.minEntries('encouraging', 'researches');
   }
 
   get MAX_ENTRIES(): number {
@@ -99,8 +97,8 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     return this.formRules.allowedMimeTypes;
   }
 
-  readonly journalRoles: EncouragingJournalRole[] = ['باحث اول', 'باحث مراسل', 'غير ذلك'];
-  readonly quartiles: EncouragingQuartile[] = ['q1', 'q2', 'q3', 'q4', 'other'];
+  readonly quartiles: EncouragingQuartile[] = ENCOURAGING_RESEARCH_QUARTILES;
+  readonly applicantRoles = ENCOURAGING_APPLICANT_ROLES;
   readonly publicationScopes = ENCOURAGING_PUBLICATION_SCOPES;
   readonly publicationScopeLabels = ENCOURAGING_PUBLICATION_SCOPE_LABELS;
   readonly researchFileCategories = ENCOURAGING_RESEARCH_FILE_CATEGORIES;
@@ -217,6 +215,41 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     return [...this.formRules.validateForm('encouraging', this.form), ...this.activityValidationErrors];
   }
 
+  /**
+   * الباك يعرّف حقول بطاقة البحث داخل `researches.fields`، و`validateForm`
+   * لا يغوص داخل حقول المصفوفة المتداخلة — فنتحقق منها هنا عند التقديم فقط.
+   */
+  private researchSubmitErrors(): FormFieldError[] {
+    const fields = ['title', 'journalName', 'publicationYear', 'quartile', 'applicantRole'];
+    const errors: FormFieldError[] = [];
+
+    this.entries.controls.forEach((control, index) => {
+      const group = control as FormGroup;
+      fields.forEach((field) => {
+        const value = group.get(field)?.value;
+        const filled = value !== null && value !== undefined && String(value).trim() !== '';
+        if (filled) return;
+
+        const template = `researches.${field}`;
+        const rule = this.formRules.field('encouraging', template);
+        if (!rule?.requiredOnSubmit && !rule?.required) return;
+
+        const path = `researches.${index}.${field}`;
+        errors.push({
+          key: path,
+          path,
+          label: this.formRules.label('encouraging', template),
+          message:
+            this.formRules.message('encouraging', template, 'required') ||
+            `${this.formRules.label('encouraging', template)} مطلوب`,
+          hint: this.formRules.hint('encouraging', template),
+        });
+      });
+    });
+
+    return errors;
+  }
+
   /** زر «حفظ التعديلات»: يتفعّل فقط عندما يقبل مسار الحفظ نفس التحقق (+ الإقرار للمتقدم). */
   get canSaveEdit(): boolean {
     if (this.previewMode || this.saving) return false;
@@ -227,8 +260,9 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   get canSubmitFinal(): boolean {
     if (this.previewMode || this.saving) return false;
     if (!this.isManagerEdit && !this.declarationAccepted) return false;
-    if (this.researchExtraErrors().length > 0) return false;
-    return this.saveEditErrors().length === 0;
+    return (
+      this.saveEditErrors().length === 0 && this.researchSubmitErrors().length === 0
+    );
   }
 
   summaryErrors: FormFieldError[] = [];
@@ -295,7 +329,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
         department: [''],
       }),
 
-      internationalResearchEvaluation: this.fb.array([]),
+      researches: this.fb.array([]),
 
       internationalPublishing: this.fb.group({
         hIndex: [0],
@@ -339,7 +373,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
       conferenceParticipation: this.fb.group({
         isInternationalConference: this.fb.group({ active: [false], count: [0] }),
         isLocalConference: this.fb.group({ active: [false], count: [0] }),
-        isParticipatingConference: this.fb.group({ active: [false], count: [0] }),
+        isOrganizing: this.fb.group({ active: [false], count: [0] }),
       }),
       academicActivities: this.fb.group({
         thesisSupervision: this.fb.group({
@@ -354,7 +388,6 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
         isMain: this.fb.group({ active: [false], count: [0] }),
         isParticipant: this.fb.group({ active: [false], count: [0] }),
         isCenterOrLab: this.fb.group({ active: [false], count: [0] }),
-        isUni: this.fb.group({ active: [false], count: [0] }),
       }),
       communityActivities: this.fb.array([]),
     });
@@ -445,19 +478,18 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     if (sa.scientificBodyMembership?.isLocal?.active) return true;
     if (sa.conferenceParticipation?.isInternationalConference?.active) return true;
     if (sa.conferenceParticipation?.isLocalConference?.active) return true;
-    if (sa.conferenceParticipation?.isParticipatingConference?.active) return true;
+    if (sa.conferenceParticipation?.isOrganizing?.active) return true;
     if (sa.academicActivities?.thesisSupervision?.isSupervised?.active) return true;
     if (sa.academicActivities?.reviewActivities?.isInternational?.active) return true;
     if (sa.fundedResearch?.isMain?.active) return true;
     if (sa.fundedResearch?.isParticipant?.active) return true;
     if (sa.fundedResearch?.isCenterOrLab?.active) return true;
-    if (sa.fundedResearch?.isUni?.active) return true;
 
     return false;
   }
 
   get entries(): FormArray {
-    return this.form.get('internationalResearchEvaluation') as FormArray;
+    return this.form.get('researches') as FormArray;
   }
 
   getEntryGroup(index: number): FormGroup {
@@ -495,8 +527,8 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
 
   getEntrySummary(i: number): string {
     const g = this.getEntryGroup(i);
-    const title = String(g.get('researchTitle')?.value || '').trim();
-    const journal = String(g.get('journalTitle')?.value || '').trim();
+    const title = String(g.get('title')?.value || '').trim();
+    const journal = String(g.get('journalName')?.value || '').trim();
     if (title && journal) return `${title} — ${journal}`;
     if (title) return title;
     if (journal) return journal;
@@ -504,17 +536,11 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   private static readonly ENTRY_REQUIRED_FIELDS = [
-    'researchTitle',
-    'researchUrl',
-    'journalTitle',
-    'journalUrl',
-    'journal_ISSN',
-    'journalRole',
-    'publishDate',
-    'DOIFactor',
-    'impactFactor',
-    'pageCountFrom',
-    'pageCountTo',
+    'title',
+    'journalName',
+    'publicationYear',
+    'quartile',
+    'applicantRole',
   ];
 
   getEntryStatus(i: number): 'empty' | 'partial' | 'complete' {
@@ -525,13 +551,8 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
         return v !== null && v !== undefined && String(v).trim() !== '';
       },
     ).length;
-    const authors = ((g.get('researchAuthors')?.value as string[]) || []).filter(
-      (a) => String(a || '').trim(),
-    );
-    if (filled === 0 && authors.length === 0) return 'empty';
-    return filled ===
-      EncouragingApplicationFormComponent.ENTRY_REQUIRED_FIELDS.length &&
-      authors.length > 0
+    if (filled === 0) return 'empty';
+    return filled === EncouragingApplicationFormComponent.ENTRY_REQUIRED_FIELDS.length
       ? 'complete'
       : 'partial';
   }
@@ -584,7 +605,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
       items: [
         { path: 'conferenceParticipation.isInternationalConference', label: 'مؤتمر دولي' },
         { path: 'conferenceParticipation.isLocalConference', label: 'مؤتمر محلي' },
-        { path: 'conferenceParticipation.isParticipatingConference', label: 'مشاركة في تنظيم مؤتمر/ورشة' },
+        { path: 'conferenceParticipation.isOrganizing', label: 'تنظيم مؤتمر/ورشة' },
       ],
     },
     {
@@ -604,7 +625,6 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
         { path: 'fundedResearch.isMain', label: 'باحث رئيسي' },
         { path: 'fundedResearch.isParticipant', label: 'باحث مشارك' },
         { path: 'fundedResearch.isCenterOrLab', label: 'إنشاء مركز أو معمل بحثي' },
-        { path: 'fundedResearch.isUni', label: 'تمويل من الجامعة' },
       ],
     },
   ];
@@ -778,7 +798,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   private validateStep(step: number): boolean {
     const errors = [
       ...this.formRules.validateForm('encouraging', this.form),
-      ...this.researchExtraErrors(),
+      ...this.researchSubmitErrors(),
     ].filter((err) => this.stepForPath(err.path) === step);
 
     if (step === 4) {
@@ -790,18 +810,6 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     this.markStepTouched(step);
     this.applyRuleErrors(errors);
     return false;
-  }
-
-  /** المؤلفون (حسب الدور) وملف إثبات بطاقة البحث — فحص مشترك لكل الجوائز. */
-  private researchExtraErrors(): FormFieldError[] {
-    return researchEntriesErrors(
-      this.entries,
-      awardKind('encouraging').research.international,
-      { hasProof: (index) => !!(this.filePreviews[index]?.['pdf'] || this.newFiles[index]?.['pdf']) },
-    ).filter(
-      (error) =>
-        error.path.endsWith('researchAuthors') || error.path.endsWith('attachments.pdf'),
-    );
   }
 
   private markStepTouched(step: number): void {
@@ -834,9 +842,11 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   private ruleErrorFor(path: string): FormFieldError | undefined {
-    return this.formRules
-      .validateForm('encouraging', this.form)
-      .find((err) => err.path === path);
+    const ruleErrors = this.formRules.validateForm('encouraging', this.form);
+    return (
+      ruleErrors.find((err) => err.path === path) ||
+      this.researchSubmitErrors().find((err) => err.path === path)
+    );
   }
 
   private loadApplication(id: string): void {
@@ -892,7 +902,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     if (typeof ip.image === 'string' && ip.image) this.saExistingFiles['internationalPublishing'] = ip.image;
 
     this.entries.clear();
-    const researchEntries = (app.internationalResearchEvaluation || []).slice(0, this.MAX_ENTRIES);
+    const researchEntries = (app.researches || []).slice(0, this.MAX_ENTRIES);
     researchEntries.forEach((entry) => this.entries.push(this.buildEntryGroupFromModel(entry)));
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
     this.openEntries = new Set<number>([0]);
@@ -918,58 +928,38 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   private entryValidators(field: string) {
+    // القاعدة معرّفة متداخلة تحت researches.fields، والمسار بدون `*`
+    // يُحلّ مباشرة عبر بادئة `researches` في خدمة قواعد الاستمارة.
     return this.formRules.validators(
       'encouraging',
-      `internationalResearchEvaluation.*.${field}`,
+      `researches.${field}`,
     );
   }
 
   isEntryRequired(field: string): boolean {
     const rule = this.formRules.field(
       'encouraging',
-      `internationalResearchEvaluation.*.${field}`,
+      `researches.${field}`,
     );
     return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
   }
 
   private buildEntryGroupFromModel(entry: any): FormGroup {
-    const wos = entry.wosClassification || createBlankClassification();
-    const authors = Array.isArray(entry.researchAuthors)
-      ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
-      : [];
-    const roles: string[] = Array.isArray(entry.researcherRoles)
-      ? entry.researcherRoles
-      : [];
-
     return this.fb.group({
       _id: [entry._id || null],
-      researchTitle: [entry.researchTitle || '', this.entryValidators('researchTitle')],
-      researchUrl: [entry.researchUrl || '', this.entryValidators('researchUrl')],
-      journalTitle: [entry.journalTitle || '', this.entryValidators('journalTitle')],
-      journalUrl: [entry.journalUrl || '', this.entryValidators('journalUrl')],
-      journal_ISSN: [entry.journal_ISSN || '', this.entryValidators('journal_ISSN')],
-      journalRole: [entry.journalRole || '', this.entryValidators('journalRole')],
-      isFirstAuthor: [entry.isFirstAuthor === true || roles.includes('باحث اول')],
-      isCorrespondingAuthor: [
-        entry.isCorrespondingAuthor === true || roles.includes('باحث مراسل'),
+      title: [entry.title || '', this.entryValidators('title')],
+      journalName: [entry.journalName || '', this.entryValidators('journalName')],
+      publicationYear: [
+        entry.publicationYear ?? null,
+        this.entryValidators('publicationYear'),
       ],
-      impactFactor: [entry.impactFactor ?? null, this.entryValidators('impactFactor')],
-      pageCountFrom: [entry.pageCountFrom || '', this.entryValidators('pageCountFrom')],
-      pageCountTo: [entry.pageCountTo || '', this.entryValidators('pageCountTo')],
-      DOIFactor: [entry.DOIFactor || '', this.entryValidators('DOIFactor')],
-      // ✅ تعيد الخلفية ISO-8601 ("2026-09-30T00:00:00.000Z") — نحوّله
-      //    إلى "YYYY-MM-DD" بحيث يعرضه `<input type="date">` بشكل صحيح.
-      publishDate: [toDateInputValue(entry.publishDate), this.entryValidators('publishDate')],
-      researchAuthors: this.fb.control(authors),
-      wosClassification: this.fb.group({
-        active: [!!wos.active],
-        wosQuartile: [(wos as any).wosQuartile ?? null],
-      }),
+      quartile: [entry.quartile || '', this.entryValidators('quartile')],
+      applicantRole: [entry.applicantRole || '', this.entryValidators('applicantRole')],
     });
   }
 
   private createEntryGroup(): FormGroup {
-    return this.buildEntryGroupFromModel(createBlankJournalEntry());
+    return this.buildEntryGroupFromModel(createBlankResearchEntry());
   }
 
   addEntry(): void {
@@ -1050,8 +1040,8 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     setGroup(['conferenceParticipation', 'isInternationalConference', 'count'], cp.isInternationalConference?.count ?? 0);
     setGroup(['conferenceParticipation', 'isLocalConference', 'active'], !!cp.isLocalConference?.active);
     setGroup(['conferenceParticipation', 'isLocalConference', 'count'], cp.isLocalConference?.count ?? 0);
-    setGroup(['conferenceParticipation', 'isParticipatingConference', 'active'], !!cp.isParticipatingConference?.active);
-    setGroup(['conferenceParticipation', 'isParticipatingConference', 'count'], cp.isParticipatingConference?.count ?? 0);
+    setGroup(['conferenceParticipation', 'isOrganizing', 'active'], !!cp.isOrganizing?.active);
+    setGroup(['conferenceParticipation', 'isOrganizing', 'count'], cp.isOrganizing?.count ?? 0);
 
     const aa = sa.academicActivities || {};
     const ts = aa.thesisSupervision || sa.thesisSupervision || {};
@@ -1079,8 +1069,6 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     setGroup(['fundedResearch', 'isParticipant', 'count'], fr.isParticipant?.count ?? 0);
     setGroup(['fundedResearch', 'isCenterOrLab', 'active'], !!fr.isCenterOrLab?.active);
     setGroup(['fundedResearch', 'isCenterOrLab', 'count'], fr.isCenterOrLab?.count ?? 0);
-    setGroup(['fundedResearch', 'isUni', 'active'], !!fr.isUni?.active);
-    setGroup(['fundedResearch', 'isUni', 'count'], fr.isUni?.count ?? 0);
 
     this.communityActivities.clear();
     if (Array.isArray(sa.communityActivities)) {
@@ -1423,7 +1411,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
       null;
 
     // 1) الأبحاث
-    if (parts[0] === 'internationalResearchEvaluation') {
+    if (parts[0] === 'researches') {
       const idx = Number(parts[1]);
       if (!Number.isInteger(idx)) return q('.journals-section');
       const card = byId(`entry-card-${idx}`);
@@ -1565,7 +1553,7 @@ async submit(): Promise<void> {
 
     const ruleErrors = [
       ...this.formRules.validateForm('encouraging', this.form),
-      ...this.researchExtraErrors(),
+      ...this.researchSubmitErrors(),
       ...this.activityValidationErrors,
     ];
     if (ruleErrors.length) {
@@ -1708,7 +1696,7 @@ async submit(): Promise<void> {
 
   private stepForPath(path: string): number | null {
     const p = String(path || '');
-    if (p.startsWith('internationalResearchEvaluation')) return 2;
+    if (p.startsWith('researches')) return 2;
     if (p.startsWith('internationalPublishing')) return 3;
     if (p.startsWith('scientificActivity')) return 4;
     if (p.startsWith('awardId') || p.startsWith('status')) return 1;
@@ -1934,6 +1922,22 @@ async submit(): Promise<void> {
       });
   }
 
+  /** بطاقة بلا أي بيانات/مرفقات/معرّف — لا داعي لإرسالها للباك. */
+  private isEmptyResearchEntry(entry: any, index: number): boolean {
+    if (entry?._id) return false;
+    const hasValue = ['title', 'journalName', 'publicationYear', 'quartile', 'applicantRole'].some(
+      (key) => {
+        const value = entry?.[key];
+        return value !== null && value !== undefined && String(value).trim() !== '';
+      },
+    );
+    if (hasValue) return false;
+    if (Object.keys(this.newFiles[index] || {}).length > 0) return false;
+    if ((this.removedAttachments[index] || []).length > 0) return false;
+    if (Object.keys(this.filePreviews[index] || {}).length > 0) return false;
+    return true;
+  }
+
   private buildFormData(): FormData {
     const fd = new FormData();
     const raw = this.form.getRawValue();
@@ -1945,56 +1949,48 @@ async submit(): Promise<void> {
     fd.append('internationalPublishing[hIndex]', String(ip.hIndex ?? 0));
     fd.append('internationalPublishing[citations]', String(ip.citations ?? 0));
 
-    const entries = raw.internationalResearchEvaluation || [];
+    // بطاقة بحث فارغة تمامًا لا تُرسل: الباك بيحفظ researches[i] كما هي،
+    // فإرسال بطاقة فارغة كان يخزّن عنصرًا بلا بيانات ويمنع حذف آخر بطاقة.
+    const entries = raw.researches || [];
+    const entryIndexMap = new Map<number, number>();
+    let payloadIndex = 0;
     entries.forEach((entry: any, idx: number) => {
-      const prefix = `internationalResearchEvaluation[${idx}]`;
-      fd.append(`${prefix}[researchTitle]`, entry.researchTitle || '');
-      fd.append(`${prefix}[researchUrl]`, entry.researchUrl || '');
-      fd.append(`${prefix}[journalTitle]`, entry.journalTitle || '');
-      fd.append(`${prefix}[journalUrl]`, entry.journalUrl || '');
-      fd.append(`${prefix}[journal_ISSN]`, entry.journal_ISSN || '');
-      fd.append(`${prefix}[journalRole]`, entry.journalRole || '');
-      const roles: string[] = [];
-      if (entry.isFirstAuthor) roles.push('باحث اول');
-      if (entry.isCorrespondingAuthor) roles.push('باحث مراسل');
-      roles.forEach((role, rIdx) => {
-        fd.append(`${prefix}[researcherRoles][${rIdx}]`, role);
-      });
-      fd.append(`${prefix}[isFirstAuthor]`, String(!!entry.isFirstAuthor));
-      fd.append(
-        `${prefix}[isCorrespondingAuthor]`,
-        String(!!entry.isCorrespondingAuthor),
-      );
-      fd.append(`${prefix}[impactFactor]`, String(entry.impactFactor ?? 0));
-      fd.append(`${prefix}[pageCountFrom]`, String(entry.pageCountFrom || ''));
-      fd.append(`${prefix}[pageCountTo]`, String(entry.pageCountTo || ''));
-      fd.append(`${prefix}[DOIFactor]`, entry.DOIFactor || '');
-      fd.append(`${prefix}[publishDate]`, entry.publishDate || '');
-
-      const authors: string[] = Array.isArray(entry.researchAuthors)
-        ? entry.researchAuthors.map((a: any) => (typeof a === 'string' ? a : a._id || ''))
-        : [];
-      authors.forEach((authorId, aIdx) => {
-        fd.append(`${prefix}[researchAuthors][${aIdx}]`, authorId);
-      });
-
-      const wosActive = !!entry.wosClassification?.active;
-      fd.append(`${prefix}[wosClassification][active]`, String(wosActive));
-      if (wosActive) {
-        fd.append(
-          `${prefix}[wosClassification][wosQuartile]`,
-          entry.wosClassification?.wosQuartile || '',
-        );
+      if (this.isEmptyResearchEntry(entry, idx)) return;
+      const target = payloadIndex++;
+      entryIndexMap.set(idx, target);
+      const prefix = `researches[${target}]`;
+      if (entry._id) fd.append(`${prefix}[_id]`, String(entry._id));
+      fd.append(`${prefix}[title]`, entry.title || '');
+      fd.append(`${prefix}[journalName]`, entry.journalName || '');
+      if (
+        entry.publicationYear !== null &&
+        entry.publicationYear !== undefined &&
+        entry.publicationYear !== ''
+      ) {
+        fd.append(`${prefix}[publicationYear]`, String(entry.publicationYear));
       }
+      if (entry.quartile) fd.append(`${prefix}[quartile]`, entry.quartile);
+      if (entry.applicantRole) fd.append(`${prefix}[applicantRole]`, entry.applicantRole);
     });
 
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
 
+    // ملفات جديدة لكل بحث (المفتاح نفسه الذي يقرأه الباك في generalSectorFiles).
     Object.keys(this.newFiles).forEach((entryIdx) => {
-      const eIdx = Number(entryIdx);
-      const cats = this.newFiles[eIdx];
+      const target = entryIndexMap.get(Number(entryIdx));
+      if (target === undefined) return;
+      const cats = this.newFiles[Number(entryIdx)];
       Object.keys(cats).forEach((cat) => {
-        fd.append(`internationalResearchEvaluation[${eIdx}][attachments][${cat}]`, cats[cat]);
+        fd.append(`researches[${target}][attachments][${cat}]`, cats[cat]);
+      });
+    });
+
+    // حذف مرفق محفوظ: الباك يقرأ القيمة "remove" ويشيل الفئة قبل إضافة الجديد.
+    Object.keys(this.removedAttachments).forEach((entryIdx) => {
+      const target = entryIndexMap.get(Number(entryIdx));
+      if (target === undefined) return;
+      (this.removedAttachments[Number(entryIdx)] || []).forEach((cat) => {
+        fd.append(`researches[${target}][attachments][${cat}]`, 'remove');
       });
     });
 
@@ -2061,8 +2057,8 @@ async submit(): Promise<void> {
     setNum(`${base}[conferenceParticipation][isInternationalConference][count]`, cp.isInternationalConference?.count ?? 0);
     setBool(`${base}[conferenceParticipation][isLocalConference][active]`, cp.isLocalConference?.active);
     setNum(`${base}[conferenceParticipation][isLocalConference][count]`, cp.isLocalConference?.count ?? 0);
-    setBool(`${base}[conferenceParticipation][isParticipatingConference][active]`, cp.isParticipatingConference?.active);
-    setNum(`${base}[conferenceParticipation][isParticipatingConference][count]`, cp.isParticipatingConference?.count ?? 0);
+    setBool(`${base}[conferenceParticipation][isOrganizing][active]`, cp.isOrganizing?.active);
+    setNum(`${base}[conferenceParticipation][isOrganizing][count]`, cp.isOrganizing?.count ?? 0);
 
     const aa = sa.academicActivities || {};
     const ts = aa.thesisSupervision || sa.thesisSupervision || {};
@@ -2096,8 +2092,6 @@ async submit(): Promise<void> {
     setNum(`${base}[fundedResearch][isParticipant][count]`, fr.isParticipant?.count ?? 0);
     setBool(`${base}[fundedResearch][isCenterOrLab][active]`, fr.isCenterOrLab?.active);
     setNum(`${base}[fundedResearch][isCenterOrLab][count]`, fr.isCenterOrLab?.count ?? 0);
-    setBool(`${base}[fundedResearch][isUni][active]`, fr.isUni?.active);
-    setNum(`${base}[fundedResearch][isUni][count]`, fr.isUni?.count ?? 0);
 
     const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
     community.forEach((row: any, idx: number) => {

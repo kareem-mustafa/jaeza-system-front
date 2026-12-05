@@ -1359,7 +1359,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
   }
 
   getResearchCount(): number {
-    const entries = (this.application as any)?.internationalResearchEvaluation;
+    const entries = (this.application as any)?.researches;
     return Array.isArray(entries) ? entries.length : 0;
   }
 
@@ -1431,7 +1431,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
   }
 
   getJournals(): any[] {
-    return this.application?.internationalResearchEvaluation || [];
+    return this.application?.researches || [];
   }
 
   getInternationalPublishing(): any {
@@ -1678,9 +1678,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
         [
           ['isInternationalConference', 'مؤتمرات دولية'],
           ['isLocalConference', 'مؤتمرات محلية'],
-          ['isParticipatingConference', 'المشاركة في تنظيم المؤتمرات'],
-          ['isInternationalArtsExhibition', 'معارض فنية دولية'],
-          ['isLocalArtsExhibition', 'معارض فنية محلية'],
+          ['isOrganizing', 'تنظيم المؤتمرات'],
         ],
       ],
       [
@@ -1704,7 +1702,6 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
           ['isMain', 'باحث رئيسي'],
           ['isParticipant', 'باحث مشارك'],
           ['isCenterOrLab', 'مركز أو معمل بحثي'],
-          ['isUni', 'جامعة'],
         ],
       ],
     ];

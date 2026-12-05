@@ -31,7 +31,7 @@ describe('EncouragingApplicationDetailsComponent — تعديل الطلب', () 
     applicantId: { _id: 'owner-1', fullName: 'المتقدم' },
     judgmentIds: [{ _id: 'j1', fullName: 'محكّم' }],
     judgeProgress: [{ judgeId: 'j1', status: 'started' }],
-    internationalResearchEvaluation: [],
+    researches: [],
     scientificActivity: {},
     internationalPublishing: {},
     createdAt: new Date().toISOString(),

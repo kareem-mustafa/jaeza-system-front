@@ -23,6 +23,12 @@ export type EncouragingResearchStatus = 'pending' | 'approved' | 'rejected';
 /** دور الباحث في البحث */
 export type EncouragingJournalRole = 'باحث اول' | 'باحث مراسل' | 'غير ذلك';
 
+/** دور الباحث في استمارة Z1 (القطاع العلمي) — قيم الباك القياسية. */
+export type EncouragingApplicantRole =
+  | 'first_author'
+  | 'corresponding_author'
+  | 'other';
+
 /** تصنيف WOS/Scopus */
 export type EncouragingQuartile = 'q1' | 'q2' | 'q3' | 'q4' | 'other';
 
@@ -170,6 +176,21 @@ export interface EncouragingJournalEntry {
   effectiveRejectionReason?: string | null;
 }
 
+/**
+ * عنصر بحث في استمارة Z1 (القطاع العلمي).
+ * هذا هو الشكل الوحيد الذي يقبله الباك: researches[i] بـ title/journalName/
+ * publicationYear/quartile/applicantRole + attachments.
+ */
+export interface EncouragingResearchEntry {
+  _id?: string;
+  title: string;
+  journalName: string;
+  publicationYear: number | null;
+  quartile: EncouragingQuartile | '';
+  applicantRole: EncouragingApplicantRole | '';
+  attachments?: Record<string, string>;
+}
+
 /* ============================================================
    Scientific Activity
    ============================================================ */
@@ -204,9 +225,7 @@ export interface EncouragingScientificBodyMembership {
 export interface EncouragingConferenceParticipation {
   isInternationalConference?: EncouragingCountedItem;
   isLocalConference?: EncouragingCountedItem;
-  isParticipatingConference?: EncouragingCountedItem;
-  isInternationalArtsExhibition?: EncouragingCountedItem;
-  isLocalArtsExhibition?: EncouragingCountedItem;
+  isOrganizing?: EncouragingCountedItem;
 }
 
 export interface EncouragingThesisSupervision {
@@ -234,7 +253,6 @@ export interface EncouragingFundedResearch {
   isMain?: EncouragingCountedItem;
   isParticipant?: EncouragingCountedItem;
   isCenterOrLab?: EncouragingCountedItem;
-  isUni?: EncouragingCountedItem;
 }
 
 export interface EncouragingAcademicActivities {
@@ -302,7 +320,7 @@ export interface EncouragingApplication {
   grievanceAt: string | null;
   internationalPublishing: EncouragingInternationalPublishing;
   scientificActivity: EncouragingScientificActivity;
-  internationalResearchEvaluation: EncouragingJournalEntry[];
+  researches: EncouragingResearchEntry[];
   createdAt: string;
   updatedAt: string;
   __v: number;
@@ -630,6 +648,19 @@ export const ENCOURAGING_JOURNAL_ROLES: EncouragingJournalRole[] = [
 
 export const ENCOURAGING_QUARTILES: EncouragingQuartile[] = ['q1', 'q2', 'q3', 'q4', 'other'];
 
+/** الأرباع المقبولة في استمارة Z1 (بدون «أخرى»). */
+export const ENCOURAGING_RESEARCH_QUARTILES: EncouragingQuartile[] = ['q1', 'q2', 'q3', 'q4'];
+
+/** أدوار الباحث المقبولة في استمارة Z1. */
+export const ENCOURAGING_APPLICANT_ROLES: Array<{
+  value: EncouragingApplicantRole;
+  label: string;
+}> = [
+  { value: 'first_author', label: 'الباحث الأول' },
+  { value: 'corresponding_author', label: 'الباحث المراسل' },
+  { value: 'other', label: 'مشارك' },
+];
+
 export const MAX_ENCOURAGING_RESEARCH_ENTRIES = 5;
 
 /** فئات مرفقات البحث في التشجيعية (بدون أي فئات مالية). */
@@ -695,6 +726,17 @@ export const createBlankJournalEntry = (): EncouragingJournalEntry => ({
   attachments: {},
 });
 
+/** عنصر بحث فارغ بشكل استمارة Z1. */
+export const createBlankResearchEntry = (): EncouragingResearchEntry => ({
+  _id: undefined,
+  title: '',
+  journalName: '',
+  publicationYear: null,
+  quartile: '',
+  applicantRole: '',
+  attachments: {},
+});
+
 export const createBlankInternationalPublishing = (): EncouragingInternationalPublishing => ({
   _id: undefined,
   hIndex: 0,
@@ -730,9 +772,7 @@ export const createBlankScientificActivity = (): EncouragingScientificActivity =
   conferenceParticipation: {
     isInternationalConference: createBlankCountedItem(),
     isLocalConference: createBlankCountedItem(),
-    isParticipatingConference: createBlankCountedItem(),
-    isInternationalArtsExhibition: createBlankCountedItem(),
-    isLocalArtsExhibition: createBlankCountedItem(),
+    isOrganizing: createBlankCountedItem(),
   },
   thesisSupervision: { isSupervised: createBlankCountedItem() },
   publishedWorks: [],
@@ -745,7 +785,6 @@ export const createBlankScientificActivity = (): EncouragingScientificActivity =
     isMain: createBlankCountedItem(),
     isParticipant: createBlankCountedItem(),
     isCenterOrLab: createBlankCountedItem(),
-    isUni: createBlankCountedItem(),
   },
   academicActivities: {
     thesisSupervision: { isSupervised: createBlankCountedItem() },
@@ -776,7 +815,7 @@ export const createBlankEncouragingApplication = (): EncouragingApplication => (
   grievanceAt: null,
   internationalPublishing: createBlankInternationalPublishing(),
   scientificActivity: createBlankScientificActivity(),
-  internationalResearchEvaluation: [createBlankJournalEntry()],
+  researches: [createBlankResearchEntry()],
   createdAt: '',
   updatedAt: '',
   __v: 0,

@@ -29,7 +29,7 @@ import {
   EncouragingAttachment,
   EncouragingEvaluationGroup,
   EncouragingEvaluationInput,
-  EncouragingJournalEntry,
+  EncouragingResearchEntry,
   EncouragingJudgeProgress,
   EncouragingResearchAuthor,
   EncouragingScoreDetail,
@@ -45,6 +45,9 @@ import { encouragingEvaluationRoute } from '../utils/encouraging-routes';
 type ActionBannerTone = 'info' | 'neutral';
 
 const JOURNAL_ROLE_LABELS: Record<string, string> = {
+  first_author: 'الباحث الأول',
+  corresponding_author: 'الباحث المراسل',
+  other: 'مشارك',
   'باحث اول': 'الباحث الأول',
   'باحث مراسل': 'الباحث المراسل',
   'غير ذلك': 'مشارك',
@@ -71,9 +74,7 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   isLocal: 'هيئة علمية محلية',
   isInternationalConference: 'مؤتمر دولي',
   isLocalConference: 'مؤتمر محلي',
-  isParticipatingConference: 'مشاركة بمؤتمر',
-  isInternationalArtsExhibition: 'معرض فني دولي',
-  isLocalArtsExhibition: 'معرض فني محلي',
+  isOrganizing: 'تنظيم مؤتمر/ورشة',
   internationalPublishing: 'نشر دولي',
   isSupervised: 'إشراف على رسائل',
   isThesis: 'تحكيم رسائل',
@@ -81,7 +82,6 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   isMain: 'باحث رئيسي',
   isParticipant: 'باحث مشارك',
   isCenterOrLab: 'مركز/معمل',
-  isUni: 'مشروع جامعي',
   publishedWorks: 'مؤلفات علمية تم نشرها في دور نشر دولية',
   communityActivities: 'أنشطة مجتمعية',
   administrativePositions: 'مناصب إدارية',
@@ -448,8 +448,8 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
     return parts.join(' — ');
   }
 
-  getJournals(): EncouragingJournalEntry[] {
-    return this.application?.internationalResearchEvaluation || [];
+  getJournals(): EncouragingResearchEntry[] {
+    return this.application?.researches || [];
   }
 
   journalFiles(index: number): EncouragingAttachment[] {
@@ -708,8 +708,8 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
       const previous = saved?.[index] || {};
       return {
         researchId: previous.researchId || journal?._id || null,
-        role: previous.role ?? journal?.journalRole ?? null,
-        quartile: previous.quartile ?? journal?.wosClassification?.wosQuartile ?? null,
+        role: previous.role ?? journal?.applicantRole ?? null,
+        quartile: previous.quartile ?? journal?.quartile ?? null,
         councilRating: previous.councilRating ?? null,
         isSpecialized: previous.isSpecialized ?? null,
         score: typeof previous.score === 'number' ? previous.score : null,
@@ -720,7 +720,7 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
 
   get researchEntriesForEval(): Array<Record<string, any>> {
     return this.getJournals().map((journal: any) => ({
-      label: journal?.researchTitle || journal?.journalTitle || '—',
+      label: journal?.title || journal?.journalName || '—',
     }));
   }
 
@@ -745,6 +745,7 @@ export class EncouragingEvaluationComponent implements OnInit, OnDestroy {
 
   private rolePoints(role?: string | null): number {
     const value = String(role || '');
+    if (value === 'first_author' || value === 'corresponding_author') return 0.5;
     if (value.includes('وحيد')) return 1;
     if (value.includes('مراسل') || value.includes('مُراسل')) return 0.5;
     return 0;

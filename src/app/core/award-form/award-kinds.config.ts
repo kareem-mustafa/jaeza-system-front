@@ -216,7 +216,7 @@ export const AWARD_KINDS: Readonly<Record<AwardKindKey, AwardKindConfig>> = {
     research: {
       council: disabledSection('councilApprovedResearch', 'أبحاث المجلس الأعلى للجامعات'),
       international: {
-        arrayName: 'internationalResearchEvaluation',
+        arrayName: 'researches',
         title: 'الأبحاث الدولية',
         enabled: true,
         hasResearcherRole: true,

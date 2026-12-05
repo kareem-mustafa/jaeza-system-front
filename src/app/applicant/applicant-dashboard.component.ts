@@ -422,9 +422,13 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
         statusLabel: getStatusLabel(app.status),
         statusColor: getStatusColor(app.status),
         createdAt: app.createdAt || '',
-        entriesCount: Array.isArray(app?.internationalResearchEvaluation)
-          ? app.internationalResearchEvaluation.length
-          : 0,
+        // القطاع العلمي يرجّع researches، والقطاع الإنساني يرجّع
+        // internationalResearchEvaluation — ندعم الشكلين بدون تغيير سلوك أي جائزة.
+        entriesCount: Array.isArray(app?.researches)
+          ? app.researches.length
+          : Array.isArray(app?.internationalResearchEvaluation)
+            ? app.internationalResearchEvaluation.length
+            : 0,
         route: this.applicationRoute(app),
       }));
   }
