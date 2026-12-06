@@ -1844,12 +1844,28 @@ export class HumanAppreciationApplicationDetailsComponent
     return map[String(value || '')] || '—';
   }
 
+  /** الأنشطة المجتمعية فقط — دون الصفوف التي تحمل منصبًا إداريًا. */
   getCommunityActivities(): HumanCommunityActivity[] {
-    return this.application?.scientificActivity?.communityActivities || [];
+    const rows = this.application?.scientificActivity?.communityActivities || [];
+    return rows.filter(
+      (row) => !String((row as any)?.administrativePosition || '').trim(),
+    );
   }
 
+  /** المناصب الإدارية: الصفوف المستقلة + المناصب المدمجة داخل الأنشطة المجتمعية. */
   getAdministrativePositions(): HumanAdministrativePosition[] {
-    return this.application?.scientificActivity?.administrativePositions || [];
+    const explicit =
+      this.application?.scientificActivity?.administrativePositions || [];
+    const communityRows =
+      this.application?.scientificActivity?.communityActivities || [];
+    const derived = communityRows
+      .filter((row) => String((row as any)?.administrativePosition || '').trim())
+      .map((row) => ({
+        ...(row as any),
+        title: String((row as any)?.administrativePosition || '').trim(),
+        count: null,
+      }));
+    return [...explicit, ...derived];
   }
 
   private buildActivityGroups(): ActivityGroupView[] {
@@ -2297,7 +2313,7 @@ cleanLabel(label: string | null | undefined): string {
       method: [
         'أبحاث منشورة في مجلات متخصصة مضافة من المجلس الأعلى للجامعات (آخر 5 سنوات).',
         'أبحاث منشورة في مجلة إقليمية أو دولية متخصصة (آخر 5 سنوات).',
-        'أبحاث منشورة في مجلات دولية Scopus مفهرسة.',
+        'أبحاث منشورة في مجلات دولية مفهرسة في Scopus/WOS.',
         'أبحاث منشورة في مجلات دولية متخصصة ومفهرسة في WOS.',
         'تقييم أبحاث المجلس الأعلى: تقييم 7 = 5 درجات للمجلة المتخصصة و4 لغير المتخصصة، تقييم 5-6 = 4 و3، تقييم 3-4 = 3 و2، تقييم 1-2 = 2 و1.',
         'الأبحاث الدولية حسب الربع (Q1–Q4) ودور الباحث (باحث واحد / مراسل / مشارك) والتخصص.',

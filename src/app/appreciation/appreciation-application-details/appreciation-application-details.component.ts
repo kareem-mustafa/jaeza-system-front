@@ -7,7 +7,15 @@ import {
   ChangeDetectorRef,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, Subject, takeUntil, finalize } from 'rxjs';
+import {
+  Observable,
+  Subject,
+  takeUntil,
+  finalize,
+  switchMap,
+  catchError,
+  of,
+} from 'rxjs';
 
 import { AppreciationService } from '../services/appreciation.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -29,6 +37,7 @@ import {
   AppreciationApplicant,
   AppreciationJudgeView,
   AppreciationJudgeOption,
+  AppreciationJudgeProgress,
   AppreciationCountedItem,
   AppreciationPublishedWork,
   APPRECIATION_PUBLICATION_SCOPE_LABELS,
@@ -122,6 +131,8 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   evaluationsLoading = false;
   evaluationsError: string | null = null;
   myEvaluationId: string | null = null;
+  /** تقييم المحكّم نفسه — يظهر في كارته بصفحة التفاصيل (لا يرى سواه) */
+  myEvaluationView: AppreciationEvaluationView | null = null;
 
   // Evaluation summary
   evaluationSummary: AppreciationEvaluationSummary | null = null;
@@ -189,6 +200,21 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     this.destroy$.complete();
   }
 
+  /** معرّف المستخدم الحالي (يدعم id و _id). */
+  private get currentUserId(): string {
+    const user = this.authService.getCurrentUser() as
+      | { id?: string; _id?: string }
+      | null;
+    return String(user?.id || user?._id || '');
+  }
+
+  /** معرّف المحكّم من مدخل تقدّم التحكيم (نص أو كائن). */
+  private judgeIdOf(raw: AppreciationJudgeProgress['judgeId']): string {
+    return raw && typeof raw === 'object'
+      ? String((raw as { _id?: string })._id || '')
+      : String(raw || '');
+  }
+
   // ─────────────────────────────── Permissions ──────────────────────
   get canManageStatus(): boolean {
     return this.currentRole === 'admin' || this.currentRole === 'supervisor';
@@ -244,13 +270,39 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   get canEvaluate(): boolean {
     if (this.currentRole !== 'judge') return false;
-    const judgeId = this.authService.getCurrentUser()?.id;
+    const judgeId = this.currentUserId;
     if (!judgeId) return false;
-    return this.getJudges().some((j) => j.id === String(judgeId));
+    return this.getJudges().some((j) => String(j.id) === judgeId);
   }
 
   get hasMyEvaluation(): boolean {
     return this.myEvaluationId !== null;
+  }
+
+  /**
+   * المحكّم (وهو ليس صاحب الطلب) يستطيع إنشاء/عرض تقرير التقييم.
+   * المتقدم لا يرى التقرير نهائيًا، والمحكّم إذا كان هو نفسه مقدم الطلب لا يراه.
+   */
+  get isJudgeNotApplicant(): boolean {
+    return this.currentRole === 'judge' && !this.isOwner;
+  }
+
+  /** زرّا «إنشاء التقرير / عرض التقرير»: لرئيس اللجنة وللمحكّم (وليس مقدم الطلب). */
+  get canGenerateReport(): boolean {
+    return (
+      (this.currentRole === 'supervisor' || this.isJudgeNotApplicant) &&
+      !!this.application
+    );
+  }
+
+  /**
+   * إنهاء التحكيم: مسموح عندما يكون التحكيم «بدأ»، أو عندما يحفظ المحكّم تقييمه
+   * بالفعل دون تسجيل «بدء التحكيم» — فحينها نبدأ التحكيم ثم ننهيه تلقائيًا.
+   */
+  get canFinishJudgingNow(): boolean {
+    if (this.judgingBusy || !this.canEvaluate) return false;
+    if (this.allowedActions.canFinishJudging.allowed) return true;
+    return this.hasMyEvaluation && this.myJudgeProgress !== 'finished';
   }
 
   get isDraft(): boolean {
@@ -333,16 +385,32 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   // ─────────────────────────────── Judging progress ─────────────────
   get myJudgeProgress(): string {
-    const judgeId = String(this.authService.getCurrentUser()?.id || '');
-    const mine = (this.application?.judgeProgress || []).find((p) => {
-      const raw = p.judgeId as unknown;
-      const id =
-        raw && typeof raw === 'object'
-          ? String((raw as { _id?: string })._id || '')
-          : String(raw || '');
-      return id === judgeId;
-    });
+    const judgeId = this.currentUserId;
+    if (!judgeId) return 'not_started';
+    const mine = (this.application?.judgeProgress || []).find(
+      (p) => this.judgeIdOf(p.judgeId) === judgeId,
+    );
     return mine?.status || 'not_started';
+  }
+
+  /**
+   * تحديث حالة تقدّم المحكّم الحالي محليًا فور نجاح العملية،
+   * حتى تظهر الحالة الجديدة («بدأ/أنهى التحكيم») حتى لو أعاد الباك قائمة تقدّم قديمة.
+   */
+  private patchLocalJudgeProgress(status: 'started' | 'finished'): void {
+    const app = this.application;
+    const judgeId = this.currentUserId;
+    if (!app || !judgeId) return;
+    const entries = [...(app.judgeProgress || [])];
+    const index = entries.findIndex(
+      (p) => this.judgeIdOf(p.judgeId) === judgeId,
+    );
+    if (index >= 0) {
+      entries[index] = { ...entries[index], status };
+    } else {
+      entries.push({ judgeId, status });
+    }
+    this.application = { ...app, judgeProgress: entries };
   }
 
   get finishedJudgesCount(): number {
@@ -416,11 +484,17 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (payload) => {
-          this.myEvaluationId = payload?.evaluation?._id ?? null;
+          const evaluation = payload?.evaluation ?? null;
+          this.myEvaluationId = evaluation?._id ?? null;
+          // المحكّم يرى تقييمه هو في كارته بصفحة التفاصيل — ولا يرى غيره
+          this.myEvaluationView = evaluation
+            ? (this.buildEvaluationViews([evaluation])[0] ?? null)
+            : null;
           this.cdr.markForCheck();
         },
         error: () => {
           this.myEvaluationId = null;
+          this.myEvaluationView = null;
           this.cdr.markForCheck();
         },
       });
@@ -714,13 +788,16 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
 
     this.confirmationService.confirmAction('startJudging').then((confirmed) => {
       if (!confirmed) return;
-      this.runJudgingAction(this.service.startJudging(this.applicationId!));
+      this.runJudgingAction(
+        this.service.startJudging(this.applicationId!),
+        'started',
+      );
     });
   }
 
   finishJudging(): void {
     if (!this.applicationId || this.judgingBusy) return;
-    if (!this.allowedActions.canFinishJudging.allowed) {
+    if (!this.canFinishJudgingNow) {
       this.showWarning(
         this.allowedActions.canFinishJudging.reason ||
           'غير مسموح بإنهاء التحكيم في الوقت الحالي',
@@ -730,11 +807,24 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
 
     this.confirmationService.confirmAction('finishJudging').then((confirmed) => {
       if (!confirmed) return;
-      this.runJudgingAction(this.service.finishJudging(this.applicationId!));
+      const id = this.applicationId!;
+      // المحكّم حفظ تقييمه دون تسجيل «بدء التحكيم»: نبدأ التحكيم ثم ننهيه
+      const request =
+        this.myJudgeProgress === 'not_started'
+          ? this.service.startJudging(id).pipe(
+              // إن كان «بدء التحكيم» غير متاح (بدأ بالفعل من الخلفية) نُكمل الإنهاء
+              catchError(() => of(null)),
+              switchMap(() => this.service.finishJudging(id)),
+            )
+          : this.service.finishJudging(id);
+      this.runJudgingAction(request, 'finished');
     });
   }
 
-  private runJudgingAction(request: Observable<AppreciationApplication>): void {
+  private runJudgingAction(
+    request: Observable<AppreciationApplication>,
+    successStatus: 'started' | 'finished',
+  ): void {
     this.judgingBusy = true;
     this.error = null;
     this.cdr.markForCheck();
@@ -750,13 +840,17 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
       .subscribe({
         next: (app) => {
           this.application = app;
+          // الحالة تتغيّر فورًا دون انتظار إعادة تحميل الصفحة
+          if (this.myJudgeProgress !== successStatus) {
+            this.patchLocalJudgeProgress(successStatus);
+          }
           this.notificationService.showSuccess(
-            this.myJudgeProgress === 'finished'
+            successStatus === 'finished'
               ? 'تم إنهاء التحكيم بنجاح'
               : 'تم بدء التحكيم بنجاح',
             'تم بنجاح',
           );
-          this.loadApplication();
+          this.cdr.markForCheck();
         },
         error: (err) => {
           const status = Number((err as any)?.status || 0);
@@ -769,10 +863,45 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
             this.showWarning('طلبات كتير في وقت قصير — استنى شوية وحاول تاني');
             return;
           }
+          // الباك بيرفض العملية لأن بيانات الطلب نفسه (لا التحكيم) غير صالحة — نوضّح السبب.
+          const dataErrors = this.applicationDataErrors(err);
+          if (dataErrors.length) {
+            this.error =
+              'تعذّر تغيير حالة التحكيم: بيانات الطلب نفسه غير صالحة — ' +
+              dataErrors.join('، ') +
+              '. صحّح بيانات الطلب من «تعديل الطلب» ثم أعد المحاولة.';
+            this.cdr.markForCheck();
+            return;
+          }
           this.error = getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم');
           this.cdr.markForCheck();
         },
       });
+  }
+
+  /**
+   * أخطاء حقول الطلب الراجعة من الباك (422) عند محاولة تغيير حالة التحكيم:
+   * الباك بيحفظ مستند الطلب كامل، فأي قيمة قديمة غير صالحة بتوقف العملية كلها.
+   */
+  private applicationDataErrors(err: unknown): string[] {
+    const raw = (err as { error?: { errors?: unknown } })?.error?.errors;
+    if (!Array.isArray(raw) || raw.length === 0) return [];
+
+    const messages = new Set<string>();
+    for (const item of raw) {
+      const field = String((item as { field?: string })?.field || '');
+      if (field.startsWith('internationalPublishing')) {
+        messages.add(
+          'بيانات النشر الدولي (h-index / الاستشهادات) محفوظة بشكل غير صالح',
+        );
+      } else if (field.startsWith('scientificActivity')) {
+        messages.add('نوع أحد الأنشطة العلمية/المجتمعية غير مسموح في قطاع العلوم');
+      }
+    }
+    if (messages.size === 0) {
+      messages.add('البيانات المحفوظة لا تطابق قواعد الجائزة');
+    }
+    return [...messages];
   }
 
   openEvaluation(): void {
@@ -1058,7 +1187,12 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
   }
 
   viewEvaluationReport(): void {
-    if (!this.applicationId || this.reportViewLoading) return;
+    if (
+      !this.canGenerateReport ||
+      !this.applicationId ||
+      this.reportViewLoading
+    )
+      return;
 
     this.reportViewLoading = true;
     this.error = null;
@@ -1385,14 +1519,9 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
 
   getJudgeProgressLabel(judgeId: string): string {
     const progress = this.application?.judgeProgress || [];
-    const entry = progress.find((p) => {
-      const raw = p.judgeId as unknown;
-      const id =
-        raw && typeof raw === 'object'
-          ? String((raw as { _id?: string })._id || '')
-          : String(raw || '');
-      return id === String(judgeId);
-    });
+    const entry = progress.find(
+      (p) => this.judgeIdOf(p.judgeId) === String(judgeId),
+    );
     const status = entry?.status || 'not_started';
     return this.formRules.judgeProgressLabel(status);
   }
@@ -1463,14 +1592,26 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
 
   // ─────────────────────────────── Activity groups ─────────────────
   /** روابط التنقل الجانبي (sticky) داخل صفحة التفاصيل. */
-  readonly navLinks: Array<{ id: string; label: string; icon: string }> = [
-    { id: 'sec-applicant', label: 'البيانات الشخصية والأكاديمية', icon: 'fa-user' },
-    { id: 'sec-research', label: 'النشر العلمي الدولي', icon: 'fa-chart-line' },
-    { id: 'sec-activity', label: 'النشاط العلمي', icon: 'fa-flask' },
-    { id: 'sec-community', label: 'الأنشطة الإدارية والمجتمعية', icon: 'fa-people-group' },
-    { id: 'sec-judges', label: 'المحكمون وتقييماتهم', icon: 'fa-user-tie' },
-    { id: 'sec-method', label: 'طريقة احتساب الدرجات', icon: 'fa-scale-balanced' },
-  ];
+  get navLinks(): Array<{ id: string; label: string; icon: string }> {
+    const links: Array<{ id: string; label: string; icon: string }> = [
+      { id: 'sec-applicant', label: 'البيانات الشخصية والأكاديمية', icon: 'fa-user' },
+    ];
+    if (this.currentRole !== 'applicant') {
+      links.push({
+        id: 'sec-judges',
+        label: this.currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات',
+        icon: 'fa-user-tie',
+      });
+    }
+    links.push(
+      { id: 'sec-method', label: 'طريقة احتساب الدرجات', icon: 'fa-chart-pie' },
+      { id: 'sec-research', label: 'النشر العلمي الدولي', icon: 'fa-chart-line' },
+      { id: 'sec-activity', label: 'النشاط العلمي', icon: 'fa-flask' },
+      { id: 'sec-community', label: 'الأنشطة المجتمعية', icon: 'fa-people-group' },
+      { id: 'sec-positions', label: 'المناصب الإدارية', icon: 'fa-briefcase' },
+    );
+    return links;
+  }
 
   scrollTo(sectionId: string): void {
     const target = typeof document === 'undefined' ? null : document.getElementById(sectionId);
@@ -1485,11 +1626,30 @@ get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }
   }
 
   /** تقييم محكّم معيّن لعرضه داخل كارت المحكّم نفسه. */
-  evaluationForJudge(judgeId: string): any | null {
+  evaluationForJudge(judgeId: string): AppreciationEvaluationView | null {
+    // المحكّم يرى تقييمه هو فقط (كارته وحدها معروضة)
+    if (this.currentRole === 'judge') return this.myEvaluationView;
     return (
       this.evaluationViews.find(
         (view) => this.getEvaluationJudgeId(view.ref) === String(judgeId),
       ) ?? null
+    );
+  }
+
+  /**
+   * المحكّم في صفحة التفاصيل يرى كارته هو فقط —
+   * لا يرى باقي المحكّمين ولا تقييماتهم؛ الإدارة ترى الجميع.
+   */
+  get visibleJudges(): AppreciationJudgeView[] {
+    const judges = this.getJudges();
+    if (this.currentRole !== 'judge') return judges;
+    const user = this.authService.getCurrentUser() as any;
+    const myId = this.currentUserId;
+    const myEmail = String(user?.email || '').toLowerCase();
+    return judges.filter(
+      (j) =>
+        String(j.id) === myId ||
+        (!!myEmail && String(j.email || '').toLowerCase() === myEmail),
     );
   }
 

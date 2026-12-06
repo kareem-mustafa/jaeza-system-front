@@ -491,17 +491,23 @@
         type="button"
         class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-community'"
-        *ngIf="
-          getCommunityActivities().length > 0 ||
-          getAdministrativePositions().length > 0
-        "
+        *ngIf="getCommunityActivities().length > 0"
         (click)="scrollToSection('sec-community')"
       >
         <i class="fa-solid fa-people-group"></i>
-        الأنشطة المجتمعية والإدارية
-        <span class="hd-count">{{
-          getCommunityActivities().length + getAdministrativePositions().length
-        }}</span>
+        الأنشطة المجتمعية
+        <span class="hd-count">{{ getCommunityActivities().length }}</span>
+      </button>
+      <button
+        type="button"
+        class="hd-sidenav__link"
+        [class.is-active]="activeSection === 'sec-positions'"
+        *ngIf="getAdministrativePositions().length > 0"
+        (click)="scrollToSection('sec-positions')"
+      >
+        <i class="fa-solid fa-briefcase"></i>
+        المناصب الإدارية
+        <span class="hd-count">{{ getAdministrativePositions().length }}</span>
       </button>
       <button
         type="button"
@@ -1001,7 +1007,7 @@
                         للجامعات.
                       </li>
                       <li>أبحاث منشورة في مجلة إقليمية أو دولية متخصصة.</li>
-                      <li>أبحاث منشورة في مجلات دولية Scopus مفهرسة.</li>
+                      <li>أبحاث منشورة في مجلات دولية مفهرسة في Scopus/WOS.</li>
                       <li>
                         أبحاث منشورة في مجلات دولية متخصصة ومفهرسة في WOS.
                       </li>
@@ -1487,7 +1493,7 @@
                       <span
                         class="hd-badge hd-badge--warning"
                         *ngIf="entry.isScopusIndexed"
-                        >Scopus</span
+                        >Scopus/WOS</span
                       >
                       <span
                         class="hd-badge hd-badge--success"
@@ -1650,7 +1656,7 @@
                       <span
                         class="hd-badge hd-badge--warning"
                         *ngIf="journal.isScopusIndexed"
-                        >Scopus</span
+                        >Scopus/WOS</span
                       >
                       <span
                         class="hd-badge hd-badge--success"
@@ -1832,7 +1838,81 @@
           </div>
 
           <div class="hd-cat-grid">
-            <!-- المؤلفات العلمية المنشورة -->
+            <!-- مجموعات بنود النشاط العلمي -->
+            <div
+              class="hd-cat-card"
+              *ngFor="let group of activityGroups; let gi = index"
+              [class.hd-cat-card--empty]="visibleFields(group).length === 0"
+            >
+              <div class="hd-cat-head">
+                <span class="hd-cat-head__icon"
+                  ><i class="fa-solid fa-list-ul"></i
+                ></span>
+                <h3 class="hd-cat-head__title">
+                  {{ cleanAwardSectionTitle(group.title) }}
+                </h3>
+                <span
+                  *ngIf="showGroupProposed(gi)"
+                  class="hd-badge hd-badge--gold hd-proposed-badge"
+                >
+                  الدرجة المقترحة: {{ getGroupProposedScore(group.key) }} من
+                  {{ getGroupMax(group.key) }}
+                </span>
+                <span class="hd-cat-head__count hd-num">{{
+                  visibleFields(group).length
+                }}</span>
+              </div>
+              <ng-container
+                *ngIf="visibleFields(group).length > 0; else emptyGroup"
+              >
+                <div class="hd-cat-rows">
+                  <div
+                    class="hd-cat-row"
+                    *ngFor="
+                      let field of visibleFields(group);
+                      trackBy: trackByIndex
+                    "
+                  >
+                    <i
+                      class="hd-cat-row__check fa-solid"
+                      [class.hd-cat-row__check--off]="!field.active"
+                      [ngClass]="
+                        field.active ? 'fa-circle-check' : 'fa-circle-minus'
+                      "
+                      aria-hidden="true"
+                    ></i>
+                    <div class="hd-cat-row__body">
+                      <span class="hd-cat-row__title">
+                        {{ field.label }}
+                        <span
+                          class="hd-cat-row__count hd-num"
+                          *ngIf="field.active && field.count !== null"
+                          >العدد: {{ field.count }}</span
+                        >
+                        <span
+                          class="hd-badge hd-badge--muted"
+                          *ngIf="!field.active"
+                          >غير مفعّل</span
+                        >
+                      </span>
+                      <ng-container *ngIf="field.active">
+                        <ng-container
+                          *ngTemplateOutlet="
+                            attachmentsTpl;
+                            context: { $implicit: field.attachments }
+                          "
+                        ></ng-container>
+                      </ng-container>
+                    </div>
+                  </div>
+                </div>
+              </ng-container>
+              <ng-template #emptyGroup>
+                <div class="hd-cat-empty">لا توجد بنود</div>
+              </ng-template>
+            </div>
+
+            <!-- المؤلفات العلمية المنشورة (آخر النشاط العلمي قبل الأنشطة) -->
             <div class="hd-cat-card" *ngIf="getPublishedWorks().length > 0">
               <div class="hd-cat-head">
                 <span class="hd-cat-head__icon"
@@ -1907,134 +1987,29 @@
                 </div>
               </div>
             </div>
-
-            <!-- مجموعات بنود النشاط العلمي -->
-            <div
-              class="hd-cat-card"
-              *ngFor="let group of activityGroups; let gi = index"
-              [class.hd-cat-card--empty]="visibleFields(group).length === 0"
-            >
-              <div class="hd-cat-head">
-                <span class="hd-cat-head__icon"
-                  ><i class="fa-solid fa-list-ul"></i
-                ></span>
-                <h3 class="hd-cat-head__title">
-                  {{ cleanAwardSectionTitle(group.title) }}
-                </h3>
-                <span
-                  *ngIf="showGroupProposed(gi)"
-                  class="hd-badge hd-badge--gold hd-proposed-badge"
-                >
-                  الدرجة المقترحة: {{ getGroupProposedScore(group.key) }} من
-                  {{ getGroupMax(group.key) }}
-                </span>
-                <span class="hd-cat-head__count hd-num">{{
-                  visibleFields(group).length
-                }}</span>
-              </div>
-              <ng-container
-                *ngIf="visibleFields(group).length > 0; else emptyGroup"
-              >
-                <div class="hd-cat-rows">
-                  <div
-                    class="hd-cat-row"
-                    *ngFor="
-                      let field of visibleFields(group);
-                      trackBy: trackByIndex
-                    "
-                  >
-                    <i
-                      class="hd-cat-row__check fa-solid"
-                      [class.hd-cat-row__check--off]="!field.active"
-                      [ngClass]="
-                        field.active ? 'fa-circle-check' : 'fa-circle-minus'
-                      "
-                      aria-hidden="true"
-                    ></i>
-                    <div class="hd-cat-row__body">
-                      <span class="hd-cat-row__title">
-                        {{ field.label }}
-                        <span
-                          class="hd-cat-row__count hd-num"
-                          *ngIf="field.active && field.count !== null"
-                          >العدد: {{ field.count }}</span
-                        >
-                        <span
-                          class="hd-badge hd-badge--muted"
-                          *ngIf="!field.active"
-                          >غير مفعّل</span
-                        >
-                      </span>
-                      <ng-container *ngIf="field.active">
-                        <ng-container
-                          *ngTemplateOutlet="
-                            attachmentsTpl;
-                            context: { $implicit: field.attachments }
-                          "
-                        ></ng-container>
-                      </ng-container>
-                    </div>
-                  </div>
-                </div>
-              </ng-container>
-              <ng-template #emptyGroup>
-                <div class="hd-cat-empty">لا توجد بنود</div>
-              </ng-template>
-            </div>
           </div>
         </div>
       </section>
 
+      <!-- الأنشطة المجتمعية -->
       <section
         class="hd-panel"
         id="sec-community"
-        *ngIf="
-          getCommunityActivities().length > 0 ||
-          getAdministrativePositions().length > 0
-        "
+        *ngIf="getCommunityActivities().length > 0"
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
             ><i class="fa-solid fa-people-group"></i
           ></span>
           <div class="hd-sec-head__text">
-            <h2 class="hd-sec-head__title">الأنشطة المجتمعية والإدارية</h2>
-            <p class="hd-sec-head__hint">المشاركة المجتمعية والمناصب الإدارية</p>
+            <h2 class="hd-sec-head__title">الأنشطة المجتمعية</h2>
+            <p class="hd-sec-head__hint">المشاركة المجتمعية ومستندات الإثبات</p>
           </div>
           <span class="hd-sec-head__count">{{
-            getCommunityActivities().length + getAdministrativePositions().length
+            getCommunityActivities().length
           }}</span>
         </div>
         <div class="hd-sec-body">
-          <div class="hd-community-summary">
-            <span class="hd-community-stat">
-              <span class="hd-community-stat__icon"
-                ><i class="fa-solid fa-people-group"></i
-              ></span>
-              <span class="hd-community-stat__num hd-num">{{
-                getCommunityActivities().length
-              }}</span>
-              <span class="hd-community-stat__label">أنشطة مجتمعية</span>
-            </span>
-            <span class="hd-community-stat">
-              <span
-                class="hd-community-stat__icon hd-community-stat__icon--admin"
-                ><i class="fa-solid fa-briefcase"></i
-              ></span>
-              <span class="hd-community-stat__num hd-num">{{
-                getAdministrativePositions().length
-              }}</span>
-              <span class="hd-community-stat__label">مناصب إدارية</span>
-            </span>
-            <span class="hd-community-stat hd-community-stat--total">
-              <span class="hd-community-stat__num hd-num">{{
-                getCommunityActivities().length +
-                  getAdministrativePositions().length
-              }}</span>
-              <span class="hd-community-stat__label">إجمالي البنود</span>
-            </span>
-          </div>
-
           <div class="hd-community-grid">
             <div
               class="hd-community-item"
@@ -2055,21 +2030,10 @@
                 }}</span>
                 <div
                   class="hd-community-item__meta"
-                  *ngIf="
-                    getCommunityPosition(item) ||
-                    (item.count !== undefined && item.count !== null)
-                  "
+                  *ngIf="item.count !== undefined && item.count !== null"
                 >
                   <span
-                    class="hd-community-item__meta-item"
-                    *ngIf="getCommunityPosition(item)"
-                  >
-                    <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
-                    {{ getCommunityPosition(item) }}
-                  </span>
-                  <span
                     class="hd-community-item__meta-item hd-community-item__meta-item--num"
-                    *ngIf="item.count !== undefined && item.count !== null"
                   >
                     العدد: {{ item.count }}
                   </span>
@@ -2082,7 +2046,30 @@
                 ></ng-container>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
 
+      <!-- المناصب الإدارية -->
+      <section
+        class="hd-panel"
+        id="sec-positions"
+        *ngIf="getAdministrativePositions().length > 0"
+      >
+        <div class="hd-sec-head">
+          <span class="hd-sec-head__icon"
+            ><i class="fa-solid fa-briefcase"></i
+          ></span>
+          <div class="hd-sec-head__text">
+            <h2 class="hd-sec-head__title">المناصب الإدارية</h2>
+            <p class="hd-sec-head__hint">المناصب الإدارية ومستندات الإثبات</p>
+          </div>
+          <span class="hd-sec-head__count">{{
+            getAdministrativePositions().length
+          }}</span>
+        </div>
+        <div class="hd-sec-body">
+          <div class="hd-community-grid">
             <div
               class="hd-community-item hd-community-item--admin"
               *ngFor="
@@ -2100,18 +2087,6 @@
                 <span class="hd-community-item__title">{{
                   joinTitle(item.title)
                 }}</span>
-                <div
-                  class="hd-community-item__meta"
-                  *ngIf="
-                    $any(item).count !== undefined && $any(item).count !== null
-                  "
-                >
-                  <span
-                    class="hd-community-item__meta-item hd-community-item__meta-item--num"
-                  >
-                    العدد: {{ $any(item).count }}
-                  </span>
-                </div>
                 <ng-container
                   *ngTemplateOutlet="
                     attachmentsTpl;

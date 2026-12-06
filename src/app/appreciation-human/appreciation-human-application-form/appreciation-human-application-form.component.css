@@ -1299,7 +1299,7 @@ app-author-multi-select.is-invalid {
 }
 .hf-list-empty { font-size: 14px; }
 
-/* فاصل بصري بين الأنشطة وقائمتي المؤلفات والترجمة في نهاية الخطوة */
+/* فاصل بصري قبل قائمتي المؤلفات والترجمة في نهاية الخطوة قبل الأنشطة المجتمعية */
 .hf-works-card { margin-top: 10px; margin-bottom: 22px; }
 
 .hf-translations-card { margin-bottom: 0; }
@@ -1893,7 +1893,8 @@ app-author-multi-select.is-invalid {
   color: #b91c1c;
 }
 
-/* ترتيب صفحة الأنشطة يتبع ترتيب DOM: المؤلفات ثم الترجمة ثم الأنشطة */
+/* ترتيب صفحة الأنشطة يتبع ترتيب DOM: الأنشطة ثم المؤلفات ثم الترجمة
+   ثم الأنشطة المجتمعية ثم المناصب الإدارية */
 .hf-scientific-activity-section {
   display: flex;
   flex-direction: column;

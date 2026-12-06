@@ -75,6 +75,21 @@ interface AwardScopeConfig {
   items: AwardScopeItemConfig[];
 }
 
+/** صف واحد في ملخص المراجعة (خطوة المراجعة والتقديم). */
+interface ReviewDetailRow {
+  label: string;
+  value: string;
+  ltr?: boolean;
+  missing?: boolean;
+}
+
+interface ReviewDetailSection {
+  id: string;
+  title: string;
+  icon: string;
+  rows: ReviewDetailRow[];
+}
+
 @Component({
   selector: 'app-appreciation-application-form',
   templateUrl: './appreciation-application-form.component.html',
@@ -644,7 +659,9 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       );
     }
 
-    const ip = app.internationalPublishing || {};
+    // بيانات قديمة: الباك كان يخزّن `internationalPublishing` كمصفوفة — نقرأ أول عنصر.
+    const ipRaw: any = app.internationalPublishing;
+    const ip = Array.isArray(ipRaw) ? ipRaw[0] || {} : ipRaw || {};
     this.publishingGroup.patchValue(
       { hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0 },
       { emitEvent: false },
@@ -721,30 +738,63 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       );
     });
 
+    // المناصب الإدارية أولًا، ثم نضمّ إليها أي صف قديم نوعه «مناصب إدارية»
+    // وُضع بالخطأ داخل الأنشطة المجتمعية (الباك يرفضه: قيمة غير مسموحة في قطاع العلوم).
+    const positionParent = this.formRules.administrativePositionParent;
+    const addPosition = (row: any): void => {
+      // الصف القديم القادم من الأنشطة المجتمعية عنوانه «مناصب إدارية» فقط،
+      // والمنصب الحقيقي محفوظ في `administrativePosition` — وهو المسموح في المناصب.
+      const title = this.firstValue(row?.title);
+      const isParentRow = !!positionParent && title === positionParent;
+      const realTitle = isParentRow
+        ? this.firstValue(row?.administrativePosition) || title
+        : title;
+      this.administrativePositions.push(
+        this.fb.group({
+          _id: [row?._id || null],
+          title: [realTitle || positionParent || ''],
+        }),
+      );
+    };
+
+    this.administrativePositions.clear();
+    (Array.isArray(sa.administrativePositions) ? sa.administrativePositions : []).forEach(
+      addPosition,
+    );
+
     this.communityActivities.clear();
-    (Array.isArray(sa.communityActivities) ? sa.communityActivities : []).forEach((row: any) => {
+    const movedCommunityIndexes: number[] = [];
+    const movedProofs: Array<{ positionIndex: number; pdf: string }> = [];
+    (Array.isArray(sa.communityActivities) ? sa.communityActivities : []).forEach((row: any, index: number) => {
+      const title = this.firstValue(row.title);
+      if (positionParent && title === positionParent) {
+        movedCommunityIndexes.push(index);
+        addPosition(row);
+        if (row?.pdf) {
+          movedProofs.push({ positionIndex: this.administrativePositions.length - 1, pdf: row.pdf });
+        }
+        return;
+      }
       this.communityActivities.push(
         this.fb.group({
           _id: [row._id || null],
-          title: [this.firstValue(row.title)],
+          title: [title],
           count: [row.count ?? 1],
         }),
       );
     });
 
-    this.administrativePositions.clear();
-    (Array.isArray(sa.administrativePositions) ? sa.administrativePositions : []).forEach(
-      (row: any) => {
-        this.administrativePositions.push(
-          this.fb.group({
-            _id: [row._id || null],
-            title: [this.firstValue(row.title)],
-          }),
-        );
-      },
-    );
-
     this.harvestSaFiles(sa, 'scientificActivity');
+    // نقل صفوف «مناصب إدارية» من الأنشطة يغيّر فهارس ملفات الأنشطة — نعيد ترقيمها.
+    movedCommunityIndexes
+      .slice()
+      .sort((a, b) => b - a)
+      .forEach((index) => this.reindexArrayFiles('communityActivities', index));
+    // شاهد النشاط المنقول يصبح شاهد المنصب الإداري نفسه بدل ما يضيع.
+    movedProofs.forEach(({ positionIndex, pdf }) => {
+      const key = `scientificActivity.administrativePositions.${positionIndex}`;
+      if (!this.saExistingFiles[key]) this.saExistingFiles[key] = pdf;
+    });
     this.syncActivityDisabledStates();
   }
 
@@ -1078,6 +1128,139 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   /** إحصائيات الصفحة: تشمل بنود الجوائز + المؤلفات والأنشطة والمناصب. */
+  /**
+   * تفاصيل المراجعة: كل ما أدخله المتقدم مقسّمًا لأقسام، تُعرض في خطوة «المراجعة والتقديم»
+   * بنفس شكل مراجعة القطاع الإنساني (أقسام + شبكة حقول) عشان يبقى فيه تفاصيل قبل التقديم.
+   */
+  get reviewDetailSections(): ReviewDetailSection[] {
+    const sections: ReviewDetailSection[] = [];
+    const personal = this.personalDataGroup;
+    sections.push({
+      id: 'personal',
+      title: 'البيانات الشخصية',
+      icon: 'fa-solid fa-user',
+      rows: [
+        { label: 'الاسم', value: personal.get('fullName')?.value || '—' },
+        { label: 'الدرجة العلمية', value: personal.get('scientificDegree')?.value || '—' },
+        { label: 'الجامعة', value: personal.get('university')?.value || '—' },
+        { label: 'الكلية', value: personal.get('college')?.value || '—' },
+        { label: 'القسم', value: personal.get('department')?.value || '—' },
+        { label: 'البريد الإلكتروني', value: personal.get('email')?.value || '—', ltr: true },
+        { label: 'رقم الهاتف', value: personal.get('phoneNumber')?.value || '—', ltr: true },
+      ],
+    });
+
+    sections.push({
+      id: 'publishing',
+      title: this.stepPublishingTitle,
+      icon: 'fa-solid fa-book-open',
+      rows: [
+        { label: 'H-index', value: this.publishingGroup.get('hIndex')?.value ?? '—' },
+        { label: 'الاستشهادات', value: this.publishingGroup.get('citations')?.value ?? '—' },
+        {
+          label: 'مستند الإثبات',
+          value: this.hasEvidence('internationalPublishing') ? 'مرفق' : 'ناقص',
+          missing: !this.hasEvidence('internationalPublishing'),
+        },
+      ],
+    });
+
+    const awardRows: ReviewDetailRow[] = [];
+    for (const scope of this.awardScopes) {
+      for (const item of scope.items) {
+        const rel = `awardsGrantsPatents.${scope.key}.${item.key}`;
+        if (this.getSA(`${rel}.active`) !== true) continue;
+        awardRows.push({
+          label: item.label,
+          value: `العدد: ${Number(this.getSA(`${rel}.count`) || 0)}`,
+          missing: this.rowState(rel) === 'missing',
+        });
+      }
+    }
+    if (awardRows.length > 0) {
+      sections.push({
+        id: 'awardsGrantsPatents',
+        title: this.catTitle('awardsGrantsPatents'),
+        icon: 'fa-solid fa-trophy',
+        rows: awardRows,
+      });
+    }
+
+    for (const group of this.activityGroups) {
+      const rows: ReviewDetailRow[] = [];
+      for (const item of group.items) {
+        if (this.getSA(`${item.path}.active`) !== true) continue;
+        rows.push({
+          label: item.label,
+          value:
+            item.path === 'thesisSupervision.isSupervised'
+              ? `عدد الرسائل: ${Number(this.getSA(`${item.path}.count`) || 0)}`
+              : `العدد: ${Number(this.getSA(`${item.path}.count`) || 0)}`,
+          missing: this.rowState(item.path) === 'missing',
+        });
+      }
+      if (rows.length > 0) {
+        sections.push({ id: group.key, title: group.title, icon: group.icon, rows });
+      }
+    }
+
+    const workRows: ReviewDetailRow[] = this.publishedWorks.controls.map((control, index) => {
+      const parts = [
+        this.publicationScopeLabel(control.get('scope')?.value),
+        control.get('publishingHousesName')?.value,
+        control.get('publisherName')?.value,
+        control.get('publishYear')?.value ? String(control.get('publishYear')?.value) : '',
+      ].filter((part): part is string => !!part && part !== '—');
+      return {
+        label: `المؤلف ${index + 1}`,
+        value: parts.join(' · ') || '—',
+        missing: !this.hasEvidence(`scientificActivity.publishedWorks.${index}`),
+      };
+    });
+    if (workRows.length > 0) {
+      sections.push({
+        id: 'publishedWorks',
+        title: 'المؤلفات العلمية المنشورة',
+        icon: 'fa-solid fa-book',
+        rows: workRows,
+      });
+    }
+
+    const communityRows: ReviewDetailRow[] = this.communityActivities.controls.map(
+      (control, index) => ({
+        label: `النشاط المجتمعي ${index + 1}`,
+        value: `${control.get('title')?.value || '—'} — العدد: ${control.get('count')?.value ?? 0}`,
+        missing: !this.hasEvidence(`scientificActivity.communityActivities.${index}`),
+      }),
+    );
+    if (communityRows.length > 0) {
+      sections.push({
+        id: 'communityActivities',
+        title: 'الأنشطة المجتمعية',
+        icon: 'fa-solid fa-hand-holding-heart',
+        rows: communityRows,
+      });
+    }
+
+    const positionRows: ReviewDetailRow[] = this.administrativePositions.controls.map(
+      (control, index) => ({
+        label: `المنصب ${index + 1}`,
+        value: control.get('title')?.value || '—',
+        missing: !this.hasEvidence(`scientificActivity.administrativePositions.${index}`),
+      }),
+    );
+    if (positionRows.length > 0) {
+      sections.push({
+        id: 'administrativePositions',
+        title: 'المناصب الإدارية',
+        icon: 'fa-solid fa-user-tie',
+        rows: positionRows,
+      });
+    }
+
+    return sections;
+  }
+
   awardStats(): { active: number; completed: number; missing: number; total: number } {
     let active = 0;
     let completed = 0;
@@ -2030,6 +2213,17 @@ async submit(): Promise<void> {
         return;
       }
 
+      // مجموعات النشاط العلمي في قطاع العلوم تُرسَل كقوائم عناصر فقط؛
+      // أي مسار قديم غير مربوط بعنصر (بند غير مفعّل أو غير موجود في استمارة القطاع)
+      // يُرسَل ككائن فيكسر شكل القائمة ويرفض الباك الطلب كله.
+      if (
+        !AppreciationApplicationFormComponent.POSITIONAL_SA_GROUPS.has(
+          this.saGroupOf(path),
+        )
+      ) {
+        return;
+      }
+
       fd.append(`${this.toBracketPath(path)}[${key}]`, url);
     });
   }
@@ -2082,6 +2276,21 @@ async submit(): Promise<void> {
     const index = this.saFileIndex.get(rel);
     if (index === undefined) return null;
     return `scientificActivity[${rel.split('.')[0]}][${index}]`;
+  }
+
+  /**
+   * مجموعات النشاط اللي تُرسَل كقوائم عناصر وملفاتها بتترقّم بنفس ترتيب الاستمارة
+   * (لا توجد لها خريطة `saFileIndex` لأن صفوفها بتتضاف/تتحذف مباشرة).
+   */
+  private static readonly POSITIONAL_SA_GROUPS = new Set([
+    'communityActivities',
+    'administrativePositions',
+    'publishedWorks',
+  ]);
+
+  /** اسم مجموعة النشاط من مسار مثل `scientificActivity.reviewActivities.isLocal`. */
+  private saGroupOf(path: string): string {
+    return path.slice('scientificActivity.'.length).split('.')[0];
   }
 
   /** يحوّل `a.b.c` إلى `a[b][c]` (صيغة الحقول المتداخلة في FormData). */

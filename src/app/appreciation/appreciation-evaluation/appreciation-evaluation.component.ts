@@ -94,6 +94,7 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   loading = true;
   saving = false;
+  confirmingSubmit = false;
   error: string | null = null;
 
   groups: AppreciationEvaluationGroup[] = APPRECIATION_EVALUATION_GROUPS.map((g) => ({
@@ -102,6 +103,11 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     maxTotal: this.groupMaxTotal(g.key, g.maxTotal),
     criteria: g.criteria.map((c) => ({ ...c })),
   }));
+
+  /** أهداف الملاحظات: كل بند في الأقسام الثلاثة. */
+  readonly noteTargets: ReadonlyArray<{ groupKey: string; path: string }> = this.groups.flatMap(
+    (group) => group.criteria.map((criterion) => ({ groupKey: group.key, path: criterion.path })),
+  );
 
   private groupTitle(key: string, fallback: string): string {
     const groups = this.formRules.form('appreciationEvaluation')?.groups ?? [];
@@ -127,6 +133,7 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
   readonly activityFilesGroupKey = 'scientificActivity';
 
   form!: FormGroup;
+  notesForm!: FormGroup;
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -214,6 +221,23 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     }
 
     this.form = this.fb.group(groups);
+
+    const notes: Record<string, ReturnType<FormBuilder['control']>> = {};
+    this.noteTargets.forEach((_, index) => {
+      notes[`n${index}`] = this.fb.control('');
+    });
+    this.notesForm = this.fb.group(notes);
+  }
+
+  noteControlName(groupKey: string, path: string): string {
+    const index = this.noteTargets.findIndex(
+      (target) => target.groupKey === groupKey && target.path === path,
+    );
+    return `n${index < 0 ? 0 : index}`;
+  }
+
+  noteKeyOf(groupKey: string, path: string): string {
+    return `${groupKey}.${path}`;
   }
 
   maxFor(path: string, fallback: number): number {
@@ -247,6 +271,13 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
       if (value > max) {
         return { max: this.formRules.errorMessage('appreciationEvaluation', path, 'max') };
       }
+      if (Math.round(value * 2) !== value * 2) {
+        return {
+          step:
+            this.formRules.errorMessage('appreciationEvaluation', path, 'step') ||
+            'تُدخل الدرجات بخطوة 0.5.',
+        };
+      }
       return null;
     };
   }
@@ -279,6 +310,8 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
         control.errors[errorKey],
       );
       if (message) return message;
+      const raw = control.errors[errorKey];
+      if (typeof raw === 'string' && raw.trim()) return raw;
     }
     return '';
   }
@@ -299,21 +332,60 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     return typeof value === 'number' ? value : null;
   }
 
+  private toWesternDigits(value: string): string {
+    return value
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  }
+
+  private cleanScoreInput(input: HTMLInputElement): string {
+    const cleaned = this.toWesternDigits(input.value).replace(/[^0-9.]/g, '').slice(0, 4);
+    if (cleaned !== input.value) input.value = cleaned;
+    return cleaned;
+  }
+
+  private clampScoreInput(input: HTMLInputElement, max: number): void {
+    if (this.cleanScoreInput(input) === '') {
+      input.value = '';
+      return;
+    }
+    const value = Number(input.value);
+    const clamped = Math.min(Math.max(Number.isFinite(value) ? value : 0, 0), max);
+    input.value = String(clamped);
+  }
+
   onScoreInput(groupKey: string, path: string, event: Event): void {
     const input = event.target as HTMLInputElement | null;
     const control = this.form.get(`${groupKey}.${path}`);
     if (!input || !control) return;
-    if (input.value === '') {
+    const cleaned = this.cleanScoreInput(input);
+    if (cleaned === '') {
       control.setValue(null);
+      control.markAsDirty();
       return;
     }
-    const value = Number(input.value);
+    const value = Number(cleaned);
     if (!Number.isFinite(value)) return;
-    const clamped = Math.min(Math.max(value, 0), this.maxOf(groupKey, path));
-    if (clamped !== value) {
-      control.setValue(clamped);
-      input.value = String(clamped);
-    }
+    control.setValue(value);
+    control.markAsDirty();
+  }
+
+  onScoreBlur(groupKey: string, path: string, event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    this.clampScoreInput(input, this.maxOf(groupKey, path));
+    this.onScoreInput(groupKey, path, event);
+  }
+
+  stepScore(groupKey: string, path: string, delta: number): void {
+    if (!this.canEdit) return;
+    const control = this.form.get(`${groupKey}.${path}`);
+    if (!control) return;
+    const max = this.maxOf(groupKey, path);
+    const next = Math.min(Math.max((Number(control.value) || 0) + delta, 0), max);
+    control.setValue(next);
+    control.markAsDirty();
+    this.cdr.markForCheck();
   }
 
   dismissBanner(): void {
@@ -324,8 +396,39 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     return group.criteria.reduce((sum, c) => sum + (this.scoreOf(group.key, c.path) ?? 0), 0);
   }
 
+  /** إجمالي القسم أ بعد تطبيق سقف القسم. */
+  get sectionATotal(): number {
+    return Math.min(this.aGroup?.maxTotal ?? 40, this.groupTotalByKey('scipScore'));
+  }
+
+  /** إجمالي القسم ب بعد تطبيق سقف القسم. */
+  get sectionBTotal(): number {
+    return Math.min(this.bGroup?.maxTotal ?? 40, this.groupTotalByKey('scientificActivity'));
+  }
+
+  /** إجمالي القسم ج بعد تطبيق سقف القسم. */
+  get sectionCTotal(): number {
+    return Math.min(this.cGroup?.maxTotal ?? 20, this.groupTotalByKey('communityActivity'));
+  }
+
+  get sectionACapped(): boolean {
+    return this.groupTotalByKey('scipScore') > (this.aGroup?.maxTotal ?? 40);
+  }
+
+  get sectionBCapped(): boolean {
+    return this.groupTotalByKey('scientificActivity') > (this.bGroup?.maxTotal ?? 40);
+  }
+
+  get sectionCCapped(): boolean {
+    return this.groupTotalByKey('communityActivity') > (this.cGroup?.maxTotal ?? 20);
+  }
+
   get draftTotal(): number {
-    return this.groups.reduce((sum, g) => sum + this.groupTotal(g), 0);
+    return Math.min(100, this.sectionATotal + this.sectionBTotal + this.sectionCTotal);
+  }
+
+  get totalCapped(): boolean {
+    return this.sectionATotal + this.sectionBTotal + this.sectionCTotal > 100;
   }
 
   get filledCount(): number {
@@ -337,6 +440,10 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   get criteriaCount(): number {
     return this.groups.reduce((n, g) => n + g.criteria.length, 0);
+  }
+
+  get hasUnsavedChanges(): boolean {
+    return !!this.form?.dirty || !!this.notesForm?.dirty;
   }
 
   get hasEvaluation(): boolean {
@@ -486,6 +593,19 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
         );
       }
     }
+
+    const notes = (scores as any).notes ?? (evaluation as any).notes;
+    if (notes && typeof notes === 'object') {
+      this.noteTargets.forEach((target, index) => {
+        const text = notes[this.noteKeyOf(target.groupKey, target.path)];
+        if (typeof text === 'string') {
+          this.notesForm.get(`n${index}`)?.setValue(text, { emitEvent: false });
+        }
+      });
+    }
+
+    this.form.markAsPristine();
+    this.notesForm.markAsPristine();
   }
 
   /* ══════════ أقسام الاستمارة (أ/ب/ج) ══════════ */
@@ -540,12 +660,38 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   /** تمرير الشاشة إلى أول حقل درجة غير صالح بعد الفشل في الحفظ. */
   private focusFirstInvalid(): void {
-    const input = document.querySelector<HTMLInputElement>('form.sheet .grade-input.ng-invalid');
+    const input = document.querySelector<HTMLInputElement>('.he-score-input.ng-invalid');
     input?.focus();
     input?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
-  submit(): void {
+  /** الحقول المطلوبة قبل «تقديم التقييم» (المسودة لا تتطلب شيئًا). */
+  private missingForSubmit(): string[] {
+    const missing: string[] = [];
+    for (const group of this.groups) {
+      for (const criterion of group.criteria) {
+        if (this.scoreOf(group.key, criterion.path) === null) {
+          missing.push(criterion.label);
+        }
+      }
+    }
+    return missing;
+  }
+
+  async submit(): Promise<void> {
+    if (this.saving || this.confirmingSubmit || !this.canEdit) return;
+    this.confirmingSubmit = true;
+    this.cdr.markForCheck();
+    const confirmed = await this.confirmationService.confirm(
+      'هل ترغبون في تقديم التحكيم؟ لا يمكن تعديله بعد التقديم.',
+      { title: 'تقديم التحكيم', confirmText: 'نعم، قدّم', cancelText: 'إلغاء', tone: 'primary' },
+    );
+    this.confirmingSubmit = false;
+    this.cdr.markForCheck();
+    if (confirmed) this.save('submit');
+  }
+
+  save(mode: 'draft' | 'submit'): void {
     if (!this.applicationId || this.saving || !this.canEdit) return;
 
     if (this.form.invalid) {
@@ -557,6 +703,20 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
       );
       this.cdr.markForCheck();
       return;
+    }
+
+    if (mode === 'submit') {
+      const missing = this.missingForSubmit();
+      if (missing.length > 0) {
+        this.notificationService.showWarning(
+          `يُرجى إكمال الحقول المطلوبة قبل تقديم التقييم: ${missing.slice(0, 3).join('، ')}${
+            missing.length > 3 ? '…' : ''
+          }`,
+          'التقييم غير مكتمل'
+        );
+        this.cdr.markForCheck();
+        return;
+      }
     }
 
     this.saving = true;
@@ -583,7 +743,11 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
           this.judgmentStatus = evaluation?.statusOfJudgment ?? 'قيد المراجعة';
 
           this.notificationService.showSuccess(
-            existingId ? 'تم تعديل التقييم بنجاح' : 'تم حفظ التقييم بنجاح',
+            mode === 'draft'
+              ? 'تم حفظ المسودة بنجاح.'
+              : existingId
+                ? 'تم تقديم التقييم المعدّل بنجاح'
+                : 'تم تقديم التقييم بنجاح',
             'تم بنجاح'
           );
 
@@ -617,7 +781,13 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
 
           if (!isErrorPresentedGlobally(err)) {
             this.notificationService.showError(
-              getComponentErrorMessage(err, 'فشل حفظ التقييم')
+              getComponentErrorMessage(
+                err,
+                mode === 'draft'
+                  ? 'تعذّر حفظ المسودة، يُرجى المحاولة مرة أخرى.'
+                  : 'تعذّر تقديم التحكيم، يُرجى المحاولة مرة أخرى.',
+              ),
+              mode === 'draft' ? 'تعذّر حفظ المسودة' : 'تعذّر تقديم التحكيم',
             );
           }
           this.cdr.markForCheck();
@@ -626,7 +796,7 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   private buildPayload(): AppreciationEvaluationInput {
-    const out: Record<string, Record<string, number>> = {};
+    const out: Record<string, unknown> = {};
 
     for (const g of this.groups) {
       const bucket: Record<string, number> = {};
@@ -636,6 +806,13 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
       }
       if (Object.keys(bucket).length > 0) out[g.key] = bucket;
     }
+
+    const notes: Record<string, string> = {};
+    this.noteTargets.forEach((target, index) => {
+      const text = String(this.notesForm?.get(`n${index}`)?.value || '').trim();
+      if (text) notes[this.noteKeyOf(target.groupKey, target.path)] = text;
+    });
+    if (Object.keys(notes).length > 0) out['notes'] = notes;
 
     return out as AppreciationEvaluationInput;
   }
@@ -758,8 +935,15 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
-  goBack(): void {
+  async goBack(): Promise<void> {
     const id = this.applicationId;
+    if (this.hasUnsavedChanges) {
+      const confirmed = await this.confirmationService.confirm(
+        'لديكم تغييرات غير محفوظة. هل ترغبون في الرجوع إلى الطلب دون حفظها؟',
+        { title: 'الرجوع إلى الطلب', confirmText: 'رجوع دون حفظ', cancelText: 'إلغاء', tone: 'danger' },
+      );
+      if (!confirmed) return;
+    }
     if (!id) {
       this.router.navigateByUrl('/judge/appreciation-applications');
       return;

@@ -71,7 +71,7 @@ export const EVALUATION_SECTION_OFFICIAL_TITLES = {
 export const RESEARCH_PUBLICATION_TYPES: readonly string[] = [
   'أبحاث منشورة في مجلات متخصصة مقيمة من المجلس الأعلى للجامعات',
   'أبحاث منشورة في مجلة إقليمية أو دولية متخصصة',
-  'أبحاث منشورة في مجلات دولية متخصصة مفهرسة Scopus',
+  'أبحاث منشورة في مجلات دولية متخصصة مفهرسة Scopus/WOS',
   'أبحاث منشورة في مجلات دولية متخصصة ومفهرسة في WOS',
 ];
 

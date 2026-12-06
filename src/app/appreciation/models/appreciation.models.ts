@@ -315,6 +315,8 @@ export interface AppreciationEvaluationInput {
     communityActivitySub?: number;
     administrativePositions?: number;
   };
+  /** ملاحظات المحكّم على بنود التقييم — مفتاحها `groupKey.path`. */
+  notes?: Record<string, string>;
 }
 
 export interface AppreciationMyEvaluation {
@@ -487,6 +489,8 @@ export interface AppreciationEvaluationScores {
   scipScore?: AppreciationScipScore | null;
   scientificActivity?: AppreciationActivityScore | null;
   communityActivity?: AppreciationCommunityActivityScore | null;
+  /** ملاحظات المحكّم على البنود — مفتاحها `groupKey.path`. */
+  notes?: Record<string, string> | null;
   finalScore?: number | null;
 }
 
@@ -497,6 +501,7 @@ export interface AppreciationEvaluation {
   judgmentId?: AppreciationJudgeEntry | null;
   application?: string | null;
   evaluation?: AppreciationEvaluationScores | null;
+  notes?: Record<string, string> | null;
   statusOfJudgment?: AppreciationEvaluationStatus | string | null;
   createdAt?: string;
   updatedAt?: string;

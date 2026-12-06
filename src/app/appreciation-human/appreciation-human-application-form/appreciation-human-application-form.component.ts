@@ -361,25 +361,29 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     'مشاركة في أعمال إنسانية',
     'المشاركة في أعمال الجودة',
     'الأنشطة الجامعية',
-    'مناصب إدارية',
   ]);
 
   private communityOptionsCache: { key: string; options: string[] } | null = null;
 
   get communityActivitiesOptions(): string[] {
     const allowed = this.humanCommunityActivityTitles;
+    const adminParent = this.formRules.administrativePositionParent;
     // قيم محفوظة من طلبات قديمة خارج القائمة المعتمدة تظهر كي لا ينكسر الاختيار عند التعديل
     const saved = this.form?.get('scientificActivity.communityActivities') as FormArray | null;
     const extras: string[] = [];
     saved?.controls.forEach((control) => {
       const title = String(control.get('title')?.value || '').trim();
-      if (title && !allowed.has(title) && !extras.includes(title)) extras.push(title);
+      if (title && title !== adminParent && !allowed.has(title) && !extras.includes(title)) {
+        extras.push(title);
+      }
     });
     // نفس المرجع ما دامت القيم المحفوظة لم تتغير — حتى لا يُعاد بناء خيارات القائمة في كل كشف تغيير
     const key = extras.join('|');
     if (this.communityOptionsCache?.key === key) return this.communityOptionsCache.options;
     const options = [
-      ...this.formRules.communityActivityTitles.filter((title) => allowed.has(title)),
+      ...this.formRules.communityActivityTitles.filter(
+        (title) => allowed.has(title) && title !== adminParent,
+      ),
       ...extras,
     ];
     this.communityOptionsCache = { key, options };
@@ -735,6 +739,41 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
   addCommunityActivity(): void {
     this.communityActivities.push(this.createCommunityActivityGroup());
     this.cdr.markForCheck();
+  }
+
+  /** إضافة منصب إداري في بطاقة مستقلة (يُخزَّن كصف «مناصب إدارية» للتوافق مع الباك). */
+  addAdministrativePosition(): void {
+    const title = this.formRules.administrativePositionParent || 'مناصب إدارية';
+    this.communityActivities.push(
+      this.createCommunityActivityGroup({ title, count: 1 }),
+    );
+    this.cdr.markForCheck();
+  }
+
+  /** هل الصف الحالي من صفوف المناصب الإدارية؟ */
+  isAdministrativePositionRow(control: AbstractControl | null): boolean {
+    const parent = this.formRules.administrativePositionParent;
+    if (!parent || !control) return false;
+    const index = this.communityActivities.controls.indexOf(control);
+    const titles =
+      index >= 0
+        ? this.communityActivityTitlesFor(index, control.value)
+        : [this.firstValue(control.get('title')?.value).trim()];
+    return titles.includes(parent);
+  }
+
+  /** عدد الأنشطة المجتمعية (بدون المناصب الإدارية). */
+  get communityActivitiesOnlyCount(): number {
+    return this.communityActivities.controls.filter(
+      (control) => !this.isAdministrativePositionRow(control),
+    ).length;
+  }
+
+  /** عدد المناصب الإدارية. */
+  get administrativePositionOnlyCount(): number {
+    return this.communityActivities.controls.filter((control) =>
+      this.isAdministrativePositionRow(control),
+    ).length;
   }
 
   removeCommunityActivity(index: number): void {
@@ -1625,7 +1664,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
   private buildEntryGroupFromModel(entry: any): FormGroup {
     const researcherRole: HumanResearcherRole =
       (entry.researcherRole as HumanResearcherRole) || 'وحيد';
-    // الربع يظهر فقط عند تفعيل «مفهرسة في Scopus»
+    // الربع يظهر فقط عند تفعيل «مفهرسة في Scopus/WOS»
     const quartile: HumanQuartile | null =
       entry.isScopusIndexed === true
         ? (entry.quartile as HumanQuartile) || 'q1'
@@ -1637,7 +1676,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       }),
       quartile: this.fb.control(
         quartile,
-        // مطلوب فقط عندما تكون المجلة مفهرسة في Scopus
+        // مطلوب فقط عندما تكون المجلة مفهرسة في Scopus/WOS
         (control: AbstractControl) =>
           control.parent?.get('isScopusIndexed')?.value === true && !control.value
             ? { required: true }
@@ -1646,7 +1685,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       researcherRole: this.fb.control(researcherRole, Validators.required),
     });
 
-    // عند إيقاف «مفهرسة في Scopus» يُمسح الربع ويُخفى الحقل
+    // عند إيقاف «مفهرسة في Scopus/WOS» يُمسح الربع ويُخفى الحقل
     const scopusCtrl = group.get('isScopusIndexed');
     const quartileCtrl = group.get('quartile');
     scopusCtrl?.valueChanges.subscribe((indexed) => {
@@ -3326,7 +3365,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     publishDate: 'تاريخ النشر',
     researcherRole: 'دور الباحث',
     isSpecialized: 'متخصصة',
-    isScopusIndexed: 'مفهرسة في Scopus',
+    isScopusIndexed: 'مفهرسة في Scopus/WOS',
     quartile: 'الربع (Quartile)',
     councilRatingBand: 'تقييم المجلس الأعلى',
     scope: 'نوع النشر',
