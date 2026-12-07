@@ -1302,6 +1302,8 @@
 
 /* ══════════ مرفقات الطلب (للمحكّم) ══════════ */
 .he-attach-card {
+  align-self: stretch;
+  width: 100%;
   margin-top: 14px;
   padding: 16px 16px;
   display: flex;

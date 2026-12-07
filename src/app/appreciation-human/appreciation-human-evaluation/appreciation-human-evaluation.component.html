@@ -378,6 +378,32 @@
           </div>
         </div>
         <p class="he-sidebar__footnote">تُطبَّق سقوف الأقسام تلقائياً على الإجمالي.</p>
+
+        <!-- ═════════ مرفقات الطلب (للمحكّم) ═════════ -->
+        <div class="he-card he-attach-card" *ngIf="getAttachments().length > 0">
+          <h3 class="he-attach-head">
+            <span><i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب</span>
+            <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()"
+              [attr.aria-expanded]="attachmentsOpen">
+              {{ attachmentsOpen ? 'إخفاء' : 'إظهار' }}
+            </button>
+          </h3>
+          <div class="he-attach-list" *ngIf="attachmentsOpen">
+            <div class="he-attach-item" *ngFor="let f of getAttachments(); trackBy: trackByFile">
+              <i class="fa-solid he-attach-item__icon"
+                [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
+              <div class="he-attach-item__body">
+                <strong>{{ f.name }}</strong>
+                <small>{{ f.type }}</small>
+              </div>
+              <button type="button" class="he-btn he-btn--outline he-btn--sm" (click)="viewFile(f.url, f.name)"
+                [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + f.name">
+                <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
+                  aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
       </aside>
     </div>
   </main>
