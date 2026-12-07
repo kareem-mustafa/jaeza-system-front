@@ -2865,7 +2865,6 @@ body .admin-reports {
    (بانر كحلي بنفس لغة صفحات التقديرية) — لا يوجد overrides هنا.
    صفحات الإدارة الأخرى: نفس شكل الهيدر بدون زخارف */
 body .users-page .page-header,
-body .authors-page .page-header,
 body .admin-apps .page-header {
   padding: var(--space-lg);
   background: var(--surface-raised);
@@ -2874,8 +2873,7 @@ body .admin-apps .page-header {
   box-shadow: var(--shadow-xs);
 }
 
-body .users-page .page-header::after,
-body .authors-page .page-header::after {
+body .users-page .page-header::after, {
   display: none;
 }
 

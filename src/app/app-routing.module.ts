@@ -13,7 +13,6 @@ import { SelectSectorComponent } from './components/select-sector/select-sector.
 import { ApplicantDashboardComponent } from './applicant/applicant-dashboard.component';
 import { ProfilesComponent } from './shared/profiles/profiles.component';
 import { NotificationsComponent } from './shared/notifications/notifications.component';
-import { AuthorsManagementComponent } from './management/authors-management/authors-management.component';
 
 // Prize screens (مشتركة بين الأدوار) — scientific-publishing
 import { PrizeApplicationDetailsComponent } from './scientific-publishing/application-details/application-details.component';
@@ -145,7 +144,6 @@ const routes: Routes = [
       { path: 'award-details', component: PrizeAwardDetailsComponent, data: { roleArea: 'applicant' } },
 
       { path: 'reports', component: ReportsComponent, data: { roleArea: 'applicant' } },
-      { path: 'authors', component: AuthorsManagementComponent },
 
       {
         path: 'scientific-publishing',
@@ -477,7 +475,6 @@ const routes: Routes = [
       { path: 'reports', component: ReportsComponent, data: { roleArea: 'judge' } },
       // نفس تصميم صفحة تقارير المحكّم (ReportsComponent) لكن بتقارير المحكّم الشخصية فقط
       { path: 'my-reports', component: ReportsComponent, data: { roleArea: 'judge', myReports: true } },
-      { path: 'authors', component: AuthorsManagementComponent },
 
       {
         // ⚠️ كان `ApplicationListComponent` (نشر علمي بالكامل).

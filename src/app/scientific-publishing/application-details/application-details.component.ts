@@ -38,8 +38,6 @@ import { ScientificPublishingService } from '../../core/services/scientific-publ
 import { FormRulesService, JudgeAssignmentRules } from '../../core/services/form-rules.service';
 import { AuthService } from '../../core/services/auth.service';
 import { FileService } from '../../core/services/attachment.service';
-import { AuthorService } from '../../core/services/author.service';
-import { Author } from '../../core/models/author';
 import {
   displayUrl as toDisplayUrl,
   externalHref as toExternalHref,
@@ -53,7 +51,6 @@ import {
   getEffectiveStatus,
   getEffectiveRejectionReason,
 } from '../../core/utils/effective-status';
-import { authorLabel as displayAuthorLabel } from '../../core/utils/author-display';
 import { toDateInputValue } from '../../core/utils/date-input';
 import { UserRole } from '../../core/models/auth';
 import { ConfirmationService } from '../../core/services/confirmation.service';
@@ -404,12 +401,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   editRemovedAttachments: RemovedAttachmentsMap = {};
   editFilePreviews: Record<number, Record<string, EditFilePreview>> = {};
 
-  // ============ Authors dropdown ============
-  authorsList: Author[] = [];
-  authorsLoading = false;
-  private authorsRequestedFor: string | null = null;
-  private authorsToken = 0;
-
   // ============ Options ============
   readonly statusOptions: Array<{ value: ApplicationStatus; label: string }> = [
     { value: 'draft', label: APPLICATION_STATUS_LABELS.draft },
@@ -464,7 +455,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     private confirmationService: ConfirmationService,
     private notificationService: NotificationService,
     private previewService: AttachmentPreviewService,
-    private authorService: AuthorService,
     private selectedPrizeService: SelectedPrizeService,
     private formRules: FormRulesService,
   ) {
@@ -589,7 +579,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
         next: (app: any) => {
           this.application = this.normalizeApplication(app);
           this.extractEnrichedApplicant(app);
-          this.loadAuthors();
 
           if (this.showJudgeModal) {
             this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
@@ -1757,41 +1746,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       'invalidPageRange',
     );
   }
-
-  /** التحقق من وجود تكرار في المؤلفين */
-  hasDuplicateAuthors(index: number): boolean {
-    const authors = this.getAuthorsArray(index);
-    if (!authors) return false;
-    return !!authors.errors?.['duplicateAuthors'];
-  }
-
-  hasAuthorsError(index: number): boolean {
-    const authors = this.getAuthorsArray(index);
-    if (!authors || !authors.touched) return false;
-    return authors.hasError('maxlength') || authors.hasError('duplicateAuthors');
-  }
-
-  authorsErrorMessage(index: number): string {
-    const authors = this.getAuthorsArray(index);
-    if (!authors || !authors.touched) return '';
-
-    if (authors.hasError('maxlength')) {
-      return this.formRules.errorMessage(
-        'scientificPublishing',
-        'internationalResearchEvaluation.*.researchAuthors',
-        'maxItems',
-      );
-    }
-    if (authors.hasError('duplicateAuthors')) {
-      return this.formRules.errorMessage(
-        'scientificPublishing',
-        'internationalResearchEvaluation.*.researchAuthors',
-        'duplicateAuthors',
-      );
-    }
-    return '';
-  }
-
+  
   onJournalFieldInput(index: number, controlName: string): void {
     const path = this.journalErrorPath(index, controlName);
     if (path) this.serverErrors.clearByPrefix(path);
@@ -1936,132 +1891,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     apply('scopusActive', 'scopusQuartile');
   }
 
-  /* =========================================================
-     Authors dropdown
-  ========================================================= */
-  private loadAuthors(): void {
-    const owner = this.applicantOwnerId();
-    if (!owner) return;
-    if (this.authorsRequestedFor === owner) return;
-
-    this.authorsRequestedFor = owner;
-    const token = ++this.authorsToken;
-    this.authorsList = [];
-    this.authorsLoading = true;
-    const LIMIT = 100;
-    const MAX_PAGES = 10;
-    const params = { limit: LIMIT, page: 1, owner };
-
-    this.authorService
-      .getAuthors(params)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          if (token !== this.authorsToken) return;
-          const first = Array.isArray(res?.data) ? res.data : [];
-          const totalPages = Math.min(res?.pagination?.pages || 1, MAX_PAGES);
-          this.authorsList = first;
-
-          if (totalPages <= 1) {
-            this.authorsLoading = false;
-            this.cdr.markForCheck();
-            return;
-          }
-
-          const rest$ = Array.from({ length: totalPages - 1 }, (_, k) =>
-            this.authorService.getAuthors({
-              limit: LIMIT,
-              page: k + 2,
-              owner,
-            }),
-          );
-          forkJoin(rest$)
-            .pipe(
-              takeUntil(this.destroy$),
-              finalize(() => {
-                if (token === this.authorsToken) this.authorsLoading = false;
-                this.cdr.markForCheck();
-              }),
-            )
-            .subscribe({
-              next: (pages) => {
-                if (token !== this.authorsToken) return;
-                const extra: Author[] = [];
-                pages.forEach((p) => {
-                  if (Array.isArray(p?.data)) extra.push(...p.data);
-                });
-                this.authorsList = [...this.authorsList, ...extra];
-              },
-              error: () => {},
-            });
-        },
-        error: () => {
-          if (token !== this.authorsToken) return;
-          this.authorsList = [];
-          this.authorsLoading = false;
-          this.authorsRequestedFor = null;
-          this.cdr.markForCheck();
-        },
-      });
-  }
-
-  private applicantOwnerId(): string {
-    const app: any = this.application as any;
-    const raw = app?.applicantId ?? app?.applicant?._id;
-    if (raw && typeof raw === 'object') return String(raw._id || '');
-    return raw ? String(raw) : '';
-  }
-
-  authorLabel(value: any): string {
-    return displayAuthorLabel(value, this.authorsList);
-  }
-
-  isKnownAuthor(value: any): boolean {
-    const v = String(value ?? '').trim();
-    return !!v && this.authorsList.some((a) => a._id === v);
-  }
-
-  private authorsInitialValues(raw: any): string[] {
-    const list: any[] = Array.isArray(raw)
-      ? raw
-      : typeof raw === 'string' && raw.trim()
-        ? raw.split(',')
-        : [];
-
-    const values = list
-      .map((a) =>
-        a && typeof a === 'object' ? String(a._id || '') : String(a ?? ''),
-      )
-      .map((s) => s.trim())
-      .filter((s) => s.length > 0);
-
-    return values.length ? values : [''];
-  }
-
-  getAuthorsArray(index: number): FormArray {
-    const group = this.journalsFormArray.at(index) as FormGroup | null;
-    return group?.get('researchAuthors') as FormArray;
-  }
-
-  addAuthor(index: number): void {
-    const arr = this.getAuthorsArray(index);
-    if (!arr) return;
-
-    if (arr.length >= this.maxAuthorsLimit()) {
-      this.editErrorMessage = `لا يمكن إضافة أكثر من ${this.maxAuthorsLimit()} مؤلفاً`;
-      return;
-    }
-
-    arr.push(this.fb.control('', [Validators.required]));
-    this.cdr.markForCheck();
-  }
-
-  removeAuthor(index: number, authorIndex: number): void {
-    const arr = this.getAuthorsArray(index);
-    if (!arr || arr.length <= 1) return;
-    arr.removeAt(authorIndex);
-    this.cdr.markForCheck();
-  }
 
   /* =========================================================
      Create Journal Group with all validators
@@ -2098,13 +1927,6 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
         (j as any).pageCountTo ?? '',
         [Validators.maxLength(this.limit('internationalResearchEvaluation.*.pageCountFrom'))],
       ],
-
-      researchAuthors: this.fb.array(
-        this.authorsInitialValues((j as any).researchAuthors).map((v) =>
-          this.fb.control(v, [Validators.required]),
-        ),
-        [this.maxAuthorsValidator(), this.uniqueAuthorsValidator()],
-      ),
 
       // ===== المجلة =====
       journalTitle: [

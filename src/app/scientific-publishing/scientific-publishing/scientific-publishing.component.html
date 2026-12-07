@@ -603,118 +603,6 @@
                 </div>
               </div>
 
-              <!-- المؤلفون -->
-              <div
-                class="sub-block"
-                formArrayName="researchAuthors"
-                (input)="clearEntryError(i, 'researchAuthors')"
-                [class.is-invalid]="
-                  !!errorFor('entry-' + i + '-researchAuthors') ||
-                  !!errorForAngular(i, 'researchAuthors')
-                "
-              >
-                <div class="sub-block-head">
-                  <h5>
-                    <i class="fa-solid fa-users"></i>
-                    المؤلفون
-                    <span class="required">*</span>
-                  </h5>
-                  <button
-                    type="button"
-                    class="btn btn-outline btn-sm"
-                    [disabled]="isReadOnly || getAuthorsArray(i).length >= 50"
-                    (click)="addAuthor(i)"
-                    [title]="'إضافة مؤلف (الحد الأقصى 50)'"
-                  >
-                    <i class="fa-solid fa-plus"></i>
-                    إضافة مؤلف
-                  </button>
-                </div>
-
-                <div
-                  *ngFor="
-                    let author of getAuthorsArray(i).controls;
-                    let aIdx = index
-                  "
-                  class="author-row"
-                >
-                  <span class="author-index">{{ aIdx + 1 }}</span>
-                  <select
-                    [formControlName]="aIdx"
-                    class="form-control author-select"
-                    [class.placeholder-selected]="!author.value"
-                    (change)="clearEntryError(i, 'researchAuthors')"
-                  >
-                    <option value="" disabled>
-                      {{
-                        authorsLoading
-                          ? "جارٍ تحميل المؤلفين…"
-                          : "اختر المؤلف من القائمة"
-                      }}
-                    </option>
-                    <option *ngFor="let au of authorsList" [value]="au._id">
-                      {{ au.nameAr || au.nameEn }}
-                    </option>
-                    <option
-                      *ngIf="author.value && !isKnownAuthor(author.value)"
-                      [value]="author.value"
-                    >
-                      {{ authorNameById(author.value) }}
-                    </option>
-                  </select>
-                  <button
-                    type="button"
-                    class="btn-icon-danger"
-                    (click)="removeAuthor(i, aIdx)"
-                    [disabled]="isReadOnly || getAuthorsArray(i).length <= 1"
-                    title="حذف المؤلف"
-                  >
-                    <i class="fa-solid fa-xmark"></i>
-                  </button>
-                </div>
-
-                <span
-                  class="authors-hint"
-                  *ngIf="
-                    !authorsLoading && !authorsList.length && !authorsOwner
-                  "
-                >
-                  <i class="fa-solid fa-circle-info"></i>
-                  لا يوجد مؤلفون محفوظون بعد —
-                  <a [routerLink]="'/' + roleArea + '/authors'"
-                    >أضف مؤلفين من هنا</a
-                  >
-                </span>
-
-                <span
-                  class="authors-hint"
-                  *ngIf="
-                    !authorsLoading && !authorsList.length && authorsOwner
-                  "
-                >
-                  <i class="fa-solid fa-circle-info"></i>
-                  لا يوجد مؤلفون متاحون في القائمة حاليًا.
-                </span>
-
-                <span
-                  class="field-error"
-                  *ngIf="errorForAngular(i, 'researchAuthors')"
-                >
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorForAngular(i, "researchAuthors") }}
-                </span>
-
-                <span
-                  class="field-error"
-                  *ngIf="errorFor('entry-' + i + '-researchAuthors')"
-                >
-                  <i class="fa-solid fa-circle-exclamation"></i>
-                  {{ errorFor("entry-" + i + "-researchAuthors") }}
-                </span>
-                  <app-field-errors
-                    [neutral]="previewMode" [hint]="hintFor(i, 'researchAuthors')"
-                  ></app-field-errors>
-              </div>
             </section>
 
             <!-- ============================================================
@@ -1421,10 +1309,6 @@
               <strong>الصفحات:</strong>
               {{ getEntryValue(i, "pageCountFrom") || "—" }} —
               {{ getEntryValue(i, "pageCountTo") || "—" }}
-            </div>
-            <div>
-              <strong>المؤلفون ({{ getEntryAuthors(i).length }}):</strong>
-              {{ getEntryAuthors(i).join("، ") || "—" }}
             </div>
 
             <div>

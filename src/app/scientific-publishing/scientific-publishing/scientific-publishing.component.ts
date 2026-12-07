@@ -14,8 +14,6 @@ import { Subject, takeUntil, finalize, filter, take, forkJoin } from 'rxjs';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AwardService } from '../../core/services/award.service';
 import { AuthService } from '../../core/services/auth.service';
-import { AuthorService } from '../../core/services/author.service';
-import { Author } from '../../core/models/author';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
@@ -28,7 +26,6 @@ import {
   isErrorPresentedGlobally,
 } from '../../core/utils/error-presentation';
 import { NotificationService } from '../../core/services/notification.service';
-import { authorLabel as displayAuthorLabel } from '../../core/utils/author-display';
 import {
   getEffectiveStatus,
   getEffectiveRejectionReason,
@@ -81,7 +78,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   private service = inject(ScientificPublishingService);
   private awardService = inject(AwardService);
   private authService = inject(AuthService);
-  private authorService = inject(AuthorService);
   private fileService = inject(FileService);
   private previewService = inject(AttachmentPreviewService);
   private confirmationService = inject(ConfirmationService);
@@ -204,15 +200,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   /** ✅ لقطة من البيانات الأصلية لمقارنة التعديلات */
   private originalDataSnapshot = '';
 
-  // ====== قائمة المؤلفين ======
-  authorsList: Author[] = [];
-  authorsLoading = false;
-  authorsOwner: string | null = null;
-  private authorsRequestedFor: string | null = null;
-  private authorsToken = 0;
-
-  /** معرّف مقدّم الطلب (User id) — يُستبعد من قيم المؤلفين حتى لا يُرسل كصف ملكية. */
-  private applicantAuthorId: string | null = null;
 
   /** هل المستخدم الحالي هو صاحب الطلب المحمّل؟ (يُحدَّد عند التحميل — المحكّم ممكن يكون متقدمًا أيضًا) */
   private isOwnApplication = true;
@@ -343,7 +330,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.buildForm();
     this.loadAward();
-    this.loadAuthors();
     this.prefillUserData();
 
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
@@ -380,7 +366,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     this.authService.currentUser$
       .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
       .subscribe((user: any) => {
-        this.applicantAuthorId = String(user.id || user._id || '') || null;
         this.personalDataGroup.patchValue(
           {
             fullName: user.fullName || '',
@@ -429,16 +414,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     return validators;
   }
 
-  /** هل العنصر هو صف مقدّم الطلب (isApplicant أو نفس User id)؟ */
-  private isApplicantAuthor(author: any): boolean {
-    if (author && typeof author === 'object' && author.isApplicant === true) {
-      return true;
-    }
-    const authorId = String(
-      typeof author === 'string' ? author : author?._id || '',
-    ).trim();
-    return !!authorId && !!this.applicantAuthorId && authorId === this.applicantAuthorId;
-  }
 
   private createEntryGroup(entry?: JournalEntry): FormGroup {
     const e = entry || createBlankJournalEntry();
@@ -484,18 +459,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         e.researchUrl || '',
         this.ruleValidators('internationalResearchEvaluation.*.researchUrl'),
       ],
-      researchAuthors: this.fb.array(
-        (() => {
-          const authors = (e.researchAuthors?.length ? e.researchAuthors : [''])
-            .filter((a: any) => !this.isApplicantAuthor(a));
-          return (authors.length ? authors : ['']).map((a: any) => {
-            const val =
-              a && typeof a === 'object' ? String((a as any)._id || '') : a;
-            return this.fb.control(val || '');
-          });
-        })(),
-        [this.uniqueAuthorsValidator()],
-      ),
       publishDate: [
         // ✅ الباك يرجّع ISO-8601 ("2026-09-30T00:00:00.000Z") — نحوّله
         //    إلى "YYYY-MM-DD" ليعرض `<input type="date">` بشكل صحيح.
@@ -1264,12 +1227,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   }
 
   // ====== مساعدات صفحة المراجعة ======
-  getEntryAuthors(i: number): string[] {
-    const arr = (this.getAuthorsArray(i).value || []) as string[];
-    return arr
-      .map((a) => this.authorNameById(a))
-      .filter((a) => !!String(a || '').trim());
-  }
 
   getEntryValue(i: number, path: string): any {
     return this.getEntryGroup(i).get(path)?.value;
@@ -1367,79 +1324,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     this.clearFieldError('awardId');
   }
 
-  // ============================================================
-  // Load Authors
-  // ============================================================
-  private loadAuthors(owner?: string): void {
-    const key = owner || '__me__';
-    if (this.authorsRequestedFor === key) return;
-
-    this.authorsRequestedFor = key;
-    this.authorsOwner = owner ?? null;
-    const token = ++this.authorsToken;
-    this.authorsList = [];
-    this.authorsLoading = true;
-
-    const LIMIT = 100;
-    const MAX_PAGES = 10;
-    this.authorService
-      .getAuthors({ limit: LIMIT, page: 1, owner })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          if (token !== this.authorsToken) return;
-          const first = Array.isArray(res?.data) ? res.data : [];
-          const totalPages = Math.min(res?.pagination?.pages || 1, MAX_PAGES);
-          this.authorsList = first;
-
-          if (totalPages <= 1) {
-            this.authorsLoading = false;
-            return;
-          }
-
-          const rest$ = Array.from({ length: totalPages - 1 }, (_, k) =>
-            this.authorService.getAuthors({
-              limit: LIMIT,
-              page: k + 2,
-              owner,
-            }),
-          );
-          forkJoin(rest$)
-            .pipe(
-              takeUntil(this.destroy$),
-              finalize(() => {
-                if (token === this.authorsToken) this.authorsLoading = false;
-              }),
-            )
-            .subscribe({
-              next: (pages) => {
-                if (token !== this.authorsToken) return;
-                pages.forEach((p) => {
-                  if (Array.isArray(p?.data)) this.authorsList.push(...p.data);
-                });
-              },
-              error: () => {},
-            });
-        },
-        error: () => {
-          if (token !== this.authorsToken) return;
-          this.authorsList = [];
-          this.authorsLoading = false;
-          this.authorsRequestedFor = null;
-        },
-      });
-  }
-
-  authorNameById(id: string): string {
-    return displayAuthorLabel(id, this.authorsList);
-  }
-
-  isKnownAuthor(id: string): boolean {
-    const v = String(id || '').trim();
-    if (!v) return false;
-    return this.authorsList.some((a) => a._id === v);
-  }
-
   private loadApplication(id: string): void {
     this.loading = true;
     this.service
@@ -1469,7 +1353,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
 
     const applicant: any = (app as any).applicantId || (app as any).applicant;
     if (applicant && typeof applicant === 'object') {
-      this.applicantAuthorId = String(applicant._id || '') || null;
       this.personalDataGroup.patchValue({
         fullName: applicant.fullName || '',
         email: applicant.email || '',
@@ -1493,7 +1376,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
           : applicant
             ? String(applicant)
             : '';
-      this.loadAuthors(ownerId || undefined);
     }
 
     const evalData: any = app.internationalResearchEvaluation;
@@ -1751,9 +1633,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         impactFactor: e.impactFactor ?? null,
         researchTitle: e.researchTitle || '',
         researchUrl: e.researchUrl || '',
-        researchAuthors: (e.researchAuthors || []).filter(
-          (a: string) => !!a?.trim() && !this.isApplicantAuthor(a),
-        ),
         publishDate: e.publishDate || null,
         journal_ISSN: e.journal_ISSN || '',
         pageCountFrom: e.pageCountFrom ?? '',

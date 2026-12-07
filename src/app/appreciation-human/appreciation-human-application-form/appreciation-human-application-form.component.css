@@ -280,11 +280,6 @@ input[dir="ltr"]::placeholder { text-align: start; }
   background: var(--danger-soft);
 }
 
-app-author-multi-select.is-invalid {
-  display: block;
-  border-radius: var(--radius-md);
-  outline: 1.5px solid var(--danger-text);
-}
 
 .hf-field__error,
 .hf-field-error {

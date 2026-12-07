@@ -5379,19 +5379,6 @@ export const FORM_RULES_FIXTURE = {
         }
       }
     },
-    "authorManagement": {
-      "key": "authorManagement",
-      "title": "إدارة المؤلفين",
-      "fields": {
-        "belongsToQU": {
-          "type": "boolean",
-          "required": true,
-          "label": "المؤلف من جامعة قنا",
-          "hint": "يُرجى اختيار «نعم» إن كان المؤلف من جامعة قنا، وعندها يلزم إدخال الكلية والقسم والرقم القومي.",
-          "messages": {
-            "required": "المؤلف من جامعة قنا مطلوب"
-          }
-        },
         "nationalId": {
           "type": "text",
           "pattern": "nid",

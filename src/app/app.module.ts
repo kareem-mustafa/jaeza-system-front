@@ -40,9 +40,7 @@ import { NotificationComponent } from './components/notification/notification.co
 import { PwaInstallComponent } from './components/pwa-install/pwa-install.component';
 import { AttachmentPreviewComponent } from './components/attachment-preview/attachment-preview.component';
 import { ToggleSwitchComponent } from './components/toggle-switch/toggle-switch.component';
-import { AuthorMultiSelectComponent } from './components/author-multi-select/author-multi-select.component';
 import { NotificationsComponent } from './shared/notifications/notifications.component';
-import { AuthorsManagementComponent } from './management/authors-management/authors-management.component';
 import { ApplicationListComponent } from './scientific-publishing/application-list/application-list.component';
 import { ServiceWorkerModule } from '@angular/service-worker';
 import { ToastrModule } from 'ngx-toastr';
@@ -70,7 +68,6 @@ import { DataListComponent } from './shared/ui/data-list/data-list.component';
 import { DataTableComponent } from './shared/ui/data-table/data-table.component';
 import { FileItemComponent } from './shared/ui/file-item/file-item.component';
 import { FileUploadComponent } from './shared/ui/file-upload/file-upload.component';
-import { AuthorSubtitlePipe } from './shared/pipes/author-subtitle.pipe';
 import { AwardFormHeaderComponent } from './shared/ui/award-form/award-form-header.component';
 import { AwardFormSectionComponent } from './shared/ui/award-form/award-form-section.component';
 import { AwardDetailsCategoryComponent } from './shared/ui/award-details/award-details-category.component';
@@ -166,7 +163,6 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     PwaInstallComponent,
     AttachmentPreviewComponent,
     ToggleSwitchComponent,
-    AuthorMultiSelectComponent,
     ApplicationListComponent,
     PrizeApplicationDetailsComponent,
     PrizeAwardDetailsComponent,
@@ -176,7 +172,6 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     ReportsComponent,
     JudgeReportsComponent,
     NotificationsComponent,
-    AuthorsManagementComponent,
     NotFoundComponent,
     ForbiddenComponent,
     PageSpinnerComponent,
@@ -198,7 +193,6 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     DataTableComponent,
     FileItemComponent,
     FileUploadComponent,
-    AuthorSubtitlePipe,
     AwardFormHeaderComponent,
     AwardFormSectionComponent,
     AwardDetailsCategoryComponent,

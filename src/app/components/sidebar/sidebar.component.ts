@@ -94,7 +94,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     // ============ Applicant ============
     { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-chart-simple',      route: '/applicant/dashboard', roles: ['applicant'] },
-    { label: 'إدارة المؤلفين',   icon: 'fa-solid fa-feather-pointed',   route: '/applicant/authors',   roles: ['applicant'] },
     { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/applicant/profile',   roles: ['applicant'] },
   ];
 
@@ -526,7 +525,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
       if (route === '/admin/categories')         return '/supervisor/categories';
       if (route === '/admin/college-department') return '/supervisor/college-department';
       if (route === '/admin/profile')            return '/supervisor/profile';
-      if (route === '/admin/authors')            return '/supervisor/authors';
     }
     return route;
   }
