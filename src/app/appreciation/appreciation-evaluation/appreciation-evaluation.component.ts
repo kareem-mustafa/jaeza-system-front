@@ -271,13 +271,6 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
       if (value > max) {
         return { max: this.formRules.errorMessage('appreciationEvaluation', path, 'max') };
       }
-      if (Math.round(value * 2) !== value * 2) {
-        return {
-          step:
-            this.formRules.errorMessage('appreciationEvaluation', path, 'step') ||
-            'تُدخل الدرجات بخطوة 0.5.',
-        };
-      }
       return null;
     };
   }
@@ -349,7 +342,12 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   private cleanScoreInput(input: HTMLInputElement): string {
-    const cleaned = this.toWesternDigits(input.value).replace(/[^0-9.]/g, '').slice(0, 4);
+    // توحيد الفاصلة العشرية (العربية/الفارسية/الفاصلة العادية) إلى نقطة،
+    // حتى يقدر المحكّم يكتب 2.5 من الكيبورد مباشرة.
+    const cleaned = this.toWesternDigits(input.value)
+      .replace(/[٫٬,]/g, '.')
+      .replace(/[^0-9.]/g, '')
+      .slice(0, 6);
     if (cleaned !== input.value) input.value = cleaned;
     return cleaned;
   }
@@ -374,6 +372,9 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
       control.markAsDirty();
       return;
     }
+    // ننتظر اكتمال الكسر: لو المستخدم لسه كتب النقطة فقط (مثل «2.»)
+    // لا نحدّث القيمة حتى لا يمسح Angular النقطة من الحقل.
+    if (cleaned.endsWith('.')) return;
     const value = Number(cleaned);
     if (!Number.isFinite(value)) return;
     control.setValue(value);
@@ -403,7 +404,12 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   groupTotal(group: AppreciationEvaluationGroup): number {
-    return group.criteria.reduce((sum, c) => sum + (this.scoreOf(group.key, c.path) ?? 0), 0);
+    const total = group.criteria.reduce(
+      (sum, c) => sum + (this.scoreOf(group.key, c.path) ?? 0),
+      0,
+    );
+    // تقريب لخانتين عشريتين لتجنّب أخطاء الفاصلة العائمة مع الأرقام العشرية.
+    return Math.round(total * 100) / 100;
   }
 
   /** إجمالي القسم أ بعد تطبيق سقف القسم. */
@@ -434,7 +440,8 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get draftTotal(): number {
-    return Math.min(100, this.sectionATotal + this.sectionBTotal + this.sectionCTotal);
+    const total = this.sectionATotal + this.sectionBTotal + this.sectionCTotal;
+    return Math.min(100, Math.round(total * 100) / 100);
   }
 
   get totalCapped(): boolean {
@@ -504,6 +511,21 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   toggleAttachments(): void {
     this.attachmentsOpen = !this.attachmentsOpen;
+  }
+
+  /** مرفقات الطلب القابلة للعرض (لها رابط فعلي) — للمحكّم. */
+  get judgeAttachments(): AppreciationAttachment[] {
+    return this.getAttachments().filter((file) => !!file.url);
+  }
+
+  fileLoadingUrl: string | null = null;
+
+  isImageFile(url: string): boolean {
+    return /\.(jpe?g|png|gif|webp)$/i.test(String(url || '').split('?')[0]);
+  }
+
+  isFileLoading(url: string): boolean {
+    return this.fileLoadingUrl === url;
   }
 
   attachmentPrimary(file: AppreciationAttachment): string {
@@ -930,13 +952,21 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   viewFile(url?: string | null, name?: string): void {
-    if (!url) return;
+    if (!url || this.fileLoadingUrl) return;
+    this.fileLoadingUrl = url;
+    this.cdr.markForCheck();
     this.fileService
       .fetchAttachmentViewBlob({ url })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (blob) => this.previewService.open(blob, name || 'ملف'),
+        next: (blob) => {
+          this.fileLoadingUrl = null;
+          this.previewService.open(blob, name || 'ملف');
+          this.cdr.markForCheck();
+        },
         error: async (err) => {
+          this.fileLoadingUrl = null;
+          this.cdr.markForCheck();
           if (!isErrorPresentedGlobally(err)) {
             const message = await this.fileService.parseBlobError(err);
             this.notificationService.showError(message || 'تعذر فتح الملف');

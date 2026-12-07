@@ -94,10 +94,10 @@
                 <div class="he-stepper-line">
                   <div class="he-stepper">
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', -1)">
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', -0.5)">
                       <i class="fa-solid fa-minus" aria-hidden="true"></i>
                     </button>
-                    <input class="he-score-input" type="text" inputmode="numeric" maxlength="3"
+                    <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
                       [id]="prefix + '-research-' + row.formIndex"
                       formControlName="researchScore"
                       [disabled]="!canEdit || saving"
@@ -106,7 +106,7 @@
                       (blur)="onResearchBlur(row.formIndex, 'researchScore', $event)"
                       (keydown.enter)="onResearchBlur(row.formIndex, 'researchScore', $event)" />
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', 1)">
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researchScore', 0.5)">
                       <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -125,10 +125,10 @@
                 <div class="he-stepper-line">
                   <div class="he-stepper">
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', -1)">
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', -0.5)">
                       <i class="fa-solid fa-minus" aria-hidden="true"></i>
                     </button>
-                    <input class="he-score-input" type="text" inputmode="numeric" maxlength="3"
+                    <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
                       [id]="prefix + '-role-' + row.formIndex"
                       formControlName="researcherRoleScore"
                       [disabled]="!canEdit || saving"
@@ -137,7 +137,7 @@
                       (blur)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)"
                       (keydown.enter)="onResearchBlur(row.formIndex, 'researcherRoleScore', $event)" />
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', 1)">
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepResearchScore(row.formIndex, 'researcherRoleScore', 0.5)">
                       <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -229,10 +229,10 @@
                 <div class="he-stepper-line">
                   <div class="he-stepper">
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepScore(bGroup.key, criterion.path, -1)">
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepScore(bGroup.key, criterion.path, -0.5)">
                       <i class="fa-solid fa-minus" aria-hidden="true"></i>
                     </button>
-                    <input class="he-score-input" type="text" inputmode="numeric" maxlength="3"
+                    <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
                       [id]="'b-' + criterion.path"
                       [formControlName]="criterion.path"
                       [disabled]="!canEdit || saving"
@@ -241,7 +241,7 @@
                       (blur)="onScoreBlur(bGroup.key, criterion.path, $event)"
                       (keydown.enter)="onScoreBlur(bGroup.key, criterion.path, $event)" />
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepScore(bGroup.key, criterion.path, 1)">
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepScore(bGroup.key, criterion.path, 0.5)">
                       <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -302,10 +302,10 @@
                 <div class="he-stepper-line">
                   <div class="he-stepper">
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepScore(cGroup.key, criterion.path, -1)">
+                      [attr.aria-label]="'إنقاص الدرجة'" (click)="stepScore(cGroup.key, criterion.path, -0.5)">
                       <i class="fa-solid fa-minus" aria-hidden="true"></i>
                     </button>
-                    <input class="he-score-input" type="text" inputmode="numeric" maxlength="3"
+                    <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
                       [id]="'c-' + criterion.path"
                       [formControlName]="criterion.path"
                       [disabled]="!canEdit || saving"
@@ -314,7 +314,7 @@
                       (blur)="onScoreBlur(cGroup.key, criterion.path, $event)"
                       (keydown.enter)="onScoreBlur(cGroup.key, criterion.path, $event)" />
                     <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
-                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepScore(cGroup.key, criterion.path, 1)">
+                      [attr.aria-label]="'زيادة الدرجة'" (click)="stepScore(cGroup.key, criterion.path, 0.5)">
                       <i class="fa-solid fa-plus" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -382,7 +382,10 @@
         <!-- ═════════ مرفقات الطلب (للمحكّم) ═════════ -->
         <div class="he-card he-attach-card" *ngIf="getAttachments().length > 0">
           <h3 class="he-attach-head">
-            <span><i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب</span>
+            <span>
+              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب
+              <span class="he-attach-count">{{ getAttachments().length }}</span>
+            </span>
             <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()"
               [attr.aria-expanded]="attachmentsOpen">
               {{ attachmentsOpen ? 'إخفاء' : 'إظهار' }}

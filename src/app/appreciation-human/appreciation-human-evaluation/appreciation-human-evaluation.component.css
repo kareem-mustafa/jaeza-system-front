@@ -1011,8 +1011,8 @@
 /* ───────── الشريط الجانبي ───────── */
 
 .he-sidebar {
-  position: sticky;
-  top: 24px;
+  /* يتحرّك مع الصفحة بدل ما يثبت أثناء التمرير (حتى تظهر المرفقات كاملة). */
+  position: static;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1305,61 +1305,115 @@
   align-self: stretch;
   width: 100%;
   margin-top: 14px;
-  padding: 16px 16px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-md, 14px);
+  border-radius: var(--radius-lg, 18px);
   background: var(--surface, #fff);
+  box-shadow: var(--shadow-sm);
 }
 
 .he-attach-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--gold-line);
   font-size: 14px;
   font-weight: 800;
   color: var(--ink);
 }
 
-.he-attach-head i { color: var(--gold, #9a7414); }
+.he-attach-head > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 
+.he-attach-head i { color: var(--gold); }
+
+.he-attach-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--gold-line);
+  border-radius: 999px;
+  background: var(--gold-soft);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold-text);
+}
+
+/* القائمة تتمدد مع الصفحة — بدون تمرير داخلي. */
 .he-attach-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-height: 320px;
-  overflow-y: auto;
+  gap: 10px;
 }
 
 .he-attach-item {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm, 10px);
-  background: var(--canvas, #f9fafb);
+  border-radius: var(--radius-sm, 12px);
+  background: var(--canvas, #f8fafc);
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
 }
 
-.he-attach-item__icon { color: var(--gold, #9a7414); flex: 0 0 auto; }
+.he-attach-item:hover {
+  border-color: var(--gold-line);
+  background: var(--gold-soft);
+  transform: translateY(-1px);
+}
 
-.he-attach-item__body { min-width: 0; flex: 1 1 auto; }
+.he-attach-item__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--gold-line);
+  border-radius: 10px;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  font-size: 15px;
+}
+
+.he-attach-item__body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 
 .he-attach-item__body strong {
   display: block;
   font-size: 13px;
   font-weight: 700;
   color: var(--ink);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .he-attach-item__body small {
   display: block;
   font-size: 11px;
   color: var(--muted);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.he-attach-item .he-btn--sm {
+  flex: 0 0 auto;
+  min-height: 34px;
 }

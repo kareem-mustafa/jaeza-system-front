@@ -369,9 +369,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       if (!Number.isFinite(value)) return { numeric: 'يُرجى إدخال الدرجات بصيغة رقمية.' };
       if (value < 0) return { min: 'يُرجى إدخال درجة بقيمة غير سالبة.' };
       if (value > max) return { max: `يُرجى ألا تزيد هذه الدرجة عن ${max}.` };
-      if (Math.round(value * 2) !== value * 2) {
-        return { step: 'تُدخل الدرجات بخطوة 0.5.' };
-      }
       return null;
     };
   }
@@ -453,9 +450,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       if (value > max) {
         return { max: `يُرجى ألا تزيد هذه الدرجة عن ${max}.` };
       }
-      if (Math.round(value * 2) !== value * 2) {
-        return { step: 'تُدخل الدرجات بخطوة 0.5.' };
-      }
       return null;
     };
   }
@@ -490,7 +484,12 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   private cleanScoreInput(input: HTMLInputElement): string {
-    const cleaned = this.toWesternDigits(input.value).replace(/[^0-9.]/g, '').slice(0, 3);
+    // توحيد الفاصلة العشرية (العربية/الفارسية/الفاصلة العادية) إلى نقطة،
+    // حتى يقدر المحكّم يكتب 2.5 من الكيبورد مباشرة.
+    const cleaned = this.toWesternDigits(input.value)
+      .replace(/[٫٬,]/g, '.')
+      .replace(/[^0-9.]/g, '')
+      .slice(0, 6);
     if (cleaned !== input.value) input.value = cleaned;
     return cleaned;
   }
@@ -515,6 +514,9 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       control.markAsDirty();
       return;
     }
+    // ننتظر اكتمال الكسر: لو المستخدم لسه كتب النقطة فقط (مثل «2.»)
+    // لا نحدّث القيمة حتى لا يمسح Angular النقطة من الحقل.
+    if (cleaned.endsWith('.')) return;
     const value = Number(cleaned);
     if (!Number.isFinite(value)) return;
     control.setValue(value);
@@ -562,6 +564,9 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       this.syncPublishingScore();
       return;
     }
+    // ننتظر اكتمال الكسر: لو المستخدم لسه كتب النقطة فقط (مثل «2.»)
+    // لا نحدّث القيمة حتى لا يمسح Angular النقطة من الحقل.
+    if (cleaned.endsWith('.')) return;
     const value = Number(cleaned);
     if (!Number.isFinite(value)) return;
     control.setValue(value);
@@ -585,7 +590,12 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   groupTotal(group: HumanEvaluationGroup): number {
-    return group.criteria.reduce((sum, c) => sum + (this.scoreOf(group.key, c.path) ?? 0), 0);
+    const total = group.criteria.reduce(
+      (sum, c) => sum + (this.scoreOf(group.key, c.path) ?? 0),
+      0,
+    );
+    // تقريب لخانتين عشريتين لتجنّب أخطاء الفاصلة العائمة مع الأرقام العشرية.
+    return Math.round(total * 100) / 100;
   }
 
   get bGroup(): HumanEvaluationGroup {
@@ -599,13 +609,14 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   /* ══════════ إجماليات الأقسام والسقوف ══════════ */
 
   get sectionARaw(): number {
-    return this.researchEntries.reduce(
+    const total = this.researchEntries.reduce(
       (sum, _entry, index) =>
         sum +
         (this.researchValue(index, 'researchScore') ?? 0) +
         (this.researchValue(index, 'researcherRoleScore') ?? 0),
       0,
     );
+    return Math.round(total * 100) / 100;
   }
 
   get sectionATotal(): number {
@@ -638,7 +649,8 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get draftTotal(): number {
-    return Math.min(100, this.sectionATotal + this.sectionBTotal + this.sectionCTotal);
+    const total = this.sectionATotal + this.sectionBTotal + this.sectionCTotal;
+    return Math.min(100, Math.round(total * 100) / 100);
   }
 
   get totalCapped(): boolean {

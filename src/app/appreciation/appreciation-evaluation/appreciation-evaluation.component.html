@@ -91,10 +91,10 @@
                 <div class="he-stepper">
                   <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
                     [attr.aria-label]="'إنقاص درجة ' + criterion.label"
-                    (click)="stepScore(g.key, criterion.path, -1)">
+                    (click)="stepScore(g.key, criterion.path, -0.5)">
                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
                   </button>
-                  <input class="he-score-input" type="text" inputmode="numeric" maxlength="4"
+                  <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
                     [id]="g.key + '-' + criterion.path"
                     [formControlName]="criterion.path"
                     [disabled]="!canEdit || saving"
@@ -104,7 +104,7 @@
                     (keydown.enter)="onScoreBlur(g.key, criterion.path, $event)" />
                   <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
                     [attr.aria-label]="'زيادة درجة ' + criterion.label"
-                    (click)="stepScore(g.key, criterion.path, 1)">
+                    (click)="stepScore(g.key, criterion.path, 0.5)">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
                   </button>
                 </div>
@@ -271,6 +271,36 @@
           </div>
         </div>
         <p class="he-sidebar__footnote">تُطبَّق سقوف الأقسام تلقائياً على الإجمالي.</p>
+
+        <!-- ═════════ مرفقات الطلب (للمحكّم) ═════════ -->
+        <div class="he-card he-attach-card" *ngIf="judgeAttachments.length > 0">
+          <h3 class="he-attach-head">
+            <span>
+              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب
+              <span class="he-attach-count">{{ judgeAttachments.length }}</span>
+            </span>
+            <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()"
+              [attr.aria-expanded]="attachmentsOpen">
+              {{ attachmentsOpen ? 'إخفاء' : 'إظهار' }}
+            </button>
+          </h3>
+          <div class="he-attach-list" *ngIf="attachmentsOpen">
+            <div class="he-attach-item" *ngFor="let f of judgeAttachments; trackBy: trackByFile">
+              <i class="fa-solid he-attach-item__icon"
+                [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
+              <div class="he-attach-item__body">
+                <strong>{{ attachmentPrimary(f) }}</strong>
+                <small>{{ attachmentSecondary(f) }}</small>
+              </div>
+              <button type="button" class="he-btn he-btn--outline he-btn--sm"
+                (click)="viewFile(f.url, attachmentPrimary(f))"
+                [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + attachmentPrimary(f)">
+                <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
+                  aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
       </aside>
     </div>
   </main>
