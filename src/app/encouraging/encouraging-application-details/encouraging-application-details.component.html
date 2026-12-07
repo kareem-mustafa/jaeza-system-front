@@ -425,6 +425,7 @@
         </div>
         <div class="hd-sec-body">
           <app-fourth-arbitrator-panel
+            *ngIf="canAssignJudges"
             [basePath]="'/encouraging/general/applications'"
             [applicationId]="applicationId"
             [application]="application"

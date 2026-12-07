@@ -80,12 +80,27 @@ export class FourthArbitratorPanelComponent implements OnChanges {
   private loadedSignature = '';
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['application'] || changes['applicationId']) {
-      const signature = this.signature();
-      if (signature !== this.loadedSignature) {
-        this.loadedSignature = signature;
-        this.load();
-      }
+    const relevant =
+      changes['application'] ||
+      changes['applicationId'] ||
+      changes['canAssign'];
+    if (!relevant) return;
+
+    // ⚠️ مسار حالة المحكّم الرابع مخصص للإدارة (أدمن / رئيس لجنة) فقط.
+    // طلبه لأي دور آخر (محكّم / متقدّم) يرجّع 403 ويُحوّل الصفحة كلها
+    // إلى صفحة الخطأ، فنتجنّب إرساله أصلًا.
+    if (!this.canAssign) {
+      this.status = null;
+      this.error = null;
+      this.loading = false;
+      this.loadedSignature = '';
+      return;
+    }
+
+    const signature = this.signature();
+    if (signature !== this.loadedSignature) {
+      this.loadedSignature = signature;
+      this.load();
     }
   }
 
@@ -214,7 +229,7 @@ export class FourthArbitratorPanelComponent implements OnChanges {
   }
 
   load(): void {
-    if (!this.basePath || !this.applicationId) return;
+    if (!this.canAssign || !this.basePath || !this.applicationId) return;
     this.loading = true;
     this.error = null;
     this.http

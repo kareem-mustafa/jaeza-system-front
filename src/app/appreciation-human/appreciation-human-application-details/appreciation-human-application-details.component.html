@@ -692,6 +692,7 @@
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-judges')">
           <app-fourth-arbitrator-panel
+            *ngIf="canAssignJudges"
             [basePath]="'/appreciation/human/applications'"
             [applicationId]="applicationId"
             [application]="application"
