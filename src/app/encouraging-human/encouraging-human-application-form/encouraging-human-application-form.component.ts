@@ -115,7 +115,7 @@ interface ReviewSectionVm {
   count: number;
   step: number;
   subStep: number | null;
-  kind: 'research' | 'activities';
+  kind: 'research' | 'activities' | 'classification';
 }
 
 @Component({
@@ -152,7 +152,16 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     'أبحاث منشورة في مجلات دولية (Scopus / WOS)';
 
   readonly stepPublishingTitle = 'النشر العلمي الدولي';
+  readonly stepClassificationTitle = 'التقييم العلمي للبحوث الدولية';
   readonly stepScientificTitle = 'النشاط العلمي والمجتمعي';
+
+  /** سقف قسم «التقييم العلمي للبحوث الدولية» (الاستمارة ب). */
+  readonly classificationMaxScore = 15;
+  readonly publishingMaxScore = 45;
+  readonly classificationHint =
+    'هذا القسم للتصنيف فقط: اختر لكل بحث تصنيف Scopus/WOS أو تصنيف المجلس الأعلى للجامعات. ' +
+    'الدرجات: Scopus/WOS = 3، المجلس الأعلى 4-7 = 2، المجلس الأعلى 1-3 = 1، ' +
+    'ونصف درجة لكل بحث يكون فيه الباحث أول المؤلفين ومراسلًا (بحد أقصى 15 درجة).';
   readonly stepAdministrativeTitle = 'الأنشطة المجتمعية والمناصب الإدارية';
   readonly stepReviewTitle = this.kind.steps[this.kind.steps.length - 1].title;
 
@@ -362,16 +371,18 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   private static readonly SCORED_CATS = ['awardsGrantsPatents', 'scientificBodyMembership'];
   private static readonly SCORE_CAP = 5;
 
-  // تقسيمة التشجيعية الرسمية: بيانات شخصية → النشر العلمي الدولي → النشاط العلمي
-  // والمجتمعي (البنود 1–6 بما فيها المجتمعية والمناصب الإدارية) → المراجعة والتقديم.
+  // تقسيمة التشجيعية الرسمية: بيانات شخصية → النشر العلمي الدولي → التقييم العلمي
+  // للبحوث الدولية (15) → النشاط العلمي والمجتمعي (البنود 1–6 بما فيها المجتمعية
+  // والمناصب الإدارية) → المراجعة والتقديم.
   readonly STEPS = (() => {
     const s = this.kind.steps;
     const last = s[s.length - 1];
     return [
       { num: 1, label: s[0].title, icon: s[0].icon },
       { num: 2, label: this.stepPublishingTitle, icon: s[2].icon },
-      { num: 3, label: this.stepScientificTitle, icon: s[3].icon },
-      { num: 4, label: last.title, icon: last.icon },
+      { num: 3, label: this.stepClassificationTitle, icon: 'fa-solid fa-microscope' },
+      { num: 4, label: this.stepScientificTitle, icon: s[3].icon },
+      { num: 5, label: last.title, icon: last.icon },
     ];
   })();
   readonly TOTAL_STEPS = this.STEPS.length;
@@ -1152,6 +1163,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   private groupForPath(path: string): string {
     const p = String(path || '');
+    if (/(\.|^)(councilRatingBand|isScopusIndexed|quartile)$/.test(p)) return 'classification';
     if (p.startsWith('councilApprovedResearch')) return 'council';
     if (p.startsWith('internationalResearchEvaluation')) return 'international';
     if (p.startsWith('scientificActivity.communityActivities')) return 'administrative';
@@ -1710,12 +1722,14 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       }),
       quartile: this.fb.control(
         quartile,
-        // مطلوب فقط عندما تكون المجلة مفهرسة في Scopus
+        // مطلوب فقط عندما تكون المجلة مفهرسة في Scopus/WOS
         (control: AbstractControl) =>
           control.parent?.get('isScopusIndexed')?.value === true && !control.value
             ? { required: true }
             : null,
       ),
+      // تصنيف المجلس الأعلى للجامعات — يُستخدم في قسم التقييم العلمي (باختياري).
+      councilRatingBand: this.fb.control(entry.councilRatingBand || ''),
       researcherRole: this.fb.control(researcherRole, Validators.required),
     });
 
@@ -2899,10 +2913,12 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   private stepForPath(path: string): number | null {
     const p = String(path || '');
     if (p.startsWith('councilApprovedResearch') || p.startsWith('internationalResearchEvaluation')) {
+      // حقول التصنيف (Scopus / المجلس الأعلى / الربع) تُستكمل في خطوة التقييم العلمي (3)
+      if (/(\.|^)(councilRatingBand|isScopusIndexed|quartile)$/.test(p)) return 3;
       return 2;
     }
-    // كل بنود النشاط العلمي والمجتمعي (بما فيها المجتمعية والمناصب) في خطوة واحدة (3)
-    if (p.startsWith('scientificActivity')) return 3;
+    // كل بنود النشاط العلمي والمجتمعي (بما فيها المجتمعية والمناصب) في خطوة واحدة (4)
+    if (p.startsWith('scientificActivity')) return 4;
     return 1;
   }
 
@@ -3363,6 +3379,16 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     // ملفات جديدة اختارها المستخدم في هذه الجلسة
     this.proofFiles.forEach((files, key) => append(key, files));
 
+    // ملفات محفوظة سابقًا لم تُستبدل: نرسل رابطها في نفس الحقل حتى يبقى
+    // الملف وسجل المرفق في قاعدة البيانات بعد الحفظ بدون رفع جديد.
+    this.savedProofs.forEach((proofs, key) => {
+      if (!this.isProofKeyLive(key)) return;
+      if ((this.proofFiles.get(key)?.length ?? 0) > 0) return;
+      const field = this.proofFieldName(key);
+      proofs.forEach((proof) => {
+        if (proof.url) fd.append(field, proof.url);
+      });
+    });
   }
 
 
@@ -3389,9 +3415,9 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     publishDate: 'تاريخ النشر',
     researcherRole: 'دور الباحث',
     isSpecialized: 'متخصصة',
-    isScopusIndexed: 'مفهرسة في Scopus',
+    isScopusIndexed: 'مفهرسة في Scopus/WOS',
     quartile: 'الربع (Quartile)',
-    councilRatingBand: 'تقييم المجلس الأعلى',
+    councilRatingBand: 'تصنيف المجلس الأعلى للجامعات',
     scope: 'نوع النشر',
     link: 'رابط النشر',
     publishingHousesName: 'دار النشر',
@@ -3469,6 +3495,20 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       });
     }
 
+    const classificationCount = this.reviewClassificationRows().length;
+    if (classificationCount > 0) {
+      sections.push({
+        id: 'research-classification',
+        formPath: 'internationalResearchEvaluation',
+        title: this.stepClassificationTitle,
+        icon: 'fa-solid fa-microscope',
+        count: classificationCount,
+        step: 3,
+        subStep: null,
+        kind: 'classification',
+      });
+    }
+
     if (this.reviewActivityCount > 0) {
       sections.push({
         id: 'scientific-activities',
@@ -3476,13 +3516,57 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
         title: this.stepScientificTitle,
         icon: this.kind.steps[3]?.icon || 'fa-solid fa-flask',
         count: this.reviewActivityCount,
-        step: 3,
+        step: 4,
         subStep: null,
         kind: 'activities',
       });
     }
 
     return sections;
+  }
+
+  /** صفوف قسم «التقييم العلمي للبحوث الدولية» في صفحة المراجعة — تصنيف كل بحث فقط. */
+  reviewClassificationRows(): Array<{ id: string; title: string; chips: string[] }> {
+    const rows: Array<{ id: string; title: string; chips: string[] }> = [];
+
+    this.councilEntries.controls.forEach((control, index) => {
+      const group = control as FormGroup;
+      if (!this.reviewHasMeaningfulData(group, 'councilApprovedResearch.*')) return;
+      const band = String(group.get('councilRatingBand')?.value || '').trim();
+      const scopus = group.get('isScopusIndexed')?.value === true;
+      rows.push({
+        id: `council-classification-${index}`,
+        title:
+          String(group.get('researchTitle')?.value || '').trim() ||
+          String(group.get('journalTitle')?.value || '').trim() ||
+          `بحث المجلس رقم ${index + 1}`,
+        chips: [
+          scopus ? 'Scopus/WOS' : '',
+          band ? `تصنيف المجلس الأعلى: ${band}` : 'بدون تصنيف مجلس',
+        ].filter(Boolean),
+      });
+    });
+
+    this.entries.controls.forEach((control, index) => {
+      const group = control as FormGroup;
+      if (!this.reviewHasMeaningfulData(group, 'internationalResearchEvaluation.*')) return;
+      const scopus = group.get('isScopusIndexed')?.value === true;
+      const quartile = String(group.get('quartile')?.value || '').trim();
+      const band = String(group.get('councilRatingBand')?.value || '').trim();
+      rows.push({
+        id: `international-classification-${index}`,
+        title:
+          String(group.get('researchTitle')?.value || '').trim() ||
+          String(group.get('journalTitle')?.value || '').trim() ||
+          `البحث الدولي رقم ${index + 1}`,
+        chips: [
+          scopus ? `Scopus/WOS${quartile ? ` — ${quartile.toUpperCase()}` : ''}` : 'غير مفهرسة في Scopus/WOS',
+          band ? `تصنيف المجلس الأعلى: ${band}` : '',
+        ].filter(Boolean),
+      });
+    });
+
+    return rows;
   }
 
   scrollToReviewSection(id: string): void {
@@ -3664,9 +3748,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       }
       if (Array.isArray(value) && value.length === 0) return false;
       if (typeof value === 'object') return false;
-      if (rule?.allowedValues?.length && rule.allowedValues.indexOf(String(value)) === 0) {
-        return false;
-      }
       return String(value).trim().length > 0;
     });
   }
@@ -3790,6 +3871,8 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   private reviewIsScoreLike(key: string, label: string): boolean {
     const haystack = `${key} ${label}`.toLowerCase();
     if (/scientificdegree|الدرجة العلمية/.test(haystack)) return false;
+    // تصنيف البحث (Scopus / الربع / المجلس الأعلى) بيانات وليس درجة محكّم — يظهر في المراجعة.
+    if (/scopus|quartile|councilratingband/.test(key.toLowerCase())) return false;
     return /score|point|rating|grade|درجة|تقييم|نقاط/.test(haystack);
   }
 

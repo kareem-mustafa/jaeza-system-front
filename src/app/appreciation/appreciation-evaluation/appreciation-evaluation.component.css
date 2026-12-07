@@ -211,6 +211,17 @@
   color: var(--warning-text);
 }
 
+.he-pill--sector {
+  background: var(--primary-tint);
+  border-color: rgba(31, 65, 104, 0.18);
+  color: var(--primary);
+}
+
+.he-pill--sector i {
+  color: var(--gold);
+  font-size: 11px;
+}
+
 /* ───────── الترويسة (hero) ───────── */
 
 .he-hero {

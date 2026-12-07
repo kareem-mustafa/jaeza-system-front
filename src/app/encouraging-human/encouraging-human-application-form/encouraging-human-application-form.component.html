@@ -219,6 +219,11 @@
         [title]="stepPublishingTitle" icon="fa-solid fa-globe"
         >
 
+        <div class="hf-classification-note">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span>قسم أ — النشر العلمي الدولي: بحد أقصى {{ publishingMaxScore }} درجة (أبحاث المجلس الأعلى + الأبحاث الدولية).</span>
+        </div>
+
         <!-- ───── هيدر فرعي 1: أبحاث المجلس الأعلى ───── -->
         <div class="journals-section hf-journals-section" formArrayName="councilApprovedResearch" *ngIf="publishingSubStep === 1">
           <app-award-form-header [title]="councilResearchSectionTitle" icon="fa-solid fa-landmark">
@@ -507,7 +512,7 @@
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">مفهرسة في Scopus؟</label>
+                    <label class="hf-field__label">مفهرسة في Scopus/WOS؟</label>
                     <div class="hf-classification-row">
                       <app-toggle-switch formControlName="isScopusIndexed" onLabel="مفهرسة" offLabel="غير مفهرسة"></app-toggle-switch>
                     </div>
@@ -540,8 +545,84 @@
         </div>
       </section>
 
-                        <!-- ════════ STEP 3: النشاط العلمي والمجتمعي ════════ -->
-      <section class="hf-scientific-activity-section" *ngIf="currentStep === 3" formGroupName="scientificActivity"
+      <!-- ════════ STEP 3: التقييم العلمي للبحوث الدولية ════════ -->
+      <section class="hf-paper-section hf-classification-section" *ngIf="currentStep === 3" app-award-form-section
+        [title]="stepClassificationTitle" icon="fa-solid fa-microscope">
+
+        <div class="hf-classification-note">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span>{{ classificationHint }}</span>
+        </div>
+
+        <!-- ───── تصنيف أبحاث المجلس الأعلى للجامعات ───── -->
+        <div formArrayName="councilApprovedResearch">
+          <app-award-form-header title="تصنيف أبحاث المجلس الأعلى للجامعات" icon="fa-solid fa-landmark"></app-award-form-header>
+
+          <div class="hf-list-empty hf-empty" *ngIf="councilEntries.length === 0">
+            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+            <span>لا توجد أبحاث في قسم أبحاث المجلس. أضِفها من خطوة «النشر العلمي الدولي».</span>
+          </div>
+
+          <article class="hf-classification-item" *ngFor="let councilEntry of councilEntries.controls; let i = index; trackBy: trackByIndex"
+            [formGroupName]="i">
+            <div class="hf-classification-title">
+              <small>بحث المجلس رقم {{ i + 1 }}</small>
+              <strong>{{ getCouncilEntrySummary(i) }}</strong>
+            </div>
+            <div class="hf-classification-controls">
+              <div class="hf-form-group">
+                <label class="hf-field__label">تصنيف المجلس الأعلى للجامعات <span class="hf-required">*</span></label>
+                <select class="hf-form-control hf-select" formControlName="councilRatingBand">
+                  <option *ngFor="let band of councilRatingBands" [value]="band.value">{{ band.label }}</option>
+                </select>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- ───── تصنيف الأبحاث الدولية ───── -->
+        <div formArrayName="internationalResearchEvaluation">
+          <app-award-form-header title="تصنيف الأبحاث الدولية" icon="fa-solid fa-earth-europe"></app-award-form-header>
+
+          <div class="hf-list-empty hf-empty" *ngIf="entries.length === 0">
+            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+            <span>لا توجد أبحاث دولية. أضِفها من خطوة «النشر العلمي الدولي».</span>
+          </div>
+
+          <article class="hf-classification-item" *ngFor="let intlEntry of entries.controls; let i = index; trackBy: trackByIndex"
+            [formGroupName]="i">
+            <div class="hf-classification-title">
+              <small>البحث الدولي رقم {{ i + 1 }}</small>
+              <strong>{{ getEntrySummary(i) }}</strong>
+            </div>
+            <div class="hf-classification-controls">
+              <div class="hf-form-group">
+                <label class="hf-field__label">مفهرسة في Scopus/WOS؟</label>
+                <div class="hf-classification-row">
+                  <app-toggle-switch formControlName="isScopusIndexed" onLabel="مفهرسة" offLabel="غير مفهرسة"></app-toggle-switch>
+                </div>
+              </div>
+              <div class="hf-form-group" *ngIf="intlEntry.get('isScopusIndexed')?.value">
+                <label class="hf-field__label">الربع (Quartile) <span class="hf-required">*</span></label>
+                <select class="hf-form-control hf-select" formControlName="quartile">
+                  <option value="">اختر الربع</option>
+                  <option *ngFor="let q of quartiles" [value]="q">{{ q | uppercase }}</option>
+                </select>
+              </div>
+              <div class="hf-form-group">
+                <label class="hf-field__label">تصنيف المجلس الأعلى للجامعات</label>
+                <select class="hf-form-control hf-select" formControlName="councilRatingBand">
+                  <option value="">— بدون تصنيف مجلس —</option>
+                  <option *ngFor="let band of councilRatingBands" [value]="band.value">{{ band.label }}</option>
+                </select>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+                        <!-- ════════ STEP 4: النشاط العلمي والمجتمعي ════════ -->
+      <section class="hf-scientific-activity-section" *ngIf="currentStep === 4" formGroupName="scientificActivity"
         app-award-form-section [title]="stepScientificTitle" icon="fa-solid fa-flask">
 
         <!-- كارت الملخص -->
@@ -610,122 +691,7 @@
           </ul>
         </div>
 
-        <!-- ───── 1) المؤلفات ───── -->
-        <section class="hf-list-card hf-works-card" formArrayName="publishedWorks">
-          <app-award-form-header title="المؤلفات" icon="fa-solid fa-book-open">
-            <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addPublishedWork()"
-              title="إضافة مؤلف علمي" aria-label="إضافة مؤلف علمي">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-              إضافة مؤلف
-            </button>
-          </app-award-form-header>
-
-          <div class="hf-list-empty hf-empty" *ngIf="publishedWorks.length === 0">
-            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-            <span>لا توجد مؤلفات مضافة بعد. اضغط «إضافة مؤلف» للبدء.</span>
-          </div>
-
-          <article class="hf-work-entry" *ngFor="let w of publishedWorks.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
-            <header class="hf-work-entry-head">
-              <span class="hf-work-num">{{ i + 1 }}</span>
-              <div class="hf-work-entry-title">
-                <strong>
-                  {{ publicationScopeLabel(w.get("scope")?.value) === "—" ? "مؤلف علمي" : publicationScopeLabel(w.get("scope")?.value) }}
-                </strong>
-                <small>{{ w.get("publishingHousesName")?.value || "لم يتم إدخال دار النشر بعد" }}</small>
-              </div>
-              <button type="button" class="hf-btn-remove-entry" (click)="removePublishedWork(i)"
-                title="حذف هذا المؤلف" aria-label="حذف هذا المؤلف">
-                <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                <span>حذف</span>
-              </button>
-            </header>
-
-            <div class="hf-work-grid">
-              <label class="hf-w-field">
-                <span class="hf-w-label hf-field__label">النوع <span class="hf-required">*</span></span>
-                <select class="hf-w-input hf-select" formControlName="scope"
-                  [class.is-invalid]="!!activityError('scientificActivity.publishedWorks.' + i + '.scope')">
-                  <option value="">اختر النوع</option>
-                  <option *ngFor="let scope of publicationScopes" [value]="scope">{{ publicationScopeLabels[scope] }}</option>
-                </select>
-                <span class="hf-field-error hf-field__error" *ngIf="activityError('scientificActivity.publishedWorks.' + i + '.scope')">
-                  {{ activityError("scientificActivity.publishedWorks." + i + ".scope") }}
-                </span>
-              </label>
-
-              <label class="hf-w-field">
-                <span class="hf-w-label hf-field__label">اسم دار النشر</span>
-                <input type="text" class="hf-w-input hf-input" formControlName="publishingHousesName" />
-              </label>
-
-              <label class="hf-w-field">
-                <span class="hf-w-label hf-field__label">اسم الناشر</span>
-                <input type="text" class="hf-w-input hf-input" formControlName="publisherName" />
-              </label>
-
-              <label class="hf-w-field">
-                <span class="hf-w-label hf-field__label">سنة النشر</span>
-                <input type="number" class="hf-w-input hf-input" formControlName="publishYear" min="1900" max="2100" placeholder="2024" />
-              </label>
-
-              <label class="hf-w-field hf-w-span2">
-                <span class="hf-w-label hf-field__label">رابط المؤلف</span>
-                <input type="url" class="hf-w-input hf-input" formControlName="link" dir="ltr" placeholder="https://" />
-              </label>
-
-              <div class="hf-w-field hf-w-full">
-                <span class="hf-w-label hf-field__label">مستند الإثبات</span>
-                <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'publishedWorks.' + i }"></ng-container>
-              </div>
-            </div>
-          </article>
-        </section>
-
-        <!-- ───── 2) الترجمة ───── -->
-        <div formGroupName="academicActivities" class="hf-translations-card">
-          <section class="hf-list-card" formArrayName="bookTranslations">
-            <app-award-form-header title="الترجمة" icon="fa-solid fa-language">
-              <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addTranslationWork()">
-                <i class="fa-solid fa-plus" aria-hidden="true"></i>
-                إضافة ترجمة
-              </button>
-            </app-award-form-header>
-
-            <div class="hf-list-empty hf-empty" *ngIf="bookTranslations.length === 0">
-              <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-              <span>لا توجد ترجمات مضافة بعد. اضغط «إضافة ترجمة» للبدء.</span>
-            </div>
-
-            <article class="hf-work-entry" *ngFor="let t of bookTranslations.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
-              <header class="hf-work-entry-head">
-                <span class="hf-work-num">{{ i + 1 }}</span>
-                <div class="hf-work-entry-title">
-                  <strong>ترجمة {{ i + 1 }}</strong>
-                  <small>{{ t.get("title")?.value || "لم يتم إدخال العنوان بعد" }}</small>
-                </div>
-                <button type="button" class="hf-btn-remove-entry" (click)="removeTranslationWork(i)"
-                  title="حذف هذه الترجمة" aria-label="حذف هذه الترجمة">
-                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                  <span>حذف</span>
-                </button>
-              </header>
-
-              <div class="hf-work-grid">
-                <label class="hf-w-field hf-w-full">
-                  <span class="hf-w-label hf-field__label">العنوان</span>
-                  <input type="text" class="hf-w-input hf-input" formControlName="title" />
-                </label>
-                <div class="hf-w-field hf-w-full">
-                  <span class="hf-w-label hf-field__label">مستند الإثبات</span>
-                  <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'academicActivities.bookTranslations.' + i }"></ng-container>
-                </div>
-              </div>
-            </article>
-          </section>
-        </div>
-
-        <!-- ───── 3) الأنشطة ───── -->
+        <!-- ───── 1) الأنشطة ───── -->
         <app-award-form-header title="الأنشطة" icon="fa-solid fa-clipboard-list"></app-award-form-header>
 
         <section class="hf-award-cat" *ngIf="!awardSearchActive || catMatches('awardsGrantsPatents')" [class.is-expanded]="isCatExpanded('awardsGrantsPatents')">
@@ -825,6 +791,121 @@
           </section>
         </ng-container>
 
+        <!-- ───── 2) المؤلفات ───── -->
+        <section class="hf-list-card hf-works-card" formArrayName="publishedWorks">
+          <app-award-form-header title="المؤلفات" icon="fa-solid fa-book-open">
+            <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addPublishedWork()"
+              title="إضافة مؤلف علمي" aria-label="إضافة مؤلف علمي">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              إضافة مؤلف
+            </button>
+          </app-award-form-header>
+
+          <div class="hf-list-empty hf-empty" *ngIf="publishedWorks.length === 0">
+            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+            <span>لا توجد مؤلفات مضافة بعد. اضغط «إضافة مؤلف» للبدء.</span>
+          </div>
+
+          <article class="hf-work-entry" *ngFor="let w of publishedWorks.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
+            <header class="hf-work-entry-head">
+              <span class="hf-work-num">{{ i + 1 }}</span>
+              <div class="hf-work-entry-title">
+                <strong>
+                  {{ publicationScopeLabel(w.get("scope")?.value) === "—" ? "مؤلف علمي" : publicationScopeLabel(w.get("scope")?.value) }}
+                </strong>
+                <small>{{ w.get("publishingHousesName")?.value || "لم يتم إدخال دار النشر بعد" }}</small>
+              </div>
+              <button type="button" class="hf-btn-remove-entry" (click)="removePublishedWork(i)"
+                title="حذف هذا المؤلف" aria-label="حذف هذا المؤلف">
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                <span>حذف</span>
+              </button>
+            </header>
+
+            <div class="hf-work-grid">
+              <label class="hf-w-field">
+                <span class="hf-w-label hf-field__label">النوع <span class="hf-required">*</span></span>
+                <select class="hf-w-input hf-select" formControlName="scope"
+                  [class.is-invalid]="!!activityError('scientificActivity.publishedWorks.' + i + '.scope')">
+                  <option value="">اختر النوع</option>
+                  <option *ngFor="let scope of publicationScopes" [value]="scope">{{ publicationScopeLabels[scope] }}</option>
+                </select>
+                <span class="hf-field-error hf-field__error" *ngIf="activityError('scientificActivity.publishedWorks.' + i + '.scope')">
+                  {{ activityError("scientificActivity.publishedWorks." + i + ".scope") }}
+                </span>
+              </label>
+
+              <label class="hf-w-field">
+                <span class="hf-w-label hf-field__label">اسم دار النشر</span>
+                <input type="text" class="hf-w-input hf-input" formControlName="publishingHousesName" />
+              </label>
+
+              <label class="hf-w-field">
+                <span class="hf-w-label hf-field__label">اسم الناشر</span>
+                <input type="text" class="hf-w-input hf-input" formControlName="publisherName" />
+              </label>
+
+              <label class="hf-w-field">
+                <span class="hf-w-label hf-field__label">سنة النشر</span>
+                <input type="number" class="hf-w-input hf-input" formControlName="publishYear" min="1900" max="2100" placeholder="2024" />
+              </label>
+
+              <label class="hf-w-field hf-w-span2">
+                <span class="hf-w-label hf-field__label">رابط المؤلف</span>
+                <input type="url" class="hf-w-input hf-input" formControlName="link" dir="ltr" placeholder="https://" />
+              </label>
+
+              <div class="hf-w-field hf-w-full">
+                <span class="hf-w-label hf-field__label">مستند الإثبات</span>
+                <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'publishedWorks.' + i }"></ng-container>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- ───── 3) الترجمة ───── -->
+        <div formGroupName="academicActivities" class="hf-translations-card">
+          <section class="hf-list-card" formArrayName="bookTranslations">
+            <app-award-form-header title="الترجمة" icon="fa-solid fa-language">
+              <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addTranslationWork()">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                إضافة ترجمة
+              </button>
+            </app-award-form-header>
+
+            <div class="hf-list-empty hf-empty" *ngIf="bookTranslations.length === 0">
+              <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+              <span>لا توجد ترجمات مضافة بعد. اضغط «إضافة ترجمة» للبدء.</span>
+            </div>
+
+            <article class="hf-work-entry" *ngFor="let t of bookTranslations.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
+              <header class="hf-work-entry-head">
+                <span class="hf-work-num">{{ i + 1 }}</span>
+                <div class="hf-work-entry-title">
+                  <strong>ترجمة {{ i + 1 }}</strong>
+                  <small>{{ t.get("title")?.value || "لم يتم إدخال العنوان بعد" }}</small>
+                </div>
+                <button type="button" class="hf-btn-remove-entry" (click)="removeTranslationWork(i)"
+                  title="حذف هذه الترجمة" aria-label="حذف هذه الترجمة">
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  <span>حذف</span>
+                </button>
+              </header>
+
+              <div class="hf-work-grid">
+                <label class="hf-w-field hf-w-full">
+                  <span class="hf-w-label hf-field__label">العنوان</span>
+                  <input type="text" class="hf-w-input hf-input" formControlName="title" />
+                </label>
+                <div class="hf-w-field hf-w-full">
+                  <span class="hf-w-label hf-field__label">مستند الإثبات</span>
+                  <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'academicActivities.bookTranslations.' + i }"></ng-container>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
+
         <div class="hf-activity-validation hf-banner hf-banner--error"
           *ngIf="showGroupErrors('administrative') && administrativeActivityErrors.length > 0" role="alert">
           <strong><i class="fa-solid fa-circle-exclamation"></i> أكمل بيانات الأنشطة</strong>
@@ -887,8 +968,8 @@
 
       </section>
 
-<!-- ════════ STEP 4: المراجعة والتقديم ════════ -->
-      <section class="hf-review-card" *ngIf="currentStep === 4">
+<!-- ════════ STEP 5: المراجعة والتقديم ════════ -->
+      <section class="hf-review-card" *ngIf="currentStep === 5">
         <div class="hf-rv-hero">
           <div class="hf-rv-hero-main">
             <div class="hf-rv-avatar" aria-hidden="true">{{ reviewIdentity.initial }}</div>
@@ -979,6 +1060,22 @@
               </article>
             </ng-container>
 
+            <ng-container *ngSwitchCase="'classification'">
+              <div class="hf-rv-classification-list">
+                <article class="hf-rv-classification-row" *ngFor="let row of reviewClassificationRows()">
+                  <div class="hf-rv-classification-main">
+                    <h4>{{ row.title }}</h4>
+                    <div class="hf-rv-chips">
+                      <span class="hf-rv-chip is-gold" *ngFor="let chip of row.chips">{{ chip }}</span>
+                    </div>
+                  </div>
+                </article>
+                <p class="hf-list-empty hf-empty" *ngIf="reviewClassificationRows().length === 0">
+                  <span>لا توجد تصنيفات مسجّلة بعد — أضِف تصنيف Scopus/WOS أو تصنيف المجلس من خطوة «التقييم العلمي للبحوث الدولية».</span>
+                </p>
+              </div>
+            </ng-container>
+
             <ng-container *ngSwitchCase="'activities'">
               <div class="hf-rv-activity-grid">
                 <details class="hf-rv-activity-tile" *ngFor="let tile of reviewActivityTiles()">
@@ -1027,10 +1124,10 @@
 
         <span class="hf-step-meter">الخطوة {{ currentStep }} من {{ TOTAL_STEPS }}</span>
 
-        <span class="hf-missing-pill is-warn" *ngIf="currentStep === 3 && awardStats().missing > 0">
+        <span class="hf-missing-pill is-warn" *ngIf="currentStep === 4 && awardStats().missing > 0">
           {{ awardStats().missing }} ناقصها إثبات
         </span>
-        <span class="hf-missing-pill is-ok" *ngIf="currentStep === 3 && awardStats().active > 0 && awardStats().missing === 0">
+        <span class="hf-missing-pill is-ok" *ngIf="currentStep === 4 && awardStats().active > 0 && awardStats().missing === 0">
           كل الإثباتات مكتملة
         </span>
         <span class="hf-dirty-badge" *ngIf="isDirty && !saving">

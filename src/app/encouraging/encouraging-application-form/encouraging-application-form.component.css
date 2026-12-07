@@ -869,6 +869,37 @@ app-author-multi-select.is-invalid {
 
 .hf-cat-block-desc { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
 
+.hf-list-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hf-list-note i { color: var(--primary); }
+.hf-list-note--center { justify-content: center; margin-top: 12px; }
+
+.hf-wos-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  min-height: var(--control-h);
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(22, 163, 74, 0.28);
+  background: rgba(22, 163, 74, 0.1);
+  color: var(--success-text);
+  font-size: 13px;
+  font-weight: 800;
+}
+
 .hf-sa-add-btn {
   width: 100%;
   margin-top: 12px;

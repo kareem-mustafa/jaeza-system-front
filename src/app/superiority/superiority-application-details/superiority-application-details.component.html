@@ -376,6 +376,16 @@
           </span>
         </div>
         <div class="hd-sec-body">
+          <app-fourth-arbitrator-panel
+            [basePath]="'/superiority/general/applications'"
+            [applicationId]="applicationId"
+            [application]="application"
+            [judgeOptions]="defaultJudges"
+            [awardClosed]="isAwardClosed"
+            [canAssign]="canAssignJudges"
+            (assigned)="loadApplication()"
+          ></app-fourth-arbitrator-panel>
+
           <div *ngIf="evaluationsLoading" class="hd-inline-state">
             <i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل التقييمات...
           </div>
@@ -431,6 +441,18 @@
                     <strong class="hd-eval-box__value hd-num">{{ ev.community.total }} / 20</strong>
                   </div>
                 </div>
+                <div class="hd-ev-notes" *ngIf="ev.notes?.length">
+                  <h5 class="hd-ev-notes__title">
+                    <i class="fa-solid fa-comment-dots"></i>
+                    أسباب الدرجات وملاحظات المحكّم
+                  </h5>
+                  <ul class="hd-ev-notes__list">
+                    <li *ngFor="let note of ev.notes">
+                      <span class="hd-ev-notes__label">{{ note.label }}</span>
+                      <p class="hd-ev-notes__text">{{ note.text }}</p>
+                    </li>
+                  </ul>
+                </div>
                 <div class="hd-judge-eval">
                   <div class="hd-score-row">
                     <span>الدرجة النهائية</span>
@@ -439,6 +461,13 @@
                 </div>
                 <footer class="hd-judge-foot">
                   <span class="hd-badge hd-badge--muted">{{ ev.status }}</span>
+                  <span class="hd-judge-foot-actions" *ngIf="canManageEvaluations && ev.id">
+                    <button type="button" class="hd-btn hd-btn--outline hd-btn--sm"
+                      (click)="openEvalStatusModal(ev.ref)">
+                      <i class="fa-solid fa-arrows-rotate"></i>
+                      تغيير الحالة
+                    </button>
+                  </span>
                   <span class="hd-judge-dates">
                     <i class="fa-regular fa-clock"></i>
                     {{ formatDate(ev.createdAt) }}
@@ -517,6 +546,35 @@
       </section>
 
       <!-- ── سجل الحالات ── -->
+      <section class="hd-panel" id="sec-attachments" *ngIf="getAttachments().length > 0">
+        <div class="hd-sec-head">
+          <span class="hd-sec-head__icon"><i class="fa-solid fa-paperclip"></i></span>
+          <div class="hd-sec-head__text">
+            <h2 class="hd-sec-head__title">كل الملفات والمرفقات</h2>
+            <p class="hd-sec-head__hint">كل المستندات التي تم رفعها في الطلب، مرتبة حسب البند</p>
+          </div>
+          <span class="hd-sec-head__count hd-num">{{ getAttachments().length }}</span>
+        </div>
+        <div class="hd-sec-body">
+          <div class="hd-files-grid">
+            <article class="hd-file-card" *ngFor="let file of getAttachments(); trackBy: trackByIndex">
+              <span class="hd-file-card__icon" [class.hd-file-card__icon--img]="isImageFile(file.url)">
+                <i class="fa-solid" [ngClass]="isImageFile(file.url) ? 'fa-file-image' : 'fa-file-pdf'"></i>
+              </span>
+              <div class="hd-file-card__body">
+                <span class="hd-file-card__label">{{ file.label }}</span>
+                <strong class="hd-file-card__name" dir="ltr" [title]="file.name">{{ file.name }}</strong>
+              </div>
+              <button type="button" class="hd-action-btn" [disabled]="isFileLoading(file.url)"
+                (click)="viewFile(file.url, file.name)" title="عرض المرفق">
+                <i class="fa-solid" [ngClass]="isFileLoading(file.url) ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
+                <span>عرض</span>
+              </button>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <section class="hd-panel" id="sec-history" *ngIf="getStatusHistory().length > 0">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"><i class="fa-solid fa-timeline"></i></span>

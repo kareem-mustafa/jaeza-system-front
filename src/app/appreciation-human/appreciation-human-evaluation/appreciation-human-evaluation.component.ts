@@ -33,6 +33,8 @@ import {
   HUMAN_EVALUATION_GROUPS,
   HUMAN_RESEARCH_DETAIL,
 } from '../models/appreciation-human.models';
+import { FileService } from '../../core/services/attachment.service';
+import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { ResearchEvaluationRow } from '../../core/award-form/research-evaluation-rows.component';
 import { humanDetailsRoute, humanEvaluationRoute } from '../utils/appreciation-human-routes';
 
@@ -59,6 +61,8 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   private readonly authService = inject(AuthService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
+  private readonly fileService = inject(FileService);
+  private readonly previewService = inject(AttachmentPreviewService);
 
   applicationId: string | null = null;
   application: HumanAppreciationApplication | null = null;
@@ -1150,5 +1154,84 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   trackByResearchRow(_index: number, row: { formIndex: number }): number {
     return row.formIndex;
+  }
+
+  /* ══════════ مرفقات الطلب (للمحكّم) ══════════ */
+
+  attachmentsOpen = false;
+  fileLoadingUrl: string | null = null;
+
+  private static readonly ATTACHMENT_TYPE_LABELS: Record<string, string> = {
+    communityActivities: 'نشاط مجتمعي',
+    administrativePositions: 'منصب إداري',
+    academicActivities: 'أنشطة أكاديمية',
+    publishedWorks: 'مؤلف علمي',
+    bookTranslations: 'ترجمة كتاب',
+    internationalPublishing: 'النشر العلمي الدولي',
+    scientificActivity: 'نشاط علمي',
+    thesisSupervision: 'إشراف رسائل',
+    awardsGrantsPatents: 'جوائز ومنح وبراءات',
+    scientificBodyMembership: 'عضوية هيئة علمية',
+    conferenceParticipation: 'مشاركة مؤتمر',
+    reviewActivities: 'تحكيم علمي',
+    fundedResearch: 'بحث ممول',
+  };
+
+  getAttachments(): Array<{ name: string; url: string; type: string }> {
+    const raw = (this.application as unknown as { attachments?: unknown })?.attachments;
+    if (!Array.isArray(raw)) return [];
+
+    return raw
+      .filter((att: any) => att && (att.url || att.fileName))
+      .map((att: any) => ({
+        name: String(att.originalName || att.displayName || att.fileName || 'ملف'),
+        url: String(att.url || ''),
+        type:
+          HumanAppreciationEvaluationComponent.ATTACHMENT_TYPE_LABELS[
+            String(att.itemType || '')
+          ] ||
+          String(att.label || att.category || 'مرفق'),
+      }));
+  }
+
+  toggleAttachments(): void {
+    this.attachmentsOpen = !this.attachmentsOpen;
+  }
+
+  trackByFile(index: number, file: { url: string }): string {
+    return file.url || String(index);
+  }
+
+  isImageFile(url: string): boolean {
+    return /\.(jpe?g|png|gif|webp)$/i.test(String(url || '').split('?')[0]);
+  }
+
+  isFileLoading(url: string): boolean {
+    return this.fileLoadingUrl === url;
+  }
+
+  /** فتح مرفق محفوظ في نافذة المعاينة المشتركة. */
+  viewFile(url: string, name: string): void {
+    if (!url || this.fileLoadingUrl) return;
+
+    this.fileLoadingUrl = url;
+    this.cdr.markForCheck();
+
+    this.fileService
+      .fetchAttachmentViewBlob({ url })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (blob) => {
+          this.fileLoadingUrl = null;
+          this.previewService.open(blob, name);
+          this.cdr.markForCheck();
+        },
+        error: async (err) => {
+          this.fileLoadingUrl = null;
+          const message = await this.fileService.parseBlobError(err);
+          this.notificationService.showError(message, 'تعذّر فتح المرفق');
+          this.cdr.markForCheck();
+        },
+      });
   }
 }

@@ -211,6 +211,17 @@
   color: var(--warning-text);
 }
 
+.he-pill--sector {
+  background: var(--primary-tint);
+  border-color: rgba(31, 65, 104, 0.18);
+  color: var(--primary);
+}
+
+.he-pill--sector i {
+  color: var(--gold);
+  font-size: 11px;
+}
+
 /* ───────── الترويسة (hero) ───────── */
 
 .he-hero {
@@ -1287,4 +1298,66 @@
   .he-hero__actions .he-btn:hover:not(:disabled) {
     transform: none;
   }
+}
+
+/* ══════════ مرفقات الطلب (للمحكّم) ══════════ */
+.he-attach-card {
+  margin-top: 14px;
+  padding: 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md, 14px);
+  background: var(--surface, #fff);
+}
+
+.he-attach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.he-attach-head i { color: var(--gold, #9a7414); }
+
+.he-attach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.he-attach-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm, 10px);
+  background: var(--canvas, #f9fafb);
+}
+
+.he-attach-item__icon { color: var(--gold, #9a7414); flex: 0 0 auto; }
+
+.he-attach-item__body { min-width: 0; flex: 1 1 auto; }
+
+.he-attach-item__body strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.he-attach-item__body small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }

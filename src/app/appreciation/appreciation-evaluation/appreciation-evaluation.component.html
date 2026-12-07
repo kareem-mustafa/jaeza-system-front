@@ -7,6 +7,7 @@
       <div class="he-hero__text">
         <h1 class="he-hero__title">استمارة تحكيم جائزة الجامعة التقديرية</h1>
         <p class="he-hero__subtitle">
+          <span class="he-pill he-pill--sector"><i class="fa-solid fa-flask" aria-hidden="true"></i> القطاع العلمي</span>
           حالة التحكيم: <span class="he-pill he-pill--warning">{{ judgeProgressLabel }}</span>
           <span class="he-pill" *ngIf="hasEvaluation">تم حفظ تقييمك</span>
         </p>
@@ -74,7 +75,7 @@
 
         <!-- قالب صف معيار + درجة + ملاحظات -->
         <ng-template #criterionRowTpl let-criterion let-g="group">
-          <div class="he-criterion-row">
+          <div class="he-criterion-row" [formGroup]="sectionForm(g.key)">
             <div class="he-criterion-main">
               <h3 class="he-criterion-title">{{ criterion.label }}</h3>
               <p class="he-criterion-hint">{{ criterionHint(criterion.path, criterion.hint) }}</p>
@@ -146,7 +147,7 @@
             <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
           </div>
 
-          <div [formGroupName]="aGroup.key">
+          <div>
             <ng-container *ngFor="let criterion of aGroup.criteria">
               <ng-container *ngTemplateOutlet="criterionRowTpl; context: { $implicit: criterion, group: aGroup }"></ng-container>
             </ng-container>
@@ -180,7 +181,7 @@
             <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
           </div>
 
-          <div [formGroupName]="bGroup.key">
+          <div>
             <ng-container *ngFor="let criterion of bGroup.criteria">
               <ng-container *ngTemplateOutlet="criterionRowTpl; context: { $implicit: criterion, group: bGroup }"></ng-container>
             </ng-container>
@@ -214,7 +215,7 @@
             <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
           </div>
 
-          <div [formGroupName]="cGroup.key">
+          <div>
             <ng-container *ngFor="let criterion of cGroup.criteria">
               <ng-container *ngTemplateOutlet="criterionRowTpl; context: { $implicit: criterion, group: cGroup }"></ng-container>
             </ng-container>
@@ -270,26 +271,6 @@
           </div>
         </div>
         <p class="he-sidebar__footnote">تُطبَّق سقوف الأقسام تلقائياً على الإجمالي.</p>
-
-        <div class="he-card he-attach-card" *ngIf="getAttachments().length > 0">
-          <h3 class="he-attach-head">
-            <span><i class="fa-solid fa-paperclip"></i> مرفقات الطلب</span>
-            <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()">
-              {{ attachmentsOpen ? 'إخفاء' : 'إظهار' }}
-            </button>
-          </h3>
-          <div class="he-attach-list" *ngIf="attachmentsOpen">
-            <div class="he-attach-item" *ngFor="let f of getAttachments(); trackBy: trackByFile">
-              <div class="he-attach-item__body">
-                <strong>{{ attachmentPrimary(f) }}</strong>
-                <small>{{ attachmentSecondary(f) }}</small>
-              </div>
-              <button type="button" class="he-btn he-btn--outline he-btn--sm" (click)="viewFile(f.url, f.originalName)" title="عرض الملف">
-                <i class="fa-solid fa-eye"></i>
-              </button>
-            </div>
-          </div>
-        </div>
       </aside>
     </div>
   </main>

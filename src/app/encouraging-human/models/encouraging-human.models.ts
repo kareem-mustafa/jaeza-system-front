@@ -131,8 +131,10 @@ export interface HumanResearchEntryBase {
   DOIFactor: string;
   impactFactor: number | null;
   isSpecialized: boolean;
-  /** بحث مفهرس Scopus درجة واحدة (3 درجات عند الغياب). */
+  /** بحث مفهرس Scopus/WOS درجة واحدة (3 درجات عند الغياب). */
   isScopusIndexed?: boolean;
+  /** تصنيف المجلس الأعلى للجامعات (يُستخدم في التقييم العلمي للبحوث الدولية). */
+  councilRatingBand?: HumanCouncilRatingBand;
   /** legacy — للتوافق فقط */
   journalRole?: HumanJournalRole | '';
 }
@@ -407,7 +409,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
     title: 'التقييم العلمي للبحوث الدولية (البحوث المنشورة آخر 5 سنوات)',
     maxTotal: 15,
     criteria: [
-      { path: 'researchTypeScore', label: 'أبحاث منشورة في مجلات دولية أو محلية أو إقليمية متخصصة', max: 12, hint: 'مفهرسة في Scopus=3، فئة المجلس 4-7=2، فئة المجلس 1-3=1، لآخر 5 سنوات، بحد أقصى 12' },
+      { path: 'researchTypeScore', label: 'أبحاث منشورة في مجلات دولية أو محلية أو إقليمية متخصصة', max: 12, hint: 'مفهرسة في Scopus/WOS=3، فئة المجلس 4-7=2، فئة المجلس 1-3=1، لآخر 5 سنوات، بحد أقصى 12' },
       { path: 'researchRoleScore', label: 'نصف درجة إذا كان اسم الباحث الأول باحث مراسل ولا يعطى أي نقاط إذا كان خلاف ذلك', max: 3, hint: 'نصف درجة لكل بحث يكون فيه الباحث أول المؤلفين ومراسلًا، بحد أقصى 3' },
     ],
   },
@@ -549,6 +551,8 @@ export interface HumanEvaluationView {
     total: number;
   };
   finalScore: number | null;
+  /** ملاحظات/أسباب المحكّم لكل بند. */
+  notes: Array<{ key: string; label: string; text: string }>;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -647,6 +651,7 @@ export const createBlankHumanInternationalEntry = (): HumanInternationalResearch
   isScopusIndexed: false,
   quartile: 'q1',
   researcherRole: 'وحيد',
+  councilRatingBand: undefined,
 });
 
 export const createBlankHumanInternationalPublishing = (): HumanInternationalPublishing => ({

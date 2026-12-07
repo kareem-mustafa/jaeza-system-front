@@ -2234,10 +2234,27 @@ cleanLabel(label: string | null | undefined): string {
           scores.finalScore === null || scores.finalScore === undefined
             ? null
             : this.round2(scores.finalScore),
+        notes: this.evaluationNotes(scores, ev),
         createdAt: ev.createdAt,
         updatedAt: ev.updatedAt,
       };
     });
+  }
+
+  /** ملاحظات/أسباب المحكّم لكل بند — تظهر للمحكّم ولرئيس اللجنة. */
+  private evaluationNotes(
+    scores: any,
+    ev: any,
+  ): Array<{ key: string; label: string; text: string }> {
+    const raw = scores?.notes ?? ev?.notes ?? null;
+    if (!raw || typeof raw !== 'object') return [];
+    return Object.entries(raw as Record<string, unknown>)
+      .filter(([, text]) => typeof text === 'string' && String(text).trim())
+      .map(([key, text]) => ({
+        key,
+        label: this.getScoreDetailLabel(key),
+        text: String(text).trim(),
+      }));
   }
 
   readonly scoreDetailLabels: Record<string, string> = {
@@ -2311,7 +2328,7 @@ cleanLabel(label: string | null | undefined): string {
         'تقييم 3-4: متخصصة 3 — غير متخصصة 2',
         'تقييم 1-2: متخصصة 2 — غير متخصصة 1',
         'الأبحاث الدولية حسب الربع ودور الباحث (وحيد/مراسل/مشارك) والمتخصصة (7..2)',
-        'بحث Scopus — 3 درجات',
+        'بحث Scopus/WOS — 3 درجات',
         'الإجمالي بحد أقصى 45 درجة',
       ],
     },
@@ -2320,7 +2337,7 @@ cleanLabel(label: string | null | undefined): string {
       max: 12,
       method: [
         'ب-1) أبحاث منشورة في مجلات دولية أو محلية أو إقليمية متخصصة:',
-        'مفهرسة في Scopus = 3، تقييم المجلس 4-7 = 2، تقييم المجلس 1-3 = 1',
+        'مفهرسة في Scopus/WOS = 3، تقييم المجلس 4-7 = 2، تقييم المجلس 1-3 = 1',
         'الإجمالي بحد أقصى 12 درجة',
       ],
     },

@@ -1092,7 +1092,7 @@
             ? 'حفظ التعديلات على الطلب — لن تتغير حالة الطلب'
             : 'حفظ الطلب كمسودة — يمكنكم العودة إليه وإكماله في أي وقت'">
           <i class="fa-solid fa-floppy-disk"></i>
-          {{ isSubmittedEdit ? "حفظ التعديلات" : "حفظ كمسودة" }}
+          {{ isEditMode || isSubmittedEdit ? "حفظ التعديلات" : "حفظ المسودة" }}
         </button>
 
         <span class="hf-spacer"></span>
@@ -1105,7 +1105,7 @@
         <button type="submit" class="hf-btn hf-btn--primary hf-action-btn-submit" *ngIf="currentStep === TOTAL_STEPS && !isJudgeExternalEdit"
           [disabled]="saving || !canSubmitFinal">
           <i class="fa-solid fa-paper-plane"></i>
-          {{ saving ? 'جاري التقديم...' : 'تقديم الطلب' }}
+          {{ saving ? 'جاري الإرسال...' : (isEditMode ? 'إرسال التعديلات' : 'تقديم الطلب') }}
         </button>
       </div>
     </form>

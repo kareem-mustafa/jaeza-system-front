@@ -904,9 +904,25 @@ export class SuperiorityApplicationFormComponent implements OnInit, OnDestroy {
     researchEntries.forEach((entry) => this.entries.push(this.buildEntryGroupFromModel(entry)));
     if (this.entries.length === 0) this.entries.push(this.createEntryGroup());
     this.openEntries = new Set<number>([0]);
+    this.restoreResearchAttachments(app.attachments || []);
 
     this.patchScientificActivity(app.scientificActivity || {});
     this.cdr.markForCheck();
+  }
+
+  /** استعادة مرفقات الأبحاث الموجودة عند فتح الطلب للتعديل. */
+  private restoreResearchAttachments(attachments: any[]): void {
+    attachments.forEach((att) => {
+      if (!att || att.kind !== 'research') return;
+      const idx = Number(att.entryIndex);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= this.entries.length) return;
+      const category = String(att.category || 'other');
+      this.filePreviews[idx] = this.filePreviews[idx] || {};
+      this.filePreviews[idx][category] = {
+        url: att.url,
+        name: att.originalName || category,
+      };
+    });
   }
 
   private entryValidators(field: string) {
@@ -1939,6 +1955,8 @@ async submit(): Promise<void> {
     const entries = raw.internationalResearchEvaluation || [];
     entries.forEach((entry: any, idx: number) => {
       const prefix = `internationalResearchEvaluation[${idx}]`;
+      // إرسال _id يحافظ على ربط البحث القديم ومرفقاته عند الحفظ/التعديل.
+      if (entry._id) fd.append(`${prefix}[_id]`, String(entry._id));
       fd.append(`${prefix}[researchTitle]`, entry.researchTitle || '');
       fd.append(`${prefix}[researchUrl]`, entry.researchUrl || '');
       fd.append(`${prefix}[journalTitle]`, entry.journalTitle || '');
@@ -1985,7 +2003,35 @@ async submit(): Promise<void> {
       fd.append(`${prefix}${path}`, file, file.name);
     });
 
+    this.appendStoredItemFiles(fd);
+
     return fd;
+  }
+
+  /**
+   * إعادة إرسال روابط ملفات البنود المحفوظة سابقًا مع كل حفظ.
+   * الباك بيحتفظ بالملف لو رابطه مذكور في المستند؛ إرساله يضمن بقاءه
+   * حتى لو تغيّر ترتيب العناصر أو لم يُرسل أي ملف جديد في هذه الجلسة.
+   */
+  private appendStoredItemFiles(fd: FormData): void {
+    Object.entries(this.saExistingFiles).forEach(([path, url]) => {
+      if (!url || url.startsWith('blob:') || this.saNewFiles[path]) return;
+
+      if (path === 'internationalPublishing') {
+        fd.append('internationalPublishing[image]', url);
+        return;
+      }
+      if (!path.startsWith('scientificActivity.')) return;
+
+      const key = /\.(jpe?g|png|webp|gif)$/i.test(url.split('?')[0]) ? 'image' : 'pdf';
+      fd.append(`${this.toBracketPath(path)}[${key}]`, url);
+    });
+  }
+
+  /** يحوّل `a.b.0.c` إلى `a[b][0][c]` (صيغة الحقول المتداخلة في FormData). */
+  private toBracketPath(path: string): string {
+    const [head, ...rest] = path.split('.');
+    return rest.reduce((acc, part) => `${acc}[${part}]`, head);
   }
 
   private appendScientificActivityFormData(fd: FormData, sa: any): void {

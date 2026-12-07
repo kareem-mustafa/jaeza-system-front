@@ -711,9 +711,12 @@
         </span>
 
         <button type="button" class="hf-btn hf-btn--outline hf-action-btn-save" *ngIf="!isManagerEdit && !previewMode"
-          (click)="saveDraft()" [disabled]="saving || !hasAwardId || (isSubmittedEdit && !canSaveEdit)">
+          (click)="saveDraft()" [disabled]="saving || !hasAwardId || (isSubmittedEdit && !canSaveEdit)"
+          [title]="isEditMode || isSubmittedEdit
+            ? 'حفظ التعديلات على الطلب'
+            : 'حفظ الطلب كمسودة — يمكنكم العودة إليه وإكماله في أي وقت'">
           <i class="fa-solid" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
-          حفظ المسودة
+          {{ isEditMode || isSubmittedEdit ? 'حفظ التعديلات' : 'حفظ المسودة' }}
         </button>
 
         <button type="button" class="hf-btn hf-btn--outline hf-action-btn-exit" (click)="goBack()" [disabled]="saving">
@@ -730,7 +733,7 @@
         <button type="button" class="hf-btn hf-btn--primary hf-action-btn-submit" *ngIf="currentStep === TOTAL_STEPS"
           [disabled]="saving || !canSubmitFinal" (click)="submit()">
           <i class="fa-solid" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-paper-plane'" aria-hidden="true"></i>
-          تقديم الطلب
+          {{ saving ? 'جاري الإرسال...' : (isEditMode ? 'إرسال التعديلات' : 'تقديم الطلب') }}
         </button>
       </div>
     </form>

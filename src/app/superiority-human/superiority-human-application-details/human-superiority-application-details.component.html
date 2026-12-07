@@ -130,6 +130,19 @@
         </div>
       </div>
 
+      <div class="hd-ev-notes" *ngIf="ev.notes?.length">
+        <h5 class="hd-ev-notes__title">
+          <i class="fa-solid fa-comment-dots"></i>
+          أسباب الدرجات وملاحظات المحكّم
+        </h5>
+        <ul class="hd-ev-notes__list">
+          <li *ngFor="let note of ev.notes">
+            <span class="hd-ev-notes__label">{{ note.label }}</span>
+            <p class="hd-ev-notes__text">{{ note.text }}</p>
+          </li>
+        </ul>
+      </div>
+
       <div class="hd-judge-foot">
         <span class="hd-judge-dates">
           <i class="fa-regular fa-clock"></i>
@@ -662,6 +675,16 @@
           </span>
         </div>
         <div class="hd-sec-body">
+          <app-fourth-arbitrator-panel
+            [basePath]="'/superiority/human/applications'"
+            [applicationId]="applicationId"
+            [application]="application"
+            [judgeOptions]="defaultJudges"
+            [awardClosed]="isAwardClosed"
+            [canAssign]="canAssignJudges"
+            (assigned)="loadApplication()"
+          ></app-fourth-arbitrator-panel>
+
           <ng-container *ngIf="canViewEvaluations">
             <div *ngIf="evaluationsLoading" class="hd-inline-state">
               <i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل

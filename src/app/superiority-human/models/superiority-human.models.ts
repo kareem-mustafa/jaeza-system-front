@@ -594,6 +594,8 @@ export interface HumanEvaluationView {
     total: number;
   };
   finalScore: number | null;
+  /** ملاحظات/أسباب المحكّم لكل بند. */
+  notes: Array<{ key: string; label: string; text: string }>;
   createdAt?: string;
   updatedAt?: string;
 }

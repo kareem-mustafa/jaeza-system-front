@@ -217,9 +217,47 @@ export interface AppreciationScientificActivity {
 export interface AppreciationJudgeProgress {
   judgeId: string | { _id?: string };
   status: string;
+  /** primary = محكّم أساسي، fourth = المحكّم الرابع (بعد تفعيله). */
+  slot?: 'primary' | 'fourth' | string | null;
   statusLabel?: string | null;
   startedAt?: string | null;
   finishedAt?: string | null;
+}
+
+/** المحكّم الرابع كما يعيده الباك داخل الطلب. */
+export interface AppreciationFourthArbitratorInfo {
+  judgeId?: string | null;
+  status?: 'disabled' | 'pending' | 'active' | string | null;
+  assignedAt?: string | null;
+  activatedAt?: string | null;
+  activatedBy?: string | null;
+  reason?: string | null;
+}
+
+/** سبب عدم أهلية تفعيل المحكّم الرابع (من الباك). */
+export interface AppreciationFourthArbitratorReason {
+  code: string;
+  message: string;
+}
+
+/** رد GET /:id/fourth-arbitrator — الأهلية والتفعيل. */
+export interface AppreciationFourthArbitratorStatus {
+  applicationId: string;
+  eligible: boolean;
+  allowed: boolean;
+  reasons: AppreciationFourthArbitratorReason[];
+  primaryJudgeIds: string[];
+  finishedJudgeIds: string[];
+  fourthArbitrator: AppreciationFourthArbitratorInfo | null;
+}
+
+/** رد POST /:id/fourth-arbitrator — بعد التفعيل. */
+export interface AppreciationFourthArbitratorResult {
+  applicationId: string;
+  eligible: boolean;
+  allowed: boolean;
+  fourthJudgeId?: string;
+  fourthArbitrator: AppreciationFourthArbitratorInfo;
 }
 
 export interface AppreciationApplication {
@@ -231,6 +269,10 @@ export interface AppreciationApplication {
   judgmentsBy?: AppreciationJudgeEntry[];
   /** تقدّم كل محكّم (من الباك: not_started / started / finished). */
   judgeProgress?: AppreciationJudgeProgress[];
+  /** المحكّم الرابع — يُفعّل مرة واحدة بعد اكتمال تحكيم الأساسيين الثلاثة. */
+  fourthArbitrator?: AppreciationFourthArbitratorInfo | null;
+  fourthArbitratorEligible?: boolean;
+  fourthArbitratorEligibleAt?: string | null;
   status: AppreciationStatus;
   statusReason: string | null;
   statusHistory: AppreciationStatusHistoryItem[];
@@ -578,6 +620,8 @@ export interface AppreciationEvaluationView {
   activity: AppreciationActivityScoreView;
   community: AppreciationCommunityActivityScoreView;
   finalScore: number | null;
+  /** ملاحظات/أسباب المحكّم لكل بند. */
+  notes: Array<{ key: string; label: string; text: string }>;
   createdAt?: string;
   updatedAt?: string;
 }

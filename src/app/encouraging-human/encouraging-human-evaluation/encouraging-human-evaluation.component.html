@@ -218,7 +218,6 @@
               <div class="he-criterion-main">
                 <h3 class="he-criterion-title">{{ criterion.label }}</h3>
                 <p class="he-criterion-hint">{{ criterion.hint }}</p>
-                <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(cGroup.key, criterion.path) }}</strong></span>
                 <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(bGroup.key, criterion.path) }}</strong></span>
                 <span class="he-quantity-chip" *ngIf="quantityOf(bGroup.key, criterion.path) !== null">
                   الكمية المحتسبة: <strong class="he-num">{{ quantityOf(bGroup.key, criterion.path) }}</strong>

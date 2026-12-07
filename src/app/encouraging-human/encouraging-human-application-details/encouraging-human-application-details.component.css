@@ -2624,3 +2624,58 @@ textarea.hd-input {
     padding: var(--sp-3);
   }
 }
+
+/* ── أسباب الدرجات وملاحظات المحكّم ── */
+.hd-ev-notes {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--c-border-soft, #e2e8f0);
+  border-radius: var(--radius-md, 14px);
+  background: var(--c-surface-alt, #f8fafc);
+}
+
+.hd-ev-notes__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--c-ink, #1e293b);
+}
+
+.hd-ev-notes__title i {
+  color: var(--c-primary, #1f4168);
+}
+
+.hd-ev-notes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-ev-notes__list li {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--c-surface, #ffffff);
+  border: 1px solid var(--c-border-soft, #e2e8f0);
+}
+
+.hd-ev-notes__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-muted, #64748b);
+  margin-bottom: 2px;
+}
+
+.hd-ev-notes__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--c-ink, #1e293b);
+  white-space: pre-line;
+}

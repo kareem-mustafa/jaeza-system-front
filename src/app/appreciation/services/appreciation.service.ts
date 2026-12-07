@@ -19,6 +19,8 @@ import {
   AppreciationSuggestedGrades,
   AppreciationEvaluationInput,
   AppreciationMyEvaluation,
+  AppreciationFourthArbitratorStatus,
+  AppreciationFourthArbitratorResult,
 } from '../models/appreciation.models';
 
 interface SimpleResponse {
@@ -118,6 +120,36 @@ export class AppreciationService {
   }
 
   /* ============================================================
+     المحكّم الرابع
+     ============================================================ */
+
+  /** حالة أهلية المحكّم الرابع وحالة تفعيله (GET /:id/fourth-arbitrator). */
+  getFourthArbitrator(
+    applicationId: string,
+  ): Observable<AppreciationFourthArbitratorStatus> {
+    return this.http
+      .get<AppreciationApiResponse<AppreciationFourthArbitratorStatus>>(
+        `${this.BASE}/${applicationId}/fourth-arbitrator`,
+      )
+      .pipe(map((res) => res.data));
+  }
+
+  /** تعيين المحكم الرابع وتفعيله (POST /:id/fourth-arbitrator). */
+  activateFourthArbitrator(
+    applicationId: string,
+    judgeId: string,
+    reason?: string,
+  ): Observable<AppreciationFourthArbitratorResult> {
+    return this.http
+      .post<AppreciationApiResponse<AppreciationFourthArbitratorResult>>(
+        `${this.BASE}/${applicationId}/fourth-arbitrator`,
+        { judgeId, reason },
+        { headers: { 'X-Silent-Error': '1' } },
+      )
+      .pipe(map((res) => res.data));
+  }
+
+  /* ============================================================
      Evaluations
      ============================================================ */
 
@@ -152,6 +184,8 @@ export class AppreciationService {
     return this.http
       .get<AppreciationApiResponse<AppreciationSuggestedGrades>>(
         `${this.BASE}/${applicationId}/grades/suggested`,
+        // بيانات اختيارية: غياب المسار لا يجب أن يُظهر رسالة خطأ للمستخدم
+        { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(map((res) => res.data as AppreciationSuggestedGrades));
   }

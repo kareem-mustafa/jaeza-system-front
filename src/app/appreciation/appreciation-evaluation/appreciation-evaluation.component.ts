@@ -289,6 +289,16 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     return value === null || value === undefined || value === '' ? null : Number(value);
   }
 
+  /**
+   * مجموعة الحقول الخاصة بقسم — تُربط بكل صف درجة مباشرة.
+   * صفوف الدرجات تُبنى عبر `ngTemplateOutlet`، والقالب يُحلّ من موضعه الأصلي
+   * (خارج `formGroupName`)، فبدون ربط صريح هنا يفشل `formControlName`
+   * برسالة «Cannot find control with name» عند فتح الصفحة.
+   */
+  sectionForm(groupKey: string): FormGroup {
+    return this.form.get(groupKey) as FormGroup;
+  }
+
   maxOf(groupKey: string, path: string): number {
     const group = this.groups.find((g) => g.key === groupKey);
     const criterion = group?.criteria.find((c) => c.path === path);

@@ -209,11 +209,11 @@ export class EncouragingApplicationDetailsComponent implements OnInit, OnDestroy
   }
 
   get canViewEvaluations(): boolean {
-    return this.currentRole === 'supervisor';
+    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
   }
 
   get canManageEvaluations(): boolean {
-    return this.currentRole === 'supervisor';
+    return this.currentRole === 'admin' || this.currentRole === 'supervisor';
   }
 
   get canViewEvaluationSummary(): boolean {
@@ -1613,9 +1613,23 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     { id: 'sec-research-eval', label: 'الأبحاث الدولية', icon: 'fa-microscope' },
     { id: 'sec-activity', label: 'النشاط العلمي', icon: 'fa-flask' },
     { id: 'sec-community', label: 'الأنشطة المجتمعية والإدارية', icon: 'fa-people-group' },
+    { id: 'sec-attachments', label: 'كل الملفات والمرفقات', icon: 'fa-paperclip' },
     { id: 'sec-judges', label: 'المحكمون وتقييماتهم', icon: 'fa-user-tie' },
     { id: 'sec-method', label: 'طريقة احتساب الدرجات', icon: 'fa-scale-balanced' },
   ];
+
+  /** كل ملفات الطلب (عناصر + أبحاث) كما يعيدها الباك. */
+  getAttachments(): Array<{ name: string; url: string; label: string }> {
+    const raw = (this.application as unknown as { attachments?: unknown })?.attachments;
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((att: any) => att && att.url)
+      .map((att: any) => ({
+        name: String(att.originalName || att.fileName || 'مرفق'),
+        url: String(att.url),
+        label: String(att.label || att.category || 'مرفق'),
+      }));
+  }
 
   scrollTo(sectionId: string): void {
     document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1901,10 +1915,27 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
           scores.finalScore === null || scores.finalScore === undefined
             ? null
             : this.round2(scores.finalScore),
+        notes: this.evaluationNotes(scores, ev),
         createdAt: ev.createdAt,
         updatedAt: ev.updatedAt,
       };
     });
+  }
+
+  /** ملاحظات/أسباب المحكّم لكل بند — تظهر للمحكّم ولرئيس اللجنة. */
+  private evaluationNotes(
+    scores: any,
+    ev: any,
+  ): Array<{ key: string; label: string; text: string }> {
+    const raw = scores?.notes ?? ev?.notes ?? null;
+    if (!raw || typeof raw !== 'object') return [];
+    return Object.entries(raw as Record<string, unknown>)
+      .filter(([, text]) => typeof text === 'string' && String(text).trim())
+      .map(([key, text]) => ({
+        key,
+        label: this.getScoreDetailLabel(key),
+        text: String(text).trim(),
+      }));
   }
 
   readonly scoreDetailLabels: Record<string, string> = {
@@ -1944,7 +1975,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     {
       key: 'scipScore.hindexScore',
       max: 20,
-      method: ['نقطة ونصف لكل درجة H-index (موقع Scopus)', 'بحد أقصى 20 درجة'],
+      method: ['نقطة ونصف لكل درجة H-index (قاعدة بيانات WOS)', 'بحد أقصى 20 درجة'],
     },
     {
       key: 'scipScore.citationsScore',
@@ -1982,7 +2013,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
       key: 'scientificActivity.scientificBodyMembership',
       max: 5,
       method: [
-        'درجة للانضمام لهيئة تحرير مجلة دولية مدرجة في Scopus أو WOS',
+        'درجة للانضمام لهيئة تحرير مجلة دولية مدرجة في WOS',
         'نصف درجة لعضوية الجمعيات العلمية المتخصصة',
         'نصف درجة للانضمام لهيئة تحرير مجلة محلية',
       ],

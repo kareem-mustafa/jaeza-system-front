@@ -1,0 +1,150 @@
+<div
+  class="fa4"
+  *ngIf="canAssign"
+  [ngClass]="{ 'fa4--active': isActive, 'fa4--ready': available }"
+>
+  <div class="fa4__head">
+    <span class="fa4__icon"><i class="fa-solid fa-user-shield"></i></span>
+    <div class="fa4__titles">
+      <h3 class="fa4__title">المحكّم الرابع</h3>
+      <p class="fa4__hint">يُعيّن بعد اكتمال تحكيم المحكّمين الأساسيين الثلاثة وقفل تقييماتهم.</p>
+    </div>
+    <span
+      class="fa4__badge"
+      [ngClass]="isActive ? 'fa4__badge--gold' : available ? 'fa4__badge--ok' : 'fa4__badge--muted'"
+    >
+      <i
+        class="fa-solid"
+        [ngClass]="isActive ? 'fa-lock' : available ? 'fa-circle-check' : 'fa-hourglass-half'"
+      ></i>
+      {{ statusLabel }}
+    </span>
+  </div>
+
+  <div class="fa4__meter" *ngIf="!isActive">
+    <div class="fa4__meter-text">
+      <span>اكتمال المحكّمين الأساسيين</span>
+      <b class="fa4__num">{{ finishedCount }} / {{ requiredCount }}</b>
+    </div>
+    <span class="fa4__bar" aria-hidden="true"
+      ><span [style.width.%]="(finishedCount / requiredCount) * 100"></span
+    ></span>
+  </div>
+
+  <div class="fa4__judge" *ngIf="isActive">
+    <div class="fa4__judge-avatar"><i class="fa-solid fa-user-check"></i></div>
+    <div class="fa4__judge-body">
+      <span class="fa4__judge-label">المحكّم الرابع المفعّل</span>
+      <strong class="fa4__judge-name">{{ assignedJudgeName }}</strong>
+      <span class="fa4__judge-date" *ngIf="fourthInfo?.activatedAt">
+        فُعّل في {{ fourthInfo?.activatedAt | date: 'd MMMM y' }}
+      </span>
+    </div>
+  </div>
+
+  <ul class="fa4__reasons" *ngIf="!isActive && !loading && reasons.length">
+    <li *ngFor="let r of reasons">
+      <i class="fa-solid fa-circle-info"></i>
+      <span>{{ r }}</span>
+    </li>
+  </ul>
+
+  <div class="fa4__error" *ngIf="error">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <div class="fa4__foot">
+    <span class="fa4__note" *ngIf="!isActive && !available">
+      يستكمل النظام الأهلية تلقائيًا بعد إنهاء الأساسيين.
+    </span>
+    <span class="fa4__note" *ngIf="!isActive && available && !awardClosed">
+      يُتاح التعيين بعد إغلاق باب التقديم على الجائزة.
+    </span>
+    <span class="fa4__note" *ngIf="isActive">المحكّم الرابع لا يُستبدل بعد التفعيل.</span>
+    <div class="fa4__actions">
+      <button type="button" class="fa4__btn fa4__btn--ghost" (click)="load()" [disabled]="loading">
+        <i class="fa-solid" [ngClass]="loading ? 'fa-spinner fa-spin' : 'fa-arrows-rotate'"></i>
+        تحديث الحالة
+      </button>
+      <button
+        *ngIf="!isActive"
+        type="button"
+        class="fa4__btn fa4__btn--primary"
+        (click)="openModal()"
+        [disabled]="!canOpenAssign"
+      >
+        <i class="fa-solid fa-user-plus"></i>
+        تعيين المحكّم الرابع
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="fa4-modal" *ngIf="showModal" (click)="closeModal()">
+  <div class="fa4-modal__card" (click)="$event.stopPropagation()">
+    <div class="fa4-modal__head">
+      <span class="fa4-modal__icon"><i class="fa-solid fa-user-shield"></i></span>
+      <h3>تعيين المحكّم الرابع</h3>
+      <button type="button" class="fa4-modal__close" (click)="closeModal()">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+    <div class="fa4-modal__body">
+      <p class="fa4-modal__hint">
+        يُضاف المحكّم الرابع إلى لجنة التحكيم بعد أن يُنهي الأساسيون الثلاثة تقييماتهم. التفعيل نهائي.
+      </p>
+
+      <div class="fa4__error" *ngIf="modalError">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span>{{ modalError }}</span>
+      </div>
+
+      <label class="fa4-field">
+        <span class="fa4-field__label">سبب التفعيل (اختياري)</span>
+        <textarea rows="2" maxlength="500" [(ngModel)]="reason" placeholder="سبب اختيار هذا المحكّم…"></textarea>
+      </label>
+
+      <div class="fa4-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="search" [(ngModel)]="search" placeholder="ابحث بالاسم أو البريد أو الكلية…" />
+      </div>
+
+      <div class="fa4-options">
+        <label
+          class="fa4-option"
+          *ngFor="let j of candidates"
+          [ngClass]="{ 'is-selected': selectedJudgeId === optionId(j) }"
+        >
+          <input
+            type="radio"
+            name="fourthJudgeOption"
+            [value]="optionId(j)"
+            [checked]="selectedJudgeId === optionId(j)"
+            (change)="select(optionId(j))"
+          />
+          <span class="fa4-option__body">
+            <b>{{ j.fullName || 'بدون اسم' }}</b>
+            <small>{{ optionMeta(j) || '—' }} <span *ngIf="j.email" dir="ltr">— {{ j.email }}</span></small>
+          </span>
+          <i class="fa-solid fa-circle-check fa4-option__check" *ngIf="selectedJudgeId === optionId(j)"></i>
+        </label>
+        <p class="fa4-modal__hint" *ngIf="!candidates.length">
+          لا يوجد محكّمون متاحون — الأساسيون وصاحب الطلب مستثنون.
+        </p>
+      </div>
+    </div>
+    <div class="fa4-modal__foot">
+      <button type="button" class="fa4__btn fa4__btn--ghost" (click)="closeModal()">إلغاء</button>
+      <button
+        type="button"
+        class="fa4__btn fa4__btn--primary"
+        (click)="save()"
+        [disabled]="saving || !selectedJudgeId"
+      >
+        <i class="fa-solid" [ngClass]="saving ? 'fa-spinner fa-spin' : 'fa-user-shield'"></i>
+        تأكيد وتعيين
+      </button>
+    </div>
+  </div>
+</div>

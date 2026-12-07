@@ -130,6 +130,9 @@ import { EncouragingApplicationDetailsComponent } from './encouraging/encouragin
 import { EncouragingApplicationFormComponent } from './encouraging/encouraging-application-form/encouraging-application-form.component';
 import { EncouragingEvaluationComponent } from './encouraging/encouraging-evaluation/encouraging-evaluation.component';
 
+// ✅ لوحة المحكّم الرابع — مكوّن مشترك بين الجوائز
+import { FourthArbitratorPanelComponent } from './shared/fourth-arbitrator/fourth-arbitrator-panel.component';
+
 // Prize screens (shared across roles)
 import { PrizeApplicationDetailsComponent } from './scientific-publishing/application-details/application-details.component';
 import { PrizeAwardDetailsComponent } from './scientific-publishing/award-details/award-details.component';
@@ -249,6 +252,9 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     EncouragingApplicationDetailsComponent,
     EncouragingApplicationFormComponent,
     EncouragingEvaluationComponent,
+
+    // ✅ المحكّم الرابع (مشترك بين الجوائز الست)
+    FourthArbitratorPanelComponent,
   ],
   imports: [
     BrowserModule,

@@ -217,6 +217,26 @@
   letter-spacing: -0.01em;
 }
 
+.sup-hero__text {
+  min-width: 0;
+}
+
+.sup-hero__sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 7px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.sup-hero__sub i {
+  color: var(--gold-bright);
+  font-size: 12px;
+}
+
 .sup-hero__title::after {
   content: '';
   display: block;

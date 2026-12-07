@@ -202,10 +202,16 @@
               <i class="fa-solid" [ngClass]="allEntriesOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
               {{ allEntriesOpen ? 'طوي الكل' : 'فتح الكل' }}
             </button>
-            <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addEntry()" title="إضافة بحث جديد">
+            <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addEntry()"
+              [disabled]="entries.length >= MAX_ENTRIES" title="إضافة بحث جديد">
               <i class="fa-solid fa-plus"></i> إضافة بحث
             </button>
           </app-award-form-header>
+
+          <p class="hf-list-note">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            يمكنك إضافة حتى {{ MAX_ENTRIES }} أبحاث مفهرسة في WOS فقط.
+          </p>
 
           <div *ngFor="let entry of entries.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i"
             class="hf-research-card" [class.is-collapsed]="!isEntryOpen(i)" [id]="'entry-card-' + i">
@@ -239,7 +245,7 @@
             <div class="hf-research-card-body" *ngIf="isEntryOpen(i)">
               <div class="hf-cat-block">
                 <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">1</span> بيانات البحث</h4>
-                <p class="hf-cat-block-desc">عنوان البحث واسم المجلة وسنة النشر ودور الباحث.</p>
+                <p class="hf-cat-block-desc">عنوان البحث ودور الباحث. تُقبل الأبحاث المفهرسة في WOS فقط.</p>
                 <div class="hf-form-grid">
                   <div class="hf-form-group hf-full">
                     <label class="hf-field__label">عنوان البحث <span class="hf-required">*</span></label>
@@ -249,6 +255,24 @@
                       {{ backendError('researches.' + i + '.title') }}
                     </span>
                   </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">دور الباحث <span class="hf-required">*</span></label>
+                    <select class="hf-form-control hf-select" formControlName="applicantRole"
+                      [class.is-invalid]="!!backendError('researches.' + i + '.applicantRole')">
+                      <option value="">اختر الدور</option>
+                      <option *ngFor="let role of applicantRoles" [value]="role.value">{{ role.label }}</option>
+                    </select>
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.applicantRole')">
+                      {{ backendError('researches.' + i + '.applicantRole') }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hf-cat-block">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">2</span> المجلة والنشر</h4>
+                <p class="hf-cat-block-desc">اسم المجلة التي نُشر فيها البحث وسنة النشر.</p>
+                <div class="hf-form-grid">
                   <div class="hf-form-group">
                     <label class="hf-field__label">اسم المجلة <span class="hf-required">*</span></label>
                     <input type="text" class="hf-form-control hf-input" formControlName="journalName"
@@ -266,6 +290,21 @@
                       {{ backendError('researches.' + i + '.publicationYear') }}
                     </span>
                   </div>
+                </div>
+              </div>
+
+              <div class="hf-cat-block hf-no-border">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">3</span> التصنيف والاعتماد</h4>
+                <p class="hf-cat-block-desc">تصنيف المجلة وفق Web of Science (WOS) فقط.</p>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group">
+                    <span class="hf-field__label">الاعتماد</span>
+                    <span class="hf-wos-chip">
+                      <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                      مفهرسة في WOS
+                    </span>
+                    <span class="hf-field-hint">لا تُقبل الأبحاث غير المفهرسة في WOS.</span>
+                  </div>
                   <div class="hf-form-group">
                     <label class="hf-field__label">الربع (Quartile) <span class="hf-required">*</span></label>
                     <select class="hf-form-control hf-select" formControlName="quartile"
@@ -277,55 +316,18 @@
                       {{ backendError('researches.' + i + '.quartile') }}
                     </span>
                   </div>
-                  <div class="hf-form-group">
-                    <label class="hf-field__label">دور الباحث <span class="hf-required">*</span></label>
-                    <select class="hf-form-control hf-select" formControlName="applicantRole"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.applicantRole')">
-                      <option value="">اختر الدور</option>
-                      <option *ngFor="let role of applicantRoles" [value]="role.value">{{ role.label }}</option>
-                    </select>
-                    <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.applicantRole')">
-                      {{ backendError('researches.' + i + '.applicantRole') }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="hf-cat-block hf-no-border">
-                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">2</span> مرفقات البحث</h4>
-                <p class="hf-cat-block-desc">PDF أو صورة — بحد أقصى {{ MAX_FILE_SIZE_MB }} ميجابايت للملف.</p>
-                <div class="hf-form-grid">
-                  <div class="hf-form-group" *ngFor="let cat of researchFileCategories">
-                    <label class="hf-field__label">{{ researchFileLabels[cat] || cat }}</label>
-                    <ng-container *ngIf="getFilePreview(i, cat) as preview; else uploadNew">
-                      <span class="hf-chip hf-proof-chip">
-                        <span class="hf-chip__icon hf-proof-badge">{{ cat }}</span>
-                        <button type="button" class="hf-chip__name hf-proof-chip-name" dir="ltr"
-                          (click)="viewFile(preview.url, preview.name)">{{ preview.name }}</button>
-                        <span class="hf-chip__actions">
-                          <button type="button" class="hf-chip__btn" (click)="removeFile(i, cat)" title="حذف الملف">
-                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                          </button>
-                        </span>
-                      </span>
-                    </ng-container>
-                    <ng-template #uploadNew>
-                      <label class="hf-proof-upload-btn">
-                        <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
-                        <span>رفع المرفق</span>
-                        <input type="file" hidden [attr.aria-label]="researchFileLabels[cat] || cat"
-                          (change)="onFileSelected($event, i, cat)" />
-                      </label>
-                    </ng-template>
-                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addEntry()">
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addEntry()"
+            [disabled]="entries.length >= MAX_ENTRIES">
             <i class="fa-solid fa-plus"></i> إضافة بحث جديد
           </button>
+          <p class="hf-list-note hf-list-note--center" *ngIf="entries.length >= MAX_ENTRIES">
+            وصلت للحد الأقصى ({{ MAX_ENTRIES }} أبحاث).
+          </p>
         </div>
       </section>
 
@@ -419,69 +421,6 @@
           </ul>
         </div>
 
-        <!-- publishedWorks موجودة تحت academicActivities في الـFormGroup وفي الباك،
-             فلازم نربط الـFormArray داخل formGroupName="academicActivities". -->
-        <div formGroupName="academicActivities">
-        <section class="hf-list-card hf-works-card" formArrayName="publishedWorks">
-          <app-award-form-header title="المؤلفات" icon="fa-solid fa-book-open">
-            <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addPublishedWork()">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i>
-              إضافة مؤلف
-            </button>
-          </app-award-form-header>
-
-          <div class="hf-list-empty hf-empty" *ngIf="publishedWorks.length === 0">
-            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-            <span>لا توجد مؤلفات مضافة بعد. اضغط «إضافة مؤلف» للبدء.</span>
-          </div>
-
-          <article class="hf-work-entry" *ngFor="let w of publishedWorks.controls; let i = index; trackBy: trackByIndex"
-            [formGroupName]="i">
-            <header class="hf-work-entry-head">
-              <span class="hf-work-num">{{ i + 1 }}</span>
-              <div class="hf-work-entry-title">
-                <strong>{{ publicationScopeLabel(w.get('scope')?.value) === '—' ? 'مؤلف علمي' : publicationScopeLabel(w.get('scope')?.value) }}</strong>
-                <small>{{ w.get('publishingHousesName')?.value || 'لم يتم إدخال دار النشر بعد' }}</small>
-              </div>
-              <button type="button" class="hf-btn-remove-entry" (click)="removePublishedWork(i)">
-                <i class="fa-solid fa-trash" aria-hidden="true"></i>
-                <span>حذف</span>
-              </button>
-            </header>
-
-            <div class="hf-work-grid">
-              <label class="hf-w-field">
-                <span class="hf-w-label hf-field__label">النوع <span class="hf-required">*</span></span>
-                <select class="hf-w-input hf-select" formControlName="scope">
-                  <option value="">اختر النوع</option>
-                  <option *ngFor="let scope of publicationScopes" [value]="scope">{{ publicationScopeLabels[scope] }}</option>
-                </select>
-              </label>
-              <label class="hf-w-field">
-                <span class="hf-w-label hf-field__label">اسم دار النشر</span>
-                <input type="text" class="hf-w-input hf-input" formControlName="publishingHousesName" />
-              </label>
-              <label class="hf-w-field">
-                <span class="hf-w-label hf-field__label">اسم الناشر</span>
-                <input type="text" class="hf-w-input hf-input" formControlName="publisherName" />
-              </label>
-              <label class="hf-w-field">
-                <span class="hf-w-label hf-field__label">سنة النشر</span>
-                <input type="number" class="hf-w-input hf-input" formControlName="publishYear" min="1900" max="2100" placeholder="2024" />
-              </label>
-              <label class="hf-w-field hf-w-span2">
-                <span class="hf-w-label hf-field__label">رابط المؤلف</span>
-                <input type="url" class="hf-w-input hf-input" formControlName="link" dir="ltr" placeholder="https://" />
-              </label>
-              <div class="hf-w-field hf-w-full">
-                <span class="hf-w-label hf-field__label">مستند الإثبات</span>
-                <ng-container *ngTemplateOutlet="proofTpl; context: { key: publishedWorksFileBase + '.' + i }"></ng-container>
-              </div>
-            </div>
-          </article>
-        </section>
-        </div>
-
         <app-award-form-header title="الأنشطة" icon="fa-solid fa-clipboard-list"></app-award-form-header>
 
         <section class="hf-award-cat is-expanded">
@@ -565,6 +504,69 @@
             </ng-container>
           </div>
         </section>
+
+        <!-- publishedWorks موجودة تحت academicActivities في الـFormGroup وفي الباك،
+             فلازم نربط الـFormArray داخل formGroupName="academicActivities". -->
+        <div formGroupName="academicActivities">
+          <section class="hf-list-card hf-works-card" formArrayName="publishedWorks">
+            <app-award-form-header title="المؤلفات" icon="fa-solid fa-book-open">
+              <button type="button" class="hf-btn-navy hf-btn hf-btn--primary" (click)="addPublishedWork()">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                إضافة مؤلف
+              </button>
+            </app-award-form-header>
+
+            <div class="hf-list-empty hf-empty" *ngIf="publishedWorks.length === 0">
+              <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+              <span>لا توجد مؤلفات مضافة بعد. اضغط «إضافة مؤلف» للبدء.</span>
+            </div>
+
+            <article class="hf-work-entry" *ngFor="let w of publishedWorks.controls; let i = index; trackBy: trackByIndex"
+              [formGroupName]="i">
+              <header class="hf-work-entry-head">
+                <span class="hf-work-num">{{ i + 1 }}</span>
+                <div class="hf-work-entry-title">
+                  <strong>{{ publicationScopeLabel(w.get('scope')?.value) === '—' ? 'مؤلف علمي' : publicationScopeLabel(w.get('scope')?.value) }}</strong>
+                  <small>{{ w.get('publishingHousesName')?.value || 'لم يتم إدخال دار النشر بعد' }}</small>
+                </div>
+                <button type="button" class="hf-btn-remove-entry" (click)="removePublishedWork(i)">
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  <span>حذف</span>
+                </button>
+              </header>
+
+              <div class="hf-work-grid">
+                <label class="hf-w-field">
+                  <span class="hf-w-label hf-field__label">النوع <span class="hf-required">*</span></span>
+                  <select class="hf-w-input hf-select" formControlName="scope">
+                    <option value="">اختر النوع</option>
+                    <option *ngFor="let scope of publicationScopes" [value]="scope">{{ publicationScopeLabels[scope] }}</option>
+                  </select>
+                </label>
+                <label class="hf-w-field">
+                  <span class="hf-w-label hf-field__label">اسم دار النشر</span>
+                  <input type="text" class="hf-w-input hf-input" formControlName="publishingHousesName" />
+                </label>
+                <label class="hf-w-field">
+                  <span class="hf-w-label hf-field__label">اسم الناشر</span>
+                  <input type="text" class="hf-w-input hf-input" formControlName="publisherName" />
+                </label>
+                <label class="hf-w-field">
+                  <span class="hf-w-label hf-field__label">سنة النشر</span>
+                  <input type="number" class="hf-w-input hf-input" formControlName="publishYear" min="1900" max="2100" placeholder="2024" />
+                </label>
+                <label class="hf-w-field hf-w-span2">
+                  <span class="hf-w-label hf-field__label">رابط المؤلف</span>
+                  <input type="url" class="hf-w-input hf-input" formControlName="link" dir="ltr" placeholder="https://" />
+                </label>
+                <div class="hf-w-field hf-w-full">
+                  <span class="hf-w-label hf-field__label">مستند الإثبات</span>
+                  <ng-container *ngTemplateOutlet="proofTpl; context: { key: publishedWorksFileBase + '.' + i }"></ng-container>
+                </div>
+              </div>
+            </article>
+          </section>
+        </div>
 
         <div class="sa-group hf-sa-group full-width hf-full-width" formArrayName="communityActivities">
           <app-award-form-header title="الأنشطة المجتمعية" icon="fa-solid fa-building-columns">

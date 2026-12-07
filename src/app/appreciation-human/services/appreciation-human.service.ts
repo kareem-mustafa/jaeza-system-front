@@ -168,6 +168,8 @@ export class HumanAppreciationService {
     return this.http
       .get<HumanApiResponse<HumanSuggestedGrades>>(
         `${this.BASE}/${applicationId}/grades`,
+        // بيانات اختيارية: غياب المسار لا يجب أن يُظهر رسالة خطأ للمستخدم
+        { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(map((res) => res.data as HumanSuggestedGrades));
   }

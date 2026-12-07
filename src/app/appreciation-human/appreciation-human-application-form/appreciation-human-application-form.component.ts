@@ -3339,6 +3339,16 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     // ملفات جديدة اختارها المستخدم في هذه الجلسة
     this.proofFiles.forEach((files, key) => append(key, files));
 
+    // ملفات محفوظة سابقًا لم تُستبدل: نرسل رابطها في نفس الحقل حتى يبقى
+    // الملف وسجل المرفق في قاعدة البيانات بعد الحفظ بدون رفع جديد.
+    this.savedProofs.forEach((proofs, key) => {
+      if (!this.isProofKeyLive(key)) return;
+      if ((this.proofFiles.get(key)?.length ?? 0) > 0) return;
+      const field = this.proofFieldName(key);
+      proofs.forEach((proof) => {
+        if (proof.url) fd.append(field, proof.url);
+      });
+    });
   }
 
 

@@ -1898,3 +1898,107 @@ app-author-multi-select.is-invalid {
   display: flex;
   flex-direction: column;
 }
+
+/* 13) خطوة التقييم العلمي للبحوث الدولية — تصنيف Scopus/WOS والمجلس الأعلى */
+.hf-classification-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: rgba(31, 65, 104, 0.06);
+  border: 1px solid rgba(31, 65, 104, 0.14);
+  color: var(--ink-soft, #374151);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.hf-classification-note i {
+  color: var(--navy, #1f4168);
+  margin-top: 3px;
+}
+.hf-classification-section .hf-list-empty {
+  margin-bottom: 12px;
+}
+.hf-classification-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: var(--shadow-sm);
+}
+.hf-classification-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+  flex: 1 1 320px;
+}
+.hf-classification-title small {
+  font-size: 12px;
+  color: var(--muted, #6b7280);
+}
+.hf-classification-title strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink, #111827);
+  overflow-wrap: anywhere;
+}
+.hf-classification-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+  flex: 1 1 420px;
+}
+.hf-classification-controls .hf-form-group {
+  margin: 0;
+  min-width: 190px;
+  flex: 1 1 190px;
+}
+
+/* صفوف تصنيف الأبحاث في صفحة المراجعة */
+.hf-rv-classification-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hf-rv-classification-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(31, 65, 104, 0.04);
+  border: 1px solid rgba(31, 65, 104, 0.12);
+}
+.hf-rv-classification-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.hf-rv-classification-main h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink, #111827);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 720px) {
+  .hf-classification-item,
+  .hf-rv-classification-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .hf-classification-controls {
+    flex-basis: auto;
+  }
+}

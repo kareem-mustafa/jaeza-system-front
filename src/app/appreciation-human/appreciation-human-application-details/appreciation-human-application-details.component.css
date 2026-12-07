@@ -2624,3 +2624,815 @@ textarea.hd-input {
     padding: var(--sp-3);
   }
 }
+
+/* ── أسباب الدرجات وملاحظات المحكّم ── */
+.hd-ev-notes {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--c-border-soft, #e2e8f0);
+  border-radius: var(--radius-md, 14px);
+  background: var(--c-surface-alt, #f8fafc);
+}
+
+.hd-ev-notes__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--c-ink, #1e293b);
+}
+
+.hd-ev-notes__title i {
+  color: var(--c-primary, #1f4168);
+}
+
+.hd-ev-notes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-ev-notes__list li {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--c-surface, #ffffff);
+  border: 1px solid var(--c-border-soft, #e2e8f0);
+}
+
+.hd-ev-notes__label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-muted, #64748b);
+  margin-bottom: 2px;
+}
+
+.hd-ev-notes__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--c-ink, #1e293b);
+  white-space: pre-line;
+}
+/* ============================================================================
+   تحسينات التصميم — صفحة تفاصيل الطلب (التقديرية: العلمي والإنساني)
+   تحافظ على الهوية (الكحلي + الذهبي) وتضبط البانر والهيدر والأقسام
+   والاستجابة للشاشات بدون تغيير أي منطق أو بيانات.
+   ========================================================================== */
+
+/* ───────── البانر والهيدر ───────── */
+
+.hd-hero {
+  padding: 26px 30px;
+  border-radius: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 22px 44px -28px rgba(15, 39, 64, 0.75);
+}
+
+/* حلقات أهدأ وأصغر حتى لا تزاحم النص */
+.hd-hero::after {
+  inset-inline-end: -70px;
+  top: -110px;
+  width: 270px;
+  height: 270px;
+  box-shadow: 0 0 0 38px rgba(236, 217, 160, 0.05), 0 0 0 76px rgba(236, 217, 160, 0.03);
+}
+
+.hd-hero__top {
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.hd-hero__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  font-size: 22px;
+  margin-top: 2px;
+}
+
+.hd-hero__title {
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.hd-hero__title::after {
+  width: 44px;
+  height: 3px;
+  margin-top: 8px;
+}
+
+.hd-hero__subtitle {
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #d7e2f0;
+  gap: 8px 10px;
+}
+
+.hd-hero .hd-ref-code {
+  padding: 3px 10px;
+  font-size: 12.5px;
+}
+
+.hd-hero__meta {
+  margin-top: 10px;
+  gap: 8px;
+}
+
+.hd-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.hd-meta-item i {
+  font-size: 11px;
+  color: var(--gold-bright, #e0b64a);
+}
+
+/* أزرار الإجراءات: صف واحد منظم قابل للالتفاف */
+.hd-hero__actions {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 8px;
+}
+
+.hd-hero__actions .hd-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}
+
+/* حلقة الدرجة */
+.hd-score-ring {
+  width: 92px;
+  height: 92px;
+}
+
+.hd-score-ring__value {
+  font-size: 24px;
+}
+
+.hd-score-ring__max {
+  font-size: 10.5px;
+}
+
+/* ───────── شريط الملخص السريع ───────── */
+
+.hd-quickstats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 0;
+}
+
+.hd-quickstat {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 1px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border-soft);
+  border-radius: 14px;
+  background: var(--c-surface);
+  box-shadow: 0 8px 20px -18px rgba(15, 39, 64, 0.45);
+}
+
+.hd-quickstat > i {
+  grid-row: 1 / span 2;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--c-primary);
+  background: var(--c-primary-soft);
+}
+
+.hd-quickstat__label {
+  font-size: 11.5px;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-quickstat__value {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--c-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-quickstat--score {
+  border-color: var(--c-gold-line);
+  background: var(--c-gold-soft);
+}
+
+.hd-quickstat--score > i {
+  background: rgba(185, 138, 30, 0.14);
+  color: var(--c-gold-text);
+}
+
+.hd-quickstat--score .hd-quickstat__value {
+  color: var(--c-gold-text);
+}
+
+/* ───────── البطاقات والأقسام ───────── */
+
+.hd-panel {
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 39, 64, 0.04), 0 18px 36px -34px rgba(15, 39, 64, 0.42);
+}
+
+.hd-sec-head {
+  padding: 14px 18px;
+  gap: 12px;
+}
+
+.hd-sec-head__icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+.hd-sec-head__title {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.hd-sec-head__hint {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.hd-sec-head__count {
+  min-width: 34px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.hd-sec-body {
+  padding: 18px;
+  gap: 16px;
+}
+
+.hd-sub-head {
+  margin-bottom: 10px;
+  font-size: 13.5px;
+}
+
+/* القراءة على الشاشات الكبيرة: عرض أريح للفقرات */
+.hd-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+/* جداول أوضح */
+.hd-summary-table tbody tr:nth-child(even) td {
+  background: rgba(31, 65, 104, 0.03);
+}
+
+/* ───────── الاستجابة ───────── */
+
+@media (max-width: 1200px) {
+  .hd-layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .hd-hero {
+    padding: 22px 22px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .hd-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .hd-sidenav {
+    position: static;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding: 8px;
+    scrollbar-width: thin;
+  }
+
+  .hd-sidenav__title {
+    display: none;
+  }
+
+  .hd-sidenav__link {
+    width: auto;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 8px 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .hd-page {
+    padding: 16px 12px 40px;
+    gap: 14px;
+  }
+
+  .hd-hero {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  .hd-hero__top {
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hd-hero__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 17px;
+  }
+
+  .hd-hero__title {
+    font-size: 20px;
+  }
+
+  .hd-hero__subtitle {
+    font-size: 12.5px;
+  }
+
+  .hd-hero__meta {
+    gap: 6px;
+  }
+
+  .hd-meta-item {
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+
+  .hd-score-ring {
+    width: 72px;
+    height: 72px;
+  }
+
+  .hd-score-ring__value {
+    font-size: 18px;
+  }
+
+  .hd-score-ring__max {
+    font-size: 9px;
+  }
+
+  .hd-hero__actions .hd-btn {
+    flex: 1 1 auto;
+    min-height: 36px;
+  }
+
+  .hd-quickstats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .hd-sec-head {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .hd-sec-head__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+
+  .hd-sec-head__title {
+    font-size: 14.5px;
+  }
+
+  .hd-sec-body {
+    padding: 14px;
+    gap: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-quickstat,
+  .hd-sec-head__icon {
+    transition: none;
+  }
+}
+/* ── ضبط المسافات: إلغاء تداخل الشرائط مع البانر ── */
+.hd-hero {
+  padding: 26px 30px 30px;
+}
+
+.hd-readonly-banner,
+.hd-progress-strip {
+  margin: 0;
+  border-radius: 16px;
+}
+
+@media (max-width: 720px) {
+  .hd-hero {
+    padding: 18px 16px 22px;
+  }
+
+  .hd-readonly-banner,
+  .hd-progress-strip {
+    margin: 0;
+    border-radius: 14px;
+  }
+}
+@media (max-width: 560px) {
+  .hd-hero__icon {
+    display: none;
+  }
+
+  .hd-hero__title {
+    font-size: 18.5px;
+  }
+
+  .hd-score-ring {
+    width: 64px;
+    height: 64px;
+  }
+
+  .hd-score-ring::before {
+    inset: 6px;
+  }
+
+  .hd-score-ring__value {
+    font-size: 16px;
+  }
+
+  .hd-score-ring__max {
+    font-size: 8.5px;
+  }
+
+  .hd-sidenav__link {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+
+  .hd-quickstat {
+    grid-template-columns: 26px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 8px 10px;
+  }
+
+  .hd-quickstat > i {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+
+  .hd-quickstat__value {
+    font-size: 13px;
+  }
+}
+/* ============================================================================
+   ضبط العرض: مؤشرات البحث، الأزرار، وكتل البيانات
+   ========================================================================== */
+
+/* ───────── مؤشر هيرش والاستشهادات: صغير ومرتب داخل قسم النشر ───────── */
+.hd-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.hd-metric {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--c-border-soft);
+  border-radius: 12px;
+  background: var(--c-sunken);
+  min-width: 0;
+}
+
+.hd-metric__icon {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--c-primary);
+  background: var(--c-primary-soft);
+}
+
+.hd-metric__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hd-metric__label {
+  font-size: 11.5px;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hd-metric__value {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--c-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-metric--file .hd-metric__icon {
+  color: var(--c-gold-text);
+  background: var(--c-gold-soft);
+}
+
+.hd-metric__link {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: start;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--c-primary);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-metric__link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.hd-metric__link:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* ───────── الأزرار: مقاس واحد وشكل واحد ───────── */
+.hd-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  gap: 6px;
+}
+
+.hd-btn i {
+  font-size: 12px;
+  line-height: 1;
+}
+
+.hd-btn--sm {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  border-radius: 9px;
+}
+
+.hd-btn--sm i {
+  font-size: 11px;
+}
+
+.hd-hero__actions .hd-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 12.5px;
+  border-radius: 10px;
+}
+
+.hd-sec-head__extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.hd-action-btn {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.hd-link-btn {
+  font-size: 12.5px;
+  gap: 5px;
+}
+
+.hd-chip__btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+/* ───────── كتل البيانات ───────── */
+.hd-kv {
+  padding: 9px 11px;
+  border-radius: 10px;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hd-kv__label {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.hd-kv__value {
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+/* كتل البحث/المجلة */
+.hd-rb-grid {
+  gap: 12px;
+}
+
+.hd-rb-block {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fbfcfe;
+}
+
+.hd-rb-title {
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.hd-rb-row {
+  padding: 5px 0;
+  font-size: 12.5px;
+  gap: 12px;
+  border-bottom: 1px dashed var(--c-border-soft);
+}
+
+.hd-rb-row:last-child {
+  border-bottom: 0;
+}
+
+.hd-rb-row dd {
+  max-width: 68%;
+  line-height: 1.6;
+}
+
+/* بطاقة بند علمي / بحث */
+.hd-item-card {
+  border-radius: 16px;
+}
+
+.hd-item-card__head {
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+.hd-item-card__title {
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+.hd-item-card__body {
+  padding: 14px;
+  gap: 12px;
+}
+
+.hd-item-card__foot {
+  padding: 10px 14px;
+  gap: 8px;
+}
+
+/* بطاقة تصنيف */
+.hd-cat-card {
+  border-radius: 14px;
+}
+
+.hd-cat-row {
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.hd-cat-row__title {
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* الملفات */
+.hd-file-card {
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.hd-file-card__name {
+  font-size: 12.5px;
+}
+
+/* الشرائح */
+.hd-chip {
+  border-radius: 9px;
+}
+
+/* الجداول */
+.hd-summary-table {
+  font-size: 12.5px;
+}
+
+.hd-summary-table thead th {
+  padding: 10px 12px;
+  font-size: 11.5px;
+}
+
+.hd-summary-table tbody td {
+  padding: 10px 12px;
+  line-height: 1.65;
+}
+
+/* الأرقام الكبيرة في ملخص الدرجات */
+.hd-stat__value {
+  font-size: 26px;
+}
+
+.hd-stat {
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+/* ───────── الاستجابة ───────── */
+@media (max-width: 720px) {
+  .hd-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .hd-metric__value {
+    font-size: 17px;
+  }
+
+  .hd-rb-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hd-rb-row dd {
+    max-width: 60%;
+  }
+
+  .hd-summary-table thead th,
+  .hd-summary-table tbody td {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 720px) {
+  .hd-hero__actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .hd-hero__actions .hd-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
