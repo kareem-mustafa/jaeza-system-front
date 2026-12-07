@@ -1,8 +1,15 @@
+/* =========================================================
+   Data Table — جدول بيانات موحد
+   ========================================================= */
+
 :host {
   display: block;
   min-width: 0;
 }
 
+/* =========================================================
+   Table Wrapper
+   ========================================================= */
 .hd-table-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -10,8 +17,29 @@
   border: 1px solid var(--border-light, #e2e8f0);
   border-radius: var(--radius-md, 12px);
   background: var(--surface, #ffffff);
+  box-shadow: 0 1px 3px rgba(15, 39, 73, 0.03);
 }
 
+.hd-table-wrap::-webkit-scrollbar {
+  height: 8px;
+}
+
+.hd-table-wrap::-webkit-scrollbar-track {
+  background: var(--canvas, #f7f9fc);
+}
+
+.hd-table-wrap::-webkit-scrollbar-thumb {
+  background: rgba(31, 65, 104, 0.2);
+  border-radius: 999px;
+}
+
+.hd-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: rgba(31, 65, 104, 0.35);
+}
+
+/* =========================================================
+   Table
+   ========================================================= */
 .hd-table {
   width: 100%;
   border-collapse: collapse;
@@ -23,38 +51,57 @@
   min-width: 520px;
 }
 
-/* الخلايا تُمرَّر من صفحة التفاصيل عبر ng-content، لذلك تُنسَّق من هنا. */
+/* =========================================================
+   Header
+   ========================================================= */
 :host ::ng-deep .hd-table th {
   padding: 12px 14px;
-  background: var(--canvas, #f7f9fc);
-  color: var(--muted, #64748b);
+  background: linear-gradient(180deg, var(--canvas, #f7f9fc), rgba(234, 241, 249, 0.6));
+  color: var(--primary, #1f4168);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   text-align: start;
   white-space: nowrap;
-  border-block-end: 1px solid var(--border, #dbe3ec);
+  border-block-end: 2px solid rgba(201, 162, 39, 0.25);
 }
 
+/* =========================================================
+   Cells
+   ========================================================= */
 :host ::ng-deep .hd-table td {
   padding: 12px 14px;
   color: var(--ink-soft, #334155);
   border-block-end: 1px solid var(--border-light, #e2e8f0);
   vertical-align: middle;
+  line-height: 1.6;
 }
 
 :host ::ng-deep .hd-table tbody tr:last-child td {
   border-block-end: none;
 }
 
+/* Zebra rows */
+:host ::ng-deep .hd-table tbody tr:nth-child(even) {
+  background: rgba(247, 249, 252, 0.5);
+}
+
 :host ::ng-deep .hd-table tbody tr:hover {
   background: var(--primary-soft, #eef4fb);
 }
 
+:host ::ng-deep .hd-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+/* Center cells */
 :host ::ng-deep .hd-table :is(th, td).hd-center {
   text-align: center;
 }
 
-/* جدول ملخص الدرجات: صفوف الإجماليات والدرجة النهائية مميّزة. */
+/* =========================================================
+   Total Rows
+   ========================================================= */
 :host ::ng-deep .hd-score-details-table-wrap .hd-table tbody tr:hover td {
   background: var(--surface, #ffffff);
 }
@@ -78,6 +125,9 @@
   background: inherit;
 }
 
+/* =========================================================
+   Responsive
+   ========================================================= */
 @media (max-width: 640px) {
   .hd-table {
     font-size: 12.5px;
@@ -86,5 +136,33 @@
   :host ::ng-deep .hd-table th,
   :host ::ng-deep .hd-table td {
     padding: 10px 12px;
+  }
+
+  :host ::ng-deep .hd-table th {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hd-table-wrap {
+    border-radius: 10px;
+  }
+
+  .hd-table {
+    font-size: 12px;
+  }
+
+  :host ::ng-deep .hd-table th,
+  :host ::ng-deep .hd-table td {
+    padding: 9px 10px;
+  }
+}
+
+/* =========================================================
+   Reduced Motion
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  :host ::ng-deep .hd-table tbody tr {
+    transition: none;
   }
 }

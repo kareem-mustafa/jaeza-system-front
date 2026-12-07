@@ -119,4 +119,38 @@ describe('AppreciationApplicationDetailsComponent — تعديل الطلب', ()
     expect(component.canEdit).toBeFalse();
     expect(component.editLockReason).toContain('المسودة');
   });
+
+  it('يعرض النشاط العلمي المحفوظ كمصفوفات عناصر (قطاع العلوم) داخل مجموعاته', () => {
+    const application = buildApplication('under_review');
+    application.scientificActivity = {
+      awardsGrantsPatents: [
+        { scope: 'عالمي', kind: 'جائزة' },
+        { scope: 'عالمي', kind: 'جائزة' },
+        { scope: 'محلي', kind: 'منحة' },
+      ],
+      scientificBodyMembership: [{ type: 'عضوية جمعية علمية متخصصة' }],
+      conferenceParticipation: [
+        { type: 'حضور مؤتمر محلي' },
+        { type: 'حضور مؤتمر محلي' },
+      ],
+      thesisSupervision: [{ thesesCount: 3 }],
+      reviewActivities: [{ type: 'تحكيم رسائل علمية' }],
+      fundedResearch: [{ role: 'مشروع بحثي ممول من الجامعة' }],
+    } as any;
+    component['application'] = application as any;
+
+    const groups = (component as any).buildActivityGroups() as Array<{
+      fields: Array<{ key: string; active: boolean; count: number | null }>;
+    }>;
+    const fields = groups.flatMap((group) => group.fields);
+    const field = (key: string) => fields.find((item) => item.key === key);
+
+    expect(field('agp.isGlobal.award')?.count).toBe(2);
+    expect(field('agp.isLocal.grants')?.active).toBeTrue();
+    expect(field('scientificBodyMembership.isSpecial')?.count).toBe(1);
+    expect(field('conferenceParticipation.isLocalConference')?.count).toBe(2);
+    expect(field('thesisSupervision.isSupervised')?.count).toBe(3);
+    expect(field('reviewActivities.isThesis')?.active).toBeTrue();
+    expect(field('fundedResearch.isUni')?.count).toBe(1);
+  });
 });

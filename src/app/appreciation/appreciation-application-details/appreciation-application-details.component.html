@@ -153,6 +153,15 @@
     </button>
   </div>
 
+    <!-- تنبيه أخطاء المرفقات (كان يُحفظ في TS دون عرض) -->
+  <div class="hd-banner hd-banner--error" *ngIf="attachmentError" dir="rtl" role="alert">
+    <i class="fa-solid fa-paperclip"></i>
+    <span>{{ attachmentError }}</span>
+    <button type="button" class="hd-btn hd-btn--outline hd-btn--sm hd-banner-action" (click)="clearAttachmentError()">
+      إخفاء
+    </button>
+  </div>
+
   <!-- ════════════════════ المحتوى: تنقل جانبي + أقسام ════════════════════ -->
   <div *ngIf="!loading && !error && application" class="hd-layout">
     <nav class="hd-sidenav" aria-label="التنقل داخل الصفحة">
@@ -819,11 +828,6 @@
               <span class="hd-chipstat"><i class="fa-solid fa-hashtag"></i> إجمالي العدد <b class="hd-num">{{ activityStats.total }}</b></span>
               <span class="hd-chipstat"><i class="fa-solid fa-layer-group"></i> مجموعات <b class="hd-num">{{ activityGroups.length }}</b></span>
             </div>
-            <label class="hd-switch">
-              <input type="checkbox" [(ngModel)]="showInactiveActivity" />
-              <span class="hd-switch-track"></span>
-              <span class="hd-switch-text">إظهار البنود غير المفعّلة</span>
-            </label>
           </div>
 
           <div class="hd-cat-grid">

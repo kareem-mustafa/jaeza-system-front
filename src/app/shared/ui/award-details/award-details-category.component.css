@@ -1,39 +1,68 @@
+/* =========================================================
+   Award Category Band — شريط عنوان الفئة
+   ========================================================= */
+
 :host {
   display: block;
   min-width: 0;
   margin-block-start: 6px;
 }
 
+/* =========================================================
+   Band
+   ========================================================= */
 .hd-cat-band {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  background: linear-gradient(
-    to left,
-    var(--primary-tint, #eaf1f9) 0%,
-    rgba(234, 241, 249, 0.25) 55%,
-    transparent 100%
-  );
+  gap: 14px;
+  padding: 12px 18px;
+  background:
+    linear-gradient(
+      to left,
+      var(--primary-tint, #eaf1f9) 0%,
+      rgba(234, 241, 249, 0.45) 45%,
+      rgba(255, 255, 255, 0.85) 100%
+    );
   border: 1px solid var(--border-light, #e2e8f0);
-  border-inline-start: 3px solid var(--gold, #c9a227);
+  border-inline-start: 4px solid var(--gold, #c9a227);
   border-radius: var(--radius-md, 12px);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
+.hd-cat-band:hover {
+  border-color: rgba(201, 162, 39, 0.35);
+  border-inline-start-color: var(--gold, #c9a227);
+  box-shadow: 0 2px 8px -2px rgba(15, 39, 64, 0.06);
+}
+
+/* =========================================================
+   Icon
+   ========================================================= */
 .hd-cat-band__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-sm, 9px);
   background: var(--gold-soft, #fbf5e2);
   border: 1px solid var(--gold-line, #e8d79a);
   color: var(--gold-text, #8a6d1b);
-  font-size: 14px;
+  font-size: 15px;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
+.hd-cat-band:hover .hd-cat-band__icon {
+  background: linear-gradient(145deg, #e0b64a, #b98a1e);
+  border-color: #b98a1e;
+  color: #fff;
+}
+
+/* =========================================================
+   Text
+   ========================================================= */
 .hd-cat-band__text {
   flex: 1 1 auto;
   min-width: 0;
@@ -43,9 +72,11 @@
   display: block;
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   color: var(--gold-text, #8a6d1b);
   line-height: 1.4;
+  margin-bottom: 2px;
 }
 
 .hd-cat-band__title {
@@ -53,41 +84,117 @@
   font-size: 15px;
   font-weight: 800;
   color: var(--primary, #0f2749);
-  line-height: 1.5;
+  line-height: 1.45;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .hd-cat-band__hint {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
   font-size: 12px;
   color: var(--muted, #64748b);
   line-height: 1.6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+/* =========================================================
+   Count
+   ========================================================= */
 .hd-cat-band__count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  min-width: 26px;
-  height: 24px;
-  padding: 0 10px;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 11px;
   border-radius: 999px;
   background: var(--surface, #ffffff);
   border: 1px solid var(--border-light, #e2e8f0);
   color: var(--primary, #0f2749);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 2px rgba(15, 39, 64, 0.04);
 }
 
+/* =========================================================
+   Responsive
+   ========================================================= */
 @media (max-width: 640px) {
   .hd-cat-band {
-    padding: 8px 12px;
-    gap: 10px;
+    padding: 10px 14px;
+    gap: 11px;
+    border-inline-start-width: 3px;
+  }
+
+  .hd-cat-band__icon {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+    border-radius: 8px;
+  }
+
+  .hd-cat-band__label {
+    font-size: 10.5px;
+  }
+
+  .hd-cat-band__title {
+    font-size: 14px;
   }
 
   .hd-cat-band__hint {
     display: none;
+  }
+
+  .hd-cat-band__count {
+    font-size: 12px;
+    height: 24px;
+    min-width: 26px;
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hd-cat-band {
+    padding: 9px 12px;
+    gap: 9px;
+    border-radius: 10px;
+  }
+
+  .hd-cat-band__icon {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+    border-radius: 7px;
+  }
+
+  .hd-cat-band__label {
+    font-size: 10px;
+  }
+
+  .hd-cat-band__title {
+    font-size: 13px;
+  }
+
+  .hd-cat-band__count {
+    font-size: 11px;
+    height: 22px;
+    min-width: 24px;
+    padding: 0 9px;
+  }
+}
+
+/* =========================================================
+   Reduced Motion
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .hd-cat-band,
+  .hd-cat-band__icon {
+    transition: none;
   }
 }

@@ -4,7 +4,6 @@
    ========================================================= */
 
 :host {
-  /* ===== Primary Navy Palette ===== */
   --primary: #1f4168;
   --primary-dark: #163350;
   --primary-darker: #142f4c;
@@ -12,8 +11,8 @@
   --primary-soft: rgba(31, 65, 104, 0.08);
   --primary-soft-2: rgba(31, 65, 104, 0.15);
 
-  /* ===== Accent ===== */
   --gold: #d4a72c;
+  --gold-bright: #e0b64a;
   --gold-soft: rgba(212, 167, 44, 0.12);
 
   --cyan: #0891b2;
@@ -22,7 +21,6 @@
   --teal: #0d9488;
   --teal-soft: #ccfbf1;
 
-  /* ===== Neutrals ===== */
   --navy-900: #0f172a;
   --navy-800: #1e293b;
   --navy-700: #334155;
@@ -35,7 +33,6 @@
   --gray-500: #64748b;
   --gray-600: #475569;
 
-  /* ===== Status ===== */
   --success: #4caf50;
   --success-dark: #388e3c;
   --success-bg: #f0fdf4;
@@ -46,20 +43,14 @@
   --danger: #dc2626;
   --danger-bg: #fee2e2;
 
-  /* ===== Shadows ===== */
-  --shadow-sm:
-    0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md:
-    0 4px 12px rgba(31, 65, 104, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
-  --shadow-lg:
-    0 12px 32px rgba(31, 65, 104, 0.12), 0 4px 8px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 4px 12px rgba(31, 65, 104, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 32px rgba(31, 65, 104, 0.12), 0 4px 8px rgba(15, 23, 42, 0.04);
 
-  /* ===== Radius ===== */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
 
-  /* ===== Transitions ===== */
   --transition-fast: 0.15s ease;
   --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -70,18 +61,10 @@
 .profile-page {
   min-height: 100vh;
   padding: 24px 24px 50px;
-  font-family: var(--font-family);
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
   background:
-    radial-gradient(
-      circle at 100% 0%,
-      rgba(31, 65, 104, 0.04) 0%,
-      transparent 45%
-    ),
-    radial-gradient(
-      circle at 0% 100%,
-      rgba(31, 65, 104, 0.03) 0%,
-      transparent 45%
-    ),
+    radial-gradient(circle at 100% 0%, rgba(31, 65, 104, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 0% 100%, rgba(31, 65, 104, 0.03) 0%, transparent 45%),
     var(--gray-50);
   color: var(--navy-900);
 }
@@ -100,72 +83,49 @@
 }
 
 /* =========================================================
-   Cover — Modern, cleaner
+   Cover — Modern (هوية كحلي + ذهبي)
    ========================================================= */
 .cover-gradient {
   position: relative;
-  height: 160px;
+  height: 190px;
   overflow: hidden;
   background:
-    linear-gradient(
-      135deg,
-      var(--primary-darker) 0%,
-      var(--primary) 45%,
-      var(--primary-light) 100%
-    );
+    radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
+    radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
+    linear-gradient(120deg, #0f2740, var(--primary) 55%, var(--primary-light));
 }
 
-/* Decorative pattern */
-.cover-pattern {
+/* شبكة نقطية */
+.cover-gradient::before {
+  content: '';
   position: absolute;
   inset: 0;
+  z-index: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
   pointer-events: none;
 }
 
-/* Soft radial glow */
-.cover-pattern::before {
-  content: "";
+/* حلقات ذهبية زخرفية */
+.cover-gradient::after {
+  content: '';
   position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      circle at 12% 100%,
-      rgba(212, 167, 44, 0.28) 0%,
-      transparent 45%
-    ),
-    radial-gradient(
-      circle at 88% 0%,
-      rgba(255, 255, 255, 0.14) 0%,
-      transparent 50%
-    );
-}
-
-/* Fine grid lines */
-.cover-pattern::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 40px 40px;
-  mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.5) 0%,
-    transparent 80%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0.5) 0%,
-    transparent 80%
-  );
-}
-
-/* Decorative circles */
-.cover-deco {
-  position: absolute;
+  z-index: 0;
+  inset-inline-end: -90px;
+  top: -130px;
+  width: 320px;
+  height: 320px;
   border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(236, 217, 160, 0.3);
+  box-shadow: 0 0 0 48px rgba(236, 217, 160, 0.05), 0 0 0 96px rgba(236, 217, 160, 0.03);
+  pointer-events: none;
+}
+
+.cover-pattern {
+  position: absolute;
+  inset: 0;
   pointer-events: none;
 }
 
@@ -177,8 +137,8 @@
   display: flex;
   align-items: flex-start;
   gap: 20px;
-  padding: 0 30px 24px;
-  margin-top: -60px;
+  padding: 0 30px 26px;
+  margin-top: -65px;
   flex-wrap: wrap;
 }
 
@@ -191,8 +151,8 @@
 }
 
 .avatar-large {
-  width: 116px;
-  height: 116px;
+  width: 118px;
+  height: 118px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -204,7 +164,8 @@
   border: 5px solid #fff;
   box-shadow:
     0 12px 32px rgba(31, 65, 104, 0.28),
-    0 0 0 1px rgba(31, 65, 104, 0.08);
+    0 0 0 3px rgba(212, 167, 44, 0.25),
+    0 0 0 4px #fff;
 }
 
 .avatar-status {
@@ -232,14 +193,14 @@
 .identity-info {
   flex: 1;
   min-width: 200px;
-  padding-top: 72px;
+  padding-top: 75px;
   padding-bottom: 8px;
 }
 
 .identity-name {
   margin: 0 0 10px;
   color: var(--navy-900);
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 800;
   line-height: 1.4;
   white-space: normal;
@@ -247,23 +208,32 @@
   word-break: break-word;
 }
 
+/* الخط الذهبي تحت العنوان */
+.identity-name::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold), rgba(212, 167, 44, 0.15));
+}
+
 .identity-meta {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  margin-top: 12px;
 }
 
-/* =========================================================
-   Identity Meta Chips
-   ========================================================= */
 .identity-meta .meta-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   max-width: 100%;
   min-width: 0;
-  padding: 6px 12px;
+  padding: 6px 13px;
   border-radius: 999px;
   background: var(--gray-100);
   border: 1px solid var(--gray-200);
@@ -330,23 +300,21 @@
   border-radius: var(--radius-lg);
   overflow: hidden;
   box-shadow: var(--shadow-sm);
-  transition: box-shadow var(--transition-base);
+  transition: box-shadow var(--transition-base), border-color var(--transition-base);
 }
 
 .card:hover {
   box-shadow: var(--shadow-md);
+  border-color: rgba(212, 167, 44, 0.35);
 }
 
-/* =========================================================
-   Card Header
-   ========================================================= */
 .card-header {
   min-height: 72px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 15px;
-  padding: 17px 21px;
+  padding: 17px 22px;
   border-bottom: 1px solid var(--gray-100);
   background: linear-gradient(180deg, #fff 0%, var(--gray-50) 100%);
 }
@@ -388,30 +356,41 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 9px;
+  padding: 5px 10px;
   border-radius: 7px;
   background: var(--gold-soft);
   color: #92400e;
   font-size: 11px;
   font-weight: 700;
+  border: 1px solid rgba(212, 167, 44, 0.4);
 }
 
-/* =========================================================
-   Card Body
-   ========================================================= */
 .card-body {
-  padding: 22px;
+  padding: 24px;
 }
 
 /* =========================================================
-   Form Section — كل سكشن في كارت داخلي
+   Form Section
    ========================================================= */
 .form-section {
   background: var(--gray-50);
   border: 1px solid var(--gray-200);
   border-radius: var(--radius-md);
-  padding: 18px 20px;
+  padding: 20px 22px;
   margin-bottom: 16px;
+  position: relative;
+}
+
+/* الخط الذهبي في أعلى كل Section */
+.form-section::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  height: 100%;
+  background: linear-gradient(180deg, var(--gold), rgba(212, 167, 44, 0.15));
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
 }
 
 .form-section:last-of-type {
@@ -422,20 +401,20 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
   padding-bottom: 14px;
   border-bottom: 1px solid var(--gray-200);
 }
 
 .section-badge {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 10px;
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: #fff;
+  color: var(--gold-bright);
   font-size: 14px;
   flex-shrink: 0;
   box-shadow: 0 4px 10px rgba(31, 65, 104, 0.22);
@@ -443,7 +422,7 @@
 
 .section-titles h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 800;
   color: var(--navy-800);
   line-height: 1.3;
@@ -495,7 +474,7 @@
 }
 
 .required {
-  color: var(--primary);
+  color: var(--danger);
 }
 
 /* =========================================================
@@ -522,7 +501,7 @@
 
 .form-control {
   width: 100%;
-  min-height: 45px;
+  min-height: 46px;
   padding: 10px 42px 10px 14px;
   border: 1px solid var(--gray-200);
   border-radius: var(--radius-sm);
@@ -532,9 +511,7 @@
   font-family: inherit;
   font-size: 13px;
   font-weight: 500;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .form-control::placeholder {
@@ -558,12 +535,12 @@
   cursor: default;
   border-color: var(--gray-200);
 }
-/* ✅ حقول LTR (الهاتف + الرقم القومي) */
+
 .form-control.ltr-input,
 .form-control[dir="ltr"] {
   text-align: left;
   direction: ltr;
-  font-family: var(--font-family);
+  font-family: inherit;
   letter-spacing: 0.5px;
 }
 
@@ -572,6 +549,7 @@
   direction: ltr;
   text-align: left;
 }
+
 /* =========================================================
    Field Hint & Error
    ========================================================= */
@@ -585,9 +563,7 @@
   margin-top: 2px;
 }
 
-.field-hint i {
-  font-size: 10px;
-}
+.field-hint i { font-size: 10px; }
 
 .field-error {
   display: flex;
@@ -598,9 +574,7 @@
   font-weight: 600;
 }
 
-.field-error i {
-  font-size: 10px;
-}
+.field-error i { font-size: 10px; }
 
 .form-control.input-error {
   border-color: var(--danger);
@@ -617,8 +591,8 @@
 .toggle-password {
   position: absolute;
   left: 12px;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -643,7 +617,7 @@
 }
 
 .input-wrapper:has(.toggle-password) .form-control {
-  padding-left: 44px;
+  padding-left: 46px;
 }
 
 /* =========================================================
@@ -653,8 +627,8 @@
   display: flex;
   justify-content: flex-start;
   gap: 10px;
-  margin-top: 20px;
-  padding-top: 20px;
+  margin-top: 22px;
+  padding-top: 22px;
   border-top: 1px solid var(--gray-100);
 }
 
@@ -662,41 +636,36 @@
    Buttons
    ========================================================= */
 .btn {
-  min-height: 42px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 9px 18px;
+  padding: 9px 20px;
   border-radius: var(--radius-sm);
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   transition: all var(--transition-fast);
   border: 1px solid transparent;
 }
 
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .btn-primary {
-  background: var(--primary);
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
   color: #fff;
   border-color: var(--primary);
-  box-shadow: 0 3px 10px rgba(31, 65, 104, 0.2);
+  box-shadow: 0 3px 12px rgba(31, 65, 104, 0.25);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--primary-dark);
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary-darker));
   border-color: var(--primary-dark);
-  box-shadow: 0 5px 16px rgba(31, 65, 104, 0.28);
+  box-shadow: 0 6px 18px rgba(31, 65, 104, 0.35);
+  transform: translateY(-1px);
 }
 
 .btn-outline,
@@ -721,7 +690,7 @@
   margin-bottom: 0;
   min-height: 38px;
   padding-inline: 17px;
-  font-size: 12px;
+  font-size: 12.5px;
   background: #ffffff;
   color: var(--primary);
   border: 1px solid rgba(255, 255, 255, 0.6);
@@ -731,18 +700,19 @@
 .edit-top-btn:hover:not(:disabled) {
   background: var(--gray-50);
   color: var(--primary-dark);
+  transform: translateY(-1px);
 }
 
 /* =========================================================
    Sidebar — Status
    ========================================================= */
 .status-body {
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 
 .info-row {
-  min-height: 55px;
+  min-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -750,31 +720,29 @@
   border-bottom: 1px solid var(--gray-100);
 }
 
-.info-row:last-child {
-  border-bottom: none;
-}
+.info-row:last-child { border-bottom: none; }
 
 .info-label-wrapper {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
 }
 
 .small-info-icon {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 8px;
   background: var(--gray-50);
   color: var(--gray-500);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .info-label {
-  color: var(--gray-500);
-  font-size: 12px;
+  color: var(--gray-600);
+  font-size: 12.5px;
   font-weight: 600;
 }
 
@@ -785,9 +753,9 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 10px;
+  padding: 5px 11px;
   border-radius: 7px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -797,18 +765,14 @@
   color: #065f46;
 }
 
-.status-pill.active .status-dot {
-  background: var(--success);
-}
+.status-pill.active .status-dot { background: var(--success); }
 
 .status-pill.inactive {
   background: var(--gray-100);
   color: var(--gray-600);
 }
 
-.status-pill.inactive .status-dot {
-  background: var(--gray-400);
-}
+.status-pill.inactive .status-dot { background: var(--gray-400); }
 
 .status-dot {
   width: 6px;
@@ -823,7 +787,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 5px 11px;
+  padding: 5px 12px;
   border-radius: 7px;
   background: var(--primary-soft);
   border: 1px solid var(--primary-soft-2);
@@ -833,9 +797,7 @@
   white-space: nowrap;
 }
 
-.role-badge i {
-  font-size: 11px;
-}
+.role-badge i { font-size: 11px; }
 
 /* =========================================================
    iOS Install Guide
@@ -915,7 +877,7 @@
   }
 
   .cover-gradient {
-    height: 130px;
+    height: 150px;
   }
 
   .profile-identity {
@@ -923,7 +885,13 @@
     align-items: center;
     text-align: center;
     padding: 0 18px 22px;
-    margin-top: -55px;
+    margin-top: -60px;
+  }
+
+  .avatar-large {
+    width: 106px;
+    height: 106px;
+    font-size: 38px;
   }
 
   .identity-info {
@@ -935,6 +903,10 @@
   .identity-name {
     max-width: 100%;
     font-size: 22px;
+  }
+
+  .identity-name::after {
+    margin-inline: auto;
   }
 
   .identity-meta {
@@ -961,22 +933,48 @@
   }
 
   .form-section {
-    padding: 16px;
+    padding: 16px 18px;
+  }
+
+  .form-section::before {
+    width: 3px;
   }
 
   .section-badge {
-    width: 32px;
-    height: 32px;
-    font-size: 12px;
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
     border-radius: 9px;
   }
 
-  .section-titles h3 {
-    font-size: 13px;
+  .section-titles h3 { font-size: 13.5px; }
+  .section-titles p { font-size: 11px; }
+}
+
+@media (max-width: 600px) {
+  .profile-page {
+    padding: 14px 12px 30px;
   }
 
-  .section-titles p {
-    font-size: 11px;
+  .cover-gradient {
+    height: 130px;
+  }
+
+  .avatar-large {
+    width: 96px;
+    height: 96px;
+    font-size: 34px;
+    border-width: 4px;
+  }
+
+  .identity-name {
+    font-size: 20px;
+  }
+
+  .identity-name::after {
+    width: 44px;
+    height: 2.5px;
+    margin-top: 6px;
   }
 }
 
@@ -990,13 +988,13 @@
   }
 
   .avatar-large {
-    width: 96px;
-    height: 96px;
-    font-size: 34px;
+    width: 88px;
+    height: 88px;
+    font-size: 30px;
   }
 
   .identity-name {
-    font-size: 20px;
+    font-size: 18px;
   }
 
   .card-header {
@@ -1041,9 +1039,7 @@
    Reduced Motion
    ========================================================= */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -1051,7 +1047,7 @@
 }
 
 /* =========================================================
-   Role accent (avatar / role chip)
+   Role accent
    ========================================================= */
 .role-admin {
   --role-accent: var(--cyan);
@@ -1081,11 +1077,7 @@
 .role-applicant .avatar-large,
 .role-judge .avatar-large,
 .role-supervisor .avatar-large {
-  background: linear-gradient(
-    145deg,
-    var(--role-accent-dark),
-    var(--primary-darker)
-  );
+  background: linear-gradient(145deg, var(--role-accent-dark), var(--primary-darker));
 }
 
 .role-admin .identity-meta .meta-role,

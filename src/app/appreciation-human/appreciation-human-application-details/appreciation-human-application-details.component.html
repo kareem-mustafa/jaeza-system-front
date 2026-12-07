@@ -317,6 +317,15 @@
     </button>
   </div>
 
+    <!-- تنبيه أخطاء المرفقات (كان يُحفظ في TS دون عرض) -->
+  <div class="hd-banner hd-banner--error" *ngIf="attachmentError" dir="rtl" role="alert">
+    <i class="fa-solid fa-paperclip"></i>
+    <span>{{ attachmentError }}</span>
+    <button type="button" class="hd-btn hd-btn--outline hd-btn--sm hd-banner-action" (click)="clearAttachmentError()">
+      إخفاء
+    </button>
+  </div>
+
   <!-- ════════════════════ المحتوى: تنقل جانبي + أقسام ════════════════════ -->
   <div *ngIf="!loading && !error && application" class="hd-layout">
     <nav class="hd-sidenav" aria-label="التنقل داخل الصفحة">
@@ -454,8 +463,13 @@
             <h2 class="hd-sec-head__title">لوحة النتيجة وملخص الطلب</h2>
             <p class="hd-sec-head__hint">الدرجة النهائية وحالة التحكيم وأهم بيانات الطلب في شاشة واحدة</p>
           </div>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-overview')" [attr.aria-expanded]="!isCollapsed('sec-overview')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-overview') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-overview')">
           <div class="hd-banner hd-banner--info" *ngIf="getStatusReason()">
             <i class="fa-solid fa-circle-info"></i>
             <span><b>سبب الحالة الحالية:</b> {{ getStatusReason() }}</span>
@@ -544,8 +558,13 @@
             <h2 class="hd-sec-head__title">البيانات الشخصية والأكاديمية</h2>
             <p class="hd-sec-head__hint">بيانات مقدّم الطلب كما وردت في الحساب</p>
           </div>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-applicant')" [attr.aria-expanded]="!isCollapsed('sec-applicant')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-applicant') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-applicant')">
           <div class="hd-applicant">
             <aside class="hd-applicant-identity">
               <div class="hd-applicant-avatar">{{ getApplicantInitial() }}</div>
@@ -665,8 +684,13 @@
               إدارة المحكّمين
             </button>
           </span>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-judges')" [attr.aria-expanded]="!isCollapsed('sec-judges')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-judges') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-judges')">
           <app-fourth-arbitrator-panel
             [basePath]="'/appreciation/human/applications'"
             [applicationId]="applicationId"
@@ -865,8 +889,13 @@
           <span class="hd-sec-head__count">{{
             applicationReports.length
           }}</span>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-reports')" [attr.aria-expanded]="!isCollapsed('sec-reports')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-reports') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-reports')">
           <div *ngIf="reportsLoading" class="hd-empty">
             <i class="fa-solid fa-spinner fa-spin"></i>
             <p>جارٍ تحميل التقارير...</p>
@@ -983,8 +1012,13 @@
               بنود التقييم والدرجات والملاحظات حسب استمارة التقييم
             </p>
           </div>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-method')" [attr.aria-expanded]="!isCollapsed('sec-method')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-method') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-method')">
           <div class="hd-summary-wrap">
             <table class="hd-summary-table">
               <thead>
@@ -1444,8 +1478,13 @@
           <span class="hd-sec-head__count">{{
             getCouncilResearch().length + getJournals().length
           }}</span>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-research')" [attr.aria-expanded]="!isCollapsed('sec-research')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-research') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-research')">
           <!-- أبحاث المجلس الأعلى -->
           <div>
             <h3 class="hd-sub-head">
@@ -1876,8 +1915,13 @@
             </p>
           </div>
           <span class="hd-sec-head__count">{{ activitySectionCount }}</span>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-activity')" [attr.aria-expanded]="!isCollapsed('sec-activity')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-activity') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-activity')">
           <div class="hd-activity-toolbar">
             <div class="hd-activity-stats">
               <span class="hd-badge hd-badge--success"
@@ -2142,8 +2186,13 @@
           <span class="hd-sec-head__count">{{
             getCommunityActivities().length
           }}</span>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-community')" [attr.aria-expanded]="!isCollapsed('sec-community')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-community') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-community')">
           <div class="hd-community-grid">
             <div
               class="hd-community-item"
@@ -2231,8 +2280,13 @@
           <span class="hd-sec-head__count">{{
             getAdministrativePositions().length
           }}</span>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-positions')" [attr.aria-expanded]="!isCollapsed('sec-positions')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-positions') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-positions')">
           <div class="hd-community-grid">
             <div
               class="hd-community-item hd-community-item--admin"
@@ -2302,8 +2356,13 @@
             <h2 class="hd-sec-head__title">ملخص الدرجات والنتيجة</h2>
             <p class="hd-sec-head__hint">متوسط درجات المحكّمين والنتيجة النهائية</p>
           </div>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-summary')" [attr.aria-expanded]="!isCollapsed('sec-summary')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-summary') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-summary')">
           <div *ngIf="summaryLoading" class="hd-empty">
             <i class="fa-solid fa-spinner fa-spin"></i>
             <p>جارٍ تحميل ملخص التقييمات...</p>
@@ -2414,8 +2473,13 @@
             <h2 class="hd-sec-head__title">سجل الحالات</h2>
             <p class="hd-sec-head__hint">مسار تغيّر حالة الطلب</p>
           </div>
-        </div>
-        <div class="hd-sec-body">
+        
+        
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-history')" [attr.aria-expanded]="!isCollapsed('sec-history')" title="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-history') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          </button>
+</div>
+        <div class="hd-sec-body" *ngIf="!isCollapsed('sec-history')">
           <ol class="hd-timeline">
             <li
               *ngFor="let item of getStatusHistory(); trackBy: trackByIndex"

@@ -1,16 +1,17 @@
 <div class="dashboard-layout ds-ctx-admin" dir="rtl">
 
-  <!-- Main content -->
   <main class="dashboard-content">
     <div class="dashboard-page">
 
-      <!-- ==================== Welcome Header ==================== -->
+      <!-- ════════════════ Welcome Header ════════════════ -->
       <header class="welcome-header">
         <div class="welcome-content">
+
           <div class="welcome-avatar" aria-hidden="true">
             <span>{{ getUserInitial(currentUser) }}</span>
             <span class="online-dot"></span>
           </div>
+
           <div class="welcome-text">
             <h1>
               {{ greeting }}،
@@ -18,56 +19,61 @@
             </h1>
             <p>نظرة سريعة على نظام الجوائز والمسابقات</p>
           </div>
-        </div>
 
-        <!-- سياق الجائزة/القطاع + التاريخ -->
-        <div class="welcome-meta">
-          <span class="meta-chip" *ngIf="selectedPrize">
-            <i class="fas fa-trophy" aria-hidden="true"></i>
-            {{ selectedPrize.title }}
-          </span>
-          <span class="meta-chip" *ngIf="selectedSector">
-            <i class="fas fa-folder-tree" aria-hidden="true"></i>
-            {{ selectedSector.title }}
-          </span>
-          <span class="meta-chip meta-date" *ngIf="todayLabel">
-            <i class="far fa-calendar" aria-hidden="true"></i>
-            {{ todayLabel }}
-          </span>
+          <!-- الجائزة والقطاع على الشمال -->
+          <div class="selected-prize-info" *ngIf="selectedPrize">
+            <span class="prize-badge">
+              <i class="fas fa-award"></i>
+              {{ selectedPrize?.title || 'الجائزة المختارة' }}
+            </span>
+
+            <span class="prize-badge" *ngIf="selectedSector">
+              <i class="fas fa-layer-group"></i>
+              {{ selectedSector?.title || 'القطاع المختار' }}
+            </span>
+          </div>
+
+          <div class="selected-prize-info" *ngIf="!selectedPrize">
+            <span class="prize-badge">
+              <i class="fas fa-info-circle"></i>
+              لم يتم اختيار جائزة
+            </span>
+            <span class="prize-badge" *ngIf="todayLabel">
+              <i class="far fa-calendar"></i>
+              {{ todayLabel }}
+            </span>
+          </div>
+
         </div>
       </header>
 
-      <!-- ==================== Error Alert ==================== -->
-      <div class="alert-danger" *ngIf="errorMessage" role="alert">
+      <!-- ════════════════ Error Alert ════════════════ -->
+      <div class="alert-danger" *ngIf="errorMessage" role="alert" aria-live="polite">
         <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
         <span>{{ errorMessage }}</span>
+        <button type="button" class="alert-retry-btn" (click)="loadDashboard()">
+          <i class="fas fa-rotate-right"></i>
+          إعادة المحاولة
+        </button>
       </div>
 
-      <!-- ==================== Loading ==================== -->
-      <app-page-spinner
-        *ngIf="isLoading"
-        text="جارٍ تحميل الإحصائيات..."
-      ></app-page-spinner>
+      <!-- ════════════════ Loading ════════════════ -->
+      <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الإحصائيات..."></app-page-spinner>
 
-      <!-- ==================== Content ==================== -->
+      <!-- ════════════════ Content ════════════════ -->
       <ng-container *ngIf="!isLoading">
 
-        <!-- ========== Stats Cards ========== -->
+        <!-- ── Stats Cards ── -->
         <div class="cards-grid">
-          <div
-            class="stat-card"
-            *ngFor="let card of cards; trackBy: trackByCard"
-            [ngClass]="'card-' + card.color"
-            (click)="goTo(card.route)"
-            (keydown.enter)="goTo(card.route)"
-            (keydown.space)="goTo(card.route); $event.preventDefault()"
-            role="button"
-            tabindex="0"
-            [attr.aria-label]="card.title + ': ' + card.value"
-          >
+          <div class="stat-card" *ngFor="let card of cards; trackBy: trackByCard"
+            [ngClass]="'card-' + card.color" (click)="goTo(card.route)" (keydown.enter)="goTo(card.route)"
+            (keydown.space)="goTo(card.route); $event.preventDefault()" role="button" tabindex="0"
+            [attr.aria-label]="card.title + ': ' + card.value">
+
             <div class="card-icon" aria-hidden="true">
               <i [class]="card.icon"></i>
             </div>
+
             <div class="stat-body">
               <div class="card-value">{{ card.value }}</div>
               <div class="card-title">{{ card.title }}</div>
@@ -76,65 +82,50 @@
                 {{ card.subtitle }}
               </div>
             </div>
+
             <div class="card-arrow" aria-hidden="true">
               <i class="fas fa-chevron-left"></i>
             </div>
+
           </div>
         </div>
 
-        <!-- ========== Awards by Status ========== -->
+        <!-- ── حالة الجوائز + الإجراءات السريعة ── -->
         <div class="row-grid">
+
+          <!-- حالة الجوائز -->
           <div class="panel">
             <div class="panel-header">
               <h2>
                 <i class="fas fa-chart-bar" aria-hidden="true"></i>
                 حالة الجوائز
-                <span class="prize-badge" *ngIf="selectedPrize">
-                  <i class="fas fa-trophy" aria-hidden="true"></i>
-                  {{ selectedPrize.title }}
-                </span>
               </h2>
-              <button
-                class="link-btn"
-                (click)="goTo(getAwardsRoute())"
-                type="button"
-              >
-                عرض الكل <i class="fas fa-arrow-left" aria-hidden="true"></i>
+              <button class="link-btn" type="button" (click)="goTo(getAwardsRoute())">
+                عرض الكل
+                <i class="fas fa-arrow-left" aria-hidden="true"></i>
               </button>
             </div>
             <div class="panel-body">
-              <div
-                class="status-row"
-                *ngFor="let item of awardsByStatus; trackBy: trackByStatus"
-              >
-                <div class="status-info">
-                  <span class="status-dot" [ngClass]="'dot-' + item.color" aria-hidden="true"></span>
-                  <span class="status-label">{{ item.label }}</span>
+              <ng-container *ngIf="totalAwards > 0; else noAwards">
+                <div class="status-row" *ngFor="let item of awardsByStatus; trackBy: trackByStatus">
+                  <div class="status-info">
+                    <span class="status-dot" [ngClass]="'dot-' + item.color" aria-hidden="true"></span>
+                    <span class="status-label">{{ item.label }}</span>
+                  </div>
+                  <div class="status-bar-wrapper">
+                    <div class="status-bar" [ngClass]="'bar-' + item.color"
+                      [style.width]="getStatusBarWidth(item.count)"></div>
+                  </div>
+                  <span class="status-count">{{ item.count }}</span>
                 </div>
-                <div class="status-bar-wrapper">
-                  <div
-                    class="status-bar"
-                    [ngClass]="'bar-' + item.color"
-                    [style.width]="getStatusBarWidth(item.count)"
-                  ></div>
-                </div>
-                <span class="status-count">{{ item.count }}</span>
-              </div>
-
-              <app-empty-state
-                *ngIf="totalAwards === 0"
-                size="sm"
-                icon="fa-inbox"
-                title="لا توجد جوائز بعد"
-              ></app-empty-state>
+              </ng-container>
+              <ng-template #noAwards>
+                <app-empty-state size="sm" icon="fa-inbox" title="لا توجد جوائز بعد"></app-empty-state>
+              </ng-template>
             </div>
           </div>
-        </div>
 
-        <!-- ========== Quick Actions + Activity Timeline ========== -->
-        <div class="row-grid-3">
-
-          <!-- Quick Actions -->
+          <!-- الإجراءات السريعة -->
           <div class="panel">
             <div class="panel-header">
               <h2>
@@ -144,137 +135,72 @@
             </div>
             <div class="panel-body">
               <div class="quick-actions-grid">
-                <button
-                  type="button"
-                  class="quick-action"
-                  (click)="goTo('/admin/users')"
-                >
+                <button type="button" class="quick-action" (click)="goTo('/admin/users')">
                   <i class="fas fa-user-plus" aria-hidden="true"></i>
                   <span>إدارة المستخدمين</span>
                 </button>
-                <button
-                  type="button"
-                  class="quick-action"
-                  (click)="goTo('/admin/profile')"
-                >
+                <button type="button" class="quick-action" (click)="goTo('/admin/profile')">
                   <i class="fas fa-user-circle" aria-hidden="true"></i>
                   <span>الملف الشخصي</span>
                 </button>
-                <button
-                  type="button"
-                  class="quick-action"
-                  (click)="goTo('/admin/reports')"
-                >
-                  <!-- ✅ الأيقونة اتغيرت من fa-chart-line لـ fa-file-lines -->
+                <button type="button" class="quick-action" (click)="goTo('/admin/reports')">
                   <i class="fas fa-file-lines" aria-hidden="true"></i>
                   <span>إدارة التقارير</span>
                 </button>
-                <button
-                  type="button"
-                  class="quick-action"
-                  (click)="goTo(getAwardsRoute())"
-                >
+                <button type="button" class="quick-action" (click)="goTo(getAwardsRoute())">
                   <i class="fas fa-medal" aria-hidden="true"></i>
-                  <span>إدارة الجوائز </span>
+                  <span>إدارة الجوائز</span>
                 </button>
               </div>
-            </div>
-          </div>
-
-          <!-- Activity Timeline -->
-          <div class="panel">
-            <div class="panel-header">
-              <h2>
-                <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
-                آخر الأنشطة
-              </h2>
-            </div>
-            <div class="panel-body">
-              <div class="timeline" *ngIf="recentAwards.length > 0">
-                <div
-                  class="timeline-item"
-                  *ngFor="let award of recentAwards.slice(0, 4); trackBy: trackByAwardId"
-                  [ngClass]="'timeline-' + getEffectiveColor(award)"
-                >
-                  <div class="timeline-title">{{ award.title }}</div>
-                  <div class="timeline-desc">
-                    {{ getEffectiveLabel(award) }}
-                  </div>
-                  <div class="timeline-time">
-                    <i class="far fa-clock" aria-hidden="true"></i>
-                    {{ formatDate(award.createdAt) }}
-                  </div>
-                </div>
-              </div>
-
-              <app-empty-state
-                *ngIf="recentAwards.length === 0"
-                size="sm"
-                icon="fa-clock"
-                title="لا توجد أنشطة بعد"
-              ></app-empty-state>
             </div>
           </div>
 
         </div>
 
-        <!-- ========== Recent Users ========== -->
-        <div class="panel">
+        <!-- ── أحدث المستخدمين ── -->
+        <div class="panel panel-full">
           <div class="panel-header">
             <h2>
               <i class="fas fa-users" aria-hidden="true"></i>
               أحدث المستخدمين
             </h2>
-            <button
-              class="link-btn"
-              (click)="goTo('/admin/users')"
-              type="button"
-            >
-              عرض الكل <i class="fas fa-arrow-left" aria-hidden="true"></i>
+            <button class="link-btn" type="button" (click)="goTo('/admin/users')">
+              عرض الكل
+              <i class="fas fa-arrow-left" aria-hidden="true"></i>
             </button>
           </div>
           <div class="panel-body">
-            <div class="users-list">
-              <div
-                class="user-row"
-                *ngFor="let user of recentUsers; trackBy: trackByUserId"
-              >
-                <div class="user-avatar" aria-hidden="true">
-                  {{ getUserInitial(user) }}
-                </div>
-                <div class="user-info">
-                  <div class="user-name">{{ getUserDisplayName(user) }}</div>
-                  <div class="user-email">
-                    <i class="far fa-envelope" aria-hidden="true"></i>
-                    {{ user.email }}
+            <ng-container *ngIf="recentUsers.length > 0; else noUsers">
+              <div class="users-list">
+                <div class="user-row" *ngFor="let user of recentUsers; trackBy: trackByUserId">
+                  <div class="user-avatar" aria-hidden="true">
+                    {{ getUserInitial(user) }}
+                  </div>
+                  <div class="user-info">
+                    <div class="user-name">{{ getUserDisplayName(user) }}</div>
+                    <div class="user-email">
+                      <i class="far fa-envelope" aria-hidden="true"></i>
+                      {{ user.email }}
+                    </div>
+                  </div>
+                  <div class="user-role">
+                    <span class="role-badge" [ngClass]="'role-' + user.role">
+                      {{ getRoleLabel(user.role) }}
+                    </span>
+                  </div>
+                  <div class="user-status">
+                    <span class="status-pill" [ngClass]="user.isActive ? 'pill-green' : 'pill-gray'">
+                      <i [class]="user.isActive ? 'fas fa-check-circle' : 'fas fa-times-circle'"
+                        aria-hidden="true"></i>
+                      {{ user.isActive ? 'نشط' : 'غير نشط' }}
+                    </span>
                   </div>
                 </div>
-                <div class="user-role">
-                  <span class="role-badge" [ngClass]="'role-' + user.role">
-                    {{ getRoleLabel(user.role) }}
-                  </span>
-                </div>
-                <div class="user-status">
-                  <span
-                    class="status-pill"
-                    [ngClass]="user.isActive ? 'pill-green' : 'pill-gray'"
-                  >
-                    <i
-                      [class]="user.isActive ? 'fas fa-check-circle' : 'fas fa-times-circle'"
-                      aria-hidden="true"
-                    ></i>
-                    {{ user.isActive ? 'نشط' : 'غير نشط' }}
-                  </span>
-                </div>
               </div>
-            </div>
-
-            <app-empty-state
-              *ngIf="recentUsers.length === 0"
-              size="sm"
-              icon="fa-inbox"
-              title="لا يوجد مستخدمون بعد"
-            ></app-empty-state>
+            </ng-container>
+            <ng-template #noUsers>
+              <app-empty-state size="sm" icon="fa-inbox" title="لا يوجد مستخدمون بعد"></app-empty-state>
+            </ng-template>
           </div>
         </div>
 

@@ -6,13 +6,18 @@
 :host {
   display: block;
 
-  --primary:         #1f4168;
-  --primary-dark:    #163350;
-  --primary-darker:  #142f4c;
-  --primary-soft:    rgba(31, 65, 104, 0.08);
-  --primary-soft-2:  rgba(31, 65, 104, 0.15);
+  --primary: #1f4168;
+  --primary-dark: #163350;
+  --primary-darker: #142f4c;
+  --primary-light: #2a527f;
+  --primary-soft: rgba(31, 65, 104, 0.08);
+  --primary-soft-2: rgba(31, 65, 104, 0.15);
 
-  --gray-50:  #f8fafc;
+  --gold: #d4a72c;
+  --gold-bright: #e0b64a;
+  --gold-soft: rgba(212, 167, 44, 0.12);
+
+  --gray-50: #f8fafc;
   --gray-100: #f1f5f9;
   --gray-200: #e2e8f0;
   --gray-300: #cbd5e1;
@@ -23,23 +28,23 @@
   --gray-800: #1e293b;
   --gray-900: #0f172a;
 
-  --success:       #4caf50;
-  --success-dark:  #388e3c;
+  --success: #4caf50;
+  --success-dark: #388e3c;
   --success-light: #ecfdf5;
-  --success-text:  #166534;
+  --success-text: #166534;
 
-  --danger:       #dc2626;
-  --danger-dark:  #b91c1c;
+  --danger: #dc2626;
+  --danger-dark: #b91c1c;
   --danger-light: #fef2f2;
-  --danger-text:  #991b1b;
+  --danger-text: #991b1b;
 
-  --warning:       #f59e0b;
-  --warning-dark:  #b45309;
+  --warning: #f59e0b;
+  --warning-dark: #b45309;
   --warning-light: #fffbeb;
 
-  --radius:     14px;
-  --radius-sm:  10px;
-  --radius-lg:  18px;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 18px;
 
   --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
   --shadow-md: 0 8px 24px rgba(31, 65, 104, 0.1);
@@ -52,10 +57,9 @@
 /* =========================================================
    Page Wrapper
    ========================================================= */
-
 .cdm-page {
   padding: 28px;
-  font-family: var(--font-family);
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
   background:
     radial-gradient(circle at top left, rgba(31, 65, 104, 0.04), transparent 40%),
     linear-gradient(180deg, #f9fbfd 0%, #eef3f9 100%);
@@ -65,77 +69,260 @@
 }
 
 /* =========================================================
-   Header
+   Page Header — Hero Style
    ========================================================= */
-
-.page-header {
+.welcome-header {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-items: center;
-  margin-bottom: 24px;
-  gap: 16px;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 30px 34px;
+  margin-bottom: 20px;
+  border-radius: 28px;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
+    radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
+    linear-gradient(120deg, #0f2740, var(--primary) 55%, var(--primary-light));
+  color: #fff;
+  box-shadow: 0 24px 48px -26px rgba(22, 51, 80, 0.65);
+}
+
+.welcome-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  pointer-events: none;
+}
+
+.welcome-header::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  inset-inline-end: -90px;
+  top: -130px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  border: 1px solid rgba(236, 217, 160, 0.3);
+  box-shadow: 0 0 0 48px rgba(236, 217, 160, 0.05), 0 0 0 96px rgba(236, 217, 160, 0.03);
+  pointer-events: none;
+}
+
+.welcome-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+  width: 100%;
   flex-wrap: wrap;
 }
 
-.header-text {
+.welcome-avatar {
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #e0b64a, #b98a1e);
+  border: none;
+  color: #fff;
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-width: 0;
-}
-
-.header-text h1 {
+  justify-content: center;
   font-size: 26px;
   font-weight: 800;
-  color: var(--gray-900);
-  margin: 0;
-  line-height: 1.2;
+  position: relative;
+  flex-shrink: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 16px 30px -10px rgba(185, 138, 30, 0.7);
 }
 
-.header-text .subtitle {
-  color: var(--gray-500);
-  font-size: 13px;
+.online-dot {
+  position: absolute;
+  bottom: 2px;
+  inset-inline-start: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 2px solid #1f4168;
+}
+
+.welcome-text {
+  flex: 1;
+  min-width: 200px;
+}
+
+.welcome-text h1 {
+  margin: 0 0 4px;
+  font-size: clamp(20px, 3vw, 26px);
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: -0.3px;
+  line-height: 1.25;
+}
+
+.welcome-text h1::after {
+  content: '';
+  display: block;
+  width: 52px;
+  height: 3.5px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e0b64a, rgba(236, 217, 160, 0.2));
+}
+
+.welcome-text p {
   margin: 6px 0 0;
+  color: #dbe5f2;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.welcome-text p i { color: var(--gold-bright); font-size: 11px; }
+.welcome-text p strong { color: #fff; font-weight: 800; }
+
+.header-action-wrap {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.header-text .subtitle i {
+.btn-add-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 10px;
+  background: #fff;
   color: var(--primary);
-  font-size: 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
 }
 
-.header-text .subtitle strong {
-  color: var(--primary-darker);
-  font-weight: 800;
+.btn-add-user:hover {
+  background: #f8fafc;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
 }
 
-.header-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
+.btn-add-user:active { transform: translateY(0); }
+.btn-add-user i { font-size: 13px; }
+
+.btn-hero-outline {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.btn-hero-outline:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+
+/* =========================================================
+   Filters
+   ========================================================= */
+.filters-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: #fff;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+  border: 1px solid var(--gray-200);
+}
+
+.filters-bar .filter-group {
+  flex: 1 1 320px;
+  min-width: 240px;
+}
+
+.input-icon-wrapper {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 24px;
-  box-shadow: 0 8px 20px rgba(31, 65, 104, 0.32);
-  flex-shrink: 0;
+  width: 100%;
+  min-width: 0;
 }
 
-.header-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+.input-icon-wrapper .input-icon {
+  position: absolute;
+  right: 16px;
+  color: var(--gray-400);
+  font-size: 13px;
+  pointer-events: none;
+  transition: color var(--ease);
+  z-index: 1;
 }
+
+.input-icon-wrapper:focus-within .input-icon {
+  color: var(--primary);
+}
+
+.form-control {
+  width: 100%;
+  padding: 11px 42px 11px 16px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: 999px;
+  font-size: 13.5px;
+  background: var(--gray-50);
+  transition: all var(--ease);
+  font-family: inherit;
+  color: var(--gray-700);
+  box-sizing: border-box;
+  outline: none;
+}
+
+.form-control:focus {
+  border-color: var(--primary);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(31, 65, 104, 0.1);
+}
+
+.form-control::placeholder { color: var(--gray-400); }
+
+select.form-control {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+  background-size: 16px;
+  padding-left: 40px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+select.form-control::-ms-expand { display: none; }
 
 /* =========================================================
    Buttons
    ========================================================= */
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -144,7 +331,7 @@
   padding: 11px 20px;
   border-radius: var(--radius-sm);
   border: none;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   cursor: pointer;
   transition: all var(--ease);
@@ -152,7 +339,7 @@
   white-space: nowrap;
 }
 
-.btn i { font-size: 14px; }
+.btn i { font-size: 13px; }
 
 .btn:disabled {
   opacity: 0.55;
@@ -222,11 +409,11 @@
 
 .btn.btn-sm {
   padding: 7px 12px;
-  font-size: 12.5px;
+  font-size: 12px;
   border-radius: 8px;
 }
 
-.btn.btn-sm i { font-size: 11.5px; }
+.btn.btn-sm i { font-size: 11px; }
 
 .btn-icon {
   padding: 8px;
@@ -241,95 +428,9 @@
   border-radius: 8px;
 }
 
-.btn-add {
-  padding: 12px 22px;
-  font-size: 14.5px;
-}
-
-/* =========================================================
-   Filters
-   ========================================================= */
-
-.filters-bar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  background: #fff;
-  padding: 14px 18px;
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-  margin-bottom: 22px;
-  flex-wrap: wrap;
-  border: 1px solid var(--gray-200);
-}
-
-.filters-bar .filter-group {
-  flex: 1 1 320px;
-  min-width: 240px;
-}
-
-.input-icon-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-}
-
-.input-icon-wrapper .input-icon {
-  position: absolute;
-  right: 14px;
-  color: var(--gray-400);
-  font-size: 13px;
-  pointer-events: none;
-  transition: color var(--ease);
-  z-index: 1;
-}
-
-.input-icon-wrapper:focus-within .input-icon {
-  color: var(--primary);
-}
-
-.form-control {
-  width: 100%;
-  padding: 11px 40px 11px 14px;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  background: var(--gray-50);
-  transition: all var(--ease);
-  font-family: inherit;
-  color: var(--gray-700);
-  box-sizing: border-box;
-}
-
-.form-control:focus {
-  outline: none;
-  border-color: var(--primary);
-  background: #fff;
-  box-shadow: var(--ring);
-}
-
-.form-control::placeholder { color: var(--gray-400); }
-
-select.form-control {
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: left 14px center;
-  background-size: 16px;
-  padding-left: 40px;
-  cursor: pointer;
-}
-
-select.form-control::-ms-expand { display: none; }
-
 /* =========================================================
    Master-Detail Layout
    ========================================================= */
-
 .cdm-layout {
   display: grid;
   grid-template-columns: 320px 1fr;
@@ -348,7 +449,6 @@ select.form-control::-ms-expand { display: none; }
 /* =========================================================
    Sidebar — Universities List
    ========================================================= */
-
 .universities-panel {
   background: #fff;
   border-radius: var(--radius);
@@ -517,7 +617,6 @@ select.form-control::-ms-expand { display: none; }
 /* =========================================================
    Details Panel
    ========================================================= */
-
 .details-panel {
   display: flex;
   flex-direction: column;
@@ -525,7 +624,6 @@ select.form-control::-ms-expand { display: none; }
   min-width: 0;
 }
 
-/* Breadcrumb */
 .breadcrumb {
   display: flex;
   align-items: center;
@@ -560,9 +658,14 @@ select.form-control::-ms-expand { display: none; }
 
 .breadcrumb .crumb i { color: var(--primary); font-size: 12px; }
 
-/* University Hero Card */
+/* =========================================================
+   University Hero Card (هوية كحلي + ذهبي)
+   ========================================================= */
 .university-hero {
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-darker) 100%);
+  background:
+    radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
+    radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
+    linear-gradient(120deg, #0f2740, var(--primary) 55%, var(--primary-light));
   border-radius: var(--radius-lg);
   padding: 24px;
   color: #fff;
@@ -571,26 +674,32 @@ select.form-control::-ms-expand { display: none; }
   overflow: hidden;
 }
 
+/* النقاط */
 .university-hero::before {
   content: '';
   position: absolute;
-  top: -60px;
-  left: -60px;
-  width: 180px;
-  height: 180px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.05);
+  inset: 0;
+  z-index: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  pointer-events: none;
 }
 
+/* حلقات ذهبية */
 .university-hero::after {
   content: '';
   position: absolute;
-  bottom: -80px;
-  right: -80px;
-  width: 220px;
-  height: 220px;
+  z-index: 0;
+  inset-inline-end: -70px;
+  top: -90px;
+  width: 260px;
+  height: 260px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(236, 217, 160, 0.3);
+  box-shadow: 0 0 0 36px rgba(236, 217, 160, 0.05), 0 0 0 72px rgba(236, 217, 160, 0.03);
+  pointer-events: none;
 }
 
 .hero-top {
@@ -614,6 +723,7 @@ select.form-control::-ms-expand { display: none; }
   font-size: 28px;
   flex-shrink: 0;
   border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--gold-bright);
 }
 
 .hero-info {
@@ -634,7 +744,7 @@ select.form-control::-ms-expand { display: none; }
 
 .hero-stats {
   display: flex;
-  gap: 16px;
+  gap: 10px;
   flex-wrap: wrap;
   margin-top: 4px;
 }
@@ -643,16 +753,16 @@ select.form-control::-ms-expand { display: none; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  opacity: 0.92;
+  opacity: 0.95;
   background: rgba(255, 255, 255, 0.1);
   padding: 4px 12px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.15);
 }
 
-.hero-stat i { font-size: 12px; opacity: 0.85; }
+.hero-stat i { font-size: 11px; color: var(--gold-bright); }
 
 .hero-actions {
   display: flex;
@@ -670,7 +780,7 @@ select.form-control::-ms-expand { display: none; }
   color: #fff;
   border: 1px solid rgba(255, 255, 255, 0.25);
   padding: 8px 14px;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .hero-actions .btn:hover:not(:disabled) {
@@ -690,7 +800,6 @@ select.form-control::-ms-expand { display: none; }
 /* =========================================================
    Colleges Section
    ========================================================= */
-
 .colleges-section {
   display: flex;
   flex-direction: column;
@@ -744,7 +853,6 @@ select.form-control::-ms-expand { display: none; }
 /* =========================================================
    College Card
    ========================================================= */
-
 .college-card {
   background: #fff;
   border-radius: var(--radius);
@@ -758,11 +866,10 @@ select.form-control::-ms-expand { display: none; }
 }
 
 .college-card:hover {
-  border-color: var(--primary-soft-2);
+  border-color: rgba(212, 167, 44, 0.4);
   box-shadow: var(--shadow-md);
 }
 
-/* College Card Header */
 .college-card-header {
   display: flex;
   align-items: center;
@@ -823,16 +930,14 @@ select.form-control::-ms-expand { display: none; }
 }
 
 /* =========================================================
-   Departments Collapsible Panel (NEW)
+   Departments Collapsible Panel
    ========================================================= */
-
 .dept-panel {
   display: flex;
   flex-direction: column;
   background: #fff;
 }
 
-/* Toggle button */
 .dept-toggle {
   display: flex;
   align-items: center;
@@ -915,7 +1020,6 @@ select.form-control::-ms-expand { display: none; }
   flex-shrink: 0;
 }
 
-/* Departments list (collapsible body) */
 .dept-body {
   padding: 10px 12px 12px;
   display: flex;
@@ -926,17 +1030,10 @@ select.form-control::-ms-expand { display: none; }
 }
 
 @keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Department row */
 .dept-row {
   display: flex;
   align-items: center;
@@ -1002,7 +1099,6 @@ select.form-control::-ms-expand { display: none; }
 
 .dept-row-actions .btn-icon i { font-size: 10px; }
 
-/* Add department row */
 .dept-row.dept-add {
   background: transparent;
   border: 1px dashed var(--primary-soft-2);
@@ -1037,7 +1133,6 @@ select.form-control::-ms-expand { display: none; }
   flex: initial;
 }
 
-/* Empty departments */
 .dept-empty {
   display: flex;
   align-items: center;
@@ -1063,7 +1158,6 @@ select.form-control::-ms-expand { display: none; }
 /* =========================================================
    Empty States
    ========================================================= */
-
 .empty-state {
   text-align: center;
   padding: 60px 24px;
@@ -1103,7 +1197,6 @@ select.form-control::-ms-expand { display: none; }
 .universities-panel .empty-state .empty-title { font-size: 14px; }
 .universities-panel .empty-state .empty-subtitle { font-size: 12px; }
 
-/* No university selected */
 .no-selection {
   background: #fff;
   border-radius: var(--radius);
@@ -1141,7 +1234,6 @@ select.form-control::-ms-expand { display: none; }
 /* =========================================================
    Loading Overlay
    ========================================================= */
-
 .loading-overlay {
   position: absolute;
   inset: 0;
@@ -1177,7 +1269,6 @@ select.form-control::-ms-expand { display: none; }
 /* =========================================================
    Modal
    ========================================================= */
-
 .modal-body {
   padding: 24px;
   display: flex;
@@ -1250,12 +1341,11 @@ select.form-control::-ms-expand { display: none; }
 /* =========================================================
    Responsive
    ========================================================= */
-
 @media (max-width: 992px) {
   .cdm-page { padding: 22px 18px; }
 
-  .header-text h1 { font-size: 23px; }
-  .header-icon { width: 50px; height: 50px; font-size: 21px; }
+  .welcome-text h1 { font-size: 23px; }
+  .welcome-avatar { width: 56px; height: 56px; font-size: 22px; }
 
   .university-hero { padding: 20px; }
   .hero-info h2 { font-size: 19px; }
@@ -1265,23 +1355,28 @@ select.form-control::-ms-expand { display: none; }
 @media (max-width: 768px) {
   .cdm-page { padding: 16px 14px; }
 
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
+  .welcome-header {
+    padding: 22px 20px;
+    border-radius: 22px;
   }
 
-  .header-text h1 { font-size: 20px; }
-  .header-text .subtitle { font-size: 12px; }
-  .header-icon { width: 46px; height: 46px; font-size: 19px; }
+  .welcome-avatar {
+    width: 52px;
+    height: 52px;
+    font-size: 22px;
+    border-radius: 16px;
+  }
 
-  .header-actions {
-    flex-direction: column;
+  .welcome-text h1 { font-size: 20px; }
+  .welcome-text h1::after { width: 42px; height: 3px; margin-top: 6px; }
+  .welcome-text p { font-size: 12px; }
+
+  .header-action-wrap {
     width: 100%;
   }
 
-  .header-actions .btn {
-    width: 100%;
+  .btn-add-user {
+    flex: 1;
     justify-content: center;
   }
 
@@ -1298,7 +1393,6 @@ select.form-control::-ms-expand { display: none; }
 
   .btn-clear { width: 100%; }
 
-  /* Sidebar becomes horizontal scroll on mobile */
   .universities-panel {
     position: static;
     max-height: none;
@@ -1329,9 +1423,7 @@ select.form-control::-ms-expand { display: none; }
     border-radius: 3px 3px 0 0;
   }
 
-  .university-item .item-chevron {
-    align-self: flex-end;
-  }
+  .university-item .item-chevron { align-self: flex-end; }
 
   .university-hero { padding: 18px; }
   .hero-top { gap: 14px; }
@@ -1354,9 +1446,20 @@ select.form-control::-ms-expand { display: none; }
 @media (max-width: 480px) {
   .cdm-page { padding: 12px 10px; }
 
-  .header-text h1 { font-size: 18px; }
-  .header-text .subtitle { font-size: 11.5px; }
-  .header-icon { width: 42px; height: 42px; font-size: 17px; border-radius: 12px; }
+  .welcome-header {
+    padding: 18px 16px;
+    border-radius: 18px;
+  }
+
+  .welcome-avatar {
+    width: 46px;
+    height: 46px;
+    font-size: 18px;
+    border-radius: 14px;
+  }
+
+  .welcome-text h1 { font-size: 17px; }
+  .welcome-text p { font-size: 11px; }
 
   .university-item { flex: 0 0 200px; padding: 10px 12px; }
   .university-avatar { width: 34px; height: 34px; font-size: 14px; }

@@ -1,4 +1,9 @@
+/* =========================================================
+   Section Card — كارت حاوية قسم
+   ========================================================= */
+
 :host {
+  position: relative;
   display: block;
   padding: 20px;
   background: var(--surface, #ffffff);
@@ -6,17 +11,62 @@
   border-radius: var(--radius-lg, 16px);
   box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 39, 73, 0.08));
   scroll-margin-top: 16px;
-  transition: border-color 0.2s ease;
+  overflow: hidden;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 }
 
-/* الأقسام كبيرة الحجم، فتكفي الإشارة إلى التفاعل بتغيير لون الحدود دون تحريك البطاقة. */
-:host:hover {
+/* شريط ذهبي رفيع في الأعلى — هوية الموقع */
+:host::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg,
+    var(--gold, #c9a227),
+    rgba(201, 162, 39, 0.15) 60%,
+    transparent 100%);
+  pointer-events: none;
+}
+
+:host(:hover) {
   border-color: var(--border-strong, #cbd5e1);
+  box-shadow: 0 4px 12px -4px rgba(15, 39, 73, 0.1);
 }
 
+:host(:focus-within) {
+  border-color: var(--primary, #1f4168);
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
 @media (max-width: 640px) {
   :host {
     padding: 16px;
     border-radius: var(--radius-md, 12px);
+  }
+}
+
+@media (max-width: 480px) {
+  :host {
+    padding: 14px 12px;
+    border-radius: 10px;
+  }
+
+  :host::before {
+    height: 2.5px;
+  }
+}
+
+/* =========================================================
+   Reduced Motion
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    transition: none;
   }
 }

@@ -16,7 +16,7 @@
 
   <ng-container *ngIf="!isLoading && !error && sectors.length > 0">
 
-    <!-- ================= الجائزة المختارة ================= -->
+    <!-- ═══════════ الجائزة المختارة (Hero) ═══════════ -->
     <div class="prize-hero">
       <span class="hero-shape hero-shape-1" aria-hidden="true"></span>
       <span class="hero-shape hero-shape-2" aria-hidden="true"></span>
@@ -39,15 +39,16 @@
       </span>
     </div>
 
-    <!-- ================= عنوان الخطوة ================= -->
+    <!-- ═══════════ عنوان الخطوة ═══════════ -->
     <header class="page-header">
       <h2 class="page-title">اختر القطاع</h2>
       <p class="page-subtitle">اختر القطاع الذي تنتمي إليه للتقديم على الجائزة</p>
     </header>
 
-    <!-- ================= بطاقات القطاعات ================= -->
+    <!-- ═══════════ بطاقات القطاعات ═══════════ -->
     <div class="cards-grid">
-      <div class="card" *ngFor="let sector of sectors; let i = index" (click)="selectSector(sector)">
+      <div class="card" *ngFor="let sector of sectors; let i = index" (click)="selectSector(sector)"
+        tabindex="0" role="button" (keydown.enter)="selectSector(sector)">
         <span class="card-index" aria-hidden="true">{{ i + 1 }}</span>
 
         <div class="icon-wrapper" aria-hidden="true">

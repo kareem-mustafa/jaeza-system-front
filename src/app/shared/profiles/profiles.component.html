@@ -1,41 +1,34 @@
 <div class="profile-page" [ngClass]="roleClass" dir="rtl">
 
-  <!-- ==================== Profile Header ==================== -->
+  <!-- ════════════════ Profile Header ════════════════ -->
   <section class="profile-header">
+
+    <!-- Cover -->
     <div class="cover-gradient">
       <div class="cover-pattern"></div>
 
-      <!-- Edit -->
-      <button
-        type="button"
-        class="btn btn-outline edit-top-btn"
-        *ngIf="!isEditing"
-        (click)="startEdit()"
-      >
+      <!-- زر التعديل -->
+      <button type="button" class="btn btn-outline edit-top-btn" *ngIf="!isEditing" (click)="startEdit()">
         <i class="fa-solid fa-pen-to-square"></i>
         <span>تعديل البيانات</span>
       </button>
     </div>
 
+    <!-- Identity -->
     <div class="profile-identity">
+
       <!-- Avatar -->
       <div class="avatar-wrapper">
         <div class="avatar-large">
           {{ getUserInitial() }}
         </div>
-
-        <div
-          class="avatar-status"
-          [class.active]="currentUser?.isActive"
-          [title]="currentUser?.isActive ? 'الحساب نشط' : 'الحساب غير نشط'"
-        ></div>
+        <div class="avatar-status" [class.active]="currentUser?.isActive"
+          [title]="currentUser?.isActive ? 'الحساب نشط' : 'الحساب غير نشط'"></div>
       </div>
 
-      <!-- Identity -->
+      <!-- Name + Meta -->
       <div class="identity-info">
-        <h1 class="identity-name">
-          {{ currentUser?.fullName || "بدون اسم" }}
-        </h1>
+        <h1 class="identity-name">{{ currentUser?.fullName || "بدون اسم" }}</h1>
 
         <div class="identity-meta">
           <span class="meta-chip meta-role">
@@ -48,41 +41,32 @@
             <span dir="ltr">{{ currentUser?.email }}</span>
           </span>
 
-          <span
-            class="meta-chip meta-status"
-            [class.inactive]="!currentUser?.isActive"
-          >
-            <i
-              class="fa-solid"
-              [ngClass]="
-                currentUser?.isActive ? 'fa-circle-check' : 'fa-circle-xmark'
-              "
-            ></i>
+          <span class="meta-chip meta-status" [class.inactive]="!currentUser?.isActive">
+            <i class="fa-solid" [ngClass]="currentUser?.isActive ? 'fa-circle-check' : 'fa-circle-xmark'"></i>
             {{ currentUser?.isActive ? "نشط" : "غير نشط" }}
           </span>
         </div>
       </div>
+
     </div>
   </section>
 
-  <!-- ==================== Main Content ==================== -->
+  <!-- ════════════════ Main Body ════════════════ -->
   <div class="profile-body">
-    <!-- ==================== Personal Information ==================== -->
+
+    <!-- ── Personal Info ── -->
     <section class="card personal-card">
       <div class="card-header">
         <div class="card-title-wrapper">
           <div class="card-icon">
             <i class="fa-solid fa-user-pen"></i>
           </div>
-
           <div>
             <h2>البيانات الشخصية</h2>
             <p class="card-subtitle">
-              {{
-                isEditing
-                  ? "عدّل الحقول التي تريد تغييرها"
-                  : 'اضغط "تعديل البيانات" لتحديث معلوماتك أو تغيير كلمة السر'
-              }}
+              {{ isEditing
+                ? "عدّل الحقول التي تريد تغييرها"
+                : 'اضغط "تعديل البيانات" لتحديث معلوماتك أو تغيير كلمة السر' }}
             </p>
           </div>
         </div>
@@ -97,15 +81,10 @@
         <form [formGroup]="profileForm" (ngSubmit)="save()" autocomplete="off">
 
           <!-- ملخص الأخطاء -->
-          <app-error-summary
-            [errors]="summaryErrors"
-            [visible]="summaryErrors.length > 0"
-            (focusField)="focusField($event)"
-          ></app-error-summary>
+          <app-error-summary [errors]="summaryErrors" [visible]="summaryErrors.length > 0"
+            (focusField)="focusField($event)"></app-error-summary>
 
-          <!-- ═══════════════════════════════════════════
-               Section 1: المعلومات الأساسية
-          ═══════════════════════════════════════════ -->
+          <!-- ═══════════ Section 1: المعلومات الأساسية ═══════════ -->
           <div class="form-section">
             <div class="form-section-header">
               <span class="section-badge">
@@ -118,6 +97,7 @@
             </div>
 
             <div class="section-body">
+
               <!-- Full Name -->
               <div class="form-group">
                 <label for="fullName">
@@ -129,29 +109,15 @@
                   <div class="input-icon">
                     <i class="fa-regular fa-id-card"></i>
                   </div>
-                  <input
-                    id="fullName"
-                    type="text"
-                    class="form-control"
-                    formControlName="fullName"
-                    [class.readonly]="!isEditing"
-                    [readonly]="!isEditing"
-                    placeholder="مثال: أحمد محمد"
-                    [class.input-error]="fieldError('fullName')"
-                    (input)="onFieldInput('fullName')"
-                  />
+                  <input id="fullName" type="text" class="form-control" formControlName="fullName"
+                    [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="مثال: أحمد محمد"
+                    [class.input-error]="fieldError('fullName')" (input)="onFieldInput('fullName')" />
                 </div>
-                <div
-                  class="field-error"
-                  *ngIf="isEditing && fieldError('fullName')"
-                >
+                <div class="field-error" *ngIf="isEditing && fieldError('fullName')" role="alert">
                   <i class="fa-solid fa-circle-exclamation"></i>
                   <span>{{ fieldError("fullName") }}</span>
                 </div>
-                <app-field-errors
-                  *ngIf="isEditing"
-                  [hint]="fieldHint('fullName')"
-                ></app-field-errors>
+                <app-field-errors *ngIf="isEditing" [hint]="fieldHint('fullName')"></app-field-errors>
               </div>
 
               <!-- Email (applicant only) -->
@@ -161,26 +127,19 @@
                   <div class="input-icon">
                     <i class="fa-solid fa-envelope"></i>
                   </div>
-                  <input
-                    id="email"
-                    type="email"
-                    class="form-control readonly"
-                    formControlName="email"
-                    readonly
-                    dir="ltr"
-                  />
+                  <input id="email" type="email" class="form-control readonly" formControlName="email" readonly
+                    dir="ltr" />
                 </div>
                 <span class="field-hint">
                   <i class="fa-solid fa-lock"></i>
                   لا يمكن تغيير البريد الإلكتروني
                 </span>
               </div>
+
             </div>
           </div>
 
-          <!-- ═══════════════════════════════════════════
-               Section 2: البيانات الأكاديمية (academic roles)
-          ═══════════════════════════════════════════ -->
+          <!-- ═══════════ Section 2: البيانات الأكاديمية ═══════════ -->
           <div class="form-section" *ngIf="isAcademicRole">
             <div class="form-section-header">
               <span class="section-badge">
@@ -194,38 +153,20 @@
 
             <div class="section-body">
               <div class="form-row">
+
                 <!-- University -->
                 <div class="form-group">
                   <label for="university">الجامعة</label>
-
                   <div class="input-wrapper" *ngIf="!isEditing">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-landmark"></i>
-                    </div>
-                    <input
-                      id="university"
-                      type="text"
-                      class="form-control readonly"
-                      readonly
-                      [value]="academicTitle(currentUser?.university)"
-                      placeholder="—"
-                    />
+                    <div class="input-icon"><i class="fa-solid fa-landmark"></i></div>
+                    <input id="university" type="text" class="form-control readonly" readonly
+                      [value]="academicTitle(currentUser?.university)" placeholder="—" />
                   </div>
-
                   <div class="input-wrapper" *ngIf="isEditing">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-landmark"></i>
-                    </div>
-                    <select
-                      id="university"
-                      class="form-control"
-                      formControlName="university"
-                    >
+                    <div class="input-icon"><i class="fa-solid fa-landmark"></i></div>
+                    <select id="university" class="form-control" formControlName="university">
                       <option value="">— اختر الجامعة —</option>
-                      <option
-                        *ngFor="let u of universities; trackBy: trackByUniversityId"
-                        [value]="u._id"
-                      >
+                      <option *ngFor="let u of universities; trackBy: trackByUniversityId" [value]="u._id">
                         {{ u.title }}
                       </option>
                     </select>
@@ -235,72 +176,37 @@
                 <!-- Scientific Degree -->
                 <div class="form-group">
                   <label for="scientificDegree">الدرجة العلمية</label>
-
                   <div class="input-wrapper" *ngIf="!isEditing">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-user-graduate"></i>
-                    </div>
-                    <input
-                      id="scientificDegree"
-                      type="text"
-                      class="form-control readonly"
-                      readonly
-                      [value]="currentUser?.scientificDegree || ''"
-                      placeholder="—"
-                    />
+                    <div class="input-icon"><i class="fa-solid fa-user-graduate"></i></div>
+                    <input id="scientificDegree" type="text" class="form-control readonly" readonly
+                      [value]="currentUser?.scientificDegree || ''" placeholder="—" />
                   </div>
-
                   <div class="input-wrapper" *ngIf="isEditing">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-user-graduate"></i>
-                    </div>
-                    <select
-                      id="scientificDegree"
-                      class="form-control"
-                      formControlName="scientificDegree"
-                    >
+                    <div class="input-icon"><i class="fa-solid fa-user-graduate"></i></div>
+                    <select id="scientificDegree" class="form-control" formControlName="scientificDegree">
                       <option value="">— اختر الدرجة —</option>
-                      <option *ngFor="let d of scientificDegrees" [value]="d">
-                        {{ d }}
-                      </option>
+                      <option *ngFor="let d of scientificDegrees" [value]="d">{{ d }}</option>
                     </select>
                   </div>
                 </div>
+
               </div>
 
               <div class="form-row">
+
                 <!-- College -->
                 <div class="form-group">
                   <label for="college">الكلية</label>
-
                   <div class="input-wrapper" *ngIf="!isEditing">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-graduation-cap"></i>
-                    </div>
-                    <input
-                      id="college"
-                      type="text"
-                      class="form-control readonly"
-                      readonly
-                      [value]="academicTitle(currentUser?.college)"
-                      placeholder="—"
-                    />
+                    <div class="input-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <input id="college" type="text" class="form-control readonly" readonly
+                      [value]="academicTitle(currentUser?.college)" placeholder="—" />
                   </div>
-
                   <div class="input-wrapper" *ngIf="isEditing">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-graduation-cap"></i>
-                    </div>
-                    <select
-                      id="college"
-                      class="form-control"
-                      formControlName="college"
-                    >
+                    <div class="input-icon"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <select id="college" class="form-control" formControlName="college">
                       <option value="" disabled>— اختر الكلية —</option>
-                      <option
-                        *ngFor="let c of availableColleges; trackBy: trackByCollegeId"
-                        [value]="c._id"
-                      >
+                      <option *ngFor="let c of availableColleges; trackBy: trackByCollegeId" [value]="c._id">
                         {{ c.title }}
                       </option>
                     </select>
@@ -310,47 +216,27 @@
                 <!-- Department -->
                 <div class="form-group">
                   <label for="department">القسم</label>
-
                   <div class="input-wrapper" *ngIf="!isEditing">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-building-columns"></i>
-                    </div>
-                    <input
-                      id="department"
-                      type="text"
-                      class="form-control readonly"
-                      readonly
-                      [value]="academicTitle(currentUser?.department)"
-                      placeholder="—"
-                    />
+                    <div class="input-icon"><i class="fa-solid fa-building-columns"></i></div>
+                    <input id="department" type="text" class="form-control readonly" readonly
+                      [value]="academicTitle(currentUser?.department)" placeholder="—" />
                   </div>
-
                   <div class="input-wrapper" *ngIf="isEditing">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-building-columns"></i>
-                    </div>
-                    <select
-                      id="department"
-                      class="form-control"
-                      formControlName="department"
-                    >
+                    <div class="input-icon"><i class="fa-solid fa-building-columns"></i></div>
+                    <select id="department" class="form-control" formControlName="department">
                       <option value="" disabled>— اختر القسم —</option>
-                      <option
-                        *ngFor="let d of availableDepartments; trackBy: trackByDepartmentId"
-                        [value]="d._id"
-                      >
+                      <option *ngFor="let d of availableDepartments; trackBy: trackByDepartmentId" [value]="d._id">
                         {{ d.title }}
                       </option>
                     </select>
                   </div>
                 </div>
+
               </div>
             </div>
           </div>
 
-          <!-- ═══════════════════════════════════════════
-               Section 3: البيانات الرسمية (هاتف + رقم قومي)
-          ═══════════════════════════════════════════ -->
+          <!-- ═══════════ Section 3: البيانات الرسمية ═══════════ -->
           <div class="form-section">
             <div class="form-section-header">
               <span class="section-badge">
@@ -364,31 +250,18 @@
 
             <div class="section-body">
               <div class="form-row">
+
                 <!-- Phone -->
                 <div class="form-group">
                   <label for="phoneNumber">رقم الهاتف</label>
                   <div class="input-wrapper">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-phone"></i>
-                    </div>
-                    <input
-                      id="phoneNumber"
-                      type="tel"
-                      class="form-control ltr-input"
-                      formControlName="phoneNumber"
-                      [class.readonly]="!isEditing"
-                      [readonly]="!isEditing"
-                      placeholder="01xxxxxxxxx"
-                      maxlength="11"
-                      dir="ltr"
-                      [class.input-error]="fieldError('phoneNumber')"
-                      (input)="onFieldInput('phoneNumber')"
-                    />
+                    <div class="input-icon"><i class="fa-solid fa-phone"></i></div>
+                    <input id="phoneNumber" type="tel" class="form-control ltr-input" formControlName="phoneNumber"
+                      [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="01xxxxxxxxx" maxlength="11"
+                      dir="ltr" [class.input-error]="fieldError('phoneNumber')"
+                      (input)="onFieldInput('phoneNumber')" />
                   </div>
-                  <div
-                    class="field-error"
-                    *ngIf="isEditing && fieldError('phoneNumber')"
-                  >
+                  <div class="field-error" *ngIf="isEditing && fieldError('phoneNumber')" role="alert">
                     <i class="fa-solid fa-circle-exclamation"></i>
                     <span>{{ fieldError("phoneNumber") }}</span>
                   </div>
@@ -398,35 +271,22 @@
                 <div class="form-group">
                   <label for="nid">الرقم القومي</label>
                   <div class="input-wrapper">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-fingerprint"></i>
-                    </div>
-                    <input
-                      id="nid"
-                      type="text"
-                      class="form-control ltr-input"
-                      formControlName="NID"
-                      [class.readonly]="!isEditing"
-                      [readonly]="!isEditing"
-                      placeholder="14 رقم"
-                      maxlength="14"
-                      dir="ltr"
-                      [class.input-error]="fieldError('NID')"
-                      (input)="onFieldInput('NID')"
-                    />
+                    <div class="input-icon"><i class="fa-solid fa-fingerprint"></i></div>
+                    <input id="nid" type="text" class="form-control ltr-input" formControlName="NID"
+                      [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="14 رقم" maxlength="14"
+                      dir="ltr" [class.input-error]="fieldError('NID')" (input)="onFieldInput('NID')" />
                   </div>
-                  <div class="field-error" *ngIf="isEditing && fieldError('NID')">
+                  <div class="field-error" *ngIf="isEditing && fieldError('NID')" role="alert">
                     <i class="fa-solid fa-circle-exclamation"></i>
                     <span>{{ fieldError("NID") }}</span>
                   </div>
                 </div>
+
               </div>
             </div>
           </div>
 
-          <!-- ═══════════════════════════════════════════
-               Section 4: تغيير كلمة المرور (edit mode only)
-          ═══════════════════════════════════════════ -->
+          <!-- ═══════════ Section 4: تغيير كلمة المرور ═══════════ -->
           <div class="form-section" *ngIf="isEditing">
             <div class="form-section-header">
               <span class="section-badge">
@@ -440,42 +300,21 @@
 
             <div class="section-body">
               <div class="form-row">
+
                 <!-- New Password -->
                 <div class="form-group">
                   <label for="password">كلمة المرور الجديدة</label>
                   <div class="input-wrapper">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-lock"></i>
-                    </div>
-                    <input
-                      id="password"
-                      [type]="showPassword ? 'text' : 'password'"
-                      class="form-control"
-                      formControlName="password"
-                      placeholder="••••••••"
-                      autocomplete="new-password"
-                      [class.input-error]="fieldError('password')"
-                      (input)="onFieldInput('password')"
-                    />
-                    <button
-                      type="button"
-                      class="toggle-password"
-                      (click)="showPassword = !showPassword"
-                      [attr.aria-label]="
-                        showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'
-                      "
-                    >
-                      <i
-                        class="fa-solid"
-                        [class.fa-eye]="!showPassword"
-                        [class.fa-eye-slash]="showPassword"
-                      ></i>
+                    <div class="input-icon"><i class="fa-solid fa-lock"></i></div>
+                    <input id="password" [type]="showPassword ? 'text' : 'password'" class="form-control"
+                      formControlName="password" placeholder="••••••••" autocomplete="new-password"
+                      [class.input-error]="fieldError('password')" (input)="onFieldInput('password')" />
+                    <button type="button" class="toggle-password" (click)="showPassword = !showPassword"
+                      [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
+                      <i class="fa-solid" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
                     </button>
                   </div>
-                  <div
-                    class="field-error"
-                    *ngIf="password?.touched && fieldError('password')"
-                  >
+                  <div class="field-error" *ngIf="password?.touched && fieldError('password')" role="alert">
                     <i class="fa-solid fa-circle-exclamation"></i>
                     <span>{{ fieldError("password") }}</span>
                   </div>
@@ -485,67 +324,36 @@
                 <div class="form-group">
                   <label for="confirmPassword">تأكيد كلمة المرور</label>
                   <div class="input-wrapper">
-                    <div class="input-icon">
-                      <i class="fa-solid fa-lock"></i>
-                    </div>
-                    <input
-                      id="confirmPassword"
-                      [type]="showConfirmPassword ? 'text' : 'password'"
-                      class="form-control"
-                      formControlName="confirmPassword"
-                      placeholder="••••••••"
-                      autocomplete="new-password"
-                      [class.input-error]="fieldError('confirmPassword')"
-                      (input)="onFieldInput('confirmPassword')"
-                    />
-                    <button
-                      type="button"
-                      class="toggle-password"
+                    <div class="input-icon"><i class="fa-solid fa-lock"></i></div>
+                    <input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
+                      formControlName="confirmPassword" placeholder="••••••••" autocomplete="new-password"
+                      [class.input-error]="fieldError('confirmPassword')" (input)="onFieldInput('confirmPassword')" />
+                    <button type="button" class="toggle-password"
                       (click)="showConfirmPassword = !showConfirmPassword"
-                      [attr.aria-label]="
-                        showConfirmPassword
-                          ? 'إخفاء كلمة المرور'
-                          : 'إظهار كلمة المرور'
-                      "
-                    >
-                      <i
-                        class="fa-solid"
-                        [class.fa-eye]="!showConfirmPassword"
-                        [class.fa-eye-slash]="showConfirmPassword"
-                      ></i>
+                      [attr.aria-label]="showConfirmPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
+                      <i class="fa-solid" [class.fa-eye]="!showConfirmPassword"
+                        [class.fa-eye-slash]="showConfirmPassword"></i>
                     </button>
                   </div>
-                  <div
-                    class="field-error"
-                    *ngIf="
-                      confirmPassword?.touched && fieldError('confirmPassword')
-                    "
-                  >
+                  <div class="field-error" *ngIf="confirmPassword?.touched && fieldError('confirmPassword')"
+                    role="alert">
                     <i class="fa-solid fa-circle-exclamation"></i>
                     <span>{{ fieldError("confirmPassword") }}</span>
                   </div>
                 </div>
+
               </div>
             </div>
           </div>
 
           <!-- Actions -->
           <div class="form-actions" *ngIf="isEditing">
-            <button
-              type="button"
-              class="btn btn-cancel"
-              (click)="cancelEdit()"
-              [disabled]="isSaving"
-            >
+            <button type="button" class="btn btn-cancel" (click)="cancelEdit()" [disabled]="isSaving">
               <i class="fa-solid fa-xmark"></i>
               إلغاء
             </button>
 
-            <button
-              type="submit"
-              class="btn btn-primary"
-              [disabled]="isSaving || profileForm.invalid"
-            >
+            <button type="submit" class="btn btn-primary" [disabled]="isSaving || profileForm.invalid">
               <ng-container *ngIf="!isSaving">
                 <i class="fa-solid fa-floppy-disk"></i>
                 حفظ التعديلات
@@ -556,12 +364,14 @@
               </ng-container>
             </button>
           </div>
+
         </form>
       </div>
     </section>
 
-    <!-- ==================== Sidebar ==================== -->
+    <!-- ═══════════ Sidebar ═══════════ -->
     <aside class="side-cards">
+
       <!-- Account Status -->
       <section class="card">
         <div class="card-header">
@@ -576,18 +386,14 @@
           </div>
         </div>
         <div class="card-body status-body">
+
           <div class="info-row">
             <div class="info-label-wrapper">
-              <div class="small-info-icon">
-                <i class="fa-solid fa-power-off"></i>
-              </div>
+              <div class="small-info-icon"><i class="fa-solid fa-power-off"></i></div>
               <span class="info-label">حالة الحساب</span>
             </div>
-            <span
-              class="status-pill"
-              [class.active]="currentUser?.isActive"
-              [class.inactive]="!currentUser?.isActive"
-            >
+            <span class="status-pill" [class.active]="currentUser?.isActive"
+              [class.inactive]="!currentUser?.isActive">
               <span class="status-dot"></span>
               {{ currentUser?.isActive ? "نشط" : "غير نشط" }}
             </span>
@@ -595,30 +401,20 @@
 
           <div class="info-row">
             <div class="info-label-wrapper">
-              <div class="small-info-icon">
-                <i class="fa-solid fa-circle-check"></i>
-              </div>
+              <div class="small-info-icon"><i class="fa-solid fa-circle-check"></i></div>
               <span class="info-label">التوثيق</span>
             </div>
-            <span
-              class="status-pill"
-              [class.active]="currentUser?.isVerified"
-              [class.inactive]="!currentUser?.isVerified"
-            >
-              <i
-                class="fa-solid"
-                [class.fa-check]="currentUser?.isVerified"
-                [class.fa-xmark]="!currentUser?.isVerified"
-              ></i>
+            <span class="status-pill" [class.active]="currentUser?.isVerified"
+              [class.inactive]="!currentUser?.isVerified">
+              <i class="fa-solid" [class.fa-check]="currentUser?.isVerified"
+                [class.fa-xmark]="!currentUser?.isVerified"></i>
               {{ currentUser?.isVerified ? "موثّق" : "غير موثّق" }}
             </span>
           </div>
 
           <div class="info-row">
             <div class="info-label-wrapper">
-              <div class="small-info-icon">
-                <i class="fa-solid fa-shield-halved"></i>
-              </div>
+              <div class="small-info-icon"><i class="fa-solid fa-shield-halved"></i></div>
               <span class="info-label">الدور</span>
             </div>
             <span class="role-badge">
@@ -626,6 +422,7 @@
               {{ getRoleLabel() }}
             </span>
           </div>
+
         </div>
       </section>
 
@@ -636,7 +433,6 @@
             <div class="card-icon">
               <i class="fa-solid fa-bell"></i>
             </div>
-
             <div>
               <h2>الإشعارات</h2>
               <p class="card-subtitle">تنبيهات فورية بتحديثات طلباتك</p>
@@ -645,46 +441,31 @@
         </div>
 
         <div class="card-body status-body">
+
           <div class="info-row">
             <div class="info-label-wrapper">
               <div class="small-info-icon">
-                <i
-                  class="fa-solid"
-                  [class.fa-bell]="notificationsEnabled"
-                  [class.fa-bell-slash]="!notificationsEnabled"
-                ></i>
+                <i class="fa-solid" [class.fa-bell]="notificationsEnabled"
+                  [class.fa-bell-slash]="!notificationsEnabled"></i>
               </div>
               <span class="info-label">حالة الإشعارات</span>
             </div>
 
-            <span
-              class="status-pill"
-              [class.active]="notificationsEnabled"
-              [class.inactive]="!notificationsEnabled"
-            >
+            <span class="status-pill" [class.active]="notificationsEnabled"
+              [class.inactive]="!notificationsEnabled">
               <span class="status-dot"></span>
               {{ notificationsEnabled ? "مفعّلة" : "موقوفة" }}
             </span>
           </div>
 
-          <button
-            type="button"
-            class="btn"
-            [class.btn-primary]="!notificationsEnabled"
-            [class.btn-outline]="notificationsEnabled"
-            [disabled]="isTogglingNotifications"
-            (click)="toggleNotifications()"
-            style="width: 100%; margin-top: 12px"
-          >
+          <button type="button" class="btn" [class.btn-primary]="!notificationsEnabled"
+            [class.btn-outline]="notificationsEnabled" [disabled]="isTogglingNotifications"
+            (click)="toggleNotifications()" style="width: 100%; margin-top: 12px">
             <ng-container *ngIf="!isTogglingNotifications">
-              <i
-                class="fa-solid"
-                [class.fa-bell]="!notificationsEnabled"
-                [class.fa-bell-slash]="notificationsEnabled"
-              ></i>
+              <i class="fa-solid" [class.fa-bell]="!notificationsEnabled"
+                [class.fa-bell-slash]="notificationsEnabled"></i>
               {{ notificationsEnabled ? "إيقاف الإشعارات" : "تفعيل الإشعارات" }}
             </ng-container>
-
             <ng-container *ngIf="isTogglingNotifications">
               <i class="fa-solid fa-spinner fa-spin"></i>
               جارٍ التنفيذ...
@@ -693,28 +474,25 @@
 
           <div *ngIf="showIOSInstallGuide" class="ios-guide">
             <i class="fa-solid fa-circle-info ios-guide-icon"></i>
-
             <div style="flex: 1">
               <p class="ios-guide-title">يجب تثبيت التطبيق أولًا</p>
               <p class="ios-guide-text">
                 إشعارات آيفون تعمل فقط إذا كان التطبيق مثبّتًا على الشاشة الرئيسية
                 (iOS 16.4+). اضغط زر المشاركة
                 <i class="fa-solid fa-arrow-up-from-bracket"></i> في سفاري ثم
-                "إضافة إلى الشاشة الرئيسية"، وبعدها افتح التطبيق من الأيقونة
-                الجديدة وفعّل الإشعارات من هناك.
+                "إضافة إلى الشاشة الرئيسية"، وبعدها افتح التطبيق من الأيقونة الجديدة وفعّل الإشعارات من هناك.
               </p>
-              <button
-                type="button"
-                class="btn btn-outline"
-                style="font-size: 12px; padding: 6px 12px"
-                (click)="dismissIOSGuide()"
-              >
+              <button type="button" class="btn btn-outline" style="font-size: 12px; padding: 6px 12px"
+                (click)="dismissIOSGuide()">
                 فهمت
               </button>
             </div>
           </div>
+
         </div>
       </section>
+
     </aside>
   </div>
+
 </div>

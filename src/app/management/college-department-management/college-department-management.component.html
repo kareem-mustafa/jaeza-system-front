@@ -1,14 +1,19 @@
 <div class="cdm-page ds-ctx-admin" dir="rtl">
 
-  <!-- ================= Header ================= -->
-  <div class="page-header">
-    <div class="header-text">
-      <div class="header-icon">
-        <i class="fa-solid fa-sitemap"></i>
+  <!-- ════════════════ Page Header (Hero Style) ════════════════ -->
+  <header class="welcome-header">
+    <div class="welcome-content">
+
+      <!-- الأيقونة الذهبية -->
+      <div class="welcome-avatar" aria-hidden="true">
+        <span><i class="fa-solid fa-sitemap"></i></span>
+        <span class="online-dot"></span>
       </div>
-      <div>
+
+      <!-- النص -->
+      <div class="welcome-text">
         <h1>الهيكل الأكاديمي</h1>
-        <p class="subtitle">
+        <p>
           <i class="fa-solid fa-circle-info"></i>
           <strong>{{ universitiesCount }}</strong> جامعة
           &nbsp;•&nbsp;
@@ -17,54 +22,47 @@
           <strong>{{ departmentsCount }}</strong> قسم
         </p>
       </div>
-    </div>
 
-    <div class="header-actions">
-      <button class="btn btn-outline btn-add" (click)="openAddDepartmentModal()">
-        <i class="fa-solid fa-sitemap"></i>
-        <span>إضافة قسم</span>
-      </button>
-      <button class="btn btn-outline btn-add" (click)="openAddCollegeModal()">
-        <i class="fa-solid fa-building-columns"></i>
-        <span>إضافة كلية</span>
-      </button>
-      <button class="btn btn-primary btn-add" (click)="openAddUniversityModal()">
-        <i class="fa-solid fa-plus"></i>
-        <span>إضافة جامعة</span>
-      </button>
-    </div>
-  </div>
+      <!-- الأزرار على الشمال -->
+      <div class="header-action-wrap">
+        <button class="btn-add-user btn-hero-outline" (click)="openAddDepartmentModal()">
+          <i class="fa-solid fa-sitemap"></i>
+          <span>إضافة قسم</span>
+        </button>
+        <button class="btn-add-user btn-hero-outline" (click)="openAddCollegeModal()">
+          <i class="fa-solid fa-building-columns"></i>
+          <span>إضافة كلية</span>
+        </button>
+        <button class="btn-add-user" (click)="openAddUniversityModal()">
+          <i class="fa-solid fa-plus"></i>
+          <span>إضافة جامعة</span>
+        </button>
+      </div>
 
-  <!-- ================= Filters ================= -->
+    </div>
+  </header>
+
+  <!-- ════════════════ Filters ════════════════ -->
   <div class="filters-bar">
     <div class="filter-group">
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-magnifying-glass input-icon"></i>
-        <input
-          type="text"
-          class="form-control"
-          placeholder="ابحث باسم الجامعة أو الكلية أو القسم..."
-          [value]="searchTerm"
-          (input)="onSearchInput($event)"
-        />
+        <input type="text" class="form-control" placeholder="ابحث باسم الجامعة أو الكلية أو القسم..."
+          [value]="searchTerm" (input)="onSearchInput($event)" />
       </div>
     </div>
 
-    <button
-      class="btn btn-outline btn-clear"
-      *ngIf="searchTerm"
-      (click)="clearSearch()"
-    >
+    <button class="btn btn-outline btn-clear" *ngIf="searchTerm" (click)="clearSearch()">
       <i class="fa-solid fa-filter-circle-xmark"></i>
       <span>مسح البحث</span>
     </button>
   </div>
 
-  <!-- ================= Master-Detail Layout ================= -->
+  <!-- ════════════════ Master-Detail Layout ════════════════ -->
   <div class="cdm-layout" style="position: relative">
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
 
-    <!-- ============ Master: Universities List ============ -->
+    <!-- Master: Universities -->
     <aside class="universities-panel">
       <div class="universities-panel-header">
         <h3>
@@ -78,30 +76,18 @@
       </div>
 
       <ul class="universities-list" *ngIf="filteredUniversities.length > 0">
-        <li
-          class="university-item"
-          *ngFor="let u of filteredUniversities; trackBy: trackByUniversityId"
-          [class.active]="selectedUniversityId === u._id"
-          (click)="selectUniversity(u._id)"
-        >
+        <li class="university-item" *ngFor="let u of filteredUniversities; trackBy: trackByUniversityId"
+          [class.active]="selectedUniversityId === u._id" (click)="selectUniversity(u._id)">
           <div class="university-avatar">
             <i class="fa-solid fa-landmark"></i>
           </div>
-
           <div class="university-item-body">
             <div class="university-item-title">{{ u.title }}</div>
             <div class="university-item-meta">
-              <span>
-                <i class="fa-solid fa-building-columns"></i>
-                {{ u.colleges.length || 0 }} كلية
-              </span>
-              <span>
-                <i class="fa-solid fa-sitemap"></i>
-                {{ getDepartmentsCount(u) }} قسم
-              </span>
+              <span><i class="fa-solid fa-building-columns"></i> {{ u.colleges.length || 0 }} كلية</span>
+              <span><i class="fa-solid fa-sitemap"></i> {{ getDepartmentsCount(u) }} قسم</span>
             </div>
           </div>
-
           <i class="fa-solid fa-chevron-left item-chevron"></i>
         </li>
       </ul>
@@ -119,7 +105,7 @@
       </div>
     </aside>
 
-    <!-- ============ Detail: Selected University ============ -->
+    <!-- Detail: Selected University -->
     <section class="details-panel">
 
       <ng-container *ngIf="selectedUniversity as uni; else noSelection">
@@ -143,7 +129,6 @@
             <div class="hero-icon">
               <i class="fa-solid fa-landmark"></i>
             </div>
-
             <div class="hero-info">
               <h2>{{ uni.title }}</h2>
               <div class="hero-stats">
@@ -160,27 +145,15 @@
           </div>
 
           <div class="hero-actions">
-            <button
-              class="btn btn-sm"
-              (click)="openAddCollegeModal(uni)"
-              title="إضافة كلية لهذه الجامعة"
-            >
+            <button class="btn btn-sm" (click)="openAddCollegeModal(uni)" title="إضافة كلية لهذه الجامعة">
               <i class="fa-solid fa-plus"></i>
               <span>كلية جديدة</span>
             </button>
-            <button
-              class="btn btn-sm"
-              (click)="openEditUniversityModal(uni)"
-              title="تعديل"
-            >
+            <button class="btn btn-sm" (click)="openEditUniversityModal(uni)" title="تعديل">
               <i class="fa-solid fa-pen-to-square"></i>
               <span>تعديل</span>
             </button>
-            <button
-              class="btn btn-sm btn-delete"
-              (click)="confirmDeleteUniversity(uni)"
-              title="حذف"
-            >
+            <button class="btn btn-sm btn-delete" (click)="confirmDeleteUniversity(uni)" title="حذف">
               <i class="fa-solid fa-trash-can"></i>
               <span>حذف</span>
             </button>
@@ -195,11 +168,7 @@
               الكليات
               <span class="count-chip">{{ uni.colleges.length || 0 }}</span>
             </div>
-
-            <button
-              class="btn btn-sm btn-primary"
-              (click)="openAddCollegeModal(uni)"
-            >
+            <button class="btn btn-sm btn-primary" (click)="openAddCollegeModal(uni)">
               <i class="fa-solid fa-plus"></i>
               <span>إضافة كلية</span>
             </button>
@@ -207,16 +176,12 @@
 
           <!-- Colleges Grid -->
           <div class="colleges-grid" *ngIf="uni.colleges.length > 0">
-            <article
-              class="college-card"
-              *ngFor="let college of uni.colleges; trackBy: trackByCollegeId"
-            >
-              <!-- College Header -->
+            <article class="college-card" *ngFor="let college of uni.colleges; trackBy: trackByCollegeId">
+
               <div class="college-card-header">
                 <div class="college-avatar">
                   <i class="fa-solid fa-building-columns"></i>
                 </div>
-
                 <div class="college-info">
                   <div class="college-title">{{ college.title }}</div>
                   <div class="college-meta">
@@ -224,36 +189,21 @@
                     {{ college.departments.length || 0 }} قسم
                   </div>
                 </div>
-
                 <div class="college-actions">
-                  <button
-                    class="btn btn-sm btn-edit btn-icon-sm"
-                    (click)="openEditCollegeModal(uni, college)"
-                    title="تعديل الكلية"
-                  >
+                  <button class="btn btn-sm btn-edit btn-icon-sm" (click)="openEditCollegeModal(uni, college)"
+                    title="تعديل الكلية">
                     <i class="fa-solid fa-pen-to-square"></i>
                   </button>
-                  <button
-                    class="btn btn-sm btn-delete btn-icon-sm"
-                    (click)="confirmDeleteCollege(uni, college)"
-                    title="حذف الكلية"
-                  >
+                  <button class="btn btn-sm btn-delete btn-icon-sm" (click)="confirmDeleteCollege(uni, college)"
+                    title="حذف الكلية">
                     <i class="fa-solid fa-trash-can"></i>
                   </button>
                 </div>
               </div>
 
-              <!-- Departments Collapsible Panel -->
-              <div
-                class="dept-panel"
-                [class.expanded]="isCollegeExpanded(college._id)"
-              >
-                <button
-                  type="button"
-                  class="dept-toggle"
-                  (click)="toggleCollege(college._id)"
-                  [attr.aria-expanded]="isCollegeExpanded(college._id)"
-                >
+              <div class="dept-panel" [class.expanded]="isCollegeExpanded(college._id)">
+                <button type="button" class="dept-toggle" (click)="toggleCollege(college._id)"
+                  [attr.aria-expanded]="isCollegeExpanded(college._id)">
                   <span class="dept-toggle-left">
                     <span class="dept-toggle-chevron">
                       <i class="fa-solid fa-chevron-left"></i>
@@ -263,72 +213,45 @@
                       الأقسام
                     </span>
                   </span>
-
                   <span class="dept-toggle-count">
                     <i class="fa-solid fa-sitemap"></i>
                     {{ college.departments.length || 0 }}
                   </span>
                 </button>
 
-                <!-- Departments Body -->
                 <div class="dept-body" *ngIf="isCollegeExpanded(college._id)">
-
-                  <!-- Empty -->
-                  <div
-                    class="dept-empty"
-                    *ngIf="!college.departments.length"
-                  >
+                  <div class="dept-empty" *ngIf="!college.departments.length">
                     <i class="fa-solid fa-circle-info"></i>
                     <span>لا توجد أقسام بعد</span>
-                    <button
-                      class="btn btn-sm btn-primary"
-                      (click)="openAddDepartmentModal(uni, college)"
-                    >
+                    <button class="btn btn-sm btn-primary" (click)="openAddDepartmentModal(uni, college)">
                       <i class="fa-solid fa-plus"></i>
                       <span>إضافة قسم</span>
                     </button>
                   </div>
 
-                  <!-- Department rows -->
-                  <div
-                    class="dept-row"
-                    *ngFor="let dept of college.departments; trackBy: trackByDepartmentId"
-                  >
+                  <div class="dept-row" *ngFor="let dept of college.departments; trackBy: trackByDepartmentId">
                     <span class="dept-row-icon">
                       <i class="fa-solid fa-circle-dot"></i>
                     </span>
-
                     <span class="dept-row-name">{{ dept.title }}</span>
-
                     <span class="dept-row-actions">
-                      <button
-                        class="btn btn-sm btn-edit btn-icon"
-                        (click)="openEditDepartmentModal(uni, college, dept)"
-                        title="تعديل"
-                      >
+                      <button class="btn btn-sm btn-edit btn-icon" (click)="openEditDepartmentModal(uni, college, dept)"
+                        title="تعديل">
                         <i class="fa-solid fa-pen"></i>
                       </button>
-                      <button
-                        class="btn btn-sm btn-delete btn-icon"
-                        (click)="confirmDeleteDepartment(dept)"
-                        title="حذف"
-                      >
+                      <button class="btn btn-sm btn-delete btn-icon" (click)="confirmDeleteDepartment(dept)"
+                        title="حذف">
                         <i class="fa-solid fa-xmark"></i>
                       </button>
                     </span>
                   </div>
 
-                  <!-- Add department row -->
-                  <button
-                    class="dept-row dept-add"
-                    (click)="openAddDepartmentModal(uni, college)"
-                  >
+                  <button class="dept-row dept-add" (click)="openAddDepartmentModal(uni, college)">
                     <span class="dept-row-icon">
                       <i class="fa-solid fa-plus"></i>
                     </span>
                     <span class="dept-row-name">إضافة قسم</span>
                   </button>
-
                 </div>
               </div>
             </article>
@@ -339,10 +262,7 @@
             <i class="fa-solid fa-building-columns empty-icon"></i>
             <p class="empty-title">لا توجد كليات بعد</p>
             <p class="empty-subtitle">ابدأ بإضافة كلية جديدة لهذه الجامعة</p>
-            <button
-              class="btn btn-primary btn-sm"
-              (click)="openAddCollegeModal(uni)"
-            >
+            <button class="btn btn-primary btn-sm" (click)="openAddCollegeModal(uni)">
               <i class="fa-solid fa-plus"></i>
               <span>إضافة كلية</span>
             </button>
@@ -366,19 +286,11 @@
   </div>
 
   <!-- ================= Add/Edit Modal ================= -->
-  <app-modal
-    [visible]="showModal"
-    [title]="modalTitle"
-    [icon]="modalIcon"
-    [editIcon]="modalMode === 'edit'"
+  <app-modal [visible]="showModal" [title]="modalTitle" [icon]="modalIcon" [editIcon]="modalMode === 'edit'"
     (close)="closeModal()">
     <form [formGroup]="activeForm" (ngSubmit)="save()">
-      <!-- ملخص الأخطاء -->
-      <app-error-summary
-        [errors]="summaryErrors"
-        [visible]="summaryErrors.length > 0"
-        (focusField)="focusField($event)"
-      ></app-error-summary>
+      <app-error-summary [errors]="summaryErrors" [visible]="summaryErrors.length > 0"
+        (focusField)="focusField($event)"></app-error-summary>
       <div class="modal-body">
 
         <!-- University (College form) -->
@@ -387,20 +299,13 @@
             <i class="fa-solid fa-landmark"></i>
             الجامعة <span class="required">*</span>
           </label>
-
-          <select
-            id="college-university"
-            class="form-control"
-            [class.input-error]="fieldError('university')"
-            formControlName="university"
-            (change)="onFieldInput('university')"
-          >
+          <select id="college-university" class="form-control" [class.input-error]="fieldError('university')"
+            formControlName="university" (change)="onFieldInput('university')">
             <option value="" disabled>— اختر الجامعة —</option>
             <option *ngFor="let u of universities" [value]="u._id">
               {{ u.title }}
             </option>
           </select>
-
           <div class="field-error" *ngIf="fieldError('university')">
             <i class="fa-solid fa-circle-exclamation"></i>
             {{ fieldError("university") }}
@@ -414,20 +319,13 @@
               <i class="fa-solid fa-landmark"></i>
               الجامعة <span class="required">*</span>
             </label>
-
-            <select
-              id="dept-university"
-              class="form-control"
-              [class.input-error]="fieldError('university')"
-              formControlName="university"
-              (change)="onFieldInput('university')"
-            >
+            <select id="dept-university" class="form-control" [class.input-error]="fieldError('university')"
+              formControlName="university" (change)="onFieldInput('university')">
               <option value="" disabled>— اختر الجامعة —</option>
               <option *ngFor="let u of universities" [value]="u._id">
                 {{ u.title }}
               </option>
             </select>
-
             <div class="field-error" *ngIf="fieldError('university')">
               <i class="fa-solid fa-circle-exclamation"></i>
               {{ fieldError("university") }}
@@ -439,23 +337,13 @@
               <i class="fa-solid fa-building-columns"></i>
               الكلية <span class="required">*</span>
             </label>
-
-            <select
-              id="dept-college"
-              class="form-control"
-              [class.input-error]="fieldError('college')"
-              formControlName="college"
-              (change)="onFieldInput('college')"
-            >
+            <select id="dept-college" class="form-control" [class.input-error]="fieldError('college')"
+              formControlName="college" (change)="onFieldInput('college')">
               <option value="" disabled>— اختر الكلية —</option>
-              <option
-                *ngFor="let c of collegesOfSelectedUniversity()"
-                [value]="c._id"
-              >
+              <option *ngFor="let c of collegesOfSelectedUniversity()" [value]="c._id">
                 {{ c.title }}
               </option>
             </select>
-
             <div class="field-error" *ngIf="fieldError('college')">
               <i class="fa-solid fa-circle-exclamation"></i>
               {{ fieldError("college") }}
@@ -465,58 +353,39 @@
 
         <!-- Name -->
         <div class="form-group">
-          <label
-            [for]="
+          <label [for]="
               modalKind === 'university'
                 ? 'university-title'
                 : modalKind === 'college'
                   ? 'college-title'
                   : 'dept-title'
-            "
-          >
-            <i
-              class="fa-solid"
-              [ngClass]="
+            ">
+            <i class="fa-solid" [ngClass]="
                 modalKind === 'university'
                   ? 'fa-landmark'
                   : modalKind === 'college'
                     ? 'fa-building-columns'
                     : 'fa-sitemap'
-              "
-            ></i>
-            {{
-              modalKind === "university"
-                ? "اسم الجامعة"
-                : modalKind === "college"
-                  ? "اسم الكلية"
-                  : "اسم القسم"
-            }}
+              "></i>
+            {{ modalKind === "university" ? "اسم الجامعة" : modalKind === "college" ? "اسم الكلية" : "اسم القسم" }}
             <span class="required">*</span>
           </label>
 
           <div class="input-icon-wrapper">
             <i class="fa-solid fa-font input-icon"></i>
-            <input
-              [id]="
+            <input [id]="
                 modalKind === 'university'
                   ? 'university-title'
                   : modalKind === 'college'
                     ? 'college-title'
                     : 'dept-title'
-              "
-              type="text"
-              class="form-control"
-              [class.input-error]="fieldError('title')"
-              [placeholder]="
+              " type="text" class="form-control" [class.input-error]="fieldError('title')" [placeholder]="
                 modalKind === 'university'
                   ? 'مثال: جامعة قنا'
                   : modalKind === 'college'
                     ? 'مثال: كلية الهندسة'
                     : 'مثال: قسم الحاسبات ومعلومات'
-              "
-              formControlName="title"
-              (input)="onFieldInput('title')"
-            />
+              " formControlName="title" (input)="onFieldInput('title')" />
           </div>
 
           <div class="field-error" *ngIf="fieldError('title')">
@@ -527,24 +396,12 @@
       </div>
 
       <div class="modal-footer">
-        <button
-          type="button"
-          class="btn btn-outline"
-          (click)="closeModal()"
-          [disabled]="isSaving"
-        >
+        <button type="button" class="btn btn-outline" (click)="closeModal()" [disabled]="isSaving">
           <i class="fa-solid fa-xmark"></i>
           <span>إلغاء</span>
         </button>
-        <button
-          type="submit"
-          class="btn btn-primary"
-          [disabled]="isSaving || activeForm.invalid"
-        >
-          <i
-            class="fa-solid"
-            [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"
-          ></i>
+        <button type="submit" class="btn btn-primary" [disabled]="isSaving || activeForm.invalid">
+          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
           <span *ngIf="!isSaving">
             {{ modalMode === "add" ? "إضافة" : "حفظ التعديلات" }}
           </span>
@@ -555,14 +412,8 @@
   </app-modal>
 
   <!-- ================= Delete Confirm ================= -->
-  <app-confirm-dialog
-    [visible]="showDeleteConfirm"
-    message="هل أنت متأكد من حذف"
-    [label]="deleteTargetLabel"
-    [targetName]="deleteTarget?.title"
-    [warningText]="deleteTargetWarning"
-    [busy]="isSaving"
-    (confirm)="deleteTargetConfirmed()"
-    (cancel)="cancelDelete()">
+  <app-confirm-dialog [visible]="showDeleteConfirm" message="هل أنت متأكد من حذف" [label]="deleteTargetLabel"
+    [targetName]="deleteTarget?.title" [warningText]="deleteTargetWarning" [busy]="isSaving"
+    (confirm)="deleteTargetConfirmed()" (cancel)="cancelDelete()">
   </app-confirm-dialog>
 </div>

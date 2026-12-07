@@ -92,7 +92,7 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   filteredApplications: Application[] = [];
   recentApplications: RecentApplication[] = [];
 
-  // ✅ هل الفلترة حسب القطاع مفعّلة؟
+  /** هل الفلترة حسب القطاع مفعّلة؟ */
   sectorFilterActive = false;
 
   isLoading = false;
@@ -171,7 +171,7 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
     this.selectedPrizeId = prize?._id || null;
     this.prizeTitle = prize?.title || '';
 
-    // ✅ نتحقّق أنّ القطاع يخصّ الجائزة المختارة فعلاً
+    // نتحقّق أنّ القطاع يخصّ الجائزة المختارة فعلاً
     const sectorBelongsToPrize =
       sector &&
       this.selectedPrizeId &&
@@ -269,7 +269,7 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
             catchError((err) => {
               this.error = getComponentErrorMessage(
                 err,
-                'حدث خطأ أثناء تحميل البيانات'
+                'تعذّر تحميل بيانات الطلبات. تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.'
               );
               return of([]);
             })
@@ -316,7 +316,7 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
 
     const scope = {
       prizeId: this.selectedPrizeId,
-      // ✅ نمرّر categoryId فقط عندما تكون الفلترة حسب القطاع مفعّلة
+      // نمرّر categoryId فقط عندما تكون الفلترة حسب القطاع مفعّلة
       categoryId:
         this.sectorFilterActive && this.selectedCategoryId
           ? this.selectedCategoryId
@@ -505,27 +505,24 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   /* ============================================================
      Navigation
   ============================================================ */
-  /* ============================================================
-   Navigation
-============================================================ */
-navigateTo(route: string): void {
-  // ✅ الجوائز المتاحة → ندخل مباشرة على select-award
-  if (route === '/applicant/select-prize') {
-    if (!this.selectedPrizeId) {
+  navigateTo(route: string): void {
+    // الجوائز المتاحة → ندخل مباشرة على select-award
+    if (route === '/applicant/select-prize') {
+      if (!this.selectedPrizeId) {
+        this.router.navigate(['/applicant/select-prize']);
+        return;
+      }
+      this.router.navigate(['/applicant/select-award']);
+      return;
+    }
+
+    if (route === '/applicant/select-award' && !this.selectedPrizeId) {
       this.router.navigate(['/applicant/select-prize']);
       return;
     }
-    this.router.navigate(['/applicant/select-award']);
-    return;
-  }
 
-  if (route === '/applicant/select-award' && !this.selectedPrizeId) {
-    this.router.navigate(['/applicant/select-prize']);
-    return;
+    this.router.navigate([route]);
   }
-
-  this.router.navigate([route]);
-}
 
   openAvailablePrizes(): void {
     if (!this.selectedPrizeId) {
@@ -562,7 +559,13 @@ navigateTo(route: string): void {
     this.router.navigateByUrl(app.route || '/applicant/my-applications');
   }
 
+  /** إعادة المحاولة مع تنظيف الحالة السابقة. */
   retry(): void {
+    this.error = '';
+    this.applications = [];
+    this.filteredApplications = [];
+    this.recentApplications = [];
+    this.stats = [];
     this.initUserAndLoad();
   }
 

@@ -103,7 +103,10 @@ const AWARD_ROUTES: Routes = [
   {
     path: 'scientific-publishing',
     component: AwardsManagementComponent,
-    data: { prizeType: 'scientific-publishing', prizeTitle: 'جائزة مساهمة تكليف النشر العلمى' },
+    data: {
+      prizeType: 'scientific-publishing',
+      prizeTitle: 'جائزة مساهمة تكليف النشر العلمى',
+    },
   },
   {
     path: 'appreciation',
@@ -123,11 +126,14 @@ const AWARD_ROUTES: Routes = [
 ];
 
 const routes: Routes = [
-
   // ==================== Public (Guest only) ====================
   { path: 'sign-in', component: SignInComponent, canActivate: [GuestGuard] },
   { path: 'sign-up', component: SignUpComponent, canActivate: [GuestGuard] },
-  { path: 'forgot-password', component: ForgotPasswordComponent, canActivate: [GuestGuard] },
+  {
+    path: 'forgot-password',
+    component: ForgotPasswordComponent,
+    canActivate: [GuestGuard],
+  },
   { path: 'select-prize', component: SelectPrizeComponent },
 
   // ==================== Applicant ====================
@@ -139,21 +145,55 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: ApplicantDashboardComponent },
 
-      { path: 'my-applications', component: PrizeMyApplicationsComponent, data: { roleArea: 'applicant' } },
+      {
+        path: 'my-applications',
+        component: PrizeMyApplicationsComponent,
+        data: { roleArea: 'applicant' },
+      },
       { path: 'grievances', component: GrievanceListComponent },
-      { path: 'award-details', component: PrizeAwardDetailsComponent, data: { roleArea: 'applicant' } },
+      {
+        path: 'award-details',
+        component: PrizeAwardDetailsComponent,
+        data: { roleArea: 'applicant' },
+      },
 
-      { path: 'reports', component: ReportsComponent, data: { roleArea: 'applicant' } },
+      {
+        path: 'reports',
+        component: ReportsComponent,
+        data: { roleArea: 'applicant' },
+      },
 
       {
         path: 'scientific-publishing',
         children: [
-          { path: '', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
-          { path: 'new', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
+          {
+            path: '',
+            component: PrizeScientificPublishingComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: 'new',
+            component: PrizeScientificPublishingComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
           // ✅ صفحة التفاصيل (قراءة فقط عند إغلاق الجائزة/التقديم)
-          { path: ':id/details', component: PrizeApplicationDetailsComponent, data: { roleArea: 'applicant' } },
-          { path: ':id', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' } },
-          { path: ':id/edit', component: PrizeScientificPublishingComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
+          {
+            path: ':id/details',
+            component: PrizeApplicationDetailsComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: ':id',
+            component: PrizeScientificPublishingComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: ':id/edit',
+            component: PrizeScientificPublishingComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
         ],
       },
 
@@ -161,18 +201,46 @@ const routes: Routes = [
       {
         path: 'superiority',
         children: [
-          { path: 'new', component: SuperiorityApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
+          {
+            path: 'new',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
         ],
       },
 
       {
         path: 'superiority-applications',
         children: [
-          { path: '', component: SuperiorityMyApplicationsComponent, data: { roleArea: 'applicant' } },
-          { path: 'new', component: SuperiorityApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+          {
+            path: '',
+            component: SuperiorityMyApplicationsComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: 'new',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id',
+            component: SuperiorityApplicationDetailsComponent,
+            data: { roleArea: 'applicant' },
+          },
         ],
       },
 
@@ -180,18 +248,46 @@ const routes: Routes = [
       {
         path: 'superiority-human',
         children: [
-          { path: 'new', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
+          {
+            path: 'new',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
         ],
       },
 
       {
         path: 'superiority-human-applications',
         children: [
-          { path: '', component: HumanSuperiorityMyApplicationsComponent, data: { roleArea: 'applicant' } },
-          { path: 'new', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+          {
+            path: '',
+            component: HumanSuperiorityMyApplicationsComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: 'new',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id',
+            component: HumanSuperiorityApplicationDetailsComponent,
+            data: { roleArea: 'applicant' },
+          },
         ],
       },
 
@@ -199,18 +295,46 @@ const routes: Routes = [
       {
         path: 'appreciation-human',
         children: [
-          { path: 'new', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
+          {
+            path: 'new',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
         ],
       },
 
       {
         path: 'appreciation-human-applications',
         children: [
-          { path: '', component: HumanAppreciationMyApplicationsComponent, data: { roleArea: 'applicant' } },
-          { path: 'new', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id', component: HumanAppreciationApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+          {
+            path: '',
+            component: HumanAppreciationMyApplicationsComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: 'new',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id',
+            component: HumanAppreciationApplicationDetailsComponent,
+            data: { roleArea: 'applicant' },
+          },
         ],
       },
 
@@ -218,18 +342,46 @@ const routes: Routes = [
       {
         path: 'encouraging-human',
         children: [
-          { path: 'new', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
+          {
+            path: 'new',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
         ],
       },
 
       {
         path: 'encouraging-human-applications',
         children: [
-          { path: '', component: HumanEncouragingMyApplicationsComponent, data: { roleArea: 'applicant' } },
-          { path: 'new', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id', component: HumanEncouragingApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+          {
+            path: '',
+            component: HumanEncouragingMyApplicationsComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: 'new',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id',
+            component: HumanEncouragingApplicationDetailsComponent,
+            data: { roleArea: 'applicant' },
+          },
         ],
       },
 
@@ -237,18 +389,46 @@ const routes: Routes = [
       {
         path: 'appreciation',
         children: [
-          { path: 'new', component: AppreciationApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
+          {
+            path: 'new',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
         ],
       },
 
       {
         path: 'appreciation-applications',
         children: [
-          { path: '', component: AppreciationMyApplicationsComponent, data: { roleArea: 'applicant' } },
-          { path: 'new', component: AppreciationApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id', component: AppreciationApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+          {
+            path: '',
+            component: AppreciationMyApplicationsComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: 'new',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id',
+            component: AppreciationApplicationDetailsComponent,
+            data: { roleArea: 'applicant' },
+          },
         ],
       },
 
@@ -256,18 +436,46 @@ const routes: Routes = [
       {
         path: 'encouraging',
         children: [
-          { path: 'new', component: EncouragingApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
+          {
+            path: 'new',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
         ],
       },
 
       {
         path: 'encouraging-applications',
         children: [
-          { path: '', component: EncouragingMyApplicationsComponent, data: { roleArea: 'applicant' } },
-          { path: 'new', component: EncouragingApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'applicant' }, canActivate: [awardOpenGuard] },
-          { path: ':id', component: EncouragingApplicationDetailsComponent, data: { roleArea: 'applicant' } },
+          {
+            path: '',
+            component: EncouragingMyApplicationsComponent,
+            data: { roleArea: 'applicant' },
+          },
+          {
+            path: 'new',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id/edit',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'applicant' },
+            canActivate: [awardOpenGuard],
+          },
+          {
+            path: ':id',
+            component: EncouragingApplicationDetailsComponent,
+            data: { roleArea: 'applicant' },
+          },
         ],
       },
 
@@ -287,12 +495,24 @@ const routes: Routes = [
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: AdminDashboardComponent },
-      { path: 'users', component: UsersManagementComponent, data: { roleArea: 'admin' } },
+      {
+        path: 'users',
+        component: UsersManagementComponent,
+        data: { roleArea: 'admin' },
+      },
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
-      { path: 'college-department', component: CollegeDepartmentManagementComponent },
+      {
+        path: 'college-department',
+        component: CollegeDepartmentManagementComponent,
+      },
       { path: 'profile', component: ProfilesComponent },
-      { path: 'reports', component: ReportsComponent, data: { roleArea: 'admin' } },
+      {
+        path: 'reports',
+        component: ReportsComponent,
+        data: { roleArea: 'admin' },
+      },
+      { path: 'grievances', component: GrievanceListComponent },
 
       { path: 'select-sector', component: SelectSectorComponent },
       { path: 'select-award', component: SelectAwardComponent },
@@ -302,8 +522,16 @@ const routes: Routes = [
       {
         path: 'applications',
         children: [
-          { path: '', component: ApplicationListComponent, data: { roleArea: 'admin' } },
-          { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'admin' } },
+          {
+            path: '',
+            component: ApplicationListComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id',
+            component: PrizeApplicationDetailsComponent,
+            data: { roleArea: 'admin' },
+          },
         ],
       },
 
@@ -311,9 +539,21 @@ const routes: Routes = [
       {
         path: 'superiority-applications',
         children: [
-          { path: '', component: SuperiorityListComponent, data: { roleArea: 'admin' } },
-          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'admin' } },
-          { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'admin' } },
+          {
+            path: '',
+            component: SuperiorityListComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id/edit',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id',
+            component: SuperiorityApplicationDetailsComponent,
+            data: { roleArea: 'admin' },
+          },
         ],
       },
 
@@ -321,9 +561,21 @@ const routes: Routes = [
       {
         path: 'superiority-human-applications',
         children: [
-          { path: '', component: HumanSuperiorityListComponent, data: { roleArea: 'admin' } },
-          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'admin' } },
-          { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'admin' } },
+          {
+            path: '',
+            component: HumanSuperiorityListComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id',
+            component: HumanSuperiorityApplicationDetailsComponent,
+            data: { roleArea: 'admin' },
+          },
         ],
       },
 
@@ -331,9 +583,21 @@ const routes: Routes = [
       {
         path: 'appreciation-human-applications',
         children: [
-          { path: '', component: HumanAppreciationListComponent, data: { roleArea: 'admin' } },
-          { path: ':id/edit', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'admin' } },
-          { path: ':id', component: HumanAppreciationApplicationDetailsComponent, data: { roleArea: 'admin' } },
+          {
+            path: '',
+            component: HumanAppreciationListComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id',
+            component: HumanAppreciationApplicationDetailsComponent,
+            data: { roleArea: 'admin' },
+          },
         ],
       },
 
@@ -341,9 +605,21 @@ const routes: Routes = [
       {
         path: 'encouraging-human-applications',
         children: [
-          { path: '', component: HumanEncouragingListComponent, data: { roleArea: 'admin' } },
-          { path: ':id/edit', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'admin' } },
-          { path: ':id', component: HumanEncouragingApplicationDetailsComponent, data: { roleArea: 'admin' } },
+          {
+            path: '',
+            component: HumanEncouragingListComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id',
+            component: HumanEncouragingApplicationDetailsComponent,
+            data: { roleArea: 'admin' },
+          },
         ],
       },
 
@@ -351,9 +627,21 @@ const routes: Routes = [
       {
         path: 'appreciation-applications',
         children: [
-          { path: '', component: AppreciationListComponent, data: { roleArea: 'admin' } },
-          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'admin' } },
-          { path: ':id', component: AppreciationApplicationDetailsComponent, data: { roleArea: 'admin' } },
+          {
+            path: '',
+            component: AppreciationListComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id/edit',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id',
+            component: AppreciationApplicationDetailsComponent,
+            data: { roleArea: 'admin' },
+          },
         ],
       },
 
@@ -361,9 +649,21 @@ const routes: Routes = [
       {
         path: 'encouraging-applications',
         children: [
-          { path: '', component: EncouragingListComponent, data: { roleArea: 'admin' } },
-          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'admin' } },
-          { path: ':id', component: EncouragingApplicationDetailsComponent, data: { roleArea: 'admin' } },
+          {
+            path: '',
+            component: EncouragingListComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id/edit',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'admin' },
+          },
+          {
+            path: ':id',
+            component: EncouragingApplicationDetailsComponent,
+            data: { roleArea: 'admin' },
+          },
         ],
       },
     ],
@@ -378,12 +678,23 @@ const routes: Routes = [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
       { path: 'dashboard', component: SupervisorDashboardComponent },
       { path: 'profile', component: ProfilesComponent },
-      { path: 'users', component: UsersManagementComponent, data: { roleArea: 'supervisor' } },
-      { path: 'reports', component: ReportsComponent, data: { roleArea: 'supervisor' } },
+      {
+        path: 'users',
+        component: UsersManagementComponent,
+        data: { roleArea: 'supervisor' },
+      },
+      {
+        path: 'reports',
+        component: ReportsComponent,
+        data: { roleArea: 'supervisor' },
+      },
 
       { path: 'prizes', component: PrizesManagementComponent },
       { path: 'categories', component: CategoriesManagementComponent },
-      { path: 'college-department', component: CollegeDepartmentManagementComponent },
+      {
+        path: 'college-department',
+        component: CollegeDepartmentManagementComponent,
+      },
 
       { path: 'select-sector', component: SelectSectorComponent },
       { path: 'select-award', component: SelectAwardComponent },
@@ -393,8 +704,16 @@ const routes: Routes = [
       {
         path: 'applications',
         children: [
-          { path: '', component: ApplicationListComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+          {
+            path: '',
+            component: ApplicationListComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id',
+            component: PrizeApplicationDetailsComponent,
+            data: { roleArea: 'supervisor' },
+          },
         ],
       },
 
@@ -402,9 +721,21 @@ const routes: Routes = [
       {
         path: 'superiority-applications',
         children: [
-          { path: '', component: SuperiorityListComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+          {
+            path: '',
+            component: SuperiorityListComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id/edit',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id',
+            component: SuperiorityApplicationDetailsComponent,
+            data: { roleArea: 'supervisor' },
+          },
         ],
       },
 
@@ -412,9 +743,21 @@ const routes: Routes = [
       {
         path: 'superiority-human-applications',
         children: [
-          { path: '', component: HumanSuperiorityListComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+          {
+            path: '',
+            component: HumanSuperiorityListComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id',
+            component: HumanSuperiorityApplicationDetailsComponent,
+            data: { roleArea: 'supervisor' },
+          },
         ],
       },
 
@@ -422,9 +765,21 @@ const routes: Routes = [
       {
         path: 'appreciation-human-applications',
         children: [
-          { path: '', component: HumanAppreciationListComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id/edit', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id', component: HumanAppreciationApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+          {
+            path: '',
+            component: HumanAppreciationListComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id',
+            component: HumanAppreciationApplicationDetailsComponent,
+            data: { roleArea: 'supervisor' },
+          },
         ],
       },
 
@@ -432,9 +787,21 @@ const routes: Routes = [
       {
         path: 'encouraging-human-applications',
         children: [
-          { path: '', component: HumanEncouragingListComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id/edit', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id', component: HumanEncouragingApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+          {
+            path: '',
+            component: HumanEncouragingListComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id',
+            component: HumanEncouragingApplicationDetailsComponent,
+            data: { roleArea: 'supervisor' },
+          },
         ],
       },
 
@@ -442,9 +809,21 @@ const routes: Routes = [
       {
         path: 'appreciation-applications',
         children: [
-          { path: '', component: AppreciationListComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id', component: AppreciationApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+          {
+            path: '',
+            component: AppreciationListComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id/edit',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id',
+            component: AppreciationApplicationDetailsComponent,
+            data: { roleArea: 'supervisor' },
+          },
         ],
       },
 
@@ -452,9 +831,21 @@ const routes: Routes = [
       {
         path: 'encouraging-applications',
         children: [
-          { path: '', component: EncouragingListComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'supervisor' } },
-          { path: ':id', component: EncouragingApplicationDetailsComponent, data: { roleArea: 'supervisor' } },
+          {
+            path: '',
+            component: EncouragingListComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id/edit',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'supervisor' },
+          },
+          {
+            path: ':id',
+            component: EncouragingApplicationDetailsComponent,
+            data: { roleArea: 'supervisor' },
+          },
         ],
       },
 
@@ -472,9 +863,17 @@ const routes: Routes = [
       { path: 'dashboard', component: JudgeDashboardComponent },
       { path: 'profile', component: ProfilesComponent },
 
-      { path: 'reports', component: ReportsComponent, data: { roleArea: 'judge' } },
+      {
+        path: 'reports',
+        component: ReportsComponent,
+        data: { roleArea: 'judge' },
+      },
       // نفس تصميم صفحة تقارير المحكّم (ReportsComponent) لكن بتقارير المحكّم الشخصية فقط
-      { path: 'my-reports', component: ReportsComponent, data: { roleArea: 'judge', myReports: true } },
+      {
+        path: 'my-reports',
+        component: ReportsComponent,
+        data: { roleArea: 'judge', myReports: true },
+      },
 
       {
         // ⚠️ كان `ApplicationListComponent` (نشر علمي بالكامل).
@@ -524,28 +923,68 @@ const routes: Routes = [
       {
         path: 'applications',
         children: [
-          { path: ':id', component: PrizeApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          {
+            path: ':id',
+            component: PrizeApplicationDetailsComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
-      { path: 'grievances', component: GrievanceListComponent, data: { scope: 'assigned' } },
-      { path: 'my-grievances', component: GrievanceListComponent, data: { scope: 'mine' } },
+      {
+        path: 'grievances',
+        component: GrievanceListComponent,
+        data: { scope: 'assigned' },
+      },
+      {
+        path: 'my-grievances',
+        component: GrievanceListComponent,
+        data: { scope: 'mine' },
+      },
 
       { path: 'select-prize', component: SelectPrizeComponent },
       { path: 'select-sector', component: SelectSectorComponent },
       { path: 'select-award', component: SelectAwardComponent },
 
-      { path: 'my-applications', component: PrizeMyApplicationsComponent, data: { roleArea: 'judge' } },
-      { path: 'award-details', component: PrizeAwardDetailsComponent, data: { roleArea: 'judge' } },
+      {
+        path: 'my-applications',
+        component: PrizeMyApplicationsComponent,
+        data: { roleArea: 'judge' },
+      },
+      {
+        path: 'award-details',
+        component: PrizeAwardDetailsComponent,
+        data: { roleArea: 'judge' },
+      },
 
       {
         path: 'scientific-publishing',
         children: [
-          { path: '', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
-          { path: 'new', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
-          { path: ':id/details', component: PrizeApplicationDetailsComponent, data: { roleArea: 'judge' } },
-          { path: ':id', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: PrizeScientificPublishingComponent, data: { roleArea: 'judge' } },
+          {
+            path: '',
+            component: PrizeScientificPublishingComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: 'new',
+            component: PrizeScientificPublishingComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/details',
+            component: PrizeApplicationDetailsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id',
+            component: PrizeScientificPublishingComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: PrizeScientificPublishingComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
@@ -554,18 +993,42 @@ const routes: Routes = [
         path: 'superiority-applications',
         children: [
           // ✅ طلبات التفوق التي قدّمها المحكّم بعينه (القطاعين) مع فلتر القطاع
-          { path: '', component: SuperiorityMyApplicationsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id', component: SuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/evaluate', component: SuperiorityEvaluationComponent, data: { roleArea: 'judge' } },
+          {
+            path: '',
+            component: SuperiorityMyApplicationsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id',
+            component: SuperiorityApplicationDetailsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/evaluate',
+            component: SuperiorityEvaluationComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
       {
         path: 'superiority',
         children: [
-          { path: 'new', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: SuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
+          {
+            path: 'new',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: SuperiorityApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
@@ -574,19 +1037,43 @@ const routes: Routes = [
         path: 'superiority-human-applications',
         children: [
           // ✅ الطلبات التي قدّمها المحكّم بعينه
-          { path: '', component: HumanSuperiorityMyApplicationsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id', component: HumanSuperiorityApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          {
+            path: '',
+            component: HumanSuperiorityMyApplicationsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id',
+            component: HumanSuperiorityApplicationDetailsComponent,
+            data: { roleArea: 'judge' },
+          },
           // ⚠️ يُعرَّف بعد `:id` كي لا يبتلع هذا المسار مسار `evaluate`
-          { path: ':id/evaluate', component: HumanSuperiorityEvaluationComponent, data: { roleArea: 'judge' } },
+          {
+            path: ':id/evaluate',
+            component: HumanSuperiorityEvaluationComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
       {
         path: 'superiority-human',
         children: [
-          { path: 'new', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: HumanSuperiorityApplicationFormComponent, data: { roleArea: 'judge' } },
+          {
+            path: 'new',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanSuperiorityApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
@@ -595,19 +1082,43 @@ const routes: Routes = [
         path: 'appreciation-human-applications',
         children: [
           // ✅ الطلبات التي قدّمها المحكّم بعينه
-          { path: '', component: HumanAppreciationMyApplicationsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id', component: HumanAppreciationApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          {
+            path: '',
+            component: HumanAppreciationMyApplicationsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id',
+            component: HumanAppreciationApplicationDetailsComponent,
+            data: { roleArea: 'judge' },
+          },
           // ⚠️ يُعرَّف بعد `:id` كي لا يبتلع هذا المسار مسار `evaluate`
-          { path: ':id/evaluate', component: HumanAppreciationEvaluationComponent, data: { roleArea: 'judge' } },
+          {
+            path: ':id/evaluate',
+            component: HumanAppreciationEvaluationComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
       {
         path: 'appreciation-human',
         children: [
-          { path: 'new', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: HumanAppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
+          {
+            path: 'new',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanAppreciationApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
@@ -616,19 +1127,43 @@ const routes: Routes = [
         path: 'encouraging-human-applications',
         children: [
           // ✅ الطلبات التي قدّمها المحكّم بعينه
-          { path: '', component: HumanEncouragingMyApplicationsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id', component: HumanEncouragingApplicationDetailsComponent, data: { roleArea: 'judge' } },
+          {
+            path: '',
+            component: HumanEncouragingMyApplicationsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id',
+            component: HumanEncouragingApplicationDetailsComponent,
+            data: { roleArea: 'judge' },
+          },
           // ⚠️ يُعرَّف بعد `:id` كي لا يبتلع هذا المسار مسار `evaluate`
-          { path: ':id/evaluate', component: HumanEncouragingEvaluationComponent, data: { roleArea: 'judge' } },
+          {
+            path: ':id/evaluate',
+            component: HumanEncouragingEvaluationComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
       {
         path: 'encouraging-human',
         children: [
-          { path: 'new', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: HumanEncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
+          {
+            path: 'new',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: HumanEncouragingApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
@@ -636,18 +1171,42 @@ const routes: Routes = [
       {
         path: 'appreciation-applications',
         children: [
-          { path: '', component: AppreciationMyApplicationsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id', component: AppreciationApplicationDetailsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/evaluate', component: AppreciationEvaluationComponent, data: { roleArea: 'judge' } },
+          {
+            path: '',
+            component: AppreciationMyApplicationsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id',
+            component: AppreciationApplicationDetailsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/evaluate',
+            component: AppreciationEvaluationComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
       {
         path: 'appreciation',
         children: [
-          { path: 'new', component: AppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: AppreciationApplicationFormComponent, data: { roleArea: 'judge' } },
+          {
+            path: 'new',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: AppreciationApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
@@ -662,18 +1221,42 @@ const routes: Routes = [
       {
         path: 'encouraging-applications',
         children: [
-          { path: '', component: EncouragingMyApplicationsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id', component: EncouragingApplicationDetailsComponent, data: { roleArea: 'judge' } },
-          { path: ':id/evaluate', component: EncouragingEvaluationComponent, data: { roleArea: 'judge' } },
+          {
+            path: '',
+            component: EncouragingMyApplicationsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id',
+            component: EncouragingApplicationDetailsComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/evaluate',
+            component: EncouragingEvaluationComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
       {
         path: 'encouraging',
         children: [
-          { path: 'new', component: EncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
-          { path: ':id/edit', component: EncouragingApplicationFormComponent, data: { roleArea: 'judge' } },
+          {
+            path: 'new',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
+          {
+            path: ':id/edit',
+            component: EncouragingApplicationFormComponent,
+            data: { roleArea: 'judge' },
+          },
         ],
       },
 
@@ -695,7 +1278,11 @@ const routes: Routes = [
   },
 
   // ==================== Error pages ====================
-  { path: 'forbidden', component: ForbiddenComponent, canActivate: [AuthGuard] },
+  {
+    path: 'forbidden',
+    component: ForbiddenComponent,
+    canActivate: [AuthGuard],
+  },
 
   { path: '', redirectTo: '/sign-in', pathMatch: 'full' },
 

@@ -1396,11 +1396,9 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   viewFile(url: string, name: string): void {
     if (!url) return;
 
-    if (url.toLowerCase().endsWith('.pdf') && !url.startsWith('blob:')) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-      return;
-    }
-
+    // كل الملفات المحفوظة (PDF أو صور) بتمر على /files/view بـBlob
+    // عشان الرابط الخام غالبًا مسار نسبي أو محتاج توثيق، وفتحه في تاب جديد
+    // كان بيفتح صفحة غلط. المعاينة الموحّدة بتتعامل مع النوعين.
     if (url.startsWith('blob:')) {
       from(fetch(url))
         .pipe(switchMap((res) => res.blob()))

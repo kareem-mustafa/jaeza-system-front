@@ -1,65 +1,56 @@
 <div class="prizes-page ds-ctx-admin" dir="rtl">
 
-  <!-- ================= Header Banner ================= -->
-  <header class="page-banner">
-    <div class="banner-pattern"></div>
+  <!-- ════════════════ Page Header (Hero Style) ════════════════ -->
+  <header class="welcome-header">
+    <div class="welcome-content">
 
-    <div class="banner-content">
-      <div class="banner-icon">
-        <i class="fa-solid fa-trophy"></i>
+      <!-- الأيقونة الذهبية -->
+      <div class="welcome-avatar" aria-hidden="true">
+        <span><i class="fa-solid fa-trophy"></i></span>
+        <span class="online-dot"></span>
       </div>
 
-      <div class="banner-text">
+      <!-- النص -->
+      <div class="welcome-text">
         <h1>إدارة أنواع الجوائز</h1>
-        <p class="subtitle">
+        <p>
           <i class="fa-solid fa-circle-info"></i>
           <strong>{{ prizesCount }}</strong> نوع جائزة مسجّل في النظام
         </p>
       </div>
 
-      <div class="banner-actions">
-        <button
-          class="btn btn-primary-light btn-with-tooltip"
-          (click)="openAddModal()"
-          [disabled]="availableTitlesForAdd.length === 0"
-        >
-          <i class="fa-solid fa-plus"></i>
-          <span>إضافة جائزة</span>
+      <!-- زر الإضافة + Tooltip -->
+      <div class="header-action-wrap">
+        <div class="btn-with-tooltip">
+          <button class="btn-add-user" type="button" (click)="openAddModal()"
+            [disabled]="availableTitlesForAdd.length === 0">
+            <i class="fa-solid fa-plus"></i>
+            <span>إضافة جائزة</span>
+          </button>
 
-          <!-- التولتيب -->
+          <!-- Tooltip -->
           <span class="tooltip-box">
             <span class="tooltip-arrow"></span>
-            <i
-              class="fa-solid"
-              [ngClass]="
-                availableTitlesForAdd.length === 0
-                  ? 'fa-circle-exclamation'
-                  : 'fa-circle-info'
-              "
-            ></i>
+            <i class="fa-solid"
+              [ngClass]="availableTitlesForAdd.length === 0 ? 'fa-circle-exclamation' : 'fa-circle-info'"></i>
             <span class="tooltip-text">
-              {{
-                availableTitlesForAdd.length === 0
-                  ? 'تم إضافة جميع أنواع الجوائز المتاحة بالفعل'
-                  : 'اضغط لإضافة نوع جائزة جديد للنظام'
-              }}
+              {{ availableTitlesForAdd.length === 0
+                ? 'تم إضافة جميع أنواع الجوائز المتاحة بالفعل'
+                : 'اضغط لإضافة نوع جائزة جديد للنظام' }}
             </span>
           </span>
-        </button>
+        </div>
       </div>
+
     </div>
   </header>
 
-  <!-- ================= Filters ================= -->
+  <!-- ════════════════ Filters ════════════════ -->
   <div class="filters-bar">
     <div class="filter-group">
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-magnifying-glass input-icon"></i>
-        <input
-          type="text"
-          class="form-control"
-          placeholder="ابحث بنوع الجائزة..."
-          [value]="searchTerm"
+        <input type="text" class="form-control" placeholder="ابحث بنوع الجائزة..." [value]="searchTerm"
           (input)="onSearchInput($event)" />
       </div>
     </div>
@@ -70,25 +61,16 @@
     </button>
   </div>
 
-  <!-- ================= Table ================= -->
+  <!-- ════════════════ Table ════════════════ -->
   <div class="table-wrapper">
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
 
     <table class="prizes-table">
       <thead>
         <tr>
-          <th style="width: 80px;">
-            <i class="fa-solid fa-hashtag"></i>
-            #
-          </th>
-          <th>
-            <i class="fa-solid fa-trophy"></i>
-            نوع الجائزة
-          </th>
-          <th style="width: 220px;">
-            <i class="fa-solid fa-gears"></i>
-            الإجراءات
-          </th>
+          <th style="width: 80px;"><i class="fa-solid fa-hashtag"></i> #</th>
+          <th><i class="fa-solid fa-trophy"></i> نوع الجائزة</th>
+          <th style="width: 220px;"><i class="fa-solid fa-gears"></i> الإجراءات</th>
         </tr>
       </thead>
       <tbody>
@@ -135,20 +117,13 @@
     </table>
   </div>
 
-  <!-- ================= Add/Edit Modal ================= -->
-  <app-modal
-    [visible]="showModal"
-    [title]="modalMode === 'add' ? 'إضافة جائزة جديدة' : 'تعديل الجائزة'"
-    [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"
-    [editIcon]="modalMode === 'edit'"
+  <!-- ════════════════ Add/Edit Modal ════════════════ -->
+  <app-modal [visible]="showModal" [title]="modalMode === 'add' ? 'إضافة جائزة جديدة' : 'تعديل الجائزة'"
+    [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'" [editIcon]="modalMode === 'edit'"
     (close)="closeModal()">
     <form [formGroup]="prizeForm" (ngSubmit)="savePrize()">
-      <!-- ملخص الأخطاء -->
-      <app-error-summary
-        [errors]="summaryErrors"
-        [visible]="summaryErrors.length > 0"
-        (focusField)="focusField($event)"
-      ></app-error-summary>
+      <app-error-summary [errors]="summaryErrors" [visible]="summaryErrors.length > 0"
+        (focusField)="focusField($event)"></app-error-summary>
       <div class="modal-body">
         <div class="form-group">
           <label for="title">
@@ -160,30 +135,17 @@
             <i class="fa-solid fa-medal input-icon"></i>
 
             <!-- وضع الإضافة -->
-            <select
-              *ngIf="modalMode === 'add'; else editSelect"
-              id="title"
-              class="form-control"
-              [class.input-error]="fieldError('title')"
-              formControlName="title"
-              (change)="onFieldInput('title')">
+            <select *ngIf="modalMode === 'add'; else editSelect" id="title" class="form-control"
+              [class.input-error]="fieldError('title')" formControlName="title" (change)="onFieldInput('title')">
               <option value="" disabled>— اختر الجائزة —</option>
-              <option *ngFor="let t of availableTitlesForAdd" [value]="t">
-                {{ t }}
-              </option>
+              <option *ngFor="let t of availableTitlesForAdd" [value]="t">{{ t }}</option>
             </select>
 
             <!-- وضع التعديل -->
             <ng-template #editSelect>
-              <select
-                id="title"
-                class="form-control"
-                [class.input-error]="fieldError('title')"
-                formControlName="title"
+              <select id="title" class="form-control" [class.input-error]="fieldError('title')" formControlName="title"
                 (change)="onFieldInput('title')">
-                <option *ngFor="let t of prizeTitles" [value]="t">
-                  {{ t }}
-                </option>
+                <option *ngFor="let t of prizeTitles" [value]="t">{{ t }}</option>
               </select>
             </ng-template>
           </div>
@@ -211,14 +173,9 @@
     </form>
   </app-modal>
 
-  <!-- ================= Delete Confirm ================= -->
-  <app-confirm-dialog
-    [visible]="showDeleteConfirm"
-    message="هل أنت متأكد من حذف الجائزة"
-    [targetName]="prizeToDelete?.title"
-    [busy]="isSaving"
-    (confirm)="deletePrize()"
-    (cancel)="cancelDelete()">
+  <!-- ════════════════ Delete Confirm ════════════════ -->
+  <app-confirm-dialog [visible]="showDeleteConfirm" message="هل أنت متأكد من حذف الجائزة"
+    [targetName]="prizeToDelete?.title" [busy]="isSaving" (confirm)="deletePrize()" (cancel)="cancelDelete()">
   </app-confirm-dialog>
 
 </div>

@@ -668,7 +668,9 @@ export class HumanAppreciationApplicationDetailsComponent
         },
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(err, 'فشل تحديث الحالة');
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل تحديث الحالة'),
+            );
           }
           this.cdr.markForCheck();
         },
@@ -910,7 +912,11 @@ export class HumanAppreciationApplicationDetailsComponent
             );
             return;
           }
-          this.error = getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم');
+          if (!isErrorPresentedGlobally(err)) {
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم'),
+            );
+          }
           this.cdr.markForCheck();
         },
       });
@@ -1186,7 +1192,11 @@ export class HumanAppreciationApplicationDetailsComponent
         next: (blob) =>
           this.previewService.open(blob, report.filename || 'report.pdf'),
         error: (err) => {
-          this.error = getComponentErrorMessage(err, 'فشل عرض التقرير');
+          if (!isErrorPresentedGlobally(err)) {
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل عرض التقرير'),
+            );
+          }
           this.cdr.markForCheck();
         },
       });
@@ -1218,7 +1228,11 @@ export class HumanAppreciationApplicationDetailsComponent
             this.loadApplicationReports();
           },
           error: (err) => {
-            this.error = getComponentErrorMessage(err, 'فشل حذف التقرير');
+            if (!isErrorPresentedGlobally(err)) {
+              this.notificationService.showError(
+                getComponentErrorMessage(err, 'فشل حذف التقرير'),
+              );
+            }
             this.cdr.markForCheck();
           },
         });
@@ -1300,7 +1314,11 @@ export class HumanAppreciationApplicationDetailsComponent
       );
       return;
     }
-    this.error = getComponentErrorMessage(err, 'فشل إنشاء التقرير');
+    if (!isErrorPresentedGlobally(err)) {
+      this.notificationService.showError(
+        getComponentErrorMessage(err, 'فشل إنشاء التقرير'),
+      );
+    }
   }
 
   private downloadBlob(blob: Blob, fileName: string): void {
@@ -1359,9 +1377,11 @@ export class HumanAppreciationApplicationDetailsComponent
         },
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(
-              err,
-              'فشل حذف طلب التقديرية، حاول مرة أخرى',
+            this.notificationService.showError(
+              getComponentErrorMessage(
+                err,
+                'فشل حذف طلب التقديرية، حاول مرة أخرى',
+              ),
             );
           }
           this.cdr.markForCheck();
@@ -1420,7 +1440,9 @@ export class HumanAppreciationApplicationDetailsComponent
         },
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(err, 'فشل حذف البحث');
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل حذف البحث'),
+            );
           }
           this.cdr.markForCheck();
         },
@@ -1487,6 +1509,12 @@ export class HumanAppreciationApplicationDetailsComponent
 
   isFileLoading(url?: string | null): boolean {
     return !!url && !!this.attachmentLoading[url];
+  }
+
+  /** إخفاء تنبيه خطأ المرفقات بعد عرضه. */
+  clearAttachmentError(): void {
+    this.attachmentError = null;
+    this.cdr.markForCheck();
   }
 
   /** هل المرفق صورة؟ (لتمييز شريحة الملف ah-chip--img) */
@@ -2326,12 +2354,29 @@ export class HumanAppreciationApplicationDetailsComponent
     return isNaN(d.getTime()) ? '' : String(d.getFullYear());
   }
 
-  /** تمرير سلس لقسم داخل الصفحة. */
+  /** تمرير سلس لقسم داخل الصفحة — يفتح القسم أولًا لو كان مطويًا. */
   scrollToSection(id: string) {
+    if (this.collapsedSections[id]) {
+      this.collapsedSections[id] = false;
+      this.cdr.markForCheck();
+    }
     const el = document.getElementById(id);
     if (!el) return;
     if (el instanceof HTMLDetailsElement) el.open = true;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ─────────────────────────── طيّ/فتح الأقسام ───────────────────────────
+  /** حالة طيّ الأقسام — القسم المطويّ لا يُعرض. */
+  collapsedSections: Record<string, boolean> = {};
+
+  isCollapsed(sectionId: string): boolean {
+    return !!this.collapsedSections[sectionId];
+  }
+
+  toggleSection(sectionId: string): void {
+    this.collapsedSections[sectionId] = !this.collapsedSections[sectionId];
+    this.cdr.markForCheck();
   }
 
   // ─────────────────────── التنقل الجانبي (القسم النشط) ───────────────────────

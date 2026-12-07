@@ -60,6 +60,8 @@ interface SavedProof {
   url: string;
   id?: string;
   file?: File;
+  /** حقل الباك إند الذي يُخزَّن فيه الملف (pdf / image) — يُستخدم لإعادة إرساله كما هو. */
+  field?: 'pdf' | 'image';
 }
 
 /** نماذج عرض فقط لصفحة المراجعة — لا تُستخدم في الإرسال أو التحقق. */
@@ -1393,10 +1395,26 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     const add = (key: string, proof: SavedProof): void => {
       if (!key || !proof.name) return;
       const list = this.savedProofs.get(key) ?? [];
-      if (!list.some((p) => p.name === proof.name)) this.savedProofs.set(key, [...list, proof]);
+      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (pdf/image) ومرة
+      // في قائمة المرفقات العامة (attachments). المطابقة بالرابط/المعرّف تمنع
+      // تكرار بطاقة الإثبات (وإرسال الرابط مرتين عند الحفظ) حتى لو اختلف الاسم.
+      const duplicate = list.find((p) => {
+        if (proof.url && p.url) return p.url === proof.url;
+        if (proof.id && p.id) return p.id === proof.id;
+        return p.name === proof.name;
+      });
+      if (duplicate) {
+        // نكمّل بيانات الناقصة (الحقل/المعرّف) من النسخة الأخرى بدل تكرارها.
+        if (!duplicate.field && proof.field) duplicate.field = proof.field;
+        if (!duplicate.id && proof.id) duplicate.id = proof.id;
+        if (!duplicate.url && proof.url) duplicate.url = proof.url;
+        return;
+      }
+      this.savedProofs.set(key, [...list, proof]);
     };
     const proofOf = (a: any): SavedProof => {
       const url = String(a?.url || a?.path || a?.pdf || a?.fileUrl || '');
+      const category = String(a?.category || '').toLowerCase();
       return {
         name: String(
           a?.originalName || a?.originalname || a?.name || a?.filename || a?.title || a?.category ||
@@ -1404,6 +1422,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
         ),
         url,
         id: String(a?._id || a?.id || ''),
+        field: category === 'pdf' || category === 'image' ? category : undefined,
       };
     };
 
@@ -1433,10 +1452,15 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     if (Array.isArray(storedTranslations)) {
       storedTranslations.forEach((row: any, i: number) => {
         const key = `academicActivities.bookTranslations.${i}`;
-        ['pdf', 'proof', 'file', 'attachment', 'attachments'].forEach((field) => {
+        ['pdf', 'proof', 'file', 'image', 'attachment', 'attachments'].forEach((field) => {
           const value = row?.[field];
           if (value === undefined || value === null || value === '') return;
-          this.attachmentProofs(value).forEach((p) => add(key, p));
+          this.attachmentProofs(value).forEach((p) => {
+            // نعرف الحقل الأصلي (pdf/image) حتى نعيد إرسال الرابط في نفس الحقل
+            // عند التعديل، بدل ما يتحول الملف لنسخة مكررة.
+            if (field === 'pdf' || field === 'image') p.field = field;
+            add(key, p);
+          });
         });
       });
     }
@@ -3111,6 +3135,21 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       const p = `${base}[academicActivities][bookTranslations][${idx}]`;
       if (t._id) fd.append(`${p}[_id]`, t._id);
       fd.append(`${p}[title]`, t.title || '');
+
+      // الإثبات المحفوظ يُعاد إرساله في نفس حقل الباك (pdf/image) لأن حقل
+      // [proof] مخصّص للملفات المرفوعة فقط؛ من غيره يفشل التحقق عند التقديم
+      // بغياب مستند الإثبات (الباك يفحص pdf/image قبل دمج الملفات القديمة).
+      const key = `academicActivities.bookTranslations.${idx}`;
+      if ((this.proofFiles.get(key)?.length ?? 0) > 0) return;
+
+      const savedFields = new Map<'pdf' | 'image', string>();
+      this.savedProofsOf(key).forEach((proof) => {
+        if (!proof.url) return;
+        const field =
+          proof.field ?? (this.proofBadge(proof.url) === 'IMG' ? 'image' : 'pdf');
+        if (!savedFields.has(field)) savedFields.set(field, proof.url);
+      });
+      savedFields.forEach((url, field) => fd.append(`${p}[${field}]`, url));
     });
 
     const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
@@ -3329,9 +3368,14 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     const append = (key: string, files: Array<File | undefined>): void => {
       if (!this.isProofKeyLive(key)) return;
       const field = this.proofFieldName(key);
+      const seen = new Set<string>();
       files.forEach((file) => {
         if (!file) return;
         if (!this.isAllowedProof(file) || file.size > this.maxProofSize) return;
+        // نفس الملف ممكن يوصل أكتر من مرة (اختيار متكرر / استعادة) — نرسله مرة واحدة.
+        const identity = `${file.name}|${file.size}|${file.lastModified}`;
+        if (seen.has(identity)) return;
+        seen.add(identity);
         fd.append(field, file, file.name);
       });
     };
@@ -3343,10 +3387,15 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     // الملف وسجل المرفق في قاعدة البيانات بعد الحفظ بدون رفع جديد.
     this.savedProofs.forEach((proofs, key) => {
       if (!this.isProofKeyLive(key)) return;
+      // الترجمات تُرسل في حقول pdf/image الخاصة بها داخل الـpayload، لا [proof].
+      if (/^(?:academicActivities\.)?bookTranslations\.\d+$/.test(key)) return;
       if ((this.proofFiles.get(key)?.length ?? 0) > 0) return;
       const field = this.proofFieldName(key);
+      const seen = new Set<string>();
       proofs.forEach((proof) => {
-        if (proof.url) fd.append(field, proof.url);
+        if (!proof.url || seen.has(proof.url)) return;
+        seen.add(proof.url);
+        fd.append(field, proof.url);
       });
     });
   }

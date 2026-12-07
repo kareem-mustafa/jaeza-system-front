@@ -47,6 +47,7 @@ import {
   AppreciationActivityField,
   AppreciationActivityGroup,
   AppreciationFourthArbitratorStatus,
+  AppreciationScientificActivity,
 } from '../models/appreciation.models';
 import {
   getComponentErrorMessage,
@@ -140,6 +141,7 @@ const ATTACHMENT_GROUP_OF_TYPE: Record<string, string> = {
   isSupervised: 'thesis',
   isThesis: 'review',
   isBook: 'review',
+  isPromotionCommittee: 'review',
   isMain: 'funded',
   isParticipant: 'funded',
   isCenterOrLab: 'funded',
@@ -147,6 +149,50 @@ const ATTACHMENT_GROUP_OF_TYPE: Record<string, string> = {
   publishedWorks: 'works',
   communityActivities: 'community',
   administrativePositions: 'positions',
+};
+
+/* ============================================================
+   بنود النشاط العلمي (القطاع العام)
+   الباك بيحفظ/بيرجّع المجموعات كـ«مصفوفات عناصر» (scope/kind/type/role)
+   بينما الواجهة القديمة كانت بتتوقّع كائنات أعلام وعدّادات.
+   الخرائط دي بترجّع قيم enums الباك لمفاتيح العرض.
+   ============================================================ */
+const SA_AGP_SCOPE_KEYS: Record<string, string> = {
+  'عالمي': 'isGlobal',
+  'إقليمي': 'isRegional',
+  'محلي': 'isLocal',
+};
+
+const SA_AGP_KIND_KEYS: Record<string, string> = {
+  'جائزة': 'award',
+  'منحة': 'grants',
+  'براءة اختراع': 'patents',
+};
+
+const SA_MEMBERSHIP_TYPE_KEYS: Record<string, string> = {
+  'هيئة تحرير مجلة دولية مفهرسة في Scopus أو WoS': 'isInternational',
+  'عضوية جمعية علمية متخصصة': 'isSpecial',
+  'عضوية في هيئة علمية محلية': 'isLocal',
+};
+
+const SA_CONFERENCE_TYPE_KEYS: Record<string, string> = {
+  'حضور مؤتمر دولي': 'isInternationalConference',
+  'حضور مؤتمر محلي': 'isLocalConference',
+  'تنظيم مؤتمر أو ورشة عمل أو رئاسة جلسات': 'isParticipatingConference',
+};
+
+const SA_REVIEW_TYPE_KEYS: Record<string, string> = {
+  'تحكيم أبحاث لمجلة علمية مفهرسة في Scopus أو WoS': 'isInternational',
+  'تحكيم رسائل علمية': 'isThesis',
+  'تحكيم كتب لدور النشر الدولية': 'isBook',
+  'تحكيم للجان العلمية (لجان الترقيات)': 'isPromotionCommittee',
+};
+
+const SA_FUNDED_ROLE_KEYS: Record<string, string> = {
+  'باحث رئيسي في مشروع ممول من أكاديمية البحث العلمي والتكنولوجيا أو جهة دولية': 'isMain',
+  'باحث مشارك في مشروع ممول من أكاديمية البحث العلمي والتكنولوجيا أو جهة دولية': 'isParticipant',
+  'مشروع بحثي ممول من الجامعة': 'isUni',
+  'إنشاء معمل تخصصي أو مركز بحثي': 'isCenterOrLab',
 };
 
 @Component({
@@ -259,7 +305,6 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   // Activity
   activityGroups: AppreciationActivityGroup[] = [];
-  showInactiveActivity = true;
 
   // Page navigation / layout
   activeSection = 'sec-overview';
@@ -720,7 +765,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
         },
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(err, 'فشل تحديث الحالة');
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل تحديث الحالة'),
+            );
           }
           this.cdr.markForCheck();
         },
@@ -1178,7 +1225,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
             this.cdr.markForCheck();
             return;
           }
-          this.error = getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم');
+          if (!isErrorPresentedGlobally(err)) {
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم'),
+            );
+          }
           this.cdr.markForCheck();
         },
       });
@@ -1441,7 +1492,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
         next: (blob) =>
           this.previewService.open(blob, report.filename || 'report.pdf'),
         error: (err) => {
-          this.error = getComponentErrorMessage(err, 'فشل عرض التقرير');
+          if (!isErrorPresentedGlobally(err)) {
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل عرض التقرير'),
+            );
+          }
           this.cdr.markForCheck();
         },
       });
@@ -1473,7 +1528,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
             this.loadApplicationReports();
           },
           error: (err) => {
-            this.error = getComponentErrorMessage(err, 'فشل حذف التقرير');
+            if (!isErrorPresentedGlobally(err)) {
+              this.notificationService.showError(
+                getComponentErrorMessage(err, 'فشل حذف التقرير'),
+              );
+            }
             this.cdr.markForCheck();
           },
         });
@@ -1549,7 +1608,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       this.showWarning('طلبات كتير في وقت قصير — استنى شوية وحاول تاني');
       return;
     }
-    this.error = getComponentErrorMessage(err, 'فشل إنشاء التقرير');
+    if (!isErrorPresentedGlobally(err)) {
+      this.notificationService.showError(
+        getComponentErrorMessage(err, 'فشل إنشاء التقرير'),
+      );
+    }
   }
 
   private downloadBlob(blob: Blob, fileName: string): void {
@@ -1608,9 +1671,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
         },
         error: (err) => {
           if (!isErrorPresentedGlobally(err)) {
-            this.error = getComponentErrorMessage(
-              err,
-              'فشل حذف طلب جائزة الجامعة التقديرية، حاول مرة أخرى',
+            this.notificationService.showError(
+              getComponentErrorMessage(
+                err,
+                'فشل حذف طلب جائزة الجامعة التقديرية، حاول مرة أخرى',
+              ),
             );
           }
           this.cdr.markForCheck();
@@ -1678,6 +1743,12 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   isFileLoading(url?: string | null): boolean {
     return !!url && !!this.attachmentLoading[url];
+  }
+
+  /** إخفاء تنبيه خطأ المرفقات بعد عرضه. */
+  clearAttachmentError(): void {
+    this.attachmentError = null;
+    this.cdr.markForCheck();
   }
 
   /** ✅ يرجع مرفقات البحث كـ Key/Value (يدعم object أو array) */
@@ -2147,11 +2218,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     return { active, total, withProof };
   }
 
-  /** بنود المجموعة التي تُعرض حاليًا (حسب مفتاح إظهار غير المفعّل). */
+  /** بنود المجموعة التي تُعرض حاليًا. */
   visibleFields(group: AppreciationActivityGroup): AppreciationActivityField[] {
-    return this.showInactiveActivity
-      ? group.fields
-      : group.fields.filter((f) => f.active);
+    return group.fields;
   }
 
   /** عدد البنود المفعّلة داخل مجموعة نشاط علمي واحدة. */
@@ -2350,8 +2419,85 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     return this.application?.scientificActivity?.administrativePositions || [];
   }
 
+  /**
+   * ✅ يوحّد شكل «النشاط العلمي» بين الطلبات الجديدة (مصفوفات عناصر كما
+   * يرجعها الباك) والطلبات القديمة (كائنات أعلام وعدّادات).
+   * من غير التوحيد ده بتختفي الجوائز والعضويات والمؤتمرات والإشراف والتحكيم
+   * والأبحاث الممولة من صفحة التفاصيل لأن الباك بيخزّنها كقوائم عناصر.
+   */
+  private normalizeScientificActivity(
+    rawSa: AppreciationScientificActivity | undefined | null,
+  ): AppreciationScientificActivity | null {
+    if (!rawSa) return null;
+    const sa: any = { ...rawSa };
+
+    // ── الجوائز والمنح وبراءات الاختراع ──
+    if (Array.isArray(sa.awardsGrantsPatents)) {
+      const agp: any = {};
+      for (const scopeKey of ['isGlobal', 'isRegional', 'isLocal']) {
+        agp[scopeKey] = { active: false };
+      }
+      for (const entry of sa.awardsGrantsPatents) {
+        const scopeKey = SA_AGP_SCOPE_KEYS[String(entry?.scope ?? '')];
+        const kindKey = SA_AGP_KIND_KEYS[String(entry?.kind ?? '')];
+        if (!scopeKey || !kindKey) continue;
+        const scope = agp[scopeKey] || (agp[scopeKey] = { active: false });
+        const item = scope[kindKey] || (scope[kindKey] = { active: false, count: 0 });
+        item.active = true;
+        item.count = Number(item.count || 0) + 1;
+        if (!item.pdf && entry.pdf) item.pdf = entry.pdf;
+        if (!item.image && entry.image) item.image = entry.image;
+        scope.active = true;
+      }
+      sa.awardsGrantsPatents = agp;
+    }
+
+    // ── العضويات والمؤتمرات والتحكيم والأبحاث الممولة ──
+    const listGroups: Array<[string, string, Record<string, string>]> = [
+      ['scientificBodyMembership', 'type', SA_MEMBERSHIP_TYPE_KEYS],
+      ['conferenceParticipation', 'type', SA_CONFERENCE_TYPE_KEYS],
+      ['reviewActivities', 'type', SA_REVIEW_TYPE_KEYS],
+      ['fundedResearch', 'role', SA_FUNDED_ROLE_KEYS],
+    ];
+    for (const [group, field, keys] of listGroups) {
+      if (!Array.isArray(sa[group])) continue;
+      const holder: any = {};
+      for (const entry of sa[group]) {
+        const key = keys[String(entry?.[field] ?? '')];
+        if (!key) continue;
+        const item = holder[key] || (holder[key] = { active: false, count: 0 });
+        item.active = true;
+        item.count = Number(item.count || 0) + 1;
+        if (!item.pdf && entry.pdf) item.pdf = entry.pdf;
+        if (!item.image && entry.image) item.image = entry.image;
+      }
+      sa[group] = holder;
+    }
+
+    // ── الإشراف على الرسائل: عنصر واحد بيحمل عدد الرسائل ──
+    if (Array.isArray(sa.thesisSupervision)) {
+      const count = sa.thesisSupervision.reduce(
+        (sum: number, row: any) => sum + (Number(row?.thesesCount) || 0),
+        0,
+      );
+      const withFile = sa.thesisSupervision.find(
+        (row: any) => row?.pdf || row?.image,
+      );
+      sa.thesisSupervision = {
+        isSupervised: {
+          active: count > 0,
+          count,
+          pdf: withFile?.pdf || undefined,
+          image: withFile?.image || undefined,
+        },
+      };
+    }
+
+    return sa as AppreciationScientificActivity;
+  }
+
   private buildActivityGroups(): AppreciationActivityGroup[] {
-    const sa = this.application?.scientificActivity;
+    const sa = this.normalizeScientificActivity(this.application?.scientificActivity);
     if (!sa) return [];
 
     const groups: AppreciationActivityGroup[] = [];
@@ -2421,6 +2567,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
           ['isInternational', 'تحكيم دوريات دولية'],
           ['isThesis', 'تحكيم رسائل علمية'],
           ['isBook', 'تحكيم كتب'],
+          ['isPromotionCommittee', 'تحكيم لجان الترقيات'],
         ],
       ],
       [
@@ -2500,6 +2647,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     isSupervised: 'إشراف على رسائل',
     isThesis: 'تحكيم رسائل',
     isBook: 'تحكيم كتب',
+    isPromotionCommittee: 'تحكيم لجان الترقيات',
     isMain: 'باحث رئيسي',
     isParticipant: 'باحث مشارك',
     isCenterOrLab: 'مركز/معمل',
