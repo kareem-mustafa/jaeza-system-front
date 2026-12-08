@@ -1439,7 +1439,28 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     const add = (key: string, proof: SavedProof): void => {
       if (!key || !proof.name) return;
       const list = this.savedProofs.get(key) ?? [];
-      if (!list.some((p) => p.name === proof.name)) this.savedProofs.set(key, [...list, proof]);
+      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (pdf) ومرة
+      // في قائمة المرفقات العامة (attachments). المطابقة بالرابط/المعرّف
+      // (أو باسم الملف المستخرج من الرابط) تمنع تكرار بطاقة الإثبات
+      // وإرسال الرابط مرتين عند الحفظ حتى لو اختلف اسم الملف.
+      const urlFileName = (p: SavedProof): string =>
+        p.url ? this.fileNameFromUrl(p.url) : p.name;
+      const duplicate = list.find(
+        (p) =>
+          (!!proof.url && !!p.url && proof.url === p.url) ||
+          (!!proof.id && !!p.id && proof.id === p.id) ||
+          urlFileName(p) === urlFileName(proof),
+      );
+      if (duplicate) {
+        // نفضّل الاسم الأصلي على اسم الملف المؤقت المخزَّن على السيرفر.
+        const duplicateIsUrlName = !!duplicate.url && duplicate.name === urlFileName(duplicate);
+        const incomingIsUrlName = !!proof.url && proof.name === urlFileName(proof);
+        if (duplicateIsUrlName && !incomingIsUrlName) duplicate.name = proof.name;
+        if (!duplicate.id && proof.id) duplicate.id = proof.id;
+        if (!duplicate.url && proof.url) duplicate.url = proof.url;
+        return;
+      }
+      this.savedProofs.set(key, [...list, proof]);
     };
     const proofOf = (a: any): SavedProof => {
       const url = String(a?.url || a?.path || a?.pdf || a?.fileUrl || '');

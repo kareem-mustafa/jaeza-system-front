@@ -1615,7 +1615,7 @@ app-author-multi-select.is-invalid {
 .hf-rv-link-btn:hover { background: var(--primary); color: #fff; }
 .hf-rv-link-btn i { font-size: 11px; }
 
-.hf-rv-activity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; align-items: start; }
+.hf-rv-activity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; align-items: start; }
 
 .hf-rv-activity-tile {
   min-width: 0;
@@ -1625,7 +1625,11 @@ app-author-multi-select.is-invalid {
   overflow: hidden;
 }
 
-.hf-rv-activity-tile[open] { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+/* الكارت المفتوح يتميّز بإطار أوضح دون تغيير مكانه في الشبكة */
+.hf-rv-activity-tile[open] {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
 
 .hf-rv-activity-tile summary { display: flex; align-items: center; gap: 10px; padding: 14px; list-style: none; cursor: pointer; }
 .hf-rv-activity-tile summary::-webkit-details-marker { display: none; }
@@ -1647,20 +1651,31 @@ app-author-multi-select.is-invalid {
 .hf-rv-tile-title { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--ink); overflow-wrap: anywhere; }
 .hf-rv-tile-arrow { flex: 0 0 auto; color: var(--primary); font-size: 11px; transition: transform 0.18s ease; }
 .hf-rv-activity-tile[open] .hf-rv-tile-arrow { transform: rotate(-90deg); }
-.hf-rv-tile-details { padding: 0 14px 14px; border-top: 1px dashed var(--border); }
+.hf-rv-tile-details { min-width: 0; padding: 0 14px 14px; border-top: 1px dashed var(--border); }
 
 .hf-rv-activity-entry {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
+  gap: 2px 12px;
   padding-top: 10px;
   font-size: 12px;
   overflow-wrap: anywhere;
 }
 
-.hf-rv-activity-entry strong { font-weight: 700; color: var(--ink); }
-.hf-rv-activity-entry span { flex: 0 0 auto; font-weight: 800; color: var(--primary); }
+.hf-rv-activity-entry strong { flex: 1 1 180px; min-width: 0; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.hf-rv-activity-entry span { flex: 0 1 auto; min-width: 0; max-width: 100%; font-weight: 800; color: var(--primary); overflow-wrap: anywhere; }
+
+/* التفاصيل الطويلة (روابط، ISSN، تواريخ…) تنزل سطرًا منفصلًا بعرض كامل */
+.hf-rv-activity-entry span.is-long {
+  flex: 1 1 100%;
+  margin-top: 2px;
+  font-weight: 600;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--muted);
+}
 
 /* ============================================================
    15) شريط الأزرار السفلي (شريط أبيض واحد)

@@ -93,10 +93,21 @@ interface ReviewPaperVm {
   fields: ReviewFieldVm[];
 }
 
+interface ReviewProofVm {
+  name: string;
+  /** مفتاح البند للملفات المحفوظة (لفتحها بالمعاينة). */
+  key?: string;
+  /** فهرس الملف المحفوظ داخل savedProofs. */
+  index?: number;
+  /** ملف رُفع في الجلسة الحالية ولم يُحفظ بعد. */
+  file?: File;
+}
+
 interface ReviewActivityEntryVm {
   label: string;
   detail: string;
   ltr: boolean;
+  proofs: ReviewProofVm[];
 }
 
 interface ReviewActivityTileVm {
@@ -1379,7 +1390,28 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const add = (key: string, proof: SavedProof): void => {
       if (!key || !proof.name) return;
       const list = this.savedProofs.get(key) ?? [];
-      if (!list.some((p) => p.name === proof.name)) this.savedProofs.set(key, [...list, proof]);
+      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (pdf) ومرة
+      // في قائمة المرفقات العامة (attachments). المطابقة بالرابط/المعرّف
+      // (أو باسم الملف المستخرج من الرابط) تمنع تكرار بطاقة الإثبات
+      // وإرسال الرابط مرتين عند الحفظ حتى لو اختلف اسم الملف.
+      const urlFileName = (p: SavedProof): string =>
+        p.url ? this.fileNameFromUrl(p.url) : p.name;
+      const duplicate = list.find(
+        (p) =>
+          (!!proof.url && !!p.url && proof.url === p.url) ||
+          (!!proof.id && !!p.id && proof.id === p.id) ||
+          urlFileName(p) === urlFileName(proof),
+      );
+      if (duplicate) {
+        // نفضّل الاسم الأصلي على اسم الملف المؤقت المخزَّن على السيرفر.
+        const duplicateIsUrlName = !!duplicate.url && duplicate.name === urlFileName(duplicate);
+        const incomingIsUrlName = !!proof.url && proof.name === urlFileName(proof);
+        if (duplicateIsUrlName && !incomingIsUrlName) duplicate.name = proof.name;
+        if (!duplicate.id && proof.id) duplicate.id = proof.id;
+        if (!duplicate.url && proof.url) duplicate.url = proof.url;
+        return;
+      }
+      this.savedProofs.set(key, [...list, proof]);
     };
     const proofOf = (a: any): SavedProof => {
       const url = String(a?.url || a?.path || a?.pdf || a?.fileUrl || '');
@@ -1977,15 +2009,13 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
           const countPath = `${apiPath}.count`;
           const countValue = Number(count.value);
 
-          // الباك: min: 0 — الصفر قيمة مقبولة.
-          if (!Number.isInteger(countValue) || countValue < 0) {
+          // العدد لازم يكون 1 على الأقل للبند المفعّل — لا يُقبل الصفر عند التقديم.
+          if (!Number.isInteger(countValue) || countValue < 1) {
             errors.push({
               key: countPath,
               path: countPath,
               label: this.formRules.label('superiorityHuman', countPath) || 'عدد النشاط',
-              message:
-                this.formRules.errorMessage('superiorityHuman', countPath, 'required') ||
-                'يُرجى إدخال العدد كرقم صحيح لا يقل عن صفر.',
+              message: 'يجب أن يكون العدد 1 على الأقل.',
               hint: this.formRules.hint('superiorityHuman', countPath),
             });
           }
@@ -2008,13 +2038,13 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.communityActivities.controls.forEach((ctrl, idx) => {
       const countPath = `scientificActivity.communityActivities.${idx}.count`;
       const countValue = Number(ctrl.get('count')?.value);
-      // الباك: min: 0 — الصفر قيمة مقبولة.
-      if (!Number.isInteger(countValue) || countValue < 0) {
+      // العدد لازم يكون 1 على الأقل — لا يُقبل الصفر عند التقديم.
+      if (!Number.isInteger(countValue) || countValue < 1) {
         errors.push({
           key: countPath,
           path: countPath,
           label: 'عدد الأنشطة المجتمعية',
-          message: 'يُرجى إدخال العدد كرقم صحيح لا يقل عن صفر.',
+          message: 'يجب أن يكون العدد 1 على الأقل.',
           hint: '',
         });
       }
@@ -2130,9 +2160,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return `awardsGrantsPatents.${scope.key}.${item.key}`;
   }
 
-  /** حالة البند: معطّل / ناقص إثبات / مكتمل. */
+  /** حالة البند: معطّل / ناقص (عدد صفر أو بدون إثبات) / مكتمل. */
   rowState(rel: string): 'off' | 'missing' | 'completed' {
     if (this.getSA(`${rel}.active`) !== true) return 'off';
+    // العدد صفر لا يُعدّ بندًا مكتملًا — لا بد من عدد 1 على الأقل.
+    const count = Number(this.getSA(`${rel}.count`));
+    if (!Number.isFinite(count) || count < 1) return 'missing';
     return this.rowHasProof(rel) ? 'completed' : 'missing';
   }
 
@@ -2269,7 +2302,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   missingHint(rel: string): string {
-    return this.rowState(rel) === 'missing' ? 'يُرجى إرفاق مستند الإثبات لهذا البند.' : 'اكتملت البيانات';
+    if (this.rowState(rel) !== 'missing') return 'اكتملت البيانات';
+    const count = Number(this.getSA(`${rel}.count`));
+    if (!Number.isFinite(count) || count < 1) return 'يجب أن يكون العدد 1 على الأقل.';
+    return 'يُرجى إرفاق مستند الإثبات لهذا البند.';
   }
 
   catStatusLabel(key: string): string {
@@ -2341,12 +2377,13 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return circumference * (1 - pct);
   }
 
-  /** زيادة/تقليل العدد بخطوة واحدة (الحد الأدنى 0 — مطابق للباك). */
+  /** زيادة/تقليل العدد بخطوة واحدة (الحد الأدنى 1 للبند المفعّل — الصفر غير مقبول). */
   stepCount(rel: string, delta: number): void {
     const ctrl = this.scientificActivityGroup.get(`${rel}.count`);
     if (!ctrl || ctrl.disabled) return;
     const current = Number(ctrl.value) || 0;
-    const next = Math.max(0, current + delta);
+    const min = this.getSA(`${rel}.active`) === true ? 1 : 0;
+    const next = Math.max(min, current + delta);
     if (next === current) return;
     ctrl.setValue(next);
     ctrl.markAsTouched();
@@ -3472,6 +3509,31 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       return this.reviewPapersFor(this.councilEntries, 'councilApprovedResearch.*');
     }
     return this.reviewPapersFor(this.entries, 'internationalResearchEvaluation.*');
+  }
+
+  /** إثباتات بند في شاشة المراجعة: المحفوظة في الطلب + المرفوعة في الجلسة الحالية. */
+  private reviewProofsFor(key: string): ReviewProofVm[] {
+    const saved: ReviewProofVm[] = this.savedProofsOf(key).map((proof, index) => ({
+      name: proof.name,
+      key,
+      index,
+    }));
+    const fresh: ReviewProofVm[] = this.proofFilesOf(key).map((file) => ({
+      name: file.name,
+      file,
+    }));
+    return [...saved, ...fresh];
+  }
+
+  /** فتح إثبات من شاشة المراجعة قبل التقديم. */
+  openReviewProof(proof: ReviewProofVm): void {
+    if (proof.file) {
+      this.previewService.open(proof.file, proof.name);
+      return;
+    }
+    if (proof.key != null && proof.index != null) {
+      this.viewSavedProof(proof.key, proof.index);
+    }
   }
 
   reviewActivityTiles(): ReviewActivityTileVm[] {

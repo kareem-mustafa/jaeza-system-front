@@ -765,8 +765,8 @@
                           {{ item.label }}
                         </span>
                         <div class="hf-award-count" *ngIf="getSA(scopeRowRel(scope, item) + '.active')">
-                          <button type="button" class="hf-step-btn" (click)="stepCount(scopeRowRel(scope, item), -1)" [disabled]="countOf(scopeRowRel(scope, item)) <= 0" aria-label="تقليل العدد">−</button>
-                          <input type="number" formControlName="count" min="0" class="hf-count-input" inputmode="numeric" [attr.aria-label]="'عدد ' + item.label" />
+                          <button type="button" class="hf-step-btn" (click)="stepCount(scopeRowRel(scope, item), -1)" [disabled]="countOf(scopeRowRel(scope, item)) <= 1" aria-label="تقليل العدد">−</button>
+                          <input type="number" formControlName="count" min="1" class="hf-count-input" inputmode="numeric" [attr.aria-label]="'عدد ' + item.label" />
                           <button type="button" class="hf-step-btn" (click)="stepCount(scopeRowRel(scope, item), 1)" aria-label="زيادة العدد">+</button>
                         </div>
                         <ng-container *ngIf="getSA(scopeRowRel(scope, item) + '.active')">
@@ -810,8 +810,8 @@
                     {{ item.label }}
                   </span>
                   <div class="hf-award-count" *ngIf="getSA(group.key + '.' + item.key + '.active')">
-                    <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, -1)" [disabled]="countOf(group.key + '.' + item.key) <= 0" aria-label="تقليل العدد">−</button>
-                    <input type="number" formControlName="count" min="0" class="hf-count-input" inputmode="numeric" [attr.aria-label]="'عدد ' + item.label" />
+                    <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, -1)" [disabled]="countOf(group.key + '.' + item.key) <= 1" aria-label="تقليل العدد">−</button>
+                    <input type="number" formControlName="count" min="1" class="hf-count-input" inputmode="numeric" [attr.aria-label]="'عدد ' + item.label" />
                     <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, 1)" aria-label="زيادة العدد">+</button>
                   </div>
                   <ng-container *ngIf="getSA(group.key + '.' + item.key + '.active')">
@@ -870,7 +870,7 @@
 
               <div class="hf-form-group">
                 <label class="hf-field__label">العدد</label>
-                <input type="number" class="hf-form-control hf-input hf-sa-count-input" formControlName="count" min="0" step="1" inputmode="numeric"
+                <input type="number" class="hf-form-control hf-input hf-sa-count-input" formControlName="count" min="1" step="1" inputmode="numeric"
                   [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.count')" />
                 <span class="hf-field-error hf-field__error" *ngIf="activityError('scientificActivity.communityActivities.' + i + '.count')">{{ activityError('scientificActivity.communityActivities.' + i + '.count') }}</span>
               </div>
@@ -991,7 +991,7 @@
                   <div class="hf-rv-tile-details">
                     <div class="hf-rv-activity-entry" *ngFor="let entry of tile.entries">
                       <strong [attr.dir]="entry.ltr ? 'ltr' : null">{{ entry.label }}</strong>
-                      <span *ngIf="entry.detail" [attr.dir]="entry.ltr ? 'ltr' : null">{{ entry.detail }}</span>
+                      <span *ngIf="entry.detail" [attr.dir]="entry.ltr ? 'ltr' : null" [class.is-long]="entry.detail.length > 24">{{ entry.detail }}</span>
                     </div>
                   </div>
                 </details>
@@ -1029,10 +1029,10 @@
         <span class="hf-step-meter">الخطوة {{ currentStep }} من {{ TOTAL_STEPS }}</span>
 
         <span class="hf-missing-pill is-warn" *ngIf="currentStep === 3 && awardStats().missing > 0">
-          {{ awardStats().missing }} ناقصها إثبات
+          {{ awardStats().missing }} بند ناقص
         </span>
         <span class="hf-missing-pill is-ok" *ngIf="currentStep === 3 && awardStats().active > 0 && awardStats().missing === 0">
-          كل الإثباتات مكتملة
+          كل البنود مكتملة
         </span>
         <span class="hf-dirty-badge" *ngIf="isDirty && !saving">
           <span class="hf-dirty-dot" aria-hidden="true"></span>
