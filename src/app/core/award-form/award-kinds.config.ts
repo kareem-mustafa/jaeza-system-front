@@ -224,7 +224,7 @@ export const AWARD_KINDS: Readonly<Record<AwardKindKey, AwardKindConfig>> = {
         requiresProof: false,
       },
     },
-    maxResearchEntries: 6,
+    maxResearchEntries: 5,
     researchProof: true,
   },
   appreciation: {

@@ -84,12 +84,12 @@ export class NotificationNavigationService {
     }
 
     this.prizeKinds
-      .awardKind$(awardId)
-      .subscribe((prizeKind) => {
+      .awardKindFull$(awardId)
+      .subscribe((awardKind) => {
         // ⚠️ `null` = غير متأكد (error / لا award) → تبقى الـlink الأصلية
         const route = resolveApplicationNotificationRoute(
           notification,
-          prizeKind,
+          awardKind,
           this.auth.getCurrentUser()?.role ?? null,
           fallback,
         );

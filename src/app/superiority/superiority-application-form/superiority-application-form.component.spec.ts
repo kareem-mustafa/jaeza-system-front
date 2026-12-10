@@ -8,7 +8,6 @@ import { FormRulesService } from '../../core/services/form-rules.service';
 import { FormValidationService } from '../../core/services/form-validation.service';
 import { loadFormRules } from '../../core/services/form-rules.test-helpers';
 import { SuperiorityApplicationFormComponent } from './superiority-application-form.component';
-import { superiorityListRoute } from '../utils/superiority-routes';
 import { AuthService } from '../../core/services/auth.service';
 import { SuperiorityService } from '../services/superiority.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -211,6 +210,7 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
 
   it('التقديم بيتحقق من كل الخطوات وينقل لأول خطوة فيها خطأ', async () => {
     component.form.patchValue({ awardId: VALID_AWARD, status: 'draft' });
+    component.declarationAccepted = true;
     component.currentStep = 4;
 
     await component.submit();
@@ -227,10 +227,11 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
     expect(createApplication).toHaveBeenCalled();
   });
 
-  it('بعد حفظ المسودة بيرجع لصفحة «طلباتي» من غير query params', async () => {
+  it('بعد حفظ المسودة يبقى في الصفحة ويحفظ بنجاح', async () => {
     await component.saveDraft();
 
-    expect(navigateByUrl).toHaveBeenCalledWith(superiorityListRoute('applicant'));
+    expect(createApplication).toHaveBeenCalled();
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('يجب أن يكون للنشاط المفعّل عدد موجب وملف إثبات', () => {
@@ -239,7 +240,7 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
 
     let paths = component.activityValidationErrors.map((error) => error.path);
     expect(paths).toContain(`${base}.count`);
-    expect(paths).toContain(`${base}.pdf`);
+    expect(paths).toContain(`${base}.file`);
 
     component.form.get(`${base}.count`)?.setValue(2);
     component.saNewFiles[base] = new File(['proof'], 'proof.pdf', {
@@ -248,7 +249,50 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
 
     paths = component.activityValidationErrors.map((error) => error.path);
     expect(paths).not.toContain(`${base}.count`);
-    expect(paths).not.toContain(`${base}.pdf`);
+    expect(paths).not.toContain(`${base}.file`);
+  });
+
+  it('إحصائيات النشاط: المفعّل بلا إثبات ناقص، وبالإثبات مكتمل', () => {
+    const base = 'scientificActivity.awardsGrantsPatents.isGlobal.award';
+    component.form.get(`${base}.active`)?.setValue(true);
+
+    let stats = component.awardStats();
+    expect(stats.active).withContext('بند واحد مفعّل').toBe(1);
+    expect(stats.completed).withContext('بلا إثبات لا يكتمل').toBe(0);
+    expect(stats.missing).withContext('المفعّل بلا إثبات ناقص').toBe(1);
+    expect(component.proofRequired(base)).withContext('إثبات البند المفعّل مطلوب').toBeTrue();
+
+    component.saNewFiles[base] = new File(['proof'], 'proof.pdf', {
+      type: 'application/pdf',
+    });
+
+    stats = component.awardStats();
+    expect(stats.completed).withContext('بالإثبات يكتمل البند').toBe(1);
+    expect(stats.missing).withContext('لا ناقص بعد الإثبات').toBe(0);
+    expect(component.proofBadge(base)).toBe('PDF');
+    expect(component.saFileName(base)).toBe('proof.pdf');
+  });
+
+  it('تحميل مسودة: الجوائز المحفوظة كمصفوفة عناصر تُسترجع كأعلام وعدّادات', () => {
+    (component as any).patchScientificActivity({
+      awardsGrantsPatents: [
+        { scope: 'عالمي', kind: 'جائزة', file: '/uploads/superiority/general/award.png' },
+        { scope: 'عالمي', kind: 'جائزة' },
+        { scope: 'إقليمي', kind: 'منحة' },
+        { scope: 'محلي', kind: 'جائزة' },
+      ],
+    });
+
+    const base = 'scientificActivity.awardsGrantsPatents';
+    expect(component.form.get(`${base}.isGlobal.active`)?.value).toBeTrue();
+    expect(component.form.get(`${base}.isGlobal.award.active`)?.value).toBeTrue();
+    expect(component.form.get(`${base}.isGlobal.award.count`)?.value).toBe(2);
+    expect(component.form.get(`${base}.isRegional.grants.active`)?.value).toBeTrue();
+    expect(component.form.get(`${base}.isRegional.grants.count`)?.value).toBe(1);
+    expect(component.form.get(`${base}.isLocal.award.count`)?.value).toBe(1);
+    expect(component.saExistingFile(`${base}.isGlobal.award`)).toBe(
+      '/uploads/superiority/general/award.png',
+    );
   });
 
   it('وضع المعاينة بيمنع الأخطاء الحمرا والتقديم النهائي', () => {
@@ -259,12 +303,12 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
     expect(component.canSubmitFinal).toBeFalse();
   });
 
-  it('نموذج التفوق العام: لا أخطاء missing-control لحقول Human V2', () => {
+  it('نموذج التفوق العام: لا أخطاء missing-control لحقول الإنسانية الخاصة', () => {
     const entry = component.getEntryGroup(0);
     entry.patchValue({
       journalTitle: 'Journal of Testing',
       journalUrl: 'https://example.com/journal',
-      journalRole: 'باحث اول',
+      researcherRole: 'first_author',
       researchTitle: 'A complete research title',
       researchUrl: 'https://example.com/research',
       publishDate: '2026-01-15',
@@ -273,19 +317,15 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
       pageCountTo: '20',
       DOIFactor: '10.1000/xyz123',
       impactFactor: 1.5,
-      wosClassification: { active: true, wosQuartile: 'q1' },
+      quartile: 'q1',
+      isWosIndexed: true,
     });
 
     const paths = rules
       .validateForm('superiority', component.form)
       .map((error) => error.path);
 
-    for (const field of [
-      'isSpecialized',
-      'councilRatingBand',
-      'quartile',
-      'researcherRole',
-    ]) {
+    for (const field of ['isSpecialized', 'councilRatingBand']) {
       expect(paths)
         .withContext(`يجب ألا يطلب التفوق العام الحقل ${field}`)
         .not.toContain(`internationalResearchEvaluation.0.${field}`);
@@ -310,45 +350,33 @@ describe('التحقق الصارم في نموذج التفوق (blur / Next / 
     }
   });
 
-  it('لا يُدخل صف مقدّم الطلب في قيمة المؤلفين عند إعادة فتح الطلب', () => {
-    const APPLICANT = 'aaaaaaaaaaaaaaaaaaaaaaaa';
-    const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
-    component.applicantAuthor = {
-      _id: APPLICANT,
-      nameAr: 'Applicant',
-      nameEn: 'Applicant',
-    };
-
+  it('مجموعة البحث العامة: الحقول الجديدة موجودة ولا مؤلفين', () => {
     const group = (component as any).buildEntryGroupFromModel({
       researchTitle: 'title',
-      researchAuthors: [
-        { _id: APPLICANT, isApplicant: true, nameAr: 'Applicant' },
-        { _id: OTHER, nameAr: 'Other' },
-        APPLICANT,
-      ],
+      quartile: 'q2',
+      researcherRole: 'corresponding_author',
+      isWosIndexed: true,
     });
 
-    expect(group.get('researchAuthors')?.value).toEqual([OTHER]);
+    expect(group.get('quartile')?.value).toBe('q2');
+    expect(group.get('researcherRole')?.value).toBe('corresponding_author');
+    expect(group.get('isWosIndexed')?.value).toBeTrue();
+    expect(group.get('researchAuthors')).toBeFalsy();
+    expect(group.get('journalRole')).toBeFalsy();
+    expect(group.get('wosClassification')).toBeFalsy();
   });
 
-  it('لا يُرسل معرّف مقدّم الطلب ضمن researchAuthors في الـpayload', () => {
-    const APPLICANT = 'aaaaaaaaaaaaaaaaaaaaaaaa';
-    const OTHER = 'bbbbbbbbbbbbbbbbbbbbbbbb';
-    component.applicantAuthor = {
-      _id: APPLICANT,
-      nameAr: 'Applicant',
-      nameEn: 'Applicant',
-    };
-
+  it('يُرسل الربع ودور الباحث وتصنيف WoS في الـpayload', () => {
     const entry = component.getEntryGroup(0);
-    entry.patchValue({ researchAuthors: [APPLICANT, OTHER] }, { emitEvent: false });
+    entry.patchValue(
+      { quartile: 'q1', researcherRole: 'first_author', isWosIndexed: true },
+      { emitEvent: false },
+    );
 
     const fd = (component as any).buildFormData() as FormData;
-    expect(fd.getAll('internationalResearchEvaluation[0][researchAuthors][0]')).toEqual([OTHER]);
-    expect(fd.getAll('internationalResearchEvaluation[0][researchAuthors][1]')).toEqual([]);
-
-    const allValues: string[] = [];
-    fd.forEach((value) => allValues.push(String(value)));
-    expect(allValues).not.toContain(APPLICANT);
+    expect(fd.get('internationalResearchEvaluation[0][quartile]')).toBe('q1');
+    expect(fd.get('internationalResearchEvaluation[0][researcherRole]')).toBe('first_author');
+    expect(fd.get('internationalResearchEvaluation[0][isWosIndexed]')).toBe('true');
+    expect(fd.get('internationalResearchEvaluation[0][wosClassification][active]')).toBeNull();
   });
 });

@@ -356,9 +356,10 @@
                         <div class="hf-award-count" *ngIf="getSA(scopeRowRel(scope, item) + '.active')">
                           <button type="button" class="hf-step-btn" (click)="stepCount(scopeRowRel(scope, item), -1)"
                             [disabled]="getSA(scopeRowRel(scope, item) + '.count') <= 0" aria-label="تقليل العدد">−</button>
-                          <input type="number" formControlName="count" min="0" class="hf-count-input" inputmode="numeric"
+                          <input type="number" formControlName="count" min="0" [attr.max]="item.maxCount" class="hf-count-input" inputmode="numeric"
                             [attr.aria-label]="'عدد ' + item.label" />
                           <button type="button" class="hf-step-btn" (click)="stepCount(scopeRowRel(scope, item), 1)"
+                            [disabled]="item.maxCount !== undefined && getSA(scopeRowRel(scope, item) + '.count') >= item.maxCount"
                             aria-label="زيادة العدد">+</button>
                         </div>
                         <ng-container *ngIf="getSA(scopeRowRel(scope, item) + '.active')">
@@ -409,9 +410,10 @@
                   <div class="hf-award-count" *ngIf="getSA(group.key + '.' + item.key + '.active')">
                     <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, -1)"
                       [disabled]="getSA(group.key + '.' + item.key + '.count') <= 0" aria-label="تقليل العدد">−</button>
-                    <input type="number" formControlName="count" min="0" class="hf-count-input" inputmode="numeric"
+                    <input type="number" formControlName="count" min="0" [attr.max]="item.maxCount" class="hf-count-input" inputmode="numeric"
                       [attr.aria-label]="'عدد ' + item.label" />
                     <button type="button" class="hf-step-btn" (click)="stepCount(group.key + '.' + item.key, 1)"
+                      [disabled]="item.maxCount !== undefined && getSA(group.key + '.' + item.key + '.count') >= item.maxCount"
                       aria-label="زيادة العدد">+</button>
                   </div>
                   <ng-container *ngIf="getSA(group.key + '.' + item.key + '.active')">
@@ -498,13 +500,19 @@
           </article>
         </section>
 
-        <!-- ───── 3) الأنشطة المجتمعية ───── -->
+        <!-- ───── 3) ج- الأنشطة الإدارية والمجتمعية (20 درجة) ───── -->
         <div class="sa-group hf-sa-group full-width hf-full-width" formArrayName="communityActivities">
-          <app-award-form-header title="الأنشطة المجتمعية" icon="fa-solid fa-building-columns">
+          <app-award-form-header title="ج- الأنشطة الإدارية والمجتمعية" icon="fa-solid fa-building-columns">
             <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addCommunityActivity()">
               <i class="fa-solid fa-plus"></i> إضافة نشاط
             </button>
           </app-award-form-header>
+          <p class="hf-field-hint">
+            الأنشطة المجتمعية: درجة واحدة عن كل نشاط من الأنشطة (بحد أقصى 15 درجة) — المشاركة في إعداد وتنفيذ
+            البرامج الدراسية، المشاريع القومية، برامج ذات مردود مجتمعي، القوافل، عضوية لجان علمية بالجامعة أو
+            خارجها، استشارات وخدمات مجتمعية، جمعيات خيرية ومنظمات المجتمع المدني، أعمال إنشائية، أعمال الجودة،
+            الأنشطة الجامعية، عضوية لجان ترقيات.
+          </p>
 
           <div class="sa-record hf-sa-record" *ngFor="let a of communityActivities.controls; let i = index; trackBy: trackByIndex"
             [formGroupName]="i">
@@ -556,6 +564,10 @@
               <i class="fa-solid fa-plus"></i> إضافة منصب
             </button>
           </app-award-form-header>
+          <p class="hf-field-hint">
+            بحد أقصى 5 درجات: رئيس جامعة / نائب رئيس جامعة / مناصب مرموقة خارج الجامعة = 5 درجات،
+            عميد كلية / وكيل كلية = 4 درجات، رئيس قسم / مدير برنامج أكاديمي = 3 درجات.
+          </p>
 
           <div class="sa-record hf-sa-record" *ngFor="let p of administrativePositions.controls; let i = index; trackBy: trackByIndex"
             [formGroupName]="i">
@@ -597,26 +609,26 @@
       <section class="hf-review-card" *ngIf="currentStep === 4">
         <div class="hf-rv-hero">
           <div class="hf-rv-hero-main">
-            <div class="hf-rv-avatar" aria-hidden="true">{{ (personalDataGroup.get('fullName')?.value || '؟') | slice: 0 : 1 }}</div>
+            <div class="hf-rv-avatar" aria-hidden="true">{{ reviewIdentity.initial }}</div>
             <div class="hf-rv-hero-copy">
               <span class="hf-rv-eyebrow">{{ stepReviewTitle }}</span>
-              <h2>{{ personalDataGroup.get('fullName')?.value || '—' }}</h2>
+              <h2>{{ reviewIdentity.name }}</h2>
               <p class="hf-rv-hero-place">
-                <span>{{ personalDataGroup.get('college')?.value || '—' }}</span>
-                <span>{{ personalDataGroup.get('department')?.value || '—' }}</span>
+                <span *ngIf="reviewIdentity.college">{{ reviewIdentity.college }}</span>
+                <span *ngIf="reviewIdentity.department">{{ reviewIdentity.department }}</span>
               </p>
-              <p class="hf-rv-hero-sub">
-                <span>{{ personalDataGroup.get('scientificDegree')?.value || '—' }}</span>
-                <span>{{ personalDataGroup.get('university')?.value || '—' }}</span>
+              <p class="hf-rv-hero-sub" *ngIf="reviewIdentity.degree || reviewIdentity.university">
+                <span *ngIf="reviewIdentity.degree">{{ reviewIdentity.degree }}</span>
+                <span *ngIf="reviewIdentity.university">{{ reviewIdentity.university }}</span>
               </p>
               <div class="hf-rv-hero-chips">
-                <span class="hf-rv-contact-chip" *ngIf="personalDataGroup.get('email')?.value" dir="ltr">
+                <span class="hf-rv-contact-chip" *ngIf="reviewIdentity.email" dir="ltr">
                   <i class="fa-regular fa-envelope" aria-hidden="true"></i>
-                  {{ personalDataGroup.get('email')?.value }}
+                  {{ reviewIdentity.email }}
                 </span>
-                <span class="hf-rv-contact-chip" *ngIf="personalDataGroup.get('phoneNumber')?.value" dir="ltr">
+                <span class="hf-rv-contact-chip" *ngIf="reviewIdentity.phone" dir="ltr">
                   <i class="fa-solid fa-phone" aria-hidden="true"></i>
-                  {{ personalDataGroup.get('phoneNumber')?.value }}
+                  {{ reviewIdentity.phone }}
                 </span>
               </div>
             </div>
@@ -628,46 +640,92 @@
               <span>المؤلفات</span>
             </div>
             <div class="hf-rv-stat">
-              <strong>{{ communityActivities.length + administrativePositions.length }}</strong>
+              <strong>{{ reviewActivityCount }}</strong>
               <span>الأنشطة</span>
             </div>
           </div>
         </div>
 
-        <nav class="hf-rv-section-nav" aria-label="ملخص البنود">
-          <span class="hf-rv-nav-btn">
-            <i class="fa-solid fa-list-check" aria-hidden="true"></i>
-            <span>بنود مفعّلة</span>
-            <b>{{ awardStats().active }}</b>
-          </span>
-          <span class="hf-rv-nav-btn">
-            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-            <span>مكتملة</span>
-            <b>{{ awardStats().completed }}</b>
-          </span>
-          <span class="hf-rv-nav-btn">
-            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-            <span>ناقصة</span>
-            <b>{{ awardStats().missing }}</b>
-          </span>
+        <nav class="hf-rv-section-nav" *ngIf="reviewSections.length > 0" aria-label="التنقل بين أقسام المراجعة">
+          <button type="button" class="hf-rv-nav-btn" *ngFor="let section of reviewSections" (click)="scrollToReviewSection(section.id)">
+            <i [class]="section.icon" aria-hidden="true"></i>
+            <span>{{ section.title }}</span>
+            <b>{{ section.count }}</b>
+          </button>
         </nav>
 
-        <section class="hf-rv-section" *ngFor="let section of reviewDetailSections" [id]="'review-' + section.id">
+        <section class="hf-rv-section" [id]="'review-' + section.id" *ngFor="let section of reviewSections">
           <header class="hf-rv-section-head">
             <span class="hf-rv-section-icon"><i [class]="section.icon" aria-hidden="true"></i></span>
             <div class="hf-rv-section-titles"><h3>{{ section.title }}</h3></div>
-            <span class="hf-rv-section-count hf-count">{{ section.rows.length }}</span>
+            <span class="hf-rv-section-count hf-count" [attr.aria-label]="'عدد الإدخالات ' + section.count">{{ section.count }}</span>
+            <button type="button" class="hf-btn hf-btn--outline hf-btn--sm hf-rv-edit-btn" (click)="editReviewSection(section)">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              تعديل
+            </button>
           </header>
-          <div class="hf-rv-section-body">
-            <div class="hf-rv-field-grid">
-              <div class="hf-rv-field" *ngFor="let row of section.rows">
-                <span class="hf-rv-field-label">{{ row.label }}</span>
-                <span class="hf-rv-field-value" [attr.dir]="row.ltr ? 'ltr' : null">
-                  {{ row.value }}
-                  <em class="hf-rv-missing-tag" *ngIf="row.missing">ناقص الإثبات</em>
-                </span>
+
+          <div class="hf-rv-section-body" [ngSwitch]="section.kind">
+            <ng-container *ngSwitchCase="'research'">
+              <article class="hf-rv-paper" *ngFor="let paper of reviewResearchPapers(section.formPath); let i = index">
+                <header class="hf-rv-paper-head">
+                  <span class="hf-rv-paper-index">{{ i + 1 }}</span>
+                  <div class="hf-rv-paper-main">
+                    <h4>{{ paper.title }}</h4>
+                    <p class="hf-rv-paper-meta" *ngIf="paper.meta.length">
+                      <span *ngFor="let meta of paper.meta">{{ meta }}</span>
+                    </p>
+                  </div>
+                </header>
+
+                <div class="hf-rv-chips" *ngIf="paper.chips.length">
+                  <span class="hf-rv-chip" *ngFor="let chip of paper.chips" [class.is-gold]="chip.tone === 'gold'" [attr.dir]="chip.ltr ? 'ltr' : null">
+                    {{ chip.chipText }}
+                  </span>
+                </div>
+
+                <div class="hf-rv-field-grid" *ngIf="paper.fields.length">
+                  <div class="hf-rv-field" *ngFor="let field of paper.fields">
+                    <span class="hf-rv-field-label">{{ field.label }}</span>
+                    <a class="hf-rv-link-btn" *ngIf="field.href" [href]="field.href" target="_blank" rel="noopener noreferrer">
+                      <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                      فتح الرابط
+                    </a>
+                    <span class="hf-rv-field-value" *ngIf="!field.href" [attr.dir]="field.ltr ? 'ltr' : null">{{ field.value }}</span>
+                  </div>
+                </div>
+              </article>
+            </ng-container>
+
+            <ng-container *ngSwitchCase="'fields'">
+              <div class="hf-rv-field-grid">
+                <div class="hf-rv-field" *ngFor="let row of reviewPublishingFields()">
+                  <span class="hf-rv-field-label">{{ row.label }}</span>
+                  <span class="hf-rv-field-value" [attr.dir]="row.ltr ? 'ltr' : null">
+                    {{ row.value }}
+                    <em class="hf-rv-missing-tag" *ngIf="row.missing">ناقص الإثبات</em>
+                  </span>
+                </div>
               </div>
-            </div>
+            </ng-container>
+
+            <ng-container *ngSwitchCase="'activities'">
+              <div class="hf-rv-activity-grid">
+                <details class="hf-rv-activity-tile" *ngFor="let tile of reviewActivityTiles()">
+                  <summary>
+                    <span class="hf-rv-tile-count">{{ tile.count }}</span>
+                    <span class="hf-rv-tile-title">{{ tile.title }}</span>
+                    <i class="fa-solid fa-chevron-left hf-rv-tile-arrow" aria-hidden="true"></i>
+                  </summary>
+                  <div class="hf-rv-tile-details">
+                    <div class="hf-rv-activity-entry" *ngFor="let entry of tile.entries">
+                      <strong [attr.dir]="entry.ltr ? 'ltr' : null">{{ entry.label }}</strong>
+                      <span *ngIf="entry.detail" [attr.dir]="entry.ltr ? 'ltr' : null">{{ entry.detail }}</span>
+                    </div>
+                  </div>
+                </details>
+              </div>
+            </ng-container>
           </div>
         </section>
 

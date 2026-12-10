@@ -12,6 +12,7 @@ import {
   FormArray,
   FormControl,
   AbstractControl,
+  Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, finalize, of, from } from 'rxjs';
@@ -29,7 +30,7 @@ import {
   APPRECIATION_STATUS_LABELS,
   APPRECIATION_PUBLICATION_SCOPES,
   APPRECIATION_PUBLICATION_SCOPE_LABELS,
-  APPRECIATION_EXTRA_COMMUNITY_TITLE,
+  normalizeAppreciationCommunityTitle,
   MAX_APPRECIATION_PUBLISHED_WORKS,
   MAX_APPRECIATION_COMMUNITY_ACTIVITIES,
   MAX_APPRECIATION_ADMIN_POSITIONS,
@@ -54,6 +55,7 @@ interface ActivityItemConfig {
   /** اسم عنصر التحكم داخل مجموعة النشاط. */
   key: string;
   label: string;
+  maxCount?: number;
 }
 
 interface ActivityGroupConfig {
@@ -67,6 +69,7 @@ interface ActivityGroupConfig {
 interface AwardScopeItemConfig {
   key: string;
   label: string;
+  maxCount?: number;
 }
 
 interface AwardScopeConfig {
@@ -83,11 +86,52 @@ interface ReviewDetailRow {
   missing?: boolean;
 }
 
-interface ReviewDetailSection {
+/** نماذج عرض المراجعة الموحّدة مع القطاع الإنساني (أقسام + بطاقات أبحاث + بلاطات أنشطة). */
+interface ReviewIdentityVm {
+  name: string;
+  initial: string;
+  college: string;
+  department: string;
+  degree: string;
+  university: string;
+  email: string;
+  phone: string;
+}
+
+interface ReviewSectionVm {
   id: string;
+  formPath: string;
   title: string;
   icon: string;
-  rows: ReviewDetailRow[];
+  count: number;
+  step: number;
+  subStep: number | null;
+  kind: 'research' | 'fields' | 'activities' | 'classification';
+}
+
+interface ReviewFieldVm {
+  key: string;
+  label: string;
+  value: string;
+  chipText: string;
+  ltr: boolean;
+  tone: 'gold' | 'plain';
+  order: number;
+  href: string;
+}
+
+interface ReviewPaperVm {
+  title: string;
+  meta: string[];
+  chips: ReviewFieldVm[];
+  fields: ReviewFieldVm[];
+}
+
+interface ReviewActivityTileVm {
+  id: string;
+  title: string;
+  count: number;
+  entries: Array<{ label: string; detail: string; ltr: boolean }>;
 }
 
 @Component({
@@ -136,8 +180,9 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       title: 'العضوية في الهيئات العلمية',
       icon: 'fa-solid fa-id-card',
       items: [
-        { path: 'scientificBodyMembership.isInternational', key: 'isInternational', label: 'عضوية هيئة علمية دولية' },
-        { path: 'scientificBodyMembership.isSpecial', key: 'isSpecial', label: 'عضوية جمعية علمية متخصصة' },
+        { path: 'scientificBodyMembership.isInternational', key: 'isInternational', label: 'عضوية هيئة علمية دولية', maxCount: 5 },
+        { path: 'scientificBodyMembership.isSpecial', key: 'isSpecial', label: 'عضوية جمعية علمية متخصصة', maxCount: 5 },
+        { path: 'scientificBodyMembership.isLocal', key: 'isLocal', label: 'عضوية محلية', maxCount: 10 },
       ],
     },
     {
@@ -145,9 +190,9 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       title: 'المشاركة في المؤتمرات',
       icon: 'fa-solid fa-users',
       items: [
-        { path: 'conferenceParticipation.isInternationalConference', key: 'isInternationalConference', label: 'مؤتمر دولي' },
-        { path: 'conferenceParticipation.isLocalConference', key: 'isLocalConference', label: 'مؤتمر محلي' },
-        { path: 'conferenceParticipation.isParticipatingConference', key: 'isParticipatingConference', label: 'المشاركة في تنظيم مؤتمر' },
+        { path: 'conferenceParticipation.isInternationalConference', key: 'isInternationalConference', label: 'مؤتمر دولي', maxCount: 5 },
+        { path: 'conferenceParticipation.isLocalConference', key: 'isLocalConference', label: 'مؤتمر محلي', maxCount: 10 },
+        { path: 'conferenceParticipation.isOrganizing', key: 'isOrganizing', label: 'المشاركة في تنظيم مؤتمر', maxCount: 10 },
       ],
     },
     {
@@ -155,7 +200,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       title: 'الإشراف على الرسائل العلمية',
       icon: 'fa-solid fa-graduation-cap',
       items: [
-        { path: 'thesisSupervision.isSupervised', key: 'isSupervised', label: 'رسائل جامعية مُشرَف عليها' },
+        { path: 'thesisSupervision.isSupervised', key: 'isSupervised', label: 'رسائل جامعية مُشرَف عليها', maxCount: 15 },
       ],
     },
     {
@@ -163,21 +208,22 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       title: 'أنشطة التحكيم والمراجعة',
       icon: 'fa-solid fa-scale-balanced',
       items: [
-        { path: 'reviewActivities.isInternational', key: 'isInternational', label: 'تحكيم مجلات دولية' },
-        { path: 'reviewActivities.isThesis', key: 'isThesis', label: 'تحكيم رسائل علمية' },
-        { path: 'reviewActivities.isBook', key: 'isBook', label: 'تحكيم كتب' },
-        { path: 'reviewActivities.isPromotionCommittee', key: 'isPromotionCommittee', label: 'لجان الترقيات' },
+        { path: 'reviewActivities.isInternational', key: 'isInternational', label: 'تحكيم مجلات دولية', maxCount: 10 },
+        { path: 'reviewActivities.isThesis', key: 'isThesis', label: 'تحكيم رسائل علمية', maxCount: 10 },
+        { path: 'reviewActivities.isBook', key: 'isBook', label: 'تحكيم كتب', maxCount: 10 },
+        { path: 'reviewActivities.isPromotionCommittee', key: 'isPromotionCommittee', label: 'تحكيم لجان ترقيات', maxCount: 10 },
       ],
     },
     {
+      // بند ٧ في كشف التقديرية: ١.٥ رئيسي (أكاديمية/دولي)، ١ مشارك، ٠.٥ جامعة، ٢ لكل معمل/مركز — بحد أقصى ١٠.
       key: 'fundedResearch',
-      title: 'الأبحاث الممولة',
+      title: 'الحصول على المشروعات البحثية الممولة أو إنشاء مراكز ومعامل بحثية بالجامعة',
       icon: 'fa-solid fa-money-check-dollar',
       items: [
-        { path: 'fundedResearch.isMain', key: 'isMain', label: 'باحث رئيسي في بحث ممول' },
-        { path: 'fundedResearch.isParticipant', key: 'isParticipant', label: 'مشارك في بحث ممول' },
-        { path: 'fundedResearch.isCenterOrLab', key: 'isCenterOrLab', label: 'عمل في مركز أو معمل بحثي' },
-        { path: 'fundedResearch.isUni', key: 'isUni', label: 'بحث ممول من الجامعة' },
+        { path: 'fundedResearch.isMain', key: 'isMain', label: 'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي (1.5 درجة)', maxCount: 6 },
+        { path: 'fundedResearch.isParticipant', key: 'isParticipant', label: 'باحث مشارك لمشروع ممول من الأكاديمية أو دولي (1 درجة)', maxCount: 10 },
+        { path: 'fundedResearch.isUni', key: 'isUni', label: 'مشروع ممول من الجامعة (0.5 درجة)', maxCount: 20 },
+        { path: 'fundedResearch.isCenterOrLab', key: 'isCenterOrLab', label: 'إنشاء معمل أو مركز بحثي متخصص بالجامعة (درجتان لكل معمل/مركز)', maxCount: 5 },
       ],
     },
   ];
@@ -187,24 +233,24 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       key: 'isGlobal',
       label: 'دولي',
       items: [
-        { key: 'award', label: 'جائزة دولية' },
-        { key: 'grants', label: 'منحة دولية' },
-        { key: 'patents', label: 'براءة اختراع دولية' },
+        { key: 'award', label: 'جائزة دولية', maxCount: 2 },
+        { key: 'grants', label: 'منحة دولية', maxCount: 2 },
+        { key: 'patents', label: 'براءة اختراع دولية', maxCount: 2 },
       ],
     },
     {
       key: 'isRegional',
       label: 'إقليمي',
       items: [
-        { key: 'award', label: 'جائزة إقليمية' },
-        { key: 'grants', label: 'منحة إقليمية' },
+        { key: 'award', label: 'جائزة إقليمية', maxCount: 5 },
+        { key: 'grants', label: 'منحة إقليمية', maxCount: 5 },
       ],
     },
     {
       key: 'isLocal',
       label: 'محلي',
       items: [
-        { key: 'award', label: 'جائزة محلية' },
+        { key: 'award', label: 'جائزة محلية', maxCount: 10 },
       ],
     },
   ];
@@ -304,16 +350,21 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     return this.formRules.allowedMimeTypes;
   }
 
-  /** قائمة الأنشطة المجتمعية للتقديرية: القائمة المشتركة بدون «مناصب إدارية» + نشاط إنشائي. */
+  /**
+   * قائمة الأنشطة المجتمعية للتقديرية-عام (ج: درجة لكل نشاط، بحد أقصى 15):
+   * القائمة المعيارية من الباك بدون «مناصب إدارية» وبدون أي تكرار — مع تحويل
+   * الأسماء القديمة لصيغتها المعيارية حتى لا يتعارض الاختيار مع enum الباك.
+   */
   get communityActivityOptions(): string[] {
     const parent = this.formRules.administrativePositionParent;
-    const base = this.formRules.communityActivityTitles.filter(
-      (title) => !parent || title !== parent,
-    );
-    if (!base.includes(APPRECIATION_EXTRA_COMMUNITY_TITLE)) {
-      base.push(APPRECIATION_EXTRA_COMMUNITY_TITLE);
-    }
-    return base;
+    const seen = new Set<string>();
+    return this.formRules.communityActivityTitles
+      .map((title) => normalizeAppreciationCommunityTitle(title))
+      .filter((title) => {
+        if (!title || (parent && title === parent) || seen.has(title)) return false;
+        seen.add(title);
+        return true;
+      });
   }
 
   get administrativePositionOptions(): string[] {
@@ -396,8 +447,11 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     this.wireDirtyTracking();
   }
 
-  private countedItem(): FormGroup {
-    return this.fb.group({ active: [false], count: [0] });
+  private countedItem(maxCount?: number): FormGroup {
+    return this.fb.group({
+      active: [false],
+      count: [0, maxCount ? [Validators.max(maxCount)] : []],
+    });
   }
 
   private buildScientificActivityGroup(): FormGroup {
@@ -405,44 +459,56 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       awardsGrantsPatents: this.fb.group({
         isGlobal: this.fb.group({
           active: [false],
-          award: this.countedItem(),
-          grants: this.countedItem(),
-          patents: this.countedItem(),
+          award: this.countedItem(2),
+          grants: this.countedItem(2),
+          patents: this.countedItem(2),
         }),
         isRegional: this.fb.group({
           active: [false],
-          award: this.countedItem(),
-          grants: this.countedItem(),
+          award: this.countedItem(5),
+          grants: this.countedItem(5),
         }),
         isLocal: this.fb.group({
           active: [false],
-          award: this.countedItem(),
+          award: this.countedItem(10),
         }),
       }),
       scientificBodyMembership: this.fb.group({
-        isInternational: this.countedItem(),
-        isSpecial: this.countedItem(),
-        isLocal: this.countedItem(),
+        isInternational: this.countedItem(5),
+        isSpecial: this.countedItem(5),
+        isLocal: this.countedItem(10),
       }),
       conferenceParticipation: this.fb.group({
-        isInternationalConference: this.countedItem(),
-        isLocalConference: this.countedItem(),
-        isParticipatingConference: this.countedItem(),
+        isInternationalConference: this.countedItem(5),
+        isLocalConference: this.countedItem(10),
+        isOrganizing: this.countedItem(10),
       }),
       thesisSupervision: this.fb.group({
-        isSupervised: this.countedItem(),
+        isSupervised: this.countedItem(15),
       }),
       reviewActivities: this.fb.group({
-        isInternational: this.countedItem(),
-        isThesis: this.countedItem(),
-        isBook: this.countedItem(),
-        isPromotionCommittee: this.countedItem(),
+        isInternational: this.countedItem(10),
+        isThesis: this.countedItem(10),
+        isBook: this.countedItem(10),
+        isPromotionCommittee: this.countedItem(10),
       }),
       fundedResearch: this.fb.group({
-        isMain: this.countedItem(),
-        isParticipant: this.countedItem(),
-        isCenterOrLab: this.countedItem(),
-        isUni: this.countedItem(),
+        isMain: this.countedItem(6),
+        isParticipant: this.countedItem(10),
+        isCenterOrLab: this.countedItem(5),
+        isUni: this.countedItem(20),
+      }),
+      academicActivities: this.fb.group({
+        thesisSupervision: this.fb.group({
+          isSupervised: this.countedItem(15),
+        }),
+        publishedWorks: this.fb.array([]),
+        reviewActivities: this.fb.group({
+          isInternational: this.countedItem(10),
+          isThesis: this.countedItem(10),
+          isBook: this.countedItem(10),
+          isPromotionCommittee: this.countedItem(10),
+        }),
       }),
       publishedWorks: this.fb.array([]),
       communityActivities: this.fb.array([]),
@@ -666,11 +732,10 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       { hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0 },
       { emitEvent: false },
     );
-    // إثبات النشر محفوظ كصورة (image) أو PDF (pdf) — نعرض الاثنين.
+    // إثبات النشر محفوظ في `file`.
     const publishingProof =
-      (typeof ip.image === 'string' && ip.image) ||
-      (typeof ip.pdf === 'string' && ip.pdf) ||
-      '';
+      (typeof ip.file === 'string' && ip.file) ||
+                  '';
     if (publishingProof) {
       this.saExistingFiles['internationalPublishing'] = publishingProof;
     }
@@ -682,9 +747,8 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   private patchScientificActivity(rawSa: any): void {
     if (!rawSa || typeof rawSa !== 'object') return;
 
-    // الباك بيخزّن بنود النشاط كقوائم عناصر (scope/kind/type/role)،
-    // بينما الاستمارة بتتعامل بأعلام وعدّادات. نحوّلها هنا قبل الـpatch.
-    const sa = this.normalizeActivityLists(rawSa);
+    const sa = rawSa;
+    const aa = sa.academicActivities || {};
 
     const setGroup = (path: string, value: any): void => {
       const ctrl = this.scientificActivityGroup.get(path);
@@ -698,12 +762,44 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     };
 
     const agp = sa.awardsGrantsPatents || {};
-    for (const scope of ['isGlobal', 'isRegional', 'isLocal']) {
-      const holder = agp[scope] || {};
-      setGroup(`awardsGrantsPatents.${scope}.active`, !!holder.active);
-      for (const item of ['award', 'grants', 'patents']) {
-        if (!holder[item]) continue;
-        copyCounted(`awardsGrantsPatents.${scope}.${item}`, holder[item]);
+    if (Array.isArray(agp)) {
+      // مسودات قديمة: awardsGrantsPatents مصفوفة عناصر {scope, kind, file}
+      // بعناوين عربية — تُحوَّل لأعلام ونطاقات بدل ما تضيع عند التعديل.
+      const scopeKeyOf = (scope: unknown): string => {
+        const s = String(scope || '');
+        if (s.includes('إقليم')) return 'isRegional';
+        if (s.includes('محل')) return 'isLocal';
+        return 'isGlobal';
+      };
+      const kindKeyOf = (kind: unknown): string => {
+        const k = String(kind || '');
+        if (k.includes('منح')) return 'grants';
+        if (k.includes('براء')) return 'patents';
+        return 'award';
+      };
+      const counts = new Map<string, number>();
+      for (const entry of agp) {
+        if (!entry || typeof entry !== 'object') continue;
+        const scope = scopeKeyOf(entry.scope);
+        const kind = kindKeyOf(entry.kind);
+        const rel = `awardsGrantsPatents.${scope}.${kind}`;
+        const n = Number(entry.count);
+        counts.set(rel, (counts.get(rel) ?? 0) + (Number.isFinite(n) && n > 0 ? n : 1));
+        setGroup(`awardsGrantsPatents.${scope}.active`, true);
+        if (typeof entry.file === 'string' && entry.file) {
+          const path = `scientificActivity.${rel}`;
+          if (!this.saExistingFiles[path]) this.saExistingFiles[path] = entry.file;
+        }
+      }
+      counts.forEach((count, rel) => copyCounted(rel, { active: true, count }));
+    } else {
+      for (const scope of ['isGlobal', 'isRegional', 'isLocal']) {
+        const holder = agp[scope] || {};
+        setGroup(`awardsGrantsPatents.${scope}.active`, !!holder.active);
+        for (const item of ['award', 'grants', 'patents']) {
+          if (!holder[item]) continue;
+          copyCounted(`awardsGrantsPatents.${scope}.${item}`, holder[item]);
+        }
       }
     }
 
@@ -722,10 +818,26 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       });
     }
 
-    copyCounted('thesisSupervision.isSupervised', sa.thesisSupervision?.isSupervised);
+    const thesisSrc = sa.thesisSupervision?.isSupervised ? sa.thesisSupervision : aa.thesisSupervision;
+    copyCounted('thesisSupervision.isSupervised', thesisSrc?.isSupervised);
+    copyCounted(
+      'academicActivities.thesisSupervision.isSupervised',
+      (aa.thesisSupervision || thesisSrc)?.isSupervised,
+    );
+
+    const reviewSrc = sa.reviewActivities || aa.reviewActivities;
+    if (reviewSrc && reviewSrc !== sa.reviewActivities) {
+      Object.keys(reviewSrc).forEach((key) => copyCounted(`reviewActivities.${key}`, reviewSrc[key]));
+    }
+    if (aa.reviewActivities) {
+      Object.keys(aa.reviewActivities).forEach((key) =>
+        copyCounted(`academicActivities.reviewActivities.${key}`, aa.reviewActivities[key]),
+      );
+    }
 
     this.publishedWorks.clear();
-    (Array.isArray(sa.publishedWorks) ? sa.publishedWorks : []).forEach((work: any) => {
+    const worksSrc = Array.isArray(sa.publishedWorks) && sa.publishedWorks.length ? sa.publishedWorks : aa.publishedWorks;
+    (Array.isArray(worksSrc) ? worksSrc : []).forEach((work: any) => {
       this.publishedWorks.push(
         this.fb.group({
           _id: [work._id || null],
@@ -738,144 +850,60 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       );
     });
 
-    // المناصب الإدارية أولًا، ثم نضمّ إليها أي صف قديم نوعه «مناصب إدارية»
-    // وُضع بالخطأ داخل الأنشطة المجتمعية (الباك يرفضه: قيمة غير مسموحة في قطاع العلوم).
+    // (ج) عند الاستدعاء: نوحّد الأسماء القديمة ونرحّل أي صف قديم عنوانه «مناصب إدارية»
+    // داخل الأنشطة المجتمعية إلى المناصب الإدارية (المنصب الحقيقي في `administrativePosition`)
+    // — ثم نحصد الملفات من النسخة المرحّلة حتى يبقى كل ملف على صفه الصحيح بعد تغيّر الترقيم.
     const positionParent = this.formRules.administrativePositionParent;
-    const addPosition = (row: any): void => {
-      // الصف القديم القادم من الأنشطة المجتمعية عنوانه «مناصب إدارية» فقط،
-      // والمنصب الحقيقي محفوظ في `administrativePosition` — وهو المسموح في المناصب.
-      const title = this.firstValue(row?.title);
-      const isParentRow = !!positionParent && title === positionParent;
-      const realTitle = isParentRow
-        ? this.firstValue(row?.administrativePosition) || title
-        : title;
+    const realPositionTitle = (row: any): string => {
+      const title = normalizeAppreciationCommunityTitle(this.firstValue(row?.title));
+      if (title && title !== positionParent) return title;
+      return String(row?.administrativePosition || '').trim();
+    };
+
+    const migratedPositions: any[] = (
+      Array.isArray(sa.administrativePositions) ? sa.administrativePositions : []
+    ).map((row: any) => ({ ...row, title: [realPositionTitle(row)] }));
+
+    const migratedCommunity: any[] = [];
+    (Array.isArray(sa.communityActivities) ? sa.communityActivities : []).forEach((row: any) => {
+      const title = normalizeAppreciationCommunityTitle(this.firstValue(row?.title));
+      if (positionParent && title === positionParent) {
+        const realTitle = realPositionTitle(row);
+        if (realTitle) migratedPositions.push({ ...row, title: [realTitle] });
+        return;
+      }
+      migratedCommunity.push({ ...row, title: [title] });
+    });
+
+    this.administrativePositions.clear();
+    migratedPositions.forEach((row: any) => {
       this.administrativePositions.push(
         this.fb.group({
           _id: [row?._id || null],
-          title: [realTitle || positionParent || ''],
+          title: [this.firstValue(row?.title)],
         }),
       );
-    };
-
-    this.administrativePositions.clear();
-    (Array.isArray(sa.administrativePositions) ? sa.administrativePositions : []).forEach(
-      addPosition,
-    );
+    });
 
     this.communityActivities.clear();
-    const movedCommunityIndexes: number[] = [];
-    const movedProofs: Array<{ positionIndex: number; pdf: string }> = [];
-    (Array.isArray(sa.communityActivities) ? sa.communityActivities : []).forEach((row: any, index: number) => {
-      const title = this.firstValue(row.title);
-      if (positionParent && title === positionParent) {
-        movedCommunityIndexes.push(index);
-        addPosition(row);
-        if (row?.pdf) {
-          movedProofs.push({ positionIndex: this.administrativePositions.length - 1, pdf: row.pdf });
-        }
-        return;
-      }
+    migratedCommunity.forEach((row: any) => {
       this.communityActivities.push(
         this.fb.group({
           _id: [row._id || null],
-          title: [title],
+          title: [this.firstValue(row.title)],
           count: [row.count ?? 1],
         }),
       );
     });
 
-    this.harvestSaFiles(sa, 'scientificActivity');
-    // نقل صفوف «مناصب إدارية» من الأنشطة يغيّر فهارس ملفات الأنشطة — نعيد ترقيمها.
-    movedCommunityIndexes
-      .slice()
-      .sort((a, b) => b - a)
-      .forEach((index) => this.reindexArrayFiles('communityActivities', index));
-    // شاهد النشاط المنقول يصبح شاهد المنصب الإداري نفسه بدل ما يضيع.
-    movedProofs.forEach(({ positionIndex, pdf }) => {
-      const key = `scientificActivity.administrativePositions.${positionIndex}`;
-      if (!this.saExistingFiles[key]) this.saExistingFiles[key] = pdf;
-    });
+    this.harvestSaFiles(
+      { ...sa, communityActivities: migratedCommunity, administrativePositions: migratedPositions },
+      'scientificActivity',
+    );
+    // ملف محفوظ في نسخة واحدة (علوية أو academicActivities) يظهر في الواجهة
+    // على النسخة المعروضة (العلوية) ويُرسل للنسختين عند الحفظ.
+    this.mirrorExistingFiles();
     this.syncActivityDisabledStates();
-  }
-
-  /**
-   * يعيد قوائم عناصر النشاط القادمة من الباك إلى شكل الاستمارة (أعلام + عدّادات + ملف).
-   * الباك بيستقبل/بيرجّع مصفوفات عناصر، والحفظ بيحوّل الأعلام لمصفوفات بالفعل.
-   * الطلبات القديمة اللي لسه محفوظة ككائنات بتُترك كما هي.
-   */
-  private normalizeActivityLists(rawSa: any): any {
-    if (!rawSa || typeof rawSa !== 'object') return rawSa;
-    const sa: any = { ...rawSa };
-
-    if (Array.isArray(rawSa.awardsGrantsPatents)) {
-      const scopeKeyByLabel = this.reverseLabels(
-        AppreciationApplicationFormComponent.AGP_SCOPE_VALUES,
-      );
-      const kindKeyByLabel = this.reverseLabels(
-        AppreciationApplicationFormComponent.AGP_KIND_VALUES,
-      );
-      const agp: any = {};
-      for (const scopeKey of Object.keys(AppreciationApplicationFormComponent.AGP_SCOPE_VALUES)) {
-        agp[scopeKey] = { active: false };
-      }
-      for (const entry of rawSa.awardsGrantsPatents) {
-        const scopeKey = scopeKeyByLabel[String(entry?.scope ?? '')];
-        const kindKey = kindKeyByLabel[String(entry?.kind ?? '')];
-        if (!scopeKey || !kindKey) continue;
-        const scope = agp[scopeKey] || (agp[scopeKey] = { active: false });
-        const item = scope[kindKey] || (scope[kindKey] = { active: false, count: 0 });
-        item.active = true;
-        item.count = Number(item.count || 0) + 1;
-        if (!item.pdf && entry.pdf) item.pdf = entry.pdf;
-        if (!item.image && entry.image) item.image = entry.image;
-        scope.active = true;
-      }
-      sa.awardsGrantsPatents = agp;
-    }
-
-    const listGroups: Array<[string, string, Record<string, string>]> = [
-      ['scientificBodyMembership', 'type', AppreciationApplicationFormComponent.SCIENTIFIC_BODY_TYPES],
-      ['conferenceParticipation', 'type', AppreciationApplicationFormComponent.CONFERENCE_TYPES],
-      ['reviewActivities', 'type', AppreciationApplicationFormComponent.REVIEW_TYPES],
-      ['fundedResearch', 'role', AppreciationApplicationFormComponent.FUNDED_ROLES],
-    ];
-    for (const [group, field, labels] of listGroups) {
-      if (!Array.isArray(rawSa[group])) continue;
-      const keyByLabel = this.reverseLabels(labels);
-      const holder: any = {};
-      for (const entry of rawSa[group]) {
-        const key = keyByLabel[String(entry?.[field] ?? '')];
-        if (!key) continue;
-        const item = holder[key] || (holder[key] = { active: false, count: 0 });
-        item.active = true;
-        item.count = Number(item.count || 0) + 1;
-        if (!item.pdf && entry.pdf) item.pdf = entry.pdf;
-        if (!item.image && entry.image) item.image = entry.image;
-      }
-      sa[group] = holder;
-    }
-
-    if (Array.isArray(rawSa.thesisSupervision)) {
-      const count = rawSa.thesisSupervision.reduce(
-        (sum: number, row: any) => sum + (Number(row?.thesesCount) || 0),
-        0,
-      );
-      const withFile = rawSa.thesisSupervision.find((row: any) => row?.pdf || row?.image);
-      sa.thesisSupervision = {
-        isSupervised: {
-          active: count > 0,
-          count,
-          pdf: withFile?.pdf || undefined,
-          image: withFile?.image || undefined,
-        },
-      };
-    }
-
-    return sa;
-  }
-
-  private reverseLabels(labels: Record<string, string>): Record<string, string> {
-    return Object.fromEntries(Object.entries(labels).map(([key, label]) => [label, key]));
   }
 
   /** أول قيمة نصية (يدعم المصفوفة في الطلبات القديمة). */
@@ -887,17 +915,19 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   // ── Files ─────────────────────────────────────────────────────────
   private harvestSaFiles(node: any, path: string): void {
     if (!node || typeof node !== 'object') return;
+    // awardsGrantsPatents كمصفوفة (مسودات قديمة) تُعالج في patchScientificActivity
+    // بمساراتها الصحيحة — الحصاد العام هنا كان يخزّن مسارات رقمية وهمية.
+    if (path === 'scientificActivity.awardsGrantsPatents' && Array.isArray(node)) return;
     if (Array.isArray(node)) {
       node.forEach((item, idx) => this.harvestSaFiles(item, `${path}.${idx}`));
       return;
     }
-    const pdf = (node as any).pdf;
-    const image = (node as any).image;
-    if (typeof pdf === 'string' && pdf) this.saExistingFiles[path] = pdf;
-    else if (typeof image === 'string' && image) this.saExistingFiles[path] = image;
+    const candidates = [(node as any).file];
+    const proof = candidates.find((value) => typeof value === 'string' && value);
+    if (proof) this.saExistingFiles[path] = proof;
 
     for (const [key, value] of Object.entries(node)) {
-      if (key === '_id' || key === 'pdf' || key === 'image' || key === 'title') continue;
+      if (key === '_id' || key === 'file' || key === 'title') continue;
       if (value && typeof value === 'object') this.harvestSaFiles(value, `${path}.${key}`);
     }
   }
@@ -926,39 +956,84 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  /**
+   * المسار المرآة داخل/خارج `academicActivities`:
+   * (thesisSupervision.isSupervised, reviewActivities.*, publishedWorks.N)
+   * موجودة بنسختين — علوية (المعروضة في الواجهة) وداخل academicActivities
+   * (التي يقرأها الباك عند التحقق من ملفات المؤلفات). الملف يُرفع على
+   * العلوية فقط، والباك يعكسه على المرآة، لكن الحالة هنا لازم تبقى متزامنة
+   * عشان التحقق والاسترجاع وإعادة الإرسال تشوف الملف في النسختين.
+   */
+  private academicMirrorPath(path: string): string | null {
+    const aaPrefix = 'scientificActivity.academicActivities.';
+    const topPrefix = 'scientificActivity.';
+    const rel = path.startsWith(aaPrefix)
+      ? path.slice(aaPrefix.length)
+      : path.startsWith(topPrefix)
+        ? path.slice(topPrefix.length)
+        : null;
+    if (!rel) return null;
+    const countedRels = [
+      'thesisSupervision.isSupervised',
+      'reviewActivities.isInternational',
+      'reviewActivities.isThesis',
+      'reviewActivities.isBook',
+      'reviewActivities.isPromotionCommittee',
+    ];
+    if (!countedRels.includes(rel) && !/^publishedWorks\.\d+$/.test(rel)) return null;
+    return path.startsWith(aaPrefix) ? `${topPrefix}${rel}` : `${aaPrefix}${rel}`;
+  }
+
+  /** أي ملف محفوظ في نسخة يُتاح فورًا في النسخة المقابلة (للعرض والتحقق). */
+  private mirrorExistingFiles(): void {
+    Object.entries({ ...this.saExistingFiles }).forEach(([path, url]) => {
+      const mirror = this.academicMirrorPath(path);
+      if (mirror && url && !this.saExistingFiles[mirror]) {
+        this.saExistingFiles[mirror] = url;
+      }
+    });
+  }
+
   clearSAFile(path: string): void {
+    this.clearFileAt(path);
+    const mirror = this.academicMirrorPath(path);
+    if (mirror) this.clearFileAt(mirror);
+    this.cdr.markForCheck();
+  }
+
+  private clearFileAt(path: string): void {
     delete this.saNewFiles[path];
     const current = this.saExistingFiles[path];
     if (current?.startsWith('blob:')) URL.revokeObjectURL(current);
     delete this.saExistingFiles[path];
     delete this.uploadErrors[path];
-    this.cdr.markForCheck();
   }
 
-  /** إعادة ترقيم ملفات مصفوفة بعد حذف عنصر. */
+  /** إعادة ترقيم ملفات مصفوفة بعد حذف عنصر (العلوية ومرآة academicActivities معًا). */
   private reindexArrayFiles(arrayName: string, removedIndex: number): void {
-    const prefix = `scientificActivity.${arrayName}.`;
+    const prefixes = [
+      `scientificActivity.${arrayName}.`,
+      `scientificActivity.academicActivities.${arrayName}.`,
+    ];
+    const shiftKey = (key: string): string | null => {
+      const prefix = prefixes.find((p) => key.startsWith(p));
+      if (!prefix) return key;
+      const idx = Number(key.slice(prefix.length));
+      if (!Number.isInteger(idx) || idx === removedIndex) return null;
+      return `${prefix}${idx > removedIndex ? idx - 1 : idx}`;
+    };
+
     const nextFiles: Record<string, File> = {};
     Object.entries(this.saNewFiles).forEach(([key, file]) => {
-      if (!key.startsWith(prefix)) {
-        nextFiles[key] = file;
-        return;
-      }
-      const idx = Number(key.slice(prefix.length));
-      if (!Number.isInteger(idx) || idx === removedIndex) return;
-      nextFiles[`${prefix}${idx > removedIndex ? idx - 1 : idx}`] = file;
+      const shifted = shiftKey(key);
+      if (shifted) nextFiles[shifted] = file;
     });
     this.saNewFiles = nextFiles;
 
     const nextExisting: Record<string, string> = {};
     Object.entries(this.saExistingFiles).forEach(([key, url]) => {
-      if (!key.startsWith(prefix)) {
-        nextExisting[key] = url;
-        return;
-      }
-      const idx = Number(key.slice(prefix.length));
-      if (!Number.isInteger(idx) || idx === removedIndex) return;
-      nextExisting[`${prefix}${idx > removedIndex ? idx - 1 : idx}`] = url;
+      const shifted = shiftKey(key);
+      if (shifted) nextExisting[shifted] = url;
     });
     this.saExistingFiles = nextExisting;
   }
@@ -1127,138 +1202,172 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  /** إحصائيات الصفحة: تشمل بنود الجوائز + المؤلفات والأنشطة والمناصب. */
-  /**
-   * تفاصيل المراجعة: كل ما أدخله المتقدم مقسّمًا لأقسام، تُعرض في خطوة «المراجعة والتقديم»
-   * بنفس شكل مراجعة القطاع الإنساني (أقسام + شبكة حقول) عشان يبقى فيه تفاصيل قبل التقديم.
-   */
-  get reviewDetailSections(): ReviewDetailSection[] {
-    const sections: ReviewDetailSection[] = [];
-    const personal = this.personalDataGroup;
-    sections.push({
-      id: 'personal',
-      title: 'البيانات الشخصية',
-      icon: 'fa-solid fa-user',
-      rows: [
-        { label: 'الاسم', value: personal.get('fullName')?.value || '—' },
-        { label: 'الدرجة العلمية', value: personal.get('scientificDegree')?.value || '—' },
-        { label: 'الجامعة', value: personal.get('university')?.value || '—' },
-        { label: 'الكلية', value: personal.get('college')?.value || '—' },
-        { label: 'القسم', value: personal.get('department')?.value || '—' },
-        { label: 'البريد الإلكتروني', value: personal.get('email')?.value || '—', ltr: true },
-        { label: 'رقم الهاتف', value: personal.get('phoneNumber')?.value || '—', ltr: true },
-      ],
-    });
+  // ── مراجعة الطلب: نفس هيكل القطاع الإنساني (hero + تنقّل + أقسام + تعديل) ──
 
-    sections.push({
-      id: 'publishing',
-      title: this.stepPublishingTitle,
-      icon: 'fa-solid fa-book-open',
-      rows: [
-        { label: 'H-index', value: this.publishingGroup.get('hIndex')?.value ?? '—' },
-        { label: 'الاستشهادات', value: this.publishingGroup.get('citations')?.value ?? '—' },
-        {
-          label: 'مستند الإثبات',
-          value: this.hasEvidence('internationalPublishing') ? 'مرفق' : 'ناقص',
-          missing: !this.hasEvidence('internationalPublishing'),
-        },
-      ],
-    });
+  get reviewIdentity(): ReviewIdentityVm {
+    const g = this.personalDataGroup;
+    const read = (key: string): string => String(g?.get(key)?.value ?? '').trim();
+    const name = read('fullName');
+    return {
+      name: name || '—',
+      initial: name ? name.charAt(0) : '؟',
+      college: read('college'),
+      department: read('department'),
+      degree: read('scientificDegree'),
+      university: read('university'),
+      email: read('email'),
+      phone: read('phoneNumber'),
+    };
+  }
 
-    const awardRows: ReviewDetailRow[] = [];
+  get reviewActivityCount(): number {
+    return this.reviewActivityTiles().reduce((sum, tile) => sum + tile.count, 0);
+  }
+
+  get reviewSections(): ReviewSectionVm[] {
+    const sections: ReviewSectionVm[] = [
+      {
+        id: 'publishing',
+        formPath: 'internationalPublishing',
+        title: this.stepPublishingTitle,
+        icon: 'fa-solid fa-chart-line',
+        count: 1,
+        step: 2,
+        subStep: null,
+        kind: 'fields',
+      },
+    ];
+    if (this.reviewActivityCount > 0) {
+      sections.push({
+        id: 'scientific-activities',
+        formPath: 'scientificActivity',
+        title: this.stepScientificTitle,
+        icon: 'fa-solid fa-flask',
+        count: this.reviewActivityCount,
+        step: 3,
+        subStep: null,
+        kind: 'activities',
+      });
+    }
+    return sections;
+  }
+
+  reviewPublishingFields(): ReviewDetailRow[] {
+    const proof = this.hasEvidence('internationalPublishing');
+    return [
+      {
+        label: 'مؤشر هيرش (H-index)',
+        value: String(this.publishingGroup.get('hIndex')?.value ?? '—'),
+        ltr: true,
+      },
+      {
+        label: 'مجموع الاستشهادات (Citations)',
+        value: String(this.publishingGroup.get('citations')?.value ?? '—'),
+        ltr: true,
+      },
+      {
+        label: 'مستند الإثبات',
+        value: proof ? 'مرفق' : 'ناقص الإثبات',
+        missing: !proof,
+      },
+    ];
+  }
+
+  /** التقديرية العامة بلا أبحاث — الدالة تظل موجودة لتوحيد قالب المراجعة. */
+  reviewResearchPapers(_formPath: string): ReviewPaperVm[] {
+    return [];
+  }
+
+  reviewActivityTiles(): ReviewActivityTileVm[] {
+    const tiles: ReviewActivityTileVm[] = [];
+    const ensureTile = (id: string, title: string): ReviewActivityTileVm => {
+      let tile = tiles.find((t) => t.id === id);
+      if (!tile) {
+        tile = { id, title, count: 0, entries: [] };
+        tiles.push(tile);
+      }
+      return tile;
+    };
+
     for (const scope of this.awardScopes) {
+      if (this.getSA(`awardsGrantsPatents.${scope.key}.active`) !== true) continue;
       for (const item of scope.items) {
         const rel = `awardsGrantsPatents.${scope.key}.${item.key}`;
         if (this.getSA(`${rel}.active`) !== true) continue;
-        awardRows.push({
-          label: item.label,
-          value: `العدد: ${Number(this.getSA(`${rel}.count`) || 0)}`,
-          missing: this.rowState(rel) === 'missing',
+        const count = Math.max(0, Number(this.getSA(`${rel}.count`)) || 0);
+        const tile = ensureTile('awardsGrantsPatents', this.catTitle('awardsGrantsPatents'));
+        tile.count += count;
+        tile.entries.push({
+          label: `${item.label} (${scope.label})`,
+          detail: String(count),
+          ltr: true,
         });
       }
-    }
-    if (awardRows.length > 0) {
-      sections.push({
-        id: 'awardsGrantsPatents',
-        title: this.catTitle('awardsGrantsPatents'),
-        icon: 'fa-solid fa-trophy',
-        rows: awardRows,
-      });
     }
 
     for (const group of this.activityGroups) {
-      const rows: ReviewDetailRow[] = [];
       for (const item of group.items) {
         if (this.getSA(`${item.path}.active`) !== true) continue;
-        rows.push({
-          label: item.label,
-          value:
-            item.path === 'thesisSupervision.isSupervised'
-              ? `عدد الرسائل: ${Number(this.getSA(`${item.path}.count`) || 0)}`
-              : `العدد: ${Number(this.getSA(`${item.path}.count`) || 0)}`,
-          missing: this.rowState(item.path) === 'missing',
+        const count = Math.max(0, Number(this.getSA(`${item.path}.count`)) || 0);
+        const tile = ensureTile(group.key, group.title);
+        tile.count += count;
+        tile.entries.push({ label: item.label, detail: String(count), ltr: true });
+      }
+    }
+
+    if (this.publishedWorks.length > 0) {
+      const tile = ensureTile('publishedWorks', 'المؤلفات العلمية المنشورة');
+      this.publishedWorks.controls.forEach((control) => {
+        tile.count += 1;
+        const parts = [
+          control.get('publishingHousesName')?.value,
+          control.get('publisherName')?.value,
+          control.get('publishYear')?.value ? String(control.get('publishYear')?.value) : '',
+        ].filter((part): part is string => !!part);
+        tile.entries.push({
+          label: this.publicationScopeLabel(control.get('scope')?.value) || 'مؤلف علمي',
+          detail: parts.join(' · '),
+          ltr: false,
         });
-      }
-      if (rows.length > 0) {
-        sections.push({ id: group.key, title: group.title, icon: group.icon, rows });
-      }
-    }
-
-    const workRows: ReviewDetailRow[] = this.publishedWorks.controls.map((control, index) => {
-      const parts = [
-        this.publicationScopeLabel(control.get('scope')?.value),
-        control.get('publishingHousesName')?.value,
-        control.get('publisherName')?.value,
-        control.get('publishYear')?.value ? String(control.get('publishYear')?.value) : '',
-      ].filter((part): part is string => !!part && part !== '—');
-      return {
-        label: `المؤلف ${index + 1}`,
-        value: parts.join(' · ') || '—',
-        missing: !this.hasEvidence(`scientificActivity.publishedWorks.${index}`),
-      };
-    });
-    if (workRows.length > 0) {
-      sections.push({
-        id: 'publishedWorks',
-        title: 'المؤلفات العلمية المنشورة',
-        icon: 'fa-solid fa-book',
-        rows: workRows,
       });
     }
 
-    const communityRows: ReviewDetailRow[] = this.communityActivities.controls.map(
-      (control, index) => ({
-        label: `النشاط المجتمعي ${index + 1}`,
-        value: `${control.get('title')?.value || '—'} — العدد: ${control.get('count')?.value ?? 0}`,
-        missing: !this.hasEvidence(`scientificActivity.communityActivities.${index}`),
-      }),
-    );
-    if (communityRows.length > 0) {
-      sections.push({
-        id: 'communityActivities',
-        title: 'الأنشطة المجتمعية',
-        icon: 'fa-solid fa-hand-holding-heart',
-        rows: communityRows,
+    if (this.communityActivities.length > 0) {
+      const tile = ensureTile('communityActivities', 'الأنشطة المجتمعية');
+      this.communityActivities.controls.forEach((control, index) => {
+        tile.count += 1;
+        tile.entries.push({
+          label: control.get('title')?.value || `نشاط ${index + 1}`,
+          detail: `العدد: ${control.get('count')?.value ?? 0}`,
+          ltr: false,
+        });
       });
     }
 
-    const positionRows: ReviewDetailRow[] = this.administrativePositions.controls.map(
-      (control, index) => ({
-        label: `المنصب ${index + 1}`,
-        value: control.get('title')?.value || '—',
-        missing: !this.hasEvidence(`scientificActivity.administrativePositions.${index}`),
-      }),
-    );
-    if (positionRows.length > 0) {
-      sections.push({
-        id: 'administrativePositions',
-        title: 'المناصب الإدارية',
-        icon: 'fa-solid fa-user-tie',
-        rows: positionRows,
+    if (this.administrativePositions.length > 0) {
+      const tile = ensureTile('administrativePositions', 'المناصب الإدارية');
+      this.administrativePositions.controls.forEach((control, index) => {
+        tile.count += 1;
+        tile.entries.push({
+          label: control.get('title')?.value || `منصب ${index + 1}`,
+          detail: '',
+          ltr: false,
+        });
       });
     }
 
-    return sections;
+    return tiles;
+  }
+
+  scrollToReviewSection(id: string): void {
+    if (typeof document === 'undefined') return;
+    document
+      .getElementById(`review-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  editReviewSection(section: ReviewSectionVm): void {
+    this.goToStep(section.step);
   }
 
   awardStats(): { active: number; completed: number; missing: number; total: number } {
@@ -1518,8 +1627,8 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
         if (!this.activityHasEvidence(apiPath)) {
           errors.push({
-            key: `${apiPath}.pdf`,
-            path: `${apiPath}.pdf`,
+            key: `${apiPath}.file`,
+            path: `${apiPath}.file`,
             label: 'ملف الإثبات',
             message: 'ملف الإثبات مطلوب لكل نشاط مفعّل',
             hint: '',
@@ -1529,6 +1638,9 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
       Object.entries(control.controls).forEach(([key, child]) => {
         if (key === 'active' || key === 'count') return;
+        // academicActivities مرآة غير معروضة في الواجهة: لا نطلب إثباتها
+        // منفصلًا (العلوية المعروضة هي مصدر الإثبات وتُعكَس عليها).
+        if (path.length === 0 && key === 'academicActivities') return;
         visitCounted(child, [...path, key]);
       });
     };
@@ -1549,8 +1661,8 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       }
       if (!this.activityHasEvidence(path)) {
         errors.push({
-          key: `${path}.pdf`,
-          path: `${path}.pdf`,
+          key: `${path}.file`,
+          path: `${path}.file`,
           label: 'ملف المؤلف',
           message: 'ملف إثبات المؤلف مطلوب',
           hint: '',
@@ -1580,8 +1692,8 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       }
       if (!this.activityHasEvidence(path)) {
         errors.push({
-          key: `${path}.pdf`,
-          path: `${path}.pdf`,
+          key: `${path}.file`,
+          path: `${path}.file`,
           label: 'ملف النشاط',
           message: 'ملف إثبات النشاط المجتمعي مطلوب',
           hint: '',
@@ -1602,8 +1714,8 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
       }
       if (!this.activityHasEvidence(path)) {
         errors.push({
-          key: `${path}.pdf`,
-          path: `${path}.pdf`,
+          key: `${path}.file`,
+          path: `${path}.file`,
           label: 'ملف المنصب',
           message: 'ملف إثبات المنصب الإداري مطلوب',
           hint: '',
@@ -1619,7 +1731,12 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   private activityHasEvidence(path: string): boolean {
-    return !!(this.saNewFiles[path] || this.saExistingFiles[path]);
+    if (this.saNewFiles[path] || this.saExistingFiles[path]) return true;
+    const mirror = this.academicMirrorPath(path);
+    return !!(
+      mirror &&
+      (this.saNewFiles[mirror] || this.saExistingFiles[mirror])
+    );
   }
 
   private publishingProofRequired(): boolean {
@@ -1636,7 +1753,7 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
 
     if (this.publishingProofRequired() && !this.publishingProofPresent()) {
       errors.push({
-        key: 'internationalPublishing.pdf',
+        key: 'internationalPublishing.file',
         path: 'internationalPublishing',
         label: 'إثبات النشر العلمي',
         message: 'ملف إثبات النشر العلمي مطلوب',
@@ -1868,13 +1985,13 @@ export class AppreciationApplicationFormComponent implements OnInit, OnDestroy {
     const q = (sel: string) => document.querySelector<HTMLElement>(sel);
 
     if (parts[0] === 'internationalPublishing') {
-      return last === 'pdf' || parts.length === 1
+      return last === 'file' || parts.length === 1
         ? byId('proof-internationalPublishing') ?? q('.proof-block')
         : q(`[formcontrolname="${last}"]`);
     }
 
     if (parts[0] === 'scientificActivity') {
-      if (last === 'pdf') {
+      if (last === 'file') {
         const base = parts.slice(0, -1).join('.');
         return (
           byId(`proof-${base}`) ??
@@ -2172,12 +2289,7 @@ async submit(): Promise<void> {
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
 
     Object.entries(this.saNewFiles).forEach(([path, file]) => {
-      // البنود اللي بقت قوائم عناصر في الباك: الملف يتوجّه لعنصر المصفوفة المطابق.
-      const target = this.entryFileTarget(path) || path;
-      // الباك بيتعرّف على إثبات البند من اسم الحقل `<path>[proof]` (وبيعتبره pdf)،
-      // والصور بتروح بـ`image__`. الـ`pdf__` القديم مش معروف في فحص الملفات المطلوبة.
-      if (file.type.startsWith('image/')) fd.append(`image__${target}`, file, file.name);
-      else fd.append(`${target}[proof]`, file, file.name);
+      fd.append(`file__${path}`, file, file.name);
     });
 
     this.appendStoredItemFiles(fd);
@@ -2190,105 +2302,44 @@ async submit(): Promise<void> {
    *
    * السبب: الباك يستبدل `scientificActivity` / `internationalPublishing`
    * بالكائن المُرسَل كما هو (بدون دمج الملفات القديمة كما يفعل التفوق)،
-   * فلو لم نُرسل الـ`pdf`/`image` المخزّنة ستُفقد شواهد البنود عند أي حفظ.
+   * فلو لم نُرسل الـ`file` المخزّن ستُفقد شواهد البنود عند أي حفظ.
    */
   private appendStoredItemFiles(fd: FormData): void {
+    const stored = new Map<string, string>();
+
     Object.entries(this.saExistingFiles).forEach(([path, url]) => {
-      if (!url || url.startsWith('blob:') || this.saNewFiles[path]) return;
+      if (!url || url.startsWith('blob:')) return;
 
-      if (path === 'internationalPublishing') {
-        fd.append('internationalPublishing[image]', url);
+      const mirror = this.academicMirrorPath(path);
+      // ملف جديد على أي نسخة يكسب: لا نُرسل المخزّن، والباك يعكس الجديد على المرآة.
+      if (this.saNewFiles[path] || (mirror && this.saNewFiles[mirror])) return;
+
+      if (!mirror) {
+        stored.set(path, url);
         return;
       }
 
-      if (!path.startsWith('scientificActivity.')) return;
-
-      const key = /\.(jpe?g|png|webp|gif)$/i.test(url.split('?')[0]) ? 'image' : 'pdf';
-
-      const entryTarget = this.entryFileTarget(path);
-      if (entryTarget) {
-        fd.append(`${entryTarget}[${key}]`, url);
-        return;
-      }
-
-      // مجموعات النشاط العلمي في قطاع العلوم تُرسَل كقوائم عناصر فقط؛
-      // أي مسار قديم غير مربوط بعنصر (بند غير مفعّل أو غير موجود في استمارة القطاع)
-      // يُرسَل ككائن فيكسر شكل القائمة ويرفض الباك الطلب كله.
-      if (
-        !AppreciationApplicationFormComponent.POSITIONAL_SA_GROUPS.has(
-          this.saGroupOf(path),
-        )
-      ) {
-        return;
-      }
-
-      fd.append(`${this.toBracketPath(path)}[${key}]`, url);
+      // النسختان بنفس الرابط، والعلوية (المعروضة) هي المعيارية عند الاختلاف.
+      const topPath = path.startsWith('scientificActivity.academicActivities.')
+        ? mirror
+        : path;
+      const aaPath = path.startsWith('scientificActivity.academicActivities.')
+        ? path
+        : mirror;
+      const chosen =
+        this.saExistingFiles[topPath] || this.saExistingFiles[aaPath] || url;
+      stored.set(topPath, chosen);
+      stored.set(aaPath, chosen);
     });
-  }
 
-  /**
-   * خرائط لفّ مجموعات النشاط العلمي إلى قوائم عناصر — نفس قيم الـenums في الباك
-   * (`subschemas/appreciation/general/*`)، لأن الباك يستقبل مصفوفات لا أعلامًا.
-   */
-  private static readonly SCIENTIFIC_BODY_TYPES: Record<string, string> = {
-    isInternational: 'هيئة تحرير مجلة دولية مفهرسة في Scopus أو WoS',
-    isSpecial: 'عضوية جمعية علمية متخصصة',
-  };
-  private static readonly CONFERENCE_TYPES: Record<string, string> = {
-    isInternationalConference: 'حضور مؤتمر دولي',
-    isLocalConference: 'حضور مؤتمر محلي',
-    isParticipatingConference: 'تنظيم مؤتمر أو ورشة عمل أو رئاسة جلسات',
-  };
-  private static readonly REVIEW_TYPES: Record<string, string> = {
-    isInternational: 'تحكيم أبحاث لمجلة علمية مفهرسة في Scopus أو WoS',
-    isThesis: 'تحكيم رسائل علمية',
-    isBook: 'تحكيم كتب لدور النشر الدولية',
-    isPromotionCommittee: 'تحكيم للجان العلمية (لجان الترقيات)',
-  };
-  private static readonly FUNDED_ROLES: Record<string, string> = {
-    isMain: 'باحث رئيسي في مشروع ممول من أكاديمية البحث العلمي والتكنولوجيا أو جهة دولية',
-    isParticipant: 'باحث مشارك في مشروع ممول من أكاديمية البحث العلمي والتكنولوجيا أو جهة دولية',
-    isUni: 'مشروع بحثي ممول من الجامعة',
-    isCenterOrLab: 'إنشاء معمل تخصصي أو مركز بحثي',
-  };
-
-  /** نفس قيم enums الباك في `subschemas/appreciation/general/awardsGrantsPatentsEntry`. */
-  private static readonly AGP_SCOPE_VALUES: Record<string, string> = {
-    isGlobal: 'عالمي',
-    isRegional: 'إقليمي',
-    isLocal: 'محلي',
-  };
-  private static readonly AGP_KIND_VALUES: Record<string, string> = {
-    award: 'جائزة',
-    grants: 'منحة',
-    patents: 'براءة اختراع',
-  };
-
-  /** فهرس الملفات: مسار البند في الاستمارة → رقم العنصر داخل المصفوفة المُرسلة. */
-  private saFileIndex = new Map<string, number>();
-
-  /** يترجم مسار ملف بند إلى `scientificActivity[group][index]` لو البند بقى قائمة عناصر. */
-  private entryFileTarget(path: string): string | null {
-    if (!path.startsWith('scientificActivity.')) return null;
-    const rel = path.slice('scientificActivity.'.length);
-    const index = this.saFileIndex.get(rel);
-    if (index === undefined) return null;
-    return `scientificActivity[${rel.split('.')[0]}][${index}]`;
-  }
-
-  /**
-   * مجموعات النشاط اللي تُرسَل كقوائم عناصر وملفاتها بتترقّم بنفس ترتيب الاستمارة
-   * (لا توجد لها خريطة `saFileIndex` لأن صفوفها بتتضاف/تتحذف مباشرة).
-   */
-  private static readonly POSITIONAL_SA_GROUPS = new Set([
-    'communityActivities',
-    'administrativePositions',
-    'publishedWorks',
-  ]);
-
-  /** اسم مجموعة النشاط من مسار مثل `scientificActivity.reviewActivities.isLocal`. */
-  private saGroupOf(path: string): string {
-    return path.slice('scientificActivity.'.length).split('.')[0];
+    stored.forEach((url, path) => {
+      if (path === 'internationalPublishing') {
+        fd.append('internationalPublishing[file]', url);
+        return;
+      }
+      if (!path.startsWith('scientificActivity.')) return;
+      fd.append(`${this.toBracketPath(path)}[file]`, url);
+    });
   }
 
   /** يحوّل `a.b.c` إلى `a[b][c]` (صيغة الحقول المتداخلة في FormData). */
@@ -2299,78 +2350,121 @@ async submit(): Promise<void> {
 
   private appendScientificActivityFormData(fd: FormData, sa: any): void {
     const base = 'scientificActivity';
-
-    // الباك بيستقبل مجموعات النشاط العلمي كقوائم عناصر (scope/kind/type/role/pdf)،
-    // والاستمارة بتخزّنها كأعلام وعدّادات؛ فنحوّلها هنا لعناصر بعدد العدّاد المختار.
-    this.saFileIndex.clear();
-    const times = (value: any): number =>
-      Math.min(Math.max(Number(value) || 1, 1), 50);
-
-    const agp = sa.awardsGrantsPatents || {};
-    const agpScopeLabels = AppreciationApplicationFormComponent.AGP_SCOPE_VALUES;
-    const agpKindLabels = AppreciationApplicationFormComponent.AGP_KIND_VALUES;
-    let agpIndex = 0;
-    for (const scopeKey of Object.keys(agpScopeLabels)) {
-      const holder = agp[scopeKey] || {};
-      for (const kindKey of Object.keys(agpKindLabels)) {
-        const entry = holder[kindKey];
-        if (!entry?.active) continue;
-        this.saFileIndex.set(`awardsGrantsPatents.${scopeKey}.${kindKey}`, agpIndex);
-        for (let n = 0; n < times(entry.count); n += 1) {
-          fd.append(`${base}[awardsGrantsPatents][${agpIndex}][scope]`, agpScopeLabels[scopeKey]);
-          fd.append(`${base}[awardsGrantsPatents][${agpIndex}][kind]`, agpKindLabels[kindKey]);
-          agpIndex += 1;
-        }
-      }
-    }
-
-    const emitEntries = (group: string, field: string, labels: Record<string, string>): void => {
-      const holder = sa[group] || {};
-      let index = 0;
-      for (const [key, label] of Object.entries(labels)) {
-        const entry = holder[key] || {};
-        if (!entry.active) continue;
-        this.saFileIndex.set(`${group}.${key}`, index);
-        for (let n = 0; n < times(entry.count); n += 1) {
-          fd.append(`${base}[${group}][${index}][${field}]`, label);
-          index += 1;
-        }
-      }
+    const setBool = (path: string, value: boolean): void => fd.append(path, String(!!value));
+    const readPath = (path: string): unknown => {
+      const segments = path
+        .replace(`${base}`, '')
+        .replace(/^\[/, '')
+        .replace(/\]$/, '')
+        .split('][');
+      return segments.reduce<unknown>((node, key) => {
+        if (!node || typeof node !== 'object') return undefined;
+        return (node as Record<string, unknown>)[key];
+      }, sa);
+    };
+    const setNum = (path: string, value: number): void => {
+      const activePath = path.replace(/\[count\]$/, '[active]');
+      if (!readPath(activePath)) return;
+      fd.append(path, String(value ?? 0));
     };
 
-    emitEntries('scientificBodyMembership', 'type', AppreciationApplicationFormComponent.SCIENTIFIC_BODY_TYPES);
-    emitEntries('conferenceParticipation', 'type', AppreciationApplicationFormComponent.CONFERENCE_TYPES);
-    emitEntries('reviewActivities', 'type', AppreciationApplicationFormComponent.REVIEW_TYPES);
-    emitEntries('fundedResearch', 'role', AppreciationApplicationFormComponent.FUNDED_ROLES);
+    const agp = sa.awardsGrantsPatents || {};
+    const isGlobal = agp.isGlobal || {};
+    setBool(`${base}[awardsGrantsPatents][isGlobal][active]`, isGlobal.active);
+    setNum(`${base}[awardsGrantsPatents][isGlobal][award][count]`, isGlobal.award?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isGlobal][award][active]`, isGlobal.award?.active);
+    setNum(`${base}[awardsGrantsPatents][isGlobal][grants][count]`, isGlobal.grants?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isGlobal][grants][active]`, isGlobal.grants?.active);
+    setNum(`${base}[awardsGrantsPatents][isGlobal][patents][count]`, isGlobal.patents?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isGlobal][patents][active]`, isGlobal.patents?.active);
 
-    // الإشراف على الرسائل: عنصر واحد بيتحمّل عدد الرسائل (درجة الرسالة اختيارية في الباك).
-    const supervision = sa.thesisSupervision?.isSupervised;
-    if (supervision?.active) {
-      fd.append(`${base}[thesisSupervision][0][thesesCount]`, String(times(supervision.count)));
-      this.saFileIndex.set('thesisSupervision.isSupervised', 0);
-    }
+    const isRegional = agp.isRegional || {};
+    setBool(`${base}[awardsGrantsPatents][isRegional][active]`, isRegional.active);
+    setNum(`${base}[awardsGrantsPatents][isRegional][award][count]`, isRegional.award?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isRegional][award][active]`, isRegional.award?.active);
+    setNum(`${base}[awardsGrantsPatents][isRegional][grants][count]`, isRegional.grants?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isRegional][grants][active]`, isRegional.grants?.active);
+
+    const isLocal = agp.isLocal || {};
+    setBool(`${base}[awardsGrantsPatents][isLocal][active]`, isLocal.active);
+    setNum(`${base}[awardsGrantsPatents][isLocal][award][count]`, isLocal.award?.count ?? 0);
+    setBool(`${base}[awardsGrantsPatents][isLocal][award][active]`, isLocal.award?.active);
+
+    const sbm = sa.scientificBodyMembership || {};
+    setBool(`${base}[scientificBodyMembership][isInternational][active]`, sbm.isInternational?.active);
+    setNum(`${base}[scientificBodyMembership][isInternational][count]`, sbm.isInternational?.count ?? 0);
+    setBool(`${base}[scientificBodyMembership][isSpecial][active]`, sbm.isSpecial?.active);
+    setNum(`${base}[scientificBodyMembership][isSpecial][count]`, sbm.isSpecial?.count ?? 0);
+    setBool(`${base}[scientificBodyMembership][isLocal][active]`, sbm.isLocal?.active);
+    setNum(`${base}[scientificBodyMembership][isLocal][count]`, sbm.isLocal?.count ?? 0);
+
+    const cp = sa.conferenceParticipation || {};
+    setBool(`${base}[conferenceParticipation][isInternationalConference][active]`, cp.isInternationalConference?.active);
+    setNum(`${base}[conferenceParticipation][isInternationalConference][count]`, cp.isInternationalConference?.count ?? 0);
+    setBool(`${base}[conferenceParticipation][isLocalConference][active]`, cp.isLocalConference?.active);
+    setNum(`${base}[conferenceParticipation][isLocalConference][count]`, cp.isLocalConference?.count ?? 0);
+    setBool(`${base}[conferenceParticipation][isOrganizing][active]`, cp.isOrganizing?.active);
+    setNum(`${base}[conferenceParticipation][isOrganizing][count]`, cp.isOrganizing?.count ?? 0);
+
+    const emitFlag = (prefix: string, item: any): void => {
+      setBool(`${prefix}[active]`, item?.active);
+      if (item?.active) fd.append(`${prefix}[count]`, String(item?.count ?? 0));
+    };
+
+    const ts = sa.thesisSupervision || {};
+    setBool(`${base}[thesisSupervision][isSupervised][active]`, ts.isSupervised?.active);
+    setNum(`${base}[thesisSupervision][isSupervised][count]`, ts.isSupervised?.count ?? 0);
+    emitFlag(`${base}[academicActivities][thesisSupervision][isSupervised]`, ts.isSupervised);
+
+    const ra = sa.reviewActivities || {};
+    setBool(`${base}[reviewActivities][isInternational][active]`, ra.isInternational?.active);
+    setNum(`${base}[reviewActivities][isInternational][count]`, ra.isInternational?.count ?? 0);
+    setBool(`${base}[reviewActivities][isThesis][active]`, ra.isThesis?.active);
+    setNum(`${base}[reviewActivities][isThesis][count]`, ra.isThesis?.count ?? 0);
+    setBool(`${base}[reviewActivities][isBook][active]`, ra.isBook?.active);
+    setNum(`${base}[reviewActivities][isBook][count]`, ra.isBook?.count ?? 0);
+    setBool(`${base}[reviewActivities][isPromotionCommittee][active]`, ra.isPromotionCommittee?.active);
+    setNum(`${base}[reviewActivities][isPromotionCommittee][count]`, ra.isPromotionCommittee?.count ?? 0);
+    emitFlag(`${base}[academicActivities][reviewActivities][isInternational]`, ra.isInternational);
+    emitFlag(`${base}[academicActivities][reviewActivities][isThesis]`, ra.isThesis);
+    emitFlag(`${base}[academicActivities][reviewActivities][isBook]`, ra.isBook);
+    emitFlag(`${base}[academicActivities][reviewActivities][isPromotionCommittee]`, ra.isPromotionCommittee);
 
     const works = Array.isArray(sa.publishedWorks) ? sa.publishedWorks : [];
     works.forEach((work: any, idx: number) => {
-      const prefix = `${base}[publishedWorks][${idx}]`;
-      fd.append(`${prefix}[scope]`, work.scope || '');
-      fd.append(`${prefix}[link]`, work.link || '');
-      fd.append(`${prefix}[publishingHousesName]`, work.publishingHousesName || '');
-      fd.append(`${prefix}[publisherName]`, work.publisherName || '');
-      if (work.publishYear !== null && work.publishYear !== undefined && work.publishYear !== '') {
-        fd.append(`${prefix}[publishYear]`, String(work.publishYear));
+      for (const prefix of [`${base}[publishedWorks][${idx}]`, `${base}[academicActivities][publishedWorks][${idx}]`]) {
+        if (work._id) fd.append(`${prefix}[_id]`, String(work._id));
+        fd.append(`${prefix}[scope]`, work.scope || '');
+        fd.append(`${prefix}[link]`, work.link || '');
+        fd.append(`${prefix}[publishingHousesName]`, work.publishingHousesName || '');
+        fd.append(`${prefix}[publisherName]`, work.publisherName || '');
+        if (work.publishYear !== null && work.publishYear !== undefined && work.publishYear !== '') {
+          fd.append(`${prefix}[publishYear]`, String(work.publishYear));
+        }
       }
     });
 
+    const fr = sa.fundedResearch || {};
+    setBool(`${base}[fundedResearch][isMain][active]`, fr.isMain?.active);
+    setNum(`${base}[fundedResearch][isMain][count]`, fr.isMain?.count ?? 0);
+    setBool(`${base}[fundedResearch][isParticipant][active]`, fr.isParticipant?.active);
+    setNum(`${base}[fundedResearch][isParticipant][count]`, fr.isParticipant?.count ?? 0);
+    setBool(`${base}[fundedResearch][isCenterOrLab][active]`, fr.isCenterOrLab?.active);
+    setNum(`${base}[fundedResearch][isCenterOrLab][count]`, fr.isCenterOrLab?.count ?? 0);
+    setBool(`${base}[fundedResearch][isUni][active]`, fr.isUni?.active);
+    setNum(`${base}[fundedResearch][isUni][count]`, fr.isUni?.count ?? 0);
+
     const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
     community.forEach((row: any, idx: number) => {
-      const title = this.firstValue(row.title);
+      if (row._id) fd.append(`${base}[communityActivities][${idx}][_id]`, String(row._id));
+      const title = normalizeAppreciationCommunityTitle(this.firstValue(row.title));
       if (title) fd.append(`${base}[communityActivities][${idx}][title][0]`, title);
       fd.append(`${base}[communityActivities][${idx}][count]`, String(Number(row.count) || 0));
     });
 
     const positions = Array.isArray(sa.administrativePositions) ? sa.administrativePositions : [];
     positions.forEach((row: any, idx: number) => {
+      if (row._id) fd.append(`${base}[administrativePositions][${idx}][_id]`, String(row._id));
       const title = this.firstValue(row.title);
       if (title) fd.append(`${base}[administrativePositions][${idx}][title][0]`, title);
     });

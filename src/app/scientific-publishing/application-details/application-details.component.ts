@@ -169,13 +169,27 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   readonly roleArea: RoleArea;
   currentRole: UserRole | null = null;
 
-  get isReviewerMode(): boolean {
-    return this.currentRole === 'judge';
+  /** هل المستخدم الحالي هو صاحب هذا الطلب (بغضّ النظر عن دوره أو مسار الصفحة)؟ */
+  get isOwner(): boolean {
+    const applicant = (this.application as any)?.applicantId;
+    const applicantId =
+      typeof applicant === 'string' ? applicant : applicant?._id || applicant?.id;
+    const user = this.auth.getCurrentUser() as any;
+    const userId = user?.id || user?._id;
+    return !!userId && !!applicantId && String(applicantId) === String(userId);
   }
 
-  /** وضع المتقدم: عرض فقط، بلا إجراءات إدارية. */
+  get isReviewerMode(): boolean {
+    return this.currentRole === 'judge' && !this.isOwner;
+  }
+
+  /**
+   * وضع المتقدم: عرض فقط، بلا إجراءات إدارية.
+   * المحكّم صاحب الطلب يدخل في هذا الوضع أيضًا: يرى بياناته وبيانات طلبه فقط،
+   * بلا أدوات التحكيم والتقارير وإدارة المحكّمين الخاصة بوضع المحكّم.
+   */
   get isApplicantMode(): boolean {
-    return this.roleArea === 'applicant';
+    return this.roleArea === 'applicant' || this.isOwner;
   }
 
   get canManageReviewers(): boolean {
@@ -300,6 +314,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   private get backRoute(): string[] {
+    if (this.isOwner && this.roleArea === 'judge') return ['/judge/my-applications'];
     if (this.roleArea === 'applicant') return ['/applicant/my-applications'];
     return this.roleArea === 'judge'
       ? ['/judge/scientific-judge-applications']
@@ -859,6 +874,11 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
   toggleJudgeSelection(judge: JudgeOption, event?: Event): void {
     if (event) event.stopPropagation();
+    if (String(judge._id) === this.applicantIdValue) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
     if (judge.isUnknown) return;
 
     const idx = this.selectedJudgeIds.indexOf(judge._id);
@@ -892,7 +912,9 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   get filteredJudges(): JudgeOption[] {
     const term = this.judgeSearchTerm.trim().toLowerCase();
 
-    const known = this.judgesList.filter((j) => !j.isUnknown);
+    const known = this.judgesList.filter(
+      (j) => !j.isUnknown && String(j._id) !== this.applicantIdValue,
+    );
     const unknown = this.judgesList.filter((j) => j.isUnknown);
 
     const filteredKnown = term
@@ -929,6 +951,16 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   /** أقصى عدد محكّمين مسموح (العدد المطلوب من الباك). */
+  /** معرّف مقدّم الطلب — لا يُعيَّن محكّمًا على طلبه أبدًا. */
+  get applicantIdValue(): string {
+    const applicant: any = (this.application as any)?.applicantId;
+    if (!applicant) return '';
+    return typeof applicant === 'object'
+      ? String(applicant._id || applicant.id || '')
+      : String(applicant);
+  }
+
+
   get requiredJudgesCount(): number {
     return this.judgeRules.max;
   }
@@ -989,6 +1021,12 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     // ✅ العدد المطلوب من الباك — يُرسل الخطأ كما يرسله الباك.
     if (!this.isJudgeCountValid) {
       this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (this.applicantIdValue && this.selectedJudgeIds.some((id) => String(id) === this.applicantIdValue)) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
       this.cdr.markForCheck();
       return;
     }
@@ -1624,7 +1662,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   }
 
   getFileIcon(mimeType: string): string {
-    if (mimeType?.includes('pdf')) return 'fa-solid fa-file-pdf';
+    if (mimeType?.includes('file')) return 'fa-solid fa-file-pdf';
     if (mimeType?.includes('image')) return 'fa-solid fa-file-image';
     if (mimeType?.includes('word')) return 'fa-solid fa-file-word';
     return 'fa-solid fa-file';

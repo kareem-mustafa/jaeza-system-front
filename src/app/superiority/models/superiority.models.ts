@@ -14,17 +14,16 @@ export type SuperiorityStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
-  | 'evaluated'
-  | 'finished';
+  | 'evaluated';
 
 /** حالة البحث (الداخلية) المطابقة للباك */
 export type SuperiorityResearchStatus = 'pending' | 'approved' | 'rejected';
 
 /** دور الباحث في البحث */
-export type SuperiorityJournalRole = 'باحث اول' | 'باحث مراسل' | 'غير ذلك';
+export type SuperiorityResearcherRole = 'first_author' | 'corresponding_author' | 'other';
 
 /** تصنيف WOS/Scopus */
-export type SuperiorityQuartile = 'q1' | 'q2' | 'q3' | 'q4' | 'other';
+export type SuperiorityQuartile = 'q1' | 'q2' | 'q3' | 'q4';
 
 /* ============================================================
    Interfaces — GeneralApplicationData (المخطط الأساسي)
@@ -100,7 +99,7 @@ export interface SuperiorityInternationalPublishing {
   _id?: string;
   hIndex?: number;
   citations?: number;
-  image?: string | null;
+  file?: string | null;
 }
 
 /** مؤلف البحث (يشكله الباك ككائن أو يُرسل كمعرّف نصّي عند الإنشاء) */
@@ -116,12 +115,6 @@ export interface SuperiorityResearchAuthor {
   department?: string;
   job?: string;
   academicDegree?: string;
-}
-
-/** اسم الحقل في الباك = `wosQuartile` */
-export interface SuperiorityClassification {
-  active: boolean;
-  wosQuartile: SuperiorityQuartile | null;
 }
 
 export interface SuperiorityAttachment {
@@ -142,12 +135,13 @@ export interface SuperiorityAttachment {
 
 export interface SuperiorityJournalEntry {
   _id?: string;
-  researchAuthors: (SuperiorityResearchAuthor | string)[];
   journalTitle: string;
   journalUrl: string;
-  isDrafted: boolean;
   impactFactor: number | null;
-  journalRole: SuperiorityJournalRole | '';
+  quartile: SuperiorityQuartile | '';
+  researcherRole: SuperiorityResearcherRole | '';
+  isWosIndexed: boolean;
+  file?: string | null;
   researchTitle: string;
   researchUrl: string;
   publishDate: string | null;
@@ -155,8 +149,6 @@ export interface SuperiorityJournalEntry {
   pageCountFrom: string;
   pageCountTo: string;
   DOIFactor: string;
-  /** ⚠️ القطاع العام بيستخدم WOS فقط */
-  wosClassification: SuperiorityClassification;
   status?: SuperiorityResearchStatus | string | null;
   statusAfterGrievance?: string | null;
   rejectionReason?: string | null;
@@ -174,8 +166,7 @@ export interface SuperiorityCountedItem {
   _id?: string;
   active?: boolean;
   count?: number;
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
 }
 
 export interface SuperiorityAwardGrantPatentGroup {
@@ -200,7 +191,7 @@ export interface SuperiorityScientificBodyMembership {
 export interface SuperiorityConferenceParticipation {
   isInternationalConference?: SuperiorityCountedItem;
   isLocalConference?: SuperiorityCountedItem;
-  isParticipatingConference?: SuperiorityCountedItem;
+  isOrganizing?: SuperiorityCountedItem;
   isInternationalArtsExhibition?: SuperiorityCountedItem;
   isLocalArtsExhibition?: SuperiorityCountedItem;
 }
@@ -212,8 +203,7 @@ export interface SuperiorityThesisSupervision {
 export interface SuperiorityPublishedWork {
   _id?: string;
   scope?: 'international' | 'local' | 'chapter' | 'review';
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
   link?: string;
   publishingHousesName?: string;
   publisherName?: string;
@@ -230,7 +220,6 @@ export interface SuperiorityFundedResearch {
   isMain?: SuperiorityCountedItem;
   isParticipant?: SuperiorityCountedItem;
   isCenterOrLab?: SuperiorityCountedItem;
-  isUni?: SuperiorityCountedItem;
 }
 
 export interface SuperiorityAcademicActivities {
@@ -244,15 +233,35 @@ export interface SuperiorityCommunityActivity {
   _id?: string;
   title?: string[];
   count?: number;
-  pdf?: string | null;
-  image?: string | null;
+  /** صف قديم: المنصب الحقيقي لنشاط «مناصب إدارية» — يُرحَّل لقسم المناصب عند التحميل. */
+  administrativePosition?: string;
+  file?: string | null;
 }
 
 export interface SuperiorityAdministrativePosition {
   _id?: string;
   title?: string[];
-  pdf?: string | null;
-  image?: string | null;
+  /** صف قديم: المنصب الحقيقي عندما يكون العنوان هو النشاط الأب «مناصب إدارية». */
+  administrativePosition?: string;
+  file?: string | null;
+}
+
+/** النشاط الأب القديم للمناصب الإدارية — لا يظهر في قائمة الأنشطة، والمناصب قسم مستقل. */
+export const SUPERIORITY_ADMINISTRATIVE_POSITION_PARENT = 'مناصب إدارية';
+
+/** أسماء أنشطة مجتمعية قديمة مخزّنة في مسودات سابقة ← الاسم المعياري الحالي (باك التفوق-عام). */
+export const SUPERIORITY_COMMUNITY_TITLE_ALIASES: Record<string, string> = {
+  'المشروعات القومية': 'المشاريع القومية',
+  'مشاركة في أعمال إنشائية': 'المشاركة في الأعمال الإنشائية',
+  'أعمال إنسانية': 'المشاركة في الأعمال الإنشائية',
+  'مشاركة في أعمال إنسانية': 'المشاركة في الأعمال الإنشائية',
+  'استشارات وخدمات مجتمعية': 'استشارات وخدمات مجتمعية وثقافية',
+};
+
+/** تحويل أي اسم نشاط قديم لصيغته المعيارية (مطابق لباك التفوق-عام). */
+export function normalizeSuperiorityCommunityTitle(title: unknown): string {
+  const text = String(title ?? '').trim();
+  return SUPERIORITY_COMMUNITY_TITLE_ALIASES[text] || text;
 }
 
 export interface SuperiorityScientificActivity {
@@ -276,6 +285,8 @@ export interface SuperiorityScientificActivity {
 export interface SuperiorityJudgeProgress {
   judgeId: string | { _id?: string };
   status: string;
+  /** primary = محكّم أساسي، fourth = المحكّم الرابع. */
+  slot?: 'primary' | 'fourth' | string | null;
   statusLabel?: string | null;
   startedAt?: string | null;
   finishedAt?: string | null;
@@ -303,6 +314,7 @@ export interface SuperiorityApplication {
   updatedAt: string;
   __v: number;
   finalAvgScore: number | null;
+  fourthJudgeEligible?: boolean;
   effectiveStatus: string | null;
   attachments: SuperiorityAttachment[];
 }
@@ -345,8 +357,6 @@ export interface SuperiorityStatusParams {
 export interface SuperiorityAssignJudgersParams {
   applicationId: string;
   judgeIds: string[];
-  /** سبب استبدال محكّم (مطلوب في الباك لو فيه محكّم بيتشال من القائمة). */
-  reason?: string;
 }
 
 export interface SuperiorityResearchStatusParams {
@@ -421,7 +431,7 @@ export const SUPERIORITY_EVALUATION_GROUPS: readonly SuperiorityEvaluationGroup[
     maxTotal: 30,
     criteria: [
       { path: 'researchRoleScore', label: 'درجة دور الباحث', max: 6, hint: '0.5 لكل بحث هو فيه الباحث أول/corresponding (الأبحاث المعتمدة فقط)' },
-      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: 24, hint: 'WOS فقط: q1=4، q2=3، q3=2، q4=1، other=0 (الأبحاث المعتمدة فقط)' },
+      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: 24, hint: 'WOS فقط: q1=4، q2=3، q3=2، q4=1 (الأبحاث المعتمدة فقط)' },
     ],
   },
   {
@@ -450,7 +460,7 @@ export interface SuperiorityActivityField {
   label: string;
   active: boolean;
   count: number | null;
-  pdf: string | null;
+  file: string | null;
 }
 
 export interface SuperiorityActivityGroup {
@@ -489,14 +499,6 @@ export interface SuperiorityActivityScore {
 
 export type SuperiorityEvaluationStatus = 'قيد المراجعة' | 'مقبول' | 'مرفوض' | 'مستبدل';
 
-export interface SuperioritySuggestedGrades {
-  evaluation?: SuperiorityEvaluationScores | null;
-  scoreDetails?: SuperiorityScoreDetail[] | null;
-  limits?: Record<string, unknown> | null;
-  status?: string | null;
-  referenceCode?: string | null;
-  finalAvgScore?: number | null;
-}
 
 export interface SuperiorityEvaluationScores {
   scipScore?: SuperiorityScipScore | null;
@@ -509,38 +511,24 @@ export interface SuperiorityEvaluation {
   _id?: string;
   awardId?: string | null;
   applicantId?: string | null;
-  judgmentId?: SuperiorityJudgeEntry | null;
+  judgeId?: SuperiorityJudgeEntry | null;
   application?: string | null;
   evaluation?: SuperiorityEvaluationScores | null;
+  /** درجة المحكّم النهائية المحفوظة على التقييم نفسه. */
+  myFinalScore?: number | null;
   statusOfJudgment?: SuperiorityEvaluationStatus | string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export interface SuperiorityScoreDetail {
-  key?: string;
-  formula?: string;
-  quantity?: number | null;
-  pointsPerItem?: number | null;
-  proof?: boolean | null;
-  score?: number | null;
-  limit?: number | null;
-  label?: string;
-  hint?: string;
-  max?: number | null;
-  suggested?: number | null;
-  breakdown?: Record<string, number> | null;
-  
-}
 
 export interface SuperiorityEvaluationSummary {
-  suggested?: {
-    evaluation?: SuperiorityEvaluationScores | null;
-    scoreDetails?: SuperiorityScoreDetail[] | null;
-  } | null;
   finalAvgScore?: number | null;
   evaluationsCount?: number | null;
   countedEvaluations?: number | null;
+  totalEvaluationsCount?: number | null;
+  fourthJudge?: { judgeId: string; statusLabel: string } | null;
+  replacedJudges?: Array<{ judgeId: string; statusLabel: string; finalScore: number | null }> | null;
   evaluations?: SuperiorityEvaluation[] | null;
 }
 
@@ -605,7 +593,6 @@ export const SUPERIORITY_STATUS_LABELS: Record<SuperiorityStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
-  finished: 'مُنجز',
 };
 
 export const SUPERIORITY_STATUS_COLORS: Record<SuperiorityStatus, string> = {
@@ -613,7 +600,6 @@ export const SUPERIORITY_STATUS_COLORS: Record<SuperiorityStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
-  finished: 'green',
 };
 
 export const SUPERIORITY_RESEARCH_STATUS_LABELS: Record<SuperiorityResearchStatus, string> = {
@@ -628,13 +614,16 @@ export const SUPERIORITY_RESEARCH_STATUS_LABELS: Record<SuperiorityResearchStatu
  *    لا توجد نسخة مكتوبة هنا.
  */
 
-export const SUPERIORITY_JOURNAL_ROLES: SuperiorityJournalRole[] = [
-  'باحث اول',
-  'باحث مراسل',
-  'غير ذلك',
+export const SUPERIORITY_RESEARCHER_ROLES: Array<{
+  value: SuperiorityResearcherRole;
+  label: string;
+}> = [
+  { value: 'first_author', label: 'باحث أول' },
+  { value: 'corresponding_author', label: 'باحث مراسل' },
+  { value: 'other', label: 'غير ذلك' },
 ];
 
-export const SUPERIORITY_QUARTILES: SuperiorityQuartile[] = ['q1', 'q2', 'q3', 'q4', 'other'];
+export const SUPERIORITY_QUARTILES: SuperiorityQuartile[] = ['q1', 'q2', 'q3', 'q4'];
 
 export const MAX_SUPERIORITY_RESEARCH_ENTRIES = 6;
 export const MAX_FILE_SIZE = 100 * 1024 * 1024;
@@ -642,25 +631,22 @@ export const ALLOWED_FILE_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
   'image/png',
+  'image/webp',
 ];
 
 /* ============================================================
    Factories
    ============================================================ */
 
-export const createBlankClassification = (): SuperiorityClassification => ({
-  active: false,
-  wosQuartile: null,
-});
-
 export const createBlankJournalEntry = (): SuperiorityJournalEntry => ({
   _id: undefined,
-  researchAuthors: [],
   journalTitle: '',
   journalUrl: '',
-  isDrafted: false,
   impactFactor: null,
-  journalRole: '',
+  quartile: '',
+  researcherRole: '',
+  isWosIndexed: false,
+  file: null,
   researchTitle: '',
   researchUrl: '',
   publishDate: null,
@@ -668,22 +654,20 @@ export const createBlankJournalEntry = (): SuperiorityJournalEntry => ({
   pageCountFrom: '',
   pageCountTo: '',
   DOIFactor: '',
-  wosClassification: createBlankClassification(),
   attachments: {},
 });
 
 export const createBlankInternationalPublishing = (): SuperiorityInternationalPublishing => ({
-  _id: undefined,
   hIndex: 0,
   citations: 0,
-  image: null,
+  file: null,
 });
 
 export const createBlankCountedItem = (): SuperiorityCountedItem => ({
   _id: undefined,
   active: false,
   count: 0,
-  pdf: null,
+  file: null,
 });
 
 export const createBlankAwardGrantPatentGroup = (): SuperiorityAwardGrantPatentGroup => ({
@@ -707,9 +691,7 @@ export const createBlankScientificActivity = (): SuperiorityScientificActivity =
   conferenceParticipation: {
     isInternationalConference: createBlankCountedItem(),
     isLocalConference: createBlankCountedItem(),
-    isParticipatingConference: createBlankCountedItem(),
-    isInternationalArtsExhibition: createBlankCountedItem(),
-    isLocalArtsExhibition: createBlankCountedItem(),
+    isOrganizing: createBlankCountedItem(),
   },
   thesisSupervision: { isSupervised: createBlankCountedItem() },
   publishedWorks: [],
@@ -722,7 +704,6 @@ export const createBlankScientificActivity = (): SuperiorityScientificActivity =
     isMain: createBlankCountedItem(),
     isParticipant: createBlankCountedItem(),
     isCenterOrLab: createBlankCountedItem(),
-    isUni: createBlankCountedItem(),
   },
   academicActivities: {
     thesisSupervision: { isSupervised: createBlankCountedItem() },

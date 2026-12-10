@@ -112,7 +112,6 @@ export class EncouragingApplicationDetailsComponent implements OnInit, OnDestroy
   savingJudges = false;
   judgeAssignmentError: string | null = null;
   judgeSearch = '';
-  replacementReason = '';
 
   // Delete application
   showDeleteConfirm = false;
@@ -223,6 +222,29 @@ export class EncouragingApplicationDetailsComponent implements OnInit, OnDestroy
     return this.currentRole === 'supervisor';
   }
 
+  /** المحكّم (وهو ليس صاحب الطلب) يستطيع إنشاء/عرض تقرير التقييم؛ مقدم الطلب لا يراها. */
+  get isJudgeNotApplicant(): boolean {
+    return this.currentRole === 'judge' && !this.isOwner;
+  }
+
+  /** زرّا إنشاء/عرض التقرير: لرئيس اللجنة وللمحكّم المُعيَّن على الطلب (وليس مقدم الطلب). */
+  get canGenerateReport(): boolean {
+    return (
+      (this.currentRole === 'supervisor' || this.isJudgeNotApplicant) &&
+      !!this.application
+    );
+  }
+
+  /** المحكّم صاحب الطلب يُعامَل كمتقدّم عادي على طلبه. */
+  get isJudgeOwner(): boolean {
+    return this.currentRole === 'judge' && this.isOwner;
+  }
+
+  /** أقسام المحكّمين والتقييمات: تختفي عن المحكّم صاحب الطلب كما تختفي عن المتقدّم العادي. */
+  get canViewJudgeSections(): boolean {
+    return this.currentRole !== 'applicant' && !this.isJudgeOwner;
+  }
+
   get isOwner(): boolean {
     const applicant = (this.application as any)?.applicantId;
     const applicantId =
@@ -260,7 +282,7 @@ export class EncouragingApplicationDetailsComponent implements OnInit, OnDestroy
   }
 
   get canEvaluate(): boolean {
-    if (this.currentRole !== 'judge') return false;
+    if (this.currentRole !== 'judge' || this.isOwner) return false;
     const judgeId = this.authService.getCurrentUser()?.id;
     if (!judgeId) return false;
     return this.getJudges().some((j) => j.id === String(judgeId));
@@ -410,7 +432,7 @@ export class EncouragingApplicationDetailsComponent implements OnInit, OnDestroy
           this.application = app;
           this.activityGroups = this.buildActivityGroups();
           this.loadMyEvaluation();
-          if (this.allowedActions.canViewReports.allowed) {
+          if (this.allowedActions.canViewReports.allowed && !this.isJudgeOwner) {
             this.loadApplicationReports();
           }
           this.cdr.markForCheck();
@@ -560,13 +582,54 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
   }
 
   // ─────────────────────────────── Judges assignment ────────────────
+  /** تعيين المحكّم الرابع من لوحة الرابع: يُضاف آخرًا فيصبح صاحب خانة fourth. */
+  assignFourthJudge(judgeId: string): void {
+    if (!this.applicationId || !this.canAssignJudges || !this.isAwardClosed) return;
+    const fourthId = String(judgeId || '');
+    if (!fourthId) return;
+    if (fourthId === this.applicantIdValue) {
+      this.notificationService.showError('لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه');
+      return;
+    }
+    const currentIds = this.getJudges().map((j) => String(j.id));
+    if (currentIds.includes(fourthId)) return;
+
+    this.savingJudges = true;
+    this.service
+      .assignJudgers({
+        applicationId: this.applicationId,
+        judgeIds: [...currentIds, fourthId],
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingJudges = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.notificationService.showSuccess(
+            'تم تعيين المحكّم الرابع بنجاح',
+            'تم بنجاح',
+          );
+          this.loadApplication();
+        },
+        error: (err) => {
+          this.notificationService.showError(
+            getComponentErrorMessage(err, 'فشل تعيين المحكّم الرابع'),
+          );
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
   openJudgeModal(): void {
     if (!this.canAssignJudges || !this.application) return;
     // تعيين المحكمين متاح فقط بعد إغلاق الجائزة
     if (!this.isAwardClosed) return;
     this.selectedJudgeIds = this.getJudges().map((j) => j.id);
     this.judgeAssignmentError = null;
-    this.replacementReason = '';
     this.showJudgeModal = true;
   }
 
@@ -575,13 +638,16 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     this.savingJudges = false;
     this.judgeAssignmentError = null;
     this.judgeSearch = '';
-    this.replacementReason = '';
   }
 
   filteredJudges(): EncouragingJudgeOption[] {
+    const applicantId = this.applicantIdValue;
+    const candidates = this.defaultJudges.filter(
+      (j) => String(j.id) !== applicantId,
+    );
     const q = (this.judgeSearch || '').trim().toLowerCase();
-    if (!q) return this.defaultJudges;
-    return this.defaultJudges.filter((j) =>
+    if (!q) return candidates;
+    return candidates.filter((j) =>
       [j.fullName, j.email, j.college, j.department, j.scientificDegree]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q)),
@@ -593,6 +659,11 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
   }
 
   toggleJudge(judgeId: string): void {
+    if (String(judgeId) === this.applicantIdValue) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
     const idx = this.selectedJudgeIds.indexOf(judgeId);
     if (idx >= 0) {
       this.selectedJudgeIds = this.selectedJudgeIds.filter(
@@ -616,8 +687,27 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     return this.formRules.judgeAssignmentRules('encouraging');
   }
 
+  /** معرّف مقدّم الطلب — لا يُعيَّن محكّمًا على طلبه أبدًا. */
+  get applicantIdValue(): string {
+    const applicant: any = (this.application as any)?.applicantId;
+    if (!applicant) return '';
+    return typeof applicant === 'object'
+      ? String(applicant._id || applicant.id || '')
+      : String(applicant);
+  }
+
+  /** المحكّم الرابع متاح (أهلية) أو مفعّل فعلًا — عندها الحد الأقصى 4 بدل 3. */
+  get hasFourthSlot(): boolean {
+    return (
+      !!(this.application as any)?.fourthJudgeEligible ||
+      (this.application?.judgeProgress || []).some(
+        (p: any) => p?.slot === 'fourth',
+      )
+    );
+  }
+
   get requiredJudgesCount(): number {
-    return this.judgeRules.max;
+    return this.judgeRules.max + (this.hasFourthSlot ? 1 : 0);
   }
 
   get minJudgesCount(): number {
@@ -625,11 +715,15 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
   }
 
   get judgeCountError(): string {
-    return this.judgeRules.countMessage;
+    return this.hasFourthSlot
+      ? `قائمة المحكّمين: يلزم من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم`
+      : this.judgeRules.countMessage;
   }
 
   get judgeCountHint(): string {
-    return this.judgeRules.hint;
+    return this.hasFourthSlot
+      ? `قائمة المحكّمين: من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم (بما فيهم المحكّم الرابع).`
+      : this.judgeRules.hint;
   }
 
   get isJudgeCountValid(): boolean {
@@ -639,8 +733,8 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
 
   get judgeCountRange(): string {
     return this.judgeRules.isExact
-      ? `${this.judgeRules.max}`
-      : `${this.judgeRules.min} - ${this.judgeRules.max}`;
+      ? `${this.requiredJudgesCount}`
+      : `${this.judgeRules.min} - ${this.requiredJudgesCount}`;
   }
 
   get isBelowRecommendedCount(): boolean {
@@ -654,15 +748,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     return 'ok';
   }
 
-  get hasJudgeReplacement(): boolean {
-    const current = (this.getJudges() || []).map((j) => String(j.id));
-    if (!current.length) return false;
-    return current.some((id) => !this.selectedJudgeIds.includes(id));
-  }
 
-  get replacementReasonHint(): string {
-    return this.formRules.hint('judgeAssignment', 'reason');
-  }
 
   saveJudges(): void {
     if (!this.applicationId || !this.canAssignJudges) return;
@@ -673,16 +759,12 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
       return;
     }
 
-    if (this.hasJudgeReplacement && !this.replacementReason.trim()) {
-      this.judgeAssignmentError = this.formRules.message(
-        'judgeAssignment',
-        'reason',
-        'required',
-      );
+
+    if (this.applicantIdValue && this.selectedJudgeIds.some((id) => String(id) === this.applicantIdValue)) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
       this.cdr.markForCheck();
       return;
     }
-
     this.savingJudges = true;
     this.judgeAssignmentError = null;
 
@@ -690,7 +772,6 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
       .assignJudgers({
         applicationId: this.applicationId,
         judgeIds: this.selectedJudgeIds,
-        reason: this.replacementReason.trim() || undefined,
       })
       .pipe(
         takeUntil(this.destroy$),
@@ -851,12 +932,6 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
       .subscribe({
         next: (summary) => {
           this.evaluationSummary = summary;
-          if (this.evaluationSummary?.finalAvgScore != null) {
-            this.evaluationSummary = {
-              ...this.evaluationSummary,
-              finalAvgScore: this.round2(this.evaluationSummary.finalAvgScore),
-            };
-          }
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -1054,7 +1129,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
   }
 
   downloadEvaluationReport(): void {
-    if (!this.applicationId || this.reportLoading) return;
+    if (!this.applicationId || this.reportLoading || !this.canGenerateReport) return;
 
     this.reportLoading = true;
     this.error = null;
@@ -1075,7 +1150,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
   }
 
   viewEvaluationReport(): void {
-    if (!this.applicationId || this.reportViewLoading) return;
+    if (!this.applicationId || this.reportViewLoading || !this.canGenerateReport) return;
 
     this.reportViewLoading = true;
     this.error = null;
@@ -1309,7 +1384,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     if (Array.isArray(attachments)) {
       return attachments
         .map((item: any, index: number) => {
-          const url = item?.url || item?.path || item?.pdf || item;
+          const url = item?.url || item?.path || item;
           if (typeof url !== 'string' || !url) return null;
           return { key: item?.name || `مرفق ${index + 1}`, value: url };
         })
@@ -1517,6 +1592,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
           : String(raw || '');
       return id === String(judgeId);
     });
+    if (entry?.slot === 'fourth') return 'محكم رابع';
     const status = entry?.status || 'not_started';
     return this.formRules.judgeProgressLabel(status);
   }
@@ -1530,8 +1606,13 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     return judge ? judge.name : 'محكّم غير محدد';
   }
 
+  /** عدد المحكّمين المستبدلين على الطلب (من سجل الاستبدال في ملخص التقييمات). */
+  get replacedJudgesCount(): number {
+    return this.evaluationSummary?.replacedJudges?.length ?? 0;
+  }
+
   getEvaluationJudgeId(evaluation: EncouragingEvaluation): string {
-    const j = evaluation.judgmentId;
+    const j = evaluation.judgeId;
     if (!j) return '';
     return typeof j === 'string' ? j : j._id || '';
   }
@@ -1594,7 +1675,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
 
   itemFile(item: any): string | null {
     if (!item) return null;
-    return item.pdf || item.file || item.attachment || item.url || null;
+    return item.file || item.file || item.attachment || item.url || null;
   }
 
   publishingProofFile(): string | null {
@@ -1604,10 +1685,11 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
       const first = Object.values(atts).find((v) => typeof v === 'string' && v);
       if (first) return first as string;
     }
-    return pub?.proof || pub?.pdf || null;
+    return pub?.proof || null;
   }
 
-  readonly navLinks: Array<{ id: string; label: string; icon: string }> = [
+  get navLinks(): Array<{ id: string; label: string; icon: string }> {
+    const links: Array<{ id: string; label: string; icon: string }> = [
     { id: 'sec-applicant', label: 'البيانات الشخصية والأكاديمية', icon: 'fa-user' },
     { id: 'sec-research', label: 'النشر العلمي الدولي', icon: 'fa-chart-line' },
     { id: 'sec-research-eval', label: 'الأبحاث الدولية', icon: 'fa-microscope' },
@@ -1616,7 +1698,9 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     { id: 'sec-attachments', label: 'كل الملفات والمرفقات', icon: 'fa-paperclip' },
     { id: 'sec-judges', label: 'المحكمون وتقييماتهم', icon: 'fa-user-tie' },
     { id: 'sec-method', label: 'طريقة احتساب الدرجات', icon: 'fa-scale-balanced' },
-  ];
+    ];
+    return links.filter((link) => link.id !== 'sec-judges' || this.canViewJudgeSections);
+  }
 
   /** كل ملفات الطلب (عناصر + أبحاث) كما يعيدها الباك. */
   getAttachments(): Array<{ name: string; url: string; label: string }> {
@@ -1847,7 +1931,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
       label,
       active: !!item.active,
       count: typeof item.count === 'number' ? item.count : null,
-      pdf: item.pdf || null,
+      file: item.file || null,
     };
   }
 
@@ -1882,7 +1966,7 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
       return {
         ref: ev,
         id: ev._id || null,
-        judgeName: this.getJudgeNameById(ev.judgmentId),
+        judgeName: this.getJudgeNameById(ev.judgeId),
         status,
         statusColor: this.evaluationStatusColors[status] || 'blue',
         hasScip: !!scores.scipScore,
@@ -2105,45 +2189,6 @@ get availableStatusOptions(): Array<{ value: EncouragingStatus; label: string }>
     }
 
     return count > 0 ? this.round2(sum / count) : '—';
-  }
-
-  private groupScoreKey(groupKey: string): string | null {
-    if (groupKey.startsWith('agp.'))
-      return 'scientificActivity.awardsGrantsPatents';
-    const simple = [
-      'scientificBodyMembership',
-      'conferenceParticipation',
-      'thesisSupervision',
-      'reviewActivities',
-      'fundedResearch',
-    ];
-    return simple.includes(groupKey) ? `scientificActivity.${groupKey}` : null;
-  }
-
-  private findGroupDetail(groupKey: string) {
-    const key = this.groupScoreKey(groupKey);
-    const details = this.evaluationSummary?.suggested?.scoreDetails;
-    return key && details ? (details.find((d) => d.key === key) ?? null) : null;
-  }
-
-  getGroupProposedScore(groupKey: string): number | null {
-    return this.findGroupDetail(groupKey)?.suggested ?? null;
-  }
-
-  getGroupMax(groupKey: string): number | null {
-    return this.findGroupDetail(groupKey)?.max ?? null;
-  }
-
-  showGroupProposed(index: number): boolean {
-    if (this.currentRole !== 'judge') return false;
-    const group = this.activityGroups[index];
-    if (!group) return false;
-    const key = this.groupScoreKey(group.key);
-    if (!key) return false;
-    const first = this.activityGroups.findIndex(
-      (g) => this.groupScoreKey(g.key) === key,
-    );
-    return first === index && this.getGroupProposedScore(group.key) !== null;
   }
 
   // ─────────────────────────────── Helpers ─────────────────────────

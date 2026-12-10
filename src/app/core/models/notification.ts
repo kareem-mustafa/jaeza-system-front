@@ -17,9 +17,11 @@ export type NotificationType =
   | 'APPLICATION_ENTRY_ADDED'
   | 'APPLICATION_GRIEVANCE_SUBMITTED'
   | 'APPLICATION_STATUS_CHANGED'
-  | 'AWARD_CREATED'
+  | 'AWARD_OPEN'
   | 'JOURNAL_ENTRY_STATUS_CHANGED'
-  | 'JUDGERS_ASSIGNED'
+  | 'JUDGES_ASSIGNED'
+  | 'JUDGING_STARTED'
+  | 'JUDGING_FINISHED'
   | 'SYSTEM';
 
 export interface Notification {
@@ -118,7 +120,7 @@ export const NOTIFICATION_TYPE_META: Record<
     color: 'var(--brand-700)',
     bg: 'var(--brand-100)',
   },
-  AWARD_CREATED: {
+  AWARD_OPEN: {
     icon: 'fa-solid fa-trophy',
     color: 'var(--warning-text)',
     bg: 'var(--warning-bg)',
@@ -128,10 +130,20 @@ export const NOTIFICATION_TYPE_META: Record<
     color: 'var(--purple)',
     bg: 'var(--purple-light)',
   },
-  JUDGERS_ASSIGNED: {
+  JUDGES_ASSIGNED: {
     icon: 'fa-solid fa-gavel',
     color: 'var(--purple)',
     bg: 'var(--purple-light)',
+  },
+  JUDGING_STARTED: {
+    icon: 'fa-solid fa-play',
+    color: 'var(--brand-700)',
+    bg: 'var(--brand-100)',
+  },
+  JUDGING_FINISHED: {
+    icon: 'fa-solid fa-flag-checkered',
+    color: 'var(--success-text, var(--brand-700))',
+    bg: 'var(--brand-100)',
   },
   SYSTEM: {
     icon: 'fa-solid fa-bell',

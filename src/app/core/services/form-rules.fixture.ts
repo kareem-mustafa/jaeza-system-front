@@ -1,13 +1,8 @@
-/**
- * لقطة من قواعد الباك (GET /api/config/form-rules) — للاختبارات فقط.
- *
- * اتولّدت من: back-end-jaeza-system/config/formRules.js
- * الهدف: نختبر أن الواجهة تستخدم رسائل الباك نفسها بالضبط.
- * ملاحظة: هذا الملف ليس جزءًا من الإصدار (build) للتطبيق (tsconfig.app.json يختار main.ts فقط).
- */
-
+/* لقطة من قواعد الباك (GET /api/config/form-rules) — للاختبارات فقط. اتولّدت من back-end-jaeza-system/config/formRules.js. */
 /* eslint-disable */
 export const FORM_RULES_FIXTURE = {
+  "researchScoreMax": 5,
+  "researcherRoleScoreMax": 2,
   "judgesCount": 3,
   "minJudgesCount": 1,
   "scientificPublishingJudgesCount": 1,
@@ -74,15 +69,17 @@ export const FORM_RULES_FIXTURE = {
     "allowedMimeTypes": [
       "application/pdf",
       "image/jpeg",
-      "image/png"
+      "image/png",
+      "image/webp"
     ],
     "allowedExtensions": [
       ".pdf",
       ".jpg",
       ".jpeg",
-      ".png"
+      ".png",
+      ".webp"
     ],
-    "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت."
+    "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت."
   },
   "globalErrors": {
     "UNAUTHENTICATED": {
@@ -497,22 +494,6 @@ export const FORM_RULES_FIXTURE = {
       "message": "رقم الصفحة الابتدائية يجب ألا يتجاوز رقم الصفحة النهائية.",
       "hint": "يُرجى تصحيح أرقام الصفحات ثم إعادة المحاولة."
     },
-    "AUTHOR_NOT_OWNED": {
-      "message": "أحد المؤلفين غير مسجّل في قائمتكم.",
-      "hint": "يُرجى إضافة المؤلف إلى قائمتكم أولًا ثم إعادة المحاولة."
-    },
-    "AUTHORS_NOT_OWNED": {
-      "message": "بعض المؤلفين غير مسجّلين في قائمتكم.",
-      "hint": "يُرجى إضافة المؤلفين إلى قائمتكم أولًا ثم إعادة المحاولة."
-    },
-    "AUTHOR_DUPLICATE": {
-      "message": "هذا المؤلف مضاف لديكم بالفعل بنفس الرقم القومي.",
-      "hint": "يُرجى تعديل بيانات المؤلف الموجود بدل إضافته مرة أخرى."
-    },
-    "AUTHOR_IN_USE": {
-      "message": "تعذّر حذف مؤلف مستخدم في طلب تقديم.",
-      "hint": "يُرجى إزالة المؤلف من الطلبات المرتبطة به أولًا ثم إعادة المحاولة."
-    },
     "ADMINISTRATIVE_POSITION_REQUIRED": {
       "message": "الوظيفة الإدارية مطلوبة.",
       "hint": "يُرجى إدخال الوظيفة الإدارية ثم إعادة المحاولة."
@@ -532,10 +513,6 @@ export const FORM_RULES_FIXTURE = {
     "JUDGES_COUNT_INVALID": {
       "message": "عدد المحكّمين المُرسل غير صالح.",
       "hint": "يُرجى اختيار العدد المسموح به من المحكّمين ثم إعادة المحاولة."
-    },
-    "REPLACEMENT_REASON_REQUIRED": {
-      "message": "سبب استبدال المحكّم مطلوب.",
-      "hint": "يُرجى إدخال سبب الاستبدال ثم إعادة المحاولة."
     },
     "CANNOT_ASSIGN_ON_DRAFT": {
       "message": "تعذّر تعيين محكّمين على طلب مسودة.",
@@ -578,7 +555,7 @@ export const FORM_RULES_FIXTURE = {
       "hint": "يُرجى تحديث الصفحة ثم إعادة المحاولة."
     },
     "EVALUATION_LOCKED": {
-      "message": "تعذّر تعديل التقييم بعد اعتماده أو بعد اكتمال تقييم الطلب.",
+      "message": "تم إنهاء التحكيم على هذا الطلب، ولا يمكن تعديل التقييم.",
       "hint": "نأمل التواصل مع المشرف إن كنتم بحاجة إلى تعديل التقييم."
     },
     "ALREADY_EVALUATED": {
@@ -724,6 +701,30 @@ export const FORM_RULES_FIXTURE = {
     "JUDGE_EVALUATED_ADMIN_ONLY": {
       "message": "تعيين حالة الطلب إلى «تم التقييم» متاح للإدارة فقط في هذه الجائزة.",
       "hint": "نأمل أن ينهي المحكّم تحكيمه من شاشة التقييم، ويتولّى المشرف أو المدير تغيير حالة الطلب."
+    },
+    "APPLICANT_PARTICIPATION_RESTRICTED": {
+      "message": "نعتذر منكم، لا يمكن تقديم طلب جديد قبل انقضاء فترة الانتظار المقرَّرة بعد المشاركة السابقة.",
+      "hint": "تُطبَّق فترة انتظار مدتها خمس سنوات على جوائز الجامعة الثلاث، ويمكنكم متابعة طلبكم السابق من صفحة «طلباتي»."
+    },
+    "FOURTH_ARBITRATOR_NOT_ELIGIBLE": {
+      "message": "لا يمكن تفعيل المحكم الرابع قبل اكتمال تحكيم المحكّمين الأساسيين الثلاثة.",
+      "hint": "يُرجى التأكد من تعيين المحكّمين الثلاثة، وإنهاء كلٍّ منهم تحكيمه، وحفظ تقييمه بشكل مكتمل، وإغلاق باب التقديم."
+    },
+    "FOURTH_ARBITRATOR_ALREADY_ACTIVE": {
+      "message": "المحكم الرابع مفعَّل على هذا الطلب بالفعل.",
+      "hint": "يمكنكم متابعة تحكيمه من شاشة التقييم دون إعادة التفعيل."
+    },
+    "FOURTH_ARBITRATOR_NOT_ACTIVE": {
+      "message": "لا يمكن للمحكم الرابع إدخال تقييمه قبل تفعيله رسميًا.",
+      "hint": "يُرجى التواصل مع رئيس اللجنة أو المشرف لتفعيل المحكم الرابع بعد اكتمال تحكيم المحكّمين الثلاثة."
+    },
+    "FOURTH_ARBITRATOR_INVALID_JUDGE": {
+      "message": "المستخدم المحدَّد ليس محكمًا نشطًا، أو لا يجوز تعيينه على هذا الطلب.",
+      "hint": "يُرجى اختيار محكم نشط غير معيّن ضمن المحكّمين الأساسيين وغير مرتبط بالطلب كمتقدّم."
+    },
+    "FOURTH_JUDGE_CONFLICT": {
+      "message": "لا يجوز أن يكون المحكم الرابع أحد المحكّمين الأساسيين الثلاثة.",
+      "hint": "يُرجى اختيار محكم آخر غير معيّن على الطلب."
     }
   },
   "validationModes": {
@@ -859,17 +860,16 @@ export const FORM_RULES_FIXTURE = {
     "برامج ذات مردود مجتمعي",
     "القوافل",
     "عضوية لجان علمية بالجامعة أو خارجها",
-    "استشارات وخدمات مجتمعية",
+    "استشارات وخدمات مجتمعية وثقافية",
     "الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني",
-    "مشاركة في أعمال إنسانية",
+    "المشاركة في الأعمال الإنشائية",
     "المشاركة في أعمال الجودة",
     "مدير وحدة الجودة بالكلية",
     "رئيس معيار",
     "عضو بأحد المعايير",
     "الأنشطة الجامعية",
     "أنشطة طلابية ومجتمعية",
-    "عضوية لجان ترقيات",
-    "مناصب إدارية"
+    "عضوية لجان ترقيات"
   ],
   "administrativePositions": [
     "رئيس جامعة",
@@ -979,13 +979,12 @@ export const FORM_RULES_FIXTURE = {
                 "q1",
                 "q2",
                 "q3",
-                "q4",
-                "other"
+                "q4"
               ],
-              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4، other.",
+              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4.",
               "messages": {
                 "required": "ربع WOS مطلوب",
-                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4، other"
+                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4"
               }
             }
           },
@@ -1012,13 +1011,12 @@ export const FORM_RULES_FIXTURE = {
                 "q1",
                 "q2",
                 "q3",
-                "q4",
-                "other"
+                "q4"
               ],
-              "hint": "يُرجى اختيار ربع Scopus من: q1، q2، q3، q4، other.",
+              "hint": "يُرجى اختيار ربع Scopus من: q1، q2، q3، q4.",
               "messages": {
                 "required": "ربع Scopus مطلوب",
-                "allowedValues": "ربع Scopus غير صالح، القيم المسموحة: q1، q2، q3، q4، other"
+                "allowedValues": "ربع Scopus غير صالح، القيم المسموحة: q1، q2، q3، q4"
               }
             }
           },
@@ -1067,20 +1065,6 @@ export const FORM_RULES_FIXTURE = {
             "type": "رابط البحث يجب أن يكون نصًا",
             "pattern": "رابط البحث غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
             "format": "رابط البحث غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
-          }
-        },
-        "internationalResearchEvaluation.*.researchAuthors": {
-          "type": "array",
-          "label": "قائمة المؤلفين",
-          "maxItems": 50,
-          "minItemsOnSubmit": 0,
-          "rule": "unique",
-          "hint": "يُرجى إضافة مؤلف واحد على الأقل إن كان دورك «مراسل» أو «مشارك»، أو ترك القائمة فارغة إن كنت «وحيد» (حتى 50 مؤلفًا).",
-          "messages": {
-            "required": "قائمة المؤلفين مطلوبة",
-            "duplicate": "قائمة المؤلفين تحتوي على تكرار، ويجب كتابة كل عنصر مرة واحدة",
-            "maxItems": "قائمة المؤلفين يجب ألا تتجاوز 50 عنصرًا",
-            "minItems": "قائمة المؤلفين يجب أن تتضمن 0 عناصر على الأقل"
           }
         },
         "internationalResearchEvaluation.*.publishDate": {
@@ -1152,6 +1136,7 @@ export const FORM_RULES_FIXTURE = {
           "min": 0,
           "integer": false,
           "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
+          "requiredOnSubmit": true,
           "messages": {
             "required": "معامل التأثير مطلوب",
             "min": "معامل التأثير أقل من الحد الأدنى المسموح (0)",
@@ -1375,54 +1360,6 @@ export const FORM_RULES_FIXTURE = {
             "format": "رابط المجلة غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
           }
         },
-        "internationalResearchEvaluation.*.wosClassification": {
-          "type": "object",
-          "label": "تصنيف WOS",
-          "fields": {
-            "active": {
-              "type": "boolean",
-              "label": "مفعّل",
-              "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-              "messages": {
-                "required": "مفعّل مطلوب"
-              }
-            },
-            "wosQuartile": {
-              "type": "enum",
-              "label": "ربع WOS",
-              "allowedValues": [
-                "q1",
-                "q2",
-                "q3",
-                "q4",
-                "other"
-              ],
-              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4، other.",
-              "messages": {
-                "required": "ربع WOS مطلوب",
-                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4، other"
-              }
-            }
-          },
-          "messages": {
-            "required": "تصنيف WOS مطلوب"
-          }
-        },
-        "internationalResearchEvaluation.*.journalRole": {
-          "type": "enum",
-          "label": "دور الباحث",
-          "allowedValues": [
-            "باحث اول",
-            "باحث مراسل",
-            "غير ذلك"
-          ],
-          "hint": "يُرجى اختيار دورك في البحث من: باحث اول، باحث مراسل، غير ذلك.",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "دور الباحث مطلوب",
-            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: باحث اول، باحث مراسل، غير ذلك"
-          }
-        },
         "internationalResearchEvaluation.*.researchTitle": {
           "type": "text",
           "label": "عنوان البحث",
@@ -1451,18 +1388,16 @@ export const FORM_RULES_FIXTURE = {
             "format": "رابط البحث غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
           }
         },
-        "internationalResearchEvaluation.*.researchAuthors": {
-          "type": "array",
-          "label": "قائمة المؤلفين",
-          "maxItems": 50,
-          "minItemsOnSubmit": 0,
-          "rule": "unique",
-          "hint": "يُرجى إضافة مؤلف واحد على الأقل إن كان دورك «مراسل» أو «مشارك»، أو ترك القائمة فارغة إن كنت «وحيد» (حتى 50 مؤلفًا).",
+        "internationalResearchEvaluation.*.journal_ISSN": {
+          "type": "text",
+          "label": "رقم ISSN للمجلة",
+          "maxLength": 100,
+          "hint": "يُرجى إدخال رقم ISSN كما هو مكتوب على المجلة (حتى 100 حرف).",
+          "requiredOnSubmit": true,
           "messages": {
-            "required": "قائمة المؤلفين مطلوبة",
-            "duplicate": "قائمة المؤلفين تحتوي على تكرار، ويجب كتابة كل عنصر مرة واحدة",
-            "maxItems": "قائمة المؤلفين يجب ألا تتجاوز 50 عنصرًا",
-            "minItems": "قائمة المؤلفين يجب أن تتضمن 0 عناصر على الأقل"
+            "required": "رقم ISSN للمجلة مطلوب",
+            "maxLength": "رقم ISSN للمجلة طويل جدًا، الحد الأقصى 100 حرف",
+            "type": "رقم ISSN للمجلة يجب أن يكون نصًا"
           }
         },
         "internationalResearchEvaluation.*.publishDate": {
@@ -1476,18 +1411,6 @@ export const FORM_RULES_FIXTURE = {
             "required": "تاريخ النشر مطلوب",
             "pattern": "تاريخ النشر غير صالح، تاريخ بصيغة YYYY-MM-DD (مثال: 2026-09-30)",
             "format": "تاريخ النشر غير صالح، الصيغة المطلوبة YYYY-MM-DD (مثال: 2026-09-30)"
-          }
-        },
-        "internationalResearchEvaluation.*.journal_ISSN": {
-          "type": "text",
-          "label": "رقم ISSN للمجلة",
-          "maxLength": 100,
-          "hint": "يُرجى إدخال رقم ISSN كما هو مكتوب على المجلة (حتى 100 حرف).",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "رقم ISSN للمجلة مطلوب",
-            "maxLength": "رقم ISSN للمجلة طويل جدًا، الحد الأقصى 100 حرف",
-            "type": "رقم ISSN للمجلة يجب أن يكون نصًا"
           }
         },
         "internationalResearchEvaluation.*.pageCountFrom": {
@@ -1541,6 +1464,46 @@ export const FORM_RULES_FIXTURE = {
             "type": "معامل التأثير يجب أن يكون رقمًا"
           }
         },
+        "internationalResearchEvaluation.*.quartile": {
+          "type": "enum",
+          "label": "الربع (Quartile)",
+          "allowedValues": [
+            "q1",
+            "q2",
+            "q3",
+            "q4"
+          ],
+          "hint": "يُرجى اختيار الربع (Quartile) من: Q1، Q2، Q3، Q4.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "الربع (Quartile) مطلوب",
+            "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
+          }
+        },
+        "internationalResearchEvaluation.*.researcherRole": {
+          "type": "enum",
+          "label": "دور الباحث",
+          "allowedValues": [
+            "first_author",
+            "corresponding_author",
+            "other"
+          ],
+          "hint": "يُرجى اختيار دورك في البحث: باحث أول، باحث مراسل، أو غير ذلك.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "دور الباحث مطلوب",
+            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: first_author، corresponding_author، other"
+          }
+        },
+        "internationalResearchEvaluation.*.isWosIndexed": {
+          "type": "boolean",
+          "label": "مصنفة في Web of Science",
+          "hint": "يُرجى تحديد ما إذا كانت المجلة مصنفة في Web of Science.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "مصنفة في Web of Science مطلوب"
+          }
+        },
         "internationalPublishing": {
           "type": "object",
           "label": "النشر العلمي الدولي",
@@ -1550,7 +1513,7 @@ export const FORM_RULES_FIXTURE = {
               "label": "معامل h-index",
               "min": 0,
               "integer": true,
-              "hint": "يُرجى إدخال معامل h-index كرقم صحيح غير سالب.",
+              "hint": "يُرجى إدخال معامل h-index (درجة لكل h-index، بحد أقصى 20 درجة).",
               "messages": {
                 "required": "معامل h-index مطلوب",
                 "min": "معامل h-index أقل من الحد الأدنى المسموح (0)",
@@ -1563,7 +1526,7 @@ export const FORM_RULES_FIXTURE = {
               "label": "عدد الاقتباسات",
               "min": 0,
               "integer": true,
-              "hint": "يُرجى إدخال عدد الاقتباسات كرقم صحيح غير سالب.",
+              "hint": "يُرجى إدخال عدد الاقتباسات (درجة لكل 50 استشهادًا، بحد أقصى 15 درجة).",
               "messages": {
                 "required": "عدد الاقتباسات مطلوب",
                 "min": "عدد الاقتباسات أقل من الحد الأدنى المسموح (0)",
@@ -1571,14 +1534,14 @@ export const FORM_RULES_FIXTURE = {
                 "integer": "عدد الاقتباسات يجب أن يكون رقمًا صحيحًا دون كسور"
               }
             },
-            "image": {
+            "file": {
               "type": "file",
-              "label": "صورة الإثبات",
-              "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+              "label": "ملف الإثبات",
+              "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
               "messages": {
-                "required": "صورة الإثبات مطلوب",
-                "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                "required": "ملف الإثبات مطلوب",
+                "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
               }
             }
           },
@@ -1622,33 +1585,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 12,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -1672,33 +1627,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 12,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -1722,33 +1669,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 12,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -1789,33 +1728,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 12,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -1839,33 +1770,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 12,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -1906,33 +1829,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 12,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -1970,33 +1885,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 8,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2020,33 +1927,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 8,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2056,7 +1955,7 @@ export const FORM_RULES_FIXTURE = {
                 },
                 "isLocal": {
                   "type": "object",
-                  "label": "عضوية هيئة علمية محلية",
+                  "label": "عضوية هيئة تحرير مجلة محلية",
                   "fields": {
                     "active": {
                       "type": "boolean",
@@ -2070,38 +1969,30 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 8,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
                     }
                   },
                   "messages": {
-                    "required": "عضوية هيئة علمية محلية مطلوبة"
+                    "required": "عضوية هيئة تحرير مجلة محلية مطلوبة"
                   }
                 }
               },
@@ -2129,33 +2020,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 8,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2179,33 +2062,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 8,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2213,9 +2088,9 @@ export const FORM_RULES_FIXTURE = {
                     "required": "مؤتمر محلي مطلوب"
                   }
                 },
-                "isParticipatingConference": {
+                "isOrganizing": {
                   "type": "object",
-                  "label": "مشاركة في مؤتمر",
+                  "label": "تنظيم مؤتمر أو ورشة أو رئاسة جلسات",
                   "fields": {
                     "active": {
                       "type": "boolean",
@@ -2229,138 +2104,30 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 8,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
                     }
                   },
                   "messages": {
-                    "required": "مشاركة في مؤتمر مطلوب"
-                  }
-                },
-                "isInternationalArtsExhibition": {
-                  "type": "object",
-                  "label": "معرض فني دولي",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "معرض فني دولي مطلوب"
-                  }
-                },
-                "isLocalArtsExhibition": {
-                  "type": "object",
-                  "label": "معرض فني محلي",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "معرض فني محلي مطلوب"
+                    "required": "تنظيم مؤتمر أو ورشة أو رئاسة جلسات مطلوب"
                   }
                 }
               },
@@ -2388,33 +2155,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 12,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 12.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2442,7 +2201,7 @@ export const FORM_RULES_FIXTURE = {
                     "chapter",
                     "review"
                   ],
-                  "hint": "يُرجى اختيار نوع النشر من: international، local، chapter، review.",
+                  "hint": "يُرجى اختيار نوع النشر من: دولي، محلي، فصل من كتاب، مراجعة.",
                   "messages": {
                     "required": "نوع النشر مطلوب",
                     "allowedValues": "نوع النشر غير صالح، القيم المسموحة: international، local، chapter، review"
@@ -2500,24 +2259,14 @@ export const FORM_RULES_FIXTURE = {
                     "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
                   }
                 },
-                "pdf": {
+                "file": {
                   "type": "file",
                   "label": "ملف الإثبات",
-                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                   "messages": {
                     "required": "ملف الإثبات مطلوب",
                     "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                     "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                  }
-                },
-                "image": {
-                  "type": "file",
-                  "label": "صورة الإثبات",
-                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                  "messages": {
-                    "required": "صورة الإثبات مطلوب",
-                    "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                    "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                   }
                 }
               },
@@ -2546,33 +2295,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 6,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 6.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (6)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2596,33 +2337,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 6,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 6.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (6)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2646,33 +2379,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 6,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 6.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (6)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2705,33 +2430,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 12,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 12.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2755,33 +2472,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 12,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 12.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -2805,88 +2514,30 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 12,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 12.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (12)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
                   "messages": {
                     "required": "عمل في مركز أو معمل بحثي مطلوب"
-                  }
-                },
-                "isUni": {
-                  "type": "object",
-                  "label": "بحث ممول من الجامعة",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "بحث ممول من الجامعة مطلوب"
                   }
                 }
               },
@@ -2909,65 +2560,44 @@ export const FORM_RULES_FIXTURE = {
                     "برامج ذات مردود مجتمعي",
                     "القوافل",
                     "عضوية لجان علمية بالجامعة أو خارجها",
-                    "استشارات وخدمات مجتمعية",
+                    "استشارات وخدمات مجتمعية وثقافية",
                     "الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني",
-                    "مشاركة في أعمال إنسانية",
+                    "المشاركة في الأعمال الإنشائية",
                     "المشاركة في أعمال الجودة",
                     "مدير وحدة الجودة بالكلية",
                     "رئيس معيار",
                     "عضو بأحد المعايير",
                     "الأنشطة الجامعية",
                     "أنشطة طلابية ومجتمعية",
-                    "عضوية لجان ترقيات",
-                    "مناصب إدارية"
+                    "عضوية لجان ترقيات"
                   ],
                   "label": "نوع النشاط",
-                  "hint": "يُرجى اختيار نوع النشاط من القائمة (حتى 50 نوعًا).",
+                  "hint": "يُرجى اختيار نوع النشاط من القائمة.",
                   "messages": {
                     "required": "نوع النشاط مطلوب",
-                    "allowedValues": "نوع النشاط غير صالح، القيم المسموحة: المشاركة في إعداد وتنفيذ البرامج الدراسية، المشاريع القومية، برامج ذات مردود مجتمعي، القوافل، عضوية لجان علمية بالجامعة أو خارجها، استشارات وخدمات مجتمعية، الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني، مشاركة في أعمال إنسانية، المشاركة في أعمال الجودة، مدير وحدة الجودة بالكلية، رئيس معيار، عضو بأحد المعايير، الأنشطة الجامعية، أنشطة طلابية ومجتمعية، عضوية لجان ترقيات، مناصب إدارية",
+                    "allowedValues": "نوع النشاط غير صالح، القيم المسموحة: المشاركة في إعداد وتنفيذ البرامج الدراسية، المشاريع القومية، برامج ذات مردود مجتمعي، القوافل، عضوية لجان علمية بالجامعة أو خارجها، استشارات وخدمات مجتمعية وثقافية، الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني، المشاركة في الأعمال الإنشائية، المشاركة في أعمال الجودة، مدير وحدة الجودة بالكلية، رئيس معيار، عضو بأحد المعايير، الأنشطة الجامعية، أنشطة طلابية ومجتمعية، عضوية لجان ترقيات",
                     "maxItems": "نوع النشاط يجب ألا يتجاوز 50 عنصرًا"
-                  }
-                },
-                "administrativePosition": {
-                  "type": "enum",
-                  "allowedValues": [
-                    "رئيس جامعة",
-                    "نائب رئيس جامعة",
-                    "مناصب مرموقة خارج الجامعة",
-                    "عميد كلية",
-                    "وكيل كلية",
-                    "رئيس قسم",
-                    "مدير برنامج أكاديمي"
-                  ],
-                  "requiredWhen": {
-                    "field": "title",
-                    "value": "مناصب إدارية"
-                  },
-                  "label": "المنصب الإداري",
-                  "hint": "يُرجى اختيار المنصب الإداري من: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي.",
-                  "messages": {
-                    "required": "المنصب الإداري مطلوب",
-                    "allowedValues": "المنصب الإداري غير صالح، القيم المسموحة: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي"
                   }
                 },
                 "count": {
                   "type": "number",
                   "label": "العدد",
                   "min": 0,
+                  "max": 10,
                   "integer": true,
-                  "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                  "hint": "يُرجى ألا يزيد العدد عن 10.",
                   "messages": {
                     "required": "العدد مطلوب",
                     "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                    "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                     "type": "العدد يجب أن يكون رقمًا",
                     "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                   }
                 },
-                "pdf": {
+                "file": {
                   "type": "file",
                   "label": "ملف الإثبات",
-                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                   "alwaysVisible": true,
                   "messages": {
                     "required": "ملف الإثبات مطلوب",
@@ -2979,6 +2609,48 @@ export const FORM_RULES_FIXTURE = {
               "messages": {
                 "required": "الأنشطة المجتمعية مطلوبة",
                 "maxItems": "الأنشطة المجتمعية يجب ألا تتجاوز 100 عنصرًا"
+              }
+            },
+            "administrativePositions": {
+              "type": "array",
+              "label": "المناصب الإدارية",
+              "hint": "يُرجى إضافة المناصب الإدارية التي شغلها المتقدم مع مستند الإثبات لكل منصب.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "المنصب الإداري",
+                  "hint": "يُرجى اختيار المنصب الإداري من: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي.",
+                  "allowedValues": [
+                    "رئيس جامعة",
+                    "نائب رئيس جامعة",
+                    "مناصب مرموقة خارج الجامعة",
+                    "عميد كلية",
+                    "وكيل كلية",
+                    "رئيس قسم",
+                    "مدير برنامج أكاديمي"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "label": "المنصب الإداري"
+                  },
+                  "messages": {
+                    "required": "المنصب الإداري مطلوب",
+                    "allowedValues": "المنصب الإداري غير صالح، القيم المسموحة: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المناصب الإدارية مطلوبة"
               }
             }
           },
@@ -3030,6 +2702,1284 @@ export const FORM_RULES_FIXTURE = {
             "minItems": "قائمة الأبحاث العلمية يجب أن تتضمن عنصر واحد على الأقل"
           }
         },
+        "scientificActivity": {
+          "type": "object",
+          "label": "النشاط العلمي",
+          "fields": {
+            "awardsGrantsPatents": {
+              "type": "object",
+              "label": "الجوائز والمنح وبراءات الاختراع",
+              "fields": {
+                "isGlobal": {
+                  "type": "object",
+                  "label": "جوائز عالمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "award": {
+                      "type": "object",
+                      "label": "جوائز",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "count": {
+                          "type": "number",
+                          "label": "العدد",
+                          "min": 0,
+                          "max": 12,
+                          "integer": true,
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
+                          "messages": {
+                            "required": "العدد مطلوب",
+                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
+                            "type": "العدد يجب أن يكون رقمًا",
+                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "جوائز مطلوب"
+                      }
+                    },
+                    "grants": {
+                      "type": "object",
+                      "label": "منح",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "count": {
+                          "type": "number",
+                          "label": "العدد",
+                          "min": 0,
+                          "max": 12,
+                          "integer": true,
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
+                          "messages": {
+                            "required": "العدد مطلوب",
+                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
+                            "type": "العدد يجب أن يكون رقمًا",
+                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "منح مطلوب"
+                      }
+                    },
+                    "patents": {
+                      "type": "object",
+                      "label": "براءات اختراع",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "count": {
+                          "type": "number",
+                          "label": "العدد",
+                          "min": 0,
+                          "max": 12,
+                          "integer": true,
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
+                          "messages": {
+                            "required": "العدد مطلوب",
+                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
+                            "type": "العدد يجب أن يكون رقمًا",
+                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "براءات اختراع مطلوب"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "جوائز عالمية مطلوب"
+                  }
+                },
+                "isRegional": {
+                  "type": "object",
+                  "label": "جوائز إقليمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "award": {
+                      "type": "object",
+                      "label": "جوائز",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "count": {
+                          "type": "number",
+                          "label": "العدد",
+                          "min": 0,
+                          "max": 12,
+                          "integer": true,
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
+                          "messages": {
+                            "required": "العدد مطلوب",
+                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
+                            "type": "العدد يجب أن يكون رقمًا",
+                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "جوائز مطلوب"
+                      }
+                    },
+                    "grants": {
+                      "type": "object",
+                      "label": "منح",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "count": {
+                          "type": "number",
+                          "label": "العدد",
+                          "min": 0,
+                          "max": 12,
+                          "integer": true,
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
+                          "messages": {
+                            "required": "العدد مطلوب",
+                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
+                            "type": "العدد يجب أن يكون رقمًا",
+                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "منح مطلوب"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "جوائز إقليمية مطلوب"
+                  }
+                },
+                "isLocal": {
+                  "type": "object",
+                  "label": "جوائز محلية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "award": {
+                      "type": "object",
+                      "label": "جوائز",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "count": {
+                          "type": "number",
+                          "label": "العدد",
+                          "min": 0,
+                          "max": 12,
+                          "integer": true,
+                          "hint": "يُرجى ألا يزيد العدد عن 12.",
+                          "messages": {
+                            "required": "العدد مطلوب",
+                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (12)",
+                            "type": "العدد يجب أن يكون رقمًا",
+                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "جوائز مطلوب"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "جوائز محلية مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الجوائز والمنح وبراءات الاختراع مطلوبة"
+              }
+            },
+            "scientificBodyMembership": {
+              "type": "object",
+              "label": "عضوية الهيئات العلمية",
+              "fields": {
+                "isInternational": {
+                  "type": "object",
+                  "label": "عضوية هيئة علمية دولية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 8,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "عضوية هيئة علمية دولية مطلوبة"
+                  }
+                },
+                "isSpecial": {
+                  "type": "object",
+                  "label": "عضوية جمعية علمية متخصصة",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 8,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "عضوية جمعية علمية متخصصة مطلوبة"
+                  }
+                },
+                "isLocal": {
+                  "type": "object",
+                  "label": "عضوية هيئة تحرير مجلة محلية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 8,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 8.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (8)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "عضوية هيئة تحرير مجلة محلية مطلوبة"
+                  }
+                }
+              },
+              "messages": {
+                "required": "عضوية الهيئات العلمية مطلوبة"
+              }
+            },
+            "conferenceParticipation": {
+              "type": "object",
+              "label": "المشاركة في المؤتمرات",
+              "fields": {
+                "isInternationalConference": {
+                  "type": "object",
+                  "label": "مؤتمر دولي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "مؤتمر دولي مطلوب"
+                  }
+                },
+                "isLocalConference": {
+                  "type": "object",
+                  "label": "مؤتمر محلي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "مؤتمر محلي مطلوب"
+                  }
+                },
+                "isOrganizing": {
+                  "type": "object",
+                  "label": "تنظيم مؤتمر أو ورشة أو رئاسة جلسات",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تنظيم مؤتمر أو ورشة أو رئاسة جلسات مطلوب"
+                  }
+                },
+                "isInternationalArtsExhibition": {
+                  "type": "object",
+                  "label": "معرض فني دولي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "معرض فني دولي مطلوب"
+                  }
+                },
+                "isLocalArtsExhibition": {
+                  "type": "object",
+                  "label": "معرض فني محلي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "معرض فني محلي مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المشاركة في المؤتمرات مطلوبة"
+              }
+            },
+            "thesisSupervision": {
+              "type": "object",
+              "label": "الإشراف على الرسائل العلمية",
+              "fields": {
+                "isSupervised": {
+                  "type": "object",
+                  "label": "الإشراف على رسائل علمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 12,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 12.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (12)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "الإشراف على رسائل علمية مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الإشراف على الرسائل العلمية مطلوب"
+              }
+            },
+            "publishedWorks": {
+              "type": "array",
+              "label": "المؤلفات العلمية",
+              "maxItems": 100,
+              "hint": "يُرجى إضافة المؤلفات العلمية (حتى 100 مؤلف).",
+              "fields": {
+                "scope": {
+                  "type": "enum",
+                  "label": "نوع النشر",
+                  "allowedValues": [
+                    "international",
+                    "local",
+                    "chapter",
+                    "review"
+                  ],
+                  "hint": "يُرجى اختيار نوع النشر من: دولي، محلي، فصل من كتاب، مراجعة.",
+                  "messages": {
+                    "required": "نوع النشر مطلوب",
+                    "allowedValues": "نوع النشر غير صالح، القيم المسموحة: international، local، chapter، review"
+                  }
+                },
+                "link": {
+                  "type": "text",
+                  "format": "url",
+                  "pattern": "httpUrl",
+                  "label": "الرابط",
+                  "maxLength": 2048,
+                  "hint": "يُرجى إدخال رابط كامل يبدأ بـ http:// أو https://.",
+                  "messages": {
+                    "required": "الرابط مطلوب",
+                    "maxLength": "الرابط طويل جدًا، الحد الأقصى 2048 حرف",
+                    "type": "الرابط يجب أن يكون نصًا",
+                    "pattern": "الرابط غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+                    "format": "الرابط غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+                  }
+                },
+                "publishingHousesName": {
+                  "type": "text",
+                  "label": "اسم دار النشر",
+                  "maxLength": 255,
+                  "hint": "يُرجى كتابة اسم دار النشر (حتى 255 حرفًا).",
+                  "messages": {
+                    "required": "اسم دار النشر مطلوب",
+                    "maxLength": "اسم دار النشر طويل جدًا، الحد الأقصى 255 حرف",
+                    "type": "اسم دار النشر يجب أن يكون نصًا"
+                  }
+                },
+                "publisherName": {
+                  "type": "text",
+                  "label": "اسم الناشر",
+                  "maxLength": 255,
+                  "hint": "يُرجى كتابة اسم الناشر (حتى 255 حرفًا).",
+                  "messages": {
+                    "required": "اسم الناشر مطلوب",
+                    "maxLength": "اسم الناشر طويل جدًا، الحد الأقصى 255 حرف",
+                    "type": "اسم الناشر يجب أن يكون نصًا"
+                  }
+                },
+                "publishYear": {
+                  "type": "number",
+                  "label": "سنة النشر",
+                  "min": 1900,
+                  "max": 2100,
+                  "integer": true,
+                  "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
+                  "messages": {
+                    "required": "سنة النشر مطلوبة",
+                    "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
+                    "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
+                    "type": "سنة النشر يجب أن تكون رقمًا",
+                    "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المؤلفات العلمية مطلوبة",
+                "maxItems": "المؤلفات العلمية يجب ألا تتجاوز 100 عنصرًا"
+              }
+            },
+            "reviewActivities": {
+              "type": "object",
+              "label": "أنشطة التحكيم",
+              "fields": {
+                "isInternational": {
+                  "type": "object",
+                  "label": "تحكيم مجلات دولية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 6,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 6.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (6)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم مجلات دولية مطلوب"
+                  }
+                },
+                "isThesis": {
+                  "type": "object",
+                  "label": "تحكيم رسائل علمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 6,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 6.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (6)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم رسائل علمية مطلوب"
+                  }
+                },
+                "isBook": {
+                  "type": "object",
+                  "label": "تحكيم كتب",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 6,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 6.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (6)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم كتب مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "أنشطة التحكيم مطلوبة"
+              }
+            },
+            "fundedResearch": {
+              "type": "object",
+              "label": "البحث الممول",
+              "fields": {
+                "isMain": {
+                  "type": "object",
+                  "label": "باحث رئيسي في بحث ممول",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "باحث رئيسي في بحث ممول مطلوب"
+                  }
+                },
+                "isParticipant": {
+                  "type": "object",
+                  "label": "مشارك في بحث ممول",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "مشارك في بحث ممول مطلوب"
+                  }
+                },
+                "isCenterOrLab": {
+                  "type": "object",
+                  "label": "عمل في مركز أو معمل بحثي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "عمل في مركز أو معمل بحثي مطلوب"
+                  }
+                },
+                "isUni": {
+                  "type": "object",
+                  "label": "بحث ممول من الجامعة",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "count": {
+                      "type": "number",
+                      "label": "العدد",
+                      "min": 0,
+                      "max": 14,
+                      "integer": true,
+                      "hint": "يُرجى ألا يزيد العدد عن 14.",
+                      "messages": {
+                        "required": "العدد مطلوب",
+                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (14)",
+                        "type": "العدد يجب أن يكون رقمًا",
+                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "بحث ممول من الجامعة مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "البحث الممول مطلوب"
+              }
+            },
+            "communityActivities": {
+              "type": "array",
+              "label": "الأنشطة المجتمعية",
+              "maxItems": 100,
+              "hint": "يُرجى إضافة الأنشطة المجتمعية (حتى 100 نشاط). ملف الإثبات اختياري.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "maxItems": 50,
+                  "allowedValues": [
+                    "المشاركة في إعداد وتنفيذ البرامج الدراسية",
+                    "المشاريع القومية",
+                    "برامج ذات مردود مجتمعي",
+                    "القوافل",
+                    "عضوية لجان علمية بالجامعة أو خارجها",
+                    "استشارات وخدمات مجتمعية وثقافية",
+                    "الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني",
+                    "المشاركة في الأعمال الإنشائية",
+                    "المشاركة في أعمال الجودة",
+                    "مدير وحدة الجودة بالكلية",
+                    "رئيس معيار",
+                    "عضو بأحد المعايير",
+                    "الأنشطة الجامعية",
+                    "أنشطة طلابية ومجتمعية",
+                    "عضوية لجان ترقيات"
+                  ],
+                  "label": "نوع النشاط",
+                  "hint": "يُرجى اختيار نوع النشاط من القائمة.",
+                  "messages": {
+                    "required": "نوع النشاط مطلوب",
+                    "allowedValues": "نوع النشاط غير صالح، القيم المسموحة: المشاركة في إعداد وتنفيذ البرامج الدراسية، المشاريع القومية، برامج ذات مردود مجتمعي، القوافل، عضوية لجان علمية بالجامعة أو خارجها، استشارات وخدمات مجتمعية وثقافية، الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني، المشاركة في الأعمال الإنشائية، المشاركة في أعمال الجودة، مدير وحدة الجودة بالكلية، رئيس معيار، عضو بأحد المعايير، الأنشطة الجامعية، أنشطة طلابية ومجتمعية، عضوية لجان ترقيات",
+                    "maxItems": "نوع النشاط يجب ألا يتجاوز 50 عنصرًا"
+                  }
+                },
+                "count": {
+                  "type": "number",
+                  "label": "العدد",
+                  "min": 0,
+                  "max": 10,
+                  "integer": true,
+                  "hint": "يُرجى ألا يزيد العدد عن 10.",
+                  "messages": {
+                    "required": "العدد مطلوب",
+                    "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                    "max": "العدد أكبر من الحد الأقصى المسموح (10)",
+                    "type": "العدد يجب أن يكون رقمًا",
+                    "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "alwaysVisible": true,
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الأنشطة المجتمعية مطلوبة",
+                "maxItems": "الأنشطة المجتمعية يجب ألا تتجاوز 100 عنصرًا"
+              }
+            },
+            "administrativePositions": {
+              "type": "array",
+              "label": "المناصب الإدارية",
+              "hint": "يُرجى إضافة المناصب الإدارية التي شغلها المتقدم مع مستند الإثبات لكل منصب.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "المنصب الإداري",
+                  "hint": "يُرجى اختيار المنصب الإداري من: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي.",
+                  "allowedValues": [
+                    "رئيس جامعة",
+                    "نائب رئيس جامعة",
+                    "مناصب مرموقة خارج الجامعة",
+                    "عميد كلية",
+                    "وكيل كلية",
+                    "رئيس قسم",
+                    "مدير برنامج أكاديمي"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "label": "المنصب الإداري"
+                  },
+                  "messages": {
+                    "required": "المنصب الإداري مطلوب",
+                    "allowedValues": "المنصب الإداري غير صالح، القيم المسموحة: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المناصب الإدارية مطلوبة"
+              }
+            },
+            "academicActivities": {
+              "type": "object",
+              "label": "الأنشطة الأكاديمية",
+              "hint": "يُرجى إضافة أعمال تحقيق أو ترجمة الكتب، مع مستند إثبات لكل عمل.",
+              "fields": {
+                "bookTranslations": {
+                  "type": "array",
+                  "label": "تحقيق وترجمة الكتب",
+                  "hint": "أضِف أعمال تحقيق أو ترجمة الكتب مع عنوان الكتاب ومستند الإثبات لكل عمل.",
+                  "maxItems": 100,
+                  "fields": {
+                    "title": {
+                      "type": "text",
+                      "label": "عنوان الكتاب المترجم",
+                      "maxLength": 255,
+                      "hint": "يُرجى إدخال عنوان الكتاب المترجم.",
+                      "messages": {
+                        "required": "عنوان الكتاب المترجم مطلوب",
+                        "maxLength": "عنوان الكتاب المترجم طويل جدًا، الحد الأقصى 255 حرف",
+                        "type": "عنوان الكتاب المترجم يجب أن يكون نصًا"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحقيق وترجمة الكتب مطلوب",
+                    "maxItems": "تحقيق وترجمة الكتب يجب ألا يتجاوز 100 عنصرًا"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الأنشطة الأكاديمية مطلوبة"
+              }
+            }
+          },
+          "messages": {
+            "required": "النشاط العلمي مطلوب"
+          }
+        },
         "internationalResearchEvaluation.*.journalTitle": {
           "type": "text",
           "label": "عنوان المجلة",
@@ -3077,13 +4027,12 @@ export const FORM_RULES_FIXTURE = {
                 "q1",
                 "q2",
                 "q3",
-                "q4",
-                "other"
+                "q4"
               ],
-              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4، other.",
+              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4.",
               "messages": {
                 "required": "ربع WOS مطلوب",
-                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4، other"
+                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4"
               }
             }
           },
@@ -3134,20 +4083,6 @@ export const FORM_RULES_FIXTURE = {
             "format": "رابط البحث غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
           }
         },
-        "internationalResearchEvaluation.*.researchAuthors": {
-          "type": "array",
-          "label": "قائمة المؤلفين",
-          "maxItems": 50,
-          "minItemsOnSubmit": 0,
-          "rule": "unique",
-          "hint": "يُرجى إضافة مؤلف واحد على الأقل إن كان دورك «مراسل» أو «مشارك»، أو ترك القائمة فارغة إن كنت «وحيد» (حتى 50 مؤلفًا).",
-          "messages": {
-            "required": "قائمة المؤلفين مطلوبة",
-            "duplicate": "قائمة المؤلفين تحتوي على تكرار، ويجب كتابة كل عنصر مرة واحدة",
-            "maxItems": "قائمة المؤلفين يجب ألا تتجاوز 50 عنصرًا",
-            "minItems": "قائمة المؤلفين يجب أن تتضمن 0 عناصر على الأقل"
-          }
-        },
         "internationalResearchEvaluation.*.publishDate": {
           "type": "date",
           "format": "YYYY-MM-DD",
@@ -3159,6 +4094,61 @@ export const FORM_RULES_FIXTURE = {
             "required": "تاريخ النشر مطلوب",
             "pattern": "تاريخ النشر غير صالح، تاريخ بصيغة YYYY-MM-DD (مثال: 2026-09-30)",
             "format": "تاريخ النشر غير صالح، الصيغة المطلوبة YYYY-MM-DD (مثال: 2026-09-30)"
+          }
+        },
+        "internationalResearchEvaluation.*.isSpecialized": {
+          "type": "boolean",
+          "label": "متخصصة",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "متخصصة مطلوب"
+          }
+        },
+        "internationalResearchEvaluation.*.councilRatingBand": {
+          "type": "enum",
+          "label": "تقييم المجلس الأعلى",
+          "allowedValues": [
+            "7",
+            "5-6",
+            "3-4",
+            "1-2"
+          ],
+          "hint": "يُرجى اختيار تقييم المجلس الأعلى من: 7، 5-6، 3-4، 1-2.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تقييم المجلس الأعلى مطلوب",
+            "allowedValues": "تقييم المجلس الأعلى غير صالح، القيم المسموحة: 7، 5-6، 3-4، 1-2"
+          }
+        },
+        "internationalResearchEvaluation.*.quartile": {
+          "type": "enum",
+          "label": "الربع (Quartile)",
+          "allowedValues": [
+            "q1",
+            "q2",
+            "q3",
+            "q4"
+          ],
+          "hint": "يُرجى اختيار الربع (Quartile) من: Q1، Q2، Q3، Q4.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "الربع (Quartile) مطلوب",
+            "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
+          }
+        },
+        "internationalResearchEvaluation.*.researcherRole": {
+          "type": "enum",
+          "label": "دور الباحث",
+          "allowedValues": [
+            "وحيد",
+            "مراسل",
+            "مشارك"
+          ],
+          "hint": "يُرجى اختيار دورك في البحث من: وحيد، مراسل، مشارك.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "دور الباحث مطلوب",
+            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: وحيد، مراسل، مشارك"
           }
         },
         "internationalResearchEvaluation.*.journal_ISSN": {
@@ -3222,1506 +4212,6 @@ export const FORM_RULES_FIXTURE = {
             "required": "معامل التأثير مطلوب",
             "min": "معامل التأثير أقل من الحد الأدنى المسموح (0)",
             "type": "معامل التأثير يجب أن يكون رقمًا"
-          }
-        },
-        "internationalPublishing": {
-          "type": "object",
-          "label": "النشر العلمي الدولي",
-          "fields": {
-            "hIndex": {
-              "type": "number",
-              "label": "معامل h-index",
-              "min": 0,
-              "integer": true,
-              "hint": "يُرجى إدخال معامل h-index كرقم صحيح غير سالب.",
-              "messages": {
-                "required": "معامل h-index مطلوب",
-                "min": "معامل h-index أقل من الحد الأدنى المسموح (0)",
-                "type": "معامل h-index يجب أن يكون رقمًا",
-                "integer": "معامل h-index يجب أن يكون رقمًا صحيحًا دون كسور"
-              }
-            },
-            "citations": {
-              "type": "number",
-              "label": "عدد الاقتباسات",
-              "min": 0,
-              "integer": true,
-              "hint": "يُرجى إدخال عدد الاقتباسات كرقم صحيح غير سالب.",
-              "messages": {
-                "required": "عدد الاقتباسات مطلوب",
-                "min": "عدد الاقتباسات أقل من الحد الأدنى المسموح (0)",
-                "type": "عدد الاقتباسات يجب أن يكون رقمًا",
-                "integer": "عدد الاقتباسات يجب أن يكون رقمًا صحيحًا دون كسور"
-              }
-            },
-            "image": {
-              "type": "file",
-              "label": "صورة الإثبات",
-              "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-              "messages": {
-                "required": "صورة الإثبات مطلوب",
-                "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-              }
-            }
-          },
-          "messages": {
-            "required": "النشر العلمي الدولي مطلوب"
-          }
-        },
-        "scientificActivity": {
-          "type": "object",
-          "label": "النشاط العلمي",
-          "fields": {
-            "awardsGrantsPatents": {
-              "type": "object",
-              "label": "الجوائز والمنح وبراءات الاختراع",
-              "fields": {
-                "isGlobal": {
-                  "type": "object",
-                  "label": "جوائز عالمية",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "award": {
-                      "type": "object",
-                      "label": "جوائز",
-                      "fields": {
-                        "active": {
-                          "type": "boolean",
-                          "label": "مفعّل",
-                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                          "messages": {
-                            "required": "مفعّل مطلوب"
-                          }
-                        },
-                        "count": {
-                          "type": "number",
-                          "label": "العدد",
-                          "min": 0,
-                          "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                          "messages": {
-                            "required": "العدد مطلوب",
-                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                            "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                          }
-                        },
-                        "pdf": {
-                          "type": "file",
-                          "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "ملف الإثبات مطلوب",
-                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        }
-                      },
-                      "messages": {
-                        "required": "جوائز مطلوب"
-                      }
-                    },
-                    "grants": {
-                      "type": "object",
-                      "label": "منح",
-                      "fields": {
-                        "active": {
-                          "type": "boolean",
-                          "label": "مفعّل",
-                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                          "messages": {
-                            "required": "مفعّل مطلوب"
-                          }
-                        },
-                        "count": {
-                          "type": "number",
-                          "label": "العدد",
-                          "min": 0,
-                          "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                          "messages": {
-                            "required": "العدد مطلوب",
-                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                            "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                          }
-                        },
-                        "pdf": {
-                          "type": "file",
-                          "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "ملف الإثبات مطلوب",
-                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        }
-                      },
-                      "messages": {
-                        "required": "منح مطلوب"
-                      }
-                    },
-                    "patents": {
-                      "type": "object",
-                      "label": "براءات اختراع",
-                      "fields": {
-                        "active": {
-                          "type": "boolean",
-                          "label": "مفعّل",
-                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                          "messages": {
-                            "required": "مفعّل مطلوب"
-                          }
-                        },
-                        "count": {
-                          "type": "number",
-                          "label": "العدد",
-                          "min": 0,
-                          "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                          "messages": {
-                            "required": "العدد مطلوب",
-                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                            "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                          }
-                        },
-                        "pdf": {
-                          "type": "file",
-                          "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "ملف الإثبات مطلوب",
-                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        }
-                      },
-                      "messages": {
-                        "required": "براءات اختراع مطلوب"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "جوائز عالمية مطلوب"
-                  }
-                },
-                "isRegional": {
-                  "type": "object",
-                  "label": "جوائز إقليمية",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "award": {
-                      "type": "object",
-                      "label": "جوائز",
-                      "fields": {
-                        "active": {
-                          "type": "boolean",
-                          "label": "مفعّل",
-                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                          "messages": {
-                            "required": "مفعّل مطلوب"
-                          }
-                        },
-                        "count": {
-                          "type": "number",
-                          "label": "العدد",
-                          "min": 0,
-                          "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                          "messages": {
-                            "required": "العدد مطلوب",
-                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                            "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                          }
-                        },
-                        "pdf": {
-                          "type": "file",
-                          "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "ملف الإثبات مطلوب",
-                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        }
-                      },
-                      "messages": {
-                        "required": "جوائز مطلوب"
-                      }
-                    },
-                    "grants": {
-                      "type": "object",
-                      "label": "منح",
-                      "fields": {
-                        "active": {
-                          "type": "boolean",
-                          "label": "مفعّل",
-                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                          "messages": {
-                            "required": "مفعّل مطلوب"
-                          }
-                        },
-                        "count": {
-                          "type": "number",
-                          "label": "العدد",
-                          "min": 0,
-                          "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                          "messages": {
-                            "required": "العدد مطلوب",
-                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                            "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                          }
-                        },
-                        "pdf": {
-                          "type": "file",
-                          "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "ملف الإثبات مطلوب",
-                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        }
-                      },
-                      "messages": {
-                        "required": "منح مطلوب"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "جوائز إقليمية مطلوب"
-                  }
-                },
-                "isLocal": {
-                  "type": "object",
-                  "label": "جوائز محلية",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "award": {
-                      "type": "object",
-                      "label": "جوائز",
-                      "fields": {
-                        "active": {
-                          "type": "boolean",
-                          "label": "مفعّل",
-                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                          "messages": {
-                            "required": "مفعّل مطلوب"
-                          }
-                        },
-                        "count": {
-                          "type": "number",
-                          "label": "العدد",
-                          "min": 0,
-                          "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                          "messages": {
-                            "required": "العدد مطلوب",
-                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                            "type": "العدد يجب أن يكون رقمًا",
-                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                          }
-                        },
-                        "pdf": {
-                          "type": "file",
-                          "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "ملف الإثبات مطلوب",
-                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        }
-                      },
-                      "messages": {
-                        "required": "جوائز مطلوب"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "جوائز محلية مطلوب"
-                  }
-                }
-              },
-              "messages": {
-                "required": "الجوائز والمنح وبراءات الاختراع مطلوبة"
-              }
-            },
-            "scientificBodyMembership": {
-              "type": "object",
-              "label": "عضوية الهيئات العلمية",
-              "fields": {
-                "isInternational": {
-                  "type": "object",
-                  "label": "عضوية هيئة علمية دولية",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "عضوية هيئة علمية دولية مطلوبة"
-                  }
-                },
-                "isSpecial": {
-                  "type": "object",
-                  "label": "عضوية جمعية علمية متخصصة",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "عضوية جمعية علمية متخصصة مطلوبة"
-                  }
-                },
-                "isLocal": {
-                  "type": "object",
-                  "label": "عضوية هيئة علمية محلية",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "عضوية هيئة علمية محلية مطلوبة"
-                  }
-                }
-              },
-              "messages": {
-                "required": "عضوية الهيئات العلمية مطلوبة"
-              }
-            },
-            "conferenceParticipation": {
-              "type": "object",
-              "label": "المشاركة في المؤتمرات",
-              "fields": {
-                "isInternationalConference": {
-                  "type": "object",
-                  "label": "مؤتمر دولي",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "مؤتمر دولي مطلوب"
-                  }
-                },
-                "isLocalConference": {
-                  "type": "object",
-                  "label": "مؤتمر محلي",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "مؤتمر محلي مطلوب"
-                  }
-                },
-                "isParticipatingConference": {
-                  "type": "object",
-                  "label": "مشاركة في مؤتمر",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "مشاركة في مؤتمر مطلوب"
-                  }
-                },
-                "isInternationalArtsExhibition": {
-                  "type": "object",
-                  "label": "معرض فني دولي",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "معرض فني دولي مطلوب"
-                  }
-                },
-                "isLocalArtsExhibition": {
-                  "type": "object",
-                  "label": "معرض فني محلي",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "معرض فني محلي مطلوب"
-                  }
-                }
-              },
-              "messages": {
-                "required": "المشاركة في المؤتمرات مطلوبة"
-              }
-            },
-            "thesisSupervision": {
-              "type": "object",
-              "label": "الإشراف على الرسائل العلمية",
-              "fields": {
-                "isSupervised": {
-                  "type": "object",
-                  "label": "الإشراف على رسائل علمية",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "الإشراف على رسائل علمية مطلوب"
-                  }
-                }
-              },
-              "messages": {
-                "required": "الإشراف على الرسائل العلمية مطلوب"
-              }
-            },
-            "publishedWorks": {
-              "type": "array",
-              "label": "المؤلفات العلمية",
-              "maxItems": 100,
-              "hint": "يُرجى إضافة المؤلفات العلمية (حتى 100 مؤلف).",
-              "fields": {
-                "scope": {
-                  "type": "enum",
-                  "label": "نوع النشر",
-                  "allowedValues": [
-                    "international",
-                    "local",
-                    "chapter",
-                    "review"
-                  ],
-                  "hint": "يُرجى اختيار نوع النشر من: international، local، chapter، review.",
-                  "messages": {
-                    "required": "نوع النشر مطلوب",
-                    "allowedValues": "نوع النشر غير صالح، القيم المسموحة: international، local، chapter، review"
-                  }
-                },
-                "link": {
-                  "type": "text",
-                  "format": "url",
-                  "pattern": "httpUrl",
-                  "label": "الرابط",
-                  "maxLength": 2048,
-                  "hint": "يُرجى إدخال رابط كامل يبدأ بـ http:// أو https://.",
-                  "messages": {
-                    "required": "الرابط مطلوب",
-                    "maxLength": "الرابط طويل جدًا، الحد الأقصى 2048 حرف",
-                    "type": "الرابط يجب أن يكون نصًا",
-                    "pattern": "الرابط غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
-                    "format": "الرابط غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
-                  }
-                },
-                "publishingHousesName": {
-                  "type": "text",
-                  "label": "اسم دار النشر",
-                  "maxLength": 255,
-                  "hint": "يُرجى كتابة اسم دار النشر (حتى 255 حرفًا).",
-                  "messages": {
-                    "required": "اسم دار النشر مطلوب",
-                    "maxLength": "اسم دار النشر طويل جدًا، الحد الأقصى 255 حرف",
-                    "type": "اسم دار النشر يجب أن يكون نصًا"
-                  }
-                },
-                "publisherName": {
-                  "type": "text",
-                  "label": "اسم الناشر",
-                  "maxLength": 255,
-                  "hint": "يُرجى كتابة اسم الناشر (حتى 255 حرفًا).",
-                  "messages": {
-                    "required": "اسم الناشر مطلوب",
-                    "maxLength": "اسم الناشر طويل جدًا، الحد الأقصى 255 حرف",
-                    "type": "اسم الناشر يجب أن يكون نصًا"
-                  }
-                },
-                "publishYear": {
-                  "type": "number",
-                  "label": "سنة النشر",
-                  "min": 1900,
-                  "max": 2100,
-                  "integer": true,
-                  "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
-                  "messages": {
-                    "required": "سنة النشر مطلوبة",
-                    "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
-                    "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
-                    "type": "سنة النشر يجب أن تكون رقمًا",
-                    "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
-                  }
-                },
-                "pdf": {
-                  "type": "file",
-                  "label": "ملف الإثبات",
-                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                  "messages": {
-                    "required": "ملف الإثبات مطلوب",
-                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                  }
-                },
-                "image": {
-                  "type": "file",
-                  "label": "صورة الإثبات",
-                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                  "messages": {
-                    "required": "صورة الإثبات مطلوب",
-                    "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                    "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                  }
-                }
-              },
-              "messages": {
-                "required": "المؤلفات العلمية مطلوبة",
-                "maxItems": "المؤلفات العلمية يجب ألا تتجاوز 100 عنصرًا"
-              }
-            },
-            "reviewActivities": {
-              "type": "object",
-              "label": "أنشطة التحكيم",
-              "fields": {
-                "isInternational": {
-                  "type": "object",
-                  "label": "تحكيم مجلات دولية",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "تحكيم مجلات دولية مطلوب"
-                  }
-                },
-                "isThesis": {
-                  "type": "object",
-                  "label": "تحكيم رسائل علمية",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "تحكيم رسائل علمية مطلوب"
-                  }
-                },
-                "isBook": {
-                  "type": "object",
-                  "label": "تحكيم كتب",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "تحكيم كتب مطلوب"
-                  }
-                }
-              },
-              "messages": {
-                "required": "أنشطة التحكيم مطلوبة"
-              }
-            },
-            "fundedResearch": {
-              "type": "object",
-              "label": "البحث الممول",
-              "fields": {
-                "isMain": {
-                  "type": "object",
-                  "label": "باحث رئيسي في بحث ممول",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "باحث رئيسي في بحث ممول مطلوب"
-                  }
-                },
-                "isParticipant": {
-                  "type": "object",
-                  "label": "مشارك في بحث ممول",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "مشارك في بحث ممول مطلوب"
-                  }
-                },
-                "isCenterOrLab": {
-                  "type": "object",
-                  "label": "عمل في مركز أو معمل بحثي",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "عمل في مركز أو معمل بحثي مطلوب"
-                  }
-                },
-                "isUni": {
-                  "type": "object",
-                  "label": "بحث ممول من الجامعة",
-                  "fields": {
-                    "active": {
-                      "type": "boolean",
-                      "label": "مفعّل",
-                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
-                      "messages": {
-                        "required": "مفعّل مطلوب"
-                      }
-                    },
-                    "count": {
-                      "type": "number",
-                      "label": "العدد",
-                      "min": 0,
-                      "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                      "messages": {
-                        "required": "العدد مطلوب",
-                        "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                        "type": "العدد يجب أن يكون رقمًا",
-                        "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                      }
-                    },
-                    "pdf": {
-                      "type": "file",
-                      "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "ملف الإثبات مطلوب",
-                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    }
-                  },
-                  "messages": {
-                    "required": "بحث ممول من الجامعة مطلوب"
-                  }
-                }
-              },
-              "messages": {
-                "required": "البحث الممول مطلوب"
-              }
-            },
-            "communityActivities": {
-              "type": "array",
-              "label": "الأنشطة المجتمعية",
-              "maxItems": 100,
-              "hint": "يُرجى إضافة الأنشطة المجتمعية (حتى 100 نشاط). ملف الإثبات اختياري.",
-              "fields": {
-                "title": {
-                  "type": "array",
-                  "maxItems": 50,
-                  "allowedValues": [
-                    "المشاركة في إعداد وتنفيذ البرامج الدراسية",
-                    "المشاريع القومية",
-                    "برامج ذات مردود مجتمعي",
-                    "القوافل",
-                    "عضوية لجان علمية بالجامعة أو خارجها",
-                    "استشارات وخدمات مجتمعية",
-                    "الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني",
-                    "مشاركة في أعمال إنسانية",
-                    "المشاركة في أعمال الجودة",
-                    "مدير وحدة الجودة بالكلية",
-                    "رئيس معيار",
-                    "عضو بأحد المعايير",
-                    "الأنشطة الجامعية",
-                    "أنشطة طلابية ومجتمعية",
-                    "عضوية لجان ترقيات",
-                    "مناصب إدارية"
-                  ],
-                  "label": "نوع النشاط",
-                  "hint": "يُرجى اختيار نوع النشاط من القائمة (حتى 50 نوعًا).",
-                  "messages": {
-                    "required": "نوع النشاط مطلوب",
-                    "allowedValues": "نوع النشاط غير صالح، القيم المسموحة: المشاركة في إعداد وتنفيذ البرامج الدراسية، المشاريع القومية، برامج ذات مردود مجتمعي، القوافل، عضوية لجان علمية بالجامعة أو خارجها، استشارات وخدمات مجتمعية، الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني، مشاركة في أعمال إنسانية، المشاركة في أعمال الجودة، مدير وحدة الجودة بالكلية، رئيس معيار، عضو بأحد المعايير، الأنشطة الجامعية، أنشطة طلابية ومجتمعية، عضوية لجان ترقيات، مناصب إدارية",
-                    "maxItems": "نوع النشاط يجب ألا يتجاوز 50 عنصرًا"
-                  }
-                },
-                "administrativePosition": {
-                  "type": "enum",
-                  "allowedValues": [
-                    "رئيس جامعة",
-                    "نائب رئيس جامعة",
-                    "مناصب مرموقة خارج الجامعة",
-                    "عميد كلية",
-                    "وكيل كلية",
-                    "رئيس قسم",
-                    "مدير برنامج أكاديمي"
-                  ],
-                  "requiredWhen": {
-                    "field": "title",
-                    "value": "مناصب إدارية"
-                  },
-                  "label": "المنصب الإداري",
-                  "hint": "يُرجى اختيار المنصب الإداري من: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي.",
-                  "messages": {
-                    "required": "المنصب الإداري مطلوب",
-                    "allowedValues": "المنصب الإداري غير صالح، القيم المسموحة: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي"
-                  }
-                },
-                "count": {
-                  "type": "number",
-                  "label": "العدد",
-                  "min": 0,
-                  "integer": true,
-                  "hint": "يُرجى إدخال عدد صحيح غير سالب.",
-                  "messages": {
-                    "required": "العدد مطلوب",
-                    "min": "العدد أقل من الحد الأدنى المسموح (0)",
-                    "type": "العدد يجب أن يكون رقمًا",
-                    "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
-                  }
-                },
-                "pdf": {
-                  "type": "file",
-                  "label": "ملف الإثبات",
-                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                  "alwaysVisible": true,
-                  "messages": {
-                    "required": "ملف الإثبات مطلوب",
-                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                  }
-                }
-              },
-              "messages": {
-                "required": "الأنشطة المجتمعية مطلوبة",
-                "maxItems": "الأنشطة المجتمعية يجب ألا تتجاوز 100 عنصرًا"
-              }
-            }
-          },
-          "messages": {
-            "required": "النشاط العلمي مطلوب"
-          }
-        },
-        "internationalResearchEvaluation.*.isSpecialized": {
-          "type": "boolean",
-          "label": "متخصصة",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "متخصصة مطلوب"
-          }
-        },
-        "internationalResearchEvaluation.*.councilRatingBand": {
-          "type": "enum",
-          "label": "تقييم المجلس الأعلى",
-          "allowedValues": [
-            "7",
-            "5-6",
-            "3-4",
-            "1-2"
-          ],
-          "hint": "يُرجى اختيار تقييم المجلس الأعلى من: 7، 5-6، 3-4، 1-2.",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "تقييم المجلس الأعلى مطلوب",
-            "allowedValues": "تقييم المجلس الأعلى غير صالح، القيم المسموحة: 7، 5-6، 3-4، 1-2"
-          }
-        },
-        "internationalResearchEvaluation.*.quartile": {
-          "type": "enum",
-          "label": "الربع (Quartile)",
-          "allowedValues": [
-            "q1",
-            "q2",
-            "q3",
-            "q4"
-          ],
-          "hint": "يُرجى اختيار الربع (Quartile) من: q1، q2، q3، q4.",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "الربع (Quartile) مطلوب",
-            "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
-          }
-        },
-        "internationalResearchEvaluation.*.researcherRole": {
-          "type": "enum",
-          "label": "دور الباحث",
-          "allowedValues": [
-            "وحيد",
-            "مراسل",
-            "مشارك"
-          ],
-          "hint": "يُرجى اختيار دورك في البحث من: وحيد، مراسل، مشارك.",
-          "requiredOnSubmit": true,
-          "messages": {
-            "required": "دور الباحث مطلوب",
-            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: وحيد، مراسل، مشارك"
           }
         }
       }
@@ -5379,117 +4869,6 @@ export const FORM_RULES_FIXTURE = {
         }
       }
     },
-        "nationalId": {
-          "type": "text",
-          "pattern": "nid",
-          "label": "الرقم القومي",
-          "hint": "يُرجى إدخال الرقم القومي المكوّن من 14 رقمًا إنجليزيًا (مثال: 29801011234567).",
-          "messages": {
-            "required": "الرقم القومي مطلوب",
-            "type": "الرقم القومي يجب أن يكون نصًا",
-            "pattern": "الرقم القومي غير صالح، رقم قومي من 14 رقمًا إنجليزيًا (مثال: 29801011234567)"
-          }
-        },
-        "nameAr": {
-          "type": "text",
-          "required": true,
-          "minLength": 3,
-          "label": "الاسم بالعربية",
-          "hint": "يُرجى كتابة اسم المؤلف بالعربية (3 أحرف على الأقل).",
-          "messages": {
-            "required": "الاسم بالعربية مطلوب",
-            "minLength": "الاسم بالعربية قصير جدًا، الحد الأدنى 3 حرف",
-            "type": "الاسم بالعربية يجب أن يكون نصًا"
-          }
-        },
-        "nameEn": {
-          "type": "text",
-          "required": true,
-          "minLength": 3,
-          "label": "الاسم بالإنجليزية",
-          "hint": "يُرجى كتابة اسم المؤلف بالإنجليزية (3 أحرف على الأقل).",
-          "messages": {
-            "required": "الاسم بالإنجليزية مطلوب",
-            "minLength": "الاسم بالإنجليزية قصير جدًا، الحد الأدنى 3 حرف",
-            "type": "الاسم بالإنجليزية يجب أن يكون نصًا"
-          }
-        },
-        "email": {
-          "type": "email",
-          "required": true,
-          "pattern": "email",
-          "label": "البريد الإلكتروني للمؤلف",
-          "hint": "يُرجى إدخال بريد المؤلف الإلكتروني (مثال: name@example.com).",
-          "messages": {
-            "required": "البريد الإلكتروني للمؤلف مطلوب",
-            "type": "البريد الإلكتروني للمؤلف يجب أن يكون نصًا",
-            "pattern": "البريد الإلكتروني للمؤلف غير صالح، بريد إلكتروني بصيغة name@domain.tld (مثال: name@example.com)"
-          }
-        },
-        "job": {
-          "type": "text",
-          "required": true,
-          "maxLength": 100,
-          "label": "الوظيفة",
-          "hint": "يُرجى كتابة الوظيفة الحالية (حتى 100 حرف، مثال: associate professor).",
-          "messages": {
-            "required": "الوظيفة مطلوبة",
-            "maxLength": "الوظيفة طويلة جدًا، الحد الأقصى 100 حرف",
-            "type": "الوظيفة يجب أن تكون نصًا"
-          }
-        },
-        "academicDegree": {
-          "type": "enum",
-          "required": true,
-          "allowedValues": [
-            "معيد",
-            "مدرس مساعد",
-            "مدرس",
-            "استاذ مساعد",
-            "استاذ"
-          ],
-          "label": "الدرجة العلمية",
-          "hint": "يُرجى اختيار الدرجة العلمية من: معيد، مدرس مساعد، مدرس، استاذ مساعد، استاذ.",
-          "messages": {
-            "required": "الدرجة العلمية مطلوبة",
-            "allowedValues": "الدرجة العلمية غير صالحة، القيم المسموحة: معيد، مدرس مساعد، مدرس، استاذ مساعد، استاذ"
-          }
-        },
-        "university": {
-          "type": "text",
-          "maxLength": 150,
-          "label": "الجامعة",
-          "hint": "يُرجى اختيار الجامعة من القائمة.",
-          "messages": {
-            "required": "الجامعة مطلوبة",
-            "maxLength": "الجامعة طويلة جدًا، الحد الأقصى 150 حرف",
-            "type": "الجامعة يجب أن تكون نصًا"
-          }
-        },
-        "college": {
-          "type": "text",
-          "maxLength": 150,
-          "label": "الكلية",
-          "hint": "يُرجى اختيار الكلية من القائمة (بعد اختيار الجامعة).",
-          "messages": {
-            "required": "الكلية مطلوبة",
-            "maxLength": "الكلية طويلة جدًا، الحد الأقصى 150 حرف",
-            "type": "الكلية يجب أن تكون نصًا"
-          }
-        },
-        "department": {
-          "type": "text",
-          "maxLength": 150,
-          "label": "القسم",
-          "hint": "يُرجى اختيار القسم من القائمة (بعد اختيار الكلية).",
-          "messages": {
-            "required": "القسم مطلوب",
-            "maxLength": "القسم طويل جدًا، الحد الأقصى 150 حرف",
-            "type": "القسم يجب أن يكون نصًا"
-          }
-        }
-      }
-    },
     "grievance": {
       "key": "grievance",
       "title": "التظلم",
@@ -5529,18 +4908,7 @@ export const FORM_RULES_FIXTURE = {
             "range": "يُرجى تعيين محكّم واحد على الأقل وبحد أقصى 3 محكّمين."
           },
           "label": "قائمة المحكّمين",
-          "hint": "يُرجى اختيار محكّم واحد على الأقل وحتى 3 محكّمين محكّمين نشطين. لاستبدال محكّم أو إزالته، يُرجى حذفه من القائمة وكتابة السبب، وسيُسجَّل المحكّم السابق في سجل الاستبدالات."
-        },
-        "reason": {
-          "type": "text",
-          "maxLength": 500,
-          "label": "سبب استبدال المحكّم",
-          "hint": "يُرجى كتابة سبب استبدال المحكّم أو إزالته (مثال: اعتذار المحكّم أو طلبه إنهاء عمله).",
-          "messages": {
-            "required": "سبب استبدال المحكّم مطلوب",
-            "maxLength": "سبب استبدال المحكّم طويل جدًا، الحد الأقصى 500 حرف",
-            "type": "سبب استبدال المحكّم يجب أن يكون نصًا"
-          }
+          "hint": "يُرجى اختيار محكّم واحد على الأقل وحتى 3 محكّمين محكّمين نشطين، ولا يمكن تعيين مقدّم الطلب محكّمًا على طلبه."
         }
       }
     },
@@ -5876,87 +5244,196 @@ export const FORM_RULES_FIXTURE = {
         },
         "researches": {
           "type": "array",
-          "label": "ب) التقييم العلمي للبحوث الدولية",
-          "hint": "يُرجى إضافة الأبحاث الدولية (آخر 5 سنوات) مع بيانات كل بحث ومستنداته، بحد أقصى 5 أبحاث.",
+          "label": "قائمة الأبحاث العلمية",
           "maxItems": 5,
+          "minItemsOnSubmit": 1,
+          "hint": "يُرجى إضافة بحث واحد على الأقل، وبحد أقصى 5 أبحاث.",
           "messages": {
             "required": "قائمة الأبحاث العلمية مطلوبة",
-            "maxItems": "يُرجى ألا يزيد عدد الأبحاث في الطلب عن 5."
-          },
-          "fields": {
-            "title": {
-              "type": "text",
-              "label": "عنوان البحث",
-              "maxLength": 500,
-              "requiredOnSubmit": true,
-              "messages": {
-                "required": "عنوان البحث مطلوب",
-                "maxLength": "عنوان البحث طويل جدًا، الحد الأقصى 500 حرف",
-                "type": "عنوان البحث يجب أن يكون نصًا"
-              }
-            },
-            "journalName": {
-              "type": "text",
-              "label": "اسم المجلة",
-              "maxLength": 500,
-              "requiredOnSubmit": true,
-              "messages": {
-                "required": "اسم المجلة مطلوب",
-                "maxLength": "اسم المجلة طويل جدًا، الحد الأقصى 500 حرف",
-                "type": "اسم المجلة يجب أن يكون نصًا"
-              }
-            },
-            "publicationYear": {
-              "type": "number",
-              "label": "سنة النشر",
-              "min": 1900,
-              "max": 2100,
-              "integer": true,
-              "messages": {
-                "required": "سنة النشر مطلوب",
-                "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
-                "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
-                "type": "سنة النشر يجب أن يكون رقمًا",
-                "integer": "سنة النشر يجب أن يكون رقمًا صحيحًا دون كسور"
-              },
-              "requiredOnSubmit": true
-            },
-            "quartile": {
-              "type": "enum",
-              "label": "الربع (Quartile)",
-              "allowedValues": [
-                "q1",
-                "q2",
-                "q3",
-                "q4"
-              ],
-              "hint": "Q1=6، Q2=5، Q3=4، Q4=3.",
-              "messages": {
-                "required": "الربع (Quartile) مطلوب",
-                "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
-              },
-              "requiredOnSubmit": true
-            },
-            "applicantRole": {
-              "type": "enum",
-              "label": "دور الباحث",
-              "allowedValues": [
-                "first_author",
-                "corresponding_author",
-                "other"
-              ],
-              "hint": "باحث أول: نصف درجة، باحث مراسل: نصف درجة، غير ذلك: لا درجة.",
-              "messages": {
-                "required": "دور الباحث مطلوب",
-                "allowedValues": "دور الباحث غير صالح، القيم المسموحة: first_author، corresponding_author، other"
-              },
-              "requiredOnSubmit": true
-            },
-            "attachments": {
-              "type": "record",
-              "label": "مرفقات البحث",
-              "hint": "يُرجى إرفاق مستندات البحث (PDF) باسم researches[{index}][attachments][{name}]."
-            }
+            "maxItems": "قائمة الأبحاث العلمية يجب ألا تتجاوز 5 عناصر",
+            "minItems": "قائمة الأبحاث العلمية يجب أن تتضمن عنصر واحد على الأقل"
+          }
+        },
+        "researches.*.journalTitle": {
+          "type": "text",
+          "label": "عنوان المجلة",
+          "maxLength": 500,
+          "hint": "يُرجى كتابة الاسم الكامل للمجلة كما هو منشور (حتى 500 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "عنوان المجلة مطلوب",
+            "maxLength": "عنوان المجلة طويل جدًا، الحد الأقصى 500 حرف",
+            "type": "عنوان المجلة يجب أن يكون نصًا"
+          }
+        },
+        "researches.*.journalUrl": {
+          "type": "text",
+          "format": "url",
+          "pattern": "httpUrl",
+          "label": "رابط المجلة",
+          "maxLength": 2048,
+          "hint": "يُرجى إدخال رابط المجلة كاملًا، على أن يبدأ بـ http:// أو https://.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رابط المجلة مطلوب",
+            "maxLength": "رابط المجلة طويل جدًا، الحد الأقصى 2048 حرف",
+            "type": "رابط المجلة يجب أن يكون نصًا",
+            "pattern": "رابط المجلة غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+            "format": "رابط المجلة غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+          }
+        },
+        "researches.*.researchTitle": {
+          "type": "text",
+          "label": "عنوان البحث",
+          "maxLength": 500,
+          "hint": "يُرجى كتابة عنوان البحث كاملًا كما هو منشور (حتى 500 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "عنوان البحث مطلوب",
+            "maxLength": "عنوان البحث طويل جدًا، الحد الأقصى 500 حرف",
+            "type": "عنوان البحث يجب أن يكون نصًا"
+          }
+        },
+        "researches.*.researchUrl": {
+          "type": "text",
+          "format": "url",
+          "pattern": "httpUrl",
+          "label": "رابط البحث",
+          "maxLength": 2048,
+          "hint": "يُرجى إدخال رابط البحث كاملًا، على أن يبدأ بـ http:// أو https://.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رابط البحث مطلوب",
+            "maxLength": "رابط البحث طويل جدًا، الحد الأقصى 2048 حرف",
+            "type": "رابط البحث يجب أن يكون نصًا",
+            "pattern": "رابط البحث غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+            "format": "رابط البحث غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+          }
+        },
+        "researches.*.journal_ISSN": {
+          "type": "text",
+          "label": "رقم ISSN للمجلة",
+          "maxLength": 100,
+          "hint": "يُرجى إدخال رقم ISSN كما هو مكتوب على المجلة (حتى 100 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رقم ISSN للمجلة مطلوب",
+            "maxLength": "رقم ISSN للمجلة طويل جدًا، الحد الأقصى 100 حرف",
+            "type": "رقم ISSN للمجلة يجب أن يكون نصًا"
+          }
+        },
+        "researches.*.publishDate": {
+          "type": "date",
+          "format": "YYYY-MM-DD",
+          "pattern": "isoDate",
+          "label": "تاريخ النشر",
+          "hint": "يُرجى استخدام الصيغة YYYY-MM-DD (مثال: 2026-09-30).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تاريخ النشر مطلوب",
+            "pattern": "تاريخ النشر غير صالح، تاريخ بصيغة YYYY-MM-DD (مثال: 2026-09-30)",
+            "format": "تاريخ النشر غير صالح، الصيغة المطلوبة YYYY-MM-DD (مثال: 2026-09-30)"
+          }
+        },
+        "researches.*.pageCountFrom": {
+          "type": "text",
+          "label": "رقم الصفحة الابتدائية",
+          "maxLength": 20,
+          "hint": "يُرجى إدخال رقم الصفحة الابتدائية بالأرقام الإنجليزية (حتى 20 خانة).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رقم الصفحة الابتدائية مطلوب",
+            "maxLength": "رقم الصفحة الابتدائية طويل جدًا، الحد الأقصى 20 حرف",
+            "type": "رقم الصفحة الابتدائية يجب أن يكون نصًا"
+          }
+        },
+        "researches.*.pageCountTo": {
+          "type": "text",
+          "label": "رقم الصفحة النهائية",
+          "maxLength": 20,
+          "hint": "يُرجى إدخال رقم الصفحة النهائية بالأرقام الإنجليزية، على ألا يقل عن رقم الصفحة الابتدائية.",
+          "requiredOnSubmit": true,
+          "rule": "pageRange",
+          "messages": {
+            "required": "رقم الصفحة النهائية مطلوب",
+            "maxLength": "رقم الصفحة النهائية طويل جدًا، الحد الأقصى 20 حرف",
+            "type": "رقم الصفحة النهائية يجب أن يكون نصًا",
+            "pageRange": "رقم الصفحة الابتدائية يجب ألا يتجاوز رقم الصفحة النهائية"
+          }
+        },
+        "researches.*.DOIFactor": {
+          "type": "text",
+          "label": "DOI",
+          "maxLength": 255,
+          "hint": "يُرجى إدخال معرّف DOI كاملًا (حتى 255 حرفًا).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "DOI مطلوب",
+            "maxLength": "DOI طويل جدًا، الحد الأقصى 255 حرف",
+            "type": "DOI يجب أن يكون نصًا"
+          }
+        },
+        "researches.*.impactFactor": {
+          "type": "number",
+          "label": "معامل التأثير",
+          "min": 0,
+          "integer": false,
+          "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "معامل التأثير مطلوب",
+            "min": "معامل التأثير أقل من الحد الأدنى المسموح (0)",
+            "type": "معامل التأثير يجب أن يكون رقمًا"
+          }
+        },
+        "researches.*.quartile": {
+          "type": "enum",
+          "label": "الربع (Quartile)",
+          "allowedValues": [
+            "q1",
+            "q2",
+            "q3",
+            "q4"
+          ],
+          "hint": "يُرجى اختيار الربع (Quartile) من: Q1، Q2، Q3، Q4.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "الربع (Quartile) مطلوب",
+            "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
+          }
+        },
+        "researches.*.researcherRole": {
+          "type": "enum",
+          "label": "دور الباحث",
+          "allowedValues": [
+            "first_author",
+            "corresponding_author",
+            "other"
+          ],
+          "hint": "يُرجى اختيار دورك في البحث: باحث أول، باحث مراسل، أو غير ذلك.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "دور الباحث مطلوب",
+            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: first_author، corresponding_author، other"
+          }
+        },
+        "researches.*.isWosIndexed": {
+          "type": "boolean",
+          "label": "مصنفة في Web of Science",
+          "hint": "يُرجى تحديد ما إذا كانت المجلة مصنفة في Web of Science.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "مصنفة في Web of Science مطلوب"
+          }
+        },
+        "researches.*.file": {
+          "type": "file",
+          "label": "ملف الإثبات",
+          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+          "messages": {
+            "required": "ملف الإثبات مطلوب",
+            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
           }
         },
         "internationalPublishing": {
@@ -5989,14 +5466,14 @@ export const FORM_RULES_FIXTURE = {
                 "integer": "عدد الاقتباسات يجب أن يكون رقمًا صحيحًا دون كسور"
               }
             },
-            "image": {
+            "file": {
               "type": "file",
-              "label": "صورة الإثبات",
-              "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+              "label": "ملف الإثبات",
+              "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
               "messages": {
-                "required": "صورة الإثبات مطلوب",
-                "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                "required": "ملف الإثبات مطلوب",
+                "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
               }
             }
           },
@@ -6040,33 +5517,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 10,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -6090,33 +5559,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 10,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -6140,33 +5601,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 10,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -6207,33 +5660,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 10,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -6257,33 +5702,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 10,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -6324,33 +5761,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 10,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -6388,33 +5817,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -6438,33 +5859,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -6474,7 +5887,7 @@ export const FORM_RULES_FIXTURE = {
                 },
                 "isLocal": {
                   "type": "object",
-                  "label": "عضوية هيئة علمية محلية",
+                  "label": "عضوية هيئة تحرير مجلة محلية",
                   "fields": {
                     "active": {
                       "type": "boolean",
@@ -6488,38 +5901,30 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
                     }
                   },
                   "messages": {
-                    "required": "عضوية هيئة علمية محلية مطلوبة"
+                    "required": "عضوية هيئة تحرير مجلة محلية مطلوبة"
                   }
                 }
               },
@@ -6547,33 +5952,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -6597,33 +5994,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -6631,9 +6020,9 @@ export const FORM_RULES_FIXTURE = {
                     "required": "مؤتمر محلي مطلوب"
                   }
                 },
-                "isParticipatingConference": {
+                "isOrganizing": {
                   "type": "object",
-                  "label": "مشاركة في مؤتمر",
+                  "label": "تنظيم مؤتمر أو ورشة أو رئاسة جلسات",
                   "fields": {
                     "active": {
                       "type": "boolean",
@@ -6647,38 +6036,30 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
                     }
                   },
                   "messages": {
-                    "required": "مشاركة في مؤتمر مطلوب"
+                    "required": "تنظيم مؤتمر أو ورشة أو رئاسة جلسات مطلوب"
                   }
                 }
               },
@@ -6711,33 +6092,25 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 10,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
                         }
                       },
@@ -6765,7 +6138,7 @@ export const FORM_RULES_FIXTURE = {
                         "chapter",
                         "review"
                       ],
-                      "hint": "يُرجى اختيار نوع النشر من: international، local، chapter، review.",
+                      "hint": "يُرجى اختيار نوع النشر من: دولي، محلي، فصل من كتاب، مراجعة.",
                       "messages": {
                         "required": "نوع النشر مطلوب",
                         "allowedValues": "نوع النشر غير صالح، القيم المسموحة: international، local، chapter، review"
@@ -6823,24 +6196,14 @@ export const FORM_RULES_FIXTURE = {
                         "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -6869,38 +6232,114 @@ export const FORM_RULES_FIXTURE = {
                           "type": "number",
                           "label": "العدد",
                           "min": 0,
+                          "max": 10,
                           "integer": true,
-                          "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
                           "messages": {
                             "required": "العدد مطلوب",
                             "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                             "type": "العدد يجب أن يكون رقمًا",
                             "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                           }
                         },
-                        "pdf": {
+                        "file": {
                           "type": "file",
                           "label": "ملف الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                           "messages": {
                             "required": "ملف الإثبات مطلوب",
                             "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                             "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                           }
-                        },
-                        "image": {
-                          "type": "file",
-                          "label": "صورة الإثبات",
-                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                          "messages": {
-                            "required": "صورة الإثبات مطلوب",
-                            "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                            "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                          }
                         }
                       },
                       "messages": {
                         "required": "تحكيم مجلات دولية مطلوب"
+                      }
+                    },
+                    "isThesis": {
+                      "type": "object",
+                      "label": "تحكيم رسائل علمية",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "count": {
+                          "type": "number",
+                          "label": "العدد",
+                          "min": 0,
+                          "max": 10,
+                          "integer": true,
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
+                          "messages": {
+                            "required": "العدد مطلوب",
+                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
+                            "type": "العدد يجب أن يكون رقمًا",
+                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "تحكيم رسائل علمية مطلوب"
+                      }
+                    },
+                    "isBook": {
+                      "type": "object",
+                      "label": "تحكيم كتب",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "count": {
+                          "type": "number",
+                          "label": "العدد",
+                          "min": 0,
+                          "max": 10,
+                          "integer": true,
+                          "hint": "يُرجى ألا يزيد العدد عن 10.",
+                          "messages": {
+                            "required": "العدد مطلوب",
+                            "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                            "max": "العدد أكبر من الحد الأقصى المسموح (10)",
+                            "type": "العدد يجب أن يكون رقمًا",
+                            "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "تحكيم كتب مطلوب"
                       }
                     }
                   },
@@ -6933,33 +6372,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -6983,33 +6414,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -7033,33 +6456,25 @@ export const FORM_RULES_FIXTURE = {
                       "type": "number",
                       "label": "العدد",
                       "min": 0,
+                      "max": 10,
                       "integer": true,
-                      "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                      "hint": "يُرجى ألا يزيد العدد عن 10.",
                       "messages": {
                         "required": "العدد مطلوب",
                         "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                        "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                         "type": "العدد يجب أن يكون رقمًا",
                         "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                       }
                     },
-                    "pdf": {
+                    "file": {
                       "type": "file",
                       "label": "ملف الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                       "messages": {
                         "required": "ملف الإثبات مطلوب",
                         "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
                         "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-                      }
-                    },
-                    "image": {
-                      "type": "file",
-                      "label": "صورة الإثبات",
-                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
-                      "messages": {
-                        "required": "صورة الإثبات مطلوب",
-                        "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                        "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
                       }
                     }
                   },
@@ -7087,65 +6502,44 @@ export const FORM_RULES_FIXTURE = {
                     "برامج ذات مردود مجتمعي",
                     "القوافل",
                     "عضوية لجان علمية بالجامعة أو خارجها",
-                    "استشارات وخدمات مجتمعية",
+                    "استشارات وخدمات مجتمعية وثقافية",
                     "الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني",
-                    "مشاركة في أعمال إنسانية",
+                    "المشاركة في الأعمال الإنشائية",
                     "المشاركة في أعمال الجودة",
                     "مدير وحدة الجودة بالكلية",
                     "رئيس معيار",
                     "عضو بأحد المعايير",
                     "الأنشطة الجامعية",
                     "أنشطة طلابية ومجتمعية",
-                    "عضوية لجان ترقيات",
-                    "مناصب إدارية"
+                    "عضوية لجان ترقيات"
                   ],
                   "label": "نوع النشاط",
-                  "hint": "يُرجى اختيار نوع النشاط من القائمة (حتى 50 نوعًا).",
+                  "hint": "يُرجى اختيار نوع النشاط من القائمة.",
                   "messages": {
                     "required": "نوع النشاط مطلوب",
-                    "allowedValues": "نوع النشاط غير صالح، القيم المسموحة: المشاركة في إعداد وتنفيذ البرامج الدراسية، المشاريع القومية، برامج ذات مردود مجتمعي، القوافل، عضوية لجان علمية بالجامعة أو خارجها، استشارات وخدمات مجتمعية، الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني، مشاركة في أعمال إنسانية، المشاركة في أعمال الجودة، مدير وحدة الجودة بالكلية، رئيس معيار، عضو بأحد المعايير، الأنشطة الجامعية، أنشطة طلابية ومجتمعية، عضوية لجان ترقيات، مناصب إدارية",
+                    "allowedValues": "نوع النشاط غير صالح، القيم المسموحة: المشاركة في إعداد وتنفيذ البرامج الدراسية، المشاريع القومية، برامج ذات مردود مجتمعي، القوافل، عضوية لجان علمية بالجامعة أو خارجها، استشارات وخدمات مجتمعية وثقافية، الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني، المشاركة في الأعمال الإنشائية، المشاركة في أعمال الجودة، مدير وحدة الجودة بالكلية، رئيس معيار، عضو بأحد المعايير، الأنشطة الجامعية، أنشطة طلابية ومجتمعية، عضوية لجان ترقيات",
                     "maxItems": "نوع النشاط يجب ألا يتجاوز 50 عنصرًا"
-                  }
-                },
-                "administrativePosition": {
-                  "type": "enum",
-                  "allowedValues": [
-                    "رئيس جامعة",
-                    "نائب رئيس جامعة",
-                    "مناصب مرموقة خارج الجامعة",
-                    "عميد كلية",
-                    "وكيل كلية",
-                    "رئيس قسم",
-                    "مدير برنامج أكاديمي"
-                  ],
-                  "requiredWhen": {
-                    "field": "title",
-                    "value": "مناصب إدارية"
-                  },
-                  "label": "المنصب الإداري",
-                  "hint": "يُرجى اختيار المنصب الإداري من: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي.",
-                  "messages": {
-                    "required": "المنصب الإداري مطلوب",
-                    "allowedValues": "المنصب الإداري غير صالح، القيم المسموحة: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي"
                   }
                 },
                 "count": {
                   "type": "number",
                   "label": "العدد",
                   "min": 0,
+                  "max": 10,
                   "integer": true,
-                  "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                  "hint": "يُرجى ألا يزيد العدد عن 10.",
                   "messages": {
                     "required": "العدد مطلوب",
                     "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                    "max": "العدد أكبر من الحد الأقصى المسموح (10)",
                     "type": "العدد يجب أن يكون رقمًا",
                     "integer": "العدد يجب أن يكون رقمًا صحيحًا دون كسور"
                   }
                 },
-                "pdf": {
+                "file": {
                   "type": "file",
                   "label": "ملف الإثبات",
-                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
                   "alwaysVisible": true,
                   "messages": {
                     "required": "ملف الإثبات مطلوب",
@@ -7158,10 +6552,988 @@ export const FORM_RULES_FIXTURE = {
                 "required": "الأنشطة المجتمعية مطلوبة",
                 "maxItems": "الأنشطة المجتمعية يجب ألا تتجاوز 100 عنصرًا"
               }
+            },
+            "administrativePositions": {
+              "type": "array",
+              "label": "المناصب الإدارية",
+              "hint": "يُرجى إضافة المناصب الإدارية التي شغلها المتقدم مع مستند الإثبات لكل منصب.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "المنصب الإداري",
+                  "hint": "يُرجى اختيار المنصب الإداري من: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي.",
+                  "allowedValues": [
+                    "رئيس جامعة",
+                    "نائب رئيس جامعة",
+                    "مناصب مرموقة خارج الجامعة",
+                    "عميد كلية",
+                    "وكيل كلية",
+                    "رئيس قسم",
+                    "مدير برنامج أكاديمي"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "label": "المنصب الإداري"
+                  },
+                  "messages": {
+                    "required": "المنصب الإداري مطلوب",
+                    "allowedValues": "المنصب الإداري غير صالح، القيم المسموحة: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المناصب الإدارية مطلوبة"
+              }
             }
           },
           "messages": {
             "required": "النشاط العلمي مطلوب"
+          }
+        }
+      }
+    },
+    "encouragingHuman": {
+      "key": "encouragingHuman",
+      "title": "جائزة الجامعة التشجيعية (العلوم الإنسانية)",
+      "maxEntries": null,
+      "fields": {
+        "awardId": {
+          "type": "objectId",
+          "label": "الجائزة",
+          "messages": {
+            "required": "الجائزة مطلوبة",
+            "pattern": "الجائزة غير صالحة، معرّف من 24 خانة (أرقام وحروف a-f) (مثال: 66a1b2c3d4e5f60718293a4b)"
+          }
+        },
+        "status": {
+          "type": "text",
+          "label": "حالة الطلب",
+          "messages": {
+            "required": "حالة الطلب مطلوبة",
+            "type": "حالة الطلب يجب أن تكون نصًا"
+          }
+        },
+        "scientificActivity": {
+          "type": "object",
+          "label": "النشاط العلمي",
+          "fields": {
+            "awardsGrantsPatents": {
+              "type": "object",
+              "label": "الجوائز والمنح وبراءات الاختراع",
+              "messages": {
+                "required": "الجوائز والمنح وبراءات الاختراع مطلوبة"
+              }
+            },
+            "scientificBodyMembership": {
+              "type": "object",
+              "label": "عضوية الهيئات العلمية",
+              "messages": {
+                "required": "عضوية الهيئات العلمية مطلوبة"
+              }
+            },
+            "conferenceParticipation": {
+              "type": "object",
+              "label": "المشاركة في المؤتمرات",
+              "messages": {
+                "required": "المشاركة في المؤتمرات مطلوبة"
+              }
+            },
+            "academicActivities": {
+              "type": "object",
+              "label": "الأنشطة الأكاديمية",
+              "hint": "يُرجى إضافة أعمال تحقيق أو ترجمة الكتب، مع مستند إثبات لكل عمل.",
+              "fields": {
+                "bookTranslations": {
+                  "type": "array",
+                  "label": "تحقيق وترجمة الكتب",
+                  "hint": "أضِف أعمال تحقيق أو ترجمة الكتب مع عنوان الكتاب ومستند الإثبات لكل عمل.",
+                  "maxItems": 100,
+                  "fields": {
+                    "title": {
+                      "type": "text",
+                      "label": "عنوان الكتاب المترجم",
+                      "maxLength": 255,
+                      "hint": "يُرجى إدخال عنوان الكتاب المترجم.",
+                      "messages": {
+                        "required": "عنوان الكتاب المترجم مطلوب",
+                        "maxLength": "عنوان الكتاب المترجم طويل جدًا، الحد الأقصى 255 حرف",
+                        "type": "عنوان الكتاب المترجم يجب أن يكون نصًا"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحقيق وترجمة الكتب مطلوب",
+                    "maxItems": "تحقيق وترجمة الكتب يجب ألا يتجاوز 100 عنصرًا"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الأنشطة الأكاديمية مطلوبة"
+              }
+            },
+            "thesisSupervision": {
+              "type": "object",
+              "label": "الإشراف على الرسائل العلمية",
+              "messages": {
+                "required": "الإشراف على الرسائل العلمية مطلوب"
+              }
+            },
+            "publishedWorks": {
+              "type": "array",
+              "label": "المؤلفات العلمية",
+              "hint": "يُرجى إضافة المؤلفات العلمية المنشورة مع مستند الإثبات لكل مؤلف.",
+              "fields": {
+                "scope": {
+                  "type": "enum",
+                  "label": "نوع النشر",
+                  "allowedValues": [
+                    "international",
+                    "local",
+                    "chapter",
+                    "review"
+                  ],
+                  "hint": "يُرجى اختيار نوع النشر من: دولي، محلي، فصل من كتاب، مراجعة.",
+                  "messages": {
+                    "required": "نوع النشر مطلوب",
+                    "allowedValues": "نوع النشر غير صالح، القيم المسموحة: international، local، chapter، review"
+                  }
+                },
+                "publishingHousesName": {
+                  "type": "text",
+                  "label": "اسم دار النشر",
+                  "maxLength": 255,
+                  "hint": "يُرجى كتابة اسم دار النشر (حتى 255 حرفًا).",
+                  "messages": {
+                    "required": "اسم دار النشر مطلوب",
+                    "maxLength": "اسم دار النشر طويل جدًا، الحد الأقصى 255 حرف",
+                    "type": "اسم دار النشر يجب أن يكون نصًا"
+                  }
+                },
+                "publisherName": {
+                  "type": "text",
+                  "label": "اسم الناشر",
+                  "maxLength": 255,
+                  "hint": "يُرجى كتابة اسم الناشر (حتى 255 حرفًا).",
+                  "messages": {
+                    "required": "اسم الناشر مطلوب",
+                    "maxLength": "اسم الناشر طويل جدًا، الحد الأقصى 255 حرف",
+                    "type": "اسم الناشر يجب أن يكون نصًا"
+                  }
+                },
+                "publishYear": {
+                  "type": "number",
+                  "label": "سنة النشر",
+                  "min": 1900,
+                  "max": 2100,
+                  "integer": true,
+                  "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
+                  "messages": {
+                    "required": "سنة النشر مطلوبة",
+                    "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
+                    "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
+                    "type": "سنة النشر يجب أن تكون رقمًا",
+                    "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
+                  }
+                },
+                "link": {
+                  "type": "text",
+                  "label": "الرابط",
+                  "maxLength": 2048,
+                  "hint": "يُرجى إدخال رابط كامل يبدأ بـ http:// أو https://.",
+                  "required": false,
+                  "messages": {
+                    "required": "الرابط مطلوب",
+                    "maxLength": "الرابط طويل جدًا، الحد الأقصى 2048 حرف",
+                    "type": "الرابط يجب أن يكون نصًا"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المؤلفات العلمية مطلوبة"
+              }
+            },
+            "reviewActivities": {
+              "type": "object",
+              "label": "أنشطة التحكيم",
+              "hint": "يُرجى تحديد أنشطة التحكيم المنجزة مع إرفاق مستند إثبات لكل بند مفعّل؛ ويُحتسب تحكيم لجان الترقيات درجة كاملة.",
+              "fields": {
+                "isInternational": {
+                  "type": "object",
+                  "label": "أنشطة التحكيم",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "أنشطة التحكيم مطلوبة"
+                  }
+                },
+                "isLocal": {
+                  "type": "object",
+                  "label": "تحكيم محلي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم محلي مطلوب"
+                  }
+                },
+                "isThesis": {
+                  "type": "object",
+                  "label": "تحكيم رسائل علمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم رسائل علمية مطلوب"
+                  }
+                },
+                "isBook": {
+                  "type": "object",
+                  "label": "تحكيم كتب",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم كتب مطلوب"
+                  }
+                },
+                "isPromotionCommittee": {
+                  "type": "object",
+                  "label": "التحكيم للجان العلمية (الترقيات)",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "التحكيم للجان العلمية (الترقيات) مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "أنشطة التحكيم مطلوبة"
+              }
+            },
+            "fundedResearch": {
+              "type": "object",
+              "label": "البحث الممول",
+              "messages": {
+                "required": "البحث الممول مطلوب"
+              }
+            },
+            "communityActivities": {
+              "type": "array",
+              "label": "الأنشطة المجتمعية",
+              "hint": "يُرجى إضافة الأنشطة المجتمعية التي شاركت فيها مع توثيقها.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "نوع النشاط",
+                  "hint": "يُرجى اختيار نوع النشاط من القائمة.",
+                  "items": {
+                    "type": "string",
+                    "label": "نوع النشاط"
+                  },
+                  "messages": {
+                    "required": "نوع النشاط مطلوب"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الأنشطة المجتمعية مطلوبة"
+              }
+            },
+            "administrativePositions": {
+              "type": "array",
+              "label": "المناصب الإدارية",
+              "hint": "يُرجى إضافة المناصب الإدارية التي شغلها المتقدم مع مستند الإثبات لكل منصب.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "المنصب الإداري",
+                  "hint": "يُرجى اختيار المنصب الإداري من: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي.",
+                  "allowedValues": [
+                    "رئيس جامعة",
+                    "نائب رئيس جامعة",
+                    "مناصب مرموقة خارج الجامعة",
+                    "عميد كلية",
+                    "وكيل كلية",
+                    "رئيس قسم",
+                    "مدير برنامج أكاديمي"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "label": "المنصب الإداري"
+                  },
+                  "messages": {
+                    "required": "المنصب الإداري مطلوب",
+                    "allowedValues": "المنصب الإداري غير صالح، القيم المسموحة: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المناصب الإدارية مطلوبة"
+              }
+            }
+          },
+          "messages": {
+            "required": "النشاط العلمي مطلوب"
+          }
+        },
+        "internationalResearchEvaluation": {
+          "type": "array",
+          "label": "قائمة الأبحاث العلمية",
+          "hint": "يُرجى إضافة أبحاثكم الدولية المفهرسة مع بيانات كل بحث ومستنداته.",
+          "messages": {
+            "required": "قائمة الأبحاث العلمية مطلوبة"
+          }
+        },
+        "councilApprovedResearch": {
+          "type": "array",
+          "label": "أبحاث المجلس الأعلى للجامعات",
+          "hint": "يُرجى إضافة أبحاث المجلس الأعلى المفهرسة مع بيانات كل بحث ومستنداته.",
+          "messages": {
+            "required": "أبحاث المجلس الأعلى للجامعات مطلوب"
+          }
+        },
+        "internationalResearchEvaluation.*.journalTitle": {
+          "type": "text",
+          "label": "عنوان المجلة",
+          "maxLength": 500,
+          "hint": "يُرجى كتابة الاسم الكامل للمجلة كما هو منشور (حتى 500 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "عنوان المجلة مطلوب",
+            "maxLength": "عنوان المجلة طويل جدًا، الحد الأقصى 500 حرف",
+            "type": "عنوان المجلة يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.journalUrl": {
+          "type": "text",
+          "format": "url",
+          "pattern": "httpUrl",
+          "label": "رابط المجلة",
+          "maxLength": 2048,
+          "hint": "يُرجى إدخال رابط المجلة كاملًا، على أن يبدأ بـ http:// أو https://.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رابط المجلة مطلوب",
+            "maxLength": "رابط المجلة طويل جدًا، الحد الأقصى 2048 حرف",
+            "type": "رابط المجلة يجب أن يكون نصًا",
+            "pattern": "رابط المجلة غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+            "format": "رابط المجلة غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+          }
+        },
+        "internationalResearchEvaluation.*.wosClassification": {
+          "type": "object",
+          "label": "تصنيف WOS",
+          "fields": {
+            "active": {
+              "type": "boolean",
+              "label": "مفعّل",
+              "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+              "messages": {
+                "required": "مفعّل مطلوب"
+              }
+            },
+            "wosQuartile": {
+              "type": "enum",
+              "label": "ربع WOS",
+              "allowedValues": [
+                "q1",
+                "q2",
+                "q3",
+                "q4"
+              ],
+              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4.",
+              "messages": {
+                "required": "ربع WOS مطلوب",
+                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4"
+              }
+            }
+          },
+          "messages": {
+            "required": "تصنيف WOS مطلوب"
+          }
+        },
+        "internationalResearchEvaluation.*.researchTitle": {
+          "type": "text",
+          "label": "عنوان البحث",
+          "maxLength": 500,
+          "hint": "يُرجى كتابة عنوان البحث كاملًا كما هو منشور (حتى 500 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "عنوان البحث مطلوب",
+            "maxLength": "عنوان البحث طويل جدًا، الحد الأقصى 500 حرف",
+            "type": "عنوان البحث يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.researchUrl": {
+          "type": "text",
+          "format": "url",
+          "pattern": "httpUrl",
+          "label": "رابط البحث",
+          "maxLength": 2048,
+          "hint": "يُرجى إدخال رابط البحث كاملًا، على أن يبدأ بـ http:// أو https://.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رابط البحث مطلوب",
+            "maxLength": "رابط البحث طويل جدًا، الحد الأقصى 2048 حرف",
+            "type": "رابط البحث يجب أن يكون نصًا",
+            "pattern": "رابط البحث غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+            "format": "رابط البحث غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+          }
+        },
+        "internationalResearchEvaluation.*.publishDate": {
+          "type": "date",
+          "format": "YYYY-MM-DD",
+          "pattern": "isoDate",
+          "label": "تاريخ النشر",
+          "hint": "يُرجى استخدام الصيغة YYYY-MM-DD (مثال: 2026-09-30).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تاريخ النشر مطلوب",
+            "pattern": "تاريخ النشر غير صالح، تاريخ بصيغة YYYY-MM-DD (مثال: 2026-09-30)",
+            "format": "تاريخ النشر غير صالح، الصيغة المطلوبة YYYY-MM-DD (مثال: 2026-09-30)"
+          }
+        },
+        "internationalResearchEvaluation.*.isSpecialized": {
+          "type": "boolean",
+          "label": "متخصصة",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "متخصصة مطلوب"
+          }
+        },
+        "internationalResearchEvaluation.*.councilRatingBand": {
+          "type": "enum",
+          "label": "تقييم المجلس الأعلى",
+          "allowedValues": [
+            "7",
+            "5-6",
+            "3-4",
+            "1-2"
+          ],
+          "hint": "يُرجى اختيار تقييم المجلس الأعلى من: 7، 5-6، 3-4، 1-2.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تقييم المجلس الأعلى مطلوب",
+            "allowedValues": "تقييم المجلس الأعلى غير صالح، القيم المسموحة: 7، 5-6، 3-4، 1-2"
+          }
+        },
+        "internationalResearchEvaluation.*.quartile": {
+          "type": "enum",
+          "label": "الربع (Quartile)",
+          "allowedValues": [
+            "q1",
+            "q2",
+            "q3",
+            "q4"
+          ],
+          "hint": "يُرجى اختيار الربع (Quartile) من: Q1، Q2، Q3، Q4.",
+          "requiredOnSubmit": false,
+          "messages": {
+            "required": "الربع (Quartile) مطلوب",
+            "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
+          }
+        },
+        "internationalResearchEvaluation.*.researcherRole": {
+          "type": "enum",
+          "label": "دور الباحث",
+          "allowedValues": [
+            "وحيد",
+            "مراسل",
+            "مشارك"
+          ],
+          "hint": "يُرجى اختيار دورك في البحث من: وحيد، مراسل، مشارك.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "دور الباحث مطلوب",
+            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: وحيد، مراسل، مشارك"
+          }
+        },
+        "internationalResearchEvaluation.*.journal_ISSN": {
+          "type": "text",
+          "label": "رقم ISSN للمجلة",
+          "maxLength": 100,
+          "hint": "يُرجى إدخال رقم ISSN كما هو مكتوب على المجلة (حتى 100 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رقم ISSN للمجلة مطلوب",
+            "maxLength": "رقم ISSN للمجلة طويل جدًا، الحد الأقصى 100 حرف",
+            "type": "رقم ISSN للمجلة يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.pageCountFrom": {
+          "type": "text",
+          "label": "رقم الصفحة الابتدائية",
+          "maxLength": 20,
+          "hint": "يُرجى إدخال رقم الصفحة الابتدائية بالأرقام الإنجليزية (حتى 20 خانة).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رقم الصفحة الابتدائية مطلوب",
+            "maxLength": "رقم الصفحة الابتدائية طويل جدًا، الحد الأقصى 20 حرف",
+            "type": "رقم الصفحة الابتدائية يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.pageCountTo": {
+          "type": "text",
+          "label": "رقم الصفحة النهائية",
+          "maxLength": 20,
+          "hint": "يُرجى إدخال رقم الصفحة النهائية بالأرقام الإنجليزية، على ألا يقل عن رقم الصفحة الابتدائية.",
+          "requiredOnSubmit": true,
+          "rule": "pageRange",
+          "messages": {
+            "required": "رقم الصفحة النهائية مطلوب",
+            "maxLength": "رقم الصفحة النهائية طويل جدًا، الحد الأقصى 20 حرف",
+            "type": "رقم الصفحة النهائية يجب أن يكون نصًا",
+            "pageRange": "رقم الصفحة الابتدائية يجب ألا يتجاوز رقم الصفحة النهائية"
+          }
+        },
+        "internationalResearchEvaluation.*.DOIFactor": {
+          "type": "text",
+          "label": "DOI",
+          "maxLength": 255,
+          "hint": "يُرجى إدخال معرّف DOI كاملًا (حتى 255 حرفًا).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "DOI مطلوب",
+            "maxLength": "DOI طويل جدًا، الحد الأقصى 255 حرف",
+            "type": "DOI يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.impactFactor": {
+          "type": "number",
+          "label": "معامل التأثير",
+          "min": 0,
+          "integer": false,
+          "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "معامل التأثير مطلوب",
+            "min": "معامل التأثير أقل من الحد الأدنى المسموح (0)",
+            "type": "معامل التأثير يجب أن يكون رقمًا"
+          }
+        },
+        "scientificInternationalResearch": {
+          "type": "array",
+          "label": "الأبحاث الدولية (التقييم العلمي)",
+          "hint": "يُرجى إضافة أبحاثكم الدولية لآخر 5 سنوات مع اختيار تصنيف كل بحث ومستنداته.",
+          "messages": {
+            "required": "الأبحاث الدولية (التقييم العلمي) مطلوب"
+          }
+        },
+        "scientificInternationalResearch.*.journalTitle": {
+          "type": "text",
+          "label": "عنوان المجلة",
+          "maxLength": 500,
+          "hint": "يُرجى كتابة الاسم الكامل للمجلة كما هو منشور (حتى 500 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "عنوان المجلة مطلوب",
+            "maxLength": "عنوان المجلة طويل جدًا، الحد الأقصى 500 حرف",
+            "type": "عنوان المجلة يجب أن يكون نصًا"
+          }
+        },
+        "scientificInternationalResearch.*.journalUrl": {
+          "type": "text",
+          "format": "url",
+          "pattern": "httpUrl",
+          "label": "رابط المجلة",
+          "maxLength": 2048,
+          "hint": "يُرجى إدخال رابط المجلة كاملًا، على أن يبدأ بـ http:// أو https://.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رابط المجلة مطلوب",
+            "maxLength": "رابط المجلة طويل جدًا، الحد الأقصى 2048 حرف",
+            "type": "رابط المجلة يجب أن يكون نصًا",
+            "pattern": "رابط المجلة غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+            "format": "رابط المجلة غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+          }
+        },
+        "scientificInternationalResearch.*.wosClassification": {
+          "type": "object",
+          "label": "تصنيف WOS",
+          "fields": {
+            "active": {
+              "type": "boolean",
+              "label": "مفعّل",
+              "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+              "messages": {
+                "required": "مفعّل مطلوب"
+              }
+            },
+            "wosQuartile": {
+              "type": "enum",
+              "label": "ربع WOS",
+              "allowedValues": [
+                "q1",
+                "q2",
+                "q3",
+                "q4"
+              ],
+              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4.",
+              "messages": {
+                "required": "ربع WOS مطلوب",
+                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4"
+              }
+            }
+          },
+          "messages": {
+            "required": "تصنيف WOS مطلوب"
+          }
+        },
+        "scientificInternationalResearch.*.journalRole": {
+          "type": "enum",
+          "label": "دور الباحث",
+          "allowedValues": [
+            "باحث اول",
+            "باحث مراسل",
+            "غير ذلك"
+          ],
+          "hint": "يُرجى اختيار دورك في البحث من: باحث اول، باحث مراسل، غير ذلك.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "دور الباحث مطلوب",
+            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: باحث اول، باحث مراسل، غير ذلك"
+          }
+        },
+        "scientificInternationalResearch.*.researchTitle": {
+          "type": "text",
+          "label": "عنوان البحث",
+          "maxLength": 500,
+          "hint": "يُرجى كتابة عنوان البحث كاملًا كما هو منشور (حتى 500 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "عنوان البحث مطلوب",
+            "maxLength": "عنوان البحث طويل جدًا، الحد الأقصى 500 حرف",
+            "type": "عنوان البحث يجب أن يكون نصًا"
+          }
+        },
+        "scientificInternationalResearch.*.researchUrl": {
+          "type": "text",
+          "format": "url",
+          "pattern": "httpUrl",
+          "label": "رابط البحث",
+          "maxLength": 2048,
+          "hint": "يُرجى إدخال رابط البحث كاملًا، على أن يبدأ بـ http:// أو https://.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رابط البحث مطلوب",
+            "maxLength": "رابط البحث طويل جدًا، الحد الأقصى 2048 حرف",
+            "type": "رابط البحث يجب أن يكون نصًا",
+            "pattern": "رابط البحث غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+            "format": "رابط البحث غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+          }
+        },
+        "scientificInternationalResearch.*.publishDate": {
+          "type": "date",
+          "format": "YYYY-MM-DD",
+          "pattern": "isoDate",
+          "label": "تاريخ النشر",
+          "hint": "يُرجى استخدام الصيغة YYYY-MM-DD (مثال: 2026-09-30).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تاريخ النشر مطلوب",
+            "pattern": "تاريخ النشر غير صالح، تاريخ بصيغة YYYY-MM-DD (مثال: 2026-09-30)",
+            "format": "تاريخ النشر غير صالح، الصيغة المطلوبة YYYY-MM-DD (مثال: 2026-09-30)"
+          }
+        },
+        "scientificInternationalResearch.*.isSpecialized": {
+          "type": "boolean",
+          "label": "متخصصة",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "متخصصة مطلوب"
+          }
+        },
+        "scientificInternationalResearch.*.councilRatingBand": {
+          "type": "enum",
+          "label": "تقييم المجلس الأعلى",
+          "allowedValues": [
+            "7",
+            "5-6",
+            "3-4",
+            "1-2"
+          ],
+          "hint": "يُرجى اختيار تقييم المجلس الأعلى من: 7، 5-6، 3-4، 1-2.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تقييم المجلس الأعلى مطلوب",
+            "allowedValues": "تقييم المجلس الأعلى غير صالح، القيم المسموحة: 7، 5-6، 3-4، 1-2"
+          }
+        },
+        "scientificInternationalResearch.*.quartile": {
+          "type": "enum",
+          "label": "الربع (Quartile)",
+          "allowedValues": [
+            "q1",
+            "q2",
+            "q3",
+            "q4"
+          ],
+          "hint": "يُرجى اختيار الربع (Quartile) من: Q1، Q2، Q3، Q4.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "الربع (Quartile) مطلوب",
+            "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
+          }
+        },
+        "scientificInternationalResearch.*.researcherRole": {
+          "type": "enum",
+          "label": "دور الباحث",
+          "allowedValues": [
+            "وحيد",
+            "مراسل",
+            "مشارك"
+          ],
+          "hint": "يُرجى اختيار دورك في البحث من: وحيد، مراسل، مشارك.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "دور الباحث مطلوب",
+            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: وحيد، مراسل، مشارك"
+          }
+        },
+        "scientificInternationalResearch.*.journal_ISSN": {
+          "type": "text",
+          "label": "رقم ISSN للمجلة",
+          "maxLength": 100,
+          "hint": "يُرجى إدخال رقم ISSN كما هو مكتوب على المجلة (حتى 100 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رقم ISSN للمجلة مطلوب",
+            "maxLength": "رقم ISSN للمجلة طويل جدًا، الحد الأقصى 100 حرف",
+            "type": "رقم ISSN للمجلة يجب أن يكون نصًا"
+          }
+        },
+        "scientificInternationalResearch.*.pageCountFrom": {
+          "type": "text",
+          "label": "رقم الصفحة الابتدائية",
+          "maxLength": 20,
+          "hint": "يُرجى إدخال رقم الصفحة الابتدائية بالأرقام الإنجليزية (حتى 20 خانة).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رقم الصفحة الابتدائية مطلوب",
+            "maxLength": "رقم الصفحة الابتدائية طويل جدًا، الحد الأقصى 20 حرف",
+            "type": "رقم الصفحة الابتدائية يجب أن يكون نصًا"
+          }
+        },
+        "scientificInternationalResearch.*.pageCountTo": {
+          "type": "text",
+          "label": "رقم الصفحة النهائية",
+          "maxLength": 20,
+          "hint": "يُرجى إدخال رقم الصفحة النهائية بالأرقام الإنجليزية، على ألا يقل عن رقم الصفحة الابتدائية.",
+          "requiredOnSubmit": true,
+          "rule": "pageRange",
+          "messages": {
+            "required": "رقم الصفحة النهائية مطلوب",
+            "maxLength": "رقم الصفحة النهائية طويل جدًا، الحد الأقصى 20 حرف",
+            "type": "رقم الصفحة النهائية يجب أن يكون نصًا",
+            "pageRange": "رقم الصفحة الابتدائية يجب ألا يتجاوز رقم الصفحة النهائية"
+          }
+        },
+        "scientificInternationalResearch.*.DOIFactor": {
+          "type": "text",
+          "label": "DOI",
+          "maxLength": 255,
+          "hint": "يُرجى إدخال معرّف DOI كاملًا (حتى 255 حرفًا).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "DOI مطلوب",
+            "maxLength": "DOI طويل جدًا، الحد الأقصى 255 حرف",
+            "type": "DOI يجب أن يكون نصًا"
+          }
+        },
+        "scientificInternationalResearch.*.impactFactor": {
+          "type": "number",
+          "label": "معامل التأثير",
+          "min": 0,
+          "integer": false,
+          "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "معامل التأثير مطلوب",
+            "min": "معامل التأثير أقل من الحد الأدنى المسموح (0)",
+            "type": "معامل التأثير يجب أن يكون رقمًا"
+          }
+        },
+        "scientificInternationalResearch.councilRatingBand": {
+          "type": "enum",
+          "label": "تقييم المجلس الأعلى",
+          "allowedValues": [
+            "1-3",
+            "4-7"
+          ],
+          "hint": "يُرجى اختيار فئة المجلس الأعلى: 1-3 أو 4-7.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تقييم المجلس الأعلى مطلوب",
+            "allowedValues": "تقييم المجلس الأعلى غير صالح، القيم المسموحة: 1-3، 4-7"
+          }
+        },
+        "scientificInternationalResearch.classification": {
+          "type": "enum",
+          "label": "تصنيف البحث",
+          "allowedValues": [
+            "scopusWos",
+            "council"
+          ],
+          "hint": "يُرجى اختيار تصنيف البحث: Scopus/WOS أو المجلس الأعلى للجامعات.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تصنيف البحث مطلوب",
+            "allowedValues": "تصنيف البحث غير صالح، القيم المسموحة: scopusWos، council"
+          }
+        },
+        "scientificInternationalResearch.isScopusIndexed": {
+          "type": "boolean",
+          "label": "مفهرسة في Scopus/WOS",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "مفهرسة في Scopus/WOS مطلوب"
+          }
+        },
+        "scientificInternationalResearch.file": {
+          "type": "file",
+          "label": "ملف الإثبات",
+          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+          "messages": {
+            "required": "ملف الإثبات مطلوب",
+            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
           }
         }
       }
@@ -7350,10 +7722,10 @@ export const FORM_RULES_FIXTURE = {
         }
       }
     },
-    "appreciation": {
-      "key": "appreciation",
-      "title": "جائزة الجامعة التقديرية (علوم)",
-      "maxEntries": 0,
+    "appreciationHuman": {
+      "key": "appreciationHuman",
+      "title": "جائزة الجامعة التقديرية (العلوم الإنسانية)",
+      "maxEntries": null,
       "fields": {
         "awardId": {
           "type": "objectId",
@@ -7369,50 +7741,6 @@ export const FORM_RULES_FIXTURE = {
           "messages": {
             "required": "حالة الطلب مطلوبة",
             "type": "حالة الطلب يجب أن تكون نصًا"
-          }
-        },
-        "internationalPublishing": {
-          "type": "object",
-          "label": "النشر العلمي الدولي",
-          "fields": {
-            "hIndex": {
-              "type": "number",
-              "label": "معامل h-index",
-              "min": 0,
-              "integer": true,
-              "hint": "يُرجى إدخال معامل h-index كرقم صحيح غير سالب.",
-              "messages": {
-                "required": "معامل h-index مطلوب",
-                "min": "معامل h-index أقل من الحد الأدنى المسموح (0)",
-                "type": "معامل h-index يجب أن يكون رقمًا",
-                "integer": "معامل h-index يجب أن يكون رقمًا صحيحًا دون كسور"
-              }
-            },
-            "citations": {
-              "type": "number",
-              "label": "عدد الاقتباسات",
-              "min": 0,
-              "integer": true,
-              "hint": "يُرجى إدخال عدد الاقتباسات كرقم صحيح غير سالب.",
-              "messages": {
-                "required": "عدد الاقتباسات مطلوب",
-                "min": "عدد الاقتباسات أقل من الحد الأدنى المسموح (0)",
-                "type": "عدد الاقتباسات يجب أن يكون رقمًا",
-                "integer": "عدد الاقتباسات يجب أن يكون رقمًا صحيحًا دون كسور"
-              }
-            },
-            "image": {
-              "type": "file",
-              "label": "صورة الإثبات",
-              "messages": {
-                "required": "صورة الإثبات مطلوب",
-                "fileType": "صورة الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
-                "fileSize": "حجم صورة الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
-              }
-            }
-          },
-          "messages": {
-            "required": "النشر العلمي الدولي مطلوب"
           }
         },
         "scientificActivity": {
@@ -7440,6 +7768,49 @@ export const FORM_RULES_FIXTURE = {
                 "required": "المشاركة في المؤتمرات مطلوبة"
               }
             },
+            "academicActivities": {
+              "type": "object",
+              "label": "الأنشطة الأكاديمية",
+              "hint": "يُرجى إضافة أعمال تحقيق أو ترجمة الكتب، مع مستند إثبات لكل عمل.",
+              "fields": {
+                "bookTranslations": {
+                  "type": "array",
+                  "label": "تحقيق وترجمة الكتب",
+                  "hint": "أضِف أعمال تحقيق أو ترجمة الكتب مع عنوان الكتاب ومستند الإثبات لكل عمل.",
+                  "maxItems": 100,
+                  "fields": {
+                    "title": {
+                      "type": "text",
+                      "label": "عنوان الكتاب المترجم",
+                      "maxLength": 255,
+                      "hint": "يُرجى إدخال عنوان الكتاب المترجم.",
+                      "messages": {
+                        "required": "عنوان الكتاب المترجم مطلوب",
+                        "maxLength": "عنوان الكتاب المترجم طويل جدًا، الحد الأقصى 255 حرف",
+                        "type": "عنوان الكتاب المترجم يجب أن يكون نصًا"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحقيق وترجمة الكتب مطلوب",
+                    "maxItems": "تحقيق وترجمة الكتب يجب ألا يتجاوز 100 عنصرًا"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الأنشطة الأكاديمية مطلوبة"
+              }
+            },
             "thesisSupervision": {
               "type": "object",
               "label": "الإشراف على الرسائل العلمية",
@@ -7450,6 +7821,83 @@ export const FORM_RULES_FIXTURE = {
             "publishedWorks": {
               "type": "array",
               "label": "المؤلفات العلمية",
+              "hint": "يُرجى إضافة المؤلفات العلمية المنشورة مع مستند الإثبات لكل مؤلف.",
+              "fields": {
+                "scope": {
+                  "type": "enum",
+                  "label": "نوع النشر",
+                  "allowedValues": [
+                    "international",
+                    "local",
+                    "chapter",
+                    "review"
+                  ],
+                  "hint": "يُرجى اختيار نوع النشر من: دولي، محلي، فصل من كتاب، مراجعة.",
+                  "messages": {
+                    "required": "نوع النشر مطلوب",
+                    "allowedValues": "نوع النشر غير صالح، القيم المسموحة: international، local، chapter، review"
+                  }
+                },
+                "publishingHousesName": {
+                  "type": "text",
+                  "label": "اسم دار النشر",
+                  "maxLength": 255,
+                  "hint": "يُرجى كتابة اسم دار النشر (حتى 255 حرفًا).",
+                  "messages": {
+                    "required": "اسم دار النشر مطلوب",
+                    "maxLength": "اسم دار النشر طويل جدًا، الحد الأقصى 255 حرف",
+                    "type": "اسم دار النشر يجب أن يكون نصًا"
+                  }
+                },
+                "publisherName": {
+                  "type": "text",
+                  "label": "اسم الناشر",
+                  "maxLength": 255,
+                  "hint": "يُرجى كتابة اسم الناشر (حتى 255 حرفًا).",
+                  "messages": {
+                    "required": "اسم الناشر مطلوب",
+                    "maxLength": "اسم الناشر طويل جدًا، الحد الأقصى 255 حرف",
+                    "type": "اسم الناشر يجب أن يكون نصًا"
+                  }
+                },
+                "publishYear": {
+                  "type": "number",
+                  "label": "سنة النشر",
+                  "min": 1900,
+                  "max": 2100,
+                  "integer": true,
+                  "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
+                  "messages": {
+                    "required": "سنة النشر مطلوبة",
+                    "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
+                    "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
+                    "type": "سنة النشر يجب أن تكون رقمًا",
+                    "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
+                  }
+                },
+                "link": {
+                  "type": "text",
+                  "label": "الرابط",
+                  "maxLength": 2048,
+                  "hint": "يُرجى إدخال رابط كامل يبدأ بـ http:// أو https://.",
+                  "required": false,
+                  "messages": {
+                    "required": "الرابط مطلوب",
+                    "maxLength": "الرابط طويل جدًا، الحد الأقصى 2048 حرف",
+                    "type": "الرابط يجب أن يكون نصًا"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
               "messages": {
                 "required": "المؤلفات العلمية مطلوبة"
               }
@@ -7457,6 +7905,144 @@ export const FORM_RULES_FIXTURE = {
             "reviewActivities": {
               "type": "object",
               "label": "أنشطة التحكيم",
+              "hint": "يُرجى تحديد أنشطة التحكيم المنجزة مع إرفاق مستند إثبات لكل بند مفعّل؛ ويُحتسب تحكيم لجان الترقيات درجة كاملة.",
+              "fields": {
+                "isInternational": {
+                  "type": "object",
+                  "label": "أنشطة التحكيم",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "أنشطة التحكيم مطلوبة"
+                  }
+                },
+                "isLocal": {
+                  "type": "object",
+                  "label": "تحكيم محلي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم محلي مطلوب"
+                  }
+                },
+                "isThesis": {
+                  "type": "object",
+                  "label": "تحكيم رسائل علمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم رسائل علمية مطلوب"
+                  }
+                },
+                "isBook": {
+                  "type": "object",
+                  "label": "تحكيم كتب",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم كتب مطلوب"
+                  }
+                },
+                "isPromotionCommittee": {
+                  "type": "object",
+                  "label": "التحكيم للجان العلمية (الترقيات)",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "التحكيم للجان العلمية (الترقيات) مطلوب"
+                  }
+                }
+              },
               "messages": {
                 "required": "أنشطة التحكيم مطلوبة"
               }
@@ -7471,6 +8057,42 @@ export const FORM_RULES_FIXTURE = {
             "communityActivities": {
               "type": "array",
               "label": "الأنشطة المجتمعية",
+              "hint": "يُرجى إضافة الأنشطة المجتمعية التي شاركت فيها مع توثيقها.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "نوع النشاط",
+                  "hint": "يُرجى اختيار نوع النشاط من القائمة.",
+                  "items": {
+                    "type": "string",
+                    "label": "نوع النشاط"
+                  },
+                  "messages": {
+                    "required": "نوع النشاط مطلوب"
+                  }
+                },
+                "count": {
+                  "type": "number",
+                  "label": "العدد",
+                  "min": 0,
+                  "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                  "messages": {
+                    "required": "العدد مطلوب",
+                    "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                    "type": "العدد يجب أن يكون رقمًا"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
               "messages": {
                 "required": "الأنشطة المجتمعية مطلوبة"
               }
@@ -7478,6 +8100,1626 @@ export const FORM_RULES_FIXTURE = {
             "administrativePositions": {
               "type": "array",
               "label": "المناصب الإدارية",
+              "hint": "يُرجى إضافة المناصب الإدارية التي شغلها المتقدم مع مستند الإثبات لكل منصب.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "المنصب الإداري",
+                  "hint": "يُرجى اختيار المنصب الإداري من: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي.",
+                  "allowedValues": [
+                    "رئيس جامعة",
+                    "نائب رئيس جامعة",
+                    "مناصب مرموقة خارج الجامعة",
+                    "عميد كلية",
+                    "وكيل كلية",
+                    "رئيس قسم",
+                    "مدير برنامج أكاديمي"
+                  ],
+                  "items": {
+                    "type": "string",
+                    "label": "المنصب الإداري"
+                  },
+                  "messages": {
+                    "required": "المنصب الإداري مطلوب",
+                    "allowedValues": "المنصب الإداري غير صالح، القيم المسموحة: رئيس جامعة، نائب رئيس جامعة، مناصب مرموقة خارج الجامعة، عميد كلية، وكيل كلية، رئيس قسم، مدير برنامج أكاديمي"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المناصب الإدارية مطلوبة"
+              }
+            }
+          },
+          "messages": {
+            "required": "النشاط العلمي مطلوب"
+          }
+        },
+        "internationalResearchEvaluation": {
+          "type": "array",
+          "label": "قائمة الأبحاث العلمية",
+          "hint": "يُرجى إضافة أبحاثكم الدولية المفهرسة مع بيانات كل بحث ومستنداته.",
+          "messages": {
+            "required": "قائمة الأبحاث العلمية مطلوبة"
+          }
+        },
+        "councilApprovedResearch": {
+          "type": "array",
+          "label": "أبحاث المجلس الأعلى للجامعات",
+          "hint": "يُرجى إضافة أبحاث المجلس الأعلى المفهرسة مع بيانات كل بحث ومستنداته.",
+          "messages": {
+            "required": "أبحاث المجلس الأعلى للجامعات مطلوب"
+          }
+        },
+        "internationalResearchEvaluation.*.journalTitle": {
+          "type": "text",
+          "label": "عنوان المجلة",
+          "maxLength": 500,
+          "hint": "يُرجى كتابة الاسم الكامل للمجلة كما هو منشور (حتى 500 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "عنوان المجلة مطلوب",
+            "maxLength": "عنوان المجلة طويل جدًا، الحد الأقصى 500 حرف",
+            "type": "عنوان المجلة يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.journalUrl": {
+          "type": "text",
+          "format": "url",
+          "pattern": "httpUrl",
+          "label": "رابط المجلة",
+          "maxLength": 2048,
+          "hint": "يُرجى إدخال رابط المجلة كاملًا، على أن يبدأ بـ http:// أو https://.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رابط المجلة مطلوب",
+            "maxLength": "رابط المجلة طويل جدًا، الحد الأقصى 2048 حرف",
+            "type": "رابط المجلة يجب أن يكون نصًا",
+            "pattern": "رابط المجلة غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+            "format": "رابط المجلة غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+          }
+        },
+        "internationalResearchEvaluation.*.wosClassification": {
+          "type": "object",
+          "label": "تصنيف WOS",
+          "fields": {
+            "active": {
+              "type": "boolean",
+              "label": "مفعّل",
+              "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+              "messages": {
+                "required": "مفعّل مطلوب"
+              }
+            },
+            "wosQuartile": {
+              "type": "enum",
+              "label": "ربع WOS",
+              "allowedValues": [
+                "q1",
+                "q2",
+                "q3",
+                "q4"
+              ],
+              "hint": "يُرجى اختيار ربع WOS من: q1، q2، q3، q4.",
+              "messages": {
+                "required": "ربع WOS مطلوب",
+                "allowedValues": "ربع WOS غير صالح، القيم المسموحة: q1، q2، q3، q4"
+              }
+            }
+          },
+          "messages": {
+            "required": "تصنيف WOS مطلوب"
+          }
+        },
+        "internationalResearchEvaluation.*.researchTitle": {
+          "type": "text",
+          "label": "عنوان البحث",
+          "maxLength": 500,
+          "hint": "يُرجى كتابة عنوان البحث كاملًا كما هو منشور (حتى 500 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "عنوان البحث مطلوب",
+            "maxLength": "عنوان البحث طويل جدًا، الحد الأقصى 500 حرف",
+            "type": "عنوان البحث يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.researchUrl": {
+          "type": "text",
+          "format": "url",
+          "pattern": "httpUrl",
+          "label": "رابط البحث",
+          "maxLength": 2048,
+          "hint": "يُرجى إدخال رابط البحث كاملًا، على أن يبدأ بـ http:// أو https://.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رابط البحث مطلوب",
+            "maxLength": "رابط البحث طويل جدًا، الحد الأقصى 2048 حرف",
+            "type": "رابط البحث يجب أن يكون نصًا",
+            "pattern": "رابط البحث غير صالح، رابط كامل يبدأ بـ http:// أو https:// (مثال: https://example.com)",
+            "format": "رابط البحث غير صالح، يجب أن يكون رابطًا كاملًا يبدأ بـ http:// أو https://"
+          }
+        },
+        "internationalResearchEvaluation.*.publishDate": {
+          "type": "date",
+          "format": "YYYY-MM-DD",
+          "pattern": "isoDate",
+          "label": "تاريخ النشر",
+          "hint": "يُرجى استخدام الصيغة YYYY-MM-DD (مثال: 2026-09-30).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تاريخ النشر مطلوب",
+            "pattern": "تاريخ النشر غير صالح، تاريخ بصيغة YYYY-MM-DD (مثال: 2026-09-30)",
+            "format": "تاريخ النشر غير صالح، الصيغة المطلوبة YYYY-MM-DD (مثال: 2026-09-30)"
+          }
+        },
+        "internationalResearchEvaluation.*.isSpecialized": {
+          "type": "boolean",
+          "label": "متخصصة",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "متخصصة مطلوب"
+          }
+        },
+        "internationalResearchEvaluation.*.councilRatingBand": {
+          "type": "enum",
+          "label": "تقييم المجلس الأعلى",
+          "allowedValues": [
+            "7",
+            "5-6",
+            "3-4",
+            "1-2"
+          ],
+          "hint": "يُرجى اختيار تقييم المجلس الأعلى من: 7، 5-6، 3-4، 1-2.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "تقييم المجلس الأعلى مطلوب",
+            "allowedValues": "تقييم المجلس الأعلى غير صالح، القيم المسموحة: 7، 5-6، 3-4، 1-2"
+          }
+        },
+        "internationalResearchEvaluation.*.quartile": {
+          "type": "enum",
+          "label": "الربع (Quartile)",
+          "allowedValues": [
+            "q1",
+            "q2",
+            "q3",
+            "q4"
+          ],
+          "hint": "يُرجى اختيار الربع (Quartile) من: Q1، Q2، Q3، Q4.",
+          "requiredOnSubmit": false,
+          "messages": {
+            "required": "الربع (Quartile) مطلوب",
+            "allowedValues": "الربع (Quartile) غير صالح، القيم المسموحة: q1، q2، q3، q4"
+          }
+        },
+        "internationalResearchEvaluation.*.researcherRole": {
+          "type": "enum",
+          "label": "دور الباحث",
+          "allowedValues": [
+            "وحيد",
+            "مراسل",
+            "مشارك"
+          ],
+          "hint": "يُرجى اختيار دورك في البحث من: وحيد، مراسل، مشارك.",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "دور الباحث مطلوب",
+            "allowedValues": "دور الباحث غير صالح، القيم المسموحة: وحيد، مراسل، مشارك"
+          }
+        },
+        "internationalResearchEvaluation.*.journal_ISSN": {
+          "type": "text",
+          "label": "رقم ISSN للمجلة",
+          "maxLength": 100,
+          "hint": "يُرجى إدخال رقم ISSN كما هو مكتوب على المجلة (حتى 100 حرف).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رقم ISSN للمجلة مطلوب",
+            "maxLength": "رقم ISSN للمجلة طويل جدًا، الحد الأقصى 100 حرف",
+            "type": "رقم ISSN للمجلة يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.pageCountFrom": {
+          "type": "text",
+          "label": "رقم الصفحة الابتدائية",
+          "maxLength": 20,
+          "hint": "يُرجى إدخال رقم الصفحة الابتدائية بالأرقام الإنجليزية (حتى 20 خانة).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "رقم الصفحة الابتدائية مطلوب",
+            "maxLength": "رقم الصفحة الابتدائية طويل جدًا، الحد الأقصى 20 حرف",
+            "type": "رقم الصفحة الابتدائية يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.pageCountTo": {
+          "type": "text",
+          "label": "رقم الصفحة النهائية",
+          "maxLength": 20,
+          "hint": "يُرجى إدخال رقم الصفحة النهائية بالأرقام الإنجليزية، على ألا يقل عن رقم الصفحة الابتدائية.",
+          "requiredOnSubmit": true,
+          "rule": "pageRange",
+          "messages": {
+            "required": "رقم الصفحة النهائية مطلوب",
+            "maxLength": "رقم الصفحة النهائية طويل جدًا، الحد الأقصى 20 حرف",
+            "type": "رقم الصفحة النهائية يجب أن يكون نصًا",
+            "pageRange": "رقم الصفحة الابتدائية يجب ألا يتجاوز رقم الصفحة النهائية"
+          }
+        },
+        "internationalResearchEvaluation.*.DOIFactor": {
+          "type": "text",
+          "label": "DOI",
+          "maxLength": 255,
+          "hint": "يُرجى إدخال معرّف DOI كاملًا (حتى 255 حرفًا).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "DOI مطلوب",
+            "maxLength": "DOI طويل جدًا، الحد الأقصى 255 حرف",
+            "type": "DOI يجب أن يكون نصًا"
+          }
+        },
+        "internationalResearchEvaluation.*.impactFactor": {
+          "type": "number",
+          "label": "معامل التأثير",
+          "min": 0,
+          "integer": false,
+          "hint": "يُرجى إدخال معامل التأثير كرقم غير سالب (مثال: 2.5).",
+          "requiredOnSubmit": true,
+          "messages": {
+            "required": "معامل التأثير مطلوب",
+            "min": "معامل التأثير أقل من الحد الأدنى المسموح (0)",
+            "type": "معامل التأثير يجب أن يكون رقمًا"
+          }
+        }
+      }
+    },
+    "appreciationHumanEvaluation": {
+      "key": "appreciationHumanEvaluation",
+      "title": "تقييم جائزة الجامعة التقديرية (العلوم الإنسانية)",
+      "maxTotal": 100,
+      "groups": [
+        {
+          "key": "councilApprovedResearchScore",
+          "title": "النشر العلمي الدولي",
+          "maxTotal": 40
+        },
+        {
+          "key": "scientificActivity",
+          "title": "الأنشطة العلمية والمجتمعية",
+          "maxTotal": 35
+        },
+        {
+          "key": "communityActivities",
+          "title": "الأنشطة الإدارية والمجتمعية",
+          "maxTotal": 25
+        }
+      ],
+      "fields": {
+        "councilApprovedResearchScore": {
+          "type": "number",
+          "required": true,
+          "min": 0,
+          "max": 40,
+          "label": "Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¹Ù„Ù…ÙŠ Ø§Ù„Ø¯ÙˆÙ„ÙŠ (Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ù…Ø¬Ù„Ø³ + Ø§Ù„Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ø¯ÙˆÙ„ÙŠØ©)",
+          "hint": "Ø¬Ø¯ÙˆÙ„ Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ù…Ø¬Ù„Ø³ Ø§Ù„Ø£Ø¹Ù„Ù‰ + Ø¬Ø¯ÙˆÙ„ Ø§Ù„Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© (Ø¯Ø±Ø¬Ø© Ø§Ù„Ø¨Ø­Ø« + Ø¯Ø±Ø¬Ø© Ø¯ÙˆØ± Ø§Ù„Ø¨Ø§Ø­Ø«: ÙˆØ­ÙŠØ¯=2ØŒ Ù…Ø±Ø§Ø³Ù„=1ØŒ Ù…Ø´Ø§Ø±Ùƒ=0)ØŒ Ù„Ø¢Ø®Ø± 5 Ø³Ù†ÙˆØ§ØªØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 40",
+          "messages": {
+            "required": "Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¹Ù„Ù…ÙŠ Ø§Ù„Ø¯ÙˆÙ„ÙŠ (Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ù…Ø¬Ù„Ø³ + Ø§Ù„Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ø¯ÙˆÙ„ÙŠØ©) مطلوب",
+            "min": "Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¹Ù„Ù…ÙŠ Ø§Ù„Ø¯ÙˆÙ„ÙŠ (Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ù…Ø¬Ù„Ø³ + Ø§Ù„Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ø¯ÙˆÙ„ÙŠØ©) أقل من الحد الأدنى المسموح (0)",
+            "max": "Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¹Ù„Ù…ÙŠ Ø§Ù„Ø¯ÙˆÙ„ÙŠ (Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ù…Ø¬Ù„Ø³ + Ø§Ù„Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ø¯ÙˆÙ„ÙŠØ©) أكبر من الحد الأقصى المسموح (40)",
+            "type": "Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¹Ù„Ù…ÙŠ Ø§Ù„Ø¯ÙˆÙ„ÙŠ (Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ù…Ø¬Ù„Ø³ + Ø§Ù„Ø£Ø¨Ø­Ø§Ø« Ø§Ù„Ø¯ÙˆÙ„ÙŠØ©) يجب أن يكون رقمًا"
+          }
+        },
+        "scientificActivity": {
+          "type": "object",
+          "label": "Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¹Ù„Ù…ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ©",
+          "fields": {
+            "awardsGrantsPatents": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹",
+              "hint": "Ø¹Ø§Ù„Ù…ÙŠ=2ØŒ Ù…Ø­Ù„ÙŠ=0.5ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ مطلوب",
+                "min": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ يجب أن يكون رقمًا"
+              }
+            },
+            "scientificBodyMembership": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ©",
+              "hint": "Ù‡ÙŠØ¦Ø© ØªØ­Ø±ÙŠØ± Ù…Ø¬Ù„Ø© Ø¯ÙˆÙ„ÙŠØ© ÙÙŠ Scopus/WOS=1ØŒ Ø¬Ù…Ø¹ÙŠØ© Ø¹Ù„Ù…ÙŠØ© Ù…ØªØ®ØµØµØ©=0.5ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ© مطلوب",
+                "min": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ© أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ© يجب أن يكون رقمًا"
+              }
+            },
+            "conferenceParticipation": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ ÙˆØ§Ù„Ù…Ø¹Ø§Ø±Ø¶ Ø§Ù„ÙÙ†ÙŠØ©",
+              "hint": "Ù…Ø¤ØªÙ…Ø± Ø¯ÙˆÙ„ÙŠ Ø¨Ø¥Ù„Ù‚Ø§Ø¡ Ø¨Ø­Ø«=1ØŒ Ù…Ø­Ù„ÙŠ=0.5ØŒ ØªÙ†Ø¸ÙŠÙ…/Ø±Ø¦Ø§Ø³Ø© Ø¬Ù„Ø³Ø§Øª=0.5ØŒ Ø§Ù„Ù…Ø¹Ø§Ø±Ø¶ Ø§Ù„ÙÙ†ÙŠØ©=0.5ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ ÙˆØ§Ù„Ù…Ø¹Ø§Ø±Ø¶ Ø§Ù„ÙÙ†ÙŠØ© مطلوب",
+                "min": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ ÙˆØ§Ù„Ù…Ø¹Ø§Ø±Ø¶ Ø§Ù„ÙÙ†ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ ÙˆØ§Ù„Ù…Ø¹Ø§Ø±Ø¶ Ø§Ù„ÙÙ†ÙŠØ© أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ ÙˆØ§Ù„Ù…Ø¹Ø§Ø±Ø¶ Ø§Ù„ÙÙ†ÙŠØ© يجب أن يكون رقمًا"
+              }
+            },
+            "thesisSupervision": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 10,
+              "label": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ©",
+              "hint": "Ø¯Ø±Ø¬Ø© Ù„ÙƒÙ„ Ø±Ø³Ø§Ù„Ø© Ù…Ø§Ø¬Ø³ØªÙŠØ± Ø£Ùˆ Ø¯ÙƒØªÙˆØ±Ø§Ù‡ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 10",
+              "messages": {
+                "required": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ© مطلوب",
+                "min": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ© أكبر من الحد الأقصى المسموح (10)",
+                "type": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ© يجب أن يكون رقمًا"
+              }
+            },
+            "publishedWorks_reviewActivities_fundedResearch_bookTranslation": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 10,
+              "label": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù…Ù†Ø´ÙˆØ±Ø© ÙÙŠ Ø¯ÙˆØ± Ù†Ø´Ø± ÙˆØ¯ÙˆØ±ÙŠØ§Øª - Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ - Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© ÙˆØªØ­Ù‚ÙŠÙ‚ ÙˆØªØ±Ø¬Ù…Ø© Ø§Ù„ÙƒØªØ¨",
+              "hint": "ÙƒØªØ§Ø¨ Ø¯ÙˆÙ„ÙŠ=2ØŒ Ù…Ø­Ù„ÙŠ=1ØŒ ÙØµÙ„=1Ø› ØªØ­ÙƒÙŠÙ… Ø¯ÙˆÙ„ÙŠ Ø£Ùˆ Ù„Ø¬Ø§Ù† ØªØ±Ù‚ÙŠØ§Øª=1ØŒ ØªØ­ÙƒÙŠÙ… Ù…Ø­Ù„ÙŠ Ø£Ùˆ Ø±Ø³Ø§Ø¦Ù„ Ø£Ùˆ ÙƒØªØ¨=0.5Ø› ØªØ­Ù‚ÙŠÙ‚ ÙˆØªØ±Ø¬Ù…Ø©=3/ÙƒØªØ§Ø¨Ø› Ù…Ø´Ø±ÙˆØ¹ Ù…Ù…ÙˆÙ„=2/1/0.5Ø› Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 10",
+              "messages": {
+                "required": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù…Ù†Ø´ÙˆØ±Ø© ÙÙŠ Ø¯ÙˆØ± Ù†Ø´Ø± ÙˆØ¯ÙˆØ±ÙŠØ§Øª - Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ - Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© ÙˆØªØ­Ù‚ÙŠÙ‚ ÙˆØªØ±Ø¬Ù…Ø© Ø§Ù„ÙƒØªØ¨ مطلوب",
+                "min": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù…Ù†Ø´ÙˆØ±Ø© ÙÙŠ Ø¯ÙˆØ± Ù†Ø´Ø± ÙˆØ¯ÙˆØ±ÙŠØ§Øª - Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ - Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© ÙˆØªØ­Ù‚ÙŠÙ‚ ÙˆØªØ±Ø¬Ù…Ø© Ø§Ù„ÙƒØªØ¨ أقل من الحد الأدنى المسموح (0)",
+                "max": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù…Ù†Ø´ÙˆØ±Ø© ÙÙŠ Ø¯ÙˆØ± Ù†Ø´Ø± ÙˆØ¯ÙˆØ±ÙŠØ§Øª - Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ - Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© ÙˆØªØ­Ù‚ÙŠÙ‚ ÙˆØªØ±Ø¬Ù…Ø© Ø§Ù„ÙƒØªØ¨ أكبر من الحد الأقصى المسموح (10)",
+                "type": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù…Ù†Ø´ÙˆØ±Ø© ÙÙŠ Ø¯ÙˆØ± Ù†Ø´Ø± ÙˆØ¯ÙˆØ±ÙŠØ§Øª - Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ - Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© ÙˆØªØ­Ù‚ÙŠÙ‚ ÙˆØªØ±Ø¬Ù…Ø© Ø§Ù„ÙƒØªØ¨ يجب أن يكون رقمًا"
+              }
+            }
+          },
+          "messages": {
+            "required": "Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¹Ù„Ù…ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© مطلوب"
+          }
+        },
+        "communityActivities": {
+          "type": "object",
+          "label": "Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ©",
+          "fields": {
+            "communityActivitiesSub": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 20,
+              "label": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ©",
+              "hint": "Ø£ÙˆØ²Ø§Ù† Ø£Ù†ÙˆØ§Ø¹ Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ©ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 20",
+              "messages": {
+                "required": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© مطلوب",
+                "min": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© أكبر من الحد الأقصى المسموح (20)",
+                "type": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© يجب أن يكون رقمًا"
+              }
+            },
+            "administrativePositions": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ©",
+              "hint": "Ø±Ø¦ÙŠØ³/Ù†Ø§Ø¦Ø¨/Ù…Ø±Ù…ÙˆÙ‚=5ØŒ Ø¹Ù…ÙŠØ¯/ÙˆÙƒÙŠÙ„=4ØŒ Ø±Ø¦ÙŠØ³ Ù‚Ø³Ù…/Ù…Ø¯ÙŠØ± Ø¨Ø±Ù†Ø§Ù…Ø¬=3ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© مطلوب",
+                "min": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© يجب أن يكون رقمًا"
+              }
+            }
+          },
+          "messages": {
+            "required": "Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© مطلوب"
+          }
+        }
+      }
+    },
+    "appreciation": {
+      "key": "appreciation",
+      "title": "جائزة الجامعة التقديرية (علوم)",
+      "maxEntries": null,
+      "fields": {
+        "awardId": {
+          "type": "objectId",
+          "label": "الجائزة",
+          "required": true,
+          "requiredOnSubmit": true,
+          "hint": "يُرجى اختيار الجائزة المتاحة للتقديم من القائمة.",
+          "messages": {
+            "required": "الجائزة مطلوبة",
+            "pattern": "الجائزة غير صالحة، معرّف من 24 خانة (أرقام وحروف a-f) (مثال: 66a1b2c3d4e5f60718293a4b)"
+          }
+        },
+        "status": {
+          "type": "text",
+          "label": "حالة الطلب",
+          "messages": {
+            "required": "حالة الطلب مطلوبة",
+            "type": "حالة الطلب يجب أن تكون نصًا"
+          }
+        },
+        "internationalPublishing": {
+          "type": "object",
+          "label": "النشر العلمي الدولي",
+          "hint": "درجة واحدة لكل H-index (بحد أقصى 25)، ودرجة واحدة لكل 100 استشهاد Citations (بحد أقصى 15)، مع مستند إثباته.",
+          "fields": {
+            "hIndex": {
+              "type": "number",
+              "label": "عدد H-index",
+              "min": 0,
+              "integer": true,
+              "hint": "درجة واحدة لكل H-index، بحد أقصى 25 درجة.",
+              "requiredOnSubmit": true,
+              "messages": {
+                "required": "عدد H-index مطلوب",
+                "min": "عدد H-index أقل من الحد الأدنى المسموح (0)",
+                "type": "عدد H-index يجب أن يكون رقمًا",
+                "integer": "عدد H-index يجب أن يكون رقمًا صحيحًا دون كسور"
+              }
+            },
+            "citations": {
+              "type": "number",
+              "label": "عدد الاستشهادات Citations",
+              "min": 0,
+              "integer": true,
+              "hint": "درجة واحدة لكل 100 استشهاد Citations، بحد أقصى 15 درجة.",
+              "requiredOnSubmit": true,
+              "messages": {
+                "required": "عدد الاستشهادات Citations مطلوب",
+                "min": "عدد الاستشهادات Citations أقل من الحد الأدنى المسموح (0)",
+                "type": "عدد الاستشهادات Citations يجب أن يكون رقمًا",
+                "integer": "عدد الاستشهادات Citations يجب أن يكون رقمًا صحيحًا دون كسور"
+              }
+            },
+            "file": {
+              "type": "file",
+              "label": "ملف الإثبات",
+              "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+              "messages": {
+                "required": "ملف الإثبات مطلوب",
+                "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+              }
+            }
+          },
+          "messages": {
+            "required": "النشر العلمي الدولي مطلوب"
+          }
+        },
+        "scientificActivity": {
+          "type": "object",
+          "label": "النشاط العلمي",
+          "hint": "الأنشطة العلمية (ب) بمجموع 40 درجة، والأنشطة الإدارية والمجتمعية (ج) بمجموع 20 درجة.",
+          "fields": {
+            "awardsGrantsPatents": {
+              "type": "object",
+              "label": "الجوائز والمنح وبراءات الاختراع",
+              "fields": {
+                "isGlobal": {
+                  "type": "object",
+                  "label": "جوائز عالمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "award": {
+                      "type": "object",
+                      "label": "جوائز",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "جوائز مطلوب"
+                      }
+                    },
+                    "grants": {
+                      "type": "object",
+                      "label": "منح",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "منح مطلوب"
+                      }
+                    },
+                    "patents": {
+                      "type": "object",
+                      "label": "براءات اختراع",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "براءات اختراع مطلوب"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "جوائز عالمية مطلوب"
+                  }
+                },
+                "isRegional": {
+                  "type": "object",
+                  "label": "جوائز إقليمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "award": {
+                      "type": "object",
+                      "label": "جوائز",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "جوائز مطلوب"
+                      }
+                    },
+                    "grants": {
+                      "type": "object",
+                      "label": "منح",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "منح مطلوب"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "جوائز إقليمية مطلوب"
+                  }
+                },
+                "isLocal": {
+                  "type": "object",
+                  "label": "جوائز محلية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "award": {
+                      "type": "object",
+                      "label": "جوائز",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "جوائز مطلوب"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "جوائز محلية مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الجوائز والمنح وبراءات الاختراع مطلوبة"
+              },
+              "hint": "عالمي=2، إقليمي=1، محلي=0.5؛ جوائز النشر الجامعية لا تُحتسب. بحد أقصى 5 درجات."
+            },
+            "scientificBodyMembership": {
+              "type": "object",
+              "label": "الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية المتخصصة",
+              "fields": {
+                "isInternational": {
+                  "type": "object",
+                  "label": "عضوية هيئة علمية دولية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "عضوية هيئة علمية دولية مطلوبة"
+                  }
+                },
+                "isSpecial": {
+                  "type": "object",
+                  "label": "عضوية جمعية علمية متخصصة",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "عضوية جمعية علمية متخصصة مطلوبة"
+                  }
+                },
+                "isLocal": {
+                  "type": "object",
+                  "label": "عضوية محلية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "عضوية محلية مطلوبة"
+                  }
+                }
+              },
+              "messages": {
+                "required": "عضوية الهيئات العلمية مطلوبة"
+              },
+              "hint": "هيئة تحرير مجلة دولية في Scopus/WoS=1، عضوية جمعية علمية متخصصة=1، هيئة تحرير مجلة محلية=0.5. بحد أقصى 5 درجات."
+            },
+            "conferenceParticipation": {
+              "type": "object",
+              "label": "المشاركة في المؤتمرات الدولية وورش العمل",
+              "hint": "حضور مؤتمر دولي=1، حضور مؤتمر محلي=0.5، تنظيم مؤتمر أو ورشة عمل أو رئاسة جلسات=0.5. بحد أقصى 5 درجات.",
+              "fields": {
+                "isInternationalConference": {
+                  "type": "object",
+                  "label": "مؤتمر دولي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "مؤتمر دولي مطلوب"
+                  }
+                },
+                "isLocalConference": {
+                  "type": "object",
+                  "label": "مؤتمر محلي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "مؤتمر محلي مطلوب"
+                  }
+                },
+                "isOrganizing": {
+                  "type": "object",
+                  "label": "تنظيم مؤتمر أو ورشة عمل",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تنظيم مؤتمر أو ورشة عمل مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المشاركات في المؤتمرات مطلوبة"
+              }
+            },
+            "academicActivities": {
+              "type": "object",
+              "label": "الأنشطة الأكاديمية",
+              "hint": "يُرجى إضافة الإشراف على الرسائل والمؤلفات العلمية والتحكيم الخارجي في مكان واحد، مع رفع إثبات لكل بند.",
+              "fields": {
+                "thesisSupervision": {
+                  "type": "object",
+                  "label": "الإشراف على الرسائل العلمية",
+                  "fields": {
+                    "isSupervised": {
+                      "type": "object",
+                      "label": "الإشراف على رسائل علمية",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "الإشراف على رسائل علمية مطلوب"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "الإشراف على الرسائل العلمية مطلوب"
+                  }
+                },
+                "publishedWorks": {
+                  "type": "array",
+                  "label": "المؤلفات العلمية",
+                  "fields": {
+                    "scope": {
+                      "type": "enum",
+                      "label": "نوع النشر",
+                      "options": [
+                        "international",
+                        "local",
+                        "chapter",
+                        "review"
+                      ],
+                      "hint": "يُرجى الاختيار من: international، local، chapter، review.",
+                      "required": false,
+                      "messages": {
+                        "required": "نوع النشر مطلوب",
+                        "allowedValues": "نوع النشر غير صالح، القيم المسموحة: international، local، chapter، review"
+                      }
+                    },
+                    "publishingHousesName": {
+                      "type": "text",
+                      "label": "اسم دار النشر",
+                      "maxLength": 255,
+                      "hint": "يُرجى كتابة اسم دار النشر (حتى 255 حرفًا).",
+                      "messages": {
+                        "required": "اسم دار النشر مطلوب",
+                        "maxLength": "اسم دار النشر طويل جدًا، الحد الأقصى 255 حرف",
+                        "type": "اسم دار النشر يجب أن يكون نصًا"
+                      }
+                    },
+                    "publisherName": {
+                      "type": "text",
+                      "label": "اسم الناشر",
+                      "maxLength": 255,
+                      "hint": "يُرجى كتابة اسم الناشر (حتى 255 حرفًا).",
+                      "messages": {
+                        "required": "اسم الناشر مطلوب",
+                        "maxLength": "اسم الناشر طويل جدًا، الحد الأقصى 255 حرف",
+                        "type": "اسم الناشر يجب أن يكون نصًا"
+                      }
+                    },
+                    "publishYear": {
+                      "type": "number",
+                      "label": "سنة النشر",
+                      "min": 1900,
+                      "max": 2100,
+                      "integer": true,
+                      "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
+                      "messages": {
+                        "required": "سنة النشر مطلوبة",
+                        "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
+                        "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
+                        "type": "سنة النشر يجب أن تكون رقمًا",
+                        "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
+                      }
+                    },
+                    "link": {
+                      "type": "text",
+                      "label": "الرابط",
+                      "maxLength": 2048,
+                      "hint": "يُرجى إدخال رابط كامل يبدأ بـ http:// أو https://.",
+                      "required": false,
+                      "messages": {
+                        "required": "الرابط مطلوب",
+                        "maxLength": "الرابط طويل جدًا، الحد الأقصى 2048 حرف",
+                        "type": "الرابط يجب أن يكون نصًا"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "المؤلفات العلمية مطلوبة"
+                  }
+                },
+                "reviewActivities": {
+                  "type": "object",
+                  "label": "أنشطة التحكيم",
+                  "fields": {
+                    "isInternational": {
+                      "type": "object",
+                      "label": "تحكيم مجلات دولية",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "تحكيم مجلات دولية مطلوب"
+                      }
+                    },
+                    "isThesis": {
+                      "type": "object",
+                      "label": "تحكيم رسائل علمية",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "تحكيم رسائل علمية مطلوب"
+                      }
+                    },
+                    "isBook": {
+                      "type": "object",
+                      "label": "تحكيم كتب",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "تحكيم كتب مطلوب"
+                      }
+                    },
+                    "isPromotionCommittee": {
+                      "type": "object",
+                      "label": "تحكيم لجان ترقيات",
+                      "fields": {
+                        "active": {
+                          "type": "boolean",
+                          "label": "مفعّل",
+                          "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                          "messages": {
+                            "required": "مفعّل مطلوب"
+                          }
+                        },
+                        "file": {
+                          "type": "file",
+                          "label": "ملف الإثبات",
+                          "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                          "messages": {
+                            "required": "ملف الإثبات مطلوب",
+                            "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                            "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                          }
+                        }
+                      },
+                      "messages": {
+                        "required": "تحكيم لجان ترقيات مطلوب"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "أنشطة التحكيم مطلوبة"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الأنشطة الأكاديمية مطلوبة"
+              }
+            },
+            "thesisSupervision": {
+              "type": "object",
+              "label": "الإشراف على الرسائل العلمية",
+              "fields": {
+                "isSupervised": {
+                  "type": "object",
+                  "label": "الإشراف على رسائل علمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "الإشراف على رسائل علمية مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الإشراف على الرسائل العلمية مطلوب"
+              },
+              "hint": "درجة واحدة لكل 3 رسائل ماجستير أو دكتوراه. بحد أقصى 5 درجات."
+            },
+            "publishedWorks": {
+              "type": "array",
+              "label": "مؤلفات علمية نشرتها دور نشر دولية",
+              "hint": "كتاب دولي=2، كتاب محلي=1، فصل من كتاب=0.5، ورقة مراجعة=0.5. بحد أقصى 5 درجات. يُرفق ملف PDF مع الرابط لكل مؤلف.",
+              "fields": {
+                "scope": {
+                  "type": "enum",
+                  "label": "نوع النشر",
+                  "options": [
+                    "international",
+                    "local",
+                    "chapter",
+                    "review"
+                  ],
+                  "hint": "يُرجى الاختيار من: international، local، chapter، review.",
+                  "required": false,
+                  "messages": {
+                    "required": "نوع النشر مطلوب",
+                    "allowedValues": "نوع النشر غير صالح، القيم المسموحة: international، local، chapter، review"
+                  }
+                },
+                "publishingHousesName": {
+                  "type": "text",
+                  "label": "اسم دار النشر",
+                  "maxLength": 255,
+                  "hint": "يُرجى كتابة اسم دار النشر (حتى 255 حرفًا).",
+                  "messages": {
+                    "required": "اسم دار النشر مطلوب",
+                    "maxLength": "اسم دار النشر طويل جدًا، الحد الأقصى 255 حرف",
+                    "type": "اسم دار النشر يجب أن يكون نصًا"
+                  }
+                },
+                "publisherName": {
+                  "type": "text",
+                  "label": "اسم الناشر",
+                  "maxLength": 255,
+                  "hint": "يُرجى كتابة اسم الناشر (حتى 255 حرفًا).",
+                  "messages": {
+                    "required": "اسم الناشر مطلوب",
+                    "maxLength": "اسم الناشر طويل جدًا، الحد الأقصى 255 حرف",
+                    "type": "اسم الناشر يجب أن يكون نصًا"
+                  }
+                },
+                "publishYear": {
+                  "type": "number",
+                  "label": "سنة النشر",
+                  "min": 1900,
+                  "max": 2100,
+                  "integer": true,
+                  "hint": "يُرجى إدخال سنة النشر بين 1900 و2100.",
+                  "messages": {
+                    "required": "سنة النشر مطلوبة",
+                    "min": "سنة النشر أقل من الحد الأدنى المسموح (1900)",
+                    "max": "سنة النشر أكبر من الحد الأقصى المسموح (2100)",
+                    "type": "سنة النشر يجب أن تكون رقمًا",
+                    "integer": "سنة النشر يجب أن تكون رقمًا صحيحًا دون كسور"
+                  }
+                },
+                "link": {
+                  "type": "text",
+                  "label": "الرابط",
+                  "maxLength": 2048,
+                  "hint": "يُرجى إدخال رابط كامل يبدأ بـ http:// أو https://.",
+                  "required": false,
+                  "messages": {
+                    "required": "الرابط مطلوب",
+                    "maxLength": "الرابط طويل جدًا، الحد الأقصى 2048 حرف",
+                    "type": "الرابط يجب أن يكون نصًا"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "المؤلفات العلمية مطلوبة"
+              }
+            },
+            "reviewActivities": {
+              "type": "object",
+              "label": "التحكيم العلمي للمجلات المتخصصة والتحكيم الخارجي للرسائل والكتب ولجان الترقيات",
+              "fields": {
+                "isInternational": {
+                  "type": "object",
+                  "label": "تحكيم مجلات دولية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم مجلات دولية مطلوب"
+                  }
+                },
+                "isThesis": {
+                  "type": "object",
+                  "label": "تحكيم رسائل علمية",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم رسائل علمية مطلوب"
+                  }
+                },
+                "isBook": {
+                  "type": "object",
+                  "label": "تحكيم كتب",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم كتب مطلوب"
+                  }
+                },
+                "isPromotionCommittee": {
+                  "type": "object",
+                  "label": "تحكيم لجان ترقيات",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "تحكيم لجان ترقيات مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "أنشطة التحكيم مطلوبة"
+              },
+              "hint": "0.5 لكل مجلة مفهرسة في Scopus/WoS، و0.5 لكل رسالة أو كتاب أو لجنة علمية. بحد أقصى 5 درجات."
+            },
+            "fundedResearch": {
+              "type": "object",
+              "label": "الحصول على منح المشروعات البحثية الممولة أو إنشاء المعامل والمراكز البحثية",
+              "fields": {
+                "isMain": {
+                  "type": "object",
+                  "label": "باحث رئيسي في بحث ممول",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "باحث رئيسي في بحث ممول مطلوب"
+                  }
+                },
+                "isParticipant": {
+                  "type": "object",
+                  "label": "مشارك في بحث ممول",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "مشارك في بحث ممول مطلوب"
+                  }
+                },
+                "isCenterOrLab": {
+                  "type": "object",
+                  "label": "عمل في مركز أو معمل بحثي",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "عمل في مركز أو معمل بحثي مطلوب"
+                  }
+                },
+                "isUni": {
+                  "type": "object",
+                  "label": "بحث ممول من الجامعة",
+                  "fields": {
+                    "active": {
+                      "type": "boolean",
+                      "label": "مفعّل",
+                      "hint": "يُرجى تفعيل الخيار إن كان ينطبق عليك.",
+                      "messages": {
+                        "required": "مفعّل مطلوب"
+                      }
+                    },
+                    "file": {
+                      "type": "file",
+                      "label": "ملف الإثبات",
+                      "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG/WEBP، بحد أقصى 100 ميجابايت.",
+                      "messages": {
+                        "required": "ملف الإثبات مطلوب",
+                        "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                        "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                      }
+                    }
+                  },
+                  "messages": {
+                    "required": "بحث ممول من الجامعة مطلوب"
+                  }
+                }
+              },
+              "messages": {
+                "required": "البحث الممول مطلوب"
+              },
+              "hint": "باحث رئيسي (أكاديمية أو دولي)=1.5، باحث مشارك=1، مشروع ممول من الجامعة=0.5، إنشاء معمل تخصصي أو مركز بحثي=2. بحد أقصى 10 درجات."
+            },
+            "communityActivities": {
+              "type": "array",
+              "label": "الأنشطة الإدارية والمجتمعية",
+              "hint": "درجة واحدة عن كل نشاط مختلف. بحد أقصى 15 درجة.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "نوع النشاط",
+                  "hint": "يُرجى اختيار نوع النشاط من القائمة.",
+                  "items": {
+                    "type": "enum",
+                    "label": "نوع النشاط",
+                    "options": [
+                      "المشاركة في إعداد وتنفيذ البرامج الدراسية",
+                      "المشروعات القومية",
+                      "برامج ذات مردود مجتمعي",
+                      "القوافل",
+                      "عضوية لجان علمية بالجامعة أو خارجها",
+                      "استشارات وخدمات مجتمعية وثقافية",
+                      "الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني",
+                      "المشاركة في الأعمال الإنشائية",
+                      "المشاركة في أعمال الجودة",
+                      "مدير وحدة الجودة بالكلية",
+                      "رئيس معيار",
+                      "عضو بأحد المعايير",
+                      "الأنشطة الجامعية",
+                      "أنشطة طلابية ومجتمعية",
+                      "عضوية لجان ترقيات",
+                      "مشاركة في أعمال إنشائية"
+                    ]
+                  },
+                  "messages": {
+                    "required": "نوع النشاط مطلوب"
+                  }
+                },
+                "count": {
+                  "type": "number",
+                  "label": "العدد",
+                  "min": 0,
+                  "hint": "يُرجى إدخال عدد صحيح غير سالب.",
+                  "messages": {
+                    "required": "العدد مطلوب",
+                    "min": "العدد أقل من الحد الأدنى المسموح (0)",
+                    "type": "العدد يجب أن يكون رقمًا"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
+              "messages": {
+                "required": "الأنشطة الإدارية والمجتمعية مطلوبة"
+              }
+            },
+            "administrativePositions": {
+              "type": "array",
+              "label": "المناصب الإدارية",
+              "hint": "رئيس جامعة/نائب رئيس جامعة/مناصب مرموقة خارج الجامعة=5، عميد كلية/وكيل كلية=4، رئيس قسم/مدير برنامج أكاديمي=3. بحد أقصى 5 درجات.",
+              "fields": {
+                "title": {
+                  "type": "array",
+                  "label": "المنصب الإداري",
+                  "hint": "يُرجى اختيار المنصب الإداري من القائمة (درجة كل منصب معروضة في وصف البند).",
+                  "items": {
+                    "type": "enum",
+                    "label": "المنصب الإداري",
+                    "options": [
+                      "رئيس جامعة",
+                      "نائب رئيس جامعة",
+                      "مناصب مرموقة خارج الجامعة",
+                      "عميد كلية",
+                      "وكيل كلية",
+                      "رئيس قسم",
+                      "مدير برنامج أكاديمي"
+                    ]
+                  },
+                  "messages": {
+                    "required": "المنصب الإداري مطلوب"
+                  }
+                },
+                "file": {
+                  "type": "file",
+                  "label": "ملف الإثبات",
+                  "hint": "يُرجى رفع الملفات بصيغة PDF أو صورة JPG/PNG، بحد أقصى 100 ميجابايت.",
+                  "messages": {
+                    "required": "ملف الإثبات مطلوب",
+                    "fileType": "ملف الإثبات غير صالح، الصيغ المسموحة: PDF أو JPG أو PNG",
+                    "fileSize": "حجم ملف الإثبات أكبر من المسموح (100 ميجابايت كحد أقصى)"
+                  }
+                }
+              },
               "messages": {
                 "required": "المناصب الإدارية مطلوبة"
               }
@@ -7493,6 +9735,7 @@ export const FORM_RULES_FIXTURE = {
       "key": "appreciationEvaluation",
       "title": "تقييم جائزة التقديرية",
       "maxTotal": 100,
+      "minimumPercentHint": "يجب حصول المتقدم أو المرشح على 75% من جملة التقييم.",
       "groups": [
         {
           "key": "scipScore",
@@ -7501,160 +9744,324 @@ export const FORM_RULES_FIXTURE = {
         },
         {
           "key": "scientificActivity",
-          "title": "النشاط العلمي",
+          "title": "الأنشطة العلمية",
           "maxTotal": 40
         },
         {
           "key": "communityActivity",
-          "title": "النشاط المجتمعي والمناصب",
+          "title": "الأنشطة الإدارية والمجتمعية",
           "maxTotal": 20
         }
       ],
       "fields": {
-        "hindexScore": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 25,
-          "integer": true,
-          "label": "درجة h-index",
+        "scipScore": {
+          "type": "object",
+          "label": "Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¹Ù„Ù…ÙŠ Ø§Ù„Ø¯ÙˆÙ„ÙŠ",
+          "fields": {
+            "hindexScore": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 25,
+              "label": "Ø¹Ø¯Ø¯ H-index",
+              "hint": "Ø¯Ø±Ø¬Ø© ÙˆØ§Ø­Ø¯Ø© Ù„ÙƒÙ„ H-indexØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 25 Ø¯Ø±Ø¬Ø©",
+              "messages": {
+                "required": "Ø¹Ø¯Ø¯ H-index مطلوب",
+                "min": "Ø¹Ø¯Ø¯ H-index أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø¹Ø¯Ø¯ H-index أكبر من الحد الأقصى المسموح (25)",
+                "type": "Ø¹Ø¯Ø¯ H-index يجب أن يكون رقمًا"
+              }
+            },
+            "citationsScore": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 15,
+              "label": "Ù…Ø¹Ø¯Ù„ Ø¹Ø¯Ø¯ Ø§Ù„Ø§Ø³ØªØ´Ù‡Ø§Ø¯Ø§Øª Citations",
+              "hint": "Ø¯Ø±Ø¬Ø© ÙˆØ§Ø­Ø¯Ø© Ù„ÙƒÙ„ 100 Ø§Ø³ØªØ´Ù‡Ø§Ø¯ CitationsØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 15 Ø¯Ø±Ø¬Ø©",
+              "messages": {
+                "required": "Ù…Ø¹Ø¯Ù„ Ø¹Ø¯Ø¯ Ø§Ù„Ø§Ø³ØªØ´Ù‡Ø§Ø¯Ø§Øª Citations مطلوب",
+                "min": "Ù…Ø¹Ø¯Ù„ Ø¹Ø¯Ø¯ Ø§Ù„Ø§Ø³ØªØ´Ù‡Ø§Ø¯Ø§Øª Citations أقل من الحد الأدنى المسموح (0)",
+                "max": "Ù…Ø¹Ø¯Ù„ Ø¹Ø¯Ø¯ Ø§Ù„Ø§Ø³ØªØ´Ù‡Ø§Ø¯Ø§Øª Citations أكبر من الحد الأقصى المسموح (15)",
+                "type": "Ù…Ø¹Ø¯Ù„ Ø¹Ø¯Ø¯ Ø§Ù„Ø§Ø³ØªØ´Ù‡Ø§Ø¯Ø§Øª Citations يجب أن يكون رقمًا"
+              }
+            }
+          },
           "messages": {
-            "required": "درجة h-index مطلوبة",
-            "min": "درجة h-index أقل من الحد الأدنى المسموح (0)",
-            "max": "درجة h-index أكبر من الحد الأقصى المسموح (25)",
-            "type": "درجة h-index يجب أن تكون رقمًا",
-            "integer": "درجة h-index يجب أن تكون رقمًا صحيحًا دون كسور"
+            "required": "إجمالي النشر العلمي الدولي مطلوب"
           }
         },
-        "citationsScore": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 15,
-          "integer": true,
-          "label": "درجة الاقتباسات",
+        "scientificActivity": {
+          "type": "object",
+          "label": "إجمالي الأنشطة العلمية",
+          "fields": {
+            "awardsGrantsPatents": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹",
+              "hint": "Ø¹Ø§Ù„Ù…ÙŠ=2ØŒ Ø¥Ù‚Ù„ÙŠÙ…ÙŠ=1ØŒ Ù…Ø­Ù„ÙŠ=0.5Ø› Ø¬ÙˆØ§Ø¦Ø² Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¬Ø§Ù…Ø¹ÙŠØ© Ù„Ø§ ØªÙØ­ØªØ³Ø¨ØŒ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ Ø¨ØºÙŠØ± Ø¬Ù‡Ø© Ø¥ØµØ¯Ø§Ø± Ù…Ø³ØªØ¨Ø¹Ø¯Ø©ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ مطلوب",
+                "min": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ø¬ÙˆØ§Ø¦Ø² ÙˆØ§Ù„Ù…Ù†Ø­ ÙˆØ¨Ø±Ø§Ø¡Ø§Øª Ø§Ù„Ø§Ø®ØªØ±Ø§Ø¹ يجب أن يكون رقمًا"
+              }
+            },
+            "scientificBodyMembership": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ©",
+              "hint": "Ù‡ÙŠØ¦Ø© ØªØ­Ø±ÙŠØ± Ù…Ø¬Ù„Ø© Ø¯ÙˆÙ„ÙŠØ© Ù…ÙÙ‡Ø±Ø³Ø© ÙÙŠ Scopus/WoS=1ØŒ Ø¹Ø¶ÙˆÙŠØ© Ø¬Ù…Ø¹ÙŠØ© Ø¹Ù„Ù…ÙŠØ© Ù…ØªØ®ØµØµØ©=1ØŒ Ù‡ÙŠØ¦Ø© ØªØ­Ø±ÙŠØ± Ù…Ø¬Ù„Ø© Ù…Ø­Ù„ÙŠØ©=0.5ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ© مطلوب",
+                "min": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ© أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ø§Ù†Ø¶Ù…Ø§Ù… Ù„Ù‡ÙŠØ¦Ø§Øª Ø§Ù„Ù†Ø´Ø± Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© Ø£Ùˆ Ø¹Ø¶ÙˆÙŠØ© Ø§Ù„Ø¬Ù…Ø¹ÙŠØ§Øª Ø§Ù„Ø¹Ù„Ù…ÙŠØ© Ø§Ù„Ù…ØªØ®ØµØµØ© يجب أن يكون رقمًا"
+              }
+            },
+            "conferenceParticipation": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„",
+              "hint": "Ø­Ø¶ÙˆØ± Ù…Ø¤ØªÙ…Ø± Ø¯ÙˆÙ„ÙŠ=1ØŒ Ø­Ø¶ÙˆØ± Ù…Ø¤ØªÙ…Ø± Ù…Ø­Ù„ÙŠ=0.5ØŒ ØªÙ†Ø¸ÙŠÙ… Ù…Ø¤ØªÙ…Ø± Ø£Ùˆ ÙˆØ±Ø´Ø© Ø¹Ù…Ù„ Ø£Ùˆ Ø±Ø¦Ø§Ø³Ø© Ø¬Ù„Ø³Ø§Øª=0.5ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ مطلوب",
+                "min": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ù…Ø´Ø§Ø±ÙƒØ© ÙÙŠ Ø§Ù„Ù…Ø¤ØªÙ…Ø±Ø§Øª Ø§Ù„Ø¯ÙˆÙ„ÙŠØ© ÙˆÙˆØ±Ø´ Ø§Ù„Ø¹Ù…Ù„ يجب أن يكون رقمًا"
+              }
+            },
+            "thesisSupervision": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ©",
+              "hint": "Ø¯Ø±Ø¬Ø© ÙˆØ§Ø­Ø¯Ø© Ù„ÙƒÙ„ 3 Ø±Ø³Ø§Ø¦Ù„ Ù…Ø§Ø¬Ø³ØªÙŠØ± Ø£Ùˆ Ø¯ÙƒØªÙˆØ±Ø§Ù‡ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ© مطلوب",
+                "min": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ© أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ø¥Ø´Ø±Ø§Ù Ø¹Ù„Ù‰ Ø§Ù„Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø¹Ù„Ù…ÙŠØ© يجب أن يكون رقمًا"
+              }
+            },
+            "publishedWorks": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù†Ø´Ø±ØªÙ‡Ø§ Ø¯ÙˆØ± Ù†Ø´Ø± Ø¯ÙˆÙ„ÙŠØ©",
+              "hint": "ÙƒØªØ§Ø¨ Ø¯ÙˆÙ„ÙŠ=2ØŒ ÙƒØªØ§Ø¨ Ù…Ø­Ù„ÙŠ=1ØŒ ÙØµÙ„ Ù…Ù† ÙƒØªØ§Ø¨=0.5ØŒ ÙˆØ±Ù‚Ø© Ù…Ø±Ø§Ø¬Ø¹Ø©=0.5ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù†Ø´Ø±ØªÙ‡Ø§ Ø¯ÙˆØ± Ù†Ø´Ø± Ø¯ÙˆÙ„ÙŠØ© مطلوب",
+                "min": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù†Ø´Ø±ØªÙ‡Ø§ Ø¯ÙˆØ± Ù†Ø´Ø± Ø¯ÙˆÙ„ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù†Ø´Ø±ØªÙ‡Ø§ Ø¯ÙˆØ± Ù†Ø´Ø± Ø¯ÙˆÙ„ÙŠØ© أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ù…Ø¤Ù„ÙØ§Øª Ø¹Ù„Ù…ÙŠØ© Ù†Ø´Ø±ØªÙ‡Ø§ Ø¯ÙˆØ± Ù†Ø´Ø± Ø¯ÙˆÙ„ÙŠØ© يجب أن يكون رقمًا"
+              }
+            },
+            "reviewActivities": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø¹Ù„Ù…ÙŠ Ù„Ù„Ù…Ø¬Ù„Ø§Øª Ø§Ù„Ù…ØªØ®ØµØµØ© ÙˆØ§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ ÙˆÙ„Ø¬Ø§Ù† Ø§Ù„ØªØ±Ù‚ÙŠØ§Øª",
+              "hint": "0.5 Ù„ÙƒÙ„ Ù…Ø¬Ù„Ø© Ù…ÙÙ‡Ø±Ø³Ø© ÙÙŠ Scopus/WoSØŒ Ùˆ0.5 Ù„ÙƒÙ„ Ø±Ø³Ø§Ù„Ø© Ø£Ùˆ ÙƒØªØ§Ø¨ Ø£Ùˆ Ù„Ø¬Ù†Ø© Ø¹Ù„Ù…ÙŠØ©ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø¹Ù„Ù…ÙŠ Ù„Ù„Ù…Ø¬Ù„Ø§Øª Ø§Ù„Ù…ØªØ®ØµØµØ© ÙˆØ§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ ÙˆÙ„Ø¬Ø§Ù† Ø§Ù„ØªØ±Ù‚ÙŠØ§Øª مطلوب",
+                "min": "Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø¹Ù„Ù…ÙŠ Ù„Ù„Ù…Ø¬Ù„Ø§Øª Ø§Ù„Ù…ØªØ®ØµØµØ© ÙˆØ§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ ÙˆÙ„Ø¬Ø§Ù† Ø§Ù„ØªØ±Ù‚ÙŠØ§Øª أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø¹Ù„Ù…ÙŠ Ù„Ù„Ù…Ø¬Ù„Ø§Øª Ø§Ù„Ù…ØªØ®ØµØµØ© ÙˆØ§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ ÙˆÙ„Ø¬Ø§Ù† Ø§Ù„ØªØ±Ù‚ÙŠØ§Øª أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø¹Ù„Ù…ÙŠ Ù„Ù„Ù…Ø¬Ù„Ø§Øª Ø§Ù„Ù…ØªØ®ØµØµØ© ÙˆØ§Ù„ØªØ­ÙƒÙŠÙ… Ø§Ù„Ø®Ø§Ø±Ø¬ÙŠ Ù„Ù„Ø±Ø³Ø§Ø¦Ù„ ÙˆØ§Ù„ÙƒØªØ¨ ÙˆÙ„Ø¬Ø§Ù† Ø§Ù„ØªØ±Ù‚ÙŠØ§Øª يجب أن يكون رقمًا"
+              }
+            },
+            "fundedResearch": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 10,
+              "label": "Ø§Ù„Ø­ØµÙˆÙ„ Ø¹Ù„Ù‰ Ù…Ù†Ø­ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© Ø£Ùˆ Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ù…Ø¹Ø§Ù…Ù„ ÙˆØ§Ù„Ù…Ø±Ø§ÙƒØ² Ø§Ù„Ø¨Ø­Ø«ÙŠØ©",
+              "hint": "Ø¨Ø§Ø­Ø« Ø±Ø¦ÙŠØ³ÙŠ Ù„Ù…Ø´Ø±ÙˆØ¹ Ù…Ù…ÙˆÙ„ Ù…Ù† Ø£ÙƒØ§Ø¯ÙŠÙ…ÙŠØ© Ø§Ù„Ø¨Ø­Ø« Ø§Ù„Ø¹Ù„Ù…ÙŠ Ø£Ùˆ Ø¬Ù‡Ø© Ø¯ÙˆÙ„ÙŠØ©=1.5ØŒ Ø¨Ø§Ø­Ø« Ù…Ø´Ø§Ø±Ùƒ=1ØŒ Ù…Ø´Ø±ÙˆØ¹ Ù…Ù…ÙˆÙ„ Ù…Ù† Ø§Ù„Ø¬Ø§Ù…Ø¹Ø©=0.5ØŒ Ø¥Ù†Ø´Ø§Ø¡ Ù…Ø¹Ù…Ù„ ØªØ®ØµØµÙŠ Ø£Ùˆ Ù…Ø±ÙƒØ² Ø¨Ø­Ø«ÙŠ=2ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 10",
+              "messages": {
+                "required": "Ø§Ù„Ø­ØµÙˆÙ„ Ø¹Ù„Ù‰ Ù…Ù†Ø­ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© Ø£Ùˆ Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ù…Ø¹Ø§Ù…Ù„ ÙˆØ§Ù„Ù…Ø±Ø§ÙƒØ² Ø§Ù„Ø¨Ø­Ø«ÙŠØ© مطلوب",
+                "min": "Ø§Ù„Ø­ØµÙˆÙ„ Ø¹Ù„Ù‰ Ù…Ù†Ø­ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© Ø£Ùˆ Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ù…Ø¹Ø§Ù…Ù„ ÙˆØ§Ù„Ù…Ø±Ø§ÙƒØ² Ø§Ù„Ø¨Ø­Ø«ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø­ØµÙˆÙ„ Ø¹Ù„Ù‰ Ù…Ù†Ø­ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© Ø£Ùˆ Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ù…Ø¹Ø§Ù…Ù„ ÙˆØ§Ù„Ù…Ø±Ø§ÙƒØ² Ø§Ù„Ø¨Ø­Ø«ÙŠØ© أكبر من الحد الأقصى المسموح (10)",
+                "type": "Ø§Ù„Ø­ØµÙˆÙ„ Ø¹Ù„Ù‰ Ù…Ù†Ø­ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹Ø§Øª Ø§Ù„Ø¨Ø­Ø«ÙŠØ© Ø§Ù„Ù…Ù…ÙˆÙ„Ø© Ø£Ùˆ Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ù…Ø¹Ø§Ù…Ù„ ÙˆØ§Ù„Ù…Ø±Ø§ÙƒØ² Ø§Ù„Ø¨Ø­Ø«ÙŠØ© يجب أن يكون رقمًا"
+              }
+            }
+          },
           "messages": {
-            "required": "درجة الاقتباسات مطلوبة",
-            "min": "درجة الاقتباسات أقل من الحد الأدنى المسموح (0)",
-            "max": "درجة الاقتباسات أكبر من الحد الأقصى المسموح (15)",
-            "type": "درجة الاقتباسات يجب أن تكون رقمًا",
-            "integer": "درجة الاقتباسات يجب أن تكون رقمًا صحيحًا دون كسور"
+            "required": "إجمالي الأنشطة العلمية مطلوب"
           }
         },
-        "awardsGrantsPatents": {
+        "communityActivity": {
+          "type": "object",
+          "label": "إجمالي الأنشطة الإدارية والمجتمعية",
+          "fields": {
+            "communityActivitySub": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 15,
+              "label": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ©",
+              "hint": "Ø¯Ø±Ø¬Ø© ÙˆØ§Ø­Ø¯Ø© Ø¹Ù† ÙƒÙ„ Ù†Ø´Ø§Ø· Ù…Ø®ØªÙ„ÙØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 15",
+              "messages": {
+                "required": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© مطلوب",
+                "min": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© أكبر من الحد الأقصى المسموح (15)",
+                "type": "Ø§Ù„Ø£Ù†Ø´Ø·Ø© Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© ÙˆØ§Ù„Ù…Ø¬ØªÙ…Ø¹ÙŠØ© يجب أن يكون رقمًا"
+              }
+            },
+            "administrativePositions": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 5,
+              "label": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ©",
+              "hint": "Ø±Ø¦ÙŠØ³ Ø¬Ø§Ù…Ø¹Ø©/Ù†Ø§Ø¦Ø¨ Ø±Ø¦ÙŠØ³ Ø¬Ø§Ù…Ø¹Ø©/Ù…Ù†Ø§ØµØ¨ Ù…Ø±Ù…ÙˆÙ‚Ø© Ø®Ø§Ø±Ø¬ Ø§Ù„Ø¬Ø§Ù…Ø¹Ø©=5ØŒ Ø¹Ù…ÙŠØ¯ ÙƒÙ„ÙŠØ©/ÙˆÙƒÙŠÙ„ ÙƒÙ„ÙŠØ©=4ØŒ Ø±Ø¦ÙŠØ³ Ù‚Ø³Ù…/Ù…Ø¯ÙŠØ± Ø¨Ø±Ù†Ø§Ù…Ø¬ Ø£ÙƒØ§Ø¯ÙŠÙ…ÙŠ=3ØŒ Ø¨Ø­Ø¯ Ø£Ù‚ØµÙ‰ 5",
+              "messages": {
+                "required": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© مطلوب",
+                "min": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© أقل من الحد الأدنى المسموح (0)",
+                "max": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© أكبر من الحد الأقصى المسموح (5)",
+                "type": "Ø§Ù„Ù…Ù†Ø§ØµØ¨ Ø§Ù„Ø¥Ø¯Ø§Ø±ÙŠØ© يجب أن يكون رقمًا"
+              }
+            }
+          },
+          "messages": {
+            "required": "إجمالي الأنشطة الإدارية والمجتمعية مطلوب"
+          }
+        }
+      }
+    },
+    "superiorityHumanEvaluation": {
+      "key": "superiorityHumanEvaluation",
+      "title": "تقييم جائزة الجامعة للتفوق (العلوم الإنسانية)",
+      "maxTotal": 100,
+      "groups": [
+        {
+          "key": "councilApprovedResearchScore",
+          "title": "النشر العلمي",
+          "maxTotal": 55
+        },
+        {
+          "key": "scientificActivity",
+          "title": "الأنشطة العلمية والمجتمعية",
+          "maxTotal": 45
+        }
+      ],
+      "fields": {
+        "councilApprovedResearchScore": {
           "type": "number",
           "required": true,
           "min": 0,
-          "max": 5,
-          "integer": true,
-          "label": "الجوائز والمنح وبراءات الاختراع",
+          "max": 55,
+          "label": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية)",
+          "hint": "جدول أبحاث المجلس الأعلى (أ-1 بحد أقصى 20) + جدول الأبحاث الدولية (أ-2 بحد أقصى 35)، لآخر 5 سنوات، بحد أقصى 55",
           "messages": {
-            "required": "الجوائز والمنح وبراءات الاختراع مطلوبة",
-            "min": "الجوائز والمنح وبراءات الاختراع أقل من الحد الأدنى المسموح (0)",
-            "max": "الجوائز والمنح وبراءات الاختراع أكبر من الحد الأقصى المسموح (5)",
-            "type": "الجوائز والمنح وبراءات الاختراع يجب أن تكون رقمًا",
-            "integer": "الجوائز والمنح وبراءات الاختراع يجب أن تكون رقمًا صحيحًا دون كسور"
+            "required": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية) مطلوب",
+            "min": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية) أقل من الحد الأدنى المسموح (0)",
+            "max": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية) أكبر من الحد الأقصى المسموح (55)",
+            "type": "النشر العلمي (أبحاث المجلس + الأبحاث الدولية) يجب أن يكون رقمًا"
           }
         },
-        "scientificBodyMembership": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 5,
-          "label": "عضوية الهيئات العلمية",
+        "scientificActivity": {
+          "type": "object",
+          "label": "إجمالي الأنشطة العلمية والمجتمعية",
+          "fields": {
+            "awardsGrantsPatents": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 7,
+              "label": "الجوائز والمنح وبراءات الاختراع",
+              "hint": "عالمي=2، إقليمي=1، محلي=0.5، بحد أقصى 7",
+              "messages": {
+                "required": "الجوائز والمنح وبراءات الاختراع مطلوب",
+                "min": "الجوائز والمنح وبراءات الاختراع أقل من الحد الأدنى المسموح (0)",
+                "max": "الجوائز والمنح وبراءات الاختراع أكبر من الحد الأقصى المسموح (7)",
+                "type": "الجوائز والمنح وبراءات الاختراع يجب أن يكون رقمًا"
+              }
+            },
+            "scientificBodyMembership": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 7,
+              "label": "الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة",
+              "hint": "هيئة تحرير مجلة دولية في Scopus/WOS=1، جمعية علمية متخصصة=0.5، بحد أقصى 7",
+              "messages": {
+                "required": "الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة مطلوب",
+                "min": "الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة أقل من الحد الأدنى المسموح (0)",
+                "max": "الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة أكبر من الحد الأقصى المسموح (7)",
+                "type": "الانضمام لهيئات النشر أو عضوية الجمعيات العلمية المتخصصة يجب أن يكون رقمًا"
+              }
+            },
+            "conferenceParticipation": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 7,
+              "label": "المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية",
+              "hint": "مؤتمر دولي بإلقاء بحث=1، محلي=0.5، تنظيم/رئاسة جلسات=0.5، المعارض الفنية=0.5، بحد أقصى 7",
+              "messages": {
+                "required": "المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية مطلوب",
+                "min": "المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية أقل من الحد الأدنى المسموح (0)",
+                "max": "المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية أكبر من الحد الأقصى المسموح (7)",
+                "type": "المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية يجب أن يكون رقمًا"
+              }
+            },
+            "thesisSupervision": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 7,
+              "label": "الإشراف على الرسائل العلمية",
+              "hint": "درجة لكل رسالة ماجستير أو دكتوراه، بحد أقصى 7",
+              "messages": {
+                "required": "الإشراف على الرسائل العلمية مطلوب",
+                "min": "الإشراف على الرسائل العلمية أقل من الحد الأدنى المسموح (0)",
+                "max": "الإشراف على الرسائل العلمية أكبر من الحد الأقصى المسموح (7)",
+                "type": "الإشراف على الرسائل العلمية يجب أن يكون رقمًا"
+              }
+            },
+            "combinedGroupScore": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 7,
+              "label": "المؤلفات العلمية والتحكيم والمشروعات البحثية الممولة وتحقيق وترجمة الكتب",
+              "hint": "كتاب دولي=2، محلي=1، فصل=1؛ تحكيم دولي أو لجان ترقيات=1، تحكيم محلي أو رسائل أو كتب=0.5؛ تحقيق وترجمة=3/كتاب؛ مشروع ممول=2/1/0.5؛ بحد أقصى 7",
+              "messages": {
+                "required": "المؤلفات العلمية والتحكيم والمشروعات البحثية الممولة وتحقيق وترجمة الكتب مطلوب",
+                "min": "المؤلفات العلمية والتحكيم والمشروعات البحثية الممولة وتحقيق وترجمة الكتب أقل من الحد الأدنى المسموح (0)",
+                "max": "المؤلفات العلمية والتحكيم والمشروعات البحثية الممولة وتحقيق وترجمة الكتب أكبر من الحد الأقصى المسموح (7)",
+                "type": "المؤلفات العلمية والتحكيم والمشروعات البحثية الممولة وتحقيق وترجمة الكتب يجب أن يكون رقمًا"
+              }
+            },
+            "block6": {
+              "type": "number",
+              "required": true,
+              "min": 0,
+              "max": 10,
+              "label": "الأنشطة المجتمعية والمناصب الإدارية",
+              "hint": "برامج دراسية=2، مشاريع قومية=3، استشارات=2، برامج ذات مردود=2، جمعيات خيرية=2، أعمال إنشائية=2، مدير وحدة جودة=3، رئيس معيار=2، عضو معيار=1، أنشطة طلابية ومجتمعية=2، رئيس/نائب/مرموق=5، عميد/وكيل=4، رئيس قسم/مدير برنامج=3، بحد أقصى 10",
+              "messages": {
+                "required": "الأنشطة المجتمعية والمناصب الإدارية مطلوب",
+                "min": "الأنشطة المجتمعية والمناصب الإدارية أقل من الحد الأدنى المسموح (0)",
+                "max": "الأنشطة المجتمعية والمناصب الإدارية أكبر من الحد الأقصى المسموح (10)",
+                "type": "الأنشطة المجتمعية والمناصب الإدارية يجب أن يكون رقمًا"
+              }
+            }
+          },
           "messages": {
-            "required": "عضوية الهيئات العلمية مطلوبة",
-            "min": "عضوية الهيئات العلمية أقل من الحد الأدنى المسموح (0)",
-            "max": "عضوية الهيئات العلمية أكبر من الحد الأقصى المسموح (5)",
-            "type": "عضوية الهيئات العلمية يجب أن تكون رقمًا"
-          }
-        },
-        "conferenceParticipation": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 5,
-          "label": "المشاركة في المؤتمرات",
-          "messages": {
-            "required": "المشاركة في المؤتمرات مطلوبة",
-            "min": "المشاركة في المؤتمرات أقل من الحد الأدنى المسموح (0)",
-            "max": "المشاركة في المؤتمرات أكبر من الحد الأقصى المسموح (5)",
-            "type": "المشاركة في المؤتمرات يجب أن تكون رقمًا"
-          }
-        },
-        "thesisSupervision": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 5,
-          "label": "الإشراف على الرسائل العلمية",
-          "messages": {
-            "required": "الإشراف على الرسائل العلمية مطلوب",
-            "min": "الإشراف على الرسائل العلمية أقل من الحد الأدنى المسموح (0)",
-            "max": "الإشراف على الرسائل العلمية أكبر من الحد الأقصى المسموح (5)",
-            "type": "الإشراف على الرسائل العلمية يجب أن يكون رقمًا"
-          }
-        },
-        "publishedWorks": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 5,
-          "label": "المؤلفات العلمية",
-          "messages": {
-            "required": "المؤلفات العلمية مطلوبة",
-            "min": "المؤلفات العلمية أقل من الحد الأدنى المسموح (0)",
-            "max": "المؤلفات العلمية أكبر من الحد الأقصى المسموح (5)",
-            "type": "المؤلفات العلمية يجب أن تكون رقمًا"
-          }
-        },
-        "reviewActivities": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 5,
-          "label": "أنشطة التحكيم",
-          "messages": {
-            "required": "أنشطة التحكيم مطلوبة",
-            "min": "أنشطة التحكيم أقل من الحد الأدنى المسموح (0)",
-            "max": "أنشطة التحكيم أكبر من الحد الأقصى المسموح (5)",
-            "type": "أنشطة التحكيم يجب أن تكون رقمًا"
-          }
-        },
-        "fundedResearch": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 10,
-          "label": "البحث الممول",
-          "messages": {
-            "required": "البحث الممول مطلوب",
-            "min": "البحث الممول أقل من الحد الأدنى المسموح (0)",
-            "max": "البحث الممول أكبر من الحد الأقصى المسموح (10)",
-            "type": "البحث الممول يجب أن يكون رقمًا"
-          }
-        },
-        "communityActivitySub": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 15,
-          "messages": {}
-        },
-        "administrativePositions": {
-          "type": "number",
-          "required": true,
-          "min": 0,
-          "max": 5,
-          "label": "المناصب الإدارية",
-          "messages": {
-            "required": "المناصب الإدارية مطلوبة",
-            "min": "المناصب الإدارية أقل من الحد الأدنى المسموح (0)",
-            "max": "المناصب الإدارية أكبر من الحد الأقصى المسموح (5)",
-            "type": "المناصب الإدارية يجب أن تكون رقمًا"
+            "required": "إجمالي الأنشطة العلمية والمجتمعية مطلوب"
           }
         }
       }
     }
   }
-} as any;
+};

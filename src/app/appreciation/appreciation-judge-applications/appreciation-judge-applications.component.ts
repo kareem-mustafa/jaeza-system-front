@@ -93,7 +93,6 @@ export class AppreciationJudgeApplicationsComponent
     { value: 'pending', label: APPRECIATION_STATUS_LABELS.pending },
     { value: 'under_review', label: APPRECIATION_STATUS_LABELS.under_review },
     { value: 'evaluated', label: APPRECIATION_STATUS_LABELS.evaluated },
-    { value: 'finished', label: APPRECIATION_STATUS_LABELS.finished },
   ];
 
   // Pagination
@@ -318,7 +317,6 @@ export class AppreciationJudgeApplicationsComponent
     pending: number;
     underReview: number;
     evaluated: number;
-    finished: number;
   } {
     const count = (status: AppreciationStatus) =>
       this.applications.filter((a) => a.status === status).length;
@@ -329,7 +327,6 @@ export class AppreciationJudgeApplicationsComponent
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),
-      finished: count('finished'),
     };
   }
 

@@ -140,7 +140,6 @@ export class HumanEncouragingJudgeApplicationsComponent implements OnInit, OnDes
     { value: 'pending', label: HUMAN_STATUS_LABELS.pending },
     { value: 'under_review', label: HUMAN_STATUS_LABELS.under_review },
     { value: 'evaluated', label: HUMAN_STATUS_LABELS.evaluated },
-    { value: 'finished', label: HUMAN_STATUS_LABELS.finished },
   ];
 
   // Pagination
@@ -318,7 +317,6 @@ export class HumanEncouragingJudgeApplicationsComponent implements OnInit, OnDes
     pending: number;
     underReview: number;
     evaluated: number;
-    finished: number;
   } {
     const count = (status: HumanEncouragingStatus) =>
       this.applications.filter((a) => a.status === status).length;
@@ -328,7 +326,6 @@ export class HumanEncouragingJudgeApplicationsComponent implements OnInit, OnDes
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),
-      finished: count('finished'),
     };
   }
 

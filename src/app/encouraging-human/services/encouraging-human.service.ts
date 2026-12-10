@@ -16,7 +16,6 @@ import {
   HumanEvaluation,
   HumanEvaluationSummary,
   HumanEvaluationsResponse,
-  HumanSuggestedGrades,
   HumanEvaluationInput,
   HumanMyEvaluation,
 } from '../models/encouraging-human.models';
@@ -114,7 +113,6 @@ export class HumanEncouragingService {
         `${this.BASE}/${params.applicationId}/judges`,
         {
           judgeIds: params.judgeIds,
-          reason: params.reason,
         },
       )
       .pipe(map((res) => res.data));
@@ -160,16 +158,6 @@ export class HumanEncouragingService {
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
       .pipe(map((res) => res.data as HumanEvaluationSummary));
-  }
-
-  getSuggestedGrades(
-    applicationId: string,
-  ): Observable<HumanSuggestedGrades> {
-    return this.http
-      .get<HumanApiResponse<HumanSuggestedGrades>>(
-        `${this.BASE}/${applicationId}/grades`,
-      )
-      .pipe(map((res) => res.data as HumanSuggestedGrades));
   }
 
   updateEvaluationStatus(

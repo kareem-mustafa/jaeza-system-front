@@ -4,8 +4,11 @@ import { catchError, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 
 import { AwardService } from './award.service';
 import { PrizeService } from './prize.service';
+import { CategoryService } from './category.service';
 import { awardTypeIdOf, refTitle } from '../utils/award-scope';
 import { PrizeKind, prizeKindOfTitle } from '../utils/prize-kind';
+import { AwardKind, awardKindOfApplication } from '../utils/award-kind';
+import { isHumanitiesSectorTitle, sectorKindOfAward } from '../utils/sector-kind';
 
 /**
  * ✅ PrizeKindResolver — يحدّد نوع الجائزة (تفوق / نشر علمي) من الـDB
@@ -28,6 +31,7 @@ import { PrizeKind, prizeKindOfTitle } from '../utils/prize-kind';
 export class PrizeKindResolver {
   private readonly prizeService = inject(PrizeService);
   private readonly awardService = inject(AwardService);
+  private readonly categoryService = inject(CategoryService);
 
   /** ✅ قائمة الجوائز — مرة واحدة لكل session */
   private readonly prizes$ = this.prizeService.getPrizes().pipe(
@@ -71,6 +75,82 @@ export class PrizeKindResolver {
       switchMap((award) =>
         award === undefined ? of(null) : this.kindFromAward$(award)
       )
+    );
+  }
+
+  /** ✅ قائمة القطاعات — مرة واحدة لكل session (لربط `category` بالعنوان). */
+  private readonly categoriesById$ = this.categoryService.getCategories().pipe(
+    map((res: any) => (res?.data || []) as Array<{ _id?: string; title?: string }>),
+    catchError(() => of([] as Array<{ _id?: string; title?: string }>)),
+    map((categories) => {
+      const map = new Map<string, string>();
+      for (const category of categories) {
+        if (category?._id && category?.title) map.set(String(category._id), String(category.title));
+      }
+      return map;
+    }),
+    shareReplay({ bufferSize: 1, refCount: false })
+  );
+
+  /**
+   * ✅ AwardKind الكامل (نوع الجائزة + القطاع) من `awardId` — لتوجيه الإشعارات.
+   */
+  awardKindFull$(awardId?: string | null): Observable<AwardKind | null> {
+    const id = awardId ? String(awardId) : '';
+    if (!id) return of(null);
+
+    const fromAward = (award: unknown): Observable<AwardKind | null> => {
+      if (!award || typeof award !== 'object') return of(null);
+      const byTitles = awardKindOfApplication({ awardId: award });
+      if (byTitles) return of(byTitles);
+
+      const categoryRef = (award as Record<string, unknown>)['category'];
+      const categoryTitle =
+        refTitle(categoryRef) ||
+        (typeof categoryRef === 'string' ? '' : '');
+      const categoryId =
+        typeof categoryRef === 'string'
+          ? categoryRef
+          : refTitle(categoryRef)
+            ? ''
+            : String((categoryRef as Record<string, unknown> | null)?.['_id'] ?? '');
+
+      const sector$ = categoryTitle
+        ? of(sectorKindOfAward({ category: { title: categoryTitle } }))
+        : categoryId
+          ? this.categoriesById$.pipe(
+              map((map) => {
+                const title = map.get(categoryId) ?? '';
+                return title ? (isHumanitiesSectorTitle(title) ? 'human' : 'general') : null;
+              })
+            )
+          : of(null);
+
+      return this.kindFromAward$(award).pipe(
+        switchMap((family) =>
+          sector$.pipe(
+            map((sector) => {
+              if (family === 'scientific-publishing') return 'scientific-publishing' as AwardKind;
+              if (family === 'superiority-human') return 'superiority-human' as AwardKind;
+              if (family === 'superiority') return sector === 'human' ? ('superiority-human' as AwardKind) : sector === 'general' ? ('superiority-applied' as AwardKind) : null;
+              if (family === 'appreciation') return sector === 'human' ? ('appreciation-human' as AwardKind) : sector === 'general' ? ('appreciation-applied' as AwardKind) : null;
+              if (family === 'encouraging') return sector === 'human' ? ('encouraging-human' as AwardKind) : sector === 'general' ? ('encouraging-applied' as AwardKind) : null;
+              return null;
+            })
+          )
+        )
+      );
+    };
+
+    if (this.awardCache.has(id)) return fromAward(this.awardCache.get(id));
+
+    return this.awardService.getAwardById(id).pipe(
+      map((res: any) => res?.data?.award ?? res?.award ?? res?.data ?? res ?? null),
+      tap((award) => {
+        if (award && typeof award === 'object') this.awardCache.set(id, award);
+      }),
+      catchError(() => of(undefined as unknown)),
+      switchMap((award) => (award === undefined ? of(null) : fromAward(award)))
     );
   }
 

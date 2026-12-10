@@ -9,6 +9,8 @@ export interface ResearchRequirement {
   conditionalOnRole?: boolean;
   /** الحقل مطلوب فقط عندما تكون البطاقة مفهرسة في Scopus (isScopusIndexed === true). */
   conditionalOnScopus?: boolean;
+  /** الحقل مطلوب فقط عندما يكون تصنيف البطاقة (classification) مساويًا لهذه القيمة. */
+  conditionalOnClassification?: string;
   /** حقل رقمي — القيمة 0 مقبولة. */
   numeric?: boolean;
 }
@@ -42,6 +44,22 @@ export const researchRequirements = (
         conditionalOnRole: true,
       });
     }
+  }
+
+  if (section.arrayName === 'scientificInternationalResearch') {
+    list.push({ field: 'classification', label: 'تصنيف البحث' });
+    list.push({
+      field: 'quartile',
+      label: 'الربع (Quartile)',
+      conditionalOnScopus: true,
+      conditionalOnClassification: 'scopusWos',
+    });
+    list.push({
+      field: 'councilRatingBand',
+      label: 'فئة المجلس الأعلى',
+      conditionalOnClassification: 'council',
+    });
+    return list;
   }
 
   if (section.hasQuartile) {
@@ -119,6 +137,13 @@ export const researchEntriesErrors = (
         continue;
       }
 
+      if (
+        requirement.conditionalOnClassification &&
+        group.get('classification')?.value !== requirement.conditionalOnClassification
+      ) {
+        continue;
+      }
+
       if (!hasValue(controlValue, requirement.numeric)) {
         push(
           requirement.field,
@@ -138,7 +163,7 @@ export const researchEntriesErrors = (
     }
 
     if (options.requiresProof && !options.hasProof?.(index)) {
-      push('pdf', 'ملف إثبات البحث مطلوب', `${cardLabel}: أرفق ملف إثبات البحث.`);
+      push('file', 'ملف إثبات البحث مطلوب', `${cardLabel}: أرفق ملف إثبات البحث.`);
     }
 
   });

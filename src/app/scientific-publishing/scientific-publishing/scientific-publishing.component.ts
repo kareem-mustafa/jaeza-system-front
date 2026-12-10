@@ -101,6 +101,9 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   readonly externalHref = toExternalHref;
 
   // ====== State ======
+  /** معرّف مقدّم الطلب — لا يُرسل ضمن researchAuthors. */
+  applicantAuthorId = '';
+
   form!: FormGroup;
   applicationId: string | null = null;
   isEditMode = false;
@@ -384,6 +387,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   // Form Building
   // ============================================================
   private buildForm(): void {
+    this.applicantAuthorId = String(this.authService.getCurrentUser()?.id || '');
     this.form = this.fb.group({
       awardId: [
         null,
@@ -419,6 +423,11 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     const e = entry || createBlankJournalEntry();
     const fd = e.financialDetails || createBlankFinancialDetails();
     const p = fd.payment || createBlankPayment();
+    const authors = Array.isArray(e.researchAuthors)
+      ? e.researchAuthors
+          .filter((a: any) => !this.isApplicantAuthorValue(a))
+          .map((a: any) => (typeof a === 'string' ? a : a?._id || ''))
+      : [''];
 
     const group = this.fb.group({
       _id: [e._id || null],
@@ -481,6 +490,10 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         e.DOIFactor || '',
         this.ruleValidators('internationalResearchEvaluation.*.DOIFactor'),
       ],
+      researchAuthors: this.fb.array(
+        authors.length ? authors : [''],
+        this.uniqueAuthorsValidator(),
+      ),
       financialDetails: this.fb.group({
         isPaidByApplicant: [!!fd.isPaidByApplicant],
         payment: this.fb.group({
@@ -550,6 +563,18 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
       }
       return null;
     };
+  }
+
+  /** هل القيمة هي صف مقدّم الطلب (isApplicant أو نفس User id)؟ */
+  private isApplicantAuthorValue(author: any): boolean {
+    if (author && typeof author === 'object' && author.isApplicant === true) {
+      return true;
+    }
+    const authorId = String(
+      typeof author === 'string' ? author : author?._id || '',
+    ).trim();
+    const applicantId = String(this.applicantAuthorId || '').trim();
+    return !!authorId && !!applicantId && authorId === applicantId;
   }
 
   /** ✅ منع تكرار المؤلفين — نفس قاعدة الباك */
@@ -1612,6 +1637,12 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
       const fdRaw = e.financialDetails || {};
       const pRaw = fdRaw.payment || {};
 
+      const authors: string[] = Array.isArray(e.researchAuthors)
+        ? e.researchAuthors
+            .filter((a: any) => !this.isApplicantAuthorValue(a))
+            .map((a: any) => (typeof a === 'string' ? a : a?._id || ''))
+        : [];
+
       return {
         _id: e._id || undefined,
         journalTitle: e.journalTitle || '',
@@ -1638,6 +1669,7 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
         pageCountFrom: e.pageCountFrom ?? '',
         pageCountTo: e.pageCountTo ?? '',
         DOIFactor: e.DOIFactor || '',
+        researchAuthors: authors,
         financialDetails: {
           isPaidByApplicant: !!fdRaw.isPaidByApplicant,
           payment: {
@@ -1671,9 +1703,18 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   saveDraft(): void {
     if (!this.guardEditable()) return;
 
-    // ✅ حفظ المسودة لا يتحقق من الصحة: نمسح أي رسائل ظاهرة دون لمس الـvalidators.
+    // ✅ حفظ المسودة يتجاهل الحقول الناقصة لكنه يمنع الصيغ غير الصحيحة.
     this.submitAttempted = false;
     this.form.markAsUntouched();
+
+    const draftErrors = this.collectRuleErrors('draft');
+    if (Object.keys(draftErrors).length > 0) {
+      this.submitAttempted = true;
+      this.applyLocalValidationErrors(draftErrors);
+      this.focusFirstError();
+      this.scrollToTop();
+      return;
+    }
 
     // المحكّم المعيَّن: الحفظ يحافظ على حالة الطلب كما هي
     const targetStatus =

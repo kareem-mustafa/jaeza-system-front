@@ -143,7 +143,9 @@ interface ReviewSectionVm {
   styleUrls: ['./human-superiority-application-form.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestroy {
+export class HumanSuperiorityApplicationFormComponent
+  implements OnInit, OnDestroy
+{
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -165,10 +167,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   readonly kind = awardKind('superiorityHuman');
 
   readonly councilResearchSectionTitle = this.kind.research.council.title;
-  readonly internationalResearchSectionTitle = this.kind.research.international.title;
+  readonly internationalResearchSectionTitle =
+    this.kind.research.international.title;
 
   readonly stepPublishingTitle = 'النشر العلمي';
-  readonly stepCouncilTitle = 'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)';
+  readonly stepCouncilTitle =
+    'أبحاث منشورة في مجلات مقيمة من المجلس الأعلى للجامعات (آخر 5 سنوات)';
   readonly stepInternationalTitle = 'أبحاث منشورة في مجلات دولية (آخر 5 سنوات)';
   readonly stepActivityTitle = 'الأنشطة العلمية والأنشطة الإدارية والمجتمعية';
   readonly stepReviewTitle = this.kind.steps[this.kind.steps.length - 1].title;
@@ -238,6 +242,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       items: [
         { key: 'isInternational', label: 'هيئة تحرير مجلة دولية (Scopus/WOS)' },
         { key: 'isSpecial', label: 'جمعية علمية متخصصة' },
+        { key: 'isLocal', label: 'هيئة نشر محلية' },
       ],
     },
     {
@@ -247,7 +252,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       items: [
         { key: 'isInternationalConference', label: 'مؤتمر دولي' },
         { key: 'isLocalConference', label: 'مؤتمر محلي' },
-        { key: 'isParticipatingConference', label: 'مشارك في مؤتمر' },
+        { key: 'isOrganizing', label: 'تنظيم مؤتمر أو ورشة أو رئاسة جلسات' },
+        { key: 'isInternationalArtsExhibition', label: 'معارض فنية دولية' },
+        { key: 'isLocalArtsExhibition', label: 'معارض فنية محلية' },
       ],
     },
     {
@@ -265,7 +272,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         { key: 'isLocal', label: 'تحكيم دوريات أو جهات محلية' },
         { key: 'isThesis', label: 'تحكيم رسائل علمية' },
         { key: 'isBook', label: 'تحكيم كتب علمية' },
-        { key: 'isPromotionCommittee', label: 'التحكيم للجان العلمية (الترقيات)' },
+        {
+          key: 'isPromotionCommittee',
+          label: 'التحكيم للجان العلمية (الترقيات)',
+        },
       ],
     },
     {
@@ -319,7 +329,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     'scientificBodyMembership.isSpecial': 0.5,
     'scientificBodyMembership.isLocal': 0.5,
   };
-  private static readonly SCORED_CATS = ['awardsGrantsPatents', 'scientificBodyMembership'];
+  private static readonly SCORED_CATS = [
+    'awardsGrantsPatents',
+    'scientificBodyMembership',
+  ];
   private static readonly SCORE_CAP = 7;
 
   /**
@@ -340,8 +353,16 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** الخطوات الفرعية داخل «النشر العلمي». */
   readonly PUBLISHING_SUB_STEPS = [
-    { num: 1, label: ' أبحاث المجلس الأعلى للجامعات', icon: this.kind.steps[1].icon },
-    { num: 2, label: ' أبحاث منشورة في مجلات دولية', icon: this.kind.steps[2].icon },
+    {
+      num: 1,
+      label: ' أبحاث المجلس الأعلى للجامعات',
+      icon: this.kind.steps[1].icon,
+    },
+    {
+      num: 2,
+      label: ' أبحاث منشورة في مجلات دولية',
+      icon: this.kind.steps[2].icon,
+    },
   ];
   publishingSubStep = 1;
 
@@ -360,12 +381,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   readonly quartiles: HumanQuartile[] = ['q1', 'q2', 'q3', 'q4'];
 
-  readonly publicationScopes: Array<'international' | 'local' | 'chapter' | 'review'> = [
-    'international',
-    'local',
-    'chapter',
-    'review',
-  ];
+  readonly publicationScopes: Array<
+    'international' | 'local' | 'chapter' | 'review'
+  > = ['international', 'local', 'chapter', 'review'];
 
   readonly publicationScopeLabels: Record<string, string> = {
     international: 'كتاب منشور دولي',
@@ -376,7 +394,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   readonly MAX_PUBLISHED_WORKS: number | null = null;
 
-  readonly councilRatingBands: { value: HumanCouncilRatingBand; label: string }[] = [
+  readonly councilRatingBands: {
+    value: HumanCouncilRatingBand;
+    label: string;
+  }[] = [
     { value: '7', label: '7' },
     { value: '5-6', label: '5-6' },
     { value: '3-4', label: '3-4' },
@@ -396,25 +417,31 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     'مشاركة في أعمال إنسانية',
     'المشاركة في أعمال الجودة',
     'الأنشطة الجامعية',
-    'مناصب إدارية',
   ]);
 
-  private communityOptionsCache: { key: string; options: string[] } | null = null;
+  private communityOptionsCache: { key: string; options: string[] } | null =
+    null;
 
   get communityActivitiesOptions(): string[] {
     const allowed = this.humanCommunityActivityTitles;
     // قيم محفوظة من طلبات قديمة خارج القائمة المعتمدة تظهر كي لا ينكسر الاختيار عند التعديل
-    const saved = this.form?.get('scientificActivity.communityActivities') as FormArray | null;
+    const saved = this.form?.get(
+      'scientificActivity.communityActivities',
+    ) as FormArray | null;
     const extras: string[] = [];
     saved?.controls.forEach((control) => {
       const title = String(control.get('title')?.value || '').trim();
-      if (title && !allowed.has(title) && !extras.includes(title)) extras.push(title);
+      if (title && !allowed.has(title) && !extras.includes(title))
+        extras.push(title);
     });
     // نفس المرجع ما دامت القيم المحفوظة لم تتغير — حتى لا يُعاد بناء خيارات القائمة في كل كشف تغيير
     const key = extras.join('|');
-    if (this.communityOptionsCache?.key === key) return this.communityOptionsCache.options;
+    if (this.communityOptionsCache?.key === key)
+      return this.communityOptionsCache.options;
     const options = [
-      ...this.formRules.communityActivityTitles.filter((title) => allowed.has(title)),
+      ...this.formRules.communityActivityTitles.filter((title) =>
+        allowed.has(title),
+      ),
       ...extras,
     ];
     this.communityOptionsCache = { key, options };
@@ -423,23 +450,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   get administrativePositionOptions(): string[] {
     return this.formRules.administrativePositions;
-  }
-
-  needsAdministrativePosition(title: string | null | undefined): boolean {
-    const parent = this.formRules.administrativePositionParent;
-    if (!parent) return false;
-    return title === parent;
-  }
-
-  /**
-   * نسخة تعمل على قائمة العناوين الكاملة (القيمة المختارة + العناوين المحفوظة).
-   * مطابق للباك (validateAdministrativePositions): يُشترط المنصب الإداري فقط
-   * عندما يقع نوع النشاط ضمن الأنشطة الإدارية («مناصب إدارية»).
-   */
-  needsAdministrativePositionFor(titles: string[]): boolean {
-    const parent = this.formRules.administrativePositionParent;
-    if (!parent) return false;
-    return titles.includes(parent);
   }
 
   private firstValue(value: unknown): string {
@@ -466,7 +476,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** المحكّم المعيَّن يعدّل طلب متقدم آخر — الحفظ يحافظ على الحالة ولا يُقدّم الطلب. */
   get isJudgeExternalEdit(): boolean {
-    return this.roleArea === 'judge' && this.isEditMode && !this.isOwnApplication;
+    return (
+      this.roleArea === 'judge' && this.isEditMode && !this.isOwnApplication
+    );
   }
 
   private currentStatus: string = 'draft';
@@ -512,7 +524,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** أخطاء مسار «حفظ التعديلات» نفسه (saveManagerEdit) — بدون أخطاء الإرسال الإضافية. */
   private saveEditErrors(): FormFieldError[] {
-    return [...this.validateHumanForm('submit'), ...this.activityValidationErrors];
+    return [
+      ...this.validateHumanForm('submit'),
+      ...this.activityValidationErrors,
+    ];
   }
 
   /** زر «حفظ التعديلات»: يتفعّل فقط عندما يقبل مسار الحفظ نفس التحقق + الإقرار بصحة البيانات. */
@@ -534,7 +549,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   private resolveRoleArea(): HumanRoleArea {
     const area = this.route.snapshot.data?.['roleArea'];
-    if (area === 'judge' || area === 'supervisor' || area === 'admin' || area === 'applicant') {
+    if (
+      area === 'judge' ||
+      area === 'supervisor' ||
+      area === 'admin' ||
+      area === 'applicant'
+    ) {
       return area;
     }
     const role = this.authService.getCurrentUser()?.role;
@@ -604,7 +624,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     };
 
     const candidate =
-      sources.query || sources.route || sources.data || sources.history || sources.storage || null;
+      sources.query ||
+      sources.route ||
+      sources.data ||
+      sources.history ||
+      sources.storage ||
+      null;
     const normalized = this.normalizeAwardId(candidate);
 
     if (normalized) {
@@ -641,7 +666,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   private persistAwardId(id: string): void {
     try {
-      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(AWARD_ID_STORAGE_KEY, id);
+      if (typeof sessionStorage !== 'undefined')
+        sessionStorage.setItem(AWARD_ID_STORAGE_KEY, id);
     } catch {
       /* ignore */
     }
@@ -649,8 +675,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   private clearStoredAwardId(): void {
     try {
-      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(AWARD_ID_STORAGE_KEY);
-      if (typeof localStorage !== 'undefined') localStorage.removeItem(AWARD_ID_STORAGE_KEY);
+      if (typeof sessionStorage !== 'undefined')
+        sessionStorage.removeItem(AWARD_ID_STORAGE_KEY);
+      if (typeof localStorage !== 'undefined')
+        localStorage.removeItem(AWARD_ID_STORAGE_KEY);
     } catch {
       /* ignore */
     }
@@ -662,7 +690,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   private buildForm(): void {
     this.form = this.fb.group({
       awardId: [null, this.formRules.validators('superiorityHuman', 'awardId')],
-      status: ['draft', this.formRules.validators('superiorityHuman', 'status')],
+      status: [
+        'draft',
+        this.formRules.validators('superiorityHuman', 'status'),
+      ],
 
       personalData: this.fb.group({
         fullName: [''],
@@ -714,10 +745,19 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         isLocal: this.fb.group({ active: [false], count: [0] }),
       }),
       conferenceParticipation: this.fb.group({
-        isInternationalConference: this.fb.group({ active: [false], count: [0] }),
+        isInternationalConference: this.fb.group({
+          active: [false],
+          count: [0],
+        }),
         isLocalConference: this.fb.group({ active: [false], count: [0] }),
-        isParticipatingConference: this.fb.group({ active: [false], count: [0] }),
-        isInternationalArtsExhibition: this.fb.group({ active: [false], count: [0] }),
+        isOrganizing: this.fb.group({
+          active: [false],
+          count: [0],
+        }),
+        isInternationalArtsExhibition: this.fb.group({
+          active: [false],
+          count: [0],
+        }),
         isLocalArtsExhibition: this.fb.group({ active: [false], count: [0] }),
       }),
       thesisSupervision: this.fb.group({
@@ -741,6 +781,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         bookTranslations: this.fb.array([]),
       }),
       communityActivities: this.fb.array([]),
+      administrativePositions: this.fb.array([]),
     });
   }
 
@@ -758,8 +799,14 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return this.fb.group({
       _id: [value._id || null],
       title: [this.firstValue(value.title)],
-      administrativePosition: [value.administrativePosition || ''],
       count: [value.count ?? 1],
+    });
+  }
+
+  private createAdministrativePositionGroup(value: any = {}): FormGroup {
+    return this.fb.group({
+      _id: [value._id || null],
+      title: [this.firstValue(value.title)],
     });
   }
 
@@ -767,8 +814,24 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return this.form.get('scientificActivity.communityActivities') as FormArray;
   }
 
+  get administrativePositions(): FormArray {
+    return this.form.get('scientificActivity.administrativePositions') as FormArray;
+  }
+
   addCommunityActivity(): void {
     this.communityActivities.push(this.createCommunityActivityGroup());
+    this.cdr.markForCheck();
+  }
+
+  addAdministrativePosition(): void {
+    this.administrativePositions.push(this.createAdministrativePositionGroup());
+    this.cdr.markForCheck();
+  }
+
+  removeAdministrativePosition(index: number): void {
+    if (index < 0 || index >= this.administrativePositions.length) return;
+    this.administrativePositions.removeAt(index);
+    this.shiftProofRows('administrativePositions', index);
     this.cdr.markForCheck();
   }
 
@@ -820,7 +883,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   addPublishedWork(): void {
-    if (this.MAX_PUBLISHED_WORKS != null && this.publishedWorks.length >= this.MAX_PUBLISHED_WORKS) return;
+    if (
+      this.MAX_PUBLISHED_WORKS != null &&
+      this.publishedWorks.length >= this.MAX_PUBLISHED_WORKS
+    )
+      return;
     this.publishedWorks.push(this.createPublishedWorkGroup());
     this.cdr.markForCheck();
   }
@@ -843,7 +910,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
      كل ترجمة تُحسب ثلاث درجات وفق الاستمارة الرسمية.
      ============================================================ */
   get bookTranslations(): FormArray {
-    return this.scientificActivityGroup.get('academicActivities.bookTranslations') as FormArray;
+    return this.scientificActivityGroup.get(
+      'academicActivities.bookTranslations',
+    ) as FormArray;
   }
 
   private createTranslationWorkGroup(t: any = {}): FormGroup {
@@ -876,10 +945,17 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     if (sa.awardsGrantsPatents?.isRegional?.active) return true;
     if (sa.awardsGrantsPatents?.isLocal?.active) return true;
     if (sa.scientificBodyMembership?.isInternational?.active) return true;
-    if (sa.conferenceParticipation?.isInternationalConference?.active) return true;
+    if (sa.conferenceParticipation?.isInternationalConference?.active)
+      return true;
     if (sa.thesisSupervision?.isSupervised?.active) return true;
-    if (Object.values(sa.reviewActivities || {}).some((item: any) => item?.active)) return true;
-    if (Object.values(sa.fundedResearch || {}).some((item: any) => item?.active)) return true;
+    if (
+      Object.values(sa.reviewActivities || {}).some((item: any) => item?.active)
+    )
+      return true;
+    if (
+      Object.values(sa.fundedResearch || {}).some((item: any) => item?.active)
+    )
+      return true;
 
     return false;
   }
@@ -922,7 +998,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.cdr.markForCheck();
   }
   get allEntriesOpen(): boolean {
-    return this.entries.length > 0 && this.openEntries.size === this.entries.length;
+    return (
+      this.entries.length > 0 && this.openEntries.size === this.entries.length
+    );
   }
 
   private openCouncilEntries = new Set<number>([0]);
@@ -936,7 +1014,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.cdr.markForCheck();
   }
   openAllCouncil(): void {
-    this.councilEntries.controls.forEach((_, i) => this.openCouncilEntries.add(i));
+    this.councilEntries.controls.forEach((_, i) =>
+      this.openCouncilEntries.add(i),
+    );
     this.cdr.markForCheck();
   }
   collapseAllCouncil(): void {
@@ -945,7 +1025,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
   get allCouncilOpen(): boolean {
     return (
-      this.councilEntries.length > 0 && this.openCouncilEntries.size === this.councilEntries.length
+      this.councilEntries.length > 0 &&
+      this.openCouncilEntries.size === this.councilEntries.length
     );
   }
 
@@ -1109,14 +1190,17 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
      التنقل + التحقق
      ============================================================ */
   private get stepValidationActive(): boolean {
-    return this.enforceStepValidation && !this.previewMode && !this.isManagerEdit;
+    return (
+      this.enforceStepValidation && !this.previewMode && !this.isManagerEdit
+    );
   }
 
   private groupForPath(path: string): string {
     const p = String(path || '');
     if (p.startsWith('councilApprovedResearch')) return 'council';
     if (p.startsWith('internationalResearchEvaluation')) return 'international';
-    if (p.startsWith('scientificActivity.communityActivities')) return 'administrative';
+    if (p.startsWith('scientificActivity.communityActivities'))
+      return 'administrative';
     if (p.startsWith('scientificActivity')) return 'scientific';
     return 'personal';
   }
@@ -1126,7 +1210,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   showGroupErrors(group: string): boolean {
-    return !this.previewMode && (this.submitAttempted || this.attemptedGroups.has(group));
+    return (
+      !this.previewMode &&
+      (this.submitAttempted || this.attemptedGroups.has(group))
+    );
   }
 
   get showErrorSummary(): boolean {
@@ -1147,7 +1234,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
    *   بنود ب1/ب2 لا يشترط الباك لها إثباتًا.
    */
   private blockingErrors(): FormFieldError[] {
-    const proofErrors = this.submitAttempted ? this.publishedWorksProofErrors() : [];
+    const proofErrors = this.submitAttempted
+      ? this.publishedWorksProofErrors()
+      : [];
     return [
       ...this.validateHumanForm('submit'),
       ...this.activityValidationErrors,
@@ -1156,7 +1245,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   private firstInvalidStep(): number | null {
-    const steps = this.blockingErrors().map((e) => this.stepForPath(e.path) ?? 1);
+    const steps = this.blockingErrors().map(
+      (e) => this.stepForPath(e.path) ?? 1,
+    );
     return steps.length ? Math.min(...steps) : null;
   }
 
@@ -1169,7 +1260,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   get maxReachableSubStep(): number {
     if (!this.stepValidationActive) return 2;
     // الانتقال من أ-1 (مجلس) إلى أ-2 (دولي) يتحقق من أخطاء المجلس فقط
-    return this.blockingErrors().some((e) => this.groupForPath(e.path) === 'council') ? 1 : 2;
+    return this.blockingErrors().some(
+      (e) => this.groupForPath(e.path) === 'council',
+    )
+      ? 1
+      : 2;
   }
 
   private reportErrors(errors: FormFieldError[]): void {
@@ -1181,7 +1276,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     if (n !== 1 && n !== 2) return;
     // التقدّم من أ-1 إلى أ-2 يتحقق من أخطاء المجلس فقط
     if (n > this.publishingSubStep && this.stepValidationActive) {
-      const councilErrs = this.blockingErrors().filter((e) => this.groupForPath(e.path) === 'council');
+      const councilErrs = this.blockingErrors().filter(
+        (e) => this.groupForPath(e.path) === 'council',
+      );
       if (councilErrs.length) {
         this.reportErrors(councilErrs);
         return;
@@ -1200,7 +1297,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       const bad = this.firstInvalidStep();
       if (bad !== null && step > bad) {
         this.reportErrors(
-          this.blockingErrors().filter((e) => (this.stepForPath(e.path) ?? 1) === bad),
+          this.blockingErrors().filter(
+            (e) => (this.stepForPath(e.path) ?? 1) === bad,
+          ),
         );
         return;
       }
@@ -1221,7 +1320,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       this.goToSubStep(2);
       return;
     }
-    if (this.currentStep < this.TOTAL_STEPS) this.goToStep(this.currentStep + 1);
+    if (this.currentStep < this.TOTAL_STEPS)
+      this.goToStep(this.currentStep + 1);
   }
 
   prevStep(): void {
@@ -1242,7 +1342,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const errors: FormFieldError[] = [];
     const requireRequired = mode === 'submit';
 
-    const push = (path: string, label: string, message: string, hint = ''): void => {
+    const push = (
+      path: string,
+      label: string,
+      message: string,
+      hint = '',
+    ): void => {
       errors.push({ key: path, path, label, message, hint });
     };
 
@@ -1261,10 +1366,17 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       );
     }
 
-    const councilErrors = researchEntriesErrors(this.councilEntries, this.kind.research.council);
-    const internationalErrors = researchEntriesErrors(this.entries, this.kind.research.international, {
-      includeAuthors: false,
-    });
+    const councilErrors = researchEntriesErrors(
+      this.councilEntries,
+      this.kind.research.council,
+    );
+    const internationalErrors = researchEntriesErrors(
+      this.entries,
+      this.kind.research.international,
+      {
+        includeAuthors: false,
+      },
+    );
 
     errors.push(...councilErrors, ...internationalErrors);
 
@@ -1300,7 +1412,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
           this.cdr.markForCheck();
         }),
         catchError((err) => {
-          this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل الطلب للتعديل');
+          this.errorMessage = getComponentErrorMessage(
+            err,
+            'فشل تحميل الطلب للتعديل',
+          );
           this.cdr.markForCheck();
           return of(null);
         }),
@@ -1315,7 +1430,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.currentStatus = app.status;
 
     // هل المستخدم الحالي هو صاحب الطلب؟ (المحكّم ممكن يكون متقدمًا أيضًا)
-    const applicantRef = (app as unknown as { applicantId?: unknown }).applicantId;
+    const applicantRef = (app as unknown as { applicantId?: unknown })
+      .applicantId;
     const applicantId =
       typeof applicantRef === 'string'
         ? applicantRef
@@ -1361,9 +1477,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     councilEntries.forEach((entry) => {
       this.councilEntries.push(this.buildCouncilEntryGroupFromModel(entry));
     });
-    if (this.councilEntries.length === 0) this.councilEntries.push(this.createCouncilEntryGroup());
+    if (this.councilEntries.length === 0)
+      this.councilEntries.push(this.createCouncilEntryGroup());
     // كل بطاقات الأبحاث مفتوحة افتراضيًا عند التحميل
-    this.openCouncilEntries = new Set<number>(this.councilEntries.controls.map((_, i) => i));
+    this.openCouncilEntries = new Set<number>(
+      this.councilEntries.controls.map((_, i) => i),
+    );
 
     this.entries.clear();
     const researchEntries = Array.isArray(app.internationalResearchEvaluation)
@@ -1376,7 +1495,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     // كل بطاقات الأبحاث مفتوحة افتراضيًا عند التحميل
     this.openEntries = new Set<number>(this.entries.controls.map((_, i) => i));
 
-    this.patchQuietly(() => this.patchScientificActivity(app.scientificActivity || {}));
+    this.patchQuietly(() =>
+      this.patchScientificActivity(app.scientificActivity || {}),
+    );
     this.restoreSavedProofs(app);
     this.cdr.markForCheck();
   }
@@ -1390,7 +1511,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const add = (key: string, proof: SavedProof): void => {
       if (!key || !proof.name) return;
       const list = this.savedProofs.get(key) ?? [];
-      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (pdf) ومرة
+      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (file) ومرة
       // في قائمة المرفقات العامة (attachments). المطابقة بالرابط/المعرّف
       // (أو باسم الملف المستخرج من الرابط) تمنع تكرار بطاقة الإثبات
       // وإرسال الرابط مرتين عند الحفظ حتى لو اختلف اسم الملف.
@@ -1404,20 +1525,28 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       );
       if (duplicate) {
         // نفضّل الاسم الأصلي على اسم الملف المؤقت المخزَّن على السيرفر.
-        const duplicateIsUrlName = !!duplicate.url && duplicate.name === urlFileName(duplicate);
-        const incomingIsUrlName = !!proof.url && proof.name === urlFileName(proof);
-        if (duplicateIsUrlName && !incomingIsUrlName) duplicate.name = proof.name;
+        const duplicateIsUrlName =
+          !!duplicate.url && duplicate.name === urlFileName(duplicate);
+        const incomingIsUrlName =
+          !!proof.url && proof.name === urlFileName(proof);
+        if (duplicateIsUrlName && !incomingIsUrlName)
+          duplicate.name = proof.name;
         if (!duplicate.id && proof.id) duplicate.id = proof.id;
         if (!duplicate.url && proof.url) duplicate.url = proof.url;
         return;
       }
-      this.savedProofs.set(key, [...list, proof]);
+      this.savedProofs.set(key, [proof]);
     };
     const proofOf = (a: any): SavedProof => {
-      const url = String(a?.url || a?.path || a?.pdf || a?.fileUrl || '');
+      const url = String(a?.url || a?.path || a?.fileUrl || '');
       return {
         name: String(
-          a?.originalName || a?.originalname || a?.name || a?.filename || a?.title || a?.category ||
+          a?.originalName ||
+            a?.originalname ||
+            a?.name ||
+            a?.filename ||
+            a?.title ||
+            a?.category ||
             (url ? this.fileNameFromUrl(url) : 'إثبات'),
         ),
         url,
@@ -1432,8 +1561,13 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         node.forEach((item, i) => visit(item, [...path, String(i)]));
         return;
       }
-      const nested = (node as any).attachments ?? (node as any).attachment ?? (node as any).proofs;
-      this.attachmentProofs(nested).forEach((proof) => add(path.join('.'), proof));
+      const nested =
+        (node as any).attachments ??
+        (node as any).attachment ??
+        (node as any).proofs;
+      this.attachmentProofs(nested).forEach((proof) =>
+        add(path.join('.'), proof),
+      );
       Object.entries(node).forEach(([k, v]) => {
         if (k === 'attachments' || k === 'attachment' || k === 'proofs') return;
         visit(v, [...path, k]);
@@ -1442,7 +1576,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     visit((app as any).scientificActivity, []);
 
     // ٢) مستند الترجمة المخزَّن داخل صف الترجمة نفسه — الباك قد يخزّنه تحت
-    //    pdf/proof/file بدل attachments، والزيارة أعلاه تلتقط attachments فقط.
+    //    file/proof/file بدل attachments، والزيارة أعلاه تلتقط attachments فقط.
     //    بدون هذه الخطوة تُطلب الملفات من جديد عند تعديل طلب محفوظ.
     const storedTranslations =
       (app as any).scientificActivity?.academicActivities?.bookTranslations ??
@@ -1451,7 +1585,25 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     if (Array.isArray(storedTranslations)) {
       storedTranslations.forEach((row: any, i: number) => {
         const key = `academicActivities.bookTranslations.${i}`;
-        ['pdf', 'proof', 'file', 'attachment', 'attachments'].forEach((field) => {
+        ['file', 'proof', 'file', 'attachment', 'attachments'].forEach(
+          (field) => {
+            const value = row?.[field];
+            if (value === undefined || value === null || value === '') return;
+            this.attachmentProofs(value).forEach((p) => add(key, p));
+          },
+        );
+      });
+    }
+
+    // ٢ب) مستند إثبات المنصب الإداري المخزَّن داخل صف المنصب نفسه (file) —
+    //     حتى يظهر عند التعديل ولا يُطلب رفعه من جديد، وتوزيعه بالترتيب هنا
+    //     ومطابقته بالمعرّف لاحقًا (٣) لا تُكرّره لأن `add` يُزيل التكرار بالرابط.
+    const storedPositions =
+      (app as any).scientificActivity?.administrativePositions ?? [];
+    if (Array.isArray(storedPositions)) {
+      storedPositions.forEach((row: any, i: number) => {
+        const key = `administrativePositions.${i}`;
+        ['file', 'proof', 'attachment', 'attachments'].forEach((field) => {
           const value = row?.[field];
           if (value === undefined || value === null || value === '') return;
           this.attachmentProofs(value).forEach((p) => add(key, p));
@@ -1460,7 +1612,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     }
 
     // ٣) المرفقات العامة أعلى الطلب (kind: item)
-    const list = Array.isArray((app as any).attachments) ? (app as any).attachments : [];
+    const list = Array.isArray((app as any).attachments)
+      ? (app as any).attachments
+      : [];
     const queues = new Map<string, any[]>();
     list.forEach((att: any) => {
       if (!att || typeof att !== 'object' || att.kind !== 'item') return;
@@ -1520,12 +1674,14 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
     queues.forEach((files, leaf) => {
       const rows = this.awardRows.filter(
-        (r) => r.rel.split('.').pop() === leaf && this.getSA(`${r.rel}.active`) === true,
+        (r) =>
+          r.rel.split('.').pop() === leaf &&
+          this.getSA(`${r.rel}.active`) === true,
       );
       rows.forEach((r, i) => files[i] && add(r.rel, proofOf(files[i])));
 
       // مؤلفات / ترجمات / أنشطة مجتمعية: بالمعرّف أولًا، والترتيب احتياطًا للمرفقات بلا معرّف
-      if (/^(publishedWorks|communityActivities)$/.test(leaf)) {
+      if (/^(publishedWorks|communityActivities|administrativePositions)$/.test(leaf)) {
         const arr = this.scientificActivityGroup.get(leaf) as FormArray | null;
         if (arr) indexRows(arr.controls, leaf);
         const claimed = distribute(files, leaf);
@@ -1537,7 +1693,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         );
       }
       if (leaf === 'bookTranslations') {
-        indexRows(this.bookTranslations.controls, 'academicActivities.bookTranslations');
+        indexRows(
+          this.bookTranslations.controls,
+          'academicActivities.bookTranslations',
+        );
         const claimed = distribute(files, leaf);
         distributeByIndex(
           files.filter((f) => !rowKeyById.get(String(f?.itemId || ''))),
@@ -1557,9 +1716,14 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       if (typeof v === 'string' && v.trim()) {
         out.push({ name: this.fileNameFromUrl(v), url: v });
       } else if (v && typeof v === 'object') {
-        const url = String(v.url || v.path || v.pdf || v.fileUrl || '');
+        const url = String(v.url || v.path || v.fileUrl || '');
         const name = String(
-          v.originalName || v.originalname || v.name || v.filename || v.title || v.category ||
+          v.originalName ||
+            v.originalname ||
+            v.name ||
+            v.filename ||
+            v.title ||
+            v.category ||
             (url ? this.fileNameFromUrl(url) : 'إثبات'),
         );
         if (name) out.push({ name, url, id: String(v._id || v.id || '') });
@@ -1582,7 +1746,13 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** استخراج مسار البند من المرفق إن كان مخزّناً كمسار كامل. */
   private proofKeyFromAttachment(att: any): string {
-    const candidates = [att?.itemId, att?.itemType, att?.fieldName, att?.field, att?.path];
+    const candidates = [
+      att?.itemId,
+      att?.itemType,
+      att?.fieldName,
+      att?.field,
+      att?.path,
+    ];
     for (const candidate of candidates) {
       const raw = String(candidate || '').trim();
       if (!raw) continue;
@@ -1593,10 +1763,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         if (parts.length) return parts.join('.');
         continue;
       }
-      const dot = raw.replace(/^scientificActivity\./, '').replace(/\.proof$/, '');
+      const dot = raw
+        .replace(/^scientificActivity\./, '')
+        .replace(/\.proof$/, '');
       if (
         this.awardRows.some((r) => r.rel === dot) ||
-        /^(publishedWorks|communityActivities)\.\d+$/.test(dot) ||
+        /^(publishedWorks|communityActivities|administrativePositions)\.\d+$/.test(dot) ||
         /^(academicActivities\.)?bookTranslations\.\d+$/.test(dot)
       ) {
         return dot;
@@ -1607,11 +1779,17 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** validators مشتركة لأبحاث المجلس والأبحاث الدولية (رجعت للدولية). */
   private entryValidators(field: string) {
-    return this.formRules.validators('superiorityHuman', `internationalResearchEvaluation.*.${field}`);
+    return this.formRules.validators(
+      'superiorityHuman',
+      `internationalResearchEvaluation.*.${field}`,
+    );
   }
 
   private councilEntryValidators(field: string) {
-    return this.formRules.validators('superiorityHuman', `councilApprovedResearch.*.${field}`);
+    return this.formRules.validators(
+      'superiorityHuman',
+      `councilApprovedResearch.*.${field}`,
+    );
   }
 
   isEntryRequired(field: string): boolean {
@@ -1619,12 +1797,23 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       'superiorityHuman',
       `internationalResearchEvaluation.*.${field}`,
     );
-    return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
+    return !!(
+      rule?.required ||
+      rule?.requiredOnSubmit ||
+      rule?.minItemsOnSubmit
+    );
   }
 
   isCouncilEntryRequired(field: string): boolean {
-    const rule = this.formRules.field('superiorityHuman', `councilApprovedResearch.*.${field}`);
-    return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
+    const rule = this.formRules.field(
+      'superiorityHuman',
+      `councilApprovedResearch.*.${field}`,
+    );
+    return !!(
+      rule?.required ||
+      rule?.requiredOnSubmit ||
+      rule?.minItemsOnSubmit
+    );
   }
 
   /**
@@ -1650,16 +1839,34 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
     return {
       _id: this.fb.control(entry._id || null),
-      researchTitle: this.fb.control(entry.researchTitle || '', v('researchTitle')),
+      researchTitle: this.fb.control(
+        entry.researchTitle || '',
+        v('researchTitle'),
+      ),
       researchUrl: this.fb.control(entry.researchUrl || '', v('researchUrl')),
-      journalTitle: this.fb.control(entry.journalTitle || '', v('journalTitle')),
+      journalTitle: this.fb.control(
+        entry.journalTitle || '',
+        v('journalTitle'),
+      ),
       journalUrl: this.fb.control(entry.journalUrl || '', v('journalUrl')),
-      journal_ISSN: this.fb.control(entry.journal_ISSN || '', v('journal_ISSN')),
-      impactFactor: this.fb.control(entry.impactFactor ?? null, v('impactFactor')),
-      pageCountFrom: this.fb.control(entry.pageCountFrom || '', v('pageCountFrom')),
+      journal_ISSN: this.fb.control(
+        entry.journal_ISSN || '',
+        v('journal_ISSN'),
+      ),
+      impactFactor: this.fb.control(
+        entry.impactFactor ?? null,
+        v('impactFactor'),
+      ),
+      pageCountFrom: this.fb.control(
+        entry.pageCountFrom || '',
+        v('pageCountFrom'),
+      ),
       pageCountTo: this.fb.control(entry.pageCountTo || '', v('pageCountTo')),
       DOIFactor: this.fb.control(entry.DOIFactor || '', v('DOIFactor')),
-      publishDate: this.fb.control(toDateInputValue(entry.publishDate), v('publishDate')),
+      publishDate: this.fb.control(
+        toDateInputValue(entry.publishDate),
+        v('publishDate'),
+      ),
       isSpecialized: this.fb.control(entry.isSpecialized === true),
       isScopusIndexed: this.fb.control(entry.isScopusIndexed === true),
     };
@@ -1667,10 +1874,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** أبحاث المجلس — عليها validators (council) */
   private buildCouncilEntryGroupFromModel(entry: any): FormGroup {
+    // أبحاث المجلس بلا isScopusIndexed — الحقل للأبحاث الدولية فقط
+    const base = { ...this.buildEntryBaseControls(entry, { validatorsFor: 'council' }) };
+    delete (base as Record<string, unknown>)['isScopusIndexed'];
     return this.fb.group({
-      ...this.buildEntryBaseControls(entry, {
-        validatorsFor: 'council',
-      }),
+      ...base,
       councilRatingBand: this.fb.control(
         (entry.councilRatingBand || '7') as HumanCouncilRatingBand,
         Validators.required,
@@ -1696,7 +1904,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         quartile,
         // مطلوب فقط عندما تكون المجلة مفهرسة في Scopus
         (control: AbstractControl) =>
-          control.parent?.get('isScopusIndexed')?.value === true && !control.value
+          control.parent?.get('isScopusIndexed')?.value === true &&
+          !control.value
             ? { required: true }
             : null,
       ),
@@ -1726,7 +1935,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   addEntry(): void {
-    if (this.MAX_ENTRIES != null && this.entries.length >= this.MAX_ENTRIES) return;
+    if (this.MAX_ENTRIES != null && this.entries.length >= this.MAX_ENTRIES)
+      return;
     this.entries.push(this.createEntryGroup());
     this.openEntries.add(this.entries.length - 1);
     this.errorMessage = '';
@@ -1734,7 +1944,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   addCouncilEntry(): void {
-    if (this.MAX_ENTRIES != null && this.councilEntries.length >= this.MAX_ENTRIES) return;
+    if (
+      this.MAX_ENTRIES != null &&
+      this.councilEntries.length >= this.MAX_ENTRIES
+    )
+      return;
     this.councilEntries.push(this.createCouncilEntryGroup());
     this.openCouncilEntries.add(this.councilEntries.length - 1);
     this.errorMessage = '';
@@ -1743,12 +1957,15 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   async removeEntry(index: number): Promise<void> {
     if (this.entries.length <= this.MIN_ENTRIES) return;
-    const confirmed = await this.confirmationService.confirm('هل أنت متأكد من حذف هذا البحث؟', {
-      title: 'حذف البحث',
-      confirmText: 'نعم، احذف',
-      cancelText: 'إلغاء',
-      tone: 'danger',
-    });
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف هذا البحث؟',
+      {
+        title: 'حذف البحث',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
     if (!confirmed) return;
 
     this.entries.removeAt(index);
@@ -1764,12 +1981,15 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   async removeCouncilEntry(index: number): Promise<void> {
     if (this.councilEntries.length <= this.MIN_ENTRIES) return;
-    const confirmed = await this.confirmationService.confirm('هل أنت متأكد من حذف هذا البحث؟', {
-      title: 'حذف البحث',
-      confirmText: 'نعم، احذف',
-      cancelText: 'إلغاء',
-      tone: 'danger',
-    });
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف هذا البحث؟',
+      {
+        title: 'حذف البحث',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
     if (!confirmed) return;
 
     this.councilEntries.removeAt(index);
@@ -1795,15 +2015,39 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     };
 
     const agp = sa.awardsGrantsPatents || {};
-    setGroup(['awardsGrantsPatents', 'isGlobal', 'active'], !!agp.isGlobal?.active);
-    setGroup(['awardsGrantsPatents', 'isGlobal', 'award', 'active'], !!agp.isGlobal?.award?.active);
-    setGroup(['awardsGrantsPatents', 'isGlobal', 'award', 'count'], agp.isGlobal?.award?.count ?? 0);
-    setGroup(['awardsGrantsPatents', 'isGlobal', 'grants', 'active'], !!agp.isGlobal?.grants?.active);
-    setGroup(['awardsGrantsPatents', 'isGlobal', 'grants', 'count'], agp.isGlobal?.grants?.count ?? 0);
-    setGroup(['awardsGrantsPatents', 'isGlobal', 'patents', 'active'], !!agp.isGlobal?.patents?.active);
-    setGroup(['awardsGrantsPatents', 'isGlobal', 'patents', 'count'], agp.isGlobal?.patents?.count ?? 0);
+    setGroup(
+      ['awardsGrantsPatents', 'isGlobal', 'active'],
+      !!agp.isGlobal?.active,
+    );
+    setGroup(
+      ['awardsGrantsPatents', 'isGlobal', 'award', 'active'],
+      !!agp.isGlobal?.award?.active,
+    );
+    setGroup(
+      ['awardsGrantsPatents', 'isGlobal', 'award', 'count'],
+      agp.isGlobal?.award?.count ?? 0,
+    );
+    setGroup(
+      ['awardsGrantsPatents', 'isGlobal', 'grants', 'active'],
+      !!agp.isGlobal?.grants?.active,
+    );
+    setGroup(
+      ['awardsGrantsPatents', 'isGlobal', 'grants', 'count'],
+      agp.isGlobal?.grants?.count ?? 0,
+    );
+    setGroup(
+      ['awardsGrantsPatents', 'isGlobal', 'patents', 'active'],
+      !!agp.isGlobal?.patents?.active,
+    );
+    setGroup(
+      ['awardsGrantsPatents', 'isGlobal', 'patents', 'count'],
+      agp.isGlobal?.patents?.count ?? 0,
+    );
 
-    setGroup(['awardsGrantsPatents', 'isRegional', 'active'], !!agp.isRegional?.active);
+    setGroup(
+      ['awardsGrantsPatents', 'isRegional', 'active'],
+      !!agp.isRegional?.active,
+    );
     setGroup(
       ['awardsGrantsPatents', 'isRegional', 'award', 'active'],
       !!agp.isRegional?.award?.active,
@@ -1821,20 +2065,44 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       agp.isRegional?.grants?.count ?? 0,
     );
 
-    setGroup(['awardsGrantsPatents', 'isLocal', 'active'], !!agp.isLocal?.active);
-    setGroup(['awardsGrantsPatents', 'isLocal', 'award', 'active'], !!agp.isLocal?.award?.active);
-    setGroup(['awardsGrantsPatents', 'isLocal', 'award', 'count'], agp.isLocal?.award?.count ?? 0);
+    setGroup(
+      ['awardsGrantsPatents', 'isLocal', 'active'],
+      !!agp.isLocal?.active,
+    );
+    setGroup(
+      ['awardsGrantsPatents', 'isLocal', 'award', 'active'],
+      !!agp.isLocal?.award?.active,
+    );
+    setGroup(
+      ['awardsGrantsPatents', 'isLocal', 'award', 'count'],
+      agp.isLocal?.award?.count ?? 0,
+    );
 
     const sbm = sa.scientificBodyMembership || {};
     setGroup(
       ['scientificBodyMembership', 'isInternational', 'active'],
       !!sbm.isInternational?.active,
     );
-    setGroup(['scientificBodyMembership', 'isInternational', 'count'], sbm.isInternational?.count ?? 0);
-    setGroup(['scientificBodyMembership', 'isSpecial', 'active'], !!sbm.isSpecial?.active);
-    setGroup(['scientificBodyMembership', 'isSpecial', 'count'], sbm.isSpecial?.count ?? 0);
-    setGroup(['scientificBodyMembership', 'isLocal', 'active'], !!sbm.isLocal?.active);
-    setGroup(['scientificBodyMembership', 'isLocal', 'count'], sbm.isLocal?.count ?? 0);
+    setGroup(
+      ['scientificBodyMembership', 'isInternational', 'count'],
+      sbm.isInternational?.count ?? 0,
+    );
+    setGroup(
+      ['scientificBodyMembership', 'isSpecial', 'active'],
+      !!sbm.isSpecial?.active,
+    );
+    setGroup(
+      ['scientificBodyMembership', 'isSpecial', 'count'],
+      sbm.isSpecial?.count ?? 0,
+    );
+    setGroup(
+      ['scientificBodyMembership', 'isLocal', 'active'],
+      !!sbm.isLocal?.active,
+    );
+    setGroup(
+      ['scientificBodyMembership', 'isLocal', 'count'],
+      sbm.isLocal?.count ?? 0,
+    );
 
     const cp = sa.conferenceParticipation || {};
     setGroup(
@@ -1845,18 +2113,21 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       ['conferenceParticipation', 'isInternationalConference', 'count'],
       cp.isInternationalConference?.count ?? 0,
     );
-    setGroup(['conferenceParticipation', 'isLocalConference', 'active'], !!cp.isLocalConference?.active);
+    setGroup(
+      ['conferenceParticipation', 'isLocalConference', 'active'],
+      !!cp.isLocalConference?.active,
+    );
     setGroup(
       ['conferenceParticipation', 'isLocalConference', 'count'],
       cp.isLocalConference?.count ?? 0,
     );
     setGroup(
-      ['conferenceParticipation', 'isParticipatingConference', 'active'],
-      !!cp.isParticipatingConference?.active,
+      ['conferenceParticipation', 'isOrganizing', 'active'],
+      !!cp.isOrganizing?.active,
     );
     setGroup(
-      ['conferenceParticipation', 'isParticipatingConference', 'count'],
-      cp.isParticipatingConference?.count ?? 0,
+      ['conferenceParticipation', 'isOrganizing', 'count'],
+      cp.isOrganizing?.count ?? 0,
     );
     setGroup(
       ['conferenceParticipation', 'isInternationalArtsExhibition', 'active'],
@@ -1876,8 +2147,14 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     );
 
     const ts = sa.thesisSupervision || {};
-    setGroup(['thesisSupervision', 'isSupervised', 'active'], !!ts.isSupervised?.active);
-    setGroup(['thesisSupervision', 'isSupervised', 'count'], ts.isSupervised?.count ?? 0);
+    setGroup(
+      ['thesisSupervision', 'isSupervised', 'active'],
+      !!ts.isSupervised?.active,
+    );
+    setGroup(
+      ['thesisSupervision', 'isSupervised', 'count'],
+      ts.isSupervised?.count ?? 0,
+    );
 
     const ra = sa.reviewActivities || {};
     const reviewKeys = [
@@ -1895,20 +2172,35 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const fr = sa.fundedResearch || {};
     setGroup(['fundedResearch', 'isMain', 'active'], !!fr.isMain?.active);
     setGroup(['fundedResearch', 'isMain', 'count'], fr.isMain?.count ?? 0);
-    setGroup(['fundedResearch', 'isParticipant', 'active'], !!fr.isParticipant?.active);
-    setGroup(['fundedResearch', 'isParticipant', 'count'], fr.isParticipant?.count ?? 0);
-    setGroup(['fundedResearch', 'isCenterOrLab', 'active'], !!fr.isCenterOrLab?.active);
-    setGroup(['fundedResearch', 'isCenterOrLab', 'count'], fr.isCenterOrLab?.count ?? 0);
+    setGroup(
+      ['fundedResearch', 'isParticipant', 'active'],
+      !!fr.isParticipant?.active,
+    );
+    setGroup(
+      ['fundedResearch', 'isParticipant', 'count'],
+      fr.isParticipant?.count ?? 0,
+    );
+    setGroup(
+      ['fundedResearch', 'isCenterOrLab', 'active'],
+      !!fr.isCenterOrLab?.active,
+    );
+    setGroup(
+      ['fundedResearch', 'isCenterOrLab', 'count'],
+      fr.isCenterOrLab?.count ?? 0,
+    );
     setGroup(['fundedResearch', 'isUni', 'active'], !!fr.isUni?.active);
     setGroup(['fundedResearch', 'isUni', 'count'], fr.isUni?.count ?? 0);
 
     this.publishedWorks.clear();
     if (Array.isArray(sa.publishedWorks)) {
-      sa.publishedWorks.forEach((w: any) => this.publishedWorks.push(this.createPublishedWorkGroup(w)));
+      sa.publishedWorks.forEach((w: any) =>
+        this.publishedWorks.push(this.createPublishedWorkGroup(w)),
+      );
     }
 
     this.bookTranslations.clear();
-    const storedTranslations = sa.academicActivities?.bookTranslations ?? sa.bookTranslations ?? [];
+    const storedTranslations =
+      sa.academicActivities?.bookTranslations ?? sa.bookTranslations ?? [];
     if (Array.isArray(storedTranslations)) {
       storedTranslations.forEach((t: any) =>
         this.bookTranslations.push(this.createTranslationWorkGroup(t)),
@@ -1933,9 +2225,15 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       });
     }
 
+    this.administrativePositions.clear();
+    if (Array.isArray(sa.administrativePositions)) {
+      sa.administrativePositions.forEach((position: any) =>
+        this.administrativePositions.push(this.createAdministrativePositionGroup(position)),
+      );
+    }
+
     this.communityActivities.controls.forEach((ctrl) => {
       ctrl.get('title')?.enable({ emitEvent: false });
-      ctrl.get('administrativePosition')?.enable({ emitEvent: false });
     });
 
     this.syncActivityDisabledStates();
@@ -1971,26 +2269,32 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         const count = control.get('count');
         if (active && count) {
           this.applyActivityCountState(control);
-          active.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((isOn) => {
-            this.applyActivityCountState(control);
-            if (isOn === true) {
-              if (!(Number(count.value) >= 1)) count.setValue(1, { emitEvent: false });
-            } else {
-              // إيقاف البند يُخفي العدّاد والرفع ويعيدهما للحالة الابتدائية.
-              if (Number(count.value) !== 0) count.setValue(0, { emitEvent: false });
-              if (rel) {
-                this.proofFiles.delete(rel);
-                delete this.proofErrors[rel];
+          active.valueChanges
+            .pipe(takeUntil(this.destroy$))
+            .subscribe((isOn) => {
+              this.applyActivityCountState(control);
+              if (isOn === true) {
+                if (!(Number(count.value) >= 1))
+                  count.setValue(1, { emitEvent: false });
+              } else {
+                // إيقاف البند يُخفي العدّاد والرفع ويعيدهما للحالة الابتدائية.
+                if (Number(count.value) !== 0)
+                  count.setValue(0, { emitEvent: false });
+                if (rel) {
+                  this.proofFiles.delete(rel);
+                  delete this.proofErrors[rel];
+                }
               }
-            }
-            this.cdr.markForCheck();
-          });
+              this.cdr.markForCheck();
+            });
         }
         Object.entries(control.controls).forEach(([key, child]) =>
           visit(child, rel ? `${rel}.${key}` : key),
         );
       } else if (control instanceof FormArray) {
-        control.controls.forEach((child, i) => visit(child, rel ? `${rel}.${i}` : String(i)));
+        control.controls.forEach((child, i) =>
+          visit(child, rel ? `${rel}.${i}` : String(i)),
+        );
       }
     };
     visit(this.scientificActivityGroup, '');
@@ -2014,8 +2318,24 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
             errors.push({
               key: countPath,
               path: countPath,
-              label: this.formRules.label('superiorityHuman', countPath) || 'عدد النشاط',
+              label:
+                this.formRules.label('superiorityHuman', countPath) ||
+                'عدد النشاط',
               message: 'يجب أن يكون العدد 1 على الأقل.',
+              hint: this.formRules.hint('superiorityHuman', countPath),
+            });
+          }
+
+          const relPath = path.join('.');
+          const maxCount = this.countMaxFor(relPath);
+          if (maxCount !== null && Number.isInteger(countValue) && countValue > maxCount) {
+            errors.push({
+              key: countPath,
+              path: countPath,
+              label:
+                this.formRules.label('superiorityHuman', countPath) ||
+                'عدد النشاط',
+              message: `يجب ألا يزيد العدد عن ${maxCount}.`,
               hint: this.formRules.hint('superiorityHuman', countPath),
             });
           }
@@ -2029,7 +2349,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       }
 
       if (control instanceof FormArray) {
-        control.controls.forEach((child, index) => visit(child, [...path, String(index)]));
+        control.controls.forEach((child, index) =>
+          visit(child, [...path, String(index)]),
+        );
       }
     };
 
@@ -2049,19 +2371,16 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         });
       }
 
-      // مطابق للباك (validateAdministrativePositions): النشاط الإداري
-      // يجب أن يُختار له منصب إداري من القائمة.
-      const titles = this.communityActivityTitlesFor(idx, ctrl.getRawValue());
-      const adminPath = `scientificActivity.communityActivities.${idx}.administrativePosition`;
-      if (
-        this.needsAdministrativePositionFor(titles) &&
-        !String(ctrl.get('administrativePosition')?.value || '').trim()
-      ) {
+    });
+
+    this.administrativePositions.controls.forEach((ctrl, idx) => {
+      const base = `scientificActivity.administrativePositions.${idx}`;
+      if (!String(ctrl.get('title')?.value || '').trim()) {
         errors.push({
-          key: adminPath,
-          path: adminPath,
+          key: `${base}.title`,
+          path: `${base}.title`,
           label: 'المنصب الإداري',
-          message: 'يُرجى اختيار المنصب الإداري لهذا النشاط.',
+          message: 'يُرجى اختيار المنصب الإداري من القائمة.',
           hint: '',
         });
       }
@@ -2095,8 +2414,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       }
       if (!this.rowHasProof(`academicActivities.bookTranslations.${idx}`)) {
         errors.push({
-          key: `${base}.pdf`,
-          path: `${base}.pdf`,
+          key: `${base}.file`,
+          path: `${base}.file`,
           label: 'مستند إثبات الترجمة',
           message: 'يُرجى إرفاق مستند إثبات الترجمة عند تقديم الطلب.',
           hint: '',
@@ -2121,11 +2440,17 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   activityError(path: string): string {
     if (this.previewMode) return '';
-    if (!this.submitAttempted && !this.attemptedGroups.has(this.groupForPath(path))) {
+    if (
+      !this.submitAttempted &&
+      !this.attemptedGroups.has(this.groupForPath(path))
+    ) {
       const ctrl = this.form.get(path);
       if (!ctrl || !(ctrl.touched || ctrl.dirty)) return '';
     }
-    return this.activityValidationErrors.find((error) => error.path === path)?.message || '';
+    return (
+      this.activityValidationErrors.find((error) => error.path === path)
+        ?.message || ''
+    );
   }
 
   // ── صفحة الجوائز والإنجازات: حسابات العرض ─────────────────────────
@@ -2144,15 +2469,25 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   catIcon(key: string): string {
     if (key === 'awardsGrantsPatents') return 'fa-solid fa-trophy';
-    return this.humanGroups.find((g) => g.key === key)?.icon || 'fa-solid fa-star';
+    return (
+      this.humanGroups.find((g) => g.key === key)?.icon || 'fa-solid fa-star'
+    );
   }
 
-  private static readonly CAT_TONES = ['tone-blue', 'tone-purple', 'tone-teal', 'tone-green', 'tone-amber'];
+  private static readonly CAT_TONES = [
+    'tone-blue',
+    'tone-purple',
+    'tone-teal',
+    'tone-green',
+    'tone-amber',
+  ];
 
   catTone(key: string): string {
     const keys = this.allCatKeys();
     const idx = Math.max(0, keys.indexOf(key));
-    return HumanSuperiorityApplicationFormComponent.CAT_TONES[idx % HumanSuperiorityApplicationFormComponent.CAT_TONES.length];
+    return HumanSuperiorityApplicationFormComponent.CAT_TONES[
+      idx % HumanSuperiorityApplicationFormComponent.CAT_TONES.length
+    ];
   }
 
   /** المسار النسبي لبند جائزة داخل نطاق (دولي/إقليمي/محلي). */
@@ -2171,7 +2506,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** هل للبند أي إثبات (جديد أو محفوظ)؟ — القطاع الإنساني يدعم أكثر من ملف. */
   rowHasProof(key: string): boolean {
-    return this.proofFilesOf(key).length > 0 || this.savedProofsOf(key).length > 0;
+    return (
+      this.proofFilesOf(key).length > 0 || this.savedProofsOf(key).length > 0
+    );
   }
 
   rowMatches(rel: string, label: string, catTitle: string): boolean {
@@ -2184,7 +2521,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   /** هل فيه بند مطابق للبحث/الفلترة داخل نطاق الجائزة ده؟ */
-  scopeHasMatch(scope: { key: string; items: { key: string; label: string }[] }): boolean {
+  scopeHasMatch(scope: {
+    key: string;
+    items: { key: string; label: string }[];
+  }): boolean {
     const title = this.catTitle('awardsGrantsPatents');
     return scope.items.some((item) =>
       this.rowMatches(this.scopeRowRel(scope, item), item.label, title),
@@ -2193,7 +2533,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   catMatches(key: string): boolean {
     const title = this.catTitle(key);
-    return this.rowsOfCat(key).some((r) => this.rowMatches(r.rel, r.label, title));
+    return this.rowsOfCat(key).some((r) =>
+      this.rowMatches(r.rel, r.label, title),
+    );
   }
 
   anyCatMatches(): boolean {
@@ -2227,11 +2569,13 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   catActiveCount(key: string): number {
-    return this.rowsOfCat(key).filter((r) => this.rowState(r.rel) !== 'off').length;
+    return this.rowsOfCat(key).filter((r) => this.rowState(r.rel) !== 'off')
+      .length;
   }
 
   catMissingCount(key: string): number {
-    return this.rowsOfCat(key).filter((r) => this.rowState(r.rel) === 'missing').length;
+    return this.rowsOfCat(key).filter((r) => this.rowState(r.rel) === 'missing')
+      .length;
   }
 
   catRowsTotal(key: string): number {
@@ -2246,7 +2590,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   /** درجة البند = الوزن × العدد (للعرض فقط، بدون سقف). */
   itemScore(rel: string): number {
     if (this.getSA(`${rel}.active`) !== true) return 0;
-    const weight = HumanSuperiorityApplicationFormComponent.SCORE_WEIGHTS[rel] ?? 0;
+    const weight =
+      HumanSuperiorityApplicationFormComponent.SCORE_WEIGHTS[rel] ?? 0;
     return weight * this.countOf(rel);
   }
 
@@ -2255,11 +2600,17 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   sectionRawScore(cat: string): number {
-    return this.rowsOfCat(cat).reduce((sum, r) => sum + this.itemScore(r.rel), 0);
+    return this.rowsOfCat(cat).reduce(
+      (sum, r) => sum + this.itemScore(r.rel),
+      0,
+    );
   }
 
   sectionCapped(cat: string): boolean {
-    return this.sectionRawScore(cat) > HumanSuperiorityApplicationFormComponent.SCORE_CAP;
+    return (
+      this.sectionRawScore(cat) >
+      HumanSuperiorityApplicationFormComponent.SCORE_CAP
+    );
   }
 
   sectionScoreLabel(cat: string): string {
@@ -2271,7 +2622,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /**
    * إثبات المؤلفات العلمية — مانع تقديم فقط ولا يمنع حفظ المسودة.
-   * الباك (validateRequiredActivityFiles) يشترط ملف إثبات (pdf أو image)
+   * الباك (validateRequiredActivityFiles) يشترط ملف إثبات (file أو image)
    * لكل عنصر في publishedWorks؛ بنود ب1/ب2 (الجوائز والعضويات) لا يشترط لها إثباتًا.
    */
   private publishedWorksProofErrors(): FormFieldError[] {
@@ -2295,16 +2646,19 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
    * تظهر بعد محاولة التقديم فقط.
    */
   rowProofError(rel: string): string {
-    if (!this.submitAttempted && !this.attemptedGroups.has('scientific')) return '';
+    if (!this.submitAttempted && !this.attemptedGroups.has('scientific'))
+      return '';
     if (!this.isScoredCategory(rel.split('.')[0])) return '';
-    if (this.getSA(`${rel}.active`) !== true || this.rowHasProof(rel)) return '';
+    if (this.getSA(`${rel}.active`) !== true || this.rowHasProof(rel))
+      return '';
     return 'يُرجى إرفاق مستند الإثبات لهذا البند.';
   }
 
   missingHint(rel: string): string {
     if (this.rowState(rel) !== 'missing') return 'اكتملت البيانات';
     const count = Number(this.getSA(`${rel}.count`));
-    if (!Number.isFinite(count) || count < 1) return 'يجب أن يكون العدد 1 على الأقل.';
+    if (!Number.isFinite(count) || count < 1)
+      return 'يجب أن يكون العدد 1 على الأقل.';
     return 'يُرجى إرفاق مستند الإثبات لهذا البند.';
   }
 
@@ -2336,7 +2690,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   /** إحصائيات الصفحة: بنود الجوائز + المؤلفات والترجمات. */
-  awardStats(): { active: number; completed: number; missing: number; total: number } {
+  awardStats(): {
+    active: number;
+    completed: number;
+    missing: number;
+    total: number;
+  } {
     let active = 0;
     let completed = 0;
     let total = 0;
@@ -2357,7 +2716,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     for (let i = 0; i < this.bookTranslations.length; i++) {
       total++;
       active++;
-      if (this.rowHasProof(`academicActivities.bookTranslations.${i}`)) completed++;
+      if (this.rowHasProof(`academicActivities.bookTranslations.${i}`))
+        completed++;
     }
 
     return { active, completed, missing: active - completed, total };
@@ -2377,13 +2737,28 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return circumference * (1 - pct);
   }
 
+  /** الحد الأقصى لعدد أي بند نشاط (حسب سقف درجاته). */
+  countMaxFor(rel: string): number | null {
+    if (rel.startsWith('awardsGrantsPatents.')) return 14;
+    if (rel.startsWith('scientificBodyMembership.')) return 14;
+    if (rel.startsWith('conferenceParticipation.')) return 14;
+    if (rel.startsWith('thesisSupervision.')) return 7;
+    if (rel.startsWith('reviewActivities.')) return 14;
+    if (rel.startsWith('fundedResearch.')) return 14;
+    return null;
+  }
+
   /** زيادة/تقليل العدد بخطوة واحدة (الحد الأدنى 1 للبند المفعّل — الصفر غير مقبول). */
   stepCount(rel: string, delta: number): void {
     const ctrl = this.scientificActivityGroup.get(`${rel}.count`);
     if (!ctrl || ctrl.disabled) return;
     const current = Number(ctrl.value) || 0;
     const min = this.getSA(`${rel}.active`) === true ? 1 : 0;
-    const next = Math.max(min, current + delta);
+    const max = this.countMaxFor(rel);
+    const next = Math.min(
+      max ?? Number.POSITIVE_INFINITY,
+      Math.max(min, current + delta),
+    );
     if (next === current) return;
     ctrl.setValue(next);
     ctrl.markAsTouched();
@@ -2398,9 +2773,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   /** بادج نوع المرفق: PDF أو IMG. */
   proofBadge(file: File | string): 'PDF' | 'IMG' {
     if (file instanceof File) {
-      return file.type.startsWith('image/') || /\.(jpe?g|png)$/i.test(file.name) ? 'IMG' : 'PDF';
+      return file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name)
+        ? 'IMG'
+        : 'PDF';
     }
-    return /\.(jpe?g|png)$/i.test(String(file)) ? 'IMG' : 'PDF';
+    return /\.(jpe?g|png|webp)$/i.test(String(file)) ? 'IMG' : 'PDF';
   }
 
   proofError(key: string): string {
@@ -2423,13 +2800,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   /** تتبّع «تغييرات غير محفوظة» — يتجاهل الـpatches البرمجية وقت التحميل. */
   private wireDirtyTracking(): void {
-    this.form.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => {
-        if (this.suppressDirty) return;
-        this.isDirty = true;
-        this.cdr.markForCheck();
-      });
+    this.form.valueChanges.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      if (this.suppressDirty) return;
+      this.isDirty = true;
+      this.cdr.markForCheck();
+    });
   }
 
   private patchQuietly(patch: () => void): void {
@@ -2497,12 +2872,18 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
     if (firstStep === 2) {
       // يفتح الخطوة الفرعية التي فيها الخطأ (مجلس = 1، دولي = 2)
-      this.publishingSubStep = stepPaths.some((p) => p.startsWith('councilApprovedResearch')) ? 1 : 2;
+      this.publishingSubStep = stepPaths.some((p) =>
+        p.startsWith('councilApprovedResearch'),
+      )
+        ? 1
+        : 2;
       stepPaths.forEach((p) => {
         const idx = Number(p.split('.')[1]);
         if (!Number.isInteger(idx)) return;
-        if (p.startsWith('councilApprovedResearch')) this.openCouncilEntries.add(idx);
-        if (p.startsWith('internationalResearchEvaluation')) this.openEntries.add(idx);
+        if (p.startsWith('councilApprovedResearch'))
+          this.openCouncilEntries.add(idx);
+        if (p.startsWith('internationalResearchEvaluation'))
+          this.openEntries.add(idx);
       });
     }
 
@@ -2515,8 +2896,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   private expandAwardCategoryForPath(path: string): void {
     const rest = String(path || '').replace(/^scientificActivity\./, '');
     if (rest === path) return;
-    const row = this.awardRows.find((r) => rest === r.rel || rest.startsWith(`${r.rel}.`));
-    if (row && this.isScoredCategory(row.cat)) this.catOverrides.set(row.cat, true);
+    const row = this.awardRows.find(
+      (r) => rest === r.rel || rest.startsWith(`${r.rel}.`),
+    );
+    if (row && this.isScoredCategory(row.cat))
+      this.catOverrides.set(row.cat, true);
   }
 
   private revealFirstField(paths: string[], attempt = 0): void {
@@ -2530,7 +2914,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     };
     schedule(
       () => {
-        const found = paths.map((p) => this.findFieldElement(p)).filter((el): el is HTMLElement => !!el);
+        const found = paths
+          .map((p) => this.findFieldElement(p))
+          .filter((el): el is HTMLElement => !!el);
 
         if (!found.length) {
           if (attempt < 4) this.revealFirstField(paths, attempt + 1);
@@ -2539,14 +2925,20 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         }
 
         found.sort((a, b) =>
-          a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+          a === b
+            ? 0
+            : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+              ? -1
+              : 1,
         );
         const target = found[0];
 
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const focusable = target.matches('input, select, textarea, button')
           ? target
-          : target.querySelector<HTMLElement>('input, select, textarea, button');
+          : target.querySelector<HTMLElement>(
+              'input, select, textarea, button',
+            );
         focusable?.focus?.({ preventScroll: true });
 
         target.classList.add('focus-flash');
@@ -2591,8 +2983,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         const idx = Number(parts[2]);
         if (Number.isInteger(idx)) {
           if (last === 'administrativePosition') return byId(`adminPos-${idx}`);
-          const record = document.querySelectorAll<HTMLElement>('.sa-record')[idx];
-          if (record) return record.querySelector<HTMLElement>(`[formcontrolname="${last}"]`);
+          const record =
+            document.querySelectorAll<HTMLElement>('.sa-record')[idx];
+          if (record)
+            return record.querySelector<HTMLElement>(
+              `[formcontrolname="${last}"]`,
+            );
         }
         return q('.sa-group.full-width');
       }
@@ -2602,7 +2998,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       }
 
       if (last === 'count') {
-        return q('input[formcontrolname="count"].is-invalid') ?? q('input[formcontrolname="count"]');
+        return (
+          q('input[formcontrolname="count"].is-invalid') ??
+          q('input[formcontrolname="count"]')
+        );
       }
     }
 
@@ -2648,7 +3047,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.cdr.markForCheck();
     this.form.patchValue({ status: 'draft' });
 
-
     let formData: FormData;
     try {
       formData = this.buildFormData();
@@ -2682,7 +3080,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         this.isDirty = false;
         this.proofErrors = {};
         this.showToast('تم حفظ التغييرات');
-        this.notificationService.showSuccess('تم حفظ المسودة بنجاح', 'تم بنجاح');
+        this.notificationService.showSuccess(
+          'تم حفظ المسودة بنجاح',
+          'تم بنجاح',
+        );
         // بعد حفظ المسودة ننتقل لصفحة «طلباتي» مباشرة
         this.router.navigate([humanListRoute(this.roleArea)]);
         this.cdr.markForCheck();
@@ -2729,13 +3130,13 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       return;
     }
 
-    const confirmed = await this.confirmationService.confirmAction('submitApplication');
+    const confirmed =
+      await this.confirmationService.confirmAction('submitApplication');
     if (!confirmed) return;
 
     this.saving = true;
     this.cdr.markForCheck();
     this.form.patchValue({ status: 'pending' });
-
 
     let formData: FormData;
     try {
@@ -2768,13 +3169,18 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       )
       .subscribe((res) => {
         if (!res) return;
-        this.notificationService.showSuccess('تم تقديم طلب التفوق بنجاح', 'تم بنجاح');
+        this.notificationService.showSuccess(
+          'تم تقديم طلب التفوق بنجاح',
+          'تم بنجاح',
+        );
 
         // بعد التقديم الناجح، نمسح الجائزة المخزّنة حتى لا تُستخدم لطلب جديد بالخطأ
         this.clearStoredAwardId();
 
         if (this.isEditMode && this.applicationId) {
-          this.router.navigateByUrl(humanDetailsRoute(this.roleArea, this.applicationId));
+          this.router.navigateByUrl(
+            humanDetailsRoute(this.roleArea, this.applicationId),
+          );
         } else {
           this.router.navigateByUrl(humanListRoute(this.roleArea));
         }
@@ -2795,7 +3201,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     if (!this.applicationId) return;
 
     this.submitAttempted = true;
-    const ruleErrors = [...this.validateHumanForm('submit'), ...this.activityValidationErrors];
+    const ruleErrors = [
+      ...this.validateHumanForm('submit'),
+      ...this.activityValidationErrors,
+    ];
     if (ruleErrors.length) {
       this.form.markAllAsTouched();
       this.applyRuleErrors(ruleErrors);
@@ -2816,7 +3225,6 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     this.saving = true;
     this.cdr.markForCheck();
     this.form.patchValue({ status: this.currentStatus });
-
 
     let formData: FormData;
     try {
@@ -2846,14 +3254,20 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         this.isDirty = false;
         this.proofErrors = {};
         this.showToast('تم حفظ التغييرات');
-        this.notificationService.showSuccess('تم حفظ التعديلات بنجاح', 'تم بنجاح');
-        this.router.navigateByUrl(humanDetailsRoute(this.roleArea, this.applicationId!));
+        this.notificationService.showSuccess(
+          'تم حفظ التعديلات بنجاح',
+          'تم بنجاح',
+        );
+        this.router.navigateByUrl(
+          humanDetailsRoute(this.roleArea, this.applicationId!),
+        );
       });
   }
 
   private applyRuleErrors(errors: FormFieldError[]): void {
     const sorted = [...errors].sort(
-      (a, b) => (this.stepForPath(a.path) ?? 1) - (this.stepForPath(b.path) ?? 1),
+      (a, b) =>
+        (this.stepForPath(a.path) ?? 1) - (this.stepForPath(b.path) ?? 1),
     );
 
     this.backendErrors = {};
@@ -2866,7 +3280,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       fields[err.key] = err.message;
       focusFields[err.path] = err.message;
       this.completionErrors.push(
-        err.hint && err.hint !== err.message ? `${err.message} — ${err.hint}` : err.message,
+        err.hint && err.hint !== err.message
+          ? `${err.message} — ${err.hint}`
+          : err.message,
       );
     }
 
@@ -2890,7 +3306,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   /** الخطوة الرئيسية التي ينتمي إليها المسار: 2 = النشر العلمي، 3 = الأنشطة، 1 = غير ذلك. */
   private stepForPath(path: string): number | null {
     const p = String(path || '');
-    if (p.startsWith('councilApprovedResearch') || p.startsWith('internationalResearchEvaluation')) {
+    if (
+      p.startsWith('councilApprovedResearch') ||
+      p.startsWith('internationalResearchEvaluation')
+    ) {
       return 2;
     }
     if (p.startsWith('scientificActivity')) return 3;
@@ -2918,7 +3337,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const headerParts = [errorData.message, errorData.hint]
       .filter((part) => typeof part === 'string')
       .map((part) => String(part).trim())
-      .filter((part, index, list) => part !== '' && list.indexOf(part) === index);
+      .filter(
+        (part, index, list) => part !== '' && list.indexOf(part) === index,
+      );
     const summaryMessage = headerParts.join(' — ') || allErrors[0] || '';
 
     this.summaryErrors = parsed.list.map((item) => ({
@@ -2946,7 +3367,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       this.focusFirstError(parsed.fields);
     } else {
       this.summaryErrors = [];
-      this.errorMessage = getComponentErrorMessage(err, 'فشل حفظ الطلب، حاول مرة أخرى.');
+      this.errorMessage = getComponentErrorMessage(
+        err,
+        'فشل حفظ الطلب، حاول مرة أخرى.',
+      );
       this.scrollToTop();
     }
     this.cdr.markForCheck();
@@ -2982,7 +3406,8 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   private appendScientificActivityFormData(fd: FormData, sa: any): void {
     const base = 'scientificActivity';
-    const setBool = (path: string, value: boolean): void => fd.append(path, String(!!value));
+    const setBool = (path: string, value: boolean): void =>
+      fd.append(path, String(!!value));
     const readPath = (path: string): unknown => {
       const segments = path
         .replace(`${base}`, '')
@@ -3003,24 +3428,63 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const agp = sa.awardsGrantsPatents || {};
     const isGlobal = agp.isGlobal || {};
     setBool(`${base}[awardsGrantsPatents][isGlobal][active]`, isGlobal.active);
-    setNum(`${base}[awardsGrantsPatents][isGlobal][award][count]`, isGlobal.award?.count ?? 0);
-    setBool(`${base}[awardsGrantsPatents][isGlobal][award][active]`, isGlobal.award?.active);
-    setNum(`${base}[awardsGrantsPatents][isGlobal][grants][count]`, isGlobal.grants?.count ?? 0);
-    setBool(`${base}[awardsGrantsPatents][isGlobal][grants][active]`, isGlobal.grants?.active);
-    setNum(`${base}[awardsGrantsPatents][isGlobal][patents][count]`, isGlobal.patents?.count ?? 0);
-    setBool(`${base}[awardsGrantsPatents][isGlobal][patents][active]`, isGlobal.patents?.active);
+    setNum(
+      `${base}[awardsGrantsPatents][isGlobal][award][count]`,
+      isGlobal.award?.count ?? 0,
+    );
+    setBool(
+      `${base}[awardsGrantsPatents][isGlobal][award][active]`,
+      isGlobal.award?.active,
+    );
+    setNum(
+      `${base}[awardsGrantsPatents][isGlobal][grants][count]`,
+      isGlobal.grants?.count ?? 0,
+    );
+    setBool(
+      `${base}[awardsGrantsPatents][isGlobal][grants][active]`,
+      isGlobal.grants?.active,
+    );
+    setNum(
+      `${base}[awardsGrantsPatents][isGlobal][patents][count]`,
+      isGlobal.patents?.count ?? 0,
+    );
+    setBool(
+      `${base}[awardsGrantsPatents][isGlobal][patents][active]`,
+      isGlobal.patents?.active,
+    );
 
     const isRegional = agp.isRegional || {};
-    setBool(`${base}[awardsGrantsPatents][isRegional][active]`, isRegional.active);
-    setNum(`${base}[awardsGrantsPatents][isRegional][award][count]`, isRegional.award?.count ?? 0);
-    setBool(`${base}[awardsGrantsPatents][isRegional][award][active]`, isRegional.award?.active);
-    setNum(`${base}[awardsGrantsPatents][isRegional][grants][count]`, isRegional.grants?.count ?? 0);
-    setBool(`${base}[awardsGrantsPatents][isRegional][grants][active]`, isRegional.grants?.active);
+    setBool(
+      `${base}[awardsGrantsPatents][isRegional][active]`,
+      isRegional.active,
+    );
+    setNum(
+      `${base}[awardsGrantsPatents][isRegional][award][count]`,
+      isRegional.award?.count ?? 0,
+    );
+    setBool(
+      `${base}[awardsGrantsPatents][isRegional][award][active]`,
+      isRegional.award?.active,
+    );
+    setNum(
+      `${base}[awardsGrantsPatents][isRegional][grants][count]`,
+      isRegional.grants?.count ?? 0,
+    );
+    setBool(
+      `${base}[awardsGrantsPatents][isRegional][grants][active]`,
+      isRegional.grants?.active,
+    );
 
     const isLocal = agp.isLocal || {};
     setBool(`${base}[awardsGrantsPatents][isLocal][active]`, isLocal.active);
-    setNum(`${base}[awardsGrantsPatents][isLocal][award][count]`, isLocal.award?.count ?? 0);
-    setBool(`${base}[awardsGrantsPatents][isLocal][award][active]`, isLocal.award?.active);
+    setNum(
+      `${base}[awardsGrantsPatents][isLocal][award][count]`,
+      isLocal.award?.count ?? 0,
+    );
+    setBool(
+      `${base}[awardsGrantsPatents][isLocal][award][active]`,
+      isLocal.award?.active,
+    );
 
     const sbm = sa.scientificBodyMembership || {};
     setBool(
@@ -3031,10 +3495,22 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       `${base}[scientificBodyMembership][isInternational][count]`,
       sbm.isInternational?.count ?? 0,
     );
-    setBool(`${base}[scientificBodyMembership][isSpecial][active]`, sbm.isSpecial?.active);
-    setNum(`${base}[scientificBodyMembership][isSpecial][count]`, sbm.isSpecial?.count ?? 0);
-    setBool(`${base}[scientificBodyMembership][isLocal][active]`, sbm.isLocal?.active);
-    setNum(`${base}[scientificBodyMembership][isLocal][count]`, sbm.isLocal?.count ?? 0);
+    setBool(
+      `${base}[scientificBodyMembership][isSpecial][active]`,
+      sbm.isSpecial?.active,
+    );
+    setNum(
+      `${base}[scientificBodyMembership][isSpecial][count]`,
+      sbm.isSpecial?.count ?? 0,
+    );
+    setBool(
+      `${base}[scientificBodyMembership][isLocal][active]`,
+      sbm.isLocal?.active,
+    );
+    setNum(
+      `${base}[scientificBodyMembership][isLocal][count]`,
+      sbm.isLocal?.count ?? 0,
+    );
 
     const cp = sa.conferenceParticipation || {};
     setBool(
@@ -3054,12 +3530,12 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       cp.isLocalConference?.count ?? 0,
     );
     setBool(
-      `${base}[conferenceParticipation][isParticipatingConference][active]`,
-      cp.isParticipatingConference?.active,
+      `${base}[conferenceParticipation][isOrganizing][active]`,
+      cp.isOrganizing?.active,
     );
     setNum(
-      `${base}[conferenceParticipation][isParticipatingConference][count]`,
-      cp.isParticipatingConference?.count ?? 0,
+      `${base}[conferenceParticipation][isOrganizing][count]`,
+      cp.isOrganizing?.count ?? 0,
     );
     setBool(
       `${base}[conferenceParticipation][isInternationalArtsExhibition][active]`,
@@ -3079,8 +3555,14 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     );
 
     const ts = sa.thesisSupervision || {};
-    setBool(`${base}[thesisSupervision][isSupervised][active]`, ts.isSupervised?.active);
-    setNum(`${base}[thesisSupervision][isSupervised][count]`, ts.isSupervised?.count ?? 0);
+    setBool(
+      `${base}[thesisSupervision][isSupervised][active]`,
+      ts.isSupervised?.active,
+    );
+    setNum(
+      `${base}[thesisSupervision][isSupervised][count]`,
+      ts.isSupervised?.count ?? 0,
+    );
 
     const ra = sa.reviewActivities || {};
     const reviewKeys = [
@@ -3098,14 +3580,28 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const fr = sa.fundedResearch || {};
     setBool(`${base}[fundedResearch][isMain][active]`, fr.isMain?.active);
     setNum(`${base}[fundedResearch][isMain][count]`, fr.isMain?.count ?? 0);
-    setBool(`${base}[fundedResearch][isParticipant][active]`, fr.isParticipant?.active);
-    setNum(`${base}[fundedResearch][isParticipant][count]`, fr.isParticipant?.count ?? 0);
-    setBool(`${base}[fundedResearch][isCenterOrLab][active]`, fr.isCenterOrLab?.active);
-    setNum(`${base}[fundedResearch][isCenterOrLab][count]`, fr.isCenterOrLab?.count ?? 0);
+    setBool(
+      `${base}[fundedResearch][isParticipant][active]`,
+      fr.isParticipant?.active,
+    );
+    setNum(
+      `${base}[fundedResearch][isParticipant][count]`,
+      fr.isParticipant?.count ?? 0,
+    );
+    setBool(
+      `${base}[fundedResearch][isCenterOrLab][active]`,
+      fr.isCenterOrLab?.active,
+    );
+    setNum(
+      `${base}[fundedResearch][isCenterOrLab][count]`,
+      fr.isCenterOrLab?.count ?? 0,
+    );
     setBool(`${base}[fundedResearch][isUni][active]`, fr.isUni?.active);
     setNum(`${base}[fundedResearch][isUni][count]`, fr.isUni?.count ?? 0);
 
-    const publishedWorks = Array.isArray(sa.publishedWorks) ? sa.publishedWorks : [];
+    const publishedWorks = Array.isArray(sa.publishedWorks)
+      ? sa.publishedWorks
+      : [];
     publishedWorks.forEach((w: any, idx: number) => {
       const p = `${base}[publishedWorks][${idx}]`;
       if (w._id) fd.append(`${p}[_id]`, w._id);
@@ -3113,7 +3609,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       fd.append(`${p}[link]`, w.link || '');
       fd.append(`${p}[publishingHousesName]`, w.publishingHousesName || '');
       fd.append(`${p}[publisherName]`, w.publisherName || '');
-      if (w.publishYear !== null && w.publishYear !== undefined && w.publishYear !== '') {
+      if (
+        w.publishYear !== null &&
+        w.publishYear !== undefined &&
+        w.publishYear !== ''
+      ) {
         fd.append(`${p}[publishYear]`, String(w.publishYear));
       }
     });
@@ -3128,7 +3628,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       fd.append(`${p}[title]`, t.title || '');
     });
 
-    const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
+    const community = Array.isArray(sa.communityActivities)
+      ? sa.communityActivities
+      : [];
     community.forEach((row: any, idx: number) => {
       const p = `${base}[communityActivities][${idx}]`;
       if (row._id) fd.append(`${p}[_id]`, row._id);
@@ -3140,12 +3642,15 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
         fd.append(`${p}[title][${titleIdx}]`, title);
       });
 
-      const adminPos = this.firstValue(row?.administrativePosition);
-      if (adminPos && this.needsAdministrativePositionFor(titles)) {
-        fd.append(`${p}[administrativePosition]`, adminPos);
-      }
-
       fd.append(`${p}[count]`, String(row?.count ?? 1));
+    });
+
+    const positions = Array.isArray(sa.administrativePositions) ? sa.administrativePositions : [];
+    positions.forEach((row: any, idx: number) => {
+      const p = `${base}[administrativePositions][${idx}]`;
+      if (row._id) fd.append(`${p}[_id]`, row._id);
+      const title = this.firstValue(row?.title);
+      if (title) fd.append(`${p}[title][0]`, title);
     });
   }
 
@@ -3168,14 +3673,14 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const configured = this.formRules.allowedExtensions || [];
     return configured.length
       ? configured.map((ext) => String(ext).replace(/^\./, '').toLowerCase())
-      : ['pdf', 'jpg', 'jpeg', 'png'];
+      : ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
   }
 
   private get allowedProofMime(): string[] {
     const configured = this.formRules.allowedMimeTypes || [];
     return configured.length
       ? configured.map((mime) => String(mime).toLowerCase())
-      : ['application/pdf', 'image/jpeg', 'image/png'];
+      : ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
   }
 
   private get maxProofSize(): number {
@@ -3232,12 +3737,17 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   private isAllowedProof(file: File): boolean {
     const ext = (file.name.split('.').pop() || '').toLowerCase();
     const extOk = this.allowedProofExt.includes(ext);
-    const mimeOk = !file.type || this.allowedProofMime.includes(file.type.toLowerCase());
+    const mimeOk =
+      !file.type || this.allowedProofMime.includes(file.type.toLowerCase());
     return extOk && mimeOk;
   }
 
   private sameFile(a: File, b: File): boolean {
-    return a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+    return (
+      a.name === b.name &&
+      a.size === b.size &&
+      a.lastModified === b.lastModified
+    );
   }
 
   onProofSelected(key: string, event: Event): void {
@@ -3252,13 +3762,17 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     const sized = typed.filter((f) => f.size <= this.maxProofSize);
 
     const existing = this.proofFilesOf(key);
-    const fresh = sized.filter((f) => !existing.some((e) => this.sameFile(e, f)));
+    const fresh = sized.filter(
+      (f) => !existing.some((e) => this.sameFile(e, f)),
+    );
 
     if (wrongType.length) {
       // رسالة خطأ واضحة تحت زرار الرفع بدل الرسالة العامة.
-      this.proofErrors[key] = `الملف «${wrongType[0].name}» غير مدعوم. المسموح: PDF أو JPG أو PNG.`;
+      this.proofErrors[key] =
+        `الملف «${wrongType[0].name}» غير مدعوم. المسموح: PDF أو JPG أو PNG أو WEBP.`;
     } else if (tooBig.length) {
-      this.proofErrors[key] = `الملف «${tooBig[0].name}» أكبر من ${this.maxProofSizeMb} ميجابايت.`;
+      this.proofErrors[key] =
+        `الملف «${tooBig[0].name}» أكبر من ${this.maxProofSizeMb} ميجابايت.`;
     } else {
       delete this.proofErrors[key];
     }
@@ -3267,7 +3781,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       // الملف الجديد يحل محل الإثبات المحفوظ في نفس البند — نحذف بطاقته
       // حتى لا يظهر الملف مرتين ولا يُرفع مرتين عند الحفظ.
       this.savedProofs.delete(key);
-      this.proofFiles.set(key, [...existing, ...fresh]);
+      this.proofFiles.set(key, fresh.slice(0, 1));
       this.showToast('تم رفع الإثبات');
     }
     this.cdr.markForCheck();
@@ -3323,17 +3837,22 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   private proofFieldName(key: string): string {
-    return `scientificActivity${key.split('.').map((s) => `[${s}]`).join('')}[proof]`;
+    return `scientificActivity${key
+      .split('.')
+      .map((s) => `[${s}]`)
+      .join('')}[proof]`;
   }
 
   /** هل هذا الـ key لا يزال موجود فعلياً في الفورم (صف لسه موجود / نشاط لسه مفعّل)؟ */
   private isProofKeyLive(key: string): boolean {
-    const row = key.match(/^(publishedWorks|communityActivities)\.(\d+)$/);
+    const row = key.match(/^(publishedWorks|communityActivities|administrativePositions)\.(\d+)$/);
     if (row) {
       const arr = this.scientificActivityGroup.get(row[1]) as FormArray | null;
       return !!arr && Number(row[2]) < arr.length;
     }
-    const translation = key.match(/^(?:academicActivities\.)?bookTranslations\.(\d+)$/);
+    const translation = key.match(
+      /^(?:academicActivities\.)?bookTranslations\.(\d+)$/,
+    );
     if (translation) {
       return Number(translation[1]) < this.bookTranslations.length;
     }
@@ -3354,18 +3873,19 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     // ملفات جديدة اختارها المستخدم في هذه الجلسة
     this.proofFiles.forEach((files, key) => append(key, files));
 
-    // ملفات محفوظة سابقًا لم تُستبدل: نرسل رابطها في نفس الحقل حتى يبقى
-    // الملف وسجل المرفق في قاعدة البيانات بعد الحفظ بدون رفع جديد.
+    // ملفات محفوظة سابقًا لم تُستبدل: نرسل رابطها في حقل [file] (نفس حقل الباك
+    // في الـvalidator والـmodel) حتى يبقى الملف وسجل المرفق بعد الحفظ بدون رفع
+    // جديد — إرسالها في [proof] كانت تُحذف من الـvalidator فتضيع عند التعديل.
+    // الملفات الجديدة وحدها تظل [proof] لأن الباك يحوّلها لـfile عند الاستلام.
     this.savedProofs.forEach((proofs, key) => {
       if (!this.isProofKeyLive(key)) return;
       if ((this.proofFiles.get(key)?.length ?? 0) > 0) return;
-      const field = this.proofFieldName(key);
+      const field = this.proofFieldName(key).replace(/\[proof\]$/, '[file]');
       proofs.forEach((proof) => {
         if (proof.url) fd.append(field, proof.url);
       });
     });
   }
-
 
   /* ============================================================
      مراجعة الطلب — نماذج عرض فقط (لا تغيّر الفورم أو الإرسال)
@@ -3412,8 +3932,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   get reviewIdentity(): ReviewIdentityVm {
     const g = this.personalDataGroup;
     const read = (key: string): string =>
-      String(g.get(key)?.value ?? '')
-        .trim();
+      String(g.get(key)?.value ?? '').trim();
     const name = read('fullName');
 
     return {
@@ -3436,13 +3955,18 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   }
 
   get reviewActivityCount(): number {
-    return this.reviewActivityTiles().reduce((sum, tile) => sum + tile.count, 0);
+    return this.reviewActivityTiles().reduce(
+      (sum, tile) => sum + tile.count,
+      0,
+    );
   }
 
   get reviewSections(): ReviewSectionVm[] {
     const sections: ReviewSectionVm[] = [];
 
-    const councilCount = this.reviewResearchPapers('councilApprovedResearch').length;
+    const councilCount = this.reviewResearchPapers(
+      'councilApprovedResearch',
+    ).length;
     if (councilCount > 0) {
       sections.push({
         id: 'council-research',
@@ -3456,7 +3980,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       });
     }
 
-    const internationalCount = this.reviewResearchPapers('internationalResearchEvaluation').length;
+    const internationalCount = this.reviewResearchPapers(
+      'internationalResearchEvaluation',
+    ).length;
     if (internationalCount > 0) {
       sections.push({
         id: 'international-research',
@@ -3488,7 +4014,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   scrollToReviewSection(id: string): void {
     if (typeof document === 'undefined') return;
-    document.getElementById(`review-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document
+      .getElementById(`review-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   editReviewSection(section: ReviewSectionVm): void {
@@ -3506,18 +4034,26 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
   reviewResearchPapers(formPath: string): ReviewPaperVm[] {
     if (formPath === 'councilApprovedResearch') {
-      return this.reviewPapersFor(this.councilEntries, 'councilApprovedResearch.*');
+      return this.reviewPapersFor(
+        this.councilEntries,
+        'councilApprovedResearch.*',
+      );
     }
-    return this.reviewPapersFor(this.entries, 'internationalResearchEvaluation.*');
+    return this.reviewPapersFor(
+      this.entries,
+      'internationalResearchEvaluation.*',
+    );
   }
 
   /** إثباتات بند في شاشة المراجعة: المحفوظة في الطلب + المرفوعة في الجلسة الحالية. */
   private reviewProofsFor(key: string): ReviewProofVm[] {
-    const saved: ReviewProofVm[] = this.savedProofsOf(key).map((proof, index) => ({
-      name: proof.name,
-      key,
-      index,
-    }));
+    const saved: ReviewProofVm[] = this.savedProofsOf(key).map(
+      (proof, index) => ({
+        name: proof.name,
+        key,
+        index,
+      }),
+    );
     const fresh: ReviewProofVm[] = this.proofFilesOf(key).map((file) => ({
       name: file.name,
       file,
@@ -3572,6 +4108,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
             label: `${item.label} (${scope.label})`,
             detail: String(count),
             ltr: true,
+            proofs: [],
           });
         });
       });
@@ -3624,6 +4161,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
           label: spec.sub ? `${spec.sub} — ${item.label}` : item.label,
           detail: String(count),
           ltr: true,
+          proofs: [],
         });
       });
     });
@@ -3675,6 +4213,7 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
             .map((field) => `${field.label}: ${field.value}`)
             .join(' · '),
           ltr: fields[0]?.ltr ?? false,
+          proofs: [],
         });
       });
     });
@@ -3682,7 +4221,10 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return tiles;
   }
 
-  private reviewPapersFor(array: FormArray, labelPrefix: string): ReviewPaperVm[] {
+  private reviewPapersFor(
+    array: FormArray,
+    labelPrefix: string,
+  ): ReviewPaperVm[] {
     const papers: ReviewPaperVm[] = [];
 
     array.controls.forEach((control) => {
@@ -3693,7 +4235,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       if (fields.length === 0) return;
 
       const textFields = fields.filter(
-        (field) => this.reviewRule(labelPrefix, field.key)?.type === 'text' && !field.ltr,
+        (field) =>
+          this.reviewRule(labelPrefix, field.key)?.type === 'text' &&
+          !field.ltr,
       );
       const titleField = textFields[0];
       const journalField = textFields[1];
@@ -3708,11 +4252,15 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
 
       papers.push({
         title: titleField?.value || fields[0]?.value || 'بدون عنوان',
-        meta: [journalField?.value, dateField?.value].filter((value): value is string => !!value),
+        meta: [journalField?.value, dateField?.value].filter(
+          (value): value is string => !!value,
+        ),
         chips: fields
           .filter((field) => field.order >= 0)
           .sort((a, b) => a.order - b.order),
-        fields: fields.filter((field) => field.order < 0 && !usedKeys.has(field.key)),
+        fields: fields.filter(
+          (field) => field.order < 0 && !usedKeys.has(field.key),
+        ),
       });
     });
 
@@ -3726,12 +4274,21 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       if (this.reviewIsHidden(key, label, rule)) return false;
 
       const value = control.value;
-      if (value === null || value === undefined || value === '' || value === false || value === 0) {
+      if (
+        value === null ||
+        value === undefined ||
+        value === '' ||
+        value === false ||
+        value === 0
+      ) {
         return false;
       }
       if (Array.isArray(value) && value.length === 0) return false;
       if (typeof value === 'object') return false;
-      if (rule?.allowedValues?.length && rule.allowedValues.indexOf(String(value)) === 0) {
+      if (
+        rule?.allowedValues?.length &&
+        rule.allowedValues.indexOf(String(value)) === 0
+      ) {
         return false;
       }
       return String(value).trim().length > 0;
@@ -3753,7 +4310,9 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
       if (isBoolean && control.value !== true) return;
 
       if (
-        rule?.allowedValues?.some((allowed) => allowed.toLowerCase() === value.toLowerCase()) &&
+        rule?.allowedValues?.some(
+          (allowed) => allowed.toLowerCase() === value.toLowerCase(),
+        ) &&
         /^[a-z0-9-]+$/i.test(value)
       ) {
         value = value.toUpperCase();
@@ -3801,7 +4360,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
           if (item && typeof item === 'object') {
             const record = item as Record<string, unknown>;
             return String(
-              record['nameAr'] || record['nameEn'] || record['name'] || record['title'] || '',
+              record['nameAr'] ||
+                record['nameEn'] ||
+                record['name'] ||
+                record['title'] ||
+                '',
             ).trim();
           }
           return String(item ?? '').trim();
@@ -3823,9 +4386,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
   private reviewLabel(prefix: string, key: string): string {
     const path = `${prefix}.${key}`;
     const fromRules = this.formRules.label('superiorityHuman', path);
-    if (fromRules && fromRules !== path && !fromRules.includes('.')) return fromRules;
+    if (fromRules && fromRules !== path && !fromRules.includes('.'))
+      return fromRules;
     return (
-      HumanSuperiorityApplicationFormComponent.REVIEW_LABELS[key] || this.reviewPrettyKey(key)
+      HumanSuperiorityApplicationFormComponent.REVIEW_LABELS[key] ||
+      this.reviewPrettyKey(key)
     );
   }
 
@@ -3839,12 +4404,16 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     );
   }
 
-  private reviewIsHidden(key: string, label: string, rule?: { type?: string }): boolean {
+  private reviewIsHidden(
+    key: string,
+    label: string,
+    rule?: { type?: string },
+  ): boolean {
     if (!key || key.startsWith('_')) return true;
     const haystack = `${key} ${label} ${rule?.type ?? ''}`.toLowerCase();
     if (
       rule?.type === 'file' ||
-      /attachment|proof|pdf|image|file|مرفق|إثبات/.test(haystack)
+      /attachment|proof|file|image|file|مرفق|إثبات/.test(haystack)
     ) {
       return true;
     }
@@ -3857,7 +4426,11 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     return /score|point|rating|grade|درجة|تقييم|نقاط/.test(haystack);
   }
 
-  private reviewChipOrder(key: string, label: string, rule?: { type?: string }): number {
+  private reviewChipOrder(
+    key: string,
+    label: string,
+    rule?: { type?: string },
+  ): number {
     const haystack = `${key} ${label}`.toLowerCase();
     if (/scopus|quartile|الربع/.test(haystack)) return 0;
     if (rule?.type === 'number' || /impact|تأثير/.test(haystack)) return 1;
@@ -3872,11 +4445,24 @@ export class HumanSuperiorityApplicationFormComponent implements OnInit, OnDestr
     rule?: { type?: string; format?: string },
   ): boolean {
     const haystack = `${key} ${label}`.toLowerCase();
-    if (rule?.type === 'date' || rule?.type === 'number' || rule?.type === 'email') return true;
-    if (rule?.format === 'url' || rule?.format === 'email' || rule?.format === 'isoDate') {
+    if (
+      rule?.type === 'date' ||
+      rule?.type === 'number' ||
+      rule?.type === 'email'
+    )
+      return true;
+    if (
+      rule?.format === 'url' ||
+      rule?.format === 'email' ||
+      rule?.format === 'isoDate'
+    ) {
       return true;
     }
-    if (/https?:|www\.|doi|issn|scopus|quartile|url|link|@/i.test(`${haystack} ${value}`)) {
+    if (
+      /https?:|www\.|doi|issn|scopus|quartile|url|link|@/i.test(
+        `${haystack} ${value}`,
+      )
+    ) {
       return true;
     }
     return /^[0-9.,\-/:%+]+$/.test(value);

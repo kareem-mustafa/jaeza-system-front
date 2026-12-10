@@ -21,7 +21,7 @@
               {{ getStatusLabel(application.status) }}
             </span>
             <span class="hd-meta-item"><i class="fa-solid fa-trophy"></i> {{ getAwardTitle() }}</span>
-            <span class="hd-meta-item" *ngIf="currentRole !== 'applicant'">
+            <span class="hd-meta-item" *ngIf="canViewJudgeSections">
               <i class="fa-solid fa-user-tie"></i> المحكّمون: {{ getJudgesCount() }}
             </span>
           </div>
@@ -105,6 +105,15 @@
             <i class="fa-solid fa-users-gear"></i>
             إدارة المحكّمين
           </button>
+          <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-fourth-cta"
+            [class.hd-btn--primary]="fourthAvailable"
+            [class.hd-btn--outline]="!fourthAvailable"
+            (click)="openFourthPanel()"
+            [title]="fourthAvailable ? 'المحكّم الرابع متاح للتعيين من قائمة المحكّمين' : 'حالة المحكّم الرابع'">
+            <i class="fa-solid fa-user-shield"></i>
+            <span>المحكّم الرابع</span>
+            <span class="hd-fourth-cta__dot" *ngIf="fourthAvailable" aria-hidden="true"></span>
+          </button>
         </div>
 
         <div class="hd-action-group hd-action-group--end">
@@ -125,7 +134,7 @@
 
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
 
-  <div class="hd-readonly-banner" *ngIf="!loading && !error && application && currentRole === 'applicant' && isReadOnlyView && !canEditApplication"
+  <div class="hd-readonly-banner" *ngIf="!loading && !error && application && (currentRole === 'applicant' || isJudgeOwner) && isReadOnlyView && !canEditApplication"
     dir="rtl">
     <i class="fa-solid fa-lock"></i>
     <span>{{ readOnlyBanner }}</span>
@@ -231,6 +240,12 @@
             </div>
           </div>
 
+          <div class="hd-banner hd-banner--info" *ngIf="replacedJudgesCount > 0">
+            <i class="fa-solid fa-user-xmark"></i>
+            <span>عدد المحكّمين المستبدلين: {{ replacedJudgesCount }} — تظهر درجاتهم في التقييمات
+              بحالة «مستبدل».</span>
+          </div>
+
           <div class="hd-judge-results" *ngIf="canViewEvaluations && judgeResultRows.length > 0">
             <div class="hd-judge-results__head">
               <i class="fa-solid fa-user-tie"></i>
@@ -239,9 +254,9 @@
             </div>
             <div class="hd-judge-results__grid">
               <article class="hd-judge-result" *ngFor="let row of judgeResultRows; trackBy: trackByIdFn">
-                <span class="hd-judge-result__avatar"><i class="fa-solid fa-user"></i></span>
+                <span class="hd-judge-result__avatar"><i class="fa-solid fa-user-tie"></i></span>
                 <div class="hd-judge-result__body">
-                  <span class="hd-judge-result__name">{{ row.name }}</span>
+                  <span class="hd-judge-result__name" [title]="row.name">{{ row.name }}</span>
                   <span class="hd-judge-result__meta">
                     <span class="hd-badge" [ngClass]="row.statusTone">{{ row.status }}</span>
                     <span class="hd-badge" [ngClass]="row.progressTone">{{ row.progressLabel }}</span>
@@ -249,8 +264,12 @@
                 </div>
                 <div class="hd-judge-result__score"
                   [class.hd-judge-result__score--empty]="row.finalScore === null">
-                  <strong class="hd-num">{{ row.finalScore === null ? 'لم تُحتسب' : row.finalScore }}</strong>
-                  <small *ngIf="row.finalScore !== null">من 100</small>
+                  <span class="hd-judge-result__score-label">الدرجة النهائية</span>
+                  <strong class="hd-num">{{ row.finalScore === null ? '—' : row.finalScore }}</strong>
+                  <small>{{ row.finalScore === null ? 'لم تُحتسب' : 'من 100' }}</small>
+                </div>
+                <div class="hd-judge-result__meter" *ngIf="row.finalScore !== null" aria-hidden="true">
+                  <span [style.width.%]="row.finalScore"></span>
                 </div>
                 <div class="hd-judge-result__action" *ngIf="canManageEvaluations && row.evaluation">
                   <button type="button" class="hd-btn hd-btn--outline hd-btn--sm"
@@ -263,7 +282,7 @@
             </div>
           </div>
 
-          <div class="hd-banner hd-banner--info" *ngIf="currentRole === 'judge'">
+          <div class="hd-banner hd-banner--info" *ngIf="isJudgeNotApplicant">
             <i class="fa-solid fa-circle-info"></i>
             <span>تعرض هذه اللوحة تقييمك ومتوسط الطلب فقط، ولا تُظهر تقييمات باقي المحكّمين.</span>
           </div>
@@ -344,7 +363,7 @@
       </section>
 
       <!-- ── تقييمي / المحكّمون والتقييمات ── -->
-      <section class="hd-panel" id="sec-judges" *ngIf="currentRole !== 'applicant'">
+      <section class="hd-panel" id="sec-judges" *ngIf="canViewJudgeSections">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"><i class="fa-solid fa-user-tie"></i></span>
           <div class="hd-sec-head__text">
@@ -375,76 +394,6 @@
               محكّمين
             </span>
             <span class="hd-bar hd-bar--lg" aria-hidden="true"><span [style.width.%]="judgesProgressPct"></span></span>
-          </div>
-
-          <!-- المحكّم الرابع: يُعيّن بعد اكتمال تحكيم الأساسيين الثلاثة -->
-          <div class="hd-fourth" *ngIf="currentRole !== 'judge'"
-            [ngClass]="{ 'hd-fourth--active': isFourthActive, 'hd-fourth--ready': fourthAvailable }">
-            <div class="hd-fourth__head">
-              <span class="hd-fourth__icon"><i class="fa-solid fa-user-shield"></i></span>
-              <div class="hd-fourth__titles">
-                <h3 class="hd-fourth__title">المحكّم الرابع</h3>
-                <p class="hd-fourth__hint">يُعيّن بعد اكتمال تحكيم المحكّمين الأساسيين الثلاثة وقفل تقييماتهم.</p>
-              </div>
-              <span class="hd-badge"
-                [ngClass]="isFourthActive ? 'hd-badge--gold' : fourthAvailable ? 'hd-badge--success' : 'hd-badge--muted'">
-                <i class="fa-solid"
-                  [ngClass]="isFourthActive ? 'fa-lock' : fourthAvailable ? 'fa-circle-check' : 'fa-hourglass-half'"></i>
-                {{ fourthStatusLabel }}
-              </span>
-            </div>
-
-            <div class="hd-fourth__meter" *ngIf="!isFourthActive">
-              <div class="hd-fourth__meter-text">
-                <span>اكتمال المحكّمين الأساسيين</span>
-                <b class="hd-num">{{ fourthFinishedCount }} / {{ fourthRequiredCount }}</b>
-              </div>
-              <span class="hd-bar" aria-hidden="true"><span
-                  [style.width.%]="(fourthFinishedCount / fourthRequiredCount) * 100"></span></span>
-            </div>
-
-            <div class="hd-fourth__judge" *ngIf="isFourthActive">
-              <div class="hd-fourth__judge-avatar"><i class="fa-solid fa-user-check"></i></div>
-              <div class="hd-fourth__judge-body">
-                <span class="hd-fourth__judge-label">المحكّم الرابع المفعّل</span>
-                <strong class="hd-fourth__judge-name">{{ fourthAssignedJudgeName }}</strong>
-                <span class="hd-fourth__judge-date" *ngIf="fourthInfo?.activatedAt">فُعّل في
-                  {{ formatDateTime(fourthInfo?.activatedAt) }}</span>
-              </div>
-            </div>
-
-            <ul class="hd-fourth__reasons" *ngIf="!isFourthActive && !fourthLoading && fourthReasons.length">
-              <li *ngFor="let reason of fourthReasons; trackBy: trackByIndex">
-                <i class="fa-solid fa-circle-info"></i>
-                <span>{{ reason }}</span>
-              </li>
-            </ul>
-
-            <div class="hd-banner hd-banner--error" *ngIf="fourthError">
-              <i class="fa-solid fa-circle-exclamation"></i>
-              <span>{{ fourthError }}</span>
-            </div>
-
-            <div class="hd-fourth__foot">
-              <span class="hd-fourth__note" *ngIf="!isFourthActive && !fourthAvailable">
-                يستكمل النظام الأهلية تلقائيًا بعد إنهاء الأساسيين.
-              </span>
-              <span class="hd-fourth__note" *ngIf="isFourthActive">
-                المحكّم الرابع لا يُستبدل بعد التفعيل.
-              </span>
-              <div class="hd-fourth__actions">
-                <button type="button" class="hd-btn hd-btn--outline hd-btn--sm" (click)="refreshFourthArbitrator()"
-                  [disabled]="fourthLoading">
-                  <i class="fa-solid" [ngClass]="fourthLoading ? 'fa-spinner fa-spin' : 'fa-arrows-rotate'"></i>
-                  تحديث الحالة
-                </button>
-                <button *ngIf="!isFourthActive" type="button" class="hd-btn hd-btn--primary hd-btn--sm"
-                  (click)="openFourthModal()" [disabled]="!fourthAvailable || !isAwardClosed">
-                  <i class="fa-solid fa-user-plus"></i>
-                  تعيين المحكّم الرابع
-                </button>
-              </div>
-            </div>
           </div>
 
           <ng-container *ngIf="canViewEvaluations">
@@ -484,9 +433,6 @@
                     <span *ngIf="judge.email && currentRole !== 'judge'" dir="ltr">{{ judge.email }}</span>
                   </div>
                 </div>
-                <span class="hd-badge hd-badge--gold" *ngIf="isFourthJudge(judge.id)">
-                  <i class="fa-solid fa-user-shield"></i> محكّم رابع
-                </span>
                 <div class="hd-judge-side">
                   <span class="hd-badge"
                     [ngClass]="getJudgeEvaluationStatus(judge.id) ? evaluationStatusTone(getJudgeEvaluationStatus(judge.id)) : judgeProgressTone(judge.id)">
@@ -719,12 +665,12 @@
           </div>
 
           <div class="hd-summary-wrap">
-            <table class="hd-summary-table" [class.hd-summary-table--no-avg]="currentRole === 'applicant'">
+            <table class="hd-summary-table" [class.hd-summary-table--no-avg]="!canViewJudgeSections">
               <thead>
                 <tr>
                   <th>البند</th>
                   <th>أساس التقييم</th>
-                  <th class="hd-center" *ngIf="currentRole !== 'applicant'">متوسط درجات المحكّمين</th>
+                  <th class="hd-center" *ngIf="canViewJudgeSections">متوسط درجات المحكّمين</th>
                   <th class="hd-center">الحد الأقصى</th>
                 </tr>
               </thead>
@@ -738,7 +684,7 @@
                       <li *ngFor="let line of c.method">{{ line }}</li>
                     </ul>
                   </td>
-                  <td class="hd-center" *ngIf="currentRole !== 'applicant'">
+                  <td class="hd-center" *ngIf="canViewJudgeSections">
                     <span class="hd-avg-score hd-num"
                       [class.hd-avg-score--none]="getAverageJudgeScore(c.key) === '—' || getAverageJudgeScore(c.key) === 0">
                       {{ getAverageJudgeScore(c.key) }}
@@ -850,7 +796,7 @@
                     </span>
                     <div class="hd-cat-row__body">
                       <span class="hd-cat-row__title">{{ field.label }}</span>
-                      <span class="hd-inline-files" *ngIf="field.pdf as fieldFile">
+                      <span class="hd-inline-files" *ngIf="field.file as fieldFile">
                         <span class="hd-inline-file">
                           <button type="button" class="hd-inline-file__main" [disabled]="isFileLoading(fieldFile)"
                             (click)="viewFile(fieldFile, fileNameFromUrl(fieldFile))"
@@ -924,8 +870,8 @@
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"><i class="fa-solid fa-people-group"></i></span>
           <div class="hd-sec-head__text">
-            <h2 class="hd-sec-head__title">الأنشطة المجتمعية</h2>
-            <p class="hd-sec-head__hint">الأنشطة المجتمعية المشاركة في الطلب</p>
+            <h2 class="hd-sec-head__title">ج- الأنشطة الإدارية والمجتمعية — الأنشطة المجتمعية</h2>
+            <p class="hd-sec-head__hint">درجة واحدة عن كل نشاط من الأنشطة (بحد أقصى 15 درجة)</p>
           </div>
           <span class="hd-sec-head__count hd-num">{{ getCommunityActivities().length }}</span>
           <button type="button" class="hd-collapse" (click)="toggleSection('sec-community')"
@@ -968,8 +914,8 @@
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"><i class="fa-solid fa-briefcase"></i></span>
           <div class="hd-sec-head__text">
-            <h2 class="hd-sec-head__title">المناصب الإدارية</h2>
-            <p class="hd-sec-head__hint">المناصب الإدارية المسجلة في الطلب</p>
+            <h2 class="hd-sec-head__title">ج- الأنشطة الإدارية والمجتمعية — المناصب الإدارية</h2>
+            <p class="hd-sec-head__hint">بحد أقصى 5 درجات: رئيس/نائب رئيس جامعة ومناصب مرموقة خارج الجامعة = 5، عميد/وكيل كلية = 4، رئيس قسم/مدير برنامج أكاديمي = 3</p>
           </div>
           <span class="hd-sec-head__count hd-num">{{ getAdministrativePositions().length }}</span>
           <button type="button" class="hd-collapse" (click)="toggleSection('sec-positions')"
@@ -1082,11 +1028,6 @@
           <i class="fa-solid fa-circle-exclamation"></i>
           <span>{{ judgeAssignmentError }}</span>
         </div>
-        <label class="hd-form-group" *ngIf="hasJudgeReplacement">
-          <span class="hd-form-label">سبب استبدال المحكّم *</span>
-          <textarea class="hd-input" rows="2" maxlength="500" [(ngModel)]="replacementReason"
-            [placeholder]="replacementReasonHint"></textarea>
-        </label>
         <div class="hd-judge-search">
           <i class="fa-solid fa-magnifying-glass"></i>
           <input type="search" [(ngModel)]="judgeSearch" placeholder="ابحث بالاسم أو البريد أو الكلية…" />
@@ -1121,63 +1062,73 @@
     </div>
   </div>
 
-  <!-- مودال تعيين المحكّم الرابع -->
-  <div class="hd-modal-overlay" *ngIf="showFourthModal" (click)="closeFourthModal()">
-    <div class="hd-modal-card hd-modal-card--fourth" (click)="$event.stopPropagation()">
+  <!-- مودال حالة المحكّم الرابع (بدل البلوك المدفون داخل الصفحة) -->
+  <div class="hd-modal-overlay" *ngIf="showFourthPanel" (click)="closeFourthPanel()">
+    <div class="hd-modal-card hd-modal-card--fourth-panel" role="dialog" aria-modal="true"
+      (click)="$event.stopPropagation()">
       <div class="hd-modal-header">
         <span class="hd-modal-icon hd-modal-icon--gold"><i class="fa-solid fa-user-shield"></i></span>
-        <h3 class="hd-modal-title">تعيين المحكّم الرابع</h3>
-        <button type="button" class="hd-modal-close" (click)="closeFourthModal()"><i class="fa-solid fa-xmark"></i></button>
+        <h3 class="hd-modal-title">المحكّم الرابع</h3>
+        <span class="hd-badge"
+          [ngClass]="isFourthActive ? 'hd-badge--gold' : fourthAvailable ? 'hd-badge--success' : 'hd-badge--muted'">
+          <i class="fa-solid"
+            [ngClass]="isFourthActive ? 'fa-lock' : fourthAvailable ? 'fa-circle-check' : 'fa-hourglass-half'"></i>
+          {{ fourthStatusLabel }}
+        </span>
+        <button type="button" class="hd-modal-close" (click)="closeFourthPanel()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
       </div>
       <div class="hd-modal-body">
-        <p class="hd-modal-hint">
-          يُضاف المحكّم الرابع إلى لجنة التحكيم بعد أن يُنهي الأساسيون الثلاثة تقييماتهم.
-          التفعيل نهائي ولا يمكن استبداله.
-        </p>
-
-        <div class="hd-banner hd-banner--error" *ngIf="fourthError">
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span>{{ fourthError }}</span>
+        <p class="hd-modal-hint">يُعيّن بعد اكتمال تحكيم المحكّمين الأساسيين الثلاثة وقفل تقييماتهم.</p>
+        <div class="hd-fourth__meter" *ngIf="!isFourthActive">
+          <div class="hd-fourth__meter-text">
+            <span>اكتمال المحكّمين الأساسيين</span>
+            <b class="hd-num">{{ fourthFinishedCount }} / {{ fourthRequiredCount }}</b>
+          </div>
+          <span class="hd-bar" aria-hidden="true"><span
+              [style.width.%]="(fourthFinishedCount / fourthRequiredCount) * 100"></span></span>
         </div>
 
-        <label class="hd-form-group">
-          <span class="hd-form-label">سبب التفعيل (اختياري)</span>
-          <textarea class="hd-input" rows="2" maxlength="500" [(ngModel)]="fourthReason"
-            placeholder="سبب اختيار هذا المحكّم لهذه اللجنة…"></textarea>
-        </label>
-
-        <div class="hd-judge-search">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <input type="search" [(ngModel)]="fourthSearch" placeholder="ابحث بالاسم أو البريد أو الكلية…" />
+        <div class="hd-form-group" *ngIf="fourthAvailable && isAwardClosed">
+          <label class="hd-form-label" for="fourthJudgeCandidate">المحكّم الرابع</label>
+          <select id="fourthJudgeCandidate" class="hd-select" [(ngModel)]="fourthJudgeCandidateId">
+            <option value="" disabled>اختر المحكّم الرابع…</option>
+            <option *ngFor="let judge of fourthJudgeCandidates" [value]="judge.id">
+              {{ judge.fullName }}
+            </option>
+          </select>
+          <div class="hd-banner hd-banner--error" *ngIf="judgeAssignmentError">
+            <i class="fa-solid fa-circle-exclamation"></i> {{ judgeAssignmentError }}
+          </div>
+          <button type="button" class="hd-btn hd-btn--primary" (click)="assignFourthJudge()"
+            [disabled]="!fourthJudgeCandidateId || savingJudges">
+            تعيين المحكّم الرابع
+          </button>
         </div>
 
-        <div class="hd-fourth-options">
-          <label class="hd-fourth-option" *ngFor="let j of filteredFourthJudges(); trackBy: trackByJudgeOption"
-            [ngClass]="{ 'is-selected': fourthJudgeId === j.id }">
-            <input type="radio" name="fourthJudge" [value]="j.id" [checked]="fourthJudgeId === j.id"
-              (change)="selectFourthJudge(j.id)" />
-            <span class="hd-fourth-option__body">
-              <b class="hd-judge-option-name">{{ j.fullName }}</b>
-              <small class="hd-judge-option-meta">{{ j.scientificDegree || j.college || '' }} — <span
-                  dir="ltr">{{ j.email }}</span></small>
-            </span>
-            <i class="fa-solid fa-circle-check hd-fourth-option__check" *ngIf="fourthJudgeId === j.id"></i>
-          </label>
-          <p class="hd-modal-hint hd-judges-empty" *ngIf="!judgesLoading && filteredFourthJudges().length === 0">
-            لا يوجد محكّمون متاحون — الأساسيون وصاحب الطلب مستثنون.
-          </p>
-          <p class="hd-modal-hint" *ngIf="judgesLoading">
-            <i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل المحكّمين…
-          </p>
+        <div class="hd-fourth__judge" *ngIf="isFourthActive">
+          <div class="hd-fourth__judge-avatar"><i class="fa-solid fa-user-check"></i></div>
+          <div class="hd-fourth__judge-body">
+            <span class="hd-fourth__judge-label">المحكّم الرابع المفعّل</span>
+            <strong class="hd-fourth__judge-name">{{ fourthAssignedJudgeName }}</strong>
+          </div>
         </div>
+
       </div>
-      <div class="hd-modal-footer">
-        <button type="button" class="hd-btn hd-btn--outline" (click)="closeFourthModal()">إلغاء</button>
-        <button type="button" class="hd-btn hd-btn--primary" (click)="saveFourthJudge()"
-          [disabled]="savingFourth || !fourthJudgeId">
-          <i class="fa-solid" [ngClass]="savingFourth ? 'fa-spinner fa-spin' : 'fa-user-shield'"></i>
-          تأكيد وتعيين
-        </button>
+      <div class="hd-modal-footer hd-modal-footer--split">
+        <span class="hd-fourth__note" *ngIf="!isFourthActive && !fourthAvailable">
+          يستكمل النظام الأهلية تلقائيًا بعد إنهاء الأساسيين.
+        </span>
+        <span class="hd-fourth__note" *ngIf="!isFourthActive && fourthAvailable && !isAwardClosed">
+          يُتاح التعيين بعد إغلاق باب التقديم على الجائزة.
+        </span>
+        <span class="hd-fourth__note" *ngIf="!isFourthActive && fourthAvailable && isAwardClosed">
+          عيّن المحكّم الرابع من القائمة أعلاه — الحد الأقصى 4 محكّمين.
+        </span>
+        <span class="hd-fourth__note" *ngIf="isFourthActive">
+          يُدار المحكّم الرابع من قائمة المحكّمين مثل أي محكّم، ويمكن إزالته منها.
+        </span>
       </div>
     </div>
   </div>

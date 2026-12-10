@@ -116,7 +116,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
     { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
     { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
-    { value: 'finished', label: SUPERIORITY_STATUS_LABELS.finished },
   ];
 
   // Pagination
@@ -378,7 +377,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     pending: number;
     underReview: number;
     evaluated: number;
-    finished: number;
   } {
     const count = (status: SuperiorityStatus) =>
       this.applications.filter((a) => a.status === status).length;
@@ -389,7 +387,6 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),
-      finished: count('finished'),
     };
   }
 

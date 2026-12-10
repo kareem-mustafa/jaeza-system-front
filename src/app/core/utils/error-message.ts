@@ -140,7 +140,7 @@ export const sanitizeErrorMessage = (value: unknown): string => {
     })
     .replace(/\s+/g, ' ')
     .trim()
-    .replace(/^[\s:;,.-]+|[\s:;,.-]+$/g, '')
+    .replace(/^[\s:;,.-]+|[\s:;,]+$/g, '')
     .trim()
     .replace(/^(?:error|exception)\s*:\s*/i, '')
     .trim();

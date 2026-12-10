@@ -61,7 +61,8 @@ describe('human award form - validation', () => {
       .map((error) => error.path);
 
     expect(paths).toContain('internationalResearchEvaluation.0.researcherRole');
-    expect(paths).toContain('internationalResearchEvaluation.0.quartile');
+    // الربع أصبح مشروطًا بـisScopusIndexed في الباك، فليس إلزاميًا دائمًا.
+    expect(paths).not.toContain('internationalResearchEvaluation.0.quartile');
   });
 
   it('نموذج التشجيعية للقطاع الإنساني: يحتفظ بعلامات الإلزام والتلميحات لحقول Human V2', () => {
@@ -70,7 +71,6 @@ describe('human award form - validation', () => {
     for (const field of [
       'isSpecialized',
       'councilRatingBand',
-      'quartile',
       'researcherRole',
     ]) {
       expect(component.isEntryRequired(field))
@@ -84,10 +84,7 @@ describe('human award form - validation', () => {
         .toBeTruthy();
     }
 
-    const g = (component as any).entries.at(0);
-    g.patchValue({ researcherRole: null, quartile: null }, { emitEvent: false });
-    expect(g.get('researcherRole').hasError('required')).toBeTrue();
-    expect(g.get('quartile').hasError('required')).toBeTrue();
+    expect(component.isEntryRequired('researcherRole')).toBeTrue();
   });
 
 

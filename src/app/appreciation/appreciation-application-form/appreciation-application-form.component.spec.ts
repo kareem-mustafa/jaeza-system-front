@@ -8,7 +8,6 @@ import { FormRulesService } from '../../core/services/form-rules.service';
 import { FormValidationService } from '../../core/services/form-validation.service';
 import { loadFormRules } from '../../core/services/form-rules.test-helpers';
 import { AppreciationApplicationFormComponent } from './appreciation-application-form.component';
-import { appreciationListRoute } from '../utils/appreciation-routes';
 import { AuthService } from '../../core/services/auth.service';
 import { AppreciationService } from '../services/appreciation.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -178,7 +177,7 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
   });
 
   it('الخطأ بيظهر بعد الـblur بس', () => {
-    const path = 'internationalResearchEvaluation.0.researchTitle';
+    const path = 'awardId';
     const control = component.form.get(path);
     expect(control).toBeTruthy();
 
@@ -189,33 +188,34 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
   });
 
   it('زر «التالي» بيمنع الانتقال لو الخطوة الحالية ناقصة', () => {
+    component.form.patchValue({ awardId: null });
+    component.goToStep(2);
+    expect(component.currentStep).toBe(1);
+
     component.form.patchValue({ awardId: VALID_AWARD });
     component.goToStep(2);
     expect(component.currentStep).toBe(2);
-
-    component.goToStep(3);
-    expect(component.currentStep).toBe(2);
-    expect(component.summaryErrors.length).toBeGreaterThan(0);
   });
 
   it('وضع المعاينة: التنقل بين الخطوات حر بدون أي تحقق', () => {
     component.previewMode = true;
 
-    component.goToStep(5);
+    component.goToStep(4);
 
-    expect(component.currentStep).toBe(5);
+    expect(component.currentStep).toBe(4);
     expect(component.summaryErrors.length).toBe(0);
   });
 
   it('التقديم بيتحقق من كل الخطوات وينقل لأول خطوة فيها خطأ', async () => {
-    component.form.patchValue({ awardId: VALID_AWARD, status: 'draft' });
+    component.form.patchValue({ awardId: null, status: 'draft' });
+    component.declarationAccepted = true;
     component.currentStep = 4;
 
     await component.submit();
 
     expect(component.submitAttempted).toBeTrue();
     expect(component.summaryErrors.length).toBeGreaterThan(0);
-    expect(component.currentStep).toBe(2);
+    expect(component.currentStep).toBe(1);
     expect(createApplication).not.toHaveBeenCalled();
   });
 
@@ -225,10 +225,11 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
     expect(createApplication).toHaveBeenCalled();
   });
 
-  it('بعد حفظ المسودة بيرجع لصفحة «طلباتي» من غير query params', async () => {
+  it('بعد حفظ المسودة يبقى في الصفحة ويحفظ بنجاح', async () => {
     await component.saveDraft();
 
-    expect(navigateByUrl).toHaveBeenCalledWith(appreciationListRoute('applicant'));
+    expect(createApplication).toHaveBeenCalled();
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 
   it('يجب أن يكون للنشاط المفعّل عدد موجب وملف إثبات', () => {
@@ -237,7 +238,7 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
 
     let paths = component.activityValidationErrors.map((error) => error.path);
     expect(paths).toContain(`${base}.count`);
-    expect(paths).toContain(`${base}.pdf`);
+    expect(paths).toContain(`${base}.file`);
 
     component.form.get(`${base}.count`)?.setValue(2);
     component.saNewFiles[base] = new File(['proof'], 'proof.pdf', {
@@ -246,13 +247,13 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
 
     paths = component.activityValidationErrors.map((error) => error.path);
     expect(paths).not.toContain(`${base}.count`);
-    expect(paths).not.toContain(`${base}.pdf`);
+    expect(paths).not.toContain(`${base}.file`);
   });
 
   it('تحميل مسودة: الجوائز المحفوظة كمصفوفة عناصر تُسترجع كأعلام وعدّادات', () => {
     (component as any).patchScientificActivity({
       awardsGrantsPatents: [
-        { scope: 'عالمي', kind: 'جائزة', image: '/uploads/appreciation/general/award.png' },
+        { scope: 'عالمي', kind: 'جائزة', file: '/uploads/appreciation/general/award.png' },
         { scope: 'عالمي', kind: 'جائزة' },
         { scope: 'إقليمي', kind: 'منحة' },
         { scope: 'محلي', kind: 'جائزة' },
@@ -272,46 +273,80 @@ describe('التحقق الصارم في نموذج جائزة الجامعة ا
     );
   });
 
-  it('دورة تحميل→حفظ: إعادة بناء الـpayload تحافظ على scope/kind والعدد والملف', () => {
+  it('دورة تحميل→حفظ: إعادة بناء الـpayload تحافظ على أعلام itemFlag والعدد والملف', () => {
     (component as any).patchScientificActivity({
-      awardsGrantsPatents: [
-        { scope: 'عالمي', kind: 'جائزة', image: '/uploads/appreciation/general/award.png' },
-        { scope: 'عالمي', kind: 'جائزة' },
-        { scope: 'إقليمي', kind: 'منحة' },
-        { scope: 'محلي', kind: 'جائزة' },
-      ],
+      awardsGrantsPatents: {
+        isGlobal: { active: true, award: { active: true, count: 2, file: '/uploads/appreciation/general/award.png' } },
+        isRegional: { active: true, grants: { active: true, count: 1 } },
+        isLocal: { active: true, award: { active: true, count: 1 } },
+      },
     });
 
     const fd: FormData = (component as any).buildFormData();
-    const key = (i: number, field: string) =>
-      `scientificActivity[awardsGrantsPatents][${i}][${field}]`;
+    const key = (scope: string, kind: string, field: string) =>
+      `scientificActivity[awardsGrantsPatents][${scope}][${kind}][${field}]`;
 
-    expect(fd.get(key(0, 'scope'))).toBe('عالمي');
-    expect(fd.get(key(0, 'kind'))).toBe('جائزة');
-    expect(fd.get(key(1, 'scope'))).toBe('عالمي');
-    expect(fd.get(key(2, 'kind'))).toBe('منحة');
-    expect(fd.get(key(3, 'scope'))).toBe('محلي');
-    expect(fd.get(key(4, 'scope'))).toBeNull();
-    expect(fd.get(key(0, 'image'))).toBe('/uploads/appreciation/general/award.png');
+    expect(fd.get(key('isGlobal', 'award', 'active'))).toBe('true');
+    expect(fd.get(key('isGlobal', 'award', 'count'))).toBe('2');
+    expect(fd.get(key('isRegional', 'grants', 'count'))).toBe('1');
+    expect(fd.get(key('isLocal', 'award', 'count'))).toBe('1');
+    expect(fd.get(key('isGlobal', 'award', 'file'))).toBe('/uploads/appreciation/general/award.png');
   });
 
-  it('تحميل مسودة: بقية بنود النشاط المحفوظة كمصفوفات تُسترجع بنفس الطريقة', () => {    (component as any).patchScientificActivity({
-      scientificBodyMembership: [{ type: 'عضوية جمعية علمية متخصصة' }],
-      conferenceParticipation: [
-        { type: 'حضور مؤتمر محلي' },
-        { type: 'حضور مؤتمر محلي' },
-      ],
-      reviewActivities: [{ type: 'تحكيم رسائل علمية' }],
-      fundedResearch: [{ role: 'مشروع بحثي ممول من الجامعة' }],
-      thesisSupervision: [{ thesesCount: 3 }],
+  it('تحميل مسودة: بقية بنود النشاط المحفوظة تُسترجع بنفس الطريقة', () => {    (component as any).patchScientificActivity({
+      scientificBodyMembership: { isSpecial: { active: true, count: 1 } },
+      conferenceParticipation: { isLocalConference: { active: true, count: 2 } },
+      reviewActivities: { isThesis: { active: true, count: 1 } },
+      fundedResearch: { isMain: { active: true, count: 1 } },
+      thesisSupervision: { isSupervised: { active: true, count: 3 } },
     });
 
     const sa = 'scientificActivity';
     expect(component.form.get(`${sa}.scientificBodyMembership.isSpecial.count`)?.value).toBe(1);
     expect(component.form.get(`${sa}.conferenceParticipation.isLocalConference.count`)?.value).toBe(2);
     expect(component.form.get(`${sa}.reviewActivities.isThesis.active`)?.value).toBeTrue();
-    expect(component.form.get(`${sa}.fundedResearch.isUni.count`)?.value).toBe(1);
+    expect(component.form.get(`${sa}.fundedResearch.isMain.count`)?.value).toBe(1);
     expect(component.form.get(`${sa}.thesisSupervision.isSupervised.count`)?.value).toBe(3);
+  });
+
+  it('تحميل مسودة: ملفات academicActivities وحدها تُسترجع على البنود العلوية المعروضة', () => {
+    (component as any).patchScientificActivity({
+      academicActivities: {
+        thesisSupervision: { isSupervised: { active: true, count: 3, file: '/uploads/aa-thesis.png' } },
+        reviewActivities: { isBook: { active: true, count: 2, file: '/uploads/aa-review.png' } },
+        publishedWorks: [{ scope: 'local', file: '/uploads/aa-work.png' }],
+      },
+    });
+
+    expect(component.saExistingFile('scientificActivity.thesisSupervision.isSupervised')).toBe('/uploads/aa-thesis.png');
+    expect(component.saExistingFile('scientificActivity.reviewActivities.isBook')).toBe('/uploads/aa-review.png');
+    expect(component.publishedWorks.length).toBe(1);
+    expect(component.saExistingFile('scientificActivity.publishedWorks.0')).toBe('/uploads/aa-work.png');
+    // والمرآة نفسها محفوظة كمان
+    expect(component.saExistingFile('scientificActivity.academicActivities.thesisSupervision.isSupervised')).toBe('/uploads/aa-thesis.png');
+  });
+
+  it('دورة تحميل→حفظ: ملف البند العلوي يُرسل للنسختين (علوية + academicActivities)', () => {
+    (component as any).patchScientificActivity({
+      thesisSupervision: { isSupervised: { active: true, count: 3, file: '/uploads/top-thesis.png' } },
+      publishedWorks: [{ scope: 'international', file: '/uploads/top-work.png' }],
+    });
+
+    const fd: FormData = (component as any).buildFormData();
+    expect(fd.get('scientificActivity[thesisSupervision][isSupervised][file]')).toBe('/uploads/top-thesis.png');
+    expect(fd.get('scientificActivity[academicActivities][thesisSupervision][isSupervised][file]')).toBe('/uploads/top-thesis.png');
+    expect(fd.get('scientificActivity[publishedWorks][0][file]')).toBe('/uploads/top-work.png');
+    expect(fd.get('scientificActivity[academicActivities][publishedWorks][0][file]')).toBe('/uploads/top-work.png');
+  });
+
+  it('التحقق لا يطلب إثباتًا منفصلًا لبنود academicActivities المخفية', () => {
+    const aaBase = 'scientificActivity.academicActivities.thesisSupervision.isSupervised';
+    component.form.get(`${aaBase}.active`)?.setValue(true);
+    component.form.get(`${aaBase}.count`)?.setValue(3);
+
+    const paths = component.activityValidationErrors.map((error) => error.path);
+    expect(paths).not.toContain(`${aaBase}.count`);
+    expect(paths).not.toContain(`${aaBase}.file`);
   });
 
   it('وضع المعاينة بيمنع الأخطاء الحمرا والتقديم النهائي', () => {

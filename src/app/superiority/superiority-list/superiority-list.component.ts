@@ -125,8 +125,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
     { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
     { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
-    { value: 'rejected', label: HUMAN_STATUS_LABELS.rejected },
-    { value: 'accepted', label: HUMAN_STATUS_LABELS.accepted },
   ];
 
   currentPage = 1;
@@ -682,8 +680,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   savingJudges = false;
   judgeAssignmentError: string | null = null;
   originalJudgeIds: string[] = [];
-  replacementReason = '';
-  showReplacementReason = false;
 
   getJudgesCount(app: SuperiorityApplication): number {
     return Array.isArray(app?.judgmentIds) ? app.judgmentIds.length : 0;
@@ -765,8 +761,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     this.judgeModalApp = app;
     this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
     this.originalJudgeIds = [...this.selectedJudgeIds];
-    this.replacementReason = '';
-    this.showReplacementReason = false;
     this.judgeSearch = '';
     this.judgeAssignmentError = null;
     this.showJudgeModal = true;
@@ -797,8 +791,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     this.judgeAssignmentError = null;
     this.judgeSearch = '';
     this.originalJudgeIds = [];
-    this.replacementReason = '';
-    this.showReplacementReason = false;
     this.cdr.markForCheck();
   }
 
@@ -849,9 +841,13 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   get filteredJudgeOptions(): SuperiorityJudgeOption[] {
+    const applicantId = this.judgeModalApplicantId;
+    const candidates = this.judgeOptions.filter(
+      (j) => String(j.id) !== applicantId,
+    );
     const q = (this.judgeSearch || '').trim().toLowerCase();
-    if (!q) return this.judgeOptions;
-    return this.judgeOptions.filter((j) =>
+    if (!q) return candidates;
+    return candidates.filter((j) =>
       [j.fullName, j.email, j.college, j.department, j.scientificDegree]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q)),
@@ -866,8 +862,26 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     return this.formRules.judgeAssignmentRules('superiority');
   }
 
+  /** المحكّم الرابع متاح لهذا الطلب (أهلية أو مفعّل) — الحد الأقصى 4 بدل 3. */
+  get judgeModalHasFourth(): boolean {
+    const app: any = this.judgeModalApp as any;
+    return (
+      !!app?.fourthJudgeEligible ||
+      (app?.judgeProgress || []).some((p: any) => p?.slot === 'fourth')
+    );
+  }
+
+  /** معرّف مقدّم الطلب المفتوح في نافذة التعيين — لا يُعيَّن محكّمًا على طلبه. */
+  get judgeModalApplicantId(): string {
+    const applicant: any = (this.judgeModalApp as any)?.applicantId;
+    if (!applicant) return '';
+    return typeof applicant === 'object'
+      ? String(applicant._id || applicant.id || '')
+      : String(applicant);
+  }
+
   get requiredJudgesCount(): number {
-    return this.judgeRules.max;
+    return this.judgeRules.max + (this.judgeModalHasFourth ? 1 : 0);
   }
 
   get minJudgesCount(): number {
@@ -875,11 +889,15 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   get judgeCountError(): string {
-    return this.judgeRules.countMessage;
+    return this.judgeModalHasFourth
+      ? `قائمة المحكّمين: يلزم من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم`
+      : this.judgeRules.countMessage;
   }
 
   get judgeCountHint(): string {
-    return this.judgeRules.hint;
+    return this.judgeModalHasFourth
+      ? `قائمة المحكّمين: من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم (بما فيهم المحكّم الرابع).`
+      : this.judgeRules.hint;
   }
 
   get isJudgeCountValid(): boolean {
@@ -889,8 +907,8 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
 
   get judgeCountRange(): string {
     return this.judgeRules.isExact
-      ? `${this.judgeRules.max}`
-      : `${this.judgeRules.min} - ${this.judgeRules.max}`;
+      ? `${this.requiredJudgesCount}`
+      : `${this.judgeRules.min} - ${this.requiredJudgesCount}`;
   }
 
   get isBelowRecommendedCount(): boolean {
@@ -905,37 +923,26 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   toggleJudgeSelection(judgeId: string): void {
+    if (String(judgeId) === this.judgeModalApplicantId) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
     if (this.isJudgeSelected(judgeId)) {
       this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
       this.judgeAssignmentError = null;
-      this.checkReplacement();
     } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
       this.judgeAssignmentError = this.judgeCountError;
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judgeId];
       this.judgeAssignmentError = null;
-      this.checkReplacement();
     }
     this.cdr.markForCheck();
   }
 
-  private checkReplacement(): void {
-    const orig = new Set(this.originalJudgeIds);
-    const curr = new Set(this.selectedJudgeIds);
-    if (orig.size === 0) {
-      this.showReplacementReason = false;
-      this.replacementReason = '';
-      return;
-    }
-    let replaced = false;
-    orig.forEach(id => { if (!curr.has(id)) replaced = true; });
-    this.showReplacementReason = replaced;
-    if (!replaced) this.replacementReason = '';
-  }
 
   removeSelectedJudge(judgeId: string): void {
     this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
-    this.checkReplacement();
     this.cdr.markForCheck();
   }
 
@@ -962,12 +969,12 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (this.showReplacementReason && !this.replacementReason?.trim()) {
-      this.judgeAssignmentError = 'سبب استبدال المحكّم مطلوب';
+
+    if (this.judgeModalApplicantId && this.selectedJudgeIds.some((id) => String(id) === this.judgeModalApplicantId)) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
       this.cdr.markForCheck();
       return;
     }
-
     this.savingJudges = true;
     this.judgeAssignmentError = null;
     this.cdr.markForCheck();
@@ -975,7 +982,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     const assignParams = {
       applicationId: app._id,
       judgeIds: this.selectedJudgeIds,
-      reason: this.showReplacementReason ? this.replacementReason.trim() : undefined,
     };
 
     const assign$: Observable<SuperiorityApplication | HumanSuperiorityApplication> =

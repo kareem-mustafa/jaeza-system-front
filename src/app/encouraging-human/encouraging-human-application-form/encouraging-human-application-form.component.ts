@@ -33,6 +33,7 @@ import {
   MAX_HUMAN_RESEARCH_ENTRIES,
   createBlankHumanCouncilEntry,
   createBlankHumanInternationalEntry,
+  createBlankHumanScientificEntry,
   HUMAN_STATUS_LABELS,
 } from '../models/encouraging-human.models';
 import { FormRulesService } from '../../core/services/form-rules.service';
@@ -47,7 +48,7 @@ import {
 } from '../utils/encouraging-human-routes';
 import { FormFieldError } from '../../core/services/form-rules.service';
 import { toDateInputValue } from '../../core/utils/date-input';
-import { awardKind } from '../../core/award-form/award-kinds.config';
+import { awardKind, AwardResearchSection } from '../../core/award-form/award-kinds.config';
 import { researchEntriesErrors } from '../../core/award-form/research-requirements';
 import { appendResearchEntries } from '../../core/award-form/research-form-data';
 import { AwardDraftService } from '../../core/award-form/award-draft.service';
@@ -144,6 +145,14 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   sectorName = 'العلوم الإنسانية والتربوية والتجارية';
 
   readonly kind = awardKind('encouragingHuman');
+  readonly scientificSection: AwardResearchSection = {
+    arrayName: 'scientificInternationalResearch',
+    title: 'الأبحاث الدولية (التقييم العلمي)',
+    enabled: true,
+    hasResearcherRole: true,
+    hasQuartile: true,
+    requiresProof: false,
+  };
 
   /* عناوين القسمين الفرعيين للنشر — بصياغة الاستمارة الرسمية (Z2) */
   readonly councilResearchSectionTitle =
@@ -155,14 +164,6 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   readonly stepClassificationTitle = 'التقييم العلمي للبحوث الدولية';
   readonly stepScientificTitle = 'النشاط العلمي والمجتمعي';
 
-  /** سقف قسم «التقييم العلمي للبحوث الدولية» (الاستمارة ب). */
-  readonly classificationMaxScore = 15;
-  readonly publishingMaxScore = 45;
-  readonly classificationHint =
-    'هذا القسم للتصنيف فقط: اختر لكل بحث تصنيف Scopus/WOS أو تصنيف المجلس الأعلى للجامعات. ' +
-    'الدرجات: Scopus/WOS = 3، المجلس الأعلى 4-7 = 2، المجلس الأعلى 1-3 = 1، ' +
-    'ونصف درجة لكل بحث يكون فيه الباحث أول المؤلفين ومراسلًا (بحد أقصى 15 درجة).';
-  readonly stepAdministrativeTitle = 'الأنشطة المجتمعية والمناصب الإدارية';
   readonly stepReviewTitle = this.kind.steps[this.kind.steps.length - 1].title;
 
   /** بنود قسم ج) النشاط العلمي والمجتمعي — بالترتيب والصياغة الرسمية (Z2). */
@@ -295,16 +296,19 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       items: [
         { key: 'isInternational', label: 'هيئة تحرير مجلة دولية (Scopus/WOS)' },
         { key: 'isSpecial', label: 'جمعية علمية متخصصة' },
+        { key: 'isLocal', label: 'هيئة نشر محلية' },
       ],
     },
     {
       key: 'conferenceParticipation',
-      title: 'المشاركة في المؤتمرات أو ورش العمل أو المعارف الفنية',
+      title: 'المشاركة في المؤتمرات أو ورش العمل أو المعارض الفنية',
       icon: 'fa-solid fa-users',
       items: [
         { key: 'isInternationalConference', label: 'مؤتمر دولي' },
         { key: 'isLocalConference', label: 'مؤتمر محلي' },
-        { key: 'isParticipatingConference', label: 'مشارك في مؤتمر' },
+        { key: 'isOrganizing', label: 'تنظيم أو رئاسة جلسات' },
+        { key: 'isInternationalArtsExhibition', label: 'معارض فنية دولية' },
+        { key: 'isLocalArtsExhibition', label: 'معارض فنية محلية' },
       ],
     },
     {
@@ -725,6 +729,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
       councilApprovedResearch: this.fb.array([]),
       internationalResearchEvaluation: this.fb.array([]),
+      scientificInternationalResearch: this.fb.array([]),
 
       // internationalPublishing حُذف من استمارة هذه الجائزة في الباك — لا يُبنى ولا يُرسَل.
 
@@ -765,7 +770,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       conferenceParticipation: this.fb.group({
         isInternationalConference: this.fb.group({ active: [false], count: [0] }),
         isLocalConference: this.fb.group({ active: [false], count: [0] }),
-        isParticipatingConference: this.fb.group({ active: [false], count: [0] }),
+        isOrganizing: this.fb.group({ active: [false], count: [0] }),
         isInternationalArtsExhibition: this.fb.group({ active: [false], count: [0] }),
         isLocalArtsExhibition: this.fb.group({ active: [false], count: [0] }),
       }),
@@ -790,6 +795,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
         bookTranslations: this.fb.array([]),
       }),
       communityActivities: this.fb.array([]),
+      administrativePositions: this.fb.array([]),
     });
   }
 
@@ -807,8 +813,14 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     return this.fb.group({
       _id: [value._id || null],
       title: [this.firstValue(value.title)],
-      administrativePosition: [value.administrativePosition || ''],
       count: [value.count ?? 1],
+    });
+  }
+
+  private createAdministrativePositionGroup(value: any = {}): FormGroup {
+    return this.fb.group({
+      _id: [value._id || null],
+      title: [this.firstValue(value.title)],
     });
   }
 
@@ -816,8 +828,24 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     return this.form.get('scientificActivity.communityActivities') as FormArray;
   }
 
+  get administrativePositions(): FormArray {
+    return this.form.get('scientificActivity.administrativePositions') as FormArray;
+  }
+
   addCommunityActivity(): void {
     this.communityActivities.push(this.createCommunityActivityGroup());
+    this.cdr.markForCheck();
+  }
+
+  addAdministrativePosition(): void {
+    this.administrativePositions.push(this.createAdministrativePositionGroup());
+    this.cdr.markForCheck();
+  }
+
+  removeAdministrativePosition(index: number): void {
+    if (index < 0 || index >= this.administrativePositions.length) return;
+    this.administrativePositions.removeAt(index);
+    this.shiftProofRows('administrativePositions', index);
     this.cdr.markForCheck();
   }
 
@@ -944,6 +972,14 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     return this.form.get('councilApprovedResearch') as FormArray;
   }
 
+  get scientificEntries(): FormArray {
+    return this.form.get('scientificInternationalResearch') as FormArray;
+  }
+
+  getScientificEntryGroup(index: number): FormGroup {
+    return this.scientificEntries.at(index) as FormGroup;
+  }
+
   getEntryGroup(index: number): FormGroup {
     return this.entries.at(index) as FormGroup;
   }
@@ -998,6 +1034,31 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     );
   }
 
+  private openScientificEntries = new Set<number>([0]);
+
+  isScientificOpen(i: number): boolean {
+    return this.openScientificEntries.has(i);
+  }
+  toggleScientificEntry(i: number): void {
+    if (this.openScientificEntries.has(i)) this.openScientificEntries.delete(i);
+    else this.openScientificEntries.add(i);
+    this.cdr.markForCheck();
+  }
+  openAllScientific(): void {
+    this.scientificEntries.controls.forEach((_, i) => this.openScientificEntries.add(i));
+    this.cdr.markForCheck();
+  }
+  collapseAllScientific(): void {
+    this.openScientificEntries.clear();
+    this.cdr.markForCheck();
+  }
+  get allScientificOpen(): boolean {
+    return (
+      this.scientificEntries.length > 0 &&
+      this.openScientificEntries.size === this.scientificEntries.length
+    );
+  }
+
   private entrySummaryOf(g: FormGroup): string {
     const title = String(g.get('researchTitle')?.value || '').trim();
     const journal = String(g.get('journalTitle')?.value || '').trim();
@@ -1012,6 +1073,9 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   }
   getCouncilEntrySummary(i: number): string {
     return this.entrySummaryOf(this.getCouncilEntryGroup(i));
+  }
+  getScientificEntrySummary(i: number): string {
+    return this.entrySummaryOf(this.getScientificEntryGroup(i));
   }
 
   /** الحقول المطلوبة في بطاقة الأبحاث الدولية — مطابقة لقواعد researchEntriesErrors. */
@@ -1069,6 +1133,28 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     );
   }
 
+  private static readonly SCIENTIFIC_REQUIRED_FIELDS = [
+    'researchTitle',
+    'researchUrl',
+    'journalTitle',
+    'journalUrl',
+    'journal_ISSN',
+    'impactFactor',
+    'pageCountFrom',
+    'pageCountTo',
+    'DOIFactor',
+    'publishDate',
+    'researcherRole',
+    'classification',
+  ];
+
+  getScientificEntryStatus(i: number): 'empty' | 'partial' | 'complete' {
+    return this.entryStatusOf(
+      this.getScientificEntryGroup(i),
+      HumanEncouragingApplicationFormComponent.SCIENTIFIC_REQUIRED_FIELDS,
+    );
+  }
+
   getEntryStatusLabel(i: number): string {
     switch (this.getEntryStatus(i)) {
       case 'complete':
@@ -1101,6 +1187,27 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   }
   getCouncilEntryStatusColor(i: number): string {
     switch (this.getCouncilEntryStatus(i)) {
+      case 'complete':
+        return 'green';
+      case 'partial':
+        return 'yellow';
+      default:
+        return 'gray';
+    }
+  }
+
+  getScientificEntryStatusLabel(i: number): string {
+    switch (this.getScientificEntryStatus(i)) {
+      case 'complete':
+        return 'مكتمل';
+      case 'partial':
+        return 'غير مكتمل';
+      default:
+        return 'فارغ';
+    }
+  }
+  getScientificEntryStatusColor(i: number): string {
+    switch (this.getScientificEntryStatus(i)) {
       case 'complete':
         return 'green';
       case 'partial':
@@ -1164,6 +1271,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   private groupForPath(path: string): string {
     const p = String(path || '');
     if (/(\.|^)(councilRatingBand|isScopusIndexed|quartile)$/.test(p)) return 'classification';
+    if (p.startsWith('scientificInternationalResearch')) return 'classification';
     if (p.startsWith('councilApprovedResearch')) return 'council';
     if (p.startsWith('internationalResearchEvaluation')) return 'international';
     if (p.startsWith('scientificActivity.communityActivities')) return 'administrative';
@@ -1314,8 +1422,11 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     const internationalErrors = researchEntriesErrors(this.entries, this.kind.research.international, {
       includeAuthors: false,
     });
+    const scientificErrors = researchEntriesErrors(this.scientificEntries, this.scientificSection, {
+      includeAuthors: false,
+    });
 
-    errors.push(...councilErrors, ...internationalErrors);
+    errors.push(...councilErrors, ...internationalErrors, ...scientificErrors);
 
     return errors;
   }
@@ -1425,6 +1536,17 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     // كل بطاقات الأبحاث مفتوحة افتراضيًا عند التحميل
     this.openEntries = new Set<number>(this.entries.controls.map((_, i) => i));
 
+    this.scientificEntries.clear();
+    const scientificEntries = Array.isArray(app.scientificInternationalResearch)
+      ? app.scientificInternationalResearch
+      : [];
+    scientificEntries.forEach((entry) => {
+      this.scientificEntries.push(this.buildScientificEntryGroupFromModel(entry));
+    });
+    this.openScientificEntries = new Set<number>(
+      this.scientificEntries.controls.map((_, i) => i),
+    );
+
     this.patchQuietly(() => this.patchScientificActivity(app.scientificActivity || {}));
     this.restoreSavedProofs(app);
     this.cdr.markForCheck();
@@ -1439,7 +1561,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     const add = (key: string, proof: SavedProof): void => {
       if (!key || !proof.name) return;
       const list = this.savedProofs.get(key) ?? [];
-      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (pdf) ومرة
+      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (file) ومرة
       // في قائمة المرفقات العامة (attachments). المطابقة بالرابط/المعرّف
       // (أو باسم الملف المستخرج من الرابط) تمنع تكرار بطاقة الإثبات
       // وإرسال الرابط مرتين عند الحفظ حتى لو اختلف اسم الملف.
@@ -1460,10 +1582,10 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
         if (!duplicate.url && proof.url) duplicate.url = proof.url;
         return;
       }
-      this.savedProofs.set(key, [...list, proof]);
+      this.savedProofs.set(key, [proof]);
     };
     const proofOf = (a: any): SavedProof => {
-      const url = String(a?.url || a?.path || a?.pdf || a?.fileUrl || '');
+      const url = String(a?.url || a?.path || a?.fileUrl || '');
       return {
         name: String(
           a?.originalName || a?.originalname || a?.name || a?.filename || a?.title || a?.category ||
@@ -1491,7 +1613,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     visit((app as any).scientificActivity, []);
 
     // ٢) مستند الترجمة المخزَّن داخل صف الترجمة نفسه — الباك قد يخزّنه تحت
-    //    pdf/proof/file بدل attachments، والزيارة أعلاه تلتقط attachments فقط.
+    //    file/proof/file بدل attachments، والزيارة أعلاه تلتقط attachments فقط.
     //    بدون هذه الخطوة تُطلب الملفات من جديد عند تعديل طلب محفوظ.
     const storedTranslations =
       (app as any).scientificActivity?.academicActivities?.bookTranslations ??
@@ -1500,7 +1622,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     if (Array.isArray(storedTranslations)) {
       storedTranslations.forEach((row: any, i: number) => {
         const key = `academicActivities.bookTranslations.${i}`;
-        ['pdf', 'proof', 'file', 'attachment', 'attachments'].forEach((field) => {
+        ['file', 'proof', 'file', 'attachment', 'attachments'].forEach((field) => {
           const value = row?.[field];
           if (value === undefined || value === null || value === '') return;
           this.attachmentProofs(value).forEach((p) => add(key, p));
@@ -1606,7 +1728,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       if (typeof v === 'string' && v.trim()) {
         out.push({ name: this.fileNameFromUrl(v), url: v });
       } else if (v && typeof v === 'object') {
-        const url = String(v.url || v.path || v.pdf || v.fileUrl || '');
+        const url = String(v.url || v.path || v.fileUrl || '');
         const name = String(
           v.originalName || v.originalname || v.name || v.filename || v.title || v.category ||
             (url ? this.fileNameFromUrl(url) : 'إثبات'),
@@ -1663,6 +1785,21 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     return this.formRules.validators('encouragingHuman', `councilApprovedResearch.*.${field}`);
   }
 
+  private scientificEntryValidators(field: string) {
+    return this.formRules.validators(
+      'encouragingHuman',
+      `scientificInternationalResearch.*.${field}`,
+    );
+  }
+
+  isScientificEntryRequired(field: string): boolean {
+    const rule = this.formRules.field(
+      'encouragingHuman',
+      `scientificInternationalResearch.*.${field}`,
+    );
+    return !!(rule?.required || rule?.requiredOnSubmit || rule?.minItemsOnSubmit);
+  }
+
   isEntryRequired(field: string): boolean {
     const rule = this.formRules.field(
       'encouragingHuman',
@@ -1685,16 +1822,16 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   private buildEntryBaseControls(
     entry: any,
     options: {
-      validatorsFor?: 'council' | 'international' | 'none';
+      validatorsFor?: 'council' | 'international' | 'scientific' | 'none';
     } = {},
   ): Record<string, AbstractControl> {
     const { validatorsFor = 'international' } = options;
 
     const v = (field: string) => {
       if (validatorsFor === 'none') return undefined;
-      return validatorsFor === 'council'
-        ? this.councilEntryValidators(field)
-        : this.entryValidators(field);
+      if (validatorsFor === 'council') return this.councilEntryValidators(field);
+      if (validatorsFor === 'scientific') return this.scientificEntryValidators(field);
+      return this.entryValidators(field);
     };
 
     return {
@@ -1716,10 +1853,11 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   /** أبحاث المجلس — عليها validators (council) */
   private buildCouncilEntryGroupFromModel(entry: any): FormGroup {
+    // أبحاث المجلس بلا isScopusIndexed — الحقل للأبحاث الدولية فقط
+    const base = { ...this.buildEntryBaseControls(entry, { validatorsFor: 'council' }) };
+    delete (base as Record<string, unknown>)['isScopusIndexed'];
     return this.fb.group({
-      ...this.buildEntryBaseControls(entry, {
-        validatorsFor: 'council',
-      }),
+      ...base,
       councilRatingBand: this.fb.control(
         (entry.councilRatingBand || '7') as HumanCouncilRatingBand,
         Validators.required,
@@ -1766,6 +1904,88 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     });
 
     return group;
+  }
+
+  private buildScientificEntryGroupFromModel(entry: any): FormGroup {
+    const researcherRole: HumanResearcherRole =
+      (entry.researcherRole as HumanResearcherRole) || 'وحيد';
+    const classification = entry.classification === 'council' ? 'council' : entry.classification === 'scopusWos' ? 'scopusWos' : '';
+    const quartile: HumanQuartile | null =
+      classification === 'scopusWos' && entry.isScopusIndexed === true
+        ? (entry.quartile as HumanQuartile) || 'q1'
+        : null;
+
+    const group = this.fb.group({
+      ...this.buildEntryBaseControls(entry, { validatorsFor: 'scientific' }),
+      quartile: this.fb.control(quartile, (control: AbstractControl) =>
+        control.parent?.get('classification')?.value === 'scopusWos' &&
+        control.parent?.get('isScopusIndexed')?.value === true &&
+        !control.value
+          ? { required: true }
+          : null,
+      ),
+      researcherRole: this.fb.control(researcherRole, Validators.required),
+      classification: this.fb.control(classification, Validators.required),
+      councilRatingBand: this.fb.control(
+        classification === 'council' ? entry.councilRatingBand || '' : '',
+        (control: AbstractControl) =>
+          control.parent?.get('classification')?.value === 'council' && !control.value
+            ? { required: true }
+            : null,
+      ),
+    });
+
+    const classificationCtrl = group.get('classification');
+    const quartileCtrl = group.get('quartile');
+    const councilBandCtrl = group.get('councilRatingBand');
+    classificationCtrl?.valueChanges.subscribe((value) => {
+      if (value !== 'council') councilBandCtrl?.setValue('', { emitEvent: false });
+      if (value !== 'scopusWos') quartileCtrl?.setValue(null, { emitEvent: false });
+      quartileCtrl?.updateValueAndValidity({ emitEvent: false });
+      councilBandCtrl?.updateValueAndValidity({ emitEvent: false });
+      this.cdr.markForCheck();
+    });
+    const scopusCtrl = group.get('isScopusIndexed');
+    scopusCtrl?.valueChanges.subscribe((indexed) => {
+      if (indexed !== true) quartileCtrl?.setValue(null, { emitEvent: false });
+      quartileCtrl?.updateValueAndValidity({ emitEvent: false });
+      this.cdr.markForCheck();
+    });
+
+    return group;
+  }
+
+  private createScientificEntryGroup(): FormGroup {
+    return this.buildScientificEntryGroupFromModel(createBlankHumanScientificEntry());
+  }
+
+  addScientificEntry(): void {
+    if (this.MAX_ENTRIES != null && this.scientificEntries.length >= this.MAX_ENTRIES) return;
+    this.scientificEntries.push(this.createScientificEntryGroup());
+    this.openScientificEntries.add(this.scientificEntries.length - 1);
+    this.errorMessage = '';
+    this.cdr.markForCheck();
+  }
+
+  async removeScientificEntry(index: number): Promise<void> {
+    if (this.scientificEntries.length <= 0) return;
+    const confirmed = await this.confirmationService.confirm('هل أنت متأكد من حذف هذا البحث؟', {
+      title: 'حذف البحث',
+      confirmText: 'نعم، احذف',
+      cancelText: 'إلغاء',
+      tone: 'danger',
+    });
+    if (!confirmed) return;
+
+    this.scientificEntries.removeAt(index);
+    const newOpen = new Set<number>();
+    this.openScientificEntries.forEach((idx) => {
+      if (idx === index) return;
+      newOpen.add(idx > index ? idx - 1 : idx);
+    });
+    this.openScientificEntries = newOpen;
+    this.errorMessage = '';
+    this.cdr.markForCheck();
   }
 
   private createEntryGroup(): FormGroup {
@@ -1902,12 +2122,12 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       cp.isLocalConference?.count ?? 0,
     );
     setGroup(
-      ['conferenceParticipation', 'isParticipatingConference', 'active'],
-      !!cp.isParticipatingConference?.active,
+      ['conferenceParticipation', 'isOrganizing', 'active'],
+      !!cp.isOrganizing?.active,
     );
     setGroup(
-      ['conferenceParticipation', 'isParticipatingConference', 'count'],
-      cp.isParticipatingConference?.count ?? 0,
+      ['conferenceParticipation', 'isOrganizing', 'count'],
+      cp.isOrganizing?.count ?? 0,
     );
     setGroup(
       ['conferenceParticipation', 'isInternationalArtsExhibition', 'active'],
@@ -1984,9 +2204,15 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       });
     }
 
+    this.administrativePositions.clear();
+    if (Array.isArray(sa.administrativePositions)) {
+      sa.administrativePositions.forEach((position: any) =>
+        this.administrativePositions.push(this.createAdministrativePositionGroup(position)),
+      );
+    }
+
     this.communityActivities.controls.forEach((ctrl) => {
       ctrl.get('title')?.enable({ emitEvent: false });
-      ctrl.get('administrativePosition')?.enable({ emitEvent: false });
     });
 
     this.syncActivityDisabledStates();
@@ -2091,19 +2317,16 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     this.communityActivities.controls.forEach((ctrl, idx) => {
       // تشجيعية — العلوم الإنسانية: بلا حقل العدّ (فقواعد الباك)
 
-      // مطابق للباك (validateAdministrativePositions): النشاط الإداري
-      // يجب أن يُختار له منصب إداري من القائمة.
-      const titles = this.communityActivityTitlesFor(idx, ctrl.getRawValue());
-      const adminPath = `scientificActivity.communityActivities.${idx}.administrativePosition`;
-      if (
-        this.needsAdministrativePositionFor(titles) &&
-        !String(ctrl.get('administrativePosition')?.value || '').trim()
-      ) {
+    });
+
+    this.administrativePositions.controls.forEach((ctrl, idx) => {
+      const base = `scientificActivity.administrativePositions.${idx}`;
+      if (!String(ctrl.get('title')?.value || '').trim()) {
         errors.push({
-          key: adminPath,
-          path: adminPath,
+          key: `${base}.title`,
+          path: `${base}.title`,
           label: 'المنصب الإداري',
-          message: 'يُرجى اختيار المنصب الإداري لهذا النشاط.',
+          message: 'يُرجى اختيار المنصب الإداري من القائمة.',
           hint: '',
         });
       }
@@ -2137,8 +2360,8 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       }
       if (!this.rowHasProof(`academicActivities.bookTranslations.${idx}`)) {
         errors.push({
-          key: `${base}.pdf`,
-          path: `${base}.pdf`,
+          key: `${base}.file`,
+          path: `${base}.file`,
           label: 'مستند إثبات الترجمة',
           message: 'يُرجى إرفاق مستند إثبات الترجمة عند تقديم الطلب.',
           hint: '',
@@ -2310,7 +2533,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   /**
    * إثبات المؤلفات العلمية — مانع تقديم فقط ولا يمنع حفظ المسودة.
-   * الباك (validateRequiredActivityFiles) يشترط ملف إثبات (pdf أو image)
+   * الباك (validateRequiredActivityFiles) يشترط ملف إثبات (file أو image)
    * لكل عنصر في publishedWorks؛ بنود ب1/ب2 (الجوائز والعضويات) لا يشترط لها إثباتًا.
    */
   private publishedWorksProofErrors(): FormFieldError[] {
@@ -2418,7 +2641,8 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     const ctrl = this.scientificActivityGroup.get(`${rel}.count`);
     if (!ctrl || ctrl.disabled) return;
     const current = Number(ctrl.value) || 0;
-    const next = Math.max(0, current + delta);
+    const min = this.getSA(`${rel}.active`) === true ? 1 : 0;
+    const next = Math.max(min, current + delta);
     if (next === current) return;
     ctrl.setValue(next);
     ctrl.markAsTouched();
@@ -2433,9 +2657,9 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
   /** بادج نوع المرفق: PDF أو IMG. */
   proofBadge(file: File | string): 'PDF' | 'IMG' {
     if (file instanceof File) {
-      return file.type.startsWith('image/') || /\.(jpe?g|png)$/i.test(file.name) ? 'IMG' : 'PDF';
+      return file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name) ? 'IMG' : 'PDF';
     }
-    return /\.(jpe?g|png)$/i.test(String(file)) ? 'IMG' : 'PDF';
+    return /\.(jpe?g|png|webp)$/i.test(String(file)) ? 'IMG' : 'PDF';
   }
 
   proofError(key: string): string {
@@ -2600,6 +2824,18 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       const idx = Number(parts[1]);
       if (!Number.isInteger(idx)) return q('.journals-section');
       const card = byId(`entry-card-${idx}`);
+      if (!card) return null;
+      return (
+        card.querySelector<HTMLElement>(`[formcontrolname="${last}"]`) ??
+        card.querySelector<HTMLElement>('.research-card-head') ??
+        card
+      );
+    }
+
+    if (parts[0] === 'scientificInternationalResearch') {
+      const idx = Number(parts[1]);
+      if (!Number.isInteger(idx)) return q('.journals-section');
+      const card = byId(`scientific-entry-card-${idx}`);
       if (!card) return null;
       return (
         card.querySelector<HTMLElement>(`[formcontrolname="${last}"]`) ??
@@ -2933,6 +3169,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   private stepForPath(path: string): number | null {
     const p = String(path || '');
+    if (p.startsWith('scientificInternationalResearch')) return 3;
     if (p.startsWith('councilApprovedResearch') || p.startsWith('internationalResearchEvaluation')) {
       // حقول التصنيف (Scopus / المجلس الأعلى / الربع) تُستكمل في خطوة التقييم العلمي (3)
       if (/(\.|^)(councilRatingBand|isScopusIndexed|quartile)$/.test(p)) return 3;
@@ -3018,6 +3255,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
     appendResearchEntries(fd, this.kind.research.council, this.councilEntries);
     appendResearchEntries(fd, this.kind.research.international, this.entries);
+    appendResearchEntries(fd, this.scientificSection, this.scientificEntries);
 
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
     // ⚠️ ملفات الإثبات تُلحق بالـ payload (multipart) — لازم تتضاف بعد باقي الحقول
@@ -3100,12 +3338,12 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       cp.isLocalConference?.count ?? 0,
     );
     setBool(
-      `${base}[conferenceParticipation][isParticipatingConference][active]`,
-      cp.isParticipatingConference?.active,
+      `${base}[conferenceParticipation][isOrganizing][active]`,
+      cp.isOrganizing?.active,
     );
     setNum(
-      `${base}[conferenceParticipation][isParticipatingConference][count]`,
-      cp.isParticipatingConference?.count ?? 0,
+      `${base}[conferenceParticipation][isOrganizing][count]`,
+      cp.isOrganizing?.count ?? 0,
     );
     setBool(
       `${base}[conferenceParticipation][isInternationalArtsExhibition][active]`,
@@ -3186,12 +3424,15 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
         fd.append(`${p}[title][${titleIdx}]`, title);
       });
 
-      const adminPos = this.firstValue(row?.administrativePosition);
-      if (adminPos && this.needsAdministrativePositionFor(titles)) {
-        fd.append(`${p}[administrativePosition]`, adminPos);
-      }
-
       fd.append(`${p}[count]`, String(row?.count ?? 1));
+    });
+
+    const positions = Array.isArray(sa.administrativePositions) ? sa.administrativePositions : [];
+    positions.forEach((row: any, idx: number) => {
+      const p = `${base}[administrativePositions][${idx}]`;
+      if (row._id) fd.append(`${p}[_id]`, row._id);
+      const title = this.firstValue(row?.title);
+      if (title) fd.append(`${p}[title][0]`, title);
     });
   }
 
@@ -3214,14 +3455,14 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     const configured = this.formRules.allowedExtensions || [];
     return configured.length
       ? configured.map((ext) => String(ext).replace(/^\./, '').toLowerCase())
-      : ['pdf', 'jpg', 'jpeg', 'png'];
+      : ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
   }
 
   private get allowedProofMime(): string[] {
     const configured = this.formRules.allowedMimeTypes || [];
     return configured.length
       ? configured.map((mime) => String(mime).toLowerCase())
-      : ['application/pdf', 'image/jpeg', 'image/png'];
+      : ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
   }
 
   private get maxProofSize(): number {
@@ -3302,7 +3543,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
     if (wrongType.length) {
       // رسالة خطأ واضحة تحت زرار الرفع بدل الرسالة العامة.
-      this.proofErrors[key] = `الملف «${wrongType[0].name}» غير مدعوم. المسموح: PDF أو JPG أو PNG.`;
+      this.proofErrors[key] = `الملف «${wrongType[0].name}» غير مدعوم. المسموح: PDF أو JPG أو PNG أو WEBP.`;
     } else if (tooBig.length) {
       this.proofErrors[key] = `الملف «${tooBig[0].name}» أكبر من ${this.maxProofSizeMb} ميجابايت.`;
     } else {
@@ -3313,7 +3554,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       // الملف الجديد يحل محل الإثبات المحفوظ في نفس البند — نحذف بطاقته
       // حتى لا يظهر الملف مرتين ولا يُرفع مرتين عند الحفظ.
       this.savedProofs.delete(key);
-      this.proofFiles.set(key, [...existing, ...fresh]);
+      this.proofFiles.set(key, fresh.slice(0, 1));
       this.showToast('تم رفع الإثبات');
     }
     this.cdr.markForCheck();
@@ -3374,7 +3615,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
 
   /** هل هذا الـ key لا يزال موجود فعلياً في الفورم (صف لسه موجود / نشاط لسه مفعّل)؟ */
   private isProofKeyLive(key: string): boolean {
-    const row = key.match(/^(publishedWorks|communityActivities)\.(\d+)$/);
+    const row = key.match(/^(publishedWorks|communityActivities|administrativePositions)\.(\d+)$/);
     if (row) {
       const arr = this.scientificActivityGroup.get(row[1]) as FormArray | null;
       return !!arr && Number(row[2]) < arr.length;
@@ -3400,12 +3641,14 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     // ملفات جديدة اختارها المستخدم في هذه الجلسة
     this.proofFiles.forEach((files, key) => append(key, files));
 
-    // ملفات محفوظة سابقًا لم تُستبدل: نرسل رابطها في نفس الحقل حتى يبقى
-    // الملف وسجل المرفق في قاعدة البيانات بعد الحفظ بدون رفع جديد.
+    // ملفات محفوظة سابقًا لم تُستبدل: نرسل رابطها في حقل [file] (نفس حقل الباك
+    // في الـvalidator والـmodel) حتى يبقى الملف وسجل المرفق بعد الحفظ بدون رفع
+    // جديد — إرسالها في [proof] كانت تُحذف من الـvalidator فتضيع عند التعديل.
+    // الملفات الجديدة وحدها تظل [proof] لأن الباك يحوّلها لـfile عند الاستلام.
     this.savedProofs.forEach((proofs, key) => {
       if (!this.isProofKeyLive(key)) return;
       if ((this.proofFiles.get(key)?.length ?? 0) > 0) return;
-      const field = this.proofFieldName(key);
+      const field = this.proofFieldName(key).replace(/\[proof\]$/, '[file]');
       proofs.forEach((proof) => {
         if (proof.url) fd.append(field, proof.url);
       });
@@ -3882,7 +4125,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
     const haystack = `${key} ${label} ${rule?.type ?? ''}`.toLowerCase();
     if (
       rule?.type === 'file' ||
-      /attachment|proof|pdf|image|file|مرفق|إثبات/.test(haystack)
+      /attachment|proof|file|image|file|مرفق|إثبات/.test(haystack)
     ) {
       return true;
     }

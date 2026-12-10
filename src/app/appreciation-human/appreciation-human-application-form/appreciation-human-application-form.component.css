@@ -1117,6 +1117,13 @@ input[dir="ltr"]::placeholder { text-align: start; }
 .hf-scope-label { font-size: 13px; font-weight: 800; color: var(--primary); }
 .hf-scope-hint { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 
+/* ملحوظات درجات الأنشطة المجتمعية (قسم ج من الاستمارة) */
+.hf-community-notes { margin: 4px 0 14px; padding: 10px 14px; border: 1px solid var(--border-light); border-radius: var(--radius-sm); background: var(--primary-soft); }
+.hf-community-notes__title { margin: 0 0 6px; font-size: 12px; font-weight: 800; color: var(--primary); }
+.hf-community-notes ul { margin: 0; padding-inline-start: 18px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.hf-community-notes li { margin: 2px 0; }
+.hf-community-notes b { color: var(--ink); }
+
 /* ── مفتاح التبديل ── */
 
 .hf-switch {

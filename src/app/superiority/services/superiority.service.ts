@@ -16,7 +16,6 @@ import {
   SuperiorityEvaluation,
   SuperiorityEvaluationSummary,
   SuperiorityEvaluationsResponse,
-  SuperioritySuggestedGrades,
   SuperiorityEvaluationInput,
   SuperiorityMyEvaluation,
 } from '../models/superiority.models';
@@ -110,8 +109,6 @@ export class SuperiorityService {
         `${this.BASE}/${params.applicationId}/judges`,
         {
           judgeIds: params.judgeIds,
-          // سبب الاستبدال (مطلوب في الباك لو فيه محكّم بيتشال)
-          reason: params.reason,
         },
       )
       .pipe(map((res) => res.data));
@@ -157,16 +154,6 @@ export class SuperiorityService {
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
       .pipe(map((res) => res.data as SuperiorityEvaluationSummary));
-  }
-
-  getSuggestedGrades(
-    applicationId: string,
-  ): Observable<SuperioritySuggestedGrades> {
-    return this.http
-      .get<SuperiorityApiResponse<SuperioritySuggestedGrades>>(
-        `${this.BASE}/${applicationId}/grades`,
-      )
-      .pipe(map((res) => res.data as SuperioritySuggestedGrades));
   }
 
   updateEvaluationStatus(

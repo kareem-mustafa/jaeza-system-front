@@ -28,10 +28,7 @@ import {
   HumanEvaluationInput,
   HumanJournalEntry,
   HumanJudgeProgress,
-  HumanScoreDetail,
-  HumanSuggestedGrades,
   HUMAN_EVALUATION_GROUPS,
-  HUMAN_RESEARCH_DETAIL,
 } from '../models/superiority-human.models';
 import { ResearchEvaluationRow } from '../../core/award-form/research-evaluation-rows.component';
 import { humanDetailsRoute, humanEvaluationRoute } from '../utils/superiority-human-routes';
@@ -80,11 +77,11 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     criteria: g.criteria.map((c) => ({ ...c })),
   }));
 
-  private readonly detailByKey = new Map<string, HumanScoreDetail>();
-
   actionBanner: { tone: ActionBannerTone; title: string; message: string } | null = null;
 
   judgmentStatus: string | null = null;
+  /** درجة المحكّم النهائية المحفوظة على تقييمه (myFinalScore). */
+  mySavedFinalScore: number | null = null;
   readonly editableJudgmentStatuses = ['قيد المراجعة'];
 
   form!: FormGroup;
@@ -133,7 +130,6 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     forkJoin({
       app: this.service.getApplication(id),
       mine: this.service.getMyEvaluation(id),
-      grades: this.service.getSuggestedGrades(id).pipe(catchError(() => of(null))),
     })
       .pipe(
         takeUntil(this.destroy$),
@@ -143,14 +139,13 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         }),
       )
       .subscribe({
-        next: ({ app, mine, grades }) => {
+        next: ({ app, mine }) => {
           if (!app) {
             this.error = 'تعذّر تحميل بيانات التقييم';
             this.cdr.markForCheck();
             return;
           }
           this.application = app;
-          this.applyGrades(grades);
           this.buildForm();
           this.rebuildResearchScoresForm(mine);
           this.applyMyEvaluation(mine);
@@ -165,29 +160,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   }
 
   /** يطبّق التلميحات والسقوف والكميات القادمة من الخلفية. */
-  private applyGrades(grades: HumanSuggestedGrades | null): void {
-    this.detailByKey.clear();
 
-    const details = grades?.scoreDetails ?? [];
-    if (!details.length) return;
-
-    const byKey = new Map<string, HumanScoreDetail>();
-    for (const detail of details) {
-      if (detail.key) byKey.set(detail.key, detail);
-    }
-
-    for (const group of this.groups) {
-      for (const criterion of group.criteria) {
-        const detail = byKey.get(`${group.key}.${criterion.path}`) ?? byKey.get(criterion.path);
-        if (!detail) continue;
-        this.detailByKey.set(`${group.key}.${criterion.path}`, detail);
-        // التسميات تُعرض كما وردت في الورقة الرسمية ولا تُستبدل بتسميات الخلفية.
-        if (typeof detail.max === 'number') criterion.max = detail.max;
-      }
-      const total = byKey.get(`${group.key}.total`);
-      if (total && typeof total.max === 'number') group.maxTotal = total.max;
-    }
-  }
 
   private buildForm(): void {
     const groups: Record<string, FormGroup> = {};
@@ -257,7 +230,10 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   private rebuildResearchScoresForm(mine: any): void {
     const rows = this.researchEntries;
     const evaluation = mine?.evaluation?.evaluation ?? mine?.evaluation ?? mine;
-    const existing = evaluation?.researchScores || mine?.researchScores || [];
+    // أبحاث المجلس من councilApproved، والدولية من researchScores — بنفس ترتيب الصفوف.
+    const council = evaluation?.councilApproved || [];
+    const international = evaluation?.researchScores || mine?.researchScores || [];
+    const existing = [...(Array.isArray(council) ? council : []), ...(Array.isArray(international) ? international : [])];
     while (this.researchScoresForm.length > rows.length) {
       this.researchScoresForm.removeAt(this.researchScoresForm.length - 1);
     }
@@ -275,14 +251,14 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
         return;
       }
       const scoreMax = row.fromCouncil
-        ? HUMAN_RESEARCH_DETAIL.councilMaxResearchScore
-        : HUMAN_RESEARCH_DETAIL.maxResearchScore;
+        ? (this.formRules.researchScoreMax || 5)
+        : (this.formRules.researchScoreMax || 5);
       this.researchScoresForm.push(
         this.fb.group({
           researchScore: [prev?.researchScore ?? null, this.researchValidator(scoreMax)],
           researcherRoleScore: [
             prev?.researcherRoleScore ?? null,
-            this.researchValidator(HUMAN_RESEARCH_DETAIL.maxRoleScore),
+            this.researchValidator((this.formRules.researcherRoleScoreMax || 2)),
           ],
           note: [prev?.note ?? ''],
         }),
@@ -339,8 +315,7 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
   }
 
   quantityOf(groupKey: string, path: string): number | null {
-    const value = this.detailByKey.get(`${groupKey}.${path}`)?.quantity;
-    return typeof value === 'number' ? value : null;
+    return null;
   }
 
   private toWesternDigits(value: string): string {
@@ -537,11 +512,14 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
     if (!evaluation?._id) {
       this.myEvaluationId = null;
       this.judgmentStatus = null;
+      this.mySavedFinalScore = null;
       return;
     }
 
     this.myEvaluationId = evaluation._id;
     this.judgmentStatus = evaluation.statusOfJudgment ?? 'قيد المراجعة';
+    const savedScore = evaluation.myFinalScore ?? evaluation.evaluation?.finalScore ?? null;
+    this.mySavedFinalScore = typeof savedScore === 'number' ? savedScore : null;
 
     const scores = evaluation.evaluation || {};
     this.savedResearchEvaluations =
@@ -780,31 +758,37 @@ export class HumanSuperiorityEvaluationComponent implements OnInit, OnDestroy {
       out[g.key] = bucket;
     }
 
-    // درجات الأبحاث المحفوظة سابقًا تُعاد كما هي
+    // أبحاث المجلس تُرسل في councilApproved، والأبحاث الدولية في researchScores.
     const entries = this.researchEntries;
-    const researchScores = this.researchScoresForm.controls
-      .map((ctrl, idx) => {
-        const val = (ctrl as FormGroup).value as {
-          researchScore: number | null;
-          researcherRoleScore: number | null;
-          note?: string | null;
-        };
-        const row: Record<string, unknown> = { researchId: entries[idx]?.id || '' };
-        if (val.researchScore !== null && val.researchScore !== undefined) {
-          row['researchScore'] = val.researchScore;
-        }
-        if (val.researcherRoleScore !== null && val.researcherRoleScore !== undefined) {
-          row['researcherRoleScore'] = val.researcherRoleScore;
-        }
-        const note = String(val.note || '').trim();
-        if (note) row['note'] = note;
-        return row;
-      })
-      .filter(
-        (item) =>
-          !!item['researchId'] &&
-          (item['researchScore'] !== undefined || item['researcherRoleScore'] !== undefined),
-      );
+    const councilApproved: Array<Record<string, unknown>> = [];
+    const researchScores: Array<Record<string, unknown>> = [];
+    this.researchScoresForm.controls.forEach((ctrl, idx) => {
+      const val = (ctrl as FormGroup).value as {
+        researchScore: number | null;
+        researcherRoleScore: number | null;
+        note?: string | null;
+      };
+      const entry = entries[idx];
+      const researchId = entry?.id || '';
+      if (!researchId) return;
+      const row: Record<string, unknown> = { researchId };
+      if (val.researchScore !== null && val.researchScore !== undefined) {
+        row['researchScore'] = val.researchScore;
+      }
+      if (
+        !entry?.fromCouncil &&
+        val.researcherRoleScore !== null &&
+        val.researcherRoleScore !== undefined
+      ) {
+        row['researcherRoleScore'] = val.researcherRoleScore;
+      }
+      const note = String(val.note || '').trim();
+      if (note) row['note'] = note;
+      if (row['researchScore'] === undefined) return;
+      if (entry?.fromCouncil) councilApproved.push(row);
+      else researchScores.push(row);
+    });
+    if (councilApproved.length > 0) out['councilApproved'] = councilApproved;
     if (researchScores.length > 0) out['researchScores'] = researchScores;
 
     const notes: Record<string, string> = {};

@@ -849,18 +849,7 @@
   color: var(--on-primary);
 }
 
-/* سبب الاستبدال — كارت واحد متماسك بدل لافتة + حقل منفصلين */
 
-.judge-reason {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 14px;
-  background: var(--warning-soft);
-  border: 1px solid var(--warning-line);
-  border-radius: var(--radius-md);
-  animation: chipsIn 0.2s ease-out;
-}
 
 .judge-reason__head {
   display: flex;

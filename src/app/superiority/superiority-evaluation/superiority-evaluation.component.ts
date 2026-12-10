@@ -32,8 +32,6 @@ import {
   SuperiorityJournalEntry,
   SuperiorityJudgeProgress,
   SuperiorityResearchAuthor,
-  SuperiorityScoreDetail,
-  SuperioritySuggestedGrades,
   SUPERIORITY_EVALUATION_GROUPS,
 } from '../models/superiority.models';
 import {
@@ -45,9 +43,9 @@ import { superiorityEvaluationRoute } from '../utils/superiority-routes';
 type ActionBannerTone = 'info' | 'neutral';
 
 const JOURNAL_ROLE_LABELS: Record<string, string> = {
-  'باحث اول': 'الباحث الأول',
-  'باحث مراسل': 'الباحث المراسل',
-  'غير ذلك': 'مشارك',
+  first_author: 'الباحث الأول',
+  corresponding_author: 'الباحث المراسل',
+  other: 'مشارك',
 };
 
 const WOS_QUARTILE_LABELS: Record<string, string> = {
@@ -71,9 +69,7 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   isLocal: 'هيئة علمية محلية',
   isInternationalConference: 'مؤتمر دولي',
   isLocalConference: 'مؤتمر محلي',
-  isParticipatingConference: 'مشاركة بمؤتمر',
-  isInternationalArtsExhibition: 'معرض فني دولي',
-  isLocalArtsExhibition: 'معرض فني محلي',
+  isOrganizing: 'تنظيم أو رئاسة جلسات',
   internationalPublishing: 'نشر دولي',
   isSupervised: 'إشراف على رسائل',
   isThesis: 'تحكيم رسائل',
@@ -132,13 +128,12 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     const found = groups.find((g) => g.key === key);
     return typeof found?.maxTotal === 'number' ? found.maxTotal : fallback;
   }
-  private readonly detailByKey = new Map<string, SuperiorityScoreDetail>();
-
-  quartileBreakdown: Record<string, number> | null = null;
 
   actionBanner: { tone: ActionBannerTone; title: string; message: string } | null = null;
 
   judgmentStatus: string | null = null;
+  /** درجة المحكّم النهائية المحفوظة على تقييمه (myFinalScore). */
+  mySavedFinalScore: number | null = null;
   readonly editableJudgmentStatuses = ['قيد المراجعة'];
 
   attachmentsOpen = false;
@@ -170,7 +165,6 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     forkJoin({
       app: this.service.getApplication(id),
       mine: this.service.getMyEvaluation(id),
-      grades: this.service.getSuggestedGrades(id).pipe(catchError(() => of(null))),
     })
       .pipe(
         takeUntil(this.destroy$),
@@ -180,9 +174,8 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: ({ app, mine, grades }) => {
+        next: ({ app, mine }) => {
           this.application = app;
-          this.applyGrades(grades);
           this.buildForm();
           this.applyMyEvaluation(mine);
           this.researchEvaluations = this.buildResearchEvaluations(this.researchEvaluations);
@@ -198,31 +191,6 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
-  private applyGrades(grades: SuperioritySuggestedGrades | null): void {
-    this.detailByKey.clear();
-    this.quartileBreakdown = null;
-    const details = grades?.scoreDetails ?? [];
-    if (!details.length) return;
-
-    const byKey = new Map<string, SuperiorityScoreDetail>();
-    for (const detail of details) {
-      if (detail.key) byKey.set(detail.key, detail);
-    }
-
-    for (const group of this.groups) {
-      for (const criterion of group.criteria) {
-        const detail = byKey.get(`${group.key}.${criterion.path}`);
-        if (!detail) continue;
-        this.detailByKey.set(`${group.key}.${criterion.path}`, detail);
-        if (detail.label) criterion.label = detail.label;
-        if (detail.hint) criterion.hint = detail.hint;
-        if (typeof detail.max === 'number') criterion.max = detail.max;
-        if (detail.breakdown) this.quartileBreakdown = detail.breakdown;
-      }
-      const total = byKey.get(`${group.key}.total`);
-      if (total && typeof total.max === 'number') group.maxTotal = total.max;
-    }
-  }
 
   private buildForm(): void {
     const groups: Record<string, FormGroup> = {};
@@ -318,9 +286,7 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
         return typeof val === 'number' ? val : null;
       }
     }
-
-    const value = this.detailByKey.get(`${groupKey}.${path}`)?.quantity;
-    return typeof value === 'number' ? value : null;
+    return null;
   }
 
   onScoreInput(groupKey: string, path: string, event: Event): void {
@@ -541,11 +507,14 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     if (!evaluation?._id) {
       this.myEvaluationId = null;
       this.judgmentStatus = null;
+      this.mySavedFinalScore = null;
       return;
     }
 
     this.myEvaluationId = evaluation._id;
     this.judgmentStatus = evaluation.statusOfJudgment ?? 'قيد المراجعة';
+    const savedScore = evaluation.myFinalScore ?? evaluation.evaluation?.finalScore ?? null;
+    this.mySavedFinalScore = typeof savedScore === 'number' ? savedScore : null;
 
     const scores = evaluation.evaluation || {};
     this.researchEvaluations =
@@ -708,8 +677,8 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
       const previous = saved?.[index] || {};
       return {
         researchId: previous.researchId || journal?._id || null,
-        role: previous.role ?? journal?.journalRole ?? null,
-        quartile: previous.quartile ?? journal?.wosClassification?.wosQuartile ?? null,
+        role: previous.role ?? journal?.researcherRole ?? null,
+        quartile: previous.quartile ?? journal?.quartile ?? null,
         councilRating: previous.councilRating ?? null,
         isSpecialized: previous.isSpecialized ?? null,
         score: typeof previous.score === 'number' ? previous.score : null,
@@ -798,7 +767,7 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
   }
 
   getPublishingImage(): string | null {
-    return this.application?.internationalPublishing?.image || null;
+    return this.application?.internationalPublishing?.file || null;
   }
 
 
@@ -838,12 +807,22 @@ export class SuperiorityEvaluationComponent implements OnInit, OnDestroy {
     return out;
   }
 
-  get administrativePositions(): { title: string; pdf: string | null }[] {
+  get communityActivities(): { title: string; count: number | null; file: string | null }[] {
+    const activities = (this.application as any)?.scientificActivity?.communityActivities;
+    if (!Array.isArray(activities)) return [];
+    return activities.map((a: any) => ({
+      title: Array.isArray(a?.title) ? a.title.join('، ') : a?.title || '—',
+      count: typeof a?.count === 'number' ? a.count : null,
+      file: a?.file || null,
+    }));
+  }
+
+  get administrativePositions(): { title: string; file: string | null }[] {
     const positions = (this.application as any)?.scientificActivity?.administrativePositions;
     if (!Array.isArray(positions)) return [];
     return positions.map((p: any) => ({
       title: Array.isArray(p?.title) ? p.title.join('، ') : p?.title || '—',
-      pdf: p?.pdf || null,
+      file: p?.file || null,
     }));
   }
 

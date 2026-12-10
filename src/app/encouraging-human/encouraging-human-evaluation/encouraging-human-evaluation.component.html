@@ -8,6 +8,7 @@
         <h1 class="he-hero__title">{{ sheetTitle }}</h1>
         <p class="he-hero__subtitle">
           حالة التحكيم: <span class="he-pill he-pill--warning">{{ judgeProgressLabel }}</span>
+          <span class="he-pill" *ngIf="mySavedFinalScore !== null">درجتك المحفوظة: {{ mySavedFinalScore }}</span>
         </p>
       </div>
     </div>
@@ -37,7 +38,7 @@
       </div>
       <div class="he-kv">
         <span class="he-kv__label"><i class="fa-solid fa-user-check"></i> المحكّم</span>
-        <span class="he-kv__value">{{ reviewerForm?.get('name')?.value || '—' }}</span>
+        <span class="he-kv__value">{{ judgeName() }}</span>
       </div>
     </div>
   </div>

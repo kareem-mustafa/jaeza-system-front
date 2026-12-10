@@ -533,7 +533,9 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
 
   /** بيضيف placeholder للمحكّمين المعيّنين وغير الموجودين في القائمة. */
   private reconcileSelectedJudges(): void {
-    const known = this.judgesList.filter((j) => !j.isUnknown);
+    const known = this.judgesList.filter(
+      (j) => !j.isUnknown && String(j._id) !== this.judgeModalApplicantId,
+    );
     const knownIds = new Set(known.map((j) => j._id));
 
     const unknown: JudgeOption[] = this.selectedJudgeIds
@@ -574,6 +576,11 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
 
   toggleJudgeSelection(judge: JudgeOption, event?: Event): void {
     event?.stopPropagation();
+    if (String(judge._id) === this.judgeModalApplicantId) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
     if (judge.isUnknown) return;
 
     if (this.isJudgeSelected(judge._id)) {
@@ -640,6 +647,15 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   }
 
   /** أقصى عدد محكّمين مسموح (العدد المطلوب من الباك). */
+  /** معرّف مقدّم الطلب المفتوح في نافذة التعيين — لا يُعيَّن محكّمًا على طلبه. */
+  get judgeModalApplicantId(): string {
+    const applicant: any = (this.judgeModalApp as any)?.applicantId;
+    if (!applicant) return '';
+    return typeof applicant === 'object'
+      ? String(applicant._id || applicant.id || '')
+      : String(applicant);
+  }
+
   get requiredJudgesCount(): number {
     return this.judgeRules.max;
   }
@@ -722,6 +738,11 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     const app = this.judgeModalApp;
     if (!app?._id) return;
 
+    if (this.judgeModalApplicantId && this.selectedJudgeIds.some((id) => String(id) === this.judgeModalApplicantId)) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
     this.savingJudges = true;
     this.cdr.markForCheck();
 

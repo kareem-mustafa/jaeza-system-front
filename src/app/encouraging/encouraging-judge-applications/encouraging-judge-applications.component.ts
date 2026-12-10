@@ -86,7 +86,6 @@ export class EncouragingJudgeApplicationsComponent
     { value: 'pending', label: ENCOURAGING_STATUS_LABELS.pending },
     { value: 'under_review', label: ENCOURAGING_STATUS_LABELS.under_review },
     { value: 'evaluated', label: ENCOURAGING_STATUS_LABELS.evaluated },
-    { value: 'finished', label: ENCOURAGING_STATUS_LABELS.finished },
   ];
 
   // Pagination
@@ -300,7 +299,6 @@ export class EncouragingJudgeApplicationsComponent
     pending: number;
     underReview: number;
     evaluated: number;
-    finished: number;
   } {
     const count = (status: EncouragingStatus) =>
       this.applications.filter((a) => a.status === status).length;
@@ -311,7 +309,6 @@ export class EncouragingJudgeApplicationsComponent
       pending: count('pending'),
       underReview: count('under_review'),
       evaluated: count('evaluated'),
-      finished: count('finished'),
     };
   }
 

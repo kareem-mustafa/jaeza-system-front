@@ -29,7 +29,45 @@
         </div>
       </div>
 
-      <div class="hd-ev-details" *ngIf="ev.hasActivity || ev.hasCommunity">
+      <div
+        class="hd-ev-details"
+        *ngIf="ev.hasActivity || ev.hasCommunity || ev.researchScores?.length"
+      >
+        <div class="hd-ev-col" *ngIf="ev.researchScores?.length">
+          <h5 class="hd-ev-col__title">النشر العلمي الدولي</h5>
+          <div
+            class="hd-research-row"
+            *ngFor="let r of ev.researchScores; let i = index"
+          >
+            <div class="hd-score-row">
+              <span class="hd-research-row__label">
+                <span
+                  class="hd-research-row__tag"
+                  [class.hd-research-row__tag--council]="r.fromCouncil"
+                  >{{
+                    r.fromCouncil
+                      ? 'بحث مقيم من المجلس الأعلى للجامعات'
+                      : 'بحث مقيم دوليًا'
+                  }}</span
+                >
+                <span class="hd-research-row__title"
+                  >{{ i + 1 }}. {{ r.title }}</span
+                >
+              </span>
+              <span class="hd-num hd-research-row__score">
+                {{ r.researchScore !== null ? r.researchScore : "—" }} /
+                {{ r.max }}
+                <small *ngIf="!r.fromCouncil">
+                  دور الباحث:
+                  {{
+                    r.researcherRoleScore !== null ? r.researcherRoleScore : "—"
+                  }}
+                  / {{ r.roleMax }}
+                </small>
+              </span>
+            </div>
+          </div>
+        </div>
         <div class="hd-ev-col" *ngIf="ev.hasActivity">
           <h5 class="hd-ev-col__title">الأنشطة العلمية والمجتمعية</h5>
           <div class="hd-score-row">
@@ -161,7 +199,7 @@
               {{ getStatusLabel(application.status) }}
             </span>
             <span class="hd-meta-item"><i class="fa-solid fa-trophy"></i> {{ getAwardTitle() }}</span>
-            <span class="hd-meta-item" *ngIf="currentRole !== 'applicant'">
+            <span class="hd-meta-item" *ngIf="canViewJudgeSections">
               <i class="fa-solid fa-user-tie"></i> المحكّمون: {{ getJudgesCount() }}
             </span>
           </div>
@@ -245,6 +283,11 @@
             <i class="fa-solid fa-users-gear"></i>
             إدارة المحكّمين
           </button>
+          <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openFourthPanel()"
+            title="حالة المحكّم الرابع وتعيينه">
+            <i class="fa-solid fa-user-shield"></i>
+            المحكّم الرابع
+          </button>
         </div>
 
         <div class="hd-action-group hd-action-group--end">
@@ -275,7 +318,7 @@
       !loading &&
       !error &&
       application &&
-      currentRole === 'applicant' &&
+      (currentRole === 'applicant' || isJudgeOwner) &&
       isReadOnlyView &&
       !canEditApplication
     "
@@ -352,7 +395,7 @@
         type="button"
         class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-judges'"
-        *ngIf="currentRole !== 'applicant'"
+        *ngIf="canViewJudgeSections"
         (click)="scrollToSection('sec-judges')"
       >
         <i class="fa-solid fa-user-tie"></i>
@@ -518,9 +561,9 @@
             </div>
             <div class="hd-judge-results__grid">
               <article class="hd-judge-result" *ngFor="let row of judgeResultRows; trackBy: trackByIdFn">
-                <span class="hd-judge-result__avatar"><i class="fa-solid fa-user"></i></span>
+                <span class="hd-judge-result__avatar"><i class="fa-solid fa-user-tie"></i></span>
                 <div class="hd-judge-result__body">
-                  <span class="hd-judge-result__name">{{ row.name }}</span>
+                  <span class="hd-judge-result__name" [title]="row.name">{{ row.name }}</span>
                   <span class="hd-judge-result__meta">
                     <span class="hd-badge" [ngClass]="row.statusTone">{{ row.status }}</span>
                     <span class="hd-badge" [ngClass]="row.progressTone">{{ row.progressLabel }}</span>
@@ -528,8 +571,12 @@
                 </div>
                 <div class="hd-judge-result__score"
                   [class.hd-judge-result__score--empty]="row.finalScore === null">
-                  <strong class="hd-num">{{ row.finalScore === null ? 'لم تُحتسب' : row.finalScore }}</strong>
-                  <small *ngIf="row.finalScore !== null">من 100</small>
+                  <span class="hd-judge-result__score-label">الدرجة النهائية</span>
+                  <strong class="hd-num">{{ row.finalScore === null ? '—' : row.finalScore }}</strong>
+                  <small>{{ row.finalScore === null ? 'لم تُحتسب' : 'من 100' }}</small>
+                </div>
+                <div class="hd-judge-result__meter" *ngIf="row.finalScore !== null" aria-hidden="true">
+                  <span [style.width.%]="row.finalScore"></span>
                 </div>
                 <div class="hd-judge-result__action" *ngIf="canManageEvaluations && row.evaluation">
                   <button type="button" class="hd-btn hd-btn--outline hd-btn--sm"
@@ -542,7 +589,7 @@
             </div>
           </div>
 
-          <div class="hd-banner hd-banner--info" *ngIf="currentRole === 'judge'">
+          <div class="hd-banner hd-banner--info" *ngIf="isJudgeNotApplicant">
             <i class="fa-solid fa-circle-info"></i>
             <span>تعرض هذه اللوحة تقييمك ومتوسط الطلب فقط، ولا تُظهر تقييمات باقي المحكّمين.</span>
           </div>
@@ -654,7 +701,7 @@
       <section
         class="hd-panel"
         id="sec-judges"
-        *ngIf="currentRole !== 'applicant'"
+        *ngIf="canViewJudgeSections"
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
@@ -691,17 +738,6 @@
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-judges')">
-          <app-fourth-arbitrator-panel
-            *ngIf="canAssignJudges"
-            [basePath]="'/appreciation/human/applications'"
-            [applicationId]="applicationId"
-            [application]="application"
-            [judgeOptions]="defaultJudges"
-            [awardClosed]="isAwardClosed"
-            [canAssign]="canAssignJudges"
-            (assigned)="loadApplication()"
-          ></app-fourth-arbitrator-panel>
-
           <ng-container *ngIf="canViewEvaluations">
             <div *ngIf="evaluationsLoading" class="hd-inline-state">
               <i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل
@@ -1956,13 +1992,6 @@
                   {{ cleanAwardSectionTitle(group.title) }}
                 </h3>
                 <span
-                  *ngIf="showGroupProposed(gi)"
-                  class="hd-badge hd-badge--gold hd-proposed-badge"
-                >
-                  الدرجة المقترحة: {{ getGroupProposedScore(group.key) }} من
-                  {{ getGroupMax(group.key) }}
-                </span>
-                <span
                   class="hd-cat-head__count hd-num"
                   [title]="
                     'المفعّل ' +
@@ -2388,10 +2417,14 @@
             class="hd-stats"
           >
             <div class="hd-stat hd-stat--gold">
-              <span class="hd-stat__label">متوسط الدرجة الكلية</span>
+              <span class="hd-stat__label">الدرجة النهائية (من الطلب)</span>
               <span class="hd-stat__value hd-num">{{
-                evaluationSummary.finalAvgScore ?? 0
+                application?.finalAvgScore ?? 0
               }}</span>
+            </div>
+            <div class="hd-stat" *ngIf="replacedJudgesCount > 0">
+              <span class="hd-stat__label">محكّمون مستبدلون</span>
+              <span class="hd-stat__value hd-num">{{ replacedJudgesCount }}</span>
             </div>
             <div class="hd-stat">
               <span class="hd-stat__label">إجمالي التقييمات</span>
@@ -2405,58 +2438,6 @@
                 evaluationSummary.countedEvaluations ?? 0
               }}</span>
             </div>
-          </div>
-
-          <div *ngIf="orderedScoreDetails.length" class="hd-summary-wrap">
-            <table class="hd-summary-table">
-              <thead>
-                <tr>
-                  <th>البند</th>
-                  <th>أساس التقييم</th>
-                  <th class="hd-center">متوسط درجات المحكّمين</th>
-                  <th class="hd-center">الحد الأقصى</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  *ngFor="
-                    let detail of orderedScoreDetails;
-                    trackBy: trackByIndex
-                  "
-                  [class.hd-row-total]="
-                    isTotalKey(detail.key) ||
-                    detail.key === 'councilApprovedResearchScore'
-                  "
-                  [class.hd-row-final]="detail.key === 'finalScore'"
-                >
-                  <td class="hd-summary-item">
-                    {{ getScoreDetailLabel(detail.key) }}
-                  </td>
-                  <td>
-                    <ul class="hd-method-list">
-                      <li *ngFor="let line of getScoreMethodLines(detail.key)">
-                        {{ line }}
-                      </li>
-                    </ul>
-                  </td>
-                  <td class="hd-center">
-                    <span
-                      class="hd-avg-score hd-num"
-                      [class.hd-avg-score--none]="
-                        getAverageJudgeScore(detail.key) === '—' ||
-                        getAverageJudgeScore(detail.key) === 0
-                      "
-                      >{{ getAverageJudgeScore(detail.key) }}</span
-                    >
-                  </td>
-                  <td class="hd-center">
-                    <span class="hd-max-badge hd-num">{{
-                      detail.max ?? "—"
-                    }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
           </div>
         </div>
       </section>
@@ -2597,6 +2578,46 @@
     </div>
   </div>
 
+  <!-- لوحة المحكّم الرابع كـ modal ظاهر بدون تمرير الصفحة -->
+  <div
+    class="hd-modal-overlay"
+    *ngIf="showFourthPanel"
+    (click)="closeFourthPanel()"
+  >
+    <div
+      class="hd-modal-card hd-modal-card--fourth-panel"
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="hd-modal-header">
+        <span class="hd-modal-icon"><i class="fa-solid fa-user-shield"></i></span>
+        <h3 class="hd-modal-title">المحكّم الرابع</h3>
+        <button
+          type="button"
+          class="hd-modal-close"
+          (click)="closeFourthPanel()"
+          aria-label="إغلاق"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="hd-modal-body hd-fourth-panel-body">
+        <app-fourth-judge-panel
+          *ngIf="canAssignJudges"
+          [applicationId]="applicationId"
+          [application]="application"
+          [judgeOptions]="defaultJudges"
+          [awardClosed]="isAwardClosed"
+          [canAssign]="canAssignJudges"
+          [fourthAsPrimary]="true"
+          [embedded]="true"
+         (assignFourth)="assignFourthJudge($event)"></app-fourth-judge-panel>
+      </div>
+    </div>
+  </div>
+
   <!-- تعيين المحكمين -->
   <div
     class="hd-modal-overlay"
@@ -2628,23 +2649,6 @@
         >
           <i class="fa-solid fa-circle-exclamation"></i>
           {{ judgeAssignmentError }}
-        </div>
-
-        <div class="hd-form-group" *ngIf="hasJudgeReplacement">
-          <label class="hd-form-label" for="replacementReason">
-            <i class="fa-solid fa-user-slash"></i>
-            سبب استبدال المحكّم
-            <span class="hd-required">*</span>
-          </label>
-          <textarea
-            id="replacementReason"
-            name="replacementReason"
-            class="hd-input"
-            rows="2"
-            maxlength="500"
-            [(ngModel)]="replacementReason"
-            [placeholder]="replacementReasonHint"
-          ></textarea>
         </div>
 
         <div class="hd-judge-search">

@@ -9,6 +9,7 @@
         <p class="he-hero__subtitle">
           <span class="he-pill he-pill--sector"><i class="fa-solid fa-people-group" aria-hidden="true"></i> القطاع الإنساني</span>
           حالة التحكيم: <span class="he-pill he-pill--warning">{{ judgeProgressLabel }}</span>
+          <span class="he-pill" *ngIf="mySavedFinalScore !== null">درجتك المحفوظة: {{ mySavedFinalScore }}</span>
         </p>
       </div>
     </div>
@@ -17,6 +18,16 @@
       <button type="button" class="he-btn he-btn--outline" (click)="goBack()" title="الرجوع إلى الطلب">
         <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
         <span>رجوع إلى الطلب</span>
+      </button>
+      <button type="button" class="he-btn he-btn--primary" *ngIf="application && myJudgeProgress === 'not_started'"
+        (click)="startJudging()" [disabled]="judgingBusy" title="بدء التحكيم على هذا الطلب">
+        <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
+        <span>{{ judgingBusy ? 'جارٍ البدء…' : 'بدء التحكيم' }}</span>
+      </button>
+      <button type="button" class="he-btn he-btn--primary" *ngIf="application && myJudgeProgress === 'started'"
+        (click)="finishJudging()" [disabled]="judgingBusy || saving" title="إنهاء التحكيم وقفل التقييم">
+        <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
+        <span>{{ judgingBusy ? 'جارٍ الإنهاء…' : 'إنهاء التحكيم' }}</span>
       </button>
     </div>
   </header>
@@ -38,7 +49,7 @@
       </div>
       <div class="he-kv">
         <span class="he-kv__label"><i class="fa-solid fa-user-check"></i> المحكّم</span>
-        <span class="he-kv__value">{{ reviewerForm?.get('name')?.value || '—' }}</span>
+        <span class="he-kv__value">{{ judgeName() }}</span>
       </div>
     </div>
   </div>
@@ -77,7 +88,11 @@
           <div class="he-criterion-row" [formGroup]="researchScoreGroup(row.formIndex)">
             <div class="he-criterion-main">
               <span class="he-item-tag" [ngClass]="isCouncil ? 'item-tag--council' : 'item-tag--international'">
-                {{ isCouncil ? 'بحث مجلس' : 'بحث دولي' }}
+                {{
+                  isCouncil
+                    ? 'بحث مقيم من المجلس الأعلى'
+                    : 'بحث مقيم دوليًا'
+                }}
               </span>
               <h3 class="he-criterion-title">{{ row.entry.researchTitle || row.entry.journalTitle || '—' }}</h3>
               <p class="he-criterion-hint">
@@ -157,6 +172,24 @@
                 placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
                 [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات البحث'" />
             </div>
+
+            <ng-container *ngIf="researchDetails(row.entry) as facts">
+              <div class="he-facts" *ngIf="facts.length">
+                <div class="he-facts__head">
+                  <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+                  <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                  <span class="he-facts__count">{{ facts.length }}</span>
+                </div>
+                <div class="he-facts__list" role="list">
+                  <span class="he-fact" role="listitem"
+                    [ngClass]="'he-fact--' + detailKind(d.label, d.value)"
+                    *ngFor="let d of facts">
+                    <span class="he-fact__label">{{ d.label }}</span>
+                    <b class="he-fact__value he-num">{{ d.value }}</b>
+                  </span>
+                </div>
+              </div>
+            </ng-container>
           </div>
         </ng-template>
 
@@ -167,6 +200,11 @@
               <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-book"></i></span>
               <div>
                 <h2>الإنتاج العلمي الدولي</h2>
+                <p class="he-section-sub">
+                  <span class="he-count-chip">عدد الأبحاث: {{ councilResearchRows.length + internationalResearchRows.length }}</span>
+                  <span class="he-count-chip">مقيم من المجلس الأعلى: {{ councilResearchRows.length }}</span>
+                  <span class="he-count-chip">دولي: {{ internationalResearchRows.length }}</span>
+                </p>
               </div>
             </div>
             <div class="he-section-head__score">
@@ -190,7 +228,7 @@
           </p>
 
           <div class="he-section-foot">
-            <span>إجمالي القسم أ (بعد تطبيق السقف)</span>
+            <span>إجمالي القسم أ</span>
             <strong class="he-num">{{ sectionATotal }} / 40</strong>
           </div>
         </section>
@@ -202,6 +240,9 @@
               <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-microscope"></i></span>
               <div>
                 <h2>النشاط العلمي والمجتمعي</h2>
+                <p class="he-section-sub">
+                  <span class="he-count-chip">عدد البنود: {{ bGroup.criteria.length }}</span>
+                </p>
               </div>
             </div>
             <div class="he-section-head__score">
@@ -220,7 +261,7 @@
                 <h3 class="he-criterion-title">{{ criterion.label }}</h3>
                 <p class="he-criterion-hint">{{ criterion.hint }}</p>
                 <span class="he-quantity-chip" *ngIf="quantityOf(bGroup.key, criterion.path) !== null">
-                  الكمية المحتسبة: <strong class="he-num">{{ quantityOf(bGroup.key, criterion.path) }}</strong>
+                  المُحتسب من الطلب: <strong class="he-num">{{ quantityOf(bGroup.key, criterion.path) }}</strong>
                 </span>
                 <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(bGroup.key, criterion.path) }}</strong></span>
               </div>
@@ -259,11 +300,29 @@
                   placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
                   [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات ' + criterion.label" />
               </div>
+
+              <ng-container *ngIf="criterionDetails(bGroup.key, criterion.path) as facts">
+                <div class="he-facts" *ngIf="facts.length">
+                  <div class="he-facts__head">
+                    <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+                    <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                    <span class="he-facts__count">{{ facts.length }}</span>
+                  </div>
+                  <div class="he-facts__list" role="list">
+                    <span class="he-fact" role="listitem"
+                      [ngClass]="'he-fact--' + detailKind(d.label, d.value)"
+                      *ngFor="let d of facts">
+                      <span class="he-fact__label">{{ d.label }}</span>
+                      <b class="he-fact__value he-num">{{ d.value }}</b>
+                    </span>
+                  </div>
+                </div>
+              </ng-container>
             </div>
           </div>
 
           <div class="he-section-foot">
-            <span>إجمالي القسم ب (بعد تطبيق السقف)</span>
+            <span>إجمالي القسم ب</span>
             <strong class="he-num">{{ sectionBTotal }} / 35</strong>
           </div>
         </section>
@@ -275,6 +334,9 @@
               <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
               <div>
                 <h2>الأنشطة الإدارية والمجتمعية</h2>
+                <p class="he-section-sub">
+                  <span class="he-count-chip">عدد البنود: {{ cGroup.criteria.length }}</span>
+                </p>
               </div>
             </div>
             <div class="he-section-head__score">
@@ -293,7 +355,7 @@
                 <h3 class="he-criterion-title">{{ criterion.label }}</h3>
                 <p class="he-criterion-hint">{{ criterion.hint }}</p>
                 <span class="he-quantity-chip" *ngIf="quantityOf(cGroup.key, criterion.path) !== null">
-                  الكمية المحتسبة: <strong class="he-num">{{ quantityOf(cGroup.key, criterion.path) }}</strong>
+                  المُحتسب من الطلب: <strong class="he-num">{{ quantityOf(cGroup.key, criterion.path) }}</strong>
                 </span>
                 <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(cGroup.key, criterion.path) }}</strong></span>
               </div>
@@ -332,11 +394,29 @@
                   placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
                   [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات ' + criterion.label" />
               </div>
+
+              <ng-container *ngIf="criterionDetails(cGroup.key, criterion.path) as facts">
+                <div class="he-facts" *ngIf="facts.length">
+                  <div class="he-facts__head">
+                    <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+                    <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                    <span class="he-facts__count">{{ facts.length }}</span>
+                  </div>
+                  <div class="he-facts__list" role="list">
+                    <span class="he-fact" role="listitem"
+                      [ngClass]="'he-fact--' + detailKind(d.label, d.value)"
+                      *ngFor="let d of facts">
+                      <span class="he-fact__label">{{ d.label }}</span>
+                      <b class="he-fact__value he-num">{{ d.value }}</b>
+                    </span>
+                  </div>
+                </div>
+              </ng-container>
             </div>
           </div>
 
           <div class="he-section-foot">
-            <span>إجمالي القسم ج (بعد تطبيق السقف)</span>
+            <span>إجمالي القسم ج</span>
             <strong class="he-num">{{ sectionCTotal }} / 25</strong>
           </div>
         </section>
@@ -428,6 +508,11 @@
         <button type="button" class="he-btn he-btn--primary he-submit-btn" (click)="submit()" [disabled]="saving || confirmingSubmit" title="تقديم التحكيم">
           <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
           <span>{{ saving || confirmingSubmit ? 'جارٍ الحفظ…' : 'تقديم التحكيم' }}</span>
+        </button>
+        <button type="button" class="he-btn he-btn--outline" (click)="finishJudging()" [disabled]="judgingBusy || saving"
+          title="إنهاء التحكيم وقفل التقييم نهائيًا">
+          <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
+          <span>{{ judgingBusy ? 'جارٍ الإنهاء…' : 'إنهاء التحكيم' }}</span>
         </button>
       </div>
     </div>

@@ -60,7 +60,7 @@ describe('user-facing error messages', () => {
   it('يستخدم fallback الصفحة إذا لم يوجد أي رسالة من الباك', () => {
     expect(
       getUserErrorMessage({ status: 418, error: null }, 'تعذّر حفظ البيانات. حاول مرة أخرى.')
-    ).toBe('تعذّر حفظ البيانات. حاول مرة أخرى');
+    ).toBe('تعذّر حفظ البيانات. حاول مرة أخرى.');
   });
 
   it('يعيد رسالتنا إذا كان الـfallback عامًا جدًا', () => {

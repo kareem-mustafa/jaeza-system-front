@@ -173,9 +173,6 @@ const SUBMITTED_STATUSES: ReadonlySet<string> = new Set([
   'pending',
   'under_review',
   'evaluated',
-  'accepted',
-  'rejected',
-  'finished',
 ]);
 
 /** هل الطلب مُقدَّم (أي لم يبقَ مسودة)؟ */

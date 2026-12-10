@@ -29,10 +29,7 @@ export type HumanSuperiorityStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
-  | 'evaluated'
-  | 'finished'
-  | 'rejected'
-  | 'accepted';
+  | 'evaluated';
 
 export type HumanCouncilRatingBand = '7' | '5-6' | '3-4' | '1-2';
 
@@ -69,12 +66,6 @@ export interface HumanApplicant {
   college?: HumanAcademicRef | null;
   department?: HumanAcademicRef | null;
   [key: string]: any;
-}
-
-export interface HumanInternationalPublishing {
-  _id?: string;
-  hIndex?: number;
-  citations?: number;
 }
 
 export type HumanResearchAuthorRef = string | { _id: string };
@@ -130,8 +121,6 @@ export interface HumanResearchEntryBase {
   DOIFactor: string;
   impactFactor: number | null;
   isSpecialized: boolean;
-  /** بحث مفهرس Scopus درجة واحدة (3 درجات عند الغياب). */
-  isScopusIndexed?: boolean;
   /** legacy — للتوافق فقط */
   journalRole?: HumanJournalRole | '';
 }
@@ -143,6 +132,7 @@ export interface HumanCouncilResearchEntry extends HumanResearchEntryBase {
 export interface HumanInternationalResearchEntry extends HumanResearchEntryBase {
   quartile: HumanQuartile;
   researcherRole: HumanResearcherRole;
+  isScopusIndexed?: boolean;
   /** أدوار الباحث لقسم «دور الباحث» في التقييم العلمي (باحث اول / باحث مراسل / غير ذلك). */
   researcherRoles?: HumanJournalRole[];
   isFirstAuthor?: boolean;
@@ -157,6 +147,7 @@ export interface HumanPublishedWork {
   _id?: string;
   /** نوع المؤلف: كتاب دولي / كتاب محلي / فصل في كتاب / بحث مرجعي. */
   scope?: 'international' | 'local' | 'chapter' | 'review' | '';
+  file?: string | null;
   link?: string;
   publishingHousesName?: string;
   publisherName?: string;
@@ -173,8 +164,8 @@ export interface HumanPublishedWork {
 export interface HumanTranslationWork {
   _id?: string;
   title?: string;
+  file?: string | null;
   url?: string | null;
-  count?: number | null;
 }
 
 /* ============================================================
@@ -189,7 +180,7 @@ export interface HumanCountedItem {
 export interface HumanCommunityActivity {
   _id?: string;
   title?: string | string[];
-  administrativePosition?: string | null;
+  file?: string | null;
   active?: boolean;
   count?: number | null;
 }
@@ -197,6 +188,7 @@ export interface HumanCommunityActivity {
 export interface HumanAdministrativePosition {
   _id?: string;
   title?: string | string[];
+  file?: string | null;
   active?: boolean;
   count?: number | null;
 }
@@ -233,6 +225,8 @@ export type HumanJudgeEntry = string | HumanApplicant;
 export interface HumanJudgeProgress {
   judgeId: string | { _id?: string };
   status: string;
+  /** primary = محكّم أساسي، fourth = المحكّم الرابع. */
+  slot?: 'primary' | 'fourth' | string | null;
   statusLabel?: string | null;
   startedAt?: string | null;
   finishedAt?: string | null;
@@ -272,7 +266,9 @@ export interface HumanSuperiorityApplication {
   statusReason?: string | null;
   statusHistory?: HumanStatusHistoryItem[];
   finalAvgScore: number | null;
-  internationalPublishing: HumanInternationalPublishing;
+  fourthJudgeEligible?: boolean;
+  effectiveStatus?: string | null;
+  attachments?: any[] | null;
   councilApprovedResearch: HumanCouncilResearchEntry[];
   internationalResearchEvaluation: HumanInternationalResearchEntry[];
   scientificActivity: HumanScientificActivity;
@@ -319,7 +315,6 @@ export interface HumanStatusParams {
 export interface HumanAssignJudgersParams {
   applicationId: string;
   judgeIds: string[];
-  reason?: string;
 }
 
 /* ============================================================
@@ -334,13 +329,6 @@ export interface HumanResearchScore {
   fromCouncil?: boolean;
 }
 
-export interface HumanReviewerInfo {
-  name?: string;
-  nationalId?: string;
-  mobile?: string;
-  specialization?: string;
-  signature?: string;
-}
 
 export interface HumanEvaluationInput {
   /** أ-1 أبحاث المجلس الأعلى — بحد أقصى 20 */
@@ -368,10 +356,11 @@ export interface HumanEvaluationInput {
   finalScore?: number;
   /** درجات كل بحث على حدة (درجة البحث + درجة دور الباحث). */
   researchScores?: HumanResearchScore[];
+  /** درجة كل بحث معتمد من المجلس — منفصلة عن أبحاث القسم الدولي. */
+  councilApproved?: HumanResearchScore[];
   /** ملاحظات البنود: مفتاح البند → نص الملاحظة. */
   notes?: Record<string, string>;
   /** بيانات المحكّم في تذييل الاستمارة. */
-  reviewer?: HumanReviewerInfo;
 }
 
 /** جدول «أسس احتساب الدرجة» كما ورد في الورقة الرسمية. */
@@ -483,15 +472,6 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
    Score details
    ============================================================ */
 
-export interface HumanScoreDetail {
-  key: string;
-  suggested?: number | null;
-  max?: number | null;
-  quantity?: number | null;
-  label?: string;
-  hint?: string;
-  breakdown?: Record<string, number> | null;
-}
 
 /* ============================================================
    Evaluations
@@ -526,8 +506,9 @@ export interface HumanEvaluationScores {
   block6?: { total?: number | null } | null;
   scientificActivityTotal?: number | null;
   researchScores?: HumanResearchScore[] | null;
+  /** درجة كل بحث معتمد من المجلس — منفصلة عن أبحاث القسم الدولي. */
+  councilApproved?: HumanResearchScore[] | null;
   notes?: Record<string, string> | null;
-  reviewer?: HumanReviewerInfo | null;
   finalScore?: number | null;
 }
 
@@ -535,9 +516,11 @@ export interface HumanEvaluation {
   _id?: string;
   awardId?: string | null;
   applicantId?: string | null;
-  judgmentId?: HumanJudgeEntry | null;
+  judgeId?: HumanJudgeEntry | null;
   application?: string | null;
   evaluation?: HumanEvaluationScores | null;
+  /** درجة المحكّم النهائية المحفوظة على التقييم نفسه. */
+  myFinalScore?: number | null;
   statusOfJudgment?: string | null;
   createdAt?: string;
   updatedAt?: string;
@@ -550,11 +533,12 @@ export interface HumanMyEvaluation {
 }
 
 export interface HumanEvaluationSummary {
-  suggested?: { evaluation?: HumanEvaluationScores | null; scoreDetails?: HumanScoreDetail[] | null; researchScores?: HumanResearchScore[] | null } | null;
   finalAvgScore?: number | null;
   evaluationsCount?: number | null;
   countedEvaluations?: number | null;
   totalEvaluationsCount?: number | null;
+  fourthJudge?: { judgeId: string; statusLabel: string } | null;
+  replacedJudges?: Array<{ judgeId: string; statusLabel: string; finalScore: number | null }> | null;
   evaluations?: HumanEvaluation[] | null;
   mine?: HumanEvaluation | null;
 }
@@ -564,15 +548,6 @@ export interface HumanEvaluationsResponse {
   summary: HumanEvaluationSummary;
 }
 
-export interface HumanSuggestedGrades {
-  evaluation?: HumanEvaluationScores | null;
-  scoreDetails?: HumanScoreDetail[] | null;
-  researchScores?: HumanResearchScore[] | null;
-  limits?: Record<string, unknown> | null;
-  status?: string | null;
-  referenceCode?: string | null;
-  finalAvgScore?: number | null;
-}
 
 export interface HumanEvaluationView {
   ref: HumanEvaluation;
@@ -609,9 +584,6 @@ export const HUMAN_STATUS_LABELS: Record<HumanSuperiorityStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
-  finished: 'مُنجز',
-  rejected: 'مرفوض',
-  accepted: 'مقبول',
 };
 
 export const HUMAN_STATUS_COLORS: Record<HumanSuperiorityStatus, string> = {
@@ -619,9 +591,6 @@ export const HUMAN_STATUS_COLORS: Record<HumanSuperiorityStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
-  finished: 'green',
-  rejected: 'red',
-  accepted: 'green',
 };
 
 export const HUMAN_COUNCIL_RATING_BANDS: { value: HumanCouncilRatingBand; label: string }[] = [
@@ -643,15 +612,6 @@ export const HUMAN_QUARTILE_LABELS: Record<HumanQuartile, string> = {
 // لا يوجد حد أقصى لعدد الأبحاث في الطلب (وفق المتطلبات المعتمدة).
 export const MAX_HUMAN_RESEARCH_ENTRIES: number | null = null;
 
-/** تفصيل درجة كل بحث داخل قسم النشر (يحدده المحكّم) — مطابق للباك */
-export const HUMAN_RESEARCH_DETAIL = {
-  /** البحث الدولي: أعلى درجة بحث في جدول الأرباع بعمود «مشارك» */
-  maxResearchScore: 5,
-  /** بحث المجلس الأعلى: أعلى درجة في جدول تقييم المجلس */
-  councilMaxResearchScore: 5,
-  /** درجة دور الباحث للأبحاث الدولية فقط: وحيد = 2، مراسل = 1، مشارك = 0 */
-  maxRoleScore: 2,
-} as const;
 /* ============================================================
    Factories
    ============================================================ */
@@ -669,7 +629,6 @@ export const createBlankHumanCouncilEntry = (): HumanCouncilResearchEntry => ({
   DOIFactor: '',
   impactFactor: null,
   isSpecialized: false,
-  isScopusIndexed: false,
   councilRatingBand: '7',
 });
 
@@ -691,12 +650,6 @@ export const createBlankHumanInternationalEntry = (): HumanInternationalResearch
   researcherRole: 'وحيد',
 });
 
-export const createBlankHumanInternationalPublishing = (): HumanInternationalPublishing => ({
-  _id: undefined,
-  hIndex: 0,
-  citations: 0,
-});
-
 export const createBlankHumanApplication = (): HumanSuperiorityApplication => ({
   _id: '',
   referenceCode: null,
@@ -710,7 +663,6 @@ export const createBlankHumanApplication = (): HumanSuperiorityApplication => ({
   statusReason: null,
   statusHistory: [],
   finalAvgScore: null,
-  internationalPublishing: createBlankHumanInternationalPublishing(),
   councilApprovedResearch: [],
   internationalResearchEvaluation: [],
   scientificActivity: {} as HumanScientificActivity,

@@ -315,22 +315,6 @@
             </span>
           </div>
 
-          <!-- سبب الاستبدال -->
-          <div class="judge-reason" *ngIf="showReplacementReason">
-            <div class="judge-reason__head" *ngIf="!judgeAssignmentError">
-              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
-              <span>يجب كتابة سبب استبدال المحكّم أو إزالته</span>
-            </div>
-            <label class="judge-reason__label" for="replacementReason">سبب الاستبدال *</label>
-            <textarea
-              id="replacementReason"
-              class="judge-reason__input"
-              rows="3"
-              [(ngModel)]="replacementReason"
-              placeholder="اكتب سبب استبدال المحكّم أو إزالته (مثال: اعتذار المحكّم أو طلبه إنهاء عمله)."
-            ></textarea>
-          </div>
-
           <!-- قائمة المحكّمين -->
           <div class="judges-list">
             <label

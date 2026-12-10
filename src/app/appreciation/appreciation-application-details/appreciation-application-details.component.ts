@@ -46,8 +46,8 @@ import {
   AppreciationStatusHistoryItem,
   AppreciationActivityField,
   AppreciationActivityGroup,
-  AppreciationFourthArbitratorStatus,
   AppreciationScientificActivity,
+  normalizeAppreciationCommunityTitle,
 } from '../models/appreciation.models';
 import {
   getComponentErrorMessage,
@@ -74,10 +74,13 @@ import {
 } from '../../core/utils/award-kind';
 
 /** الحالات المسموح فيها بالتعديل لصاحب الطلب. */
-const EDITABLE_STATUSES: ReadonlyArray<AppreciationStatus> = ['draft', 'pending'];
+const EDITABLE_STATUSES: ReadonlyArray<AppreciationStatus> = [
+  'draft',
+  'pending',
+];
 
 /** فلتر نوع الملف في قسم المرفقات. */
-export type AttachmentFilter = 'all' | 'pdf' | 'image';
+export type AttachmentFilter = 'all' | 'file' | 'image';
 
 /** مرفق جاهز للعرض مع بياناته الإضافية. */
 export interface AttachmentView {
@@ -112,17 +115,72 @@ interface AttachmentGroupMeta {
 
 /** تجميع أنواع المرفقات (itemType) في مجموعات مفهومة للمستخدم. */
 const ATTACHMENT_GROUPS: Record<string, AttachmentGroupMeta> = {
-  publishing: { key: 'publishing', title: 'النشر العلمي الدولي', icon: 'fa-chart-line', order: 1 },
-  agp: { key: 'agp', title: 'الجوائز والمنح والبراءات', icon: 'fa-award', order: 2 },
-  bodies: { key: 'bodies', title: 'العضوية في الهيئات العلمية', icon: 'fa-building-columns', order: 3 },
-  conferences: { key: 'conferences', title: 'المؤتمرات والمعارض', icon: 'fa-microphone-lines', order: 4 },
-  thesis: { key: 'thesis', title: 'الإشراف على الرسائل العلمية', icon: 'fa-graduation-cap', order: 5 },
-  review: { key: 'review', title: 'الأنشطة التحكيمية', icon: 'fa-scale-balanced', order: 6 },
-  funded: { key: 'funded', title: 'الأبحاث الممولة', icon: 'fa-coins', order: 7 },
-  works: { key: 'works', title: 'المؤلفات العلمية المنشورة', icon: 'fa-book-open', order: 8 },
-  community: { key: 'community', title: 'الأنشطة المجتمعية', icon: 'fa-people-group', order: 9 },
-  positions: { key: 'positions', title: 'المناصب الإدارية', icon: 'fa-briefcase', order: 10 },
-  other: { key: 'other', title: 'مرفقات أخرى', icon: 'fa-folder-open', order: 99 },
+  publishing: {
+    key: 'publishing',
+    title: 'النشر العلمي الدولي',
+    icon: 'fa-chart-line',
+    order: 1,
+  },
+  agp: {
+    key: 'agp',
+    title: 'الجوائز والمنح والبراءات',
+    icon: 'fa-award',
+    order: 2,
+  },
+  bodies: {
+    key: 'bodies',
+    title: 'العضوية في الهيئات العلمية',
+    icon: 'fa-building-columns',
+    order: 3,
+  },
+  conferences: {
+    key: 'conferences',
+    title: 'المؤتمرات والمعارض',
+    icon: 'fa-microphone-lines',
+    order: 4,
+  },
+  thesis: {
+    key: 'thesis',
+    title: 'الإشراف على الرسائل العلمية',
+    icon: 'fa-graduation-cap',
+    order: 5,
+  },
+  review: {
+    key: 'review',
+    title: 'الأنشطة التحكيمية',
+    icon: 'fa-scale-balanced',
+    order: 6,
+  },
+  funded: {
+    key: 'funded',
+    title: 'الأبحاث الممولة',
+    icon: 'fa-coins',
+    order: 7,
+  },
+  works: {
+    key: 'works',
+    title: 'المؤلفات العلمية المنشورة',
+    icon: 'fa-book-open',
+    order: 8,
+  },
+  community: {
+    key: 'community',
+    title: 'الأنشطة المجتمعية',
+    icon: 'fa-people-group',
+    order: 9,
+  },
+  positions: {
+    key: 'positions',
+    title: 'المناصب الإدارية',
+    icon: 'fa-briefcase',
+    order: 10,
+  },
+  other: {
+    key: 'other',
+    title: 'مرفقات أخرى',
+    icon: 'fa-folder-open',
+    order: 99,
+  },
 };
 
 const ATTACHMENT_GROUP_OF_TYPE: Record<string, string> = {
@@ -135,9 +193,7 @@ const ATTACHMENT_GROUP_OF_TYPE: Record<string, string> = {
   isLocal: 'bodies',
   isInternationalConference: 'conferences',
   isLocalConference: 'conferences',
-  isParticipatingConference: 'conferences',
-  isInternationalArtsExhibition: 'conferences',
-  isLocalArtsExhibition: 'conferences',
+  isOrganizing: 'conferences',
   isSupervised: 'thesis',
   isThesis: 'review',
   isBook: 'review',
@@ -151,50 +207,6 @@ const ATTACHMENT_GROUP_OF_TYPE: Record<string, string> = {
   administrativePositions: 'positions',
 };
 
-/* ============================================================
-   بنود النشاط العلمي (القطاع العام)
-   الباك بيحفظ/بيرجّع المجموعات كـ«مصفوفات عناصر» (scope/kind/type/role)
-   بينما الواجهة القديمة كانت بتتوقّع كائنات أعلام وعدّادات.
-   الخرائط دي بترجّع قيم enums الباك لمفاتيح العرض.
-   ============================================================ */
-const SA_AGP_SCOPE_KEYS: Record<string, string> = {
-  'عالمي': 'isGlobal',
-  'إقليمي': 'isRegional',
-  'محلي': 'isLocal',
-};
-
-const SA_AGP_KIND_KEYS: Record<string, string> = {
-  'جائزة': 'award',
-  'منحة': 'grants',
-  'براءة اختراع': 'patents',
-};
-
-const SA_MEMBERSHIP_TYPE_KEYS: Record<string, string> = {
-  'هيئة تحرير مجلة دولية مفهرسة في Scopus أو WoS': 'isInternational',
-  'عضوية جمعية علمية متخصصة': 'isSpecial',
-  'عضوية في هيئة علمية محلية': 'isLocal',
-};
-
-const SA_CONFERENCE_TYPE_KEYS: Record<string, string> = {
-  'حضور مؤتمر دولي': 'isInternationalConference',
-  'حضور مؤتمر محلي': 'isLocalConference',
-  'تنظيم مؤتمر أو ورشة عمل أو رئاسة جلسات': 'isParticipatingConference',
-};
-
-const SA_REVIEW_TYPE_KEYS: Record<string, string> = {
-  'تحكيم أبحاث لمجلة علمية مفهرسة في Scopus أو WoS': 'isInternational',
-  'تحكيم رسائل علمية': 'isThesis',
-  'تحكيم كتب لدور النشر الدولية': 'isBook',
-  'تحكيم للجان العلمية (لجان الترقيات)': 'isPromotionCommittee',
-};
-
-const SA_FUNDED_ROLE_KEYS: Record<string, string> = {
-  'باحث رئيسي في مشروع ممول من أكاديمية البحث العلمي والتكنولوجيا أو جهة دولية': 'isMain',
-  'باحث مشارك في مشروع ممول من أكاديمية البحث العلمي والتكنولوجيا أو جهة دولية': 'isParticipant',
-  'مشروع بحثي ممول من الجامعة': 'isUni',
-  'إنشاء معمل تخصصي أو مركز بحثي': 'isCenterOrLab',
-};
-
 @Component({
   selector: 'app-appreciation-application-details',
   templateUrl: './appreciation-application-details.component.html',
@@ -204,7 +216,9 @@ const SA_FUNDED_ROLE_KEYS: Record<string, string> = {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AppreciationApplicationDetailsComponent implements OnInit, OnDestroy {
+export class AppreciationApplicationDetailsComponent
+  implements OnInit, OnDestroy
+{
   // ─────────────────────────────── DI ───────────────────────────────
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -243,17 +257,10 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   savingJudges = false;
   judgeAssignmentError: string | null = null;
   judgeSearch = '';
-  replacementReason = '';
 
   // المحكّم الرابع
-  fourthStatus: AppreciationFourthArbitratorStatus | null = null;
-  fourthLoading = false;
-  fourthError: string | null = null;
-  showFourthModal = false;
-  fourthJudgeId: string | null = null;
-  fourthReason = '';
-  fourthSearch = '';
-  savingFourth = false;
+  showFourthPanel = false;
+  fourthJudgeCandidateId = '';
 
   // Delete application
   showDeleteConfirm = false;
@@ -346,9 +353,10 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   /** معرّف المستخدم الحالي (يدعم id و _id). */
   private get currentUserId(): string {
-    const user = this.authService.getCurrentUser() as
-      | { id?: string; _id?: string }
-      | null;
+    const user = this.authService.getCurrentUser() as {
+      id?: string;
+      _id?: string;
+    } | null;
     return String(user?.id || user?._id || '');
   }
 
@@ -383,6 +391,16 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     return this.currentRole === 'supervisor' || this.currentRole === 'admin';
   }
 
+  /** المحكّم صاحب الطلب يُعامَل كمتقدّم عادي على طلبه. */
+  get isJudgeOwner(): boolean {
+    return this.currentRole === 'judge' && this.isOwner;
+  }
+
+  /** أقسام المحكّمين والتقييمات: تختفي عن المحكّم صاحب الطلب كما تختفي عن المتقدّم العادي. */
+  get canViewJudgeSections(): boolean {
+    return this.currentRole !== 'applicant' && !this.isJudgeOwner;
+  }
+
   get isOwner(): boolean {
     const applicant = (this.application as any)?.applicantId;
     const applicantId =
@@ -413,7 +431,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   get canEvaluate(): boolean {
-    if (this.currentRole !== 'judge') return false;
+    if (this.currentRole !== 'judge' || this.isOwner) return false;
     const judgeId = this.currentUserId;
     if (!judgeId) return false;
     return this.getJudges().some((j) => String(j.id) === judgeId);
@@ -457,9 +475,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   private get isInEditableStatus(): boolean {
     return (
       !!this.application &&
-      EDITABLE_STATUSES.includes(
-        this.application.status as AppreciationStatus,
-      )
+      EDITABLE_STATUSES.includes(this.application.status as AppreciationStatus)
     );
   }
 
@@ -580,8 +596,8 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   get judgeProgressDescription(): string {
     return (
-      this.formRules.judgeProgressTransition(this.myJudgeProgress)?.description ||
-      ''
+      this.formRules.judgeProgressTransition(this.myJudgeProgress)
+        ?.description || ''
     );
   }
 
@@ -601,8 +617,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
           this.loading = false;
           // لا بيانات ولا خطأ (مثلاً 403 مُعالَج عامًا) — نوضّح السبب بدل صفحة فاضية.
           if (!this.application && !this.error) {
-            this.error =
-              "لا تملك صلاحية عرض هذا الطلب، أو أنه غير مسند إليك.";
+            this.error = 'لا تملك صلاحية عرض هذا الطلب، أو أنه غير مسند إليك.';
           }
           this.cdr.markForCheck();
         }),
@@ -611,9 +626,8 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
         next: (app) => {
           this.application = app;
           this.activityGroups = this.buildActivityGroups();
-          this.loadFourthArbitrator();
           this.loadMyEvaluation();
-          if (this.allowedActions.canViewReports.allowed) {
+          if (this.allowedActions.canViewReports.allowed && !this.isJudgeOwner) {
             this.loadApplicationReports();
           }
           this.cdr.markForCheck();
@@ -705,7 +719,10 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   /** الحالات المتاحة للتغيير — مع استبعاد الحالة الحالية */
-  get availableStatusOptions(): Array<{ value: AppreciationStatus; label: string }> {
+  get availableStatusOptions(): Array<{
+    value: AppreciationStatus;
+    label: string;
+  }> {
     const current = this.application?.status;
     return this.statusOptions.filter((opt) => opt.value !== current);
   }
@@ -779,10 +796,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     if (!this.canAssignJudges || !this.application) return;
     // تعيين المحكمين متاح فقط بعد إغلاق الجائزة
     if (!this.isAwardClosed) return;
-    // المحكّم الرابع يُدار من بلوكه المستقل، ولا يظهر ضمن الأساسيين
-    this.selectedJudgeIds = this.getPrimaryJudges().map((j) => j.id);
+    // المحكّم الرابع بعد تعيينه عضو عادي في القائمة — يظهر ويُدار معهم.
+    this.selectedJudgeIds = this.getJudges().map((j) => j.id);
     this.judgeAssignmentError = null;
-    this.replacementReason = '';
     this.showJudgeModal = true;
   }
 
@@ -791,13 +807,13 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     this.savingJudges = false;
     this.judgeAssignmentError = null;
     this.judgeSearch = '';
-    this.replacementReason = '';
   }
 
   filteredJudges(): AppreciationJudgeOption[] {
-    // المحكّم الرابع المفعّل ليس أساسيًا، فلا يظهر في قائمة تعيين الأساسيين
-    const fourthId = this.fourthJudgeIdValue;
-    const candidates = this.defaultJudges.filter((j) => j.id !== fourthId);
+    const applicantId = this.applicantIdValue;
+    const candidates = this.defaultJudges.filter(
+      (j) => String(j.id) !== applicantId,
+    );
     const q = (this.judgeSearch || '').trim().toLowerCase();
     if (!q) return candidates;
     return candidates.filter((j) =>
@@ -812,6 +828,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   toggleJudge(judgeId: string): void {
+    if (String(judgeId) === this.applicantIdValue) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
     const idx = this.selectedJudgeIds.indexOf(judgeId);
     if (idx >= 0) {
       this.selectedJudgeIds = this.selectedJudgeIds.filter(
@@ -835,8 +856,27 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     return this.formRules.judgeAssignmentRules('appreciation');
   }
 
+  /** معرّف مقدّم الطلب — لا يُعيَّن محكّمًا على طلبه أبدًا. */
+  get applicantIdValue(): string {
+    const applicant: any = (this.application as any)?.applicantId;
+    if (!applicant) return '';
+    return typeof applicant === 'object'
+      ? String(applicant._id || applicant.id || '')
+      : String(applicant);
+  }
+
+  /** المحكّم الرابع متاح (أهلية) أو مفعّل فعلًا — عندها الحد الأقصى 4 بدل 3. */
+  get hasFourthSlot(): boolean {
+    return (
+      !!(this.application as any)?.fourthJudgeEligible ||
+      (this.application?.judgeProgress || []).some(
+        (p: any) => p?.slot === 'fourth',
+      )
+    );
+  }
+
   get requiredJudgesCount(): number {
-    return this.judgeRules.max;
+    return this.judgeRules.max + (this.hasFourthSlot ? 1 : 0);
   }
 
   get minJudgesCount(): number {
@@ -844,10 +884,16 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   get judgeCountError(): string {
-    return this.judgeRules.countMessage;
+    if (this.requiredJudgesCount === this.judgeRules.max) {
+      return this.judgeRules.countMessage;
+    }
+    return `قائمة المحكّمين: يلزم من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم`;
   }
 
   get judgeCountHint(): string {
+    if (this.hasFourthSlot) {
+      return `قائمة المحكّمين: من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم (بما فيهم المحكّم الرابع).`;
+    }
     return this.judgeRules.hint;
   }
 
@@ -858,8 +904,8 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   get judgeCountRange(): string {
     return this.judgeRules.isExact
-      ? `${this.judgeRules.max}`
-      : `${this.judgeRules.min} - ${this.judgeRules.max}`;
+      ? `${this.requiredJudgesCount}`
+      : `${this.minJudgesCount} - ${this.requiredJudgesCount}`;
   }
 
   get isBelowRecommendedCount(): boolean {
@@ -873,15 +919,6 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     return 'ok';
   }
 
-  get hasJudgeReplacement(): boolean {
-    const current = (this.getPrimaryJudges() || []).map((j) => String(j.id));
-    if (!current.length) return false;
-    return current.some((id) => !this.selectedJudgeIds.includes(id));
-  }
-
-  get replacementReasonHint(): string {
-    return this.formRules.hint('judgeAssignment', 'reason');
-  }
 
   saveJudges(): void {
     if (!this.applicationId || !this.canAssignJudges) return;
@@ -892,16 +929,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       return;
     }
 
-    if (this.hasJudgeReplacement && !this.replacementReason.trim()) {
-      this.judgeAssignmentError = this.formRules.message(
-        'judgeAssignment',
-        'reason',
-        'required',
-      );
+    if (this.applicantIdValue && this.selectedJudgeIds.some((id) => String(id) === this.applicantIdValue)) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
       this.cdr.markForCheck();
       return;
     }
-
     this.savingJudges = true;
     this.judgeAssignmentError = null;
 
@@ -909,7 +941,6 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       .assignJudgers({
         applicationId: this.applicationId,
         judgeIds: this.selectedJudgeIds,
-        reason: this.replacementReason.trim() || undefined,
       })
       .pipe(
         takeUntil(this.destroy$),
@@ -939,48 +970,19 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   // ─────────────────────────── المحكّم الرابع ─────────────────────
 
-  /** حالة أهلية المحكّم الرابع — من الباك (مصدر الشروط الوحيد). */
-  private loadFourthArbitrator(): void {
-    if (!this.applicationId || !this.canAssignJudges) return;
-    this.fourthLoading = true;
-    this.fourthError = null;
-    this.service
-      .getFourthArbitrator(this.applicationId)
-      .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => {
-          this.fourthLoading = false;
-          this.cdr.markForCheck();
-        }),
-      )
-      .subscribe({
-        next: (status) => {
-          this.fourthStatus = status;
-          this.cdr.markForCheck();
-        },
-        error: (err) => {
-          this.fourthStatus = null;
-          if (!isErrorPresentedGlobally(err)) {
-            this.fourthError = getComponentErrorMessage(
-              err,
-              'فشل تحميل حالة المحكّم الرابع',
-            );
-          }
-          this.cdr.markForCheck();
-        },
-      });
-  }
-
-  get fourthInfo(): AppreciationApplication['fourthArbitrator'] {
-    return this.fourthStatus?.fourthArbitrator ?? this.application?.fourthArbitrator ?? null;
-  }
-
+  /** المحكّم الرابع: المحكّم الذي له دور fourth في تقدّم المحكّمين. */
   get fourthJudgeIdValue(): string {
-    return String(this.fourthInfo?.judgeId || '');
+    const entry = (this.application?.judgeProgress || []).find(
+      (item) => item?.slot === 'fourth',
+    );
+    const judge = entry?.judgeId as any;
+    return typeof judge === 'object'
+      ? String(judge?._id || '')
+      : String(judge || '');
   }
 
   get isFourthActive(): boolean {
-    return this.fourthInfo?.status === 'active' && !!this.fourthJudgeIdValue;
+    return !!this.fourthJudgeIdValue;
   }
 
   get fourthRequiredCount(): number {
@@ -988,21 +990,19 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   get fourthFinishedCount(): number {
-    return this.fourthStatus?.finishedJudgeIds?.length ?? 0;
+    return (this.application?.judgeProgress || []).filter(
+      (item) =>
+        (item?.slot || 'primary') === 'primary' && item?.status === 'finished',
+    ).length;
   }
 
-  /** متاح التعيين فقط عندما يؤكد الباك أهلية الطلب ولم يُفعّل الرابع بعد. */
+  /** الأهلية تأتي من حقل الطلب `fourthJudgeEligible`. */
   get fourthAvailable(): boolean {
-    return !!this.fourthStatus?.eligible && !this.isFourthActive;
-  }
-
-  get fourthReasons(): string[] {
-    return (this.fourthStatus?.reasons || []).map((r) => r.message || r.code);
+    return !!this.application?.fourthJudgeEligible && !this.isFourthActive;
   }
 
   get fourthStatusLabel(): string {
     if (this.isFourthActive) return 'مفعّل';
-    if (this.fourthLoading) return 'جارٍ الفحص…';
     if (this.fourthAvailable) return 'متاح الآن';
     return 'غير متاح بعد';
   }
@@ -1014,117 +1014,83 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     return fromOptions || this.getJudgeNameById(id);
   }
 
-  isFourthJudge(judgeId: string): boolean {
-    return !!this.fourthJudgeIdValue && this.fourthJudgeIdValue === String(judgeId);
+  /** مرشحو المحكّم الرابع: كل المحكّمين عدا المعيّنين ومقدّم الطلب. */
+  get fourthJudgeCandidates(): AppreciationJudgeOption[] {
+    const assigned = new Set(this.getJudges().map((j) => String(j.id)));
+    const applicantId = this.applicantIdValue;
+    return this.defaultJudges.filter(
+      (j) => !assigned.has(String(j.id)) && String(j.id) !== applicantId,
+    );
   }
 
-  /** المحكّمون الأساسيون فقط (بدون المحكّم الرابع). */
-  getPrimaryJudges(): AppreciationJudgeView[] {
-    return this.getJudges().filter((j) => !this.isFourthJudge(j.id));
-  }
-
-  openFourthModal(): void {
-    if (!this.canAssignJudges) return;
-    if (!this.isAwardClosed) {
-      this.notificationService.showError(
-        'يُتاح تعيين المحكّم الرابع بعد إغلاق الجائزة.',
-      );
-      return;
-    }
-    if (!this.fourthAvailable) return;
-    this.fourthJudgeId = null;
-    this.fourthReason = '';
-    this.fourthSearch = '';
-    this.fourthError = null;
-    this.showFourthModal = true;
-    if (!this.defaultJudges.length) this.loadJudgesList();
-    this.cdr.markForCheck();
-  }
-
-  closeFourthModal(): void {
-    this.showFourthModal = false;
-    this.savingFourth = false;
-    this.fourthError = null;
-    this.fourthSearch = '';
-  }
-
-  /** المرشّحون للرابع: ليس صاحب الطلب ولا أحد الأساسيين ولا الرابع الحالي. */
-  filteredFourthJudges(): AppreciationJudgeOption[] {
-    const applicant = (this.application as any)?.applicantId;
-    const applicantId =
-      typeof applicant === 'string' ? applicant : String(applicant?._id || '');
-    const taken = new Set(this.getPrimaryJudges().map((j) => String(j.id)));
-    const q = (this.fourthSearch || '').trim().toLowerCase();
-    return this.defaultJudges
-      .filter((j) => j.id !== applicantId && j.id !== this.fourthJudgeIdValue)
-      .filter((j) => !taken.has(j.id))
-      .filter((j) =>
-        !q ||
-        [j.fullName, j.email, j.college, j.department, j.scientificDegree]
-          .filter(Boolean)
-          .some((v) => String(v).toLowerCase().includes(q)),
-      );
-  }
-
-  selectFourthJudge(judgeId: string): void {
-    this.fourthJudgeId = judgeId;
-    this.fourthError = null;
-    this.cdr.markForCheck();
-  }
-
-  saveFourthJudge(): void {
-    if (!this.applicationId || this.savingFourth || !this.canAssignJudges) return;
-    if (!this.fourthJudgeId) {
-      this.fourthError = 'اختر المحكّم الرابع أولًا.';
+  /** تعيين المحكّم الرابع من قائمة المودال: يُضاف آخرًا فيصبح صاحب خانة fourth. */
+  assignFourthJudge(): void {
+    if (!this.applicationId || !this.canAssignJudges || !this.isAwardClosed) return;
+    const fourthId = String(this.fourthJudgeCandidateId || '');
+    if (!fourthId) return;
+    if (fourthId === this.applicantIdValue) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
       this.cdr.markForCheck();
       return;
     }
+    const currentIds = this.getJudges().map((j) => String(j.id));
+    if (currentIds.includes(fourthId)) return;
 
-    this.savingFourth = true;
-    this.fourthError = null;
-
+    this.savingJudges = true;
+    this.judgeAssignmentError = null;
     this.service
-      .activateFourthArbitrator(
-        this.applicationId,
-        this.fourthJudgeId,
-        this.fourthReason.trim() || undefined,
-      )
+      .assignJudgers({
+        applicationId: this.applicationId,
+        judgeIds: [...currentIds, fourthId],
+      })
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
-          this.savingFourth = false;
+          this.savingJudges = false;
           this.cdr.markForCheck();
         }),
       )
       .subscribe({
         next: () => {
-          this.closeFourthModal();
+          this.fourthJudgeCandidateId = '';
+          this.closeFourthPanel();
           this.notificationService.showSuccess(
-            'تم تعيين المحكّم الرابع وتفعيل تحكيمه بنجاح',
+            'تم تعيين المحكّم الرابع بنجاح',
             'تم بنجاح',
           );
           this.loadApplication();
         },
         error: (err) => {
-          this.fourthError = this.fourthErrorMessage(err);
+          this.judgeAssignmentError = getComponentErrorMessage(
+            err,
+            'فشل تعيين المحكّم الرابع',
+          );
           this.cdr.markForCheck();
         },
       });
   }
 
-  /** رسائل الباك (أسباب عدم الأهلية) أولًا، ثم الرسالة العامة. */
-  private fourthErrorMessage(err: unknown): string {
-    const body = (err as { error?: { message?: string; reasons?: Array<{ message?: string }> } })
-      ?.error;
-    const reasons = (body?.reasons || [])
-      .map((r) => r?.message)
-      .filter(Boolean)
-      .join(' ');
-    return reasons || body?.message || getComponentErrorMessage(err, 'فشل تعيين المحكّم الرابع');
+  isFourthJudge(judgeId: string): boolean {
+    return (
+      !!this.fourthJudgeIdValue && this.fourthJudgeIdValue === String(judgeId)
+    );
   }
 
-  refreshFourthArbitrator(): void {
-    this.loadFourthArbitrator();
+  /** كل المحكّمين المعيّنين حاليًا — المحكّم الرابع عضو عادي بعد تفعيله. */
+  getPrimaryJudges(): AppreciationJudgeView[] {
+    return this.getJudges();
+  }
+
+  /** فتح حالة المحكّم الرابع في نافذة مستقلة (ظاهرة بدون تمرير الصفحة). */
+  openFourthPanel(): void {
+    if (!this.canAssignJudges) return;
+    this.showFourthPanel = true;
+    this.cdr.markForCheck();
+  }
+
+  closeFourthPanel(): void {
+    this.showFourthPanel = false;
+    this.cdr.markForCheck();
   }
 
   // ─────────────────────────────── Judging actions ─────────────────
@@ -1157,20 +1123,22 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       return;
     }
 
-    this.confirmationService.confirmAction('finishJudging').then((confirmed) => {
-      if (!confirmed) return;
-      const id = this.applicationId!;
-      // المحكّم حفظ تقييمه دون تسجيل «بدء التحكيم»: نبدأ التحكيم ثم ننهيه
-      const request =
-        this.myJudgeProgress === 'not_started'
-          ? this.service.startJudging(id).pipe(
-              // إن كان «بدء التحكيم» غير متاح (بدأ بالفعل من الخلفية) نُكمل الإنهاء
-              catchError(() => of(null)),
-              switchMap(() => this.service.finishJudging(id)),
-            )
-          : this.service.finishJudging(id);
-      this.runJudgingAction(request, 'finished');
-    });
+    this.confirmationService
+      .confirmAction('finishJudging')
+      .then((confirmed) => {
+        if (!confirmed) return;
+        const id = this.applicationId!;
+        // المحكّم حفظ تقييمه دون تسجيل «بدء التحكيم»: نبدأ التحكيم ثم ننهيه
+        const request =
+          this.myJudgeProgress === 'not_started'
+            ? this.service.startJudging(id).pipe(
+                // إن كان «بدء التحكيم» غير متاح (بدأ بالفعل من الخلفية) نُكمل الإنهاء
+                catchError(() => of(null)),
+                switchMap(() => this.service.finishJudging(id)),
+              )
+            : this.service.finishJudging(id);
+        this.runJudgingAction(request, 'finished');
+      });
   }
 
   private runJudgingAction(
@@ -1207,7 +1175,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
         error: (err) => {
           const status = Number((err as any)?.status || 0);
           if (status === 409) {
-            this.showWarning('الطلب اتغيّر في نفس الوقت — حدّث الصفحة وحاول تاني');
+            this.showWarning(
+              'الطلب اتغيّر في نفس الوقت — حدّث الصفحة وحاول تاني',
+            );
             this.loadApplication();
             return;
           }
@@ -1251,7 +1221,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
           'بيانات النشر الدولي (h-index / الاستشهادات) محفوظة بشكل غير صالح',
         );
       } else if (field.startsWith('scientificActivity')) {
-        messages.add('نوع أحد الأنشطة العلمية/المجتمعية غير مسموح في قطاع العلوم');
+        messages.add(
+          'نوع أحد الأنشطة العلمية/المجتمعية غير مسموح في قطاع العلوم',
+        );
       }
     }
     if (messages.size === 0) {
@@ -1319,12 +1291,6 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       .subscribe({
         next: (summary) => {
           this.evaluationSummary = summary;
-          if (this.evaluationSummary?.finalAvgScore != null) {
-            this.evaluationSummary = {
-              ...this.evaluationSummary,
-              finalAvgScore: this.round2(this.evaluationSummary.finalAvgScore),
-            };
-          }
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -1345,7 +1311,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     this.evalStatusTarget = evaluation;
     const current = evaluation.statusOfJudgment || '';
     const options = this.evaluationStatusOptions;
-    this.newEvalStatus = options.includes(current) ? current : options[0] ?? '';
+    this.newEvalStatus = options.includes(current)
+      ? current
+      : (options[0] ?? '');
     this.showEvalStatusModal = true;
   }
 
@@ -1391,7 +1359,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       });
   }
 
-  async openDeleteEvalConfirm(evaluation: AppreciationEvaluation): Promise<void> {
+  async openDeleteEvalConfirm(
+    evaluation: AppreciationEvaluation,
+  ): Promise<void> {
     if (!this.canManageEvaluations || !evaluation._id) return;
     const confirmed = await this.confirmationService.confirm(
       'سيتم حذف تقييم المحكم نهائيًا، ولا يمكن التراجع عن هذه الخطوة.',
@@ -1428,7 +1398,10 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       .subscribe({
         next: () => {
           this.cancelDeleteEval();
-          this.notificationService.showSuccess('تم حذف التقييم بنجاح', 'تم بنجاح');
+          this.notificationService.showSuccess(
+            'تم حذف التقييم بنجاح',
+            'تم بنجاح',
+          );
           this.loadEvaluations();
           this.loadEvaluationSummary();
         },
@@ -1475,7 +1448,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   /** يظهر قسم التقارير والمستندات لكل من يملك صلاحية عرض التقارير. */
   get showReportsSection(): boolean {
-    return this.allowedActions.canViewReports.allowed;
+    return this.allowedActions.canViewReports.allowed && !this.isJudgeOwner;
   }
 
   reportDate(report: Report): string {
@@ -1752,12 +1725,14 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   /** ✅ يرجع مرفقات البحث كـ Key/Value (يدعم object أو array) */
-  getAttachmentEntries(attachments: unknown): Array<{ key: string; value: string }> {
+  getAttachmentEntries(
+    attachments: unknown,
+  ): Array<{ key: string; value: string }> {
     if (!attachments) return [];
     if (Array.isArray(attachments)) {
       return attachments
         .map((item: any, index: number) => {
-          const url = item?.url || item?.path || item?.pdf || item;
+          const url = item?.url || item?.path || item?.file || item;
           if (typeof url !== 'string' || !url) return null;
           return { key: item?.name || `مرفق ${index + 1}`, value: url };
         })
@@ -1787,11 +1762,12 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   // ─────────────────────────────── Getters / display ───────────────
-  readonly statusOptions: Array<{ value: AppreciationStatus; label: string }> = [
-    { value: 'pending', label: APPRECIATION_STATUS_LABELS.pending },
-    { value: 'under_review', label: APPRECIATION_STATUS_LABELS.under_review },
-    { value: 'evaluated', label: APPRECIATION_STATUS_LABELS.evaluated },
-  ];
+  readonly statusOptions: Array<{ value: AppreciationStatus; label: string }> =
+    [
+      { value: 'pending', label: APPRECIATION_STATUS_LABELS.pending },
+      { value: 'under_review', label: APPRECIATION_STATUS_LABELS.under_review },
+      { value: 'evaluated', label: APPRECIATION_STATUS_LABELS.evaluated },
+    ];
 
   getStatusLabel(status: AppreciationStatus): string {
     return APPRECIATION_STATUS_LABELS[status] ?? status;
@@ -1831,7 +1807,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   /** الدرجة النهائية: درجة المحكّم نفسه، أو المتوسط المجمّع، أو الدرجة المعتمدة. */
   get finalScoreNumber(): number | null {
     const isPrivateJudge =
-      this.currentRole === 'judge' && !this.canViewEvaluationSummary;
+      this.isJudgeNotApplicant && !this.canViewEvaluationSummary;
 
     // المحكّم الذي لا يرى ملخّص التقييمات يجب أن يرى درجته الشخصية فقط.
     if (isPrivateJudge) {
@@ -1841,23 +1817,20 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
         : null;
     }
 
-    // للمشرف/الإدارة: المتوسط المجمّع الأحدث أولًا ثم الدرجة المخزّنة في الطلب.
-    const summaryScore = this.evaluationSummary?.finalAvgScore;
-    if (
-      this.canViewEvaluationSummary &&
-      summaryScore !== null &&
-      summaryScore !== undefined &&
-      Number.isFinite(Number(summaryScore))
-    ) {
-      return this.round2(Number(summaryScore));
-    }
-
+    // المتوسط النهائي يُقرأ من مستند الطلب فقط.
     const appScore = (this.application as any)?.finalAvgScore;
-    if (appScore !== null && appScore !== undefined && Number.isFinite(Number(appScore))) {
+    if (
+      appScore !== null &&
+      appScore !== undefined &&
+      Number.isFinite(Number(appScore))
+    ) {
       return this.round2(Number(appScore));
     }
 
-    if (this.currentRole === 'judge' && this.myEvaluationView?.finalScore != null) {
+    if (
+      this.isJudgeNotApplicant &&
+      this.myEvaluationView?.finalScore != null
+    ) {
       return this.round2(this.myEvaluationView.finalScore);
     }
     return null;
@@ -1868,7 +1841,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   getFinalScore(): string {
-    return this.finalScoreNumber === null ? '—' : String(this.finalScoreNumber);
+    // القيمة تأتي من الـAPI كما هي مخزّنة في قاعدة البيانات (finalScore / finalAvgScore)
+    // وتُعرض دائمًا برقمين عشريين.
+    return this.finalScoreNumber === null
+      ? '—'
+      : this.finalScoreNumber.toFixed(2);
   }
 
   /** نسبة الامتلاء (0–100) لحلقة/شريط الدرجة. */
@@ -1892,13 +1869,13 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   /** توضيح مصدر الدرجة وحالتها حسب الدور. */
   getFinalScoreHint(): string {
     if (!this.application) return '';
-    if (this.currentRole === 'judge' && !this.canViewEvaluationSummary) {
+    if (this.isJudgeNotApplicant && !this.canViewEvaluationSummary) {
       return this.finalScoreNumber === null
         ? 'لم تُحتسب درجتك بعد. أكمل تقييمك ليتم احتسابها.'
         : 'درجة تقييمك المحتسبة لهذا الطلب من 100.';
     }
     if (this.finalScoreNumber === null) {
-      return this.currentRole === 'applicant'
+      return this.currentRole === 'applicant' || this.isJudgeOwner
         ? 'تظهر الدرجة بعد اكتمال التقييم واعتماد رئيس اللجنة.'
         : 'بانتظار انتهاء تقييم المحكّمين لاحتساب المتوسط النهائي.';
     }
@@ -1911,7 +1888,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   /** عنوان الدرجة: درجة المحكّم الشخصية أو الدرجة النهائية للطلب. */
   getFinalScoreLabel(): string {
-    return this.currentRole === 'judge' && !this.canViewEvaluationSummary
+    return this.isJudgeNotApplicant && !this.canViewEvaluationSummary
       ? 'درجتك في التقييم'
       : 'الدرجة النهائية المعتمدة';
   }
@@ -1958,7 +1935,8 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       return {
         id: judge.id,
         name: judge.name,
-        status: evaluation?.status || this.formRules.judgeProgressLabel(progress),
+        status:
+          evaluation?.status || this.formRules.judgeProgressLabel(progress),
         statusTone: evaluation
           ? this.evaluationStatusTone(evaluation.status)
           : this.judgeProgressTone(judge.id),
@@ -2071,6 +2049,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     const entry = progress.find(
       (p) => this.judgeIdOf(p.judgeId) === String(judgeId),
     );
+    if (entry?.slot === 'fourth') return 'محكم رابع';
     const status = entry?.status || 'not_started';
     return this.formRules.judgeProgressLabel(status);
   }
@@ -2084,8 +2063,13 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     return judge ? judge.name : 'محكّم غير محدد';
   }
 
+  /** عدد المحكّمين المستبدلين على الطلب (من سجل الاستبدال في ملخص التقييمات). */
+  get replacedJudgesCount(): number {
+    return this.evaluationSummary?.replacedJudges?.length ?? 0;
+  }
+
   getEvaluationJudgeId(evaluation: AppreciationEvaluation): string {
-    const j = evaluation.judgmentId;
+    const j = evaluation.judgeId;
     if (!j) return '';
     return typeof j === 'string' ? j : j._id || '';
   }
@@ -2158,19 +2142,39 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       icon: string;
       tone?: 'gold';
     }> = [
-      { key: 'ref', label: 'رمز الطلب', value: app.referenceCode || '—', icon: 'fa-hashtag' },
-      { key: 'award', label: 'الجائزة', value: this.getAwardTitle(), icon: 'fa-trophy' },
-      { key: 'status', label: 'حالة الطلب', value: this.getStatusLabel(app.status), icon: 'fa-flag' },
+      {
+        key: 'ref',
+        label: 'رمز الطلب',
+        value: app.referenceCode || '—',
+        icon: 'fa-hashtag',
+      },
+      {
+        key: 'award',
+        label: 'الجائزة',
+        value: this.getAwardTitle(),
+        icon: 'fa-trophy',
+      },
+      {
+        key: 'status',
+        label: 'حالة الطلب',
+        value: this.getStatusLabel(app.status),
+        icon: 'fa-flag',
+      },
       {
         key: 'submitted',
         label: 'تاريخ التقديم',
         value: this.formatDate(app.submittedAt || app.createdAt),
         icon: 'fa-calendar-check',
       },
-      { key: 'updated', label: 'آخر تحديث', value: this.formatDate(app.updatedAt), icon: 'fa-clock-rotate-left' },
+      {
+        key: 'updated',
+        label: 'آخر تحديث',
+        value: this.formatDate(app.updatedAt),
+        icon: 'fa-clock-rotate-left',
+      },
     ];
 
-    if (this.currentRole !== 'applicant') {
+    if (this.canViewJudgeSections) {
       stats.push({
         key: 'judges',
         label: 'المحكّمون (أنهوا / الإجمالي)',
@@ -2180,8 +2184,18 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     }
 
     stats.push(
-      { key: 'h', label: 'مؤشر هيرش', value: this.getHIndex(), icon: 'fa-chart-line' },
-      { key: 'c', label: 'الاستشهادات', value: this.getCitations(), icon: 'fa-quote-right' },
+      {
+        key: 'h',
+        label: 'مؤشر هيرش',
+        value: this.getHIndex(),
+        icon: 'fa-chart-line',
+      },
+      {
+        key: 'c',
+        label: 'الاستشهادات',
+        value: this.getCitations(),
+        icon: 'fa-quote-right',
+      },
       {
         key: 'items',
         label: 'بنود النشاط المُدخلة',
@@ -2212,7 +2226,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
         if (!f.active) continue;
         active++;
         total += f.count ?? 0;
-        if (f.pdf) withProof++;
+        if (f.file) withProof++;
       }
     }
     return { active, total, withProof };
@@ -2232,7 +2246,8 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   groupIcon(group: AppreciationActivityGroup): string {
     const key = group.key || '';
     if (key.startsWith('agp.')) return 'fa-medal';
-    if (key.startsWith('scientificBodyMembership')) return 'fa-building-columns';
+    if (key.startsWith('scientificBodyMembership'))
+      return 'fa-building-columns';
     if (key.startsWith('conferenceParticipation')) return 'fa-microphone-lines';
     if (key.startsWith('thesisSupervision')) return 'fa-user-graduate';
     if (key.startsWith('reviewActivities')) return 'fa-file-signature';
@@ -2242,12 +2257,32 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   // ─────────────────────────────── التنقل الجانبي ──────────────────
   /** روابط التنقل الجانبي (sticky) — تعرض الأقسام الموجودة فعليًا فقط. */
-  get navLinks(): Array<{ id: string; label: string; icon: string; count: number | null }> {
-    const links: Array<{ id: string; label: string; icon: string; count: number | null }> = [
-      { id: 'sec-overview', label: 'لوحة النتيجة', icon: 'fa-medal', count: null },
-      { id: 'sec-applicant', label: 'البيانات الشخصية والأكاديمية', icon: 'fa-id-card', count: null },
+  get navLinks(): Array<{
+    id: string;
+    label: string;
+    icon: string;
+    count: number | null;
+  }> {
+    const links: Array<{
+      id: string;
+      label: string;
+      icon: string;
+      count: number | null;
+    }> = [
+      {
+        id: 'sec-overview',
+        label: 'لوحة النتيجة',
+        icon: 'fa-medal',
+        count: null,
+      },
+      {
+        id: 'sec-applicant',
+        label: 'البيانات الشخصية والأكاديمية',
+        icon: 'fa-id-card',
+        count: null,
+      },
     ];
-    if (this.currentRole !== 'applicant') {
+    if (this.canViewJudgeSections) {
       links.push({
         id: 'sec-judges',
         label: this.currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات',
@@ -2264,11 +2299,26 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       });
     }
     links.push(
-      { id: 'sec-method', label: 'طريقة احتساب الدرجات', icon: 'fa-chart-pie', count: null },
-      { id: 'sec-research', label: 'النشر العلمي الدولي', icon: 'fa-chart-line', count: null },
+      {
+        id: 'sec-method',
+        label: 'طريقة احتساب الدرجات',
+        icon: 'fa-chart-pie',
+        count: null,
+      },
+      {
+        id: 'sec-research',
+        label: 'النشر العلمي الدولي',
+        icon: 'fa-chart-line',
+        count: null,
+      },
     );
     if (this.hasScientificActivity) {
-      links.push({ id: 'sec-activity', label: 'النشاط العلمي', icon: 'fa-flask', count: null });
+      links.push({
+        id: 'sec-activity',
+        label: 'النشاط العلمي',
+        icon: 'fa-flask',
+        count: null,
+      });
     }
     if (this.getCommunityActivities().length) {
       links.push({
@@ -2303,7 +2353,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     this.activeSection = sectionId;
     this.cdr.markForCheck();
     const target =
-      typeof document === 'undefined' ? null : document.getElementById(sectionId);
+      typeof document === 'undefined'
+        ? null
+        : document.getElementById(sectionId);
     target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -2396,23 +2448,34 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
 
   get hasScientificActivity(): boolean {
     return (
-      this.activityGroups.length > 0 ||
-      this.getPublishedWorks().length > 0
+      this.activityGroups.length > 0 || this.getPublishedWorks().length > 0
     );
   }
 
   getPublishedWorks(): AppreciationPublishedWork[] {
-    return this.application?.scientificActivity?.publishedWorks || [];
+    // دمج صفًا بصف: ملف أي نسخة (علوية أو academicActivities) يظهر على الصف.
+    const sa = this.normalizeScientificActivity(this.application?.scientificActivity);
+    return sa?.publishedWorks || [];
   }
 
   /** تسمية نوع المؤلف العلمي (دولي / محلي / فصل / مراجعة). */
   publicationScopeLabel(value: unknown): string {
-    const scope = String(value || '') as keyof typeof APPRECIATION_PUBLICATION_SCOPE_LABELS;
+    const scope = String(
+      value || '',
+    ) as keyof typeof APPRECIATION_PUBLICATION_SCOPE_LABELS;
     return APPRECIATION_PUBLICATION_SCOPE_LABELS[scope] || '—';
   }
 
   getCommunityActivities(): AppreciationCommunityActivity[] {
-    return this.application?.scientificActivity?.communityActivities || [];
+    // عرض موحّد: الأسماء القديمة المخزّنة تظهر بصيغتها المعيارية الحالية.
+    const rows = this.application?.scientificActivity?.communityActivities || [];
+    return rows.map((item) => {
+      const rawTitles: unknown[] = Array.isArray(item.title) ? item.title : [item.title];
+      const titles = rawTitles
+        .map((t) => normalizeAppreciationCommunityTitle(t))
+        .filter((t) => !!t);
+      return { ...item, title: titles };
+    });
   }
 
   getAdministrativePositions(): AppreciationAdministrativePosition[] {
@@ -2420,84 +2483,60 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   /**
-   * ✅ يوحّد شكل «النشاط العلمي» بين الطلبات الجديدة (مصفوفات عناصر كما
-   * يرجعها الباك) والطلبات القديمة (كائنات أعلام وعدّادات).
-   * من غير التوحيد ده بتختفي الجوائز والعضويات والمؤتمرات والإشراف والتحكيم
-   * والأبحاث الممولة من صفحة التفاصيل لأن الباك بيخزّنها كقوائم عناصر.
+   * يدمج البنود العلوية (الإشراف والتحكيم والمؤلفات) مع نسختها المرآة داخل
+   * `academicActivities` بندًا ببند: أي ملف/عدد/تفعيل محفوظ في نسخة واحدة
+   * يظهر على البند المعروض، لأن الباك بيخزّنها في المكانين (أعلام itemFlag).
    */
   private normalizeScientificActivity(
     rawSa: AppreciationScientificActivity | undefined | null,
   ): AppreciationScientificActivity | null {
     if (!rawSa) return null;
     const sa: any = { ...rawSa };
+    const aa = sa.academicActivities || {};
 
-    // ── الجوائز والمنح وبراءات الاختراع ──
-    if (Array.isArray(sa.awardsGrantsPatents)) {
-      const agp: any = {};
-      for (const scopeKey of ['isGlobal', 'isRegional', 'isLocal']) {
-        agp[scopeKey] = { active: false };
-      }
-      for (const entry of sa.awardsGrantsPatents) {
-        const scopeKey = SA_AGP_SCOPE_KEYS[String(entry?.scope ?? '')];
-        const kindKey = SA_AGP_KIND_KEYS[String(entry?.kind ?? '')];
-        if (!scopeKey || !kindKey) continue;
-        const scope = agp[scopeKey] || (agp[scopeKey] = { active: false });
-        const item = scope[kindKey] || (scope[kindKey] = { active: false, count: 0 });
-        item.active = true;
-        item.count = Number(item.count || 0) + 1;
-        if (!item.pdf && entry.pdf) item.pdf = entry.pdf;
-        if (!item.image && entry.image) item.image = entry.image;
-        scope.active = true;
-      }
-      sa.awardsGrantsPatents = agp;
-    }
-
-    // ── العضويات والمؤتمرات والتحكيم والأبحاث الممولة ──
-    const listGroups: Array<[string, string, Record<string, string>]> = [
-      ['scientificBodyMembership', 'type', SA_MEMBERSHIP_TYPE_KEYS],
-      ['conferenceParticipation', 'type', SA_CONFERENCE_TYPE_KEYS],
-      ['reviewActivities', 'type', SA_REVIEW_TYPE_KEYS],
-      ['fundedResearch', 'role', SA_FUNDED_ROLE_KEYS],
-    ];
-    for (const [group, field, keys] of listGroups) {
-      if (!Array.isArray(sa[group])) continue;
-      const holder: any = {};
-      for (const entry of sa[group]) {
-        const key = keys[String(entry?.[field] ?? '')];
-        if (!key) continue;
-        const item = holder[key] || (holder[key] = { active: false, count: 0 });
-        item.active = true;
-        item.count = Number(item.count || 0) + 1;
-        if (!item.pdf && entry.pdf) item.pdf = entry.pdf;
-        if (!item.image && entry.image) item.image = entry.image;
-      }
-      sa[group] = holder;
-    }
-
-    // ── الإشراف على الرسائل: عنصر واحد بيحمل عدد الرسائل ──
-    if (Array.isArray(sa.thesisSupervision)) {
-      const count = sa.thesisSupervision.reduce(
-        (sum: number, row: any) => sum + (Number(row?.thesesCount) || 0),
-        0,
-      );
-      const withFile = sa.thesisSupervision.find(
-        (row: any) => row?.pdf || row?.image,
-      );
-      sa.thesisSupervision = {
-        isSupervised: {
-          active: count > 0,
-          count,
-          pdf: withFile?.pdf || undefined,
-          image: withFile?.image || undefined,
-        },
+    const mergeCounted = (topItem: any, aaItem: any): any => {
+      if (!topItem && !aaItem) return undefined;
+      return {
+        ...aaItem,
+        ...topItem,
+        active: topItem?.active ?? aaItem?.active,
+        count: topItem?.count ?? aaItem?.count,
+        file: topItem?.file || aaItem?.file || null,
       };
+    };
+
+    const thesis = mergeCounted(
+      sa.thesisSupervision?.isSupervised,
+      aa.thesisSupervision?.isSupervised,
+    );
+    if (thesis) sa.thesisSupervision = { isSupervised: thesis };
+
+    const reviewKeys = ['isInternational', 'isThesis', 'isBook', 'isPromotionCommittee'];
+    const review: Record<string, any> = {};
+    for (const key of reviewKeys) {
+      const merged = mergeCounted(sa.reviewActivities?.[key], aa.reviewActivities?.[key]);
+      if (merged) review[key] = merged;
+    }
+    if (Object.keys(review).length) sa.reviewActivities = review;
+
+    const topWorks = Array.isArray(sa.publishedWorks) ? sa.publishedWorks : [];
+    const aaWorks = Array.isArray(aa.publishedWorks) ? aa.publishedWorks : [];
+    const worksCount = Math.max(topWorks.length, aaWorks.length);
+    if (worksCount > 0) {
+      sa.publishedWorks = Array.from({ length: worksCount }, (_, idx) => ({
+        ...aaWorks[idx],
+        ...topWorks[idx],
+        file: topWorks[idx]?.file || aaWorks[idx]?.file || null,
+      }));
     }
 
     return sa as AppreciationScientificActivity;
   }
 
   private buildActivityGroups(): AppreciationActivityGroup[] {
-    const sa = this.normalizeScientificActivity(this.application?.scientificActivity);
+    const sa = this.normalizeScientificActivity(
+      this.application?.scientificActivity,
+    );
     if (!sa) return [];
 
     const groups: AppreciationActivityGroup[] = [];
@@ -2550,9 +2589,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
         [
           ['isInternationalConference', 'مؤتمرات دولية'],
           ['isLocalConference', 'مؤتمرات محلية'],
-          ['isParticipatingConference', 'المشاركة في تنظيم المؤتمرات'],
-          ['isInternationalArtsExhibition', 'معارض فنية دولية'],
-          ['isLocalArtsExhibition', 'معارض فنية محلية'],
+          ['isOrganizing', 'المشاركة في تنظيم المؤتمرات'],
         ],
       ],
       [
@@ -2567,17 +2604,17 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
           ['isInternational', 'تحكيم دوريات دولية'],
           ['isThesis', 'تحكيم رسائل علمية'],
           ['isBook', 'تحكيم كتب'],
-          ['isPromotionCommittee', 'تحكيم لجان الترقيات'],
+          ['isPromotionCommittee', 'تحكيم لجان ترقيات'],
         ],
       ],
       [
         'fundedResearch',
-        'الأبحاث الممولة',
+        'الحصول على المشروعات البحثية الممولة أو إنشاء مراكز ومعامل بحثية بالجامعة',
         [
-          ['isMain', 'باحث رئيسي'],
-          ['isParticipant', 'باحث مشارك'],
-          ['isCenterOrLab', 'مركز أو معمل بحثي'],
-          ['isUni', 'جامعة'],
+          ['isMain', 'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي'],
+          ['isParticipant', 'باحث مشارك لمشروع ممول من الأكاديمية أو دولي'],
+          ['isUni', 'مشروع ممول من الجامعة'],
+          ['isCenterOrLab', 'إنشاء معمل أو مركز بحثي متخصص بالجامعة'],
         ],
       ],
     ];
@@ -2611,23 +2648,23 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       label,
       active: !!item.active,
       count: typeof item.count === 'number' ? item.count : null,
-      pdf: item.pdf || item.image || null,
+      file: item.file || null,
     };
   }
 
-  /** رابط مرفق البند: محفوظ كـ PDF (pdf) أو صورة (image). */
+  /** رابط مرفق البند: محفوظ في `file`. */
   itemFile(item: unknown): string | null {
     if (!item || typeof item !== 'object') return null;
-    const rec = item as { pdf?: string | null; image?: string | null };
-    return rec.pdf || rec.image || null;
+    const rec = item as { file?: string | null };
+    return rec.file || null;
   }
 
-  /** إثبات النشر العلمي الدولي (PDF أو صورة). */
+  /** إثبات النشر العلمي الدولي. */
   publishingProofFile(): string | null {
     const ip = this.application?.internationalPublishing as
-      | { pdf?: string | null; image?: string | null }
+      | { file?: string | null }
       | undefined;
-    return ip?.pdf || ip?.image || null;
+    return ip?.file || null;
   }
 
   /** أسماء بنود المرفقات كما تُخزَّن في الباك (itemType). */
@@ -2640,18 +2677,16 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     isLocal: 'هيئة علمية محلية',
     isInternationalConference: 'مؤتمر دولي',
     isLocalConference: 'مؤتمر محلي',
-    isParticipatingConference: 'مشاركة بمؤتمر',
-    isInternationalArtsExhibition: 'معرض فني دولي',
-    isLocalArtsExhibition: 'معرض فني محلي',
+    isOrganizing: 'تنظيم مؤتمر',
     internationalPublishing: 'النشر العلمي الدولي',
     isSupervised: 'إشراف على رسائل',
     isThesis: 'تحكيم رسائل',
     isBook: 'تحكيم كتب',
-    isPromotionCommittee: 'تحكيم لجان الترقيات',
+    isPromotionCommittee: 'تحكيم لجان ترقيات',
     isMain: 'باحث رئيسي',
     isParticipant: 'باحث مشارك',
     isCenterOrLab: 'مركز/معمل',
-    isUni: 'مشروع جامعي',
+    isUni: 'بحث ممول جامعي',
     publishedWorks: 'مؤلفات علمية منشورة',
     communityActivities: 'أنشطة مجتمعية',
     administrativePositions: 'مناصب إدارية',
@@ -2663,7 +2698,8 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
    * تُعرض كقسم مستقل في صفحة التفاصيل حتى لا تضيع أي وثيقة رفعها المتقدم.
    */
   getAttachments(): AttachmentView[] {
-    const raw = (this.application as unknown as { attachments?: unknown })?.attachments;
+    const raw = (this.application as unknown as { attachments?: unknown })
+      ?.attachments;
     if (!Array.isArray(raw)) return [];
 
     return raw
@@ -2680,8 +2716,9 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
           name,
           url,
           label:
-            AppreciationApplicationDetailsComponent.ATTACHMENT_LABELS[itemType] ||
-            String(att.label || att.category || 'مرفق'),
+            AppreciationApplicationDetailsComponent.ATTACHMENT_LABELS[
+              itemType
+            ] || String(att.label || att.category || 'مرفق'),
           groupKey: meta.key,
           groupTitle: meta.title,
           groupIcon: meta.icon,
@@ -2700,11 +2737,13 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     const map = new Map<string, AttachmentGroupView>();
 
     for (const file of this.getAttachments()) {
-      if (this.attachmentFilter === 'pdf' && file.isImage) continue;
+      if (this.attachmentFilter === 'file' && file.isImage) continue;
       if (this.attachmentFilter === 'image' && !file.isImage) continue;
       if (
         q &&
-        !`${file.name} ${file.label} ${file.groupTitle}`.toLowerCase().includes(q)
+        !`${file.name} ${file.label} ${file.groupTitle}`
+          .toLowerCase()
+          .includes(q)
       ) {
         continue;
       }
@@ -2725,16 +2764,18 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   }
 
   /** أعداد الملفات حسب النوع (لأزرار الفلترة). */
-  get attachmentCounts(): { all: number; pdf: number; image: number } {
+  get attachmentCounts(): { all: number; file: number; image: number } {
     const files = this.getAttachments();
     const image = files.filter((f) => f.isImage).length;
-    return { all: files.length, pdf: files.length - image, image };
+    return { all: files.length, file: files.length - image, image };
   }
 
   /** امتداد الملف بحروف كبيرة (PDF / PNG …). */
   fileExt(nameOrUrl?: string | null): string {
     if (!nameOrUrl) return '';
-    const m = String(nameOrUrl).split('?')[0].match(/\.([a-z0-9]{2,5})$/i);
+    const m = String(nameOrUrl)
+      .split('?')[0]
+      .match(/\.([a-z0-9]{2,5})$/i);
     return m ? m[1].toUpperCase() : '';
   }
 
@@ -2783,7 +2824,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       return {
         ref: ev,
         id: ev._id || null,
-        judgeName: this.getJudgeNameById(ev.judgmentId),
+        judgeName: this.getJudgeNameById(ev.judgeId),
         status,
         statusColor: this.evaluationStatusColors[status] || 'blue',
         hasScip: !!scores.scipScore,
@@ -2850,18 +2891,18 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       'النشاط العلمي — جوائز ومنح وبراءات',
     'scientificActivity.scientificBodyMembership':
       'النشاط العلمي — عضوية الهيئات العلمية',
-    'scientificActivity.conferenceParticipation':
-      'النشاط العلمي — المؤتمرات',
+    'scientificActivity.conferenceParticipation': 'النشاط العلمي — المؤتمرات',
     'scientificActivity.thesisSupervision': 'النشاط العلمي — إشراف الرسائل',
     'scientificActivity.publishedWorks':
       'النشاط العلمي — مؤلفات علمية تم نشرها في دور نشر دولية',
     'scientificActivity.reviewActivities': 'النشاط العلمي — أنشطة التحكيم',
-    'scientificActivity.fundedResearch': 'النشاط العلمي — الأبحاث الممولة',
+    'scientificActivity.fundedResearch':
+      'النشاط العلمي — الحصول على المشروعات البحثية الممولة أو إنشاء مراكز ومعامل بحثية بالجامعة',
     'scientificActivity.total': 'النشاط العلمي — الإجمالي',
-    'communityActivity.communityActivitySub': 'النشاط المجتمعي — الأنشطة',
+    'communityActivity.communityActivitySub': 'ج- الأنشطة الإدارية والمجتمعية — الأنشطة المجتمعية',
     'communityActivity.administrativePositions':
-      'النشاط المجتمعي — المناصب الإدارية',
-    'communityActivity.total': 'النشاط المجتمعي — الإجمالي',
+      'ج- الأنشطة الإدارية والمجتمعية — المناصب الإدارية',
+    'communityActivity.total': 'ج- الأنشطة الإدارية والمجتمعية — الإجمالي',
     finalScore: 'الدرجة النهائية',
   };
 
@@ -2888,10 +2929,7 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     {
       key: 'scientificActivity.awardsGrantsPatents',
       max: 5,
-      method: [
-        'عالمي = 2، إقليمي = 1، محلي = 0.5',
-        'لا تُحتسب جوائز الجامعة',
-      ],
+      method: ['عالمي = 2، إقليمي = 1، محلي = 0.5', 'لا تُحتسب جوائز الجامعة'],
     },
     {
       key: 'scientificActivity.scientificBodyMembership',
@@ -2926,10 +2964,10 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       key: 'scientificActivity.fundedResearch',
       max: 10,
       method: [
-        'باحث رئيسي = 1.5',
-        'مشارك = 1',
-        'تمويل جامعي = 0.5',
-        'مركز/معمل = 2',
+        'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي = 1.5',
+        'باحث مشارك لمشروع ممول من الأكاديمية أو دولي = 1',
+        'مشروع ممول من الجامعة = 0.5',
+        'درجتان لكل معمل أو مركز بحثي متخصص',
       ],
     },
     {
@@ -2960,7 +2998,11 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
   readonly scoringRows: Array<{ key: string; method: string[]; max: number }> =
     this.buildScoringRows();
 
-  private buildScoringRows(): Array<{ key: string; method: string[]; max: number }> {
+  private buildScoringRows(): Array<{
+    key: string;
+    method: string[];
+    max: number;
+  }> {
     const rows: Array<{ key: string; method: string[]; max: number }> = [];
     const sections: Array<[string, string, number]> = [
       ['scipScore.', 'scipScore.total', 40],
@@ -2968,10 +3010,16 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
       ['communityActivity.', 'communityActivity.total', 20],
     ];
     for (const [prefix, totalKey, max] of sections) {
-      rows.push(...this.scoringCriteria.filter((c) => c.key.startsWith(prefix)));
+      rows.push(
+        ...this.scoringCriteria.filter((c) => c.key.startsWith(prefix)),
+      );
       rows.push({ key: totalKey, method: this.totalMethods[totalKey], max });
     }
-    rows.push({ key: 'finalScore', method: this.totalMethods['finalScore'], max: 100 });
+    rows.push({
+      key: 'finalScore',
+      method: this.totalMethods['finalScore'],
+      max: 100,
+    });
     return rows;
   }
 
@@ -3019,45 +3067,6 @@ export class AppreciationApplicationDetailsComponent implements OnInit, OnDestro
     }
 
     return count > 0 ? this.round2(sum / count) : '—';
-  }
-
-  private groupScoreKey(groupKey: string): string | null {
-    if (groupKey.startsWith('agp.'))
-      return 'scientificActivity.awardsGrantsPatents';
-    const simple = [
-      'scientificBodyMembership',
-      'conferenceParticipation',
-      'thesisSupervision',
-      'reviewActivities',
-      'fundedResearch',
-    ];
-    return simple.includes(groupKey) ? `scientificActivity.${groupKey}` : null;
-  }
-
-  private findGroupDetail(groupKey: string) {
-    const key = this.groupScoreKey(groupKey);
-    const details = this.evaluationSummary?.suggested?.scoreDetails;
-    return key && details ? (details.find((d) => d.key === key) ?? null) : null;
-  }
-
-  getGroupProposedScore(groupKey: string): number | null {
-    return this.findGroupDetail(groupKey)?.suggested ?? null;
-  }
-
-  getGroupMax(groupKey: string): number | null {
-    return this.findGroupDetail(groupKey)?.max ?? null;
-  }
-
-  showGroupProposed(index: number): boolean {
-    if (this.currentRole !== 'judge') return false;
-    const group = this.activityGroups[index];
-    if (!group) return false;
-    const key = this.groupScoreKey(group.key);
-    if (!key) return false;
-    const first = this.activityGroups.findIndex(
-      (g) => this.groupScoreKey(g.key) === key,
-    );
-    return first === index && this.getGroupProposedScore(group.key) !== null;
   }
 
   // ─────────────────────────────── Helpers ─────────────────────────

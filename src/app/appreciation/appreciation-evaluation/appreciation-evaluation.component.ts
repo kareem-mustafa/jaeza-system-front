@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup } from '@angular/forms';
-import { Subject, forkJoin, of } from 'rxjs';
+import { Observable, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, takeUntil } from 'rxjs/operators';
 
 import { AppreciationService } from '../services/appreciation.service';
@@ -30,8 +30,6 @@ import {
   AppreciationEvaluationGroup,
   AppreciationEvaluationInput,
   AppreciationJudgeProgress,
-  AppreciationScoreDetail,
-  AppreciationSuggestedGrades,
   APPRECIATION_EVALUATION_GROUPS,
 } from '../models/appreciation.models';
 import { appreciationEvaluationRoute } from '../utils/appreciation-routes';
@@ -52,17 +50,16 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   isLocal: 'هيئة علمية محلية',
   isInternationalConference: 'مؤتمر دولي',
   isLocalConference: 'مؤتمر محلي',
-  isParticipatingConference: 'مشاركة بمؤتمر',
-  isInternationalArtsExhibition: 'معرض فني دولي',
-  isLocalArtsExhibition: 'معرض فني محلي',
+  isOrganizing: 'تنظيم مؤتمر',
   internationalPublishing: 'نشر دولي',
   isSupervised: 'إشراف على رسائل',
   isThesis: 'تحكيم رسائل',
   isBook: 'تحكيم كتب',
-  isMain: 'باحث رئيسي',
-  isParticipant: 'باحث مشارك',
-  isCenterOrLab: 'مركز/معمل',
-  isUni: 'مشروع جامعي',
+  isPromotionCommittee: 'تحكيم لجان ترقيات',
+  isMain: 'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي',
+  isParticipant: 'باحث مشارك لمشروع ممول من الأكاديمية أو دولي',
+  isCenterOrLab: 'إنشاء معمل أو مركز بحثي متخصص بالجامعة',
+  isUni: 'مشروع ممول من الجامعة',
   publishedWorks: 'مؤلفات علمية تم نشرها في دور نشر دولية',
   communityActivities: 'أنشطة مجتمعية',
   administrativePositions: 'مناصب إدارية',
@@ -95,6 +92,7 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
   loading = true;
   saving = false;
   confirmingSubmit = false;
+  judgingBusy = false;
   error: string | null = null;
 
   groups: AppreciationEvaluationGroup[] = APPRECIATION_EVALUATION_GROUPS.map((g) => ({
@@ -119,13 +117,12 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     const found = groups.find((g) => g.key === key);
     return typeof found?.maxTotal === 'number' ? found.maxTotal : fallback;
   }
-  private readonly detailByKey = new Map<string, AppreciationScoreDetail>();
-
-  quartileBreakdown: Record<string, number> | null = null;
 
   actionBanner: { tone: ActionBannerTone; title: string; message: string } | null = null;
 
   judgmentStatus: string | null = null;
+  /** درجة المحكّم النهائية المحفوظة على تقييمه (myFinalScore). */
+  mySavedFinalScore: number | null = null;
   readonly editableJudgmentStatuses = ['قيد المراجعة'];
 
   attachmentsOpen = false;
@@ -155,7 +152,6 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     forkJoin({
       app: this.service.getApplication(id),
       mine: this.service.getMyEvaluation(id),
-      grades: this.service.getSuggestedGrades(id).pipe(catchError(() => of(null))),
     })
       .pipe(
         takeUntil(this.destroy$),
@@ -165,9 +161,8 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
         })
       )
       .subscribe({
-        next: ({ app, mine, grades }) => {
+        next: ({ app, mine }) => {
           this.application = app;
-          this.applyGrades(grades);
           this.buildForm();
           this.applyMyEvaluation(mine);
           this.cdr.markForCheck();
@@ -181,31 +176,6 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
-  private applyGrades(grades: AppreciationSuggestedGrades | null): void {
-    this.detailByKey.clear();
-    this.quartileBreakdown = null;
-    const details = grades?.scoreDetails ?? [];
-    if (!details.length) return;
-
-    const byKey = new Map<string, AppreciationScoreDetail>();
-    for (const detail of details) {
-      if (detail.key) byKey.set(detail.key, detail);
-    }
-
-    for (const group of this.groups) {
-      for (const criterion of group.criteria) {
-        const detail = byKey.get(`${group.key}.${criterion.path}`);
-        if (!detail) continue;
-        this.detailByKey.set(`${group.key}.${criterion.path}`, detail);
-        if (detail.label) criterion.label = detail.label;
-        if (detail.hint) criterion.hint = detail.hint;
-        if (typeof detail.max === 'number') criterion.max = detail.max;
-        if (detail.breakdown) this.quartileBreakdown = detail.breakdown;
-      }
-      const total = byKey.get(`${group.key}.total`);
-      if (total && typeof total.max === 'number') group.maxTotal = total.max;
-    }
-  }
 
   private buildForm(): void {
     const groups: Record<string, FormGroup> = {};
@@ -330,9 +300,154 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
         return typeof val === 'number' ? val : null;
       }
     }
+    return null;
+  }
 
-    const value = this.detailByKey.get(`${groupKey}.${path}`)?.quantity;
-    return typeof value === 'number' ? value : null;
+  /**
+   * بيانات مختصرة لكل بند (عدد براءات الاختراع، أسماء الأنشطة والمناصب،
+   * عدد الرسائل المشرف عليها...) — تُعرض أسفل وصف البند لتسهيل التقييم.
+   */
+  criterionDetails(
+    groupKey: string,
+    path: string,
+  ): Array<{ label: string; value: string }> {
+    const activity = (this.application as any)?.scientificActivity || {};
+    const details: Array<{ label: string; value: string }> = [];
+
+    if (groupKey === 'scientificActivity') {
+      const aa = activity.academicActivities || {};
+      const pushFlags = (holder: any, keys: string[]): void => {
+        for (const key of keys) {
+          const n = this.flagCount(holder?.[key]);
+          if (n > 0) details.push({ label: ITEM_TYPE_LABELS[key] || key, value: String(n) });
+        }
+      };
+
+      if (path === 'awardsGrantsPatents') {
+        const agp = activity.awardsGrantsPatents || {};
+        for (const [scopeKey, scopeLabel] of Object.entries(AWARD_SCOPE_LABELS)) {
+          const holder = agp[scopeKey] || {};
+          for (const kindKey of ['award', 'grants', 'patents']) {
+            const n = this.flagCount(holder[kindKey]);
+            if (n > 0) {
+              details.push({ label: `${ITEM_TYPE_LABELS[kindKey]} ${scopeLabel}`, value: String(n) });
+            }
+          }
+        }
+      } else if (path === 'scientificBodyMembership') {
+        pushFlags(activity.scientificBodyMembership, ['isInternational', 'isSpecial', 'isLocal']);
+      } else if (path === 'conferenceParticipation') {
+        pushFlags(activity.conferenceParticipation, [
+          'isInternationalConference',
+          'isLocalConference',
+          'isOrganizing',
+        ]);
+      } else if (path === 'thesisSupervision') {
+        const topItem = activity.thesisSupervision?.isSupervised;
+        const aaItem = aa.thesisSupervision?.isSupervised;
+        const item = this.flagCount(topItem) >= this.flagCount(aaItem) ? topItem : aaItem;
+        const total = this.flagCount(item);
+        if (total > 0) {
+          details.push({ label: 'إجمالي الرسائل', value: String(total) });
+        }
+      } else if (path === 'publishedWorks') {
+        const works = Array.isArray(activity.publishedWorks) && activity.publishedWorks.length
+          ? activity.publishedWorks
+          : aa.publishedWorks;
+        this.pushCountMap(
+          details,
+          this.countBy(works, (entry: any) => this.publicationScopeLabel(entry?.scope)),
+        );
+      } else if (path === 'reviewActivities') {
+        // النسختان مرآة لبعض: نأخذ العدد الأكبر من العلوية أو academicActivities.
+        const reviewKeys = ['isInternational', 'isThesis', 'isBook', 'isPromotionCommittee'];
+        const mergedReview = Object.fromEntries(
+          reviewKeys.map((key) => [
+            key,
+            this.flagCount(activity.reviewActivities?.[key]) >=
+            this.flagCount(aa.reviewActivities?.[key])
+              ? activity.reviewActivities?.[key]
+              : aa.reviewActivities?.[key],
+          ]),
+        );
+        pushFlags(mergedReview, reviewKeys);
+      } else if (path === 'fundedResearch') {
+        pushFlags(activity.fundedResearch, ['isMain', 'isParticipant', 'isCenterOrLab', 'isUni']);
+      }
+      return details;
+    }
+
+    if (groupKey === 'communityActivity') {
+      const list = Array.isArray(activity.communityActivities)
+        ? activity.communityActivities
+        : [];
+      if (path === 'communityActivitySub') {
+        for (const item of list) {
+          const titles = (Array.isArray(item?.title) ? item.title : [item?.title])
+            .map((title: any) => String(title || '').trim())
+            .filter(Boolean);
+          const count = Number(item?.count);
+          const suffix = Number.isFinite(count) && count > 1 ? ` ×${count}` : '';
+          for (const title of titles) {
+            details.push({ label: 'نشاط', value: `${title}${suffix}` });
+          }
+        }
+      } else if (path === 'administrativePositions') {
+        for (const position of this.administrativePositions) {
+          if (position?.title && position.title !== '—') {
+            details.push({ label: 'منصب', value: position.title });
+          }
+        }
+      }
+      return details;
+    }
+
+    return [];
+  }
+
+  /** تصنيف البيان الإضافي: عدد / اسم / بيان عام — لضبط شكل العرض والتسمية. */
+  detailKind(label: string, value: string): 'count' | 'name' | 'info' {
+    const nameLabels = ['نشاط', 'منصب', 'اسم النشاط', 'اسم المنصب'];
+    if (nameLabels.includes(String(label || '').trim())) return 'name';
+    if (/^\+?\d+$/.test(String(value ?? '').trim())) return 'count';
+    return 'info';
+  }
+
+  private flagCount(item: any): number {
+    if (!item?.active) return 0;
+    const count = Number(item.count);
+    return Number.isFinite(count) && count > 0 ? count : 1;
+  }
+
+  private publicationScopeLabel(scope: any): string {
+    const value = String(scope || '').trim();
+    const labels: Record<string, string> = {
+      international: 'كتب دولية',
+      local: 'كتب محلية',
+      chapter: 'فصول كتب',
+      review: 'مراجعات',
+    };
+    return labels[value] || '';
+  }
+
+  private countBy(items: any, pick: (item: any) => string): Map<string, number> {
+    const counts = new Map<string, number>();
+    if (!Array.isArray(items)) return counts;
+    for (const item of items) {
+      const key = String(pick(item) || '').trim();
+      if (!key) continue;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  private pushCountMap(
+    details: Array<{ label: string; value: string }>,
+    counts: Map<string, number>,
+  ): void {
+    for (const [label, count] of counts) {
+      if (count > 0) details.push({ label, value: String(count) });
+    }
   }
 
   private toWesternDigits(value: string): string {
@@ -499,7 +614,7 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   get lockedMessage(): string | null {
     if (this.myJudgeProgress === 'not_started') {
-      return 'يجب بدء التحكيم أولًا من صفحة تفاصيل الطلب قبل تقدير الدرجات.';
+      return 'يجب بدء التحكيم أولًا — استخدم زر «بدء التحكيم» أعلى الصفحة قبل تقدير الدرجات.';
     }
     if (this.myJudgeProgress === 'finished') {
       return 'لقد أتممتَ التحكيم على هذا الطلب — لا يمكن تعديل التقييم.';
@@ -609,11 +724,14 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     if (!evaluation?._id) {
       this.myEvaluationId = null;
       this.judgmentStatus = null;
+      this.mySavedFinalScore = null;
       return;
     }
 
     this.myEvaluationId = evaluation._id;
     this.judgmentStatus = evaluation.statusOfJudgment ?? 'قيد المراجعة';
+    const savedScore = evaluation.myFinalScore ?? evaluation.evaluation?.finalScore ?? null;
+    this.mySavedFinalScore = typeof savedScore === 'number' ? savedScore : null;
 
     const scores = evaluation.evaluation || {};
     for (const g of this.groups) {
@@ -723,7 +841,7 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     if (confirmed) this.save('submit');
   }
 
-  save(mode: 'draft' | 'submit'): void {
+  save(mode: 'draft' | 'submit', after?: () => void): void {
     if (!this.applicationId || this.saving || !this.canEdit) return;
 
     if (this.form.invalid) {
@@ -774,14 +892,25 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
           this.myEvaluationId = evaluation?._id ?? existingId ?? null;
           this.judgmentStatus = evaluation?.statusOfJudgment ?? 'قيد المراجعة';
 
-          this.notificationService.showSuccess(
-            mode === 'draft'
-              ? 'تم حفظ المسودة بنجاح.'
-              : existingId
-                ? 'تم تقديم التقييم المعدّل بنجاح'
-                : 'تم تقديم التقييم بنجاح',
-            'تم بنجاح'
-          );
+          if (!after) {
+            this.notificationService.showSuccess(
+              mode === 'draft'
+                ? 'تم حفظ المسودة بنجاح.'
+                : existingId
+                  ? 'تم تقديم التقييم المعدّل بنجاح'
+                  : 'تم تقديم التقييم بنجاح',
+              'تم بنجاح'
+            );
+          }
+
+          // بعد نجاح الحفظ/التقديم لا يوجد ما يستدعي تحذير الرجوع.
+          this.form.markAsPristine();
+          this.notesForm.markAsPristine();
+
+          if (after) {
+            after();
+            return;
+          }
 
           this.router.navigateByUrl(appreciationEvaluationRoute('judge', applicationId));
         },
@@ -877,7 +1006,7 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   getPublishingImage(): string | null {
-    return this.application?.internationalPublishing?.image || null;
+    return this.application?.internationalPublishing?.file || null;
   }
 
 
@@ -917,12 +1046,12 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
     return out;
   }
 
-  get administrativePositions(): { title: string; pdf: string | null }[] {
+  get administrativePositions(): { title: string; file: string | null }[] {
     const positions = (this.application as any)?.scientificActivity?.administrativePositions;
     if (!Array.isArray(positions)) return [];
     return positions.map((p: any) => ({
       title: Array.isArray(p?.title) ? p.title.join('، ') : p?.title || '—',
-      pdf: p?.pdf || null,
+      file: p?.file || null,
     }));
   }
 
@@ -971,6 +1100,98 @@ export class AppreciationEvaluationComponent implements OnInit, OnDestroy {
             const message = await this.fileService.parseBlobError(err);
             this.notificationService.showError(message || 'تعذر فتح الملف');
           }
+        },
+      });
+  }
+
+  /* ══════════ بدء / إنهاء التحكيم ══════════ */
+
+  startJudging(): void {
+    if (!this.applicationId || this.judgingBusy) return;
+    if (this.myJudgeProgress !== 'not_started') return;
+
+    this.confirmationService.confirmAction('startJudging').then((confirmed) => {
+      if (!confirmed) return;
+      this.runJudgingAction(
+        this.service.startJudging(this.applicationId!),
+        'started',
+      );
+    });
+  }
+
+  finishJudging(): void {
+    if (!this.applicationId || this.judgingBusy || this.saving) return;
+    if (this.myJudgeProgress !== 'started') return;
+
+    this.confirmationService.confirmAction('finishJudging').then((confirmed) => {
+      if (!confirmed) return;
+      // إنهاء التحكيم يشترط وجود تقييم محفوظ — نحفظ أي تغييرات أولًا ثم ننهي.
+      if (!this.myEvaluationId || this.hasUnsavedChanges) {
+        this.save('draft', () => this.runFinishJudging());
+      } else {
+        this.runFinishJudging();
+      }
+    });
+  }
+
+  private runFinishJudging(): void {
+    this.runJudgingAction(
+      this.service.finishJudging(this.applicationId!),
+      'finished',
+    );
+  }
+
+  private runJudgingAction(
+    request: Observable<AppreciationApplication>,
+    status: 'started' | 'finished',
+  ): void {
+    this.judgingBusy = true;
+    this.cdr.markForCheck();
+
+    request
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.judgingBusy = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (app) => {
+          if (app) this.application = app;
+          this.notificationService.showSuccess(
+            status === 'finished'
+              ? 'تم إنهاء التحكيم بنجاح'
+              : 'تم بدء التحكيم بنجاح',
+            'تم بنجاح',
+          );
+          this.reload();
+        },
+        error: (err) => {
+          const code = getErrorCode(err);
+          if (code === 'JUDGING_ALREADY_FINISHED') {
+            this.actionBanner = {
+              tone: 'info',
+              title: 'التحكيم منتهٍ بالفعل',
+              message: 'تم إنهاء التحكيم على هذا الطلب بالفعل.',
+            };
+            this.reload();
+            return;
+          }
+          if (code === 'JUDGING_EVALUATION_REQUIRED') {
+            this.notificationService.showWarning(
+              'يجب حفظ التقييم أولًا قبل إنهاء التحكيم.',
+              'التقييم غير محفوظ',
+            );
+            this.cdr.markForCheck();
+            return;
+          }
+          if (!isErrorPresentedGlobally(err)) {
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم'),
+            );
+          }
+          this.cdr.markForCheck();
         },
       });
   }

@@ -8,7 +8,7 @@
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormArray, FormGroup } from '@angular/forms';
-import { Subject, forkJoin, of } from 'rxjs';
+import { Observable, Subject, forkJoin, of } from 'rxjs';
 import { catchError, finalize, takeUntil } from 'rxjs/operators';
 
 import { HumanAppreciationService } from '../services/appreciation-human.service';
@@ -28,10 +28,7 @@ import {
   HumanEvaluationInput,
   HumanJournalEntry,
   HumanJudgeProgress,
-  HumanScoreDetail,
-  HumanSuggestedGrades,
   HUMAN_EVALUATION_GROUPS,
-  HUMAN_RESEARCH_DETAIL,
 } from '../models/appreciation-human.models';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
@@ -71,6 +68,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   loading = true;
   saving = false;
   confirmingSubmit = false;
+  judgingBusy = false;
   error: string | null = null;
 
   groups: HumanEvaluationGroup[] = HUMAN_EVALUATION_GROUPS.map((g) => ({
@@ -78,15 +76,14 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     criteria: g.criteria.map((c) => ({ ...c })),
   }));
 
-  private readonly detailByKey = new Map<string, HumanScoreDetail>();
-
   actionBanner: { tone: ActionBannerTone; title: string; message: string } | null = null;
 
   judgmentStatus: string | null = null;
+  /** درجة المحكّم النهائية المحفوظة على تقييمه (myFinalScore). */
+  mySavedFinalScore: number | null = null;
   readonly editableJudgmentStatuses = ['قيد المراجعة'];
 
   form!: FormGroup;
-  reviewerForm!: FormGroup;
   notesForm!: FormGroup;
 
   /** أهداف الملاحظات: كل بند في القسمين ب/ج. */
@@ -137,7 +134,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     forkJoin({
       app: this.service.getApplication(id),
       mine: this.service.getMyEvaluation(id),
-      grades: this.service.getSuggestedGrades(id).pipe(catchError(() => of(null))),
     })
       .pipe(
         takeUntil(this.destroy$),
@@ -147,7 +143,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
         }),
       )
       .subscribe({
-        next: ({ app, mine, grades }) => {
+        next: ({ app, mine }) => {
           // data فاضية من السيرفر (نجاح بدون بيانات) = صفحة بيضاء بدون رسالة —
           // نتعامل معها كخطأ تحميل عادي بكارت الخطأ وزر إعادة المحاولة
           if (!app) {
@@ -156,7 +152,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
             return;
           }
           this.application = app;
-          this.applyGrades(grades);
           this.buildForm();
           this.rebuildResearchScoresForm(mine);
           this.applyMyEvaluation(mine);
@@ -173,30 +168,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
-  private applyGrades(grades: HumanSuggestedGrades | null): void {
-    this.detailByKey.clear();
-
-    const details = grades?.scoreDetails ?? [];
-    if (!details.length) return;
-
-    const byKey = new Map<string, HumanScoreDetail>();
-    for (const detail of details) {
-      if (detail.key) byKey.set(detail.key, detail);
-    }
-
-    for (const group of this.groups) {
-      for (const criterion of group.criteria) {
-        const detail = byKey.get(`${group.key}.${criterion.path}`) ?? byKey.get(criterion.path);
-        if (!detail) continue;
-        this.detailByKey.set(`${group.key}.${criterion.path}`, detail);
-        if (detail.label) criterion.label = detail.label;
-        if (detail.hint) criterion.hint = detail.hint;
-        if (typeof detail.max === 'number') criterion.max = detail.max;
-      }
-      const total = byKey.get(`${group.key}.total`);
-      if (total && typeof total.max === 'number') group.maxTotal = total.max;
-    }
-  }
 
   private buildForm(): void {
     const groups: Record<string, FormGroup> = {};
@@ -212,22 +183,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     }
 
     this.form = this.fb.group(groups);
-
-    // تُملأ بيانات المحكّم من ملفه الشخصي، مع إتاحة التعديل قبل التقديم لأن
-    // الاستمارة الرسمية تشترط الاسم والرقم الوطني والجوال والتخصص والتوقيع.
-    const me: any = this.authService.getCurrentUser();
-    const specialization =
-      me?.specialization ||
-      me?.department?.title ||
-      me?.scientificDegree ||
-      '';
-    this.reviewerForm = this.fb.group({
-      name: [me?.fullName || me?.name || ''],
-      nationalId: [me?.NID || me?.nationalId || ''],
-      mobile: [me?.phoneNumber || me?.mobile || ''],
-      specialization: [specialization],
-      signature: [me?.fullName || me?.name || ''],
-    });
 
     const notes: Record<string, ReturnType<FormBuilder['control']>> = {};
     this.noteTargets.forEach((_, index) => {
@@ -255,14 +210,17 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     (app?.councilApprovedResearch || []).forEach((e: any) =>
       rows.push({
         id: String(e?._id || ''),
-        title: e?.researchTitle || e?.journalTitle || 'بحث مجلس',
+        title:
+          e?.researchTitle ||
+          e?.journalTitle ||
+          'بحث مقيم من المجلس الأعلى',
         fromCouncil: true,
       }),
     );
     (app?.internationalResearchEvaluation || []).forEach((e: any) =>
       rows.push({
         id: String(e?._id || ''),
-        title: e?.researchTitle || e?.journalTitle || 'بحث دولي',
+        title: e?.researchTitle || e?.journalTitle || 'بحث مقيم دوليًا',
         fromCouncil: false,
       }),
     );
@@ -270,19 +228,228 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   get RESEARCH_SCORE_MAX(): number {
-    return HUMAN_RESEARCH_DETAIL.maxResearchScore;
+    return this.formRules.researchScoreMax || 5;
   }
 
   get RESEARCH_COUNCIL_MAX(): number {
-    return HUMAN_RESEARCH_DETAIL.councilMaxResearchScore;
+    return this.formRules.researchScoreMax || 5;
   }
 
   get RESEARCH_ROLE_MAX(): number {
-    return HUMAN_RESEARCH_DETAIL.maxRoleScore;
+    return this.formRules.researcherRoleScoreMax || 2;
   }
 
   researchMaxFor(fromCouncil: boolean): number {
     return fromCouncil ? this.RESEARCH_COUNCIL_MAX : this.RESEARCH_SCORE_MAX;
+  }
+
+  /** تفاصيل إضافية للبحث توضّح بياناته وتفسّر سبب الدرجة (تظهر للمحكّم). */
+  researchDetails(entry: any): Array<{ label: string; value: string }> {
+    if (!entry) return [];
+    const details: Array<{ label: string; value: string }> = [];
+    const year = entry.publishDate
+      ? new Date(entry.publishDate).getFullYear()
+      : null;
+    if (year) details.push({ label: 'سنة النشر', value: String(year) });
+    if (entry.pageCountFrom || entry.pageCountTo) {
+      details.push({
+        label: 'الصفحات',
+        value: `${entry.pageCountFrom || '—'} – ${entry.pageCountTo || '—'}`,
+      });
+    }
+    if (
+      entry.impactFactor !== null &&
+      entry.impactFactor !== undefined &&
+      entry.impactFactor !== ''
+    ) {
+      details.push({
+        label: 'معامل التأثير',
+        value: String(entry.impactFactor),
+      });
+    }
+    if (entry.isScopusIndexed !== undefined && entry.isScopusIndexed !== null) {
+      details.push({
+        label: 'الفهرسة الدولية (Scopus/WOS)',
+        value: entry.isScopusIndexed ? 'مفهرس' : 'غير مفهرس',
+      });
+    }
+    if (entry.isSpecialized !== undefined && entry.isSpecialized !== null) {
+      details.push({
+        label: 'نوع المجلة',
+        value: entry.isSpecialized ? 'متخصصة' : 'غير متخصصة',
+      });
+    }
+    if (entry.journal_ISSN) {
+      details.push({ label: 'ISSN', value: String(entry.journal_ISSN) });
+    }
+    if (entry.DOIFactor) {
+      details.push({ label: 'DOI', value: String(entry.DOIFactor) });
+    }
+    return details;
+  }
+
+  /**
+   * بيانات مختصرة لكل بند من بنود النشاط العلمي/المجتمعي — تُعرض كـ chips
+   * أسفل وصف البند لتوضيح ما قدّمه المتقدّم وتسهيل تقدير الدرجة.
+   */
+  criterionDetails(
+    groupKey: string,
+    path: string,
+  ): Array<{ label: string; value: string }> {
+    const activity = (this.application as any)?.scientificActivity || {};
+    const details: Array<{ label: string; value: string }> = [];
+
+    if (groupKey === 'scientificActivity') {
+      if (path === 'awardsGrantsPatents') {
+        const group = activity.awardsGrantsPatents || {};
+        const scopes = [
+          { key: 'isGlobal', label: 'دولية' },
+          { key: 'isRegional', label: 'إقليمية' },
+          { key: 'isLocal', label: 'محلية' },
+        ];
+        const kinds = [
+          { key: 'award', label: 'جوائز' },
+          { key: 'grants', label: 'منح' },
+          { key: 'patents', label: 'براءات اختراع' },
+        ];
+        for (const scope of scopes) {
+          for (const kind of kinds) {
+            const count = this.flagCount(group?.[scope.key]?.[kind.key]);
+            if (count > 0) {
+              details.push({
+                label: `${kind.label} ${scope.label}`,
+                value: String(count),
+              });
+            }
+          }
+        }
+      } else if (path === 'scientificBodyMembership') {
+        const membership = activity.scientificBodyMembership || {};
+        this.pushFlagDetail(details, 'هيئة تحرير دولية', membership.isInternational);
+        this.pushFlagDetail(details, 'جمعية علمية متخصصة', membership.isSpecial);
+        this.pushFlagDetail(details, 'هيئة تحرير محلية', membership.isLocal);
+      } else if (path === 'conferenceParticipation') {
+        const conf = activity.conferenceParticipation || {};
+        this.pushFlagDetail(details, 'حضور مؤتمر دولي بإلقاء بحث', conf.isInternationalConference);
+        this.pushFlagDetail(details, 'حضور مؤتمر محلي بإلقاء بحث', conf.isLocalConference);
+        this.pushFlagDetail(details, 'مشاركة في تنظيم مؤتمر أو ورشة عمل علمية أو رئاسة جلسات', conf.isParticipatingConference);
+        this.pushFlagDetail(details, 'معرض فني دولي', conf.isInternationalArtsExhibition);
+        this.pushFlagDetail(details, 'معرض فني محلي', conf.isLocalArtsExhibition);
+      } else if (path === 'thesisSupervision') {
+        const count = this.flagCount(activity.thesisSupervision?.isSupervised);
+        if (count > 0) {
+          details.push({ label: 'رسائل مشرف عليها', value: String(count) });
+        }
+      } else if (
+        path === 'publishedWorks_reviewActivities_fundedResearch_bookTranslation'
+      ) {
+        const scopes = this.countBy(activity.publishedWorks, (work: any) =>
+          String(work?.scope || '').trim(),
+        );
+        this.pushCounts(details, scopes, [
+          ['international', 'كتب دولية'],
+          ['local', 'كتب محلية'],
+          ['chapter', 'فصول كتب'],
+          ['review', 'مراجعات'],
+        ]);
+
+        const review = activity.reviewActivities || {};
+        this.pushFlagDetail(details, 'تحكيم دولي', review.isInternational);
+        this.pushFlagDetail(details, 'تحكيم محلي', review.isLocal);
+        this.pushFlagDetail(details, 'تحكيم رسائل', review.isThesis);
+        this.pushFlagDetail(details, 'تحكيم كتب', review.isBook);
+        this.pushFlagDetail(details, 'لجان ترقيات', review.isPromotionCommittee);
+
+        const funded = activity.fundedResearch || {};
+        this.pushFlagDetail(details, 'باحث رئيسي في مشروع ممول من الأكاديمية أو تمويل دولي', funded.isMain);
+        this.pushFlagDetail(details, 'باحث مشارك في مشروع ممول من الأكاديمية', funded.isParticipant);
+        this.pushFlagDetail(details, 'مشارك في مشروع ممول من الجامعة', funded.isUni);
+        this.pushFlagDetail(details, 'مركز/معمل بحثي', funded.isCenterOrLab);
+
+        const translations = activity.academicActivities?.bookTranslations;
+        if (Array.isArray(translations) && translations.length > 0) {
+          details.push({
+            label: 'ترجمات كتب',
+            value: String(translations.length),
+          });
+        }
+      }
+      return details;
+    }
+
+    if (groupKey === 'communityActivities') {
+      const list = Array.isArray(activity.communityActivities)
+        ? activity.communityActivities
+        : [];
+      if (path === 'communityActivitiesSub') {
+        for (const item of list) {
+          const titles = (Array.isArray(item?.title) ? item.title : [item?.title])
+            .map((title: any) => String(title || '').trim())
+            .filter(Boolean)
+            .filter((title: string) => title !== 'مناصب إدارية');
+          const count = Number(item?.count);
+          const suffix = Number.isFinite(count) && count > 1 ? ` ×${count}` : '';
+          for (const title of titles) {
+            details.push({ label: 'نشاط', value: `${title}${suffix}` });
+          }
+        }
+      } else if (path === 'administrativePositions') {
+        for (const item of list) {
+          const position = String(item?.administrativePosition || '').trim();
+          if (position) details.push({ label: 'منصب', value: position });
+        }
+      }
+      return details;
+    }
+
+    return [];
+  }
+
+  /** تصنيف البيان الإضافي: عدد / اسم / بيان عام — لضبط شكل العرض والتسمية. */
+  detailKind(label: string, value: string): 'count' | 'name' | 'info' {
+    const nameLabels = ['نشاط', 'منصب', 'اسم النشاط', 'اسم المنصب'];
+    if (nameLabels.includes(String(label || '').trim())) return 'name';
+    if (/^\+?\d+$/.test(String(value ?? '').trim())) return 'count';
+    return 'info';
+  }
+
+  /** عدد عنصر من بنود النشاط العلمي (active + count مع دعم البيانات القديمة). */
+  private flagCount(flag: any): number {
+    if (!flag || flag.active === false) return 0;
+    const count = Number(flag.count);
+    if (Number.isFinite(count) && count > 0) return count;
+    return flag.active === true ? 1 : 0;
+  }
+
+  private pushFlagDetail(
+    details: Array<{ label: string; value: string }>,
+    label: string,
+    flag: any,
+  ): void {
+    const count = this.flagCount(flag);
+    if (count > 0) details.push({ label, value: String(count) });
+  }
+
+  private countBy(items: any, pick: (item: any) => string): Map<string, number> {
+    const counts = new Map<string, number>();
+    if (!Array.isArray(items)) return counts;
+    for (const item of items) {
+      const key = String(pick(item) || '').trim();
+      if (!key) continue;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }
+
+  private pushCounts(
+    details: Array<{ label: string; value: string }>,
+    counts: Map<string, number>,
+    mapping: ReadonlyArray<readonly [string, string]>,
+  ): void {
+    for (const [key, label] of mapping) {
+      const count = counts.get(key) ?? 0;
+      if (count > 0) details.push({ label, value: String(count) });
+    }
   }
 
   researchScoreControls(): Array<FormGroup> {
@@ -347,20 +514,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       count: counts.get(label) ?? 0,
     }));
   }
-
-  /**
-   * قواعد درجات البحث الدولي { max, label } — تُقرأ من الـ API أو من ثابت الموديل،
-   * ولا تُكتب أرقام ثابتة هنا. لو المصدر مش موفّرها ترجع [] والقايمة تختفي.
-   */
-  get internationalResearchItems(): Array<{ max: number; label: string }> {
-    const detail: any = this.detailByKey.get('scientificActivity.researchTypeScore');
-    const fromApi = detail?.items ?? detail?.rules;
-    const fromModel = (HUMAN_RESEARCH_DETAIL as any)?.internationalItems;
-    const source = Array.isArray(fromApi) ? fromApi : Array.isArray(fromModel) ? fromModel : [];
-    return source
-      .filter((item: any) => item && typeof item.max === 'number' && item.label)
-      .map((item: any) => ({ max: item.max, label: String(item.label) }));
-  }
   private researchValidator(max: number) {
     return (control: { value: unknown }): Record<string, string> | null => {
       const raw = control.value;
@@ -376,7 +529,14 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   private rebuildResearchScoresForm(mine: any): void {
     const rows = this.researchEntries;
     const evaluation = mine?.evaluation?.evaluation ?? mine?.evaluation ?? mine;
-    const existing = evaluation?.researchScores || mine?.researchScores || [];
+    // أبحاث المجلس من councilApproved، والدولية من researchScores — بنفس ترتيب الصفوف.
+    const council = evaluation?.councilApproved || [];
+    const international =
+      evaluation?.researchScores ||
+      mine?.evaluation?.researchScores ||
+      mine?.researchScores ||
+      [];
+    const existing = [...(Array.isArray(council) ? council : []), ...(Array.isArray(international) ? international : [])];
     while (this.researchScoresForm.length > rows.length) {
       this.researchScoresForm.removeAt(this.researchScoresForm.length - 1);
     }
@@ -474,8 +634,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
   }
 
   quantityOf(groupKey: string, path: string): number | null {
-    const value = this.detailByKey.get(`${groupKey}.${path}`)?.quantity;
-    return typeof value === 'number' ? value : null;
+    return null;
   }
 
   private toWesternDigits(value: string): string {
@@ -740,7 +899,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
 
   get lockedMessage(): string | null {
     if (this.myJudgeProgress === 'not_started') {
-      return 'يجب بدء التحكيم أولًا من صفحة تفاصيل الطلب قبل تقدير الدرجات.';
+      return 'يجب بدء التحكيم أولًا — استخدم زر «بدء التحكيم» أعلى الصفحة قبل تقدير الدرجات.';
     }
     if (this.myJudgeProgress === 'finished') {
       return 'لقد أتممتَ التحكيم على هذا الطلب — لا يمكن تعديل التقييم.';
@@ -820,6 +979,11 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     });
   }
 
+  judgeName(): string {
+    const me: any = this.authService.getCurrentUser();
+    return me?.fullName || me?.name || '—';
+  }
+
   getAwardTitle(): string {
     const award: any = this.application?.awardId;
     return award && typeof award === 'object' ? award.title || '—' : '—';
@@ -839,11 +1003,14 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     if (!evaluation?._id) {
       this.myEvaluationId = null;
       this.judgmentStatus = null;
+      this.mySavedFinalScore = null;
       return;
     }
 
     this.myEvaluationId = evaluation._id;
     this.judgmentStatus = evaluation.statusOfJudgment ?? 'قيد المراجعة';
+    const savedScore = evaluation.myFinalScore ?? evaluation.evaluation?.finalScore ?? null;
+    this.mySavedFinalScore = typeof savedScore === 'number' ? savedScore : null;
 
     const scores = evaluation.evaluation || {};
     this.savedResearchEvaluations =
@@ -860,20 +1027,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       }
     }
 
-    const reviewer = (scores as any).reviewer;
-    if (reviewer && typeof reviewer === 'object') {
-      this.reviewerForm.patchValue(
-        {
-          name: reviewer.name || this.reviewerForm.get('name')?.value || '',
-          nationalId: reviewer.nationalId || '',
-          mobile: reviewer.mobile || '',
-          specialization: reviewer.specialization || '',
-          signature: reviewer.signature || '',
-        },
-        { emitEvent: false },
-      );
-    }
-
     const notes = (scores as any).notes;
     if (notes && typeof notes === 'object') {
       this.noteTargets.forEach((target, index) => {
@@ -883,6 +1036,12 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
         }
       });
     }
+
+    // التقييم المحفوظ (مسودة أو مُقدَّم) لا يُعدّ تغييرات غير محفوظة،
+    // حتى لا تظهر رسالة التحذير عند الرجوع للطلب.
+    this.form.markAsPristine();
+    this.notesForm.markAsPristine();
+    this.researchScoresForm.markAsPristine();
   }
 
   private loadResearchEvaluations(): void {
@@ -930,7 +1089,7 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     if (confirmed) this.save('submit');
   }
 
-  save(mode: 'draft' | 'submit'): void {
+  save(mode: 'draft' | 'submit', after?: () => void): void {
     if (!this.applicationId || this.saving || !this.canEdit) return;
 
     if (this.form.invalid || this.researchScoresForm.invalid) {
@@ -979,14 +1138,26 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
           this.myEvaluationId = evaluation?._id ?? existingId ?? null;
           this.judgmentStatus = evaluation?.statusOfJudgment ?? 'قيد المراجعة';
 
-          this.notificationService.showSuccess(
-            mode === 'draft'
-              ? 'تم حفظ المسودة بنجاح.'
-              : existingId
-                ? 'تم تقديم التقييم المعدّل بنجاح'
-                : 'تم تقديم التقييم بنجاح',
-            'تم بنجاح',
-          );
+          if (!after) {
+            this.notificationService.showSuccess(
+              mode === 'draft'
+                ? 'تم حفظ المسودة بنجاح.'
+                : existingId
+                  ? 'تم تقديم التقييم المعدّل بنجاح'
+                  : 'تم تقديم التقييم بنجاح',
+              'تم بنجاح',
+            );
+          }
+
+          // بعد نجاح الحفظ/التقديم لا يوجد ما يستدعي تحذير الرجوع.
+          this.form.markAsPristine();
+          this.notesForm.markAsPristine();
+          this.researchScoresForm.markAsPristine();
+
+          if (after) {
+            after();
+            return;
+          }
 
           this.router.navigateByUrl(humanEvaluationRoute('judge', applicationId));
         },
@@ -1087,36 +1258,38 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
       }
     }
 
-    // درجات كل بحث (تُستخدم لحساب قسم النشر/التقييم العلمي تلقائيًا)
-    const researchScores = this.researchScoresForm.controls
-      .map(
-        (ctrl) =>
-          (ctrl as FormGroup).value as {
-            researchScore: number | null;
-            researcherRoleScore: number | null;
-            note?: string | null;
-          },
-      )
-      .map((val, idx) => {
-        const row: Record<string, unknown> = {
-          researchId: this.researchEntries[idx]?.id || '',
-        };
-        if (val.researchScore !== null && val.researchScore !== undefined) {
-          row['researchScore'] = val.researchScore;
-        }
-        if (val.researcherRoleScore !== null && val.researcherRoleScore !== undefined) {
-          row['researcherRoleScore'] = val.researcherRoleScore;
-        }
-        const note = String(val.note || '').trim();
-        if (note) row['note'] = note;
-        return row;
-      })
-      .filter(
-        (item) =>
-          !!item['researchId'] &&
-          (item['researchScore'] !== undefined || item['researcherRoleScore'] !== undefined),
-      );
-    if (researchScores.length > 0) out['researchScores'] = researchScores;
+    // أبحاث المجلس تُرسل في councilApproved، والأبحاث الدولية في researchScores.
+    const councilApproved: Array<Record<string, unknown>> = [];
+    const researchScores: Array<Record<string, unknown>> = [];
+    this.researchScoresForm.controls.forEach((ctrl, idx) => {
+      const val = (ctrl as FormGroup).value as {
+        researchScore: number | null;
+        researcherRoleScore: number | null;
+        note?: string | null;
+      };
+      const entry = this.researchEntries[idx];
+      const researchId = entry?.id || '';
+      if (!researchId) return;
+      const row: Record<string, unknown> = { researchId };
+      if (val.researchScore !== null && val.researchScore !== undefined) {
+        row['researchScore'] = val.researchScore;
+      }
+      if (
+        !entry?.fromCouncil &&
+        val.researcherRoleScore !== null &&
+        val.researcherRoleScore !== undefined
+      ) {
+        row['researcherRoleScore'] = val.researcherRoleScore;
+      }
+      const note = String(val.note || '').trim();
+      if (note) row['note'] = note;
+      if (row['researchScore'] === undefined) return;
+      if (entry?.fromCouncil) councilApproved.push(row);
+      else researchScores.push(row);
+    });
+    // تُرسل دائمًا (حتى وهي فارغة) حتى تُمسح الدرجات القديمة عند إزالة كل الدرجات.
+    out['councilApproved'] = councilApproved;
+    out['researchScores'] = researchScores;
 
     const notes: Record<string, string> = {};
     this.noteTargets.forEach((target, index) => {
@@ -1125,15 +1298,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     });
     if (Object.keys(notes).length > 0) out['notes'] = notes;
 
-    const reviewer = this.reviewerForm?.getRawValue() || {};
-    out['reviewer'] = {
-      name: String(reviewer.name || '').trim(),
-      nationalId: String(reviewer.nationalId || '').trim(),
-      mobile: String(reviewer.mobile || '').trim(),
-      specialization: String(reviewer.specialization || '').trim(),
-      signature: String(reviewer.signature || '').trim(),
-    };
-
     const researchRows = [
       ...this.councilResearchEvaluations,
       ...this.internationalResearchEvaluations,
@@ -1141,6 +1305,99 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     if (researchRows.length > 0) out['researchEvaluations'] = researchRows;
 
     return out as HumanEvaluationInput;
+  }
+
+  /* ══════════ بدء / إنهاء التحكيم ══════════ */
+
+  startJudging(): void {
+    if (!this.applicationId || this.judgingBusy) return;
+    if (this.myJudgeProgress !== 'not_started') return;
+
+    this.confirmationService.confirmAction('startJudging').then((confirmed) => {
+      if (!confirmed) return;
+      this.runJudgingAction(
+        this.service.startJudging(this.applicationId!),
+        'started',
+      );
+    });
+  }
+
+  finishJudging(): void {
+    if (!this.applicationId || this.judgingBusy || this.saving) return;
+    if (this.myJudgeProgress !== 'started') return;
+
+    this.confirmationService.confirmAction('finishJudging').then((confirmed) => {
+      if (!confirmed) return;
+      // إنهاء التحكيم يشترط وجود تقييم محفوظ — نحفظ أي تغييرات أولًا ثم ننهي.
+      if (!this.myEvaluationId || this.hasUnsavedChanges) {
+        this.save('draft', () => this.runFinishJudging());
+      } else {
+        this.runFinishJudging();
+      }
+    });
+  }
+
+  private runFinishJudging(): void {
+    this.runJudgingAction(
+      this.service.finishJudging(this.applicationId!),
+      'finished',
+    );
+  }
+
+  private runJudgingAction(
+    request: Observable<HumanAppreciationApplication>,
+    status: 'started' | 'finished',
+  ): void {
+    this.judgingBusy = true;
+    this.cdr.markForCheck();
+
+    request
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.judgingBusy = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (app) => {
+          if (app) this.application = app;
+          this.notificationService.showSuccess(
+            status === 'finished'
+              ? 'تم إنهاء التحكيم بنجاح'
+              : 'تم بدء التحكيم بنجاح',
+            'تم بنجاح',
+          );
+          this.reload();
+        },
+        error: (err) => {
+          const code = getErrorCode(err);
+          const statusCode = Number((err as { status?: number })?.status || 0);
+          if (code === 'JUDGING_ALREADY_FINISHED') {
+            this.actionBanner = {
+              tone: 'info',
+              title: 'التحكيم منتهٍ بالفعل',
+              message: 'تم إنهاء التحكيم على هذا الطلب بالفعل.',
+            };
+            this.reload();
+            return;
+          }
+          if (code === 'JUDGING_EVALUATION_REQUIRED') {
+            this.notificationService.showWarning(
+              'يجب حفظ التقييم أولًا قبل إنهاء التحكيم.',
+              'التقييم غير محفوظ',
+            );
+            this.cdr.markForCheck();
+            return;
+          }
+          if (!isErrorPresentedGlobally(err)) {
+            this.notificationService.showError(
+              getComponentErrorMessage(err, 'فشل تحديث حالة التحكيم'),
+            );
+          }
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   /* ══════════ تنقّل ══════════ */
@@ -1179,7 +1436,6 @@ export class HumanAppreciationEvaluationComponent implements OnInit, OnDestroy {
     academicActivities: 'أنشطة أكاديمية',
     publishedWorks: 'مؤلف علمي',
     bookTranslations: 'ترجمة كتاب',
-    internationalPublishing: 'النشر العلمي الدولي',
     scientificActivity: 'نشاط علمي',
     thesisSupervision: 'إشراف رسائل',
     awardsGrantsPatents: 'جوائز ومنح وبراءات',

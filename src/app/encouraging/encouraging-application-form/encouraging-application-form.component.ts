@@ -50,6 +50,61 @@ import {
 } from '../utils/encouraging-routes';
 import { FormFieldError } from '../../core/services/form-rules.service';
 
+/** نماذج عرض المراجعة الموحّدة مع القطاع الإنساني (أقسام + بطاقات أبحاث + بلاطات أنشطة). */
+interface ReviewIdentityVm {
+  name: string;
+  initial: string;
+  college: string;
+  department: string;
+  degree: string;
+  university: string;
+  email: string;
+  phone: string;
+}
+
+interface ReviewSectionVm {
+  id: string;
+  formPath: string;
+  title: string;
+  icon: string;
+  count: number;
+  step: number;
+  subStep: number | null;
+  kind: 'research' | 'fields' | 'activities' | 'classification';
+}
+
+interface ReviewFieldVm {
+  key: string;
+  label: string;
+  value: string;
+  chipText: string;
+  ltr: boolean;
+  tone: 'gold' | 'plain';
+  order: number;
+  href: string;
+}
+
+interface ReviewPaperVm {
+  title: string;
+  meta: string[];
+  chips: ReviewFieldVm[];
+  fields: ReviewFieldVm[];
+}
+
+interface ReviewActivityTileVm {
+  id: string;
+  title: string;
+  count: number;
+  entries: Array<{ label: string; detail: string; ltr: boolean }>;
+}
+
+interface ReviewDetailRow {
+  label: string;
+  value: string;
+  ltr?: boolean;
+  missing?: boolean;
+}
+
 @Component({
   selector: 'app-encouraging-application-form',
   templateUrl: './encouraging-application-form.component.html',
@@ -220,7 +275,21 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
    * لا يغوص داخل حقول المصفوفة المتداخلة — فنتحقق منها هنا عند التقديم فقط.
    */
   private researchSubmitErrors(): FormFieldError[] {
-    const fields = ['title', 'journalName', 'publicationYear', 'quartile', 'applicantRole'];
+    const fields = [
+      'journalTitle',
+      'journalUrl',
+      'researchTitle',
+      'researchUrl',
+      'journal_ISSN',
+      'publishDate',
+      'pageCountFrom',
+      'pageCountTo',
+      'DOIFactor',
+      'impactFactor',
+      'quartile',
+      'researcherRole',
+      'isWosIndexed',
+    ];
     const errors: FormFieldError[] = [];
 
     this.entries.controls.forEach((control, index) => {
@@ -390,14 +459,20 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
         isCenterOrLab: this.fb.group({ active: [false], count: [0] }),
       }),
       communityActivities: this.fb.array([]),
+      administrativePositions: this.fb.array([]),
     });
   }
 
   private createCommunityActivityGroup(): FormGroup {
     return this.fb.group({
       title: [''],
-      administrativePosition: [''],
       count: [1],
+    });
+  }
+
+  private createAdministrativePositionGroup(value: any = {}): FormGroup {
+    return this.fb.group({
+      title: [this.firstValue(value.title)],
     });
   }
 
@@ -451,8 +526,25 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     return this.form.get('scientificActivity.communityActivities') as FormArray;
   }
 
+  get administrativePositions(): FormArray {
+    return this.form.get('scientificActivity.administrativePositions') as FormArray;
+  }
+
   addCommunityActivity(): void {
     this.communityActivities.push(this.createCommunityActivityGroup());
+    this.cdr.markForCheck();
+  }
+
+  addAdministrativePosition(): void {
+    this.administrativePositions.push(this.createAdministrativePositionGroup());
+    this.cdr.markForCheck();
+  }
+
+  removeAdministrativePosition(index: number): void {
+    if (index < 0 || index >= this.administrativePositions.length) return;
+    this.clearSAFile(`scientificActivity.administrativePositions.${index}`);
+    this.administrativePositions.removeAt(index);
+    this.reindexArrayFiles('administrativePositions', index);
     this.cdr.markForCheck();
   }
 
@@ -527,8 +619,8 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
 
   getEntrySummary(i: number): string {
     const g = this.getEntryGroup(i);
-    const title = String(g.get('title')?.value || '').trim();
-    const journal = String(g.get('journalName')?.value || '').trim();
+    const title = String(g.get('researchTitle')?.value || '').trim();
+    const journal = String(g.get('journalTitle')?.value || '').trim();
     if (title && journal) return `${title} — ${journal}`;
     if (title) return title;
     if (journal) return journal;
@@ -536,11 +628,19 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   }
 
   private static readonly ENTRY_REQUIRED_FIELDS = [
-    'title',
-    'journalName',
-    'publicationYear',
+    'journalTitle',
+    'journalUrl',
+    'researchTitle',
+    'researchUrl',
+    'journal_ISSN',
+    'publishDate',
+    'pageCountFrom',
+    'pageCountTo',
+    'DOIFactor',
+    'impactFactor',
     'quartile',
-    'applicantRole',
+    'researcherRole',
+    'isWosIndexed',
   ];
 
   getEntryStatus(i: number): 'empty' | 'partial' | 'complete' {
@@ -669,32 +769,209 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     return this.controlForPath('scientificActivity.' + path) as FormControl | null;
   }
 
-  /** ملخص تعبئة بنود النشاط العلمي. */
+  // ── صفحة الجوائز والإنجازات: بحث وفلترة وحالة البنود (نفس شكل باقي الاستمارات) ──
+
+  awardSearch = '';
+  awardFilter: 'all' | 'missing' | 'active' = 'all';
+  private catOverrides = new Map<string, boolean>();
+
+  /** سجل بنود النشاط القابلة للتفعيل: المسار النسبي + الاسم + الكاتيجوري. */
+  private readonly awardRows: { rel: string; label: string; cat: string }[] = [
+    ...this.awardScopes.flatMap((s) =>
+      s.items.map((i) => ({
+        rel: `awardsGrantsPatents.${s.key}.${i.key}`,
+        label: i.label,
+        cat: 'awardsGrantsPatents',
+      })),
+    ),
+    ...this.activityGroups.flatMap((g) =>
+      g.items.map((i) => ({ rel: i.path, label: i.label, cat: g.key })),
+    ),
+  ];
+
+  private hasEvidence(path: string): boolean {
+    return !!(this.saNewFiles[path] || this.saExistingFiles[path]);
+  }
+
+  /** حالة البند: معطّل / ناقص إثبات / مكتمل. */
+  rowState(rel: string): 'off' | 'missing' | 'completed' {
+    if (this.getSA(`${rel}.active`) !== true) return 'off';
+    return this.hasEvidence(`scientificActivity.${rel}`) ? 'completed' : 'missing';
+  }
+
+  rowsOfCat(cat: string): { rel: string; label: string }[] {
+    return this.awardRows.filter((r) => r.cat === cat);
+  }
+
+  allCatKeys(): string[] {
+    return ['awardsGrantsPatents', ...this.activityGroups.map((g) => g.key)];
+  }
+
+  catTitle(key: string): string {
+    if (key === 'awardsGrantsPatents') return 'الجوائز والمنح وبراءات الاختراع';
+    return this.activityGroups.find((g) => g.key === key)?.title || '';
+  }
+
+  scopeRowRel(scope: { key: string }, item: { key: string }): string {
+    return `awardsGrantsPatents.${scope.key}.${item.key}`;
+  }
+
+  rowMatches(rel: string, label: string, catTitle: string): boolean {
+    const q = this.awardSearch.trim();
+    if (q && !label.includes(q) && !catTitle.includes(q)) return false;
+    const state = this.rowState(rel);
+    if (this.awardFilter === 'missing') return state === 'missing';
+    if (this.awardFilter === 'active') return state !== 'off';
+    return true;
+  }
+
+  scopeHasMatch(scope: { key: string; items: { key: string; label: string }[] }): boolean {
+    const title = this.catTitle('awardsGrantsPatents');
+    return scope.items.some((item) =>
+      this.rowMatches(this.scopeRowRel(scope, item), item.label, title),
+    );
+  }
+
+  catMatches(key: string): boolean {
+    const title = this.catTitle(key);
+    return this.rowsOfCat(key).some((r) => this.rowMatches(r.rel, r.label, title));
+  }
+
+  anyCatMatches(): boolean {
+    return this.allCatKeys().some((key) => this.catMatches(key));
+  }
+
+  get awardSearchActive(): boolean {
+    return this.awardSearch.trim().length > 0 || this.awardFilter !== 'all';
+  }
+
+  onAwardSearch(event: Event): void {
+    this.awardSearch = (event.target as HTMLInputElement).value;
+    this.cdr.markForCheck();
+  }
+
+  setAwardFilter(filter: 'all' | 'missing' | 'active'): void {
+    this.awardFilter = filter;
+    this.cdr.markForCheck();
+  }
+
+  /** عدد البنود المطابقة لفلتر معيّن (لعدّاد الـpills). */
+  filterCount(filter: 'all' | 'missing' | 'active'): number {
+    if (filter === 'all') return this.awardStats().total;
+    let count = 0;
+    for (const row of this.awardRows) {
+      const state = this.rowState(row.rel);
+      if (filter === 'missing' && state === 'missing') count++;
+      if (filter === 'active' && state !== 'off') count++;
+    }
+    return count;
+  }
+
+  catActiveCount(key: string): number {
+    return this.rowsOfCat(key).filter((r) => this.rowState(r.rel) !== 'off').length;
+  }
+
+  catMissingCount(key: string): number {
+    return this.rowsOfCat(key).filter((r) => this.rowState(r.rel) === 'missing').length;
+  }
+
+  catRowsTotal(key: string): number {
+    return this.rowsOfCat(key).length;
+  }
+
+  catStatusLabel(key: string): string {
+    if (this.catActiveCount(key) === 0) return 'لا شيء مفعّل';
+    const missing = this.catMissingCount(key);
+    return missing > 0 ? `${missing} ناقص` : 'مكتملة';
+  }
+
+  catStatusClass(key: string): string {
+    if (this.catActiveCount(key) === 0) return 'is-gray';
+    return this.catMissingCount(key) > 0 ? 'is-amber' : 'is-green';
+  }
+
+  catHasActive(key: string): boolean {
+    return this.catActiveCount(key) > 0;
+  }
+
+  /** الكاتيجوري: مفتوحة افتراضيًا لو فيها بند مفعّل، أو دايمًا أثناء البحث/الفلترة. */
+  isCatExpanded(key: string): boolean {
+    if (this.awardSearchActive) return true;
+    if (this.catOverrides.has(key)) return this.catOverrides.get(key) === true;
+    return this.catHasActive(key);
+  }
+
+  toggleCat(key: string): void {
+    this.catOverrides.set(key, !this.isCatExpanded(key));
+    this.cdr.markForCheck();
+  }
+
+  /** ملخص تعبئة بنود النشاط العلمي: المفعّل ناقص الإثبات = missing. */
   awardStats(): { active: number; total: number; completed: number; missing: number } {
-    const all = this.allActivityFields();
-    const active = all.filter((f) => !!this.saControl(f.path)?.value).length;
-    const missing = all.length - active;
-    return { active, total: all.length, completed: active, missing };
+    let active = 0;
+    let completed = 0;
+    let total = 0;
+
+    for (const row of this.awardRows) {
+      total++;
+      const state = this.rowState(row.rel);
+      if (state !== 'off') active++;
+      if (state === 'completed') completed++;
+    }
+
+    const arrayEntries: [number, (i: number) => string][] = [
+      [this.publishedWorks.length, (i) => `${this.publishedWorksFileBase}.${i}`],
+      [this.communityActivities.length, (i) => `scientificActivity.communityActivities.${i}`],
+      [this.administrativePositions.length, (i) => `scientificActivity.administrativePositions.${i}`],
+    ];
+    for (const [length, pathOf] of arrayEntries) {
+      for (let i = 0; i < length; i++) {
+        total++;
+        active++;
+        if (this.hasEvidence(pathOf(i))) completed++;
+      }
+    }
+
+    return { active, total, completed, missing: active - completed };
   }
 
   private allActivityFields(): Array<{ path: string }> {
-    const scopes = this.awardScopes.flatMap((s) =>
-      s.items.map((i) => ({ path: `awardsGrantsPatents.${s.key}.${i.key}.active` })),
-    );
-    const groups = this.activityGroups.flatMap((g) =>
-      g.items.map((i) => ({ path: i.path + '.active' })),
-    );
-    return [...scopes, ...groups];
+    return this.awardRows.map((r) => ({ path: `${r.rel}.active` }));
   }
 
-  /** ملصق إثبات البند: مطلوب / اختياري. */
-  proofBadge(path: string): string {
-    return this.proofRequired(path) ? 'إثبات مطلوب' : 'إثبات اختياري';
+  /** الحد الأقصى لعدد أي بند نشاط (سقف الباك في التشجيعية العامة 10). */
+  countMaxFor(path: string): number | null {
+    if (
+      path.startsWith('awardsGrantsPatents.') ||
+      path.startsWith('scientificBodyMembership.') ||
+      path.startsWith('conferenceParticipation.') ||
+      path.startsWith('academicActivities.') ||
+      path.startsWith('fundedResearch.')
+    ) return 10;
+    return null;
   }
 
+  /** بادج نوع المرفق: PDF أو IMG. */
+  proofBadge(path: string): 'PDF' | 'IMG' {
+    return this.saIsImage(path) ? 'IMG' : 'PDF';
+  }
+
+  /** هل الإثبات مطلوب على هذا المسار؟ */
   proofRequired(path: string): boolean {
-    const ctrl = this.saControl(path);
-    return !!ctrl?.value;
+    if (path === 'internationalPublishing') {
+      const { hIndex, citations } = this.publishingGroup.value;
+      return Number(hIndex) > 0 || Number(citations) > 0;
+    }
+    const rel = path.replace(/^scientificActivity\./, '');
+    if (
+      rel.startsWith('publishedWorks.') ||
+      rel.startsWith('academicActivities.publishedWorks.') ||
+      rel.startsWith('communityActivities.') ||
+      rel.startsWith('administrativePositions.')
+    ) {
+      return true;
+    }
+    return this.getSA(`${rel}.active`) === true;
   }
 
   uploadError(path: string): string {
@@ -710,7 +987,12 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   stepCount(path: string, delta: number): void {
     const ctrl = this.saControl(path + '.count');
     if (!ctrl) return;
-    const next = Math.max(0, Number(ctrl.value || 0) + delta);
+    const max = this.countMaxFor(path);
+    const min = this.getSA(path + '.active') === true ? 1 : 0;
+    const next = Math.min(
+      max ?? Number.POSITIVE_INFINITY,
+      Math.max(min, Number(ctrl.value || 0) + delta),
+    );
     ctrl.setValue(next);
     ctrl.markAsDirty();
   }
@@ -899,7 +1181,8 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
 
     const ip = app.internationalPublishing || {};
     this.publishingGroup.patchValue({ hIndex: ip.hIndex ?? 0, citations: ip.citations ?? 0 }, { emitEvent: false });
-    if (typeof ip.image === 'string' && ip.image) this.saExistingFiles['internationalPublishing'] = ip.image;
+    const publishingProof = typeof (ip as any).file === 'string' ? (ip as any).file : '';
+    if (publishingProof) this.saExistingFiles['internationalPublishing'] = publishingProof;
 
     this.entries.clear();
     const researchEntries = (app.researches || []).slice(0, this.MAX_ENTRIES);
@@ -947,14 +1230,22 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
   private buildEntryGroupFromModel(entry: any): FormGroup {
     return this.fb.group({
       _id: [entry._id || null],
-      title: [entry.title || '', this.entryValidators('title')],
-      journalName: [entry.journalName || '', this.entryValidators('journalName')],
-      publicationYear: [
-        entry.publicationYear ?? null,
-        this.entryValidators('publicationYear'),
+      journalTitle: [entry.journalTitle || '', this.entryValidators('journalTitle')],
+      journalUrl: [entry.journalUrl || '', this.entryValidators('journalUrl')],
+      researchTitle: [entry.researchTitle || '', this.entryValidators('researchTitle')],
+      researchUrl: [entry.researchUrl || '', this.entryValidators('researchUrl')],
+      journal_ISSN: [entry.journal_ISSN || '', this.entryValidators('journal_ISSN')],
+      publishDate: [
+        entry.publishDate ? String(entry.publishDate).slice(0, 10) : null,
+        this.entryValidators('publishDate'),
       ],
+      pageCountFrom: [entry.pageCountFrom || '', this.entryValidators('pageCountFrom')],
+      pageCountTo: [entry.pageCountTo || '', this.entryValidators('pageCountTo')],
+      DOIFactor: [entry.DOIFactor || '', this.entryValidators('DOIFactor')],
+      impactFactor: [entry.impactFactor ?? null, this.entryValidators('impactFactor')],
       quartile: [entry.quartile || '', this.entryValidators('quartile')],
-      applicantRole: [entry.applicantRole || '', this.entryValidators('applicantRole')],
+      researcherRole: [entry.researcherRole || '', this.entryValidators('researcherRole')],
+      isWosIndexed: [entry.isWosIndexed ?? null, this.entryValidators('isWosIndexed')],
     });
   }
 
@@ -1009,6 +1300,39 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     };
 
     const agp = sa.awardsGrantsPatents || {};
+    if (Array.isArray(agp)) {
+      // مسودات قديمة: مصفوفة عناصر {scope, kind, file} بعناوين عربية.
+      const scopeKeyOf = (scope: unknown): string => {
+        const s = String(scope || '');
+        if (s.includes('إقليم')) return 'isRegional';
+        if (s.includes('محل')) return 'isLocal';
+        return 'isGlobal';
+      };
+      const kindKeyOf = (kind: unknown): string => {
+        const k = String(kind || '');
+        if (k.includes('منح')) return 'grants';
+        if (k.includes('براء')) return 'patents';
+        return 'award';
+      };
+      const counts = new Map<string, number>();
+      for (const entry of agp) {
+        if (!entry || typeof entry !== 'object') continue;
+        const scope = scopeKeyOf(entry.scope);
+        const kind = kindKeyOf(entry.kind);
+        const rel = `awardsGrantsPatents.${scope}.${kind}`;
+        const n = Number(entry.count);
+        counts.set(rel, (counts.get(rel) ?? 0) + (Number.isFinite(n) && n > 0 ? n : 1));
+        setGroup(['awardsGrantsPatents', scope, 'active'], true);
+        if (typeof entry.file === 'string' && entry.file) {
+          const path = `scientificActivity.${rel}`;
+          if (!this.saExistingFiles[path]) this.saExistingFiles[path] = entry.file;
+        }
+      }
+      counts.forEach((count, rel) => {
+        setGroup([...rel.split('.'), 'active'], true);
+        setGroup([...rel.split('.'), 'count'], count);
+      });
+    } else {
     setGroup(['awardsGrantsPatents', 'isGlobal', 'active'], !!agp.isGlobal?.active);
     setGroup(['awardsGrantsPatents', 'isGlobal', 'award', 'active'], !!agp.isGlobal?.award?.active);
     setGroup(['awardsGrantsPatents', 'isGlobal', 'award', 'count'], agp.isGlobal?.award?.count ?? 0);
@@ -1026,6 +1350,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     setGroup(['awardsGrantsPatents', 'isLocal', 'active'], !!agp.isLocal?.active);
     setGroup(['awardsGrantsPatents', 'isLocal', 'award', 'active'], !!agp.isLocal?.award?.active);
     setGroup(['awardsGrantsPatents', 'isLocal', 'award', 'count'], agp.isLocal?.award?.count ?? 0);
+    }
 
     const sbm = sa.scientificBodyMembership || {};
     setGroup(['scientificBodyMembership', 'isInternational', 'active'], !!sbm.isInternational?.active);
@@ -1077,17 +1402,21 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
         // firstValue: النص العادي يبقى كاملًا، وتتحول المصفوفة (طلبات قديمة) إلى أول عنصر
         group.patchValue({
           title: this.firstValue(act.title),
-          administrativePosition: this.firstValue(act.administrativePosition),
           count: act.count ?? 1,
         });
         this.communityActivities.push(group);
       });
     }
 
-    // ✅ إجبار كل الحقول الخاصة بالأنشطة المجتمعية إنها تكون مفعلة (Enabled)
+    this.administrativePositions.clear();
+    if (Array.isArray(sa.administrativePositions)) {
+      sa.administrativePositions.forEach((position: any) =>
+        this.administrativePositions.push(this.createAdministrativePositionGroup(position)),
+      );
+    }
+
     this.communityActivities.controls.forEach(ctrl => {
       ctrl.get('title')?.enable({ emitEvent: false });
-      ctrl.get('administrativePosition')?.enable({ emitEvent: false });
     });
 
     this.harvestSaFiles(sa, 'scientificActivity');
@@ -1096,17 +1425,19 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
 
   private harvestSaFiles(node: any, path: string): void {
     if (!node || typeof node !== 'object') return;
+    // awardsGrantsPatents كمصفوفة (مسودات قديمة) تُعالج في patchScientificActivity
+    // بمساراتها الصحيحة — الحصاد العام هنا كان يخزّن مسارات رقمية وهمية.
+    if (path === 'scientificActivity.awardsGrantsPatents' && Array.isArray(node)) return;
     if (Array.isArray(node)) {
       node.forEach((item, idx) => this.harvestSaFiles(item, `${path}.${idx}`));
       return;
     }
-    const pdf = (node as any).pdf;
-    const image = (node as any).image;
-    if (typeof pdf === 'string' && pdf) this.saExistingFiles[path] = pdf;
-    else if (typeof image === 'string' && image) this.saExistingFiles[path] = image;
+    const candidates = [(node as any).file];
+    const proof = candidates.find((value) => typeof value === 'string' && value);
+    if (proof) this.saExistingFiles[path] = proof;
 
     for (const [key, value] of Object.entries(node)) {
-      if (key === '_id' || key === 'pdf' || key === 'image') continue;
+      if (key === '_id' || key === 'file' || key === 'image') continue;
       if (value && typeof value === 'object') this.harvestSaFiles(value, `${path}.${key}`);
     }
   }
@@ -1137,8 +1468,18 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  /** اسم الملف المعروض: اسم الملف الجديد أو المستخرج من رابط الملف المحفوظ. */
   saFileName(path: string): string {
-    return this.saNewFiles[path]?.name || '';
+    const name = this.saNewFiles[path]?.name;
+    if (name) return name;
+    const url = this.saExistingFiles[path] || '';
+    if (!url || url.startsWith('blob:')) return name || 'عرض الإثبات';
+    try {
+      const clean = url.split('?')[0].split('#')[0];
+      return decodeURIComponent(clean.substring(clean.lastIndexOf('/') + 1)) || 'عرض الإثبات';
+    } catch {
+      return 'عرض الإثبات';
+    }
   }
 
   saExistingFile(path: string): string {
@@ -1225,7 +1566,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
           }
 
           if (!this.activityHasEvidence(apiPath)) {
-            const filePath = `${apiPath}.pdf`;
+            const filePath = `${apiPath}.file`;
             errors.push({
               key: filePath,
               path: filePath,
@@ -1269,8 +1610,8 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
 
       if (!this.activityHasEvidence(base)) {
         errors.push({
-          key: `${base}.pdf`,
-          path: `${base}.pdf`,
+          key: `${base}.file`,
+          path: `${base}.file`,
           label: 'ملف الإثبات',
           message: 'ملف إثبات المؤلف العلمي مطلوب',
           hint: '',
@@ -1416,7 +1757,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
       if (!Number.isInteger(idx)) return q('.journals-section');
       const card = byId(`entry-card-${idx}`);
       if (!card) return null;
-      if (/^(attach|pdf|image)/i.test(last)) {
+      if (/^(attach|file|image)/i.test(last)) {
         return card.querySelector<HTMLElement>('.upload-dropzone') ?? card;
       }
       return (
@@ -1428,7 +1769,7 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
 
     // 2) النشر الدولي
     if (parts[0] === 'internationalPublishing') {
-      if (parts.length === 1 || /^(pdf|image)$/.test(last)) {
+      if (parts.length === 1 || /^(file|image)$/.test(last)) {
         return fileTarget('internationalPublishing') ?? q('.proof-block');
       }
       return q(`[formcontrolname="${last}"]`);
@@ -1465,8 +1806,8 @@ export class EncouragingApplicationFormComponent implements OnInit, OnDestroy {
         );
       }
 
-      if (last === 'pdf' || last === 'image') return fileTarget(base);
-      // خطأ «ملف إثبات مطلوب» يأتي بمسار البند نفسه (بدون pdf/image)
+      if (last === 'file' || last === 'image') return fileTarget(base);
+      // خطأ «ملف إثبات مطلوب» يأتي بمسار البند نفسه (بدون file/image)
       const directProof = fileTarget(path);
       if (directProof) return directProof;
     }
@@ -1925,7 +2266,7 @@ async submit(): Promise<void> {
   /** بطاقة بلا أي بيانات/مرفقات/معرّف — لا داعي لإرسالها للباك. */
   private isEmptyResearchEntry(entry: any, index: number): boolean {
     if (entry?._id) return false;
-    const hasValue = ['title', 'journalName', 'publicationYear', 'quartile', 'applicantRole'].some(
+    const hasValue = EncouragingApplicationFormComponent.ENTRY_REQUIRED_FIELDS.some(
       (key) => {
         const value = entry?.[key];
         return value !== null && value !== undefined && String(value).trim() !== '';
@@ -1960,17 +2301,27 @@ async submit(): Promise<void> {
       entryIndexMap.set(idx, target);
       const prefix = `researches[${target}]`;
       if (entry._id) fd.append(`${prefix}[_id]`, String(entry._id));
-      fd.append(`${prefix}[title]`, entry.title || '');
-      fd.append(`${prefix}[journalName]`, entry.journalName || '');
+      fd.append(`${prefix}[journalTitle]`, entry.journalTitle || '');
+      fd.append(`${prefix}[journalUrl]`, entry.journalUrl || '');
+      fd.append(`${prefix}[researchTitle]`, entry.researchTitle || '');
+      fd.append(`${prefix}[researchUrl]`, entry.researchUrl || '');
+      fd.append(`${prefix}[journal_ISSN]`, entry.journal_ISSN || '');
+      if (entry.publishDate) fd.append(`${prefix}[publishDate]`, String(entry.publishDate).slice(0, 10));
+      fd.append(`${prefix}[pageCountFrom]`, entry.pageCountFrom || '');
+      fd.append(`${prefix}[pageCountTo]`, entry.pageCountTo || '');
+      fd.append(`${prefix}[DOIFactor]`, entry.DOIFactor || '');
       if (
-        entry.publicationYear !== null &&
-        entry.publicationYear !== undefined &&
-        entry.publicationYear !== ''
+        entry.impactFactor !== null &&
+        entry.impactFactor !== undefined &&
+        entry.impactFactor !== ''
       ) {
-        fd.append(`${prefix}[publicationYear]`, String(entry.publicationYear));
+        fd.append(`${prefix}[impactFactor]`, String(entry.impactFactor));
       }
       if (entry.quartile) fd.append(`${prefix}[quartile]`, entry.quartile);
-      if (entry.applicantRole) fd.append(`${prefix}[applicantRole]`, entry.applicantRole);
+      if (entry.researcherRole) fd.append(`${prefix}[researcherRole]`, entry.researcherRole);
+      if (entry.isWosIndexed !== null && entry.isWosIndexed !== undefined) {
+        fd.append(`${prefix}[isWosIndexed]`, String(entry.isWosIndexed));
+      }
     });
 
     this.appendScientificActivityFormData(fd, raw.scientificActivity || {});
@@ -1995,7 +2346,7 @@ async submit(): Promise<void> {
     });
 
     Object.entries(this.saNewFiles).forEach(([path, file]) => {
-      const prefix = file.type.startsWith('image/') ? 'image__' : 'pdf__';
+      const prefix = 'file__';
       fd.append(`${prefix}${path}`, file, file.name);
     });
 
@@ -2014,12 +2365,12 @@ async submit(): Promise<void> {
       if (!url || url.startsWith('blob:') || this.saNewFiles[path]) return;
 
       if (path === 'internationalPublishing') {
-        fd.append('internationalPublishing[image]', url);
+        fd.append('internationalPublishing[file]', url);
         return;
       }
       if (!path.startsWith('scientificActivity.')) return;
 
-      const key = /\.(jpe?g|png|webp|gif)$/i.test(url.split('?')[0]) ? 'image' : 'pdf';
+      const key = 'file';
       fd.append(`${this.toBracketPath(path)}[${key}]`, url);
     });
   }
@@ -2100,6 +2451,7 @@ async submit(): Promise<void> {
     const works = Array.isArray(aa.publishedWorks) ? aa.publishedWorks : [];
     works.forEach((work: any, idx: number) => {
       const prefix = `${base}[academicActivities][publishedWorks][${idx}]`;
+      if (work._id) fd.append(`${prefix}[_id]`, String(work._id));
       fd.append(`${prefix}[scope]`, work.scope || '');
       fd.append(`${prefix}[link]`, work.link || '');
       fd.append(`${prefix}[publishingHousesName]`, work.publishingHousesName || '');
@@ -2123,20 +2475,282 @@ async submit(): Promise<void> {
 
     const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
     community.forEach((row: any, idx: number) => {
+      if (row?._id) fd.append(`${base}[communityActivities][${idx}][_id]`, String(row._id));
       const title = this.firstValue(row?.title);
       if (title) fd.append(`${base}[communityActivities][${idx}][title][0]`, title);
-
-      // المنصب نص عادي (وليس مصفوفة)، ويُرسَل فقط في حال كان النوع «مناصب إدارية»
-      const adminPos = this.firstValue(row?.administrativePosition);
-      if (adminPos && this.needsAdministrativePosition(title)) {
-        fd.append(`${base}[communityActivities][${idx}][administrativePosition]`, adminPos);
-      }
 
       fd.append(
         `${base}[communityActivities][${idx}][count]`,
         String(Number(row?.count) || 0),
       );
     });
+
+    const positions = Array.isArray(sa.administrativePositions) ? sa.administrativePositions : [];
+    positions.forEach((row: any, idx: number) => {
+      if (row?._id) fd.append(`${base}[administrativePositions][${idx}][_id]`, String(row._id));
+      const title = this.firstValue(row?.title);
+      if (title) fd.append(`${base}[administrativePositions][${idx}][title][0]`, title);
+    });
+  }
+
+  // ── مراجعة الطلب: نفس هيكل القطاع الإنساني (hero + تنقّل + أقسام + تعديل) ──
+
+  private static readonly REVIEW_LABELS: Record<string, string> = {
+    researchTitle: 'عنوان البحث',
+    researchUrl: 'رابط البحث',
+    journalTitle: 'عنوان المجلة',
+    journalUrl: 'رابط المجلة',
+    journal_ISSN: 'ISSN',
+    impactFactor: 'معامل التأثير',
+    pageCountFrom: 'صفحة البداية',
+    pageCountTo: 'صفحة النهاية',
+    DOIFactor: 'DOI',
+    publishDate: 'تاريخ النشر',
+    researcherRole: 'دور الباحث',
+    isWosIndexed: 'مصنفة في Web of Science',
+    quartile: 'الربع (Quartile)',
+  };
+
+  get reviewIdentity(): ReviewIdentityVm {
+    const g = this.personalDataGroup;
+    const read = (key: string): string => String(g?.get(key)?.value ?? '').trim();
+    const name = read('fullName');
+    return {
+      name: name || '—',
+      initial: name ? name.charAt(0) : '؟',
+      college: read('college'),
+      department: read('department'),
+      degree: read('scientificDegree'),
+      university: read('university'),
+      email: read('email'),
+      phone: read('phoneNumber'),
+    };
+  }
+
+  get reviewResearchCount(): number {
+    return this.reviewResearchPapers('researches').length;
+  }
+
+  get reviewActivityCount(): number {
+    return this.reviewActivityTiles().reduce((sum, tile) => sum + tile.count, 0);
+  }
+
+  get reviewSections(): ReviewSectionVm[] {
+    const sections: ReviewSectionVm[] = [];
+    const researchCount = this.reviewResearchPapers('researches').length;
+    if (researchCount > 0) {
+      sections.push({
+        id: 'researches',
+        formPath: 'researches',
+        title: 'الأبحاث العلمية',
+        icon: 'fa-solid fa-book-open',
+        count: researchCount,
+        step: 2,
+        subStep: null,
+        kind: 'research',
+      });
+    }
+    sections.push({
+      id: 'publishing',
+      formPath: 'internationalPublishing',
+      title: 'النشر العلمي الدولي',
+      icon: 'fa-solid fa-chart-line',
+      count: 1,
+      step: 3,
+      subStep: null,
+      kind: 'fields',
+    });
+    if (this.reviewActivityCount > 0) {
+      sections.push({
+        id: 'scientific-activities',
+        formPath: 'scientificActivity',
+        title: this.stepScientificTitle,
+        icon: 'fa-solid fa-flask',
+        count: this.reviewActivityCount,
+        step: 4,
+        subStep: null,
+        kind: 'activities',
+      });
+    }
+    return sections;
+  }
+
+  reviewPublishingFields(): ReviewDetailRow[] {
+    const proof = this.hasEvidence('internationalPublishing');
+    return [
+      {
+        label: 'مؤشر هيرش (H-index)',
+        value: String(this.publishingGroup.get('hIndex')?.value ?? '—'),
+        ltr: true,
+      },
+      {
+        label: 'مجموع الاستشهادات (Citations)',
+        value: String(this.publishingGroup.get('citations')?.value ?? '—'),
+        ltr: true,
+      },
+      {
+        label: 'مستند الإثبات',
+        value: proof ? 'مرفق' : 'ناقص الإثبات',
+        missing: !proof,
+      },
+    ];
+  }
+
+  reviewResearchPapers(_formPath: string): ReviewPaperVm[] {
+    const papers: ReviewPaperVm[] = [];
+    const labels = EncouragingApplicationFormComponent.REVIEW_LABELS;
+    this.entries.controls.forEach((control) => {
+      const group = control as FormGroup;
+      const text = (key: string): string => String(group.get(key)?.value ?? '').trim();
+      if (!text('researchTitle') && !text('journalTitle') && !group.get('_id')?.value) return;
+
+      const fields: ReviewFieldVm[] = [];
+      Object.entries(group.controls).forEach(([key, ctrl]) => {
+        if (key.startsWith('_')) return;
+        const rawValue = ctrl.value;
+        if (rawValue === null || rawValue === undefined || rawValue === '') return;
+        const isBoolean = rawValue === true || rawValue === false;
+        if (isBoolean && rawValue !== true) return;
+        let value = String(rawValue).trim();
+        if (!value) return;
+        const label = labels[key] || key;
+        if (key === 'researcherRole') {
+          const role = this.applicantRoles.find((r) => r.value === value);
+          if (role) value = role.label;
+        }
+        if (key === 'quartile') value = value.toUpperCase();
+        const order =
+          key === 'quartile' ? 0 :
+          key === 'impactFactor' ? 1 :
+          isBoolean ? 2 : -1;
+        const href = /^https?:\/\//i.test(value) ? value : '';
+        fields.push({
+          key,
+          label,
+          value,
+          chipText: isBoolean ? label : `${label}: ${value}`,
+          ltr: isBoolean ? false : /https?:|doi|issn|quartile|url|@/i.test(`${key} ${label} ${value}`) || /^[0-9.,\-/:%+]+$/.test(value),
+          tone: order === 0 ? 'gold' : 'plain',
+          order,
+          href,
+        });
+      });
+      if (fields.length === 0) return;
+
+      const titleField = fields.find((f) => f.key === 'researchTitle');
+      const journalField = fields.find((f) => f.key === 'journalTitle');
+      const dateField = fields.find((f) => f.key === 'publishDate');
+      const used = new Set(
+        [titleField?.key, journalField?.key, dateField?.key].filter(
+          (key): key is string => !!key,
+        ),
+      );
+      papers.push({
+        title: titleField?.value || journalField?.value || 'بدون عنوان',
+        meta: [journalField?.value, dateField?.value].filter(
+          (value): value is string => !!value,
+        ),
+        chips: fields
+          .filter((field) => field.order >= 0)
+          .sort((a, b) => a.order - b.order),
+        fields: fields.filter(
+          (field) => field.order < 0 && !used.has(field.key),
+        ),
+      });
+    });
+    return papers;
+  }
+
+  reviewActivityTiles(): ReviewActivityTileVm[] {
+    const tiles: ReviewActivityTileVm[] = [];
+    const ensureTile = (id: string, title: string): ReviewActivityTileVm => {
+      let tile = tiles.find((t) => t.id === id);
+      if (!tile) {
+        tile = { id, title, count: 0, entries: [] };
+        tiles.push(tile);
+      }
+      return tile;
+    };
+
+    for (const scope of this.awardScopes) {
+      if (this.getSA(`awardsGrantsPatents.${scope.key}.active`) !== true) continue;
+      for (const item of scope.items) {
+        const rel = `awardsGrantsPatents.${scope.key}.${item.key}`;
+        if (this.getSA(`${rel}.active`) !== true) continue;
+        const count = Math.max(0, Number(this.getSA(`${rel}.count`)) || 0);
+        const tile = ensureTile('awardsGrantsPatents', this.catTitle('awardsGrantsPatents'));
+        tile.count += count;
+        tile.entries.push({
+          label: `${item.label} (${scope.label})`,
+          detail: String(count),
+          ltr: true,
+        });
+      }
+    }
+
+    for (const group of this.activityGroups) {
+      for (const item of group.items) {
+        if (this.getSA(`${item.path}.active`) !== true) continue;
+        const count = Math.max(0, Number(this.getSA(`${item.path}.count`)) || 0);
+        const tile = ensureTile(group.key, group.title);
+        tile.count += count;
+        tile.entries.push({ label: item.label, detail: String(count), ltr: true });
+      }
+    }
+
+    if (this.publishedWorks.length > 0) {
+      const tile = ensureTile('publishedWorks', 'المؤلفات العلمية المنشورة');
+      this.publishedWorks.controls.forEach((control) => {
+        tile.count += 1;
+        const parts = [
+          control.get('publishingHousesName')?.value,
+          control.get('publisherName')?.value,
+          control.get('publishYear')?.value ? String(control.get('publishYear')?.value) : '',
+        ].filter((part): part is string => !!part);
+        tile.entries.push({
+          label: this.publicationScopeLabel(control.get('scope')?.value) || 'مؤلف علمي',
+          detail: parts.join(' · '),
+          ltr: false,
+        });
+      });
+    }
+
+    if (this.communityActivities.length > 0) {
+      const tile = ensureTile('communityActivities', 'الأنشطة المجتمعية');
+      this.communityActivities.controls.forEach((control, index) => {
+        tile.count += 1;
+        tile.entries.push({
+          label: control.get('title')?.value || `نشاط ${index + 1}`,
+          detail: `العدد: ${control.get('count')?.value ?? 0}`,
+          ltr: false,
+        });
+      });
+    }
+
+    if (this.administrativePositions.length > 0) {
+      const tile = ensureTile('administrativePositions', 'المناصب الإدارية');
+      this.administrativePositions.controls.forEach((control, index) => {
+        tile.count += 1;
+        tile.entries.push({
+          label: control.get('title')?.value || `منصب ${index + 1}`,
+          detail: '',
+          ltr: false,
+        });
+      });
+    }
+
+    return tiles;
+  }
+
+  scrollToReviewSection(id: string): void {
+    if (typeof document === 'undefined') return;
+    document
+      .getElementById(`review-${id}`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  editReviewSection(section: ReviewSectionVm): void {
+    this.goToStep(section.step);
   }
 
   trackByIndex(_: number, item: any): string {
@@ -2259,6 +2873,7 @@ async submit(): Promise<void> {
   readonly awardTitle = 'جائزة الجامعة التشجيعية — قطاع العلوم';
   readonly sectorName = 'قطاع العلوم';
   readonly stepPublishingTitle = 'الأبحاث العلمية';
+  readonly stepInternationalPublishingTitle = 'النشر العلمي الدولي';
   readonly stepScientificTitle = 'النشاط العلمي والمجتمعي';
   readonly stepReviewTitle = 'المراجعة والتقديم';
 

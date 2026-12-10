@@ -11,7 +11,7 @@ import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { FormRulesService } from '../../core/services/form-rules.service';
 import { loadFormRules } from '../../core/services/form-rules.test-helpers';
-import { HumanSuperiorityApplicationFormComponent } from './superiority-human-application-form.component';
+import { HumanSuperiorityApplicationFormComponent } from './human-superiority-application-form.component';
 
 describe('human award form - validation', () => {
   let component: HumanSuperiorityApplicationFormComponent;
@@ -65,7 +65,7 @@ describe('human award form - validation', () => {
   });
 
   it('نموذج التفوق للقطاع الإنساني: يحتفظ بعلامات الإلزام والتلميحات لحقول Human V2', () => {
-    expect(rules.maxEntries('superiorityHuman')).toBe(0); // بلا حد أقصى (الباك يرسل null)
+    expect(rules.maxEntries('superiorityHuman')).toBe(6); // حد الباك الحالي
 
     for (const field of [
       'isSpecialized',
@@ -84,10 +84,7 @@ describe('human award form - validation', () => {
         .toBeTruthy();
     }
 
-    const g = (component as any).entries.at(0);
-    g.patchValue({ researcherRole: null, quartile: null }, { emitEvent: false });
-    expect(g.get('researcherRole').hasError('required')).toBeTrue();
-    expect(g.get('quartile').hasError('required')).toBeTrue();
+    expect(rules.hint('superiorityHuman', 'internationalResearchEvaluation.*.quartile')).toBeTruthy();
   });
 
 

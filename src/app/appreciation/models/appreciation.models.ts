@@ -12,11 +12,10 @@ export type AppreciationStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
-  | 'evaluated'
-  | 'finished';
+  | 'evaluated';
 
 /** تصنيف WOS */
-export type AppreciationQuartile = 'q1' | 'q2' | 'q3' | 'q4' | 'other';
+export type AppreciationQuartile = 'q1' | 'q2' | 'q3' | 'q4';
 
 /** نوع المؤلف العلمي */
 export type AppreciationPublicationScope = 'international' | 'local' | 'chapter' | 'review';
@@ -95,8 +94,7 @@ export interface AppreciationInternationalPublishing {
   _id?: string;
   hIndex?: number;
   citations?: number;
-  image?: string | null;
-  pdf?: string | null;
+  file?: string | null;
 }
 
 export interface AppreciationAttachment {
@@ -123,8 +121,7 @@ export interface AppreciationCountedItem {
   _id?: string;
   active?: boolean;
   count?: number;
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
 }
 
 export interface AppreciationAwardGrantPatentGroup {
@@ -149,7 +146,7 @@ export interface AppreciationScientificBodyMembership {
 export interface AppreciationConferenceParticipation {
   isInternationalConference?: AppreciationCountedItem;
   isLocalConference?: AppreciationCountedItem;
-  isParticipatingConference?: AppreciationCountedItem;
+  isOrganizing?: AppreciationCountedItem;
 }
 
 export interface AppreciationThesisSupervision {
@@ -159,15 +156,13 @@ export interface AppreciationThesisSupervision {
 export interface AppreciationPublishedWork {
   _id?: string;
   scope?: AppreciationPublicationScope;
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
   link?: string;
   publishingHousesName?: string;
   publisherName?: string;
   publishYear?: number | null;
 }
 
-/** التحكيم في التقديرية يدعم أيضًا لجان الترقيات. */
 export interface AppreciationReviewActivity {
   isInternational?: AppreciationCountedItem;
   isThesis?: AppreciationCountedItem;
@@ -182,19 +177,23 @@ export interface AppreciationFundedResearch {
   isUni?: AppreciationCountedItem;
 }
 
+export interface AppreciationAcademicActivities {
+  thesisSupervision?: AppreciationThesisSupervision;
+  publishedWorks?: AppreciationPublishedWork[];
+  reviewActivities?: AppreciationReviewActivity;
+}
+
 export interface AppreciationCommunityActivity {
   _id?: string;
   title?: string[];
   count?: number;
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
 }
 
 export interface AppreciationAdministrativePosition {
   _id?: string;
   title?: string[];
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
 }
 
 export interface AppreciationScientificActivity {
@@ -205,6 +204,7 @@ export interface AppreciationScientificActivity {
   publishedWorks?: AppreciationPublishedWork[];
   reviewActivities?: AppreciationReviewActivity;
   fundedResearch?: AppreciationFundedResearch;
+  academicActivities?: AppreciationAcademicActivities;
   communityActivities?: AppreciationCommunityActivity[];
   administrativePositions?: AppreciationAdministrativePosition[];
   [key: string]: any;
@@ -224,42 +224,6 @@ export interface AppreciationJudgeProgress {
   finishedAt?: string | null;
 }
 
-/** المحكّم الرابع كما يعيده الباك داخل الطلب. */
-export interface AppreciationFourthArbitratorInfo {
-  judgeId?: string | null;
-  status?: 'disabled' | 'pending' | 'active' | string | null;
-  assignedAt?: string | null;
-  activatedAt?: string | null;
-  activatedBy?: string | null;
-  reason?: string | null;
-}
-
-/** سبب عدم أهلية تفعيل المحكّم الرابع (من الباك). */
-export interface AppreciationFourthArbitratorReason {
-  code: string;
-  message: string;
-}
-
-/** رد GET /:id/fourth-arbitrator — الأهلية والتفعيل. */
-export interface AppreciationFourthArbitratorStatus {
-  applicationId: string;
-  eligible: boolean;
-  allowed: boolean;
-  reasons: AppreciationFourthArbitratorReason[];
-  primaryJudgeIds: string[];
-  finishedJudgeIds: string[];
-  fourthArbitrator: AppreciationFourthArbitratorInfo | null;
-}
-
-/** رد POST /:id/fourth-arbitrator — بعد التفعيل. */
-export interface AppreciationFourthArbitratorResult {
-  applicationId: string;
-  eligible: boolean;
-  allowed: boolean;
-  fourthJudgeId?: string;
-  fourthArbitrator: AppreciationFourthArbitratorInfo;
-}
-
 export interface AppreciationApplication {
   _id: string;
   referenceCode: string | null;
@@ -269,10 +233,8 @@ export interface AppreciationApplication {
   judgmentsBy?: AppreciationJudgeEntry[];
   /** تقدّم كل محكّم (من الباك: not_started / started / finished). */
   judgeProgress?: AppreciationJudgeProgress[];
-  /** المحكّم الرابع — يُفعّل مرة واحدة بعد اكتمال تحكيم الأساسيين الثلاثة. */
-  fourthArbitrator?: AppreciationFourthArbitratorInfo | null;
-  fourthArbitratorEligible?: boolean;
-  fourthArbitratorEligibleAt?: string | null;
+  /** هل الطلب أهل لتعيين محكّم رابع (حقل منطقي من الباك). */
+  fourthJudgeEligible: boolean;
   status: AppreciationStatus;
   statusReason: string | null;
   statusHistory: AppreciationStatusHistoryItem[];
@@ -327,8 +289,6 @@ export interface AppreciationStatusParams {
 export interface AppreciationAssignJudgersParams {
   applicationId: string;
   judgeIds: string[];
-  /** سبب استبدال محكّم (مطلوب في الباك لو فيه محكّم بيتشال من القائمة). */
-  reason?: string;
 }
 
 /* ============================================================
@@ -444,9 +404,9 @@ export const APPRECIATION_EVALUATION_GROUPS: readonly AppreciationEvaluationGrou
       },
       {
         path: 'fundedResearch',
-        label: 'الأبحاث الممولة',
+        label: 'الحصول على المشروعات البحثية الممولة أو إنشاء مراكز ومعامل بحثية بالجامعة',
         max: 10,
-        hint: 'باحث رئيسي=1.5، مشارك=1، تمويل جامعي=0.5، مركز/معمل=2',
+        hint: 'باحث رئيسي لمشروع ممول من الأكاديمية أو تمويل دولي=1.5، باحث مشارك لمشروع ممول من الأكاديمية أو دولي=1، مشروع ممول من الجامعة=0.5، درجتان لكل معمل أو مركز بحثي متخصص — بحد أقصى 10',
       },
     ],
   },
@@ -480,7 +440,7 @@ export interface AppreciationActivityField {
   label: string;
   active: boolean;
   count: number | null;
-  pdf: string | null;
+  file: string | null;
 }
 
 export interface AppreciationActivityGroup {
@@ -518,14 +478,6 @@ export interface AppreciationCommunityActivityScore {
 
 export type AppreciationEvaluationStatus = 'قيد المراجعة' | 'مقبول' | 'مرفوض' | 'مستبدل';
 
-export interface AppreciationSuggestedGrades {
-  evaluation?: AppreciationEvaluationScores | null;
-  scoreDetails?: AppreciationScoreDetail[] | null;
-  limits?: Record<string, unknown> | null;
-  status?: string | null;
-  referenceCode?: string | null;
-  finalAvgScore?: number | null;
-}
 
 export interface AppreciationEvaluationScores {
   scipScore?: AppreciationScipScore | null;
@@ -540,38 +492,25 @@ export interface AppreciationEvaluation {
   _id?: string;
   awardId?: string | null;
   applicantId?: string | null;
-  judgmentId?: AppreciationJudgeEntry | null;
+  judgeId?: AppreciationJudgeEntry | null;
   application?: string | null;
   evaluation?: AppreciationEvaluationScores | null;
+  /** درجة المحكّم النهائية المحفوظة على التقييم نفسه. */
+  myFinalScore?: number | null;
   notes?: Record<string, string> | null;
   statusOfJudgment?: AppreciationEvaluationStatus | string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export interface AppreciationScoreDetail {
-  key?: string;
-  formula?: string;
-  quantity?: number | null;
-  pointsPerItem?: number | null;
-  proof?: boolean | null;
-  score?: number | null;
-  limit?: number | null;
-  label?: string;
-  hint?: string;
-  max?: number | null;
-  suggested?: number | null;
-  breakdown?: Record<string, number> | null;
-}
 
 export interface AppreciationEvaluationSummary {
-  suggested?: {
-    evaluation?: AppreciationEvaluationScores | null;
-    scoreDetails?: AppreciationScoreDetail[] | null;
-  } | null;
   finalAvgScore?: number | null;
   evaluationsCount?: number | null;
   countedEvaluations?: number | null;
+  totalEvaluationsCount?: number | null;
+  fourthJudge?: { judgeId: string; statusLabel: string } | null;
+  replacedJudges?: Array<{ judgeId: string; statusLabel: string; finalScore: number | null }> | null;
   evaluations?: AppreciationEvaluation[] | null;
 }
 
@@ -635,7 +574,6 @@ export const APPRECIATION_STATUS_LABELS: Record<AppreciationStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
-  finished: 'مُنجز',
 };
 
 export const APPRECIATION_STATUS_COLORS: Record<AppreciationStatus, string> = {
@@ -643,7 +581,6 @@ export const APPRECIATION_STATUS_COLORS: Record<AppreciationStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
-  finished: 'green',
 };
 
 export const APPRECIATION_PUBLICATION_SCOPES: AppreciationPublicationScope[] = [
@@ -660,8 +597,25 @@ export const APPRECIATION_PUBLICATION_SCOPE_LABELS: Record<AppreciationPublicati
   review: 'بحث مرجعي (Review)',
 };
 
-/** عنوان إضافي خاص بأنشطة التقديرية (غير موجود في القائمة المشتركة). */
-export const APPRECIATION_EXTRA_COMMUNITY_TITLE = 'مشاركة في أعمال إنشائية';
+/**
+ * العنوان المعياري الوحيد لنشاط الأعمال الإنشائية في التقديرية-عام.
+ * (كان يُضاف قديمًا كعنوان إضافي مكررًا «المشاركة في الأعمال الإنشائية» فتعارض
+ * عند الإرسال والاستدعاء — الآن يُوحَّد على الصيغة المعيارية فقط.)
+ */
+export const APPRECIATION_EXTRA_COMMUNITY_TITLE = 'المشاركة في الأعمال الإنشائية';
+
+/** أسماء أنشطة مجتمعية قديمة مخزّنة في مسودات سابقة ← الاسم المعياري الحالي. */
+export const APPRECIATION_COMMUNITY_TITLE_ALIASES: Record<string, string> = {
+  'المشروعات القومية': 'المشاريع القومية',
+  'مشاركة في أعمال إنشائية': 'المشاركة في الأعمال الإنشائية',
+  'استشارات وخدمات مجتمعية': 'استشارات وخدمات مجتمعية وثقافية',
+};
+
+/** تحويل أي اسم نشاط قديم لصيغته المعيارية (مطابق لباك التقديرية-عام). */
+export function normalizeAppreciationCommunityTitle(title: unknown): string {
+  const text = String(title ?? '').trim();
+  return APPRECIATION_COMMUNITY_TITLE_ALIASES[text] || text;
+}
 
 export const APPRECIATION_ADMIN_POSITION_POINTS: Record<string, number> = {
   'رئيس جامعة': 5,
@@ -682,6 +636,7 @@ export const ALLOWED_FILE_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
   'image/png',
+  'image/webp',
 ];
 
 /* ============================================================
@@ -692,7 +647,7 @@ export const createBlankCountedItem = (): AppreciationCountedItem => ({
   _id: undefined,
   active: false,
   count: 0,
-  pdf: null,
+  file: null,
 });
 
 export const createBlankAwardGrantPatentGroup = (): AppreciationAwardGrantPatentGroup => ({
@@ -705,8 +660,7 @@ export const createBlankAwardGrantPatentGroup = (): AppreciationAwardGrantPatent
 export const createBlankPublishedWork = (): AppreciationPublishedWork => ({
   _id: undefined,
   scope: undefined,
-  pdf: null,
-  image: null,
+  file: null,
   link: '',
   publishingHousesName: '',
   publisherName: '',
@@ -717,7 +671,7 @@ export const createBlankInternationalPublishing = (): AppreciationInternationalP
   _id: undefined,
   hIndex: 0,
   citations: 0,
-  image: null,
+  file: null,
 });
 
 export const createBlankScientificActivity = (): AppreciationScientificActivity => ({
@@ -734,7 +688,7 @@ export const createBlankScientificActivity = (): AppreciationScientificActivity 
   conferenceParticipation: {
     isInternationalConference: createBlankCountedItem(),
     isLocalConference: createBlankCountedItem(),
-    isParticipatingConference: createBlankCountedItem(),
+    isOrganizing: createBlankCountedItem(),
   },
   thesisSupervision: { isSupervised: createBlankCountedItem() },
   publishedWorks: [],
@@ -750,6 +704,16 @@ export const createBlankScientificActivity = (): AppreciationScientificActivity 
     isCenterOrLab: createBlankCountedItem(),
     isUni: createBlankCountedItem(),
   },
+  academicActivities: {
+    thesisSupervision: { isSupervised: createBlankCountedItem() },
+    publishedWorks: [],
+    reviewActivities: {
+      isInternational: createBlankCountedItem(),
+      isThesis: createBlankCountedItem(),
+      isBook: createBlankCountedItem(),
+      isPromotionCommittee: createBlankCountedItem(),
+    },
+  },
   communityActivities: [],
   administrativePositions: [],
 });
@@ -761,6 +725,7 @@ export const createBlankAppreciationApplication = (): AppreciationApplication =>
   applicantId: null,
   judgmentIds: [],
   judgmentsBy: [],
+  fourthJudgeEligible: false,
   status: 'draft',
   statusReason: null,
   statusHistory: [],

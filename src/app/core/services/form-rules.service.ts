@@ -76,8 +76,8 @@ export interface FieldRule {
   maxItems?: number;
   minItemsOnSubmit?: number;
   rule?: string;
-  /** الحقل مطلوب فقط عندما يساوي حقل آخر قيمة معيّنة. */
-  requiredWhen?: { field: string; value: string };
+  /** الحقل مطلوب فقط عندما يطابق حقل آخر قيمة/قيمًا معيّنة. */
+  requiredWhen?: { field: string; value?: string; includes?: string | string[] };
   /** الحقل ظاهر دائمًا (مثل ملف الإثبات). */
   alwaysVisible?: boolean;
   fields?: Record<string, FieldRule>;
@@ -119,6 +119,8 @@ export interface FormRules {
   scientificPublishingJudgesCount: number;
   maxScientificEntries: number;
   maxSuperiorityEntries: number;
+  researchScoreMax?: number;
+  researcherRoleScoreMax?: number;
   passwordMinLength: number;
   passwordMaxBytes: number;
   patterns: Record<string, PatternRule>;
@@ -189,6 +191,8 @@ const EMPTY_RULES: FormRules = {
   scientificPublishingJudgesCount: 0,
   maxScientificEntries: 0,
   maxSuperiorityEntries: 0,
+  researchScoreMax: 0,
+  researcherRoleScoreMax: 0,
   passwordMinLength: 0,
   passwordMaxBytes: 0,
   patterns: {},
@@ -303,6 +307,14 @@ export class FormRulesService {
 
   get fileRules(): FileRules {
     return this.safeRules.file;
+  }
+
+  get researchScoreMax(): number {
+    return this.safeRules.researchScoreMax || 0;
+  }
+
+  get researcherRoleScoreMax(): number {
+    return this.safeRules.researcherRoleScoreMax || 0;
   }
 
   get maxFileSize(): number {
@@ -656,49 +668,63 @@ export class FormRulesService {
       roots
     );
 
-    for (const [template, rule] of Object.entries(formRule.fields)) {
-      const paths = this.concretePaths(form, template, roots);
-      if (paths.length === 0) {
-        const control = form.get(this.mapRoot(template.split('.')[0], roots));
-        if (
-          requireRequiredFields &&
-          rule.type === 'array' &&
-          rule.minItemsOnSubmit
-        ) {
-          out.push({
-            key: this.keyOf(form, template, roots),
-            path: template,
-            label: rule.label || template,
-            message: rule.messages?.['minItems'] || `${rule.label || template} مطلوب`,
-            hint: rule.hint || '',
-          });
-        } else if (requireRequiredFields && rule.required && !control) {
-          out.push({
-            key: this.keyOf(form, template, roots),
-            path: template,
-            label: rule.label || template,
-            message: rule.messages?.['required'] || `${rule.label || template} مطلوب`,
-            hint: rule.hint || '',
-          });
-        }
-        continue;
-      }
+    // القواعد قد تكون مسطّحة (config/formRules.js) أو متداخلة داخل `fields`
+    // (ملفات الجوائز القديمة)، فنمرّ على الشجرة كلها بنفس المنطق.
+    const visit = (fields: Record<string, FieldRule>, base: string): void => {
+      for (const [name, rule] of Object.entries(fields)) {
+        const template = base ? `${base}.${name}` : name;
+        const paths = this.concretePaths(form, template, roots);
 
-      for (const concrete of paths) {
-        const control = form.get(concrete.key);
-        const error = this.checkControl(
-          control,
-          rule,
-          concrete.path,
-          form,
-          key,
-          requireRequiredFields,
-          enforceFormats,
-          enforceRanges
-        );
-        if (error) out.push({ ...error, key: concrete.key });
+        if (paths.length === 0) {
+          const control = form.get(this.mapRoot(template.split('.')[0], roots));
+          if (
+            requireRequiredFields &&
+            rule.type === 'array' &&
+            rule.minItemsOnSubmit
+          ) {
+            out.push({
+              key: this.keyOf(form, template, roots),
+              path: template,
+              label: rule.label || template,
+              message: rule.messages?.['minItems'] || `${rule.label || template} مطلوب`,
+              hint: rule.hint || '',
+            });
+          } else if (requireRequiredFields && rule.required && !control) {
+            out.push({
+              key: this.keyOf(form, template, roots),
+              path: template,
+              label: rule.label || template,
+              message: rule.messages?.['required'] || `${rule.label || template} مطلوب`,
+              hint: rule.hint || '',
+            });
+          }
+        } else {
+          for (const concrete of paths) {
+            const control = form.get(concrete.key);
+            const error = this.checkControl(
+              control,
+              rule,
+              concrete.path,
+              form,
+              key,
+              requireRequiredFields,
+              enforceFormats,
+              enforceRanges
+            );
+            if (error) out.push({ ...error, key: concrete.key });
+          }
+        }
+
+        if (rule.fields) {
+          visit(
+            rule.fields,
+            rule.type === 'array' ? `${template}.*` : template
+          );
+        }
       }
-    }
+    };
+
+    visit(formRule.fields, '');
 
     for (const error of requiredWhenErrors) {
       if (!out.some((item) => item.key === error.key)) out.push(error);
@@ -757,7 +783,8 @@ export class FormRulesService {
 
   /**
    * شرط الإلزام الديناميكي: الحقل مطلوب فقط إذا كان الحقل الشقيق/المسار المحدد
-   * في `requiredWhen.field` قيمته مطابقة لـ`requiredWhen.value`.
+   * في `requiredWhen.field` يطابق `requiredWhen.value` أو يحتوي إحدى قيم
+   * `requiredWhen.includes` (الباك يرسل `includes` لحقول الاختيار المتعدد).
    */
   private requiredWhenMatches(
     control: AbstractControl | null,
@@ -771,7 +798,19 @@ export class FormRulesService {
     const target = sibling || form.get(condition.field);
     if (!target) return false;
 
-    return String(target.value ?? '') === String(condition.value ?? '');
+    const actual = target.value;
+
+    if (condition.includes !== undefined) {
+      const wanted = Array.isArray(condition.includes)
+        ? condition.includes
+        : [condition.includes];
+      const values = Array.isArray(actual) ? actual : [actual];
+      return wanted.some((item) =>
+        values.some((value) => String(value ?? '') === String(item))
+      );
+    }
+
+    return String(actual ?? '') === String(condition.value ?? '');
   }
 
   private checkControl(

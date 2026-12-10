@@ -362,7 +362,7 @@ const FIELD_LABELS: Record<string, string> = {
   councilRatingBand: 'تقييم المجلس الأعلى',
   wosQuartile: 'تصنيف WOS',
   scopusQuartile: 'تصنيف Scopus',
-  pdf: 'ملف الإثبات',
+  file: 'ملف الإثبات',
   image: 'صورة الإثبات',
 };
 

@@ -112,9 +112,8 @@
               'ma-pill--muted': app.status === 'draft',
               'ma-pill--warning': app.status === 'pending',
               'ma-pill--info': app.status === 'under_review',
-              'ma-pill--success': app.status === 'evaluated' || app.status === 'accepted',
-              'ma-pill--danger': app.status === 'rejected'
-            }"
+              'ma-pill--success': app.status === 'evaluated',
+                          }"
           >
             <span class="ma-pill__dot" aria-hidden="true"></span>
             {{ getStatusLabel(app.status) }}

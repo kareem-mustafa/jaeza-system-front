@@ -16,7 +16,6 @@ import {
   HumanEvaluation,
   HumanEvaluationSummary,
   HumanEvaluationsResponse,
-  HumanSuggestedGrades,
   HumanEvaluationInput,
   HumanMyEvaluation,
 } from '../models/appreciation-human.models';
@@ -114,7 +113,6 @@ export class HumanAppreciationService {
         `${this.BASE}/${params.applicationId}/judges`,
         {
           judgeIds: params.judgeIds,
-          reason: params.reason,
         },
       )
       .pipe(map((res) => res.data));
@@ -160,18 +158,6 @@ export class HumanAppreciationService {
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
       .pipe(map((res) => res.data as HumanEvaluationSummary));
-  }
-
-  getSuggestedGrades(
-    applicationId: string,
-  ): Observable<HumanSuggestedGrades> {
-    return this.http
-      .get<HumanApiResponse<HumanSuggestedGrades>>(
-        `${this.BASE}/${applicationId}/grades`,
-        // بيانات اختيارية: غياب المسار لا يجب أن يُظهر رسالة خطأ للمستخدم
-        { headers: { 'X-Silent-Error': '1' } },
-      )
-      .pipe(map((res) => res.data as HumanSuggestedGrades));
   }
 
   updateEvaluationStatus(

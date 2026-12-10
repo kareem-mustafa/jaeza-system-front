@@ -16,7 +16,6 @@ import {
   EncouragingEvaluation,
   EncouragingEvaluationSummary,
   EncouragingEvaluationsResponse,
-  EncouragingSuggestedGrades,
   EncouragingEvaluationInput,
   EncouragingMyEvaluation,
 } from '../models/encouraging.models';
@@ -110,8 +109,6 @@ export class EncouragingService {
         `${this.BASE}/${params.applicationId}/judges`,
         {
           judgeIds: params.judgeIds,
-          // سبب الاستبدال (مطلوب في الباك لو فيه محكّم بيتشال)
-          reason: params.reason,
         },
       )
       .pipe(map((res) => res.data));
@@ -157,16 +154,6 @@ export class EncouragingService {
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
       .pipe(map((res) => res.data as EncouragingEvaluationSummary));
-  }
-
-  getSuggestedGrades(
-    applicationId: string,
-  ): Observable<EncouragingSuggestedGrades> {
-    return this.http
-      .get<EncouragingApiResponse<EncouragingSuggestedGrades>>(
-        `${this.BASE}/${applicationId}/grades`,
-      )
-      .pipe(map((res) => res.data as EncouragingSuggestedGrades));
   }
 
   updateEvaluationStatus(

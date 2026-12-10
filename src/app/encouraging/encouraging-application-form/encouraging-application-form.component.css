@@ -1626,6 +1626,18 @@ app-author-multi-select.is-invalid {
 .hf-rv-field-label { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .hf-rv-field-value { display: block; font-size: 13px; font-weight: 700; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
 
+.hf-rv-missing-tag {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--danger-soft, #fdecec);
+  color: var(--danger-text, #b42318);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+}
+
 /* روابط المراجعة تُعرض كأزرار */
 .hf-rv-link-btn {
   display: inline-flex;

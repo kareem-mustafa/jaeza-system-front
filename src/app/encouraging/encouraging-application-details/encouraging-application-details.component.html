@@ -16,7 +16,7 @@
             {{ getStatusLabel(application.status) }}
           </span>
           <span class="hd-meta-item"><i class="fa-solid fa-trophy"></i> {{ getAwardTitle() }}</span>
-          <span class="hd-meta-item" *ngIf="currentRole !== 'applicant'">
+          <span class="hd-meta-item" *ngIf="canViewJudgeSections">
             <i class="fa-solid fa-user-tie"></i> المحكّمون: {{ getJudgesCount() }}
           </span>
         </div>
@@ -50,7 +50,7 @@
         إنهاء التحكيم
       </button>
 
-      <button *ngIf="currentRole === 'judge' || currentRole === 'supervisor'" type="button" class="hd-btn hd-btn--outline"
+      <button *ngIf="canGenerateReport" type="button" class="hd-btn hd-btn--outline"
         (click)="downloadEvaluationReport()" [disabled]="reportLoading" title="تنزيل تقرير التقييم (PDF)">
         <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
         PDF
@@ -84,7 +84,7 @@
 
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
 
-  <div class="hd-readonly-banner" *ngIf="!loading && !error && application && currentRole === 'applicant' && isReadOnlyView && !canEditApplication"
+  <div class="hd-readonly-banner" *ngIf="!loading && !error && application && (currentRole === 'applicant' || isJudgeOwner) && isReadOnlyView && !canEditApplication"
     dir="rtl">
     <i class="fa-solid fa-lock"></i>
     <span>{{ readOnlyBanner }}</span>
@@ -248,25 +248,37 @@
               <header class="hd-item-card__head">
                 <span class="hd-item-card__index hd-num">{{ i + 1 }}</span>
                 <div class="hd-item-card__title-wrap">
-                  <h4 class="hd-item-card__title">{{ research.title || 'بدون عنوان' }}</h4>
+                  <h4 class="hd-item-card__title">{{ research.researchTitle || 'بدون عنوان' }}</h4>
                   <p class="hd-item-card__meta">
-                    <span *ngIf="research.journalName">
-                      <i class="fa-solid fa-book"></i> {{ research.journalName }}
+                    <span *ngIf="research.journalTitle">
+                      <i class="fa-solid fa-book"></i> {{ research.journalTitle }}
                     </span>
-                    <span *ngIf="research.publicationYear">
-                      <i class="fa-regular fa-calendar"></i> {{ research.publicationYear }}
+                    <span *ngIf="research.publishDate">
+                      <i class="fa-regular fa-calendar"></i> {{ research.publishDate | slice:0:10 }}
+                    </span>
+                    <span *ngIf="research.journal_ISSN">
+                      <i class="fa-solid fa-barcode"></i> ISSN: {{ research.journal_ISSN }}
+                    </span>
+                    <span *ngIf="research.DOIFactor">
+                      <i class="fa-solid fa-link"></i> DOI: {{ research.DOIFactor }}
+                    </span>
+                    <span *ngIf="research.impactFactor !== null && research.impactFactor !== undefined">
+                      معامل التأثير: {{ research.impactFactor }}
                     </span>
                   </p>
                 </div>
                 <div class="hd-item-card__badges hd-chips">
-                  <span class="hd-badge hd-badge--success" title="مفهرسة في Web of Science">
-                    <i class="fa-solid fa-database"></i> مفهرسة في WOS
+                  <span class="hd-badge hd-badge--success" title="مصنفة في Web of Science" *ngIf="research.isWosIndexed">
+                    <i class="fa-solid fa-database"></i> مصنفة في WOS
+                  </span>
+                  <span class="hd-badge hd-badge--info" title="غير مصنفة في Web of Science" *ngIf="research.isWosIndexed === false">
+                    غير مصنفة في WOS
                   </span>
                   <span class="hd-badge hd-badge--gold" *ngIf="research.quartile">
                     {{ quartileLabel(research.quartile) }}
                   </span>
-                  <span class="hd-badge hd-badge--info" *ngIf="research.applicantRole">
-                    {{ applicantRoleLabel(research.applicantRole) }}
+                  <span class="hd-badge hd-badge--info" *ngIf="research.researcherRole">
+                    {{ applicantRoleLabel(research.researcherRole) }}
                   </span>
                 </div>
               </header>
@@ -301,9 +313,9 @@
                     <i class="fa-solid" [ngClass]="field.active ? 'fa-circle-check' : 'fa-circle-minus'"></i>
                   </span>
                   <span class="hd-cat-row__count hd-num" *ngIf="field.count !== null">× {{ field.count }}</span>
-                  <button type="button" class="hd-action-btn" *ngIf="field.pdf" [disabled]="isFileLoading(field.pdf)"
-                    (click)="viewFile(field.pdf, fileNameFromUrl(field.pdf))" title="عرض الإثبات">
-                    <i class="fa-solid" [ngClass]="isImageFile(field.pdf) ? 'fa-file-image' : 'fa-file-pdf'"></i>
+                  <button type="button" class="hd-action-btn" *ngIf="field.file" [disabled]="isFileLoading(field.file)"
+                    (click)="viewFile(field.file, fileNameFromUrl(field.file))" title="عرض الإثبات">
+                    <i class="fa-solid" [ngClass]="isImageFile(field.file) ? 'fa-file-image' : 'fa-file-pdf'"></i>
                   </button>
                 </div>
               </div>
@@ -406,7 +418,7 @@
       </section>
 
       <!-- ── المحكّمون والتقييمات ── -->
-      <section class="hd-panel" id="sec-judges" *ngIf="currentRole !== 'applicant'">
+      <section class="hd-panel" id="sec-judges" *ngIf="canViewJudgeSections">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"><i class="fa-solid fa-user-tie"></i></span>
           <div class="hd-sec-head__text">
@@ -424,16 +436,14 @@
           </span>
         </div>
         <div class="hd-sec-body">
-          <app-fourth-arbitrator-panel
+          <app-fourth-judge-panel
             *ngIf="canAssignJudges"
-            [basePath]="'/encouraging/general/applications'"
             [applicationId]="applicationId"
             [application]="application"
             [judgeOptions]="defaultJudges"
             [awardClosed]="isAwardClosed"
             [canAssign]="canAssignJudges"
-            (assigned)="loadApplication()"
-          ></app-fourth-arbitrator-panel>
+           (assignFourth)="assignFourthJudge($event)"></app-fourth-judge-panel>
 
           <div *ngIf="evaluationsLoading" class="hd-inline-state">
             <i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل التقييمات...
@@ -551,7 +561,7 @@
                 <tr>
                   <th>البند</th>
                   <th>أساس التقييم</th>
-                  <th class="hd-center">متوسط درجات المحكّمين</th>
+                  <th class="hd-center" *ngIf="canViewJudgeSections">متوسط درجات المحكّمين</th>
                   <th class="hd-center">الحد الأقصى</th>
                 </tr>
               </thead>
@@ -563,7 +573,7 @@
                       <li *ngFor="let line of c.method || []">{{ line }}</li>
                     </ul>
                   </td>
-                  <td class="hd-center">
+                  <td class="hd-center" *ngIf="canViewJudgeSections">
                     <span class="hd-avg-score hd-num"
                       [class.hd-avg-score--none]="getAverageJudgeScore(c.key) === '—' || getAverageJudgeScore(c.key) === 0">
                       {{ getAverageJudgeScore(c.key) }}
@@ -579,8 +589,12 @@
 
           <div class="hd-stats" *ngIf="canViewEvaluations && evaluationSummary">
             <div class="hd-stat hd-stat--gold">
-              <span class="hd-stat__label">متوسط الدرجة النهائية</span>
-              <span class="hd-stat__value hd-num">{{ evaluationSummary.finalAvgScore ?? 0 }}</span>
+              <span class="hd-stat__label">الدرجة النهائية (من الطلب)</span>
+              <span class="hd-stat__value hd-num">{{ application?.finalAvgScore ?? 0 }}</span>
+            </div>
+            <div class="hd-stat" *ngIf="replacedJudgesCount > 0">
+              <span class="hd-stat__label">محكّمون مستبدلون</span>
+              <span class="hd-stat__value hd-num">{{ replacedJudgesCount }}</span>
             </div>
             <div class="hd-stat">
               <span class="hd-stat__label">إجمالي التقييمات</span>
@@ -694,11 +708,6 @@
         <div class="hd-banner hd-banner--error" *ngIf="judgeAssignmentError">
           <i class="fa-solid fa-circle-exclamation"></i> {{ judgeAssignmentError }}
         </div>
-        <label class="hd-form-group" *ngIf="hasJudgeReplacement">
-          <span class="hd-form-label">سبب استبدال المحكّم *</span>
-          <textarea class="hd-input" rows="2" maxlength="500" [(ngModel)]="replacementReason"
-            [placeholder]="replacementReasonHint"></textarea>
-        </label>
         <div class="hd-judge-search">
           <i class="fa-solid fa-magnifying-glass"></i>
           <input type="search" [(ngModel)]="judgeSearch" placeholder="ابحث بالاسم أو البريد أو الكلية…" />

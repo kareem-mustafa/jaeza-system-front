@@ -14,8 +14,7 @@ export type EncouragingStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
-  | 'evaluated'
-  | 'finished';
+  | 'evaluated';
 
 /** حالة البحث (الداخلية) المطابقة للباك */
 export type EncouragingResearchStatus = 'pending' | 'approved' | 'rejected';
@@ -30,7 +29,7 @@ export type EncouragingApplicantRole =
   | 'other';
 
 /** تصنيف WOS/Scopus */
-export type EncouragingQuartile = 'q1' | 'q2' | 'q3' | 'q4' | 'other';
+export type EncouragingQuartile = 'q1' | 'q2' | 'q3' | 'q4';
 
 /* ============================================================
    Interfaces — GeneralApplicationData (المخطط الأساسي)
@@ -106,7 +105,7 @@ export interface EncouragingInternationalPublishing {
   _id?: string;
   hIndex?: number;
   citations?: number;
-  image?: string | null;
+  file?: string | null;
 }
 
 /** مؤلف البحث (يشكله الباك ككائن أو يُرسل كمعرّف نصّي عند الإنشاء) */
@@ -176,18 +175,23 @@ export interface EncouragingJournalEntry {
   effectiveRejectionReason?: string | null;
 }
 
-/**
- * عنصر بحث في استمارة Z1 (القطاع العلمي).
- * هذا هو الشكل الوحيد الذي يقبله الباك: researches[i] بـ title/journalName/
- * publicationYear/quartile/applicantRole + attachments.
- */
+/** عنصر بحث في استمارة Z1 (القطاع العام). */
 export interface EncouragingResearchEntry {
   _id?: string;
-  title: string;
-  journalName: string;
-  publicationYear: number | null;
+  journalTitle: string;
+  journalUrl: string;
+  researchTitle: string;
+  researchUrl: string;
+  journal_ISSN: string;
+  publishDate: string | null;
+  pageCountFrom: string;
+  pageCountTo: string;
+  DOIFactor: string;
+  impactFactor: number | null;
   quartile: EncouragingQuartile | '';
-  applicantRole: EncouragingApplicantRole | '';
+  researcherRole: EncouragingApplicantRole | '';
+  isWosIndexed: boolean | null;
+  file?: string | null;
   attachments?: Record<string, string>;
 }
 
@@ -199,8 +203,7 @@ export interface EncouragingCountedItem {
   _id?: string;
   active?: boolean;
   count?: number;
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
 }
 
 export interface EncouragingAwardGrantPatentGroup {
@@ -235,8 +238,7 @@ export interface EncouragingThesisSupervision {
 export interface EncouragingPublishedWork {
   _id?: string;
   scope?: 'international' | 'local' | 'chapter' | 'review';
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
   link?: string;
   publishingHousesName?: string;
   publisherName?: string;
@@ -266,15 +268,13 @@ export interface EncouragingCommunityActivity {
   _id?: string;
   title?: string[];
   count?: number;
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
 }
 
 export interface EncouragingAdministrativePosition {
   _id?: string;
   title?: string[];
-  pdf?: string | null;
-  image?: string | null;
+  file?: string | null;
 }
 
 export interface EncouragingScientificActivity {
@@ -298,6 +298,8 @@ export interface EncouragingScientificActivity {
 export interface EncouragingJudgeProgress {
   judgeId: string | { _id?: string };
   status: string;
+  /** primary = محكّم أساسي، fourth = المحكّم الرابع. */
+  slot?: 'primary' | 'fourth' | string | null;
   statusLabel?: string | null;
   startedAt?: string | null;
   finishedAt?: string | null;
@@ -325,6 +327,7 @@ export interface EncouragingApplication {
   updatedAt: string;
   __v: number;
   finalAvgScore: number | null;
+  fourthJudgeEligible?: boolean;
   effectiveStatus: string | null;
   attachments: EncouragingAttachment[];
 }
@@ -367,8 +370,6 @@ export interface EncouragingStatusParams {
 export interface EncouragingAssignJudgersParams {
   applicationId: string;
   judgeIds: string[];
-  /** سبب استبدال محكّم (مطلوب في الباك لو فيه محكّم بيتشال من القائمة). */
-  reason?: string;
 }
 
 export interface EncouragingResearchStatusParams {
@@ -441,7 +442,7 @@ export const ENCOURAGING_EVALUATION_GROUPS: readonly EncouragingEvaluationGroup[
     maxTotal: 35,
     criteria: [
       { path: 'researchRoleScore', label: 'درجة دور الباحث', max: 5, hint: '0.5 للباحث الأول + 0.5 للباحث المراسل لنفس البحث (بحد أقصى درجة لكل بحث، آخر 5 سنوات)' },
-      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: 30, hint: 'WOS فقط: q1=6، q2=5، q3=4، q4=3، other=0 (آخر 5 سنوات)' },
+      { path: 'quartileScore', label: 'درجة ربع المجلة (Quartile)', max: 30, hint: 'WOS فقط: q1=6، q2=5، q3=4، q4=3 (آخر 5 سنوات)' },
     ],
   },
   {
@@ -468,7 +469,7 @@ export interface EncouragingActivityField {
   label: string;
   active: boolean;
   count: number | null;
-  pdf: string | null;
+  file: string | null;
 }
 
 export interface EncouragingActivityGroup {
@@ -505,14 +506,6 @@ export interface EncouragingActivityScore {
 
 export type EncouragingEvaluationStatus = 'قيد المراجعة' | 'مقبول' | 'مرفوض' | 'مستبدل';
 
-export interface EncouragingSuggestedGrades {
-  evaluation?: EncouragingEvaluationScores | null;
-  scoreDetails?: EncouragingScoreDetail[] | null;
-  limits?: Record<string, unknown> | null;
-  status?: string | null;
-  referenceCode?: string | null;
-  finalAvgScore?: number | null;
-}
 
 export interface EncouragingEvaluationScores {
   scipScore?: EncouragingScipScore | null;
@@ -525,38 +518,24 @@ export interface EncouragingEvaluation {
   _id?: string;
   awardId?: string | null;
   applicantId?: string | null;
-  judgmentId?: EncouragingJudgeEntry | null;
+  judgeId?: EncouragingJudgeEntry | null;
   application?: string | null;
   evaluation?: EncouragingEvaluationScores | null;
+  /** درجة المحكّم النهائية المحفوظة على التقييم نفسه. */
+  myFinalScore?: number | null;
   statusOfJudgment?: EncouragingEvaluationStatus | string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export interface EncouragingScoreDetail {
-  key?: string;
-  formula?: string;
-  quantity?: number | null;
-  pointsPerItem?: number | null;
-  proof?: boolean | null;
-  score?: number | null;
-  limit?: number | null;
-  label?: string;
-  hint?: string;
-  max?: number | null;
-  suggested?: number | null;
-  breakdown?: Record<string, number> | null;
-  
-}
 
 export interface EncouragingEvaluationSummary {
-  suggested?: {
-    evaluation?: EncouragingEvaluationScores | null;
-    scoreDetails?: EncouragingScoreDetail[] | null;
-  } | null;
   finalAvgScore?: number | null;
   evaluationsCount?: number | null;
   countedEvaluations?: number | null;
+  totalEvaluationsCount?: number | null;
+  fourthJudge?: { judgeId: string; statusLabel: string } | null;
+  replacedJudges?: Array<{ judgeId: string; statusLabel: string; finalScore: number | null }> | null;
   evaluations?: EncouragingEvaluation[] | null;
 }
 
@@ -619,7 +598,6 @@ export const ENCOURAGING_STATUS_LABELS: Record<EncouragingStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
-  finished: 'مُنجز',
 };
 
 export const ENCOURAGING_STATUS_COLORS: Record<EncouragingStatus, string> = {
@@ -627,7 +605,6 @@ export const ENCOURAGING_STATUS_COLORS: Record<EncouragingStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
-  finished: 'green',
 };
 
 export const ENCOURAGING_RESEARCH_STATUS_LABELS: Record<EncouragingResearchStatus, string> = {
@@ -648,7 +625,7 @@ export const ENCOURAGING_JOURNAL_ROLES: EncouragingJournalRole[] = [
   'غير ذلك',
 ];
 
-export const ENCOURAGING_QUARTILES: EncouragingQuartile[] = ['q1', 'q2', 'q3', 'q4', 'other'];
+export const ENCOURAGING_QUARTILES: EncouragingQuartile[] = ['q1', 'q2', 'q3', 'q4'];
 
 /** الأرباع المقبولة في استمارة Z1 (بدون «أخرى»). */
 export const ENCOURAGING_RESEARCH_QUARTILES: EncouragingQuartile[] = ['q1', 'q2', 'q3', 'q4'];
@@ -695,6 +672,7 @@ export const ALLOWED_FILE_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
   'image/png',
+  'image/webp',
 ];
 
 /* ============================================================
@@ -731,11 +709,20 @@ export const createBlankJournalEntry = (): EncouragingJournalEntry => ({
 /** عنصر بحث فارغ بشكل استمارة Z1. */
 export const createBlankResearchEntry = (): EncouragingResearchEntry => ({
   _id: undefined,
-  title: '',
-  journalName: '',
-  publicationYear: null,
+  journalTitle: '',
+  journalUrl: '',
+  researchTitle: '',
+  researchUrl: '',
+  journal_ISSN: '',
+  publishDate: null,
+  pageCountFrom: '',
+  pageCountTo: '',
+  DOIFactor: '',
+  impactFactor: null,
   quartile: '',
-  applicantRole: '',
+  researcherRole: '',
+  isWosIndexed: null,
+  file: null,
   attachments: {},
 });
 
@@ -743,14 +730,14 @@ export const createBlankInternationalPublishing = (): EncouragingInternationalPu
   _id: undefined,
   hIndex: 0,
   citations: 0,
-  image: null,
+  file: null,
 });
 
 export const createBlankCountedItem = (): EncouragingCountedItem => ({
   _id: undefined,
   active: false,
   count: 0,
-  pdf: null,
+  file: null,
 });
 
 export const createBlankAwardGrantPatentGroup = (): EncouragingAwardGrantPatentGroup => ({

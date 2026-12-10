@@ -7,7 +7,6 @@ import { PrizeScientificPublishingComponent } from './scientific-publishing.comp
 import { AuthService } from '../../core/services/auth.service';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AwardService } from '../../core/services/award.service';
-import { AuthorService } from '../../core/services/author.service';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
@@ -48,7 +47,6 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
           },
         },
         { provide: AwardService, useValue: { getAwards: () => of({ data: [] }) } },
-        { provide: AuthorService, useValue: { getAuthors: () => of({ data: [] }) } },
         { provide: FileService, useValue: {} },
         { provide: AttachmentPreviewService, useValue: { open: () => undefined } },
         {
@@ -86,11 +84,11 @@ describe('التحقق الصارم في فورم النشر العلمي (blur 
     expect(component.errorFor('entry-0-researchTitle')).toBeTruthy();
   });
 
-  it('زر «التالي» يتنقل بحرية بين الخطوات (التحقق عند التقديم فقط)', () => {
+  it('زر «التالي» يمنع الانتقال لو الخطوة الحالية ناقصة', () => {
     component.goToStep(2);
 
-    expect(component.currentStep).toBe(2);
-    expect(component.summaryErrors.length).toBe(0);
+    expect(component.currentStep).toBe(1);
+    expect(component.summaryErrors.length).toBeGreaterThan(0);
   });
 
   it('وضع المعاينة: التنقل بين الخطوات حر بدون أي تحقق', () => {

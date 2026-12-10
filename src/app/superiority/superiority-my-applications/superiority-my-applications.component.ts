@@ -120,7 +120,6 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     { value: 'pending', label: 'قيد الانتظار' },
     { value: 'under_review', label: 'قيد المراجعة' },
     { value: 'evaluated', label: 'تم التقييم' },
-    { value: 'finished', label: 'منتهي' },
   ];
 
   selectQuickFilter(value: string): void {

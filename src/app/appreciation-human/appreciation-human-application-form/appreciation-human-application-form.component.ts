@@ -60,8 +60,8 @@ interface SavedProof {
   url: string;
   id?: string;
   file?: File;
-  /** حقل الباك إند الذي يُخزَّن فيه الملف (pdf / image) — يُستخدم لإعادة إرساله كما هو. */
-  field?: 'pdf' | 'image';
+  /** حقل الباك إند الذي يُخزَّن فيه الملف (file / image) — يُستخدم لإعادة إرساله كما هو. */
+  field?: 'file' | 'image';
 }
 
 /** نماذج عرض فقط لصفحة المراجعة — لا تُستخدم في الإرسال أو التحقق. */
@@ -218,45 +218,59 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       items: [
         { key: 'isInternational', label: 'هيئة تحرير مجلة دولية (Scopus/WOS)' },
         { key: 'isSpecial', label: 'جمعية علمية متخصصة' },
+        { key: 'isLocal', label: 'هيئة نشر محلية' },
       ],
     },
     {
       key: 'conferenceParticipation',
-      title: 'المشاركة في المؤتمرات أو ورش العمل أو المعارف الفنية',
+      title: 'المشاركة في المؤتمرات الدولية أو ورش العمل - المشاركة في المعارض الفنية',
       icon: 'fa-solid fa-users',
       items: [
-        { key: 'isInternationalConference', label: 'مؤتمر دولي' },
-        { key: 'isLocalConference', label: 'مؤتمر محلي' },
-        { key: 'isParticipatingConference', label: 'مشارك في مؤتمر' },
+        { key: 'isInternationalConference', label: 'حضور مؤتمر دولي بإلقاء بحث (درجة)' },
+        { key: 'isLocalConference', label: 'حضور مؤتمر محلي بإلقاء بحث (نصف درجة)' },
+        {
+          key: 'isParticipatingConference',
+          label: 'المشاركة في تنظيم مؤتمر أو ورشة عمل علمية أو رئاسة جلسات (نصف درجة)',
+        },
+        { key: 'isInternationalArtsExhibition', label: 'معرض فني دولي (درجتان)' },
+        { key: 'isLocalArtsExhibition', label: 'معرض فني محلي (درجة)' },
       ],
     },
     {
       key: 'thesisSupervision',
       title: 'الإشراف على الرسائل العلمية',
       icon: 'fa-solid fa-graduation-cap',
-      items: [{ key: 'isSupervised', label: 'الإشراف على رسائل علمية' }],
+      items: [
+        {
+          key: 'isSupervised',
+          label: 'الإشراف على الرسائل العلمية — درجة لكل رسالتين (ماجستير أو دكتوراه)',
+        },
+      ],
     },
     {
       key: 'reviewActivities',
       title: 'أعمال التحكيم العلمي',
       icon: 'fa-solid fa-scale-balanced',
       items: [
-        { key: 'isInternational', label: 'تحكيم دوريات دولية مفهرسة' },
-        { key: 'isLocal', label: 'تحكيم دوريات أو جهات محلية' },
-        { key: 'isThesis', label: 'تحكيم رسائل علمية' },
-        { key: 'isBook', label: 'تحكيم كتب علمية' },
-        { key: 'isPromotionCommittee', label: 'التحكيم للجان العلمية (الترقيات)' },
+        { key: 'isInternational', label: 'تحكيم مجلات دولية مفهرسة في Scopus/WOS (درجة)' },
+        { key: 'isLocal', label: 'تحكيم مجلات محلية متخصصة (نصف درجة)' },
+        { key: 'isThesis', label: 'تحكيم رسائل علمية (نصف درجة)' },
+        { key: 'isBook', label: 'تحكيم كتب منشورة بدور نشر علمية (نصف درجة)' },
+        { key: 'isPromotionCommittee', label: 'التحكيم للجان الترقيات (درجة)' },
       ],
     },
     {
       key: 'fundedResearch',
-      title: 'المشروعات البحثية الممولة والمراكز والمعامل',
+      title: 'المشاركة في المشروعات البحثية الممولة',
       icon: 'fa-solid fa-money-check-dollar',
       items: [
-        { key: 'isMain', label: 'باحث رئيسي' },
-        { key: 'isParticipant', label: 'مشارك' },
-        { key: 'isCenterOrLab', label: 'مركز أو معمل' },
-        { key: 'isUni', label: 'بحث جامعي' },
+        {
+          key: 'isMain',
+          label: 'باحث رئيسي في مشروع ممول من الأكاديمية أو تمويل دولي (درجتان)',
+        },
+        { key: 'isParticipant', label: 'باحث مشارك في مشروع ممول من الأكاديمية (درجة)' },
+        { key: 'isUni', label: 'مشارك في مشروع ممول من الجامعة (نصف درجة)' },
+        { key: 'isCenterOrLab', label: 'مركز أو معمل بحثي' },
       ],
     },
   ];
@@ -354,16 +368,36 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
    *  باقي العناوين في القواعد المشتركة مخصصة لجوائز أخرى فلا تظهر هنا. */
   readonly humanCommunityActivityTitles: ReadonlySet<string> = new Set([
     'المشاركة في إعداد وتنفيذ البرامج الدراسية',
+    'المشروعات القومية',
     'المشاريع القومية',
     'برامج ذات مردود مجتمعي',
     'القوافل',
     'عضوية لجان علمية بالجامعة أو خارجها',
-    'استشارات وخدمات مجتمعية',
+    'استشارات وخدمات مجتمعية وثقافية',
     'الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني',
-    'مشاركة في أعمال إنسانية',
+    'المشاركة في الأعمال الإنشائية',
     'المشاركة في أعمال الجودة',
+    'مدير وحدة الجودة بالكلية',
+    'رئيس معيار',
+    'عضو بأحد المعايير',
     'الأنشطة الجامعية',
+    'أنشطة طلابية ومجتمعية',
+    'عضوية لجان ترقيات',
   ]);
+
+  /** ملحوظات درجات الأنشطة المجتمعية من استمارة الجائزة (قسم ج) — تظهر للمتقدم عند الاختيار. */
+  readonly humanCommunityActivityNotes: ReadonlyArray<{ title: string; note: string }> = [
+    { title: 'إعداد وتنفيذ البرامج الدراسية', note: 'درجتان' },
+    { title: 'المشاركة في المشاريع القومية', note: '3 درجات' },
+    { title: 'استشارات وخدمات مجتمعية', note: 'درجتان' },
+    { title: 'برامج ذات مردود مجتمعي أو عضوية لجان ترقيات', note: 'درجتان' },
+    { title: 'الاشتراك في جمعيات خيرية ومنظمات المجتمع المدني', note: 'درجتان' },
+    { title: 'المشاركة في الأعمال الإنشائية', note: 'درجتان' },
+    { title: 'رئيس معيار', note: 'درجتان' },
+    { title: 'عضو بأحد المعايير', note: 'درجة' },
+    { title: 'أنشطة طلابية ومجتمعية وثقافية', note: 'درجتان لكل نشاط' },
+    { title: 'مدير وحدة الجودة بالكلية', note: '3 درجات' },
+  ];
 
   private communityOptionsCache: { key: string; options: string[] } | null = null;
 
@@ -660,58 +694,66 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     this.wireDirtyTracking();
   }
 
+  private countedItem(maxCount?: number): FormGroup {
+    return this.fb.group({
+      active: [false],
+      count: [0, maxCount ? [Validators.max(maxCount)] : []],
+    });
+  }
+
   private buildScientificActivityGroup(): FormGroup {
     return this.fb.group({
       awardsGrantsPatents: this.fb.group({
         isGlobal: this.fb.group({
           active: [false],
-          award: this.fb.group({ active: [false], count: [0] }),
-          grants: this.fb.group({ active: [false], count: [0] }),
-          patents: this.fb.group({ active: [false], count: [0] }),
+          award: this.countedItem(2),
+          grants: this.countedItem(2),
+          patents: this.countedItem(2),
         }),
         isRegional: this.fb.group({
           active: [false],
-          award: this.fb.group({ active: [false], count: [0] }),
-          grants: this.fb.group({ active: [false], count: [0] }),
+          award: this.countedItem(5),
+          grants: this.countedItem(5),
         }),
         isLocal: this.fb.group({
           active: [false],
-          award: this.fb.group({ active: [false], count: [0] }),
+          award: this.countedItem(10),
         }),
       }),
       scientificBodyMembership: this.fb.group({
-        isInternational: this.fb.group({ active: [false], count: [0] }),
-        isSpecial: this.fb.group({ active: [false], count: [0] }),
-        isLocal: this.fb.group({ active: [false], count: [0] }),
+        isInternational: this.countedItem(5),
+        isSpecial: this.countedItem(10),
+        isLocal: this.countedItem(10),
       }),
       conferenceParticipation: this.fb.group({
-        isInternationalConference: this.fb.group({ active: [false], count: [0] }),
-        isLocalConference: this.fb.group({ active: [false], count: [0] }),
-        isParticipatingConference: this.fb.group({ active: [false], count: [0] }),
-        isInternationalArtsExhibition: this.fb.group({ active: [false], count: [0] }),
-        isLocalArtsExhibition: this.fb.group({ active: [false], count: [0] }),
+        isInternationalConference: this.countedItem(5),
+        isLocalConference: this.countedItem(10),
+        isParticipatingConference: this.countedItem(10),
+        isInternationalArtsExhibition: this.countedItem(10),
+        isLocalArtsExhibition: this.countedItem(10),
       }),
       thesisSupervision: this.fb.group({
-        isSupervised: this.fb.group({ active: [false], count: [0] }),
+        isSupervised: this.countedItem(10),
       }),
       reviewActivities: this.fb.group({
-        isInternational: this.fb.group({ active: [false], count: [0] }),
-        isLocal: this.fb.group({ active: [false], count: [0] }),
-        isThesis: this.fb.group({ active: [false], count: [0] }),
-        isBook: this.fb.group({ active: [false], count: [0] }),
-        isPromotionCommittee: this.fb.group({ active: [false], count: [0] }),
+        isInternational: this.countedItem(10),
+        isLocal: this.countedItem(20),
+        isThesis: this.countedItem(20),
+        isBook: this.countedItem(20),
+        isPromotionCommittee: this.countedItem(10),
       }),
       fundedResearch: this.fb.group({
-        isMain: this.fb.group({ active: [false], count: [0] }),
-        isParticipant: this.fb.group({ active: [false], count: [0] }),
-        isCenterOrLab: this.fb.group({ active: [false], count: [0] }),
-        isUni: this.fb.group({ active: [false], count: [0] }),
+        isMain: this.countedItem(5),
+        isParticipant: this.countedItem(10),
+        isCenterOrLab: this.countedItem(10),
+        isUni: this.countedItem(20),
       }),
       publishedWorks: this.fb.array([]),
       academicActivities: this.fb.group({
         bookTranslations: this.fb.array([]),
       }),
       communityActivities: this.fb.array([]),
+      administrativePositions: this.fb.array([]),
     });
   }
 
@@ -729,9 +771,20 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     return this.fb.group({
       _id: [value._id || null],
       title: [this.firstValue(value.title)],
-      administrativePosition: [value.administrativePosition || ''],
       count: [value.count ?? 1],
     });
+  }
+
+  /** منصب إداري: عنوانه من قائمة المناصب فقط، وإثباته ملف مستقل. */
+  private createAdministrativePositionGroup(value: any = {}): FormGroup {
+    return this.fb.group({
+      _id: [value._id || null],
+      title: [this.firstValue(value.title)],
+    });
+  }
+
+  get administrativePositions(): FormArray {
+    return this.form.get('scientificActivity.administrativePositions') as FormArray;
   }
 
   get communityActivities(): FormArray {
@@ -743,39 +796,16 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     this.cdr.markForCheck();
   }
 
-  /** إضافة منصب إداري في بطاقة مستقلة (يُخزَّن كصف «مناصب إدارية» للتوافق مع الباك). */
   addAdministrativePosition(): void {
-    const title = this.formRules.administrativePositionParent || 'مناصب إدارية';
-    this.communityActivities.push(
-      this.createCommunityActivityGroup({ title, count: 1 }),
-    );
+    this.administrativePositions.push(this.createAdministrativePositionGroup());
     this.cdr.markForCheck();
   }
 
-  /** هل الصف الحالي من صفوف المناصب الإدارية؟ */
-  isAdministrativePositionRow(control: AbstractControl | null): boolean {
-    const parent = this.formRules.administrativePositionParent;
-    if (!parent || !control) return false;
-    const index = this.communityActivities.controls.indexOf(control);
-    const titles =
-      index >= 0
-        ? this.communityActivityTitlesFor(index, control.value)
-        : [this.firstValue(control.get('title')?.value).trim()];
-    return titles.includes(parent);
-  }
-
-  /** عدد الأنشطة المجتمعية (بدون المناصب الإدارية). */
-  get communityActivitiesOnlyCount(): number {
-    return this.communityActivities.controls.filter(
-      (control) => !this.isAdministrativePositionRow(control),
-    ).length;
-  }
-
-  /** عدد المناصب الإدارية. */
-  get administrativePositionOnlyCount(): number {
-    return this.communityActivities.controls.filter((control) =>
-      this.isAdministrativePositionRow(control),
-    ).length;
+  removeAdministrativePosition(index: number): void {
+    if (index < 0 || index >= this.administrativePositions.length) return;
+    this.administrativePositions.removeAt(index);
+    this.shiftProofRows('administrativePositions', index);
+    this.cdr.markForCheck();
   }
 
   removeCommunityActivity(index: number): void {
@@ -1395,7 +1425,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     const add = (key: string, proof: SavedProof): void => {
       if (!key || !proof.name) return;
       const list = this.savedProofs.get(key) ?? [];
-      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (pdf/image) ومرة
+      // الباك يرجّع نفس الملف مرتين: مرة داخل صف العنصر نفسه (file/image) ومرة
       // في قائمة المرفقات العامة (attachments). المطابقة بالرابط/المعرّف تمنع
       // تكرار بطاقة الإثبات (وإرسال الرابط مرتين عند الحفظ) حتى لو اختلف الاسم.
       const duplicate = list.find((p) => {
@@ -1410,10 +1440,10 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
         if (!duplicate.url && proof.url) duplicate.url = proof.url;
         return;
       }
-      this.savedProofs.set(key, [...list, proof]);
+      this.savedProofs.set(key, [proof]);
     };
     const proofOf = (a: any): SavedProof => {
-      const url = String(a?.url || a?.path || a?.pdf || a?.fileUrl || '');
+      const url = String(a?.url || a?.path || a?.fileUrl || '');
       const category = String(a?.category || '').toLowerCase();
       return {
         name: String(
@@ -1422,7 +1452,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
         ),
         url,
         id: String(a?._id || a?.id || ''),
-        field: category === 'pdf' || category === 'image' ? category : undefined,
+        field: category === 'file' || category === 'image' ? category : undefined,
       };
     };
 
@@ -1443,7 +1473,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     visit((app as any).scientificActivity, []);
 
     // ٢) مستند الترجمة المخزَّن داخل صف الترجمة نفسه — الباك قد يخزّنه تحت
-    //    pdf/proof/file بدل attachments، والزيارة أعلاه تلتقط attachments فقط.
+    //    file/proof/file بدل attachments، والزيارة أعلاه تلتقط attachments فقط.
     //    بدون هذه الخطوة تُطلب الملفات من جديد عند تعديل طلب محفوظ.
     const storedTranslations =
       (app as any).scientificActivity?.academicActivities?.bookTranslations ??
@@ -1452,13 +1482,13 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     if (Array.isArray(storedTranslations)) {
       storedTranslations.forEach((row: any, i: number) => {
         const key = `academicActivities.bookTranslations.${i}`;
-        ['pdf', 'proof', 'file', 'image', 'attachment', 'attachments'].forEach((field) => {
+        ['file', 'proof', 'file', 'image', 'attachment', 'attachments'].forEach((field) => {
           const value = row?.[field];
           if (value === undefined || value === null || value === '') return;
           this.attachmentProofs(value).forEach((p) => {
-            // نعرف الحقل الأصلي (pdf/image) حتى نعيد إرسال الرابط في نفس الحقل
+            // نعرف الحقل الأصلي (file/image) حتى نعيد إرسال الرابط في نفس الحقل
             // عند التعديل، بدل ما يتحول الملف لنسخة مكررة.
-            if (field === 'pdf' || field === 'image') p.field = field;
+            if (field === 'file' || field === 'image') p.field = field;
             add(key, p);
           });
         });
@@ -1563,7 +1593,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       if (typeof v === 'string' && v.trim()) {
         out.push({ name: this.fileNameFromUrl(v), url: v });
       } else if (v && typeof v === 'object') {
-        const url = String(v.url || v.path || v.pdf || v.fileUrl || '');
+        const url = String(v.url || v.path || v.fileUrl || '');
         const name = String(
           v.originalName || v.originalname || v.name || v.filename || v.title || v.category ||
             (url ? this.fileNameFromUrl(url) : 'إثبات'),
@@ -1673,10 +1703,11 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
 
   /** أبحاث المجلس — عليها validators (council) */
   private buildCouncilEntryGroupFromModel(entry: any): FormGroup {
+    // أبحاث المجلس بلا isScopusIndexed — الحقل للأبحاث الدولية فقط
+    const base = { ...this.buildEntryBaseControls(entry, { validatorsFor: 'council' }) };
+    delete (base as Record<string, unknown>)['isScopusIndexed'];
     return this.fb.group({
-      ...this.buildEntryBaseControls(entry, {
-        validatorsFor: 'council',
-      }),
+      ...base,
       councilRatingBand: this.fb.control(
         (entry.councilRatingBand || '7') as HumanCouncilRatingBand,
         Validators.required,
@@ -1939,9 +1970,15 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       });
     }
 
+    this.administrativePositions.clear();
+    if (Array.isArray(sa.administrativePositions)) {
+      sa.administrativePositions.forEach((position: any) =>
+        this.administrativePositions.push(this.createAdministrativePositionGroup(position)),
+      );
+    }
+
     this.communityActivities.controls.forEach((ctrl) => {
       ctrl.get('title')?.enable({ emitEvent: false });
-      ctrl.get('administrativePosition')?.enable({ emitEvent: false });
     });
 
     this.syncActivityDisabledStates();
@@ -2057,19 +2094,17 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
         });
       }
 
-      // مطابق للباك (validateAdministrativePositions): النشاط الإداري
-      // يجب أن يُختار له منصب إداري من القائمة.
-      const titles = this.communityActivityTitlesFor(idx, ctrl.getRawValue());
-      const adminPath = `scientificActivity.communityActivities.${idx}.administrativePosition`;
-      if (
-        this.needsAdministrativePositionFor(titles) &&
-        !String(ctrl.get('administrativePosition')?.value || '').trim()
-      ) {
+    });
+
+    // كل منصب إداري لازم يكون عنوانه من قائمة المناصب
+    this.administrativePositions.controls.forEach((ctrl, idx) => {
+      const base = `scientificActivity.administrativePositions.${idx}`;
+      if (!String(ctrl.get('title')?.value || '').trim()) {
         errors.push({
-          key: adminPath,
-          path: adminPath,
+          key: `${base}.title`,
+          path: `${base}.title`,
           label: 'المنصب الإداري',
-          message: 'يُرجى اختيار المنصب الإداري لهذا النشاط.',
+          message: 'يُرجى اختيار المنصب الإداري من القائمة.',
           hint: '',
         });
       }
@@ -2103,8 +2138,8 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       }
       if (!this.rowHasProof(`academicActivities.bookTranslations.${idx}`)) {
         errors.push({
-          key: `${base}.pdf`,
-          path: `${base}.pdf`,
+          key: `${base}.file`,
+          path: `${base}.file`,
           label: 'مستند إثبات الترجمة',
           message: 'يُرجى إرفاق مستند إثبات الترجمة عند تقديم الطلب.',
           hint: '',
@@ -2276,7 +2311,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
 
   /**
    * إثبات المؤلفات العلمية — مانع تقديم فقط ولا يمنع حفظ المسودة.
-   * الباك (validateRequiredActivityFiles) يشترط ملف إثبات (pdf أو image)
+   * الباك (validateRequiredActivityFiles) يشترط ملف إثبات (file أو image)
    * لكل عنصر في publishedWorks؛ بنود ب1/ب2 (الجوائز والعضويات) لا يشترط لها إثباتًا.
    */
   private publishedWorksProofErrors(): FormFieldError[] {
@@ -2384,7 +2419,8 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     const ctrl = this.scientificActivityGroup.get(`${rel}.count`);
     if (!ctrl || ctrl.disabled) return;
     const current = Number(ctrl.value) || 0;
-    const next = Math.max(0, current + delta);
+    const min = this.getSA(`${rel}.active`) === true ? 1 : 0;
+    const next = Math.max(min, current + delta);
     if (next === current) return;
     ctrl.setValue(next);
     ctrl.markAsTouched();
@@ -2399,9 +2435,9 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
   /** بادج نوع المرفق: PDF أو IMG. */
   proofBadge(file: File | string): 'PDF' | 'IMG' {
     if (file instanceof File) {
-      return file.type.startsWith('image/') || /\.(jpe?g|png)$/i.test(file.name) ? 'IMG' : 'PDF';
+      return file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name) ? 'IMG' : 'PDF';
     }
-    return /\.(jpe?g|png)$/i.test(String(file)) ? 'IMG' : 'PDF';
+    return /\.(jpe?g|png|webp)$/i.test(String(file)) ? 'IMG' : 'PDF';
   }
 
   proofError(key: string): string {
@@ -3136,20 +3172,14 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       if (t._id) fd.append(`${p}[_id]`, t._id);
       fd.append(`${p}[title]`, t.title || '');
 
-      // الإثبات المحفوظ يُعاد إرساله في نفس حقل الباك (pdf/image) لأن حقل
+      // الإثبات المحفوظ يُعاد إرساله في نفس حقل الباك (file/image) لأن حقل
       // [proof] مخصّص للملفات المرفوعة فقط؛ من غيره يفشل التحقق عند التقديم
-      // بغياب مستند الإثبات (الباك يفحص pdf/image قبل دمج الملفات القديمة).
+      // بغياب مستند الإثبات (الباك يفحص file/image قبل دمج الملفات القديمة).
       const key = `academicActivities.bookTranslations.${idx}`;
       if ((this.proofFiles.get(key)?.length ?? 0) > 0) return;
 
-      const savedFields = new Map<'pdf' | 'image', string>();
-      this.savedProofsOf(key).forEach((proof) => {
-        if (!proof.url) return;
-        const field =
-          proof.field ?? (this.proofBadge(proof.url) === 'IMG' ? 'image' : 'pdf');
-        if (!savedFields.has(field)) savedFields.set(field, proof.url);
-      });
-      savedFields.forEach((url, field) => fd.append(`${p}[${field}]`, url));
+      const savedProof = this.savedProofsOf(key).find((proof) => proof.url);
+      if (savedProof?.url) fd.append(`${p}[file]`, savedProof.url);
     });
 
     const community = Array.isArray(sa.communityActivities) ? sa.communityActivities : [];
@@ -3192,14 +3222,14 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     const configured = this.formRules.allowedExtensions || [];
     return configured.length
       ? configured.map((ext) => String(ext).replace(/^\./, '').toLowerCase())
-      : ['pdf', 'jpg', 'jpeg', 'png'];
+      : ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
   }
 
   private get allowedProofMime(): string[] {
     const configured = this.formRules.allowedMimeTypes || [];
     return configured.length
       ? configured.map((mime) => String(mime).toLowerCase())
-      : ['application/pdf', 'image/jpeg', 'image/png'];
+      : ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
   }
 
   private get maxProofSize(): number {
@@ -3280,7 +3310,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
 
     if (wrongType.length) {
       // رسالة خطأ واضحة تحت زرار الرفع بدل الرسالة العامة.
-      this.proofErrors[key] = `الملف «${wrongType[0].name}» غير مدعوم. المسموح: PDF أو JPG أو PNG.`;
+      this.proofErrors[key] = `الملف «${wrongType[0].name}» غير مدعوم. المسموح: PDF أو JPG أو PNG أو WEBP.`;
     } else if (tooBig.length) {
       this.proofErrors[key] = `الملف «${tooBig[0].name}» أكبر من ${this.maxProofSizeMb} ميجابايت.`;
     } else {
@@ -3291,7 +3321,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       // الملف الجديد يحل محل الإثبات المحفوظ في نفس البند — نحذف بطاقته
       // حتى لا يظهر الملف مرتين ولا يُرفع مرتين عند الحفظ.
       this.savedProofs.delete(key);
-      this.proofFiles.set(key, [...existing, ...fresh]);
+      this.proofFiles.set(key, fresh.slice(0, 1));
       this.showToast('تم رفع الإثبات');
     }
     this.cdr.markForCheck();
@@ -3352,7 +3382,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
 
   /** هل هذا الـ key لا يزال موجود فعلياً في الفورم (صف لسه موجود / نشاط لسه مفعّل)؟ */
   private isProofKeyLive(key: string): boolean {
-    const row = key.match(/^(publishedWorks|communityActivities)\.(\d+)$/);
+    const row = key.match(/^(publishedWorks|communityActivities|administrativePositions)\.(\d+)$/);
     if (row) {
       const arr = this.scientificActivityGroup.get(row[1]) as FormArray | null;
       return !!arr && Number(row[2]) < arr.length;
@@ -3383,14 +3413,16 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     // ملفات جديدة اختارها المستخدم في هذه الجلسة
     this.proofFiles.forEach((files, key) => append(key, files));
 
-    // ملفات محفوظة سابقًا لم تُستبدل: نرسل رابطها في نفس الحقل حتى يبقى
-    // الملف وسجل المرفق في قاعدة البيانات بعد الحفظ بدون رفع جديد.
+    // ملفات محفوظة سابقًا لم تُستبدل: نرسل رابطها في حقل [file] (نفس حقل الباك
+    // في الـvalidator والـmodel) حتى يبقى الملف وسجل المرفق بعد الحفظ بدون رفع
+    // جديد — إرسالها في [proof] كانت تُحذف من الـvalidator فتضيع عند التعديل.
+    // الملفات الجديدة وحدها تظل [proof] لأن الباك يحوّلها لـfile عند الاستلام.
     this.savedProofs.forEach((proofs, key) => {
       if (!this.isProofKeyLive(key)) return;
-      // الترجمات تُرسل في حقول pdf/image الخاصة بها داخل الـpayload، لا [proof].
+      // الترجمات تُرسل في حقول file/image الخاصة بها داخل الـpayload، لا [proof].
       if (/^(?:academicActivities\.)?bookTranslations\.\d+$/.test(key)) return;
       if ((this.proofFiles.get(key)?.length ?? 0) > 0) return;
-      const field = this.proofFieldName(key);
+      const field = this.proofFieldName(key).replace(/\[proof\]$/, '[file]');
       const seen = new Set<string>();
       proofs.forEach((proof) => {
         if (!proof.url || seen.has(proof.url)) return;
@@ -3812,7 +3844,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     const haystack = `${key} ${label} ${rule?.type ?? ''}`.toLowerCase();
     if (
       rule?.type === 'file' ||
-      /attachment|proof|pdf|image|file|مرفق|إثبات/.test(haystack)
+      /attachment|proof|file|image|file|مرفق|إثبات/.test(haystack)
     ) {
       return true;
     }

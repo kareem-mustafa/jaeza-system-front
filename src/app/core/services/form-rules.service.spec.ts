@@ -71,11 +71,8 @@ describe('FormRulesService (قواعد الباك)', () => {
       expect(superiority.isBelowRecommended(3)).toBeFalse();
     });
 
-    it('هناك حقل لسبب الاستبدال برسالة وتلميح من الباك', () => {
-      const reason = service.field('judgeAssignment', 'reason');
-      expect(reason).toBeTruthy();
-      expect(service.message('judgeAssignment', 'reason', 'required')).toBeTruthy();
-      expect(service.hint('judgeAssignment', 'reason')).toContain('استبدال');
+    it('لا يوجد حقل لسبب استبدال المحكّم', () => {
+      expect(service.field('judgeAssignment', 'reason')).toBeUndefined();
     });
 
     it('رسالة عدد المحكّمين تتولّد من القاعدة (غير مكتوبة يدويًا)', () => {
@@ -142,37 +139,41 @@ describe('FormRulesService (قواعد الباك)', () => {
   describe('الأنشطة المجتمعية والمناصب', () => {
     it('قائمة أنواع الأنشطة قادمة من الباك', () => {
       expect(service.communityActivityTitles.length).toBeGreaterThan(0);
+      // «المناصب الإدارية» نُقلت إلى قائمة مستقلة، فلم تبق نشاطًا مجتمعيًا.
       expect(
         service.communityActivityTitles.includes(
           service.administrativePositionParent
         )
-      ).toBeTrue();
+      ).toBeFalse();
     });
 
     it('قائمة المناصب الإدارية قادمة من الباك', () => {
       expect(service.administrativePositions.length).toBeGreaterThan(0);
     });
 
-    it('قاعدة المنصب الإداري: مطلوب فقط مع «مناصب إدارية» + ملف الإثبات ظاهر دائمًا', () => {
-      const rule = service.field(
-        'superiority',
-        'scientificActivity.communityActivities.administrativePosition'
-      );
-      expect(rule?.requiredWhen?.value).toBe(
-        service.administrativePositionParent
-      );
-
-      const pdf = service.field(
-        'superiority',
-        'scientificActivity.communityActivities.pdf'
-      );
-      expect(pdf?.alwaysVisible).toBeTrue();
+    it('المناصب الإدارية قائمة مستقلة داخل scientificActivity', () => {
+      expect(
+        service.field(
+          'superiority',
+          'scientificActivity.communityActivities.administrativePosition'
+        )
+      ).toBeUndefined();
+      expect(
+        service.field('superiority', 'scientificActivity.administrativePositions')
+          ?.type
+      ).toBe('array');
+      expect(
+        service.field(
+          'superiority',
+          'scientificActivity.administrativePositions.title'
+        )
+      ).toBeTruthy();
     });
 
-    it('يكون المنصب الإداري إلزاميًا فقط عندما يكون نوع النشاط «مناصب إدارية»', () => {
+    it('المنصب الإداري لم يعد يُطلب مع النشاط المجتمعي', () => {
       const builder = TestBed.inject(FormBuilder);
       const activity = builder.group({
-        title: [service.administrativePositionParent],
+        title: ['الأنشطة الجامعية'],
         administrativePosition: [''],
       });
       const form = builder.group({
@@ -180,13 +181,14 @@ describe('FormRulesService (قواعد الباك)', () => {
           communityActivities: builder.array([activity]),
         }),
       });
-      const path =
-        'scientificActivity.communityActivities.0.administrativePosition';
-
-      expect(service.validateForm('superiority', form).some((e) => e.path === path)).toBeTrue();
-
-      activity.patchValue({ title: 'الأنشطة الجامعية' });
-      expect(service.validateForm('superiority', form).some((e) => e.path === path)).toBeFalse();
+      const paths = service
+        .validateForm('superiority', form)
+        .map((e) => e.path);
+      expect(
+        paths.some(
+          (p) => p.includes('communityActivities') && p.includes('administrativePosition')
+        )
+      ).toBeFalse();
     });
   });
 

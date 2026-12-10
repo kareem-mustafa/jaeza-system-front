@@ -93,7 +93,7 @@
             <label class="hf-proof-upload-btn" title="رفع ملف الإثبات (PDF أو صورة، حتى 100 ميجا بايت للملف)">
               <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
               <span>رفع الإثبات</span>
-              <input type="file" hidden multiple [attr.accept]="proofAccept" (change)="onProofSelected(key, $event)" />
+              <input type="file" hidden [attr.accept]="proofAccept" (change)="onProofSelected(key, $event)" />
             </label>
             <span class="hf-proof-required-pill">مطلوب</span>
           </ng-container>
@@ -218,11 +218,6 @@
       <section class="hf-paper-section" *ngIf="currentStep === 2" app-award-form-section
         [title]="stepPublishingTitle" icon="fa-solid fa-globe"
         >
-
-        <div class="hf-classification-note">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          <span>قسم أ — النشر العلمي الدولي: بحد أقصى {{ publishingMaxScore }} درجة (أبحاث المجلس الأعلى + الأبحاث الدولية).</span>
-        </div>
 
         <!-- ───── هيدر فرعي 1: أبحاث المجلس الأعلى ───── -->
         <div class="journals-section hf-journals-section" formArrayName="councilApprovedResearch" *ngIf="publishingSubStep === 1">
@@ -546,78 +541,212 @@
       </section>
 
       <!-- ════════ STEP 3: التقييم العلمي للبحوث الدولية ════════ -->
-      <section class="hf-paper-section hf-classification-section" *ngIf="currentStep === 3" app-award-form-section
+      <section class="hf-paper-section" *ngIf="currentStep === 3" app-award-form-section
         [title]="stepClassificationTitle" icon="fa-solid fa-microscope">
 
-        <div class="hf-classification-note">
-          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-          <span>{{ classificationHint }}</span>
-        </div>
-
-        <!-- ───── تصنيف أبحاث المجلس الأعلى للجامعات ───── -->
-        <div formArrayName="councilApprovedResearch">
-          <app-award-form-header title="تصنيف أبحاث المجلس الأعلى للجامعات" icon="fa-solid fa-landmark"></app-award-form-header>
-
-          <div class="hf-list-empty hf-empty" *ngIf="councilEntries.length === 0">
-            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-            <span>لا توجد أبحاث في قسم أبحاث المجلس. أضِفها من خطوة «النشر العلمي الدولي».</span>
-          </div>
-
-          <article class="hf-classification-item" *ngFor="let councilEntry of councilEntries.controls; let i = index; trackBy: trackByIndex"
-            [formGroupName]="i">
-            <div class="hf-classification-title">
-              <small>بحث المجلس رقم {{ i + 1 }}</small>
-              <strong>{{ getCouncilEntrySummary(i) }}</strong>
-            </div>
-            <div class="hf-classification-controls">
-              <div class="hf-form-group">
-                <label class="hf-field__label">تصنيف المجلس الأعلى للجامعات <span class="hf-required">*</span></label>
-                <select class="hf-form-control hf-select" formControlName="councilRatingBand">
-                  <option *ngFor="let band of councilRatingBands" [value]="band.value">{{ band.label }}</option>
-                </select>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <!-- ───── تصنيف الأبحاث الدولية ───── -->
-        <div formArrayName="internationalResearchEvaluation">
-          <app-award-form-header title="تصنيف الأبحاث الدولية" icon="fa-solid fa-earth-europe"></app-award-form-header>
-
-          <div class="hf-list-empty hf-empty" *ngIf="entries.length === 0">
-            <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-            <span>لا توجد أبحاث دولية. أضِفها من خطوة «النشر العلمي الدولي».</span>
-          </div>
-
-          <article class="hf-classification-item" *ngFor="let intlEntry of entries.controls; let i = index; trackBy: trackByIndex"
-            [formGroupName]="i">
-            <div class="hf-classification-title">
-              <small>البحث الدولي رقم {{ i + 1 }}</small>
-              <strong>{{ getEntrySummary(i) }}</strong>
-            </div>
-            <div class="hf-classification-controls">
-              <div class="hf-form-group">
-                <label class="hf-field__label">مفهرسة في Scopus/WOS؟</label>
-                <div class="hf-classification-row">
-                  <app-toggle-switch formControlName="isScopusIndexed" onLabel="مفهرسة" offLabel="غير مفهرسة"></app-toggle-switch>
+        <!-- ───── التقييم العلمي للبحوث الدولية ───── -->
+        <div formArrayName="scientificInternationalResearch">
+          <app-award-form-header title="التقييم العلمي للبحوث الدولية" icon="fa-solid fa-flask">
+            <button type="button" class="hf-btn hf-btn--ghost hf-btn--sm"
+              (click)="allScientificOpen ? collapseAllScientific() : openAllScientific()"
+              [title]="allScientificOpen ? 'طوي الكل' : 'فتح الكل'">
+              <i class="fa-solid" [ngClass]="allScientificOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
+              {{ allScientificOpen ? 'طوي الكل' : 'فتح الكل' }}
+            </button>
+            <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addScientificEntry()" title="إضافة بحث جديد">
+              <i class="fa-solid fa-plus"></i> إضافة بحث
+            </button>
+          </app-award-form-header>
+          <div *ngFor="let sciEntry of scientificEntries.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i"
+            class="hf-research-card" [class.is-collapsed]="!isScientificOpen(i)" [id]="'scientific-entry-card-' + i">
+            <header class="research-card-head hf-research-card-head" role="button" tabindex="0" [attr.aria-expanded]="isScientificOpen(i)"
+              [attr.aria-label]="'البحث رقم ' + (i + 1)" (click)="toggleScientificEntry(i)" (keydown.enter)="toggleScientificEntry(i)"
+              (keydown.space)="toggleScientificEntry(i); $event.preventDefault()">
+              <div class="hf-rc-badge">
+                <span class="hf-rc-badge-num">{{ i + 1 }}</span>
+                <div class="hf-rc-badge-text">
+                  <div class="hf-rc-title-row">
+                    <strong>البحث العلمي الدولي رقم {{ i + 1 }}</strong>
+                    <span class="hf-entry-status-badge" [ngClass]="'entry-status-' + getScientificEntryStatusColor(i)">
+                      {{ getScientificEntryStatusLabel(i) }}
+                    </span>
+                  </div>
+                  <small>{{ getScientificEntrySummary(i) }}</small>
                 </div>
               </div>
-              <div class="hf-form-group" *ngIf="intlEntry.get('isScopusIndexed')?.value">
-                <label class="hf-field__label">الربع (Quartile) <span class="hf-required">*</span></label>
-                <select class="hf-form-control hf-select" formControlName="quartile">
-                  <option value="">اختر الربع</option>
-                  <option *ngFor="let q of quartiles" [value]="q">{{ q | uppercase }}</option>
-                </select>
+              <div class="hf-rc-head-actions">
+                <button type="button" class="hf-item-delete" (click)="$event.stopPropagation(); removeScientificEntry(i)" aria-label="حذف البحث">
+                  <i class="fa-solid fa-trash"></i> حذف
+                </button>
+                <span class="hf-rc-chevron" aria-hidden="true">
+                  <i class="fa-solid" [ngClass]="isScientificOpen(i) ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+                </span>
               </div>
-              <div class="hf-form-group">
-                <label class="hf-field__label">تصنيف المجلس الأعلى للجامعات</label>
-                <select class="hf-form-control hf-select" formControlName="councilRatingBand">
-                  <option value="">— بدون تصنيف مجلس —</option>
-                  <option *ngFor="let band of councilRatingBands" [value]="band.value">{{ band.label }}</option>
-                </select>
+            </header>
+
+            <div class="hf-research-card-body" *ngIf="isScientificOpen(i)">
+              <div class="hf-cat-block">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">1</span> بيانات البحث</h4>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group hf-full">
+                    <label class="hf-field__label">عنوان البحث <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="researchTitle"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.researchTitle')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.researchTitle')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.researchTitle') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">رابط البحث <span class="hf-required">*</span></label>
+                    <input type="url" class="hf-form-control hf-input" formControlName="researchUrl" dir="ltr" placeholder="https://"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.researchUrl')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.researchUrl')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.researchUrl') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">دور الباحث <span class="hf-required">*</span></label>
+                    <select class="hf-form-control hf-select" formControlName="researcherRole"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.researcherRole')">
+                      <option value="">اختر الدور</option>
+                      <option *ngFor="let role of researcherRoles" [value]="role">{{ researcherRoleLabelOf(role) }}</option>
+                    </select>
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.researcherRole')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.researcherRole') }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hf-cat-block">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">2</span> المجلة والنشر</h4>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">عنوان المجلة <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="journalTitle"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.journalTitle')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.journalTitle')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.journalTitle') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">رابط المجلة <span class="hf-required">*</span></label>
+                    <input type="url" class="hf-form-control hf-input" formControlName="journalUrl" dir="ltr" placeholder="https://"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.journalUrl')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.journalUrl')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.journalUrl') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">ISSN المجلة <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="journal_ISSN" dir="ltr"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.journal_ISSN')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.journal_ISSN')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.journal_ISSN') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">تاريخ النشر <span class="hf-required">*</span></label>
+                    <input type="date" dir="ltr" class="hf-form-control hf-input" formControlName="publishDate"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.publishDate')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.publishDate')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.publishDate') }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hf-cat-block hf-no-border">
+                <h4 class="hf-cat-block-title"><span class="hf-rc-cat-num">3</span> القياس والتصنيف</h4>
+                <p class="hf-cat-block-desc">مؤشرات التقييم والتصنيف الخاصة بهذا النشر.</p>
+                <div class="hf-form-grid">
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">DOI <span class="hf-required">*</span></label>
+                    <input type="text" class="hf-form-control hf-input" formControlName="DOIFactor" dir="ltr"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.DOIFactor')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.DOIFactor')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.DOIFactor') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">معامل التأثير <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="impactFactor" min="0" step="0.001"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.impactFactor')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.impactFactor')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.impactFactor') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">من صفحة <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="pageCountFrom" min="1"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.pageCountFrom')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.pageCountFrom')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.pageCountFrom') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">إلى صفحة <span class="hf-required">*</span></label>
+                    <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="pageCountTo" min="1"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.pageCountTo')" />
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.pageCountTo')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.pageCountTo') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">هل المجلة متخصصة؟</label>
+                    <div class="hf-classification-row">
+                      <app-toggle-switch formControlName="isSpecialized" onLabel="متخصصة" offLabel="غير متخصصة"></app-toggle-switch>
+                    </div>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">تصنيف البحث <span class="hf-required">*</span></label>
+                    <select class="hf-form-control hf-select" formControlName="classification"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.classification')">
+                      <option value="">اختر التصنيف</option>
+                      <option value="scopusWos">Scopus / WOS</option>
+                      <option value="council">المجلس الأعلى للجامعات</option>
+                    </select>
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.classification')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.classification') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group">
+                    <label class="hf-field__label">مفهرسة في Scopus/WOS؟</label>
+                    <div class="hf-classification-row">
+                      <app-toggle-switch formControlName="isScopusIndexed" onLabel="مفهرسة" offLabel="غير مفهرسة"></app-toggle-switch>
+                    </div>
+                  </div>
+                  <div class="hf-form-group" *ngIf="sciEntry.get('classification')?.value === 'scopusWos' && sciEntry.get('isScopusIndexed')?.value">
+                    <label class="hf-field__label">الربع (Quartile) <span class="hf-required">*</span></label>
+                    <select class="hf-form-control hf-select" formControlName="quartile"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.quartile')">
+                      <option value="">اختر الربع</option>
+                      <option *ngFor="let q of quartiles" [value]="q">{{ q | uppercase }}</option>
+                    </select>
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.quartile')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.quartile') }}
+                    </span>
+                  </div>
+                  <div class="hf-form-group" *ngIf="sciEntry.get('classification')?.value === 'council'">
+                    <label class="hf-field__label">فئة المجلس الأعلى للجامعات <span class="hf-required">*</span></label>
+                    <select class="hf-form-control hf-select" formControlName="councilRatingBand"
+                      [class.is-invalid]="!!backendError('scientificInternationalResearch.' + i + '.councilRatingBand')">
+                      <option value="">اختر الفئة</option>
+                      <option value="4-7">فئة المجلس 4-7</option>
+                      <option value="1-3">فئة المجلس 1-3</option>
+                    </select>
+                    <span class="hf-field-error hf-field__error" *ngIf="backendError('scientificInternationalResearch.' + i + '.councilRatingBand')">
+                      {{ backendError('scientificInternationalResearch.' + i + '.councilRatingBand') }}
+                    </span>
+                  </div>
+                </div>
               </div>
             </div>
-          </article>
+          </div>
+
+          <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addScientificEntry()">
+            <i class="fa-solid fa-plus"></i> إضافة بحث علمي دولي جديد
+          </button>
         </div>
       </section>
 
@@ -934,20 +1063,6 @@
                   <option *ngFor="let opt of communityActivitiesOptions" [value]="opt">{{ opt }}</option>
                 </select>
               </div>
-              <div class="hf-form-group" *ngIf="needsAdministrativePosition(a.get('title')?.value)">
-                <label class="hf-form-label hf-field__label" for="adminPos-{{ i }}">
-                  <i class="fa-solid fa-user-tie"></i>
-                  المنصب الإداري
-                </label>
-                <select id="adminPos-{{ i }}" class="hf-form-control hf-select" formControlName="administrativePosition" [attr.disabled]="null">
-                  <option value="">اختر المنصب</option>
-                  <option *ngFor="let pos of administrativePositionOptions" [value]="pos">{{ pos }}</option>
-                </select>
-                <app-field-errors
-                  [message]="backendError('scientificActivity.communityActivities.' + i + '.administrativePosition')"
-                  [hint]="rules.hint('encouragingHuman', 'scientificActivity.communityActivities.administrativePosition')"></app-field-errors>
-              </div>
-
               <div class="hf-form-group">
                 <label class="hf-field__label">العدد</label>
                 <input type="number" class="hf-form-control hf-input hf-sa-count-input" formControlName="count" min="0" step="1" inputmode="numeric"
@@ -961,9 +1076,52 @@
             </div>
           </div>
 
+          <p class="hf-list-empty hf-empty" *ngIf="communityActivities.length === 0">
+            <span>لا توجد أنشطة مجتمعية مضافة.</span>
+          </p>
+
           <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addCommunityActivity()">
             <i class="fa-solid fa-plus"></i> إضافة نشاط جديد
           </button>
+        </div>
+
+        <!-- المناصب الإدارية: مصفوفة مستقلة في scientificActivity.administrativePositions -->
+        <div class="sa-group hf-sa-group full-width hf-full-width" formArrayName="administrativePositions">
+          <app-award-form-header title="المناصب الإدارية" icon="fa-solid fa-briefcase">
+            <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addAdministrativePosition()">
+              <i class="fa-solid fa-plus"></i> إضافة منصب
+            </button>
+          </app-award-form-header>
+
+          <div class="sa-record hf-sa-record" *ngFor="let a of administrativePositions.controls; let i = index; trackBy: trackByIndex" [formGroupName]="i">
+            <div class="hf-sa-record-head">
+              <span class="hf-sa-record-title">المنصب {{ i + 1 }}</span>
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm hf-text-danger" (click)="removeAdministrativePosition(i)">
+                <i class="fa-solid fa-trash"></i> حذف
+              </button>
+            </div>
+
+            <div class="hf-form-grid">
+              <div class="hf-form-group">
+                <label class="hf-field__label" for="adminPos-{{ i }}">المنصب الإداري</label>
+                <select id="adminPos-{{ i }}" class="hf-form-control hf-select" formControlName="title"
+                  [class.is-invalid]="!!activityError('scientificActivity.administrativePositions.' + i + '.title')">
+                  <option value="">اختر المنصب</option>
+                  <option *ngFor="let pos of administrativePositionOptions" [value]="pos">{{ pos }}</option>
+                </select>
+                <app-field-errors [message]="backendError('scientificActivity.administrativePositions.' + i + '.title')"></app-field-errors>
+              </div>
+
+              <div class="hf-form-group hf-full hf-pub-file-field">
+                <label class="hf-field__label">مستند الإثبات</label>
+                <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'administrativePositions.' + i }"></ng-container>
+              </div>
+            </div>
+          </div>
+
+          <p class="hf-list-empty hf-empty" *ngIf="administrativePositions.length === 0">
+            <span>لا توجد مناصب إدارية مضافة.</span>
+          </p>
         </div>
 
       </section>

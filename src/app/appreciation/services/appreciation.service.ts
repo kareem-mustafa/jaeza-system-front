@@ -16,11 +16,8 @@ import {
   AppreciationEvaluation,
   AppreciationEvaluationSummary,
   AppreciationEvaluationsResponse,
-  AppreciationSuggestedGrades,
   AppreciationEvaluationInput,
   AppreciationMyEvaluation,
-  AppreciationFourthArbitratorStatus,
-  AppreciationFourthArbitratorResult,
 } from '../models/appreciation.models';
 
 interface SimpleResponse {
@@ -112,39 +109,7 @@ export class AppreciationService {
         `${this.BASE}/${params.applicationId}/judges`,
         {
           judgeIds: params.judgeIds,
-          // سبب الاستبدال (مطلوب في الباك لو فيه محكّم بيتشال)
-          reason: params.reason,
         },
-      )
-      .pipe(map((res) => res.data));
-  }
-
-  /* ============================================================
-     المحكّم الرابع
-     ============================================================ */
-
-  /** حالة أهلية المحكّم الرابع وحالة تفعيله (GET /:id/fourth-arbitrator). */
-  getFourthArbitrator(
-    applicationId: string,
-  ): Observable<AppreciationFourthArbitratorStatus> {
-    return this.http
-      .get<AppreciationApiResponse<AppreciationFourthArbitratorStatus>>(
-        `${this.BASE}/${applicationId}/fourth-arbitrator`,
-      )
-      .pipe(map((res) => res.data));
-  }
-
-  /** تعيين المحكم الرابع وتفعيله (POST /:id/fourth-arbitrator). */
-  activateFourthArbitrator(
-    applicationId: string,
-    judgeId: string,
-    reason?: string,
-  ): Observable<AppreciationFourthArbitratorResult> {
-    return this.http
-      .post<AppreciationApiResponse<AppreciationFourthArbitratorResult>>(
-        `${this.BASE}/${applicationId}/fourth-arbitrator`,
-        { judgeId, reason },
-        { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(map((res) => res.data));
   }
@@ -176,18 +141,6 @@ export class AppreciationService {
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
       .pipe(map((res) => res.data as AppreciationEvaluationSummary));
-  }
-
-  getSuggestedGrades(
-    applicationId: string,
-  ): Observable<AppreciationSuggestedGrades> {
-    return this.http
-      .get<AppreciationApiResponse<AppreciationSuggestedGrades>>(
-        `${this.BASE}/${applicationId}/grades/suggested`,
-        // بيانات اختيارية: غياب المسار لا يجب أن يُظهر رسالة خطأ للمستخدم
-        { headers: { 'X-Silent-Error': '1' } },
-      )
-      .pipe(map((res) => res.data as AppreciationSuggestedGrades));
   }
 
   updateEvaluationStatus(
@@ -241,16 +194,16 @@ export class AppreciationService {
      — يُنزَّل عبر HttpClient (blob) بحيث يمضي مصادقة الطلب معه
      ============================================================ */
 
-  /** تقرير التقييم للمحكّم (GET /:applicationId/evaluation/pdf) */
+  /** تقرير التقييم للمحكّم (GET /:applicationId/judge-pdf) */
   getJudgeEvaluationPdf(applicationId: string): Observable<Blob> {
-    return this.http.get(`${this.BASE}/${applicationId}/evaluation/pdf`, {
+    return this.http.get(`${this.BASE}/${applicationId}/judge-pdf`, {
       responseType: 'blob',
     });
   }
 
-  /** تقرير التقييم لرئيس اللجنة (GET /:applicationId/evaluation/supervisor/pdf) */
+  /** تقرير التقييم لرئيس اللجنة (GET /:applicationId/supervisor-pdf) */
   getSupervisorEvaluationPdf(applicationId: string): Observable<Blob> {
-    return this.http.get(`${this.BASE}/${applicationId}/evaluation/supervisor/pdf`, {
+    return this.http.get(`${this.BASE}/${applicationId}/supervisor-pdf`, {
       responseType: 'blob',
     });
   }
@@ -264,7 +217,7 @@ export class AppreciationService {
   ): Observable<AppreciationMyEvaluation> {
     return this.http
       .get<AppreciationApiResponse<AppreciationMyEvaluation>>(
-        `${this.BASE}/${applicationId}/evaluations/me`,
+        `${this.BASE}/${applicationId}/evaluations/mine`,
         { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(

@@ -1,4 +1,4 @@
-import { PrizeKind } from './prize-kind';
+import { AwardKind, AWARD_KIND_META } from './award-kind';
 
 /**
  * إشعارات الطلبات → المسار الصح حسب (نوع الجائزة + دور المستخدم)
@@ -12,10 +12,13 @@ const OBJECT_ID = /^[0-9a-f]{24}$/i;
 /** ✅ أي notificationType متعلق بطلب جوائز. */
 const APPLICATION_NOTIFICATION_TYPES = new Set([
   'JUDGES_ASSIGNED',
+  'JUDGING_STARTED',
+  'JUDGING_FINISHED',
   'NEW_APPLICATION',
   'APPLICATION_ENTRY_ADDED',
   'APPLICATION_STATUS_CHANGED',
   'JOURNAL_ENTRY_STATUS_CHANGED',
+  'AWARD_OPEN',
 ]);
 
 /** ✅ آخر ObjectId في الرابط = الـapplicationId. */
@@ -31,6 +34,8 @@ export const extractApplicationId = (path: string): string | null => {
 export interface RoutableNotification {
   notificationType?: string | null;
   awardId?: string | null;
+  category?: string | null;
+  type?: string | null;
   link?: string | null;
 }
 
@@ -48,10 +53,10 @@ export const isApplicationNotification = (
  * فنحوّله إلى `:id/edit` (الـform هو عرض المتقدم).
  */
 const ROUTES: Record<
-  PrizeKind,
+  AwardKind,
   Record<'judge' | 'admin' | 'supervisor' | 'applicant', { list: string; detail: string }>
 > = {
-  superiority: {
+  'superiority-applied': {
     judge: {
       list: '/judge/superiority-applications',
       detail: '/judge/superiority-applications/:id',
@@ -110,7 +115,7 @@ const ROUTES: Record<
   },
 
   // ✅ جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمى التطبيقى
-  appreciation: {
+  'appreciation-applied': {
     judge: {
       list: '/judge/appreciation-applications',
       detail: '/judge/appreciation-applications/:id',
@@ -129,8 +134,27 @@ const ROUTES: Record<
     },
   },
 
+  'appreciation-human': {
+    judge: {
+      list: '/judge/appreciation-human-applications',
+      detail: '/judge/appreciation-human-applications/:id',
+    },
+    admin: {
+      list: '/admin/appreciation-human-applications',
+      detail: '/admin/appreciation-human-applications/:id',
+    },
+    supervisor: {
+      list: '/supervisor/appreciation-human-applications',
+      detail: '/supervisor/appreciation-human-applications/:id',
+    },
+    applicant: {
+      list: '/applicant/appreciation-human-applications',
+      detail: '/applicant/appreciation-human-applications/:id/edit',
+    },
+  },
+
   // ✅ جائزة الجامعة التشجيعية — قطاع العلوم والبحث العلمى التطبيقى
-  encouraging: {
+  'encouraging-applied': {
     judge: {
       list: '/judge/encouraging-applications',
       detail: '/judge/encouraging-applications/:id',
@@ -146,6 +170,25 @@ const ROUTES: Record<
     applicant: {
       list: '/applicant/encouraging-applications',
       detail: '/applicant/encouraging-applications/:id/edit',
+    },
+  },
+
+  'encouraging-human': {
+    judge: {
+      list: '/judge/encouraging-human-applications',
+      detail: '/judge/encouraging-human-applications/:id',
+    },
+    admin: {
+      list: '/admin/encouraging-human-applications',
+      detail: '/admin/encouraging-human-applications/:id',
+    },
+    supervisor: {
+      list: '/supervisor/encouraging-human-applications',
+      detail: '/supervisor/encouraging-human-applications/:id',
+    },
+    applicant: {
+      list: '/applicant/encouraging-human-applications',
+      detail: '/applicant/encouraging-human-applications/:id/edit',
     },
   },
 };
@@ -164,7 +207,7 @@ type AppRole = 'judge' | 'admin' | 'supervisor' | 'applicant';
  */
 export function resolveApplicationNotificationRoute(
   notification: RoutableNotification | null | undefined,
-  prizeKind: PrizeKind | null,
+  awardKind: AwardKind | null,
   role: string | null | undefined,
   fallback: string
 ): string | null {
@@ -175,9 +218,13 @@ export function resolveApplicationNotificationRoute(
    *    هنا يلزم إرجاع `null` ليستخدم الـcaller الـ`fallback` الأصلي —
    *    **يُمنع** التخمين "نشر علمي"، لأن ذلك يوصّل المستخدم لصفحة خطأ.
    */
-  if (!prizeKind) return null;
+  if (!awardKind) return null;
 
-  const area = ROUTES[prizeKind];
+  if (String(notification!.notificationType) === 'AWARD_OPEN') {
+    return role === 'applicant' ? AWARD_KIND_META[awardKind].applicantNewRoute : null;
+  }
+
+  const area = ROUTES[awardKind];
   const key = (role ?? '') as AppRole;
   const routes = area[key];
   if (!routes) return null;

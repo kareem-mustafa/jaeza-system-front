@@ -93,7 +93,7 @@
             <label class="hf-proof-upload-btn" title="رفع ملف الإثبات (PDF أو صورة، حتى 100 ميجا بايت للملف)">
               <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
               <span>رفع الإثبات</span>
-              <input type="file" hidden multiple [attr.accept]="proofAccept" (change)="onProofSelected(key, $event)" />
+              <input type="file" hidden [attr.accept]="proofAccept" (change)="onProofSelected(key, $event)" />
             </label>
             <span class="hf-proof-required-pill">مطلوب</span>
           </ng-container>
@@ -228,7 +228,7 @@
                 <i class="fa-solid" [ngClass]="allCouncilOpen ? 'fa-angles-up' : 'fa-angles-down'"></i>
                 {{ allCouncilOpen ? 'طوي الكل' : 'فتح الكل' }}
               </button>
-              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addCouncilEntry()" title="إضافة بحث مجلس جديد">
+              <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addCouncilEntry()" title="إضافة بحث مقيم من المجلس الأعلى للجامعات">
                 <i class="fa-solid fa-plus"></i> إضافة بحث
               </button>
           </app-award-form-header>
@@ -242,7 +242,9 @@
                 <span class="hf-rc-badge-num">{{ i + 1 }}</span>
                 <div class="hf-rc-badge-text">
                   <div class="hf-rc-title-row">
-                    <strong>بحث المجلس رقم {{ i + 1 }}</strong>
+                    <strong
+                      >بحث مقيم من المجلس الأعلى للجامعات رقم {{ i + 1 }}</strong
+                    >
                     <span class="hf-entry-status-badge" [ngClass]="'entry-status-' + getCouncilEntryStatusColor(i)">
                       {{ getCouncilEntryStatusLabel(i) }}
                     </span>
@@ -350,7 +352,7 @@
           </div>
 
           <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addCouncilEntry()">
-            <i class="fa-solid fa-plus"></i> إضافة بحث مجلس جديد
+            <i class="fa-solid fa-plus"></i> إضافة بحث مقيم من المجلس الأعلى للجامعات
           </button>
         </div>
 
@@ -377,7 +379,7 @@
                 <span class="hf-rc-badge-num">{{ i + 1 }}</span>
                 <div class="hf-rc-badge-text">
                   <div class="hf-rc-title-row">
-                    <strong>البحث الدولي رقم {{ i + 1 }}</strong>
+                    <strong>بحث مقيم دوليًا رقم {{ i + 1 }}</strong>
                     <span class="hf-entry-status-badge" [ngClass]="'entry-status-' + getEntryStatusColor(i)">
                       {{ getEntryStatusLabel(i) }}
                     </span>
@@ -535,7 +537,7 @@
           </div>
 
           <button type="button" class="hf-btn hf-btn--outline hf-sa-add-btn" (click)="addEntry()">
-            <i class="fa-solid fa-plus"></i> إضافة بحث دولي جديد
+            <i class="fa-solid fa-plus"></i> إضافة بحث مقيم دوليًا
           </button>
         </div>
       </section>
@@ -840,8 +842,18 @@
             </button>
           </app-award-form-header>
 
+          <div class="hf-community-notes" *ngIf="humanCommunityActivityNotes.length">
+            <p class="hf-community-notes__title">ملحوظات درجات الأنشطة المجتمعية</p>
+            <ul>
+              <li *ngFor="let n of humanCommunityActivityNotes">
+                <span>{{ n.title }}</span>
+                <b>{{ n.note }}</b>
+              </li>
+            </ul>
+          </div>
+
           <ng-container *ngFor="let a of communityActivities.controls; let i = index; trackBy: trackByIndex">
-            <div class="sa-record hf-sa-record" *ngIf="!isAdministrativePositionRow(a)" [formGroupName]="i">
+            <div class="sa-record hf-sa-record" [formGroupName]="i">
               <div class="hf-sa-record-head">
                 <span class="hf-sa-record-title">النشاط {{ i + 1 }}</span>
                 <button type="button" class="hf-btn hf-btn--outline hf-btn--sm hf-text-danger" (click)="removeCommunityActivity(i)">
@@ -876,25 +888,25 @@
             </div>
           </ng-container>
 
-          <p class="hf-list-empty hf-empty" *ngIf="communityActivitiesOnlyCount === 0">
+          <p class="hf-list-empty hf-empty" *ngIf="communityActivities.length === 0">
             <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
             <span>لا توجد أنشطة مجتمعية مضافة.</span>
           </p>
         </div>
 
         <!-- ───── 7) المناصب الإدارية ───── -->
-        <div class="sa-group hf-sa-group full-width hf-full-width" formArrayName="communityActivities">
+        <div class="sa-group hf-sa-group full-width hf-full-width" formArrayName="administrativePositions">
           <app-award-form-header title="المناصب الإدارية" icon="fa-solid fa-briefcase">
             <button type="button" class="hf-btn hf-btn--outline hf-btn--sm" (click)="addAdministrativePosition()">
               <i class="fa-solid fa-plus"></i> إضافة منصب
             </button>
           </app-award-form-header>
 
-          <ng-container *ngFor="let a of communityActivities.controls; let i = index; trackBy: trackByIndex">
-            <div class="sa-record hf-sa-record" *ngIf="isAdministrativePositionRow(a)" [formGroupName]="i">
+          <ng-container *ngFor="let a of administrativePositions.controls; let i = index; trackBy: trackByIndex">
+            <div class="sa-record hf-sa-record" [formGroupName]="i">
               <div class="hf-sa-record-head">
                 <span class="hf-sa-record-title">المنصب {{ i + 1 }}</span>
-                <button type="button" class="hf-btn hf-btn--outline hf-btn--sm hf-text-danger" (click)="removeCommunityActivity(i)">
+                <button type="button" class="hf-btn hf-btn--outline hf-btn--sm hf-text-danger" (click)="removeAdministrativePosition(i)">
                   <i class="fa-solid fa-trash"></i> حذف
                 </button>
               </div>
@@ -905,25 +917,24 @@
                     <i class="fa-solid fa-user-tie"></i>
                     المنصب الإداري
                   </label>
-                  <select id="adminPos-{{ i }}" class="hf-form-control hf-select" formControlName="administrativePosition" [attr.disabled]="null"
-                    [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.administrativePosition')">
+                  <select id="adminPos-{{ i }}" class="hf-form-control hf-select" formControlName="title"
+                    [class.is-invalid]="!!activityError('scientificActivity.administrativePositions.' + i + '.title')">
                     <option value="">اختر المنصب</option>
                     <option *ngFor="let pos of administrativePositionOptions" [value]="pos">{{ pos }}</option>
                   </select>
                   <app-field-errors
-                    [message]="backendError('scientificActivity.communityActivities.' + i + '.administrativePosition')"
-                    [hint]="rules.hint('appreciationHuman', 'scientificActivity.communityActivities.administrativePosition')"></app-field-errors>
+                    [message]="backendError('scientificActivity.administrativePositions.' + i + '.title')"></app-field-errors>
                 </div>
 
                 <div class="hf-form-group hf-full hf-pub-file-field">
                   <label class="hf-field__label">مستند الإثبات</label>
-                  <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'communityActivities.' + i }"></ng-container>
+                  <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'administrativePositions.' + i }"></ng-container>
                 </div>
               </div>
             </div>
           </ng-container>
 
-          <p class="hf-list-empty hf-empty" *ngIf="administrativePositionOnlyCount === 0">
+          <p class="hf-list-empty hf-empty" *ngIf="administrativePositions.length === 0">
             <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
             <span>لا توجد مناصب إدارية مضافة.</span>
           </p>

@@ -117,7 +117,7 @@ export class ScientificPublishingService {
   /**
    * DELETE /:id/journals/:journal_id
    * Response: { success, message, data: Application }
-   * ⚠️ متاح لـ applicant/admin/supervisor (الباك يرفض judge)
+   * متاح لـ applicant/judge/admin/supervisor
    */
   deleteJournalEntry(params: {
     applicationId: string;

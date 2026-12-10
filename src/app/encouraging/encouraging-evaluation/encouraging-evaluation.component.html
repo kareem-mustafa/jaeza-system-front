@@ -174,6 +174,7 @@
             <div><dt>المتقدم</dt><dd>{{ getApplicantName() }}</dd></div>
             <div><dt>رقم الطلب</dt><dd class="sci-ltr">{{ application.referenceCode || '—' }}</dd></div>
             <div><dt>حالة التحكيم</dt><dd>{{ judgeProgressLabel }}</dd></div>
+            <div *ngIf="mySavedFinalScore !== null"><dt>درجتك المحفوظة</dt><dd>{{ mySavedFinalScore }} / 100</dd></div>
             <div><dt>المحكّم</dt><dd>{{ judgeName }}</dd></div>
           </dl>
         </div>

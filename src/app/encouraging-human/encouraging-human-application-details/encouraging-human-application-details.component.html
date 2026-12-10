@@ -213,7 +213,7 @@
           <span class="hd-meta-item"
             ><i class="fa-solid fa-trophy"></i> {{ getAwardTitle() }}</span
           >
-          <span class="hd-meta-item" *ngIf="currentRole !== 'applicant'">
+          <span class="hd-meta-item" *ngIf="canViewJudgeSections">
             <i class="fa-solid fa-user-tie"></i> المحكّمون:
             {{ getJudgesCount() }}
           </span>
@@ -394,7 +394,7 @@
       !loading &&
       !error &&
       application &&
-      currentRole === 'applicant' &&
+      (currentRole === 'applicant' || isJudgeOwner) &&
       isReadOnlyView &&
       !canEditApplication
     "
@@ -453,7 +453,7 @@
         type="button"
         class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-judges'"
-        *ngIf="currentRole !== 'applicant'"
+        *ngIf="canViewJudgeSections"
         (click)="scrollToSection('sec-judges')"
       >
         <i class="fa-solid fa-user-tie"></i>
@@ -657,7 +657,7 @@
       <section
         class="hd-panel"
         id="sec-judges"
-        *ngIf="currentRole !== 'applicant'"
+        *ngIf="canViewJudgeSections"
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
@@ -689,16 +689,14 @@
           </span>
         </div>
         <div class="hd-sec-body">
-          <app-fourth-arbitrator-panel
+          <app-fourth-judge-panel
             *ngIf="canAssignJudges"
-            [basePath]="'/encouraging/human/applications'"
             [applicationId]="applicationId"
             [application]="application"
             [judgeOptions]="defaultJudges"
             [awardClosed]="isAwardClosed"
             [canAssign]="canAssignJudges"
-            (assigned)="loadApplication()"
-          ></app-fourth-arbitrator-panel>
+           (assignFourth)="assignFourthJudge($event)"></app-fourth-judge-panel>
 
           <ng-container *ngIf="canViewEvaluations">
             <div *ngIf="evaluationsLoading" class="hd-inline-state">
@@ -1015,58 +1013,7 @@
           </div>
         </div>
         <div class="hd-sec-body">
-          <div *ngIf="orderedScoreDetails.length" class="hd-summary-wrap">
-            <table class="hd-summary-table">
-              <thead>
-                <tr>
-                  <th>البند</th>
-                  <th>أساس التقييم</th>
-                  <th class="hd-center">متوسط درجات المحكّمين</th>
-                  <th class="hd-center">الحد الأقصى</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  *ngFor="
-                    let detail of orderedScoreDetails;
-                    trackBy: trackByIndex
-                  "
-                  [class.hd-row-total]="
-                    isTotalKey(detail.key) ||
-                    detail.key === 'councilApprovedResearchScore'
-                  "
-                  [class.hd-row-final]="detail.key === 'finalScore'"
-                >
-                  <td class="hd-summary-item">
-                    {{ getScoreDetailLabel(detail.key) }}
-                  </td>
-                  <td>
-                    <ul class="hd-method-list">
-                      <li *ngFor="let line of getScoreMethodLines(detail.key)">
-                        {{ line }}
-                      </li>
-                    </ul>
-                  </td>
-                  <td class="hd-center">
-                    <span
-                      class="hd-avg-score hd-num"
-                      [class.hd-avg-score--none]="
-                        getAverageJudgeScore(detail.key) === '—' ||
-                        getAverageJudgeScore(detail.key) === 0
-                      "
-                      >{{ getAverageJudgeScore(detail.key) }}</span
-                    >
-                  </td>
-                  <td class="hd-center">
-                    <span class="hd-max-badge hd-num">{{
-                      detail.max ?? "—"
-                    }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div *ngIf="!orderedScoreDetails.length" class="hd-empty">
+          <div class="hd-empty">
             <i class="fa-solid fa-chart-simple"></i>
             <p>لا توجد بنود تقييم متاحة.</p>
           </div>
@@ -1432,6 +1379,87 @@
               </article>
             </div>
           </div>
+
+          <!-- التقييم العلمي للبحوث الدولية -->
+          <div>
+            <h3 class="hd-sub-head">
+              <i class="fa-solid fa-flask"></i>
+              التقييم العلمي للبحوث الدولية
+              <span class="hd-sub-head__count">{{ getScientificResearch().length }}</span>
+            </h3>
+            <div *ngIf="getScientificResearch().length === 0" class="hd-empty">
+              <i class="fa-solid fa-inbox"></i>
+              <p>لا توجد أبحاث في التقييم العلمي للبحوث الدولية.</p>
+            </div>
+            <div class="hd-items-stack" *ngIf="getScientificResearch().length > 0">
+              <article
+                class="hd-item-card"
+                *ngFor="let entry of getScientificResearch(); let i = index; trackBy: trackByIndex"
+              >
+                <div class="hd-item-card__head">
+                  <span class="hd-item-card__index hd-num">{{ i + 1 }}</span>
+                  <div class="hd-item-card__title-wrap">
+                    <h4 class="hd-item-card__title">{{ entry.researchTitle || "بدون عنوان" }}</h4>
+                    <div class="hd-item-card__meta">
+                      <span *ngIf="entry.journalTitle"><i class="fa-solid fa-book"></i> {{ entry.journalTitle }}</span>
+                      <span *ngIf="yearOf(entry.publishDate)"><i class="fa-regular fa-calendar"></i> {{ yearOf(entry.publishDate) }}</span>
+                    </div>
+                    <div class="hd-chips hd-item-card__badges">
+                      <span class="hd-badge hd-badge--info">{{ scientificClassificationLabel(entry) }}</span>
+                      <span class="hd-badge hd-badge--success" *ngIf="entry.classification === 'scopusWos' && entry.quartile">{{ quartileBadge(entry.quartile) }}</span>
+                      <span class="hd-badge hd-badge--gold" *ngIf="entry.isSpecialized === true">{{ specializedLabel(entry) }}</span>
+                      <span class="hd-badge hd-badge--info" *ngIf="entry.impactFactor">معامل التأثير: {{ entry.impactFactor }}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="hd-item-card__body">
+                  <div class="hd-rb-grid">
+                    <div class="hd-rb-block">
+                      <h5 class="hd-rb-title"><i class="fa-solid fa-file-lines"></i> بيانات البحث</h5>
+                      <dl class="hd-rb-list">
+                        <div class="hd-rb-row" *ngIf="entry.publishDate">
+                          <dt>تاريخ النشر</dt>
+                          <dd dir="ltr" class="hd-num">{{ formatDate(entry.publishDate) }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="entry.pageCountFrom || entry.pageCountTo">
+                          <dt>الصفحات</dt>
+                          <dd dir="ltr" class="hd-num">{{ entry.pageCountFrom || "—" }} – {{ entry.pageCountTo || "—" }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="entry.researcherRole">
+                          <dt>دور الباحث</dt>
+                          <dd>{{ researcherRoleLabel(entry.researcherRole) }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="entry.researchUrl">
+                          <dt>رابط البحث</dt>
+                          <dd><a class="hd-link-btn" [href]="entry.researchUrl" target="_blank" rel="noopener noreferrer" [title]="entry.researchUrl"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح الرابط</a></dd>
+                        </div>
+                      </dl>
+                    </div>
+                    <div class="hd-rb-block">
+                      <h5 class="hd-rb-title"><i class="fa-solid fa-book-open"></i> بيانات المجلة</h5>
+                      <dl class="hd-rb-list">
+                        <div class="hd-rb-row" *ngIf="entry.journal_ISSN">
+                          <dt>ISSN</dt>
+                          <dd dir="ltr" class="hd-num">{{ entry.journal_ISSN }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="entry.DOIFactor">
+                          <dt>DOI</dt>
+                          <dd dir="ltr" class="hd-num">{{ entry.DOIFactor }}</dd>
+                        </div>
+                        <div class="hd-rb-row" *ngIf="entry.journalUrl">
+                          <dt>رابط المجلة</dt>
+                          <dd><a class="hd-link-btn" [href]="entry.journalUrl" target="_blank" rel="noopener noreferrer" [title]="entry.journalUrl"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح الرابط</a></dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </div>
+                  <div class="hd-item-card__proof" *ngIf="getEntryAttachments(entry).length > 0">
+                    <ng-container *ngTemplateOutlet="attachmentsTpl; context: { $implicit: getEntryAttachments(entry) }"></ng-container>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1568,13 +1596,6 @@
                 <h3 class="hd-cat-head__title">
                   {{ cleanAwardSectionTitle(group.title) }}
                 </h3>
-                <span
-                  *ngIf="showGroupProposed(gi)"
-                  class="hd-badge hd-badge--gold hd-proposed-badge"
-                >
-                  الدرجة المقترحة: {{ getGroupProposedScore(group.key) }} من
-                  {{ getGroupMax(group.key) }}
-                </span>
                 <span class="hd-cat-head__count hd-num">{{
                   visibleFields(group).length
                 }}</span>
@@ -1801,10 +1822,14 @@
             class="hd-stats"
           >
             <div class="hd-stat hd-stat--gold">
-              <span class="hd-stat__label">متوسط الدرجة الكلية</span>
+              <span class="hd-stat__label">الدرجة النهائية (من الطلب)</span>
               <span class="hd-stat__value hd-num">{{
-                evaluationSummary.finalAvgScore ?? 0
+                application?.finalAvgScore ?? 0
               }}</span>
+            </div>
+            <div class="hd-stat" *ngIf="replacedJudgesCount > 0">
+              <span class="hd-stat__label">محكّمون مستبدلون</span>
+              <span class="hd-stat__value hd-num">{{ replacedJudgesCount }}</span>
             </div>
             <div class="hd-stat">
               <span class="hd-stat__label">إجمالي التقييمات</span>
@@ -1818,58 +1843,6 @@
                 evaluationSummary.countedEvaluations ?? 0
               }}</span>
             </div>
-          </div>
-
-          <div *ngIf="orderedScoreDetails.length" class="hd-summary-wrap">
-            <table class="hd-summary-table">
-              <thead>
-                <tr>
-                  <th>البند</th>
-                  <th>أساس التقييم</th>
-                  <th class="hd-center">متوسط درجات المحكّمين</th>
-                  <th class="hd-center">الحد الأقصى</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr
-                  *ngFor="
-                    let detail of orderedScoreDetails;
-                    trackBy: trackByIndex
-                  "
-                  [class.hd-row-total]="
-                    isTotalKey(detail.key) ||
-                    detail.key === 'councilApprovedResearchScore'
-                  "
-                  [class.hd-row-final]="detail.key === 'finalScore'"
-                >
-                  <td class="hd-summary-item">
-                    {{ getScoreDetailLabel(detail.key) }}
-                  </td>
-                  <td>
-                    <ul class="hd-method-list">
-                      <li *ngFor="let line of getScoreMethodLines(detail.key)">
-                        {{ line }}
-                      </li>
-                    </ul>
-                  </td>
-                  <td class="hd-center">
-                    <span
-                      class="hd-avg-score hd-num"
-                      [class.hd-avg-score--none]="
-                        getAverageJudgeScore(detail.key) === '—' ||
-                        getAverageJudgeScore(detail.key) === 0
-                      "
-                      >{{ getAverageJudgeScore(detail.key) }}</span
-                    >
-                  </td>
-                  <td class="hd-center">
-                    <span class="hd-max-badge hd-num">{{
-                      detail.max ?? "—"
-                    }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
           </div>
         </div>
       </section>
@@ -2038,22 +2011,6 @@
           {{ judgeAssignmentError }}
         </div>
 
-        <div class="hd-form-group" *ngIf="hasJudgeReplacement">
-          <label class="hd-form-label" for="replacementReason">
-            <i class="fa-solid fa-user-slash"></i>
-            سبب استبدال المحكّم
-            <span class="hd-required">*</span>
-          </label>
-          <textarea
-            id="replacementReason"
-            name="replacementReason"
-            class="hd-input"
-            rows="2"
-            maxlength="500"
-            [(ngModel)]="replacementReason"
-            [placeholder]="replacementReasonHint"
-          ></textarea>
-        </div>
 
         <div class="hd-judge-search">
           <i class="fa-solid fa-magnifying-glass"></i>
