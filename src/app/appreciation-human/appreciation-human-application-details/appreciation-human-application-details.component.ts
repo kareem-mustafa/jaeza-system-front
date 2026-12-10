@@ -1333,6 +1333,12 @@ export class HumanAppreciationApplicationDetailsComponent
     if (!this.canGenerateReport || !this.applicationId || this.reportLoading)
       return;
 
+    const blocked = this.reportPreconditionMessage();
+    if (blocked) {
+      this.showWarning(blocked);
+      return;
+    }
+
     this.reportLoading = true;
     this.error = null;
     this.cdr.markForCheck();
@@ -1358,6 +1364,12 @@ export class HumanAppreciationApplicationDetailsComponent
       this.reportViewLoading
     )
       return;
+
+    const blocked = this.reportPreconditionMessage();
+    if (blocked) {
+      this.showWarning(blocked);
+      return;
+    }
 
     this.reportViewLoading = true;
     this.error = null;
@@ -1390,11 +1402,34 @@ export class HumanAppreciationApplicationDetailsComponent
     return `تقرير-تقييم-${code}.pdf`;
   }
 
+  /**
+   * تقرير التقييم يُولَّد من التقييم المحفوظ؛ فقبل وجود تقييم لا معنى لطلب PDF.
+   */
+  private reportPreconditionMessage(): string | null {
+    if (this.currentRole === 'judge' && !this.hasMyEvaluation) {
+      return 'لم تقم بإدخال تقييم لهذا الطلب بعد، لذا لا يوجد تقرير لعرضه. أكمل التقييم أولًا ثم أعد المحاولة.';
+    }
+    if (
+      this.currentRole === 'supervisor' &&
+      this.evaluationSummary &&
+      !this.evaluationSummary.evaluationsCount
+    ) {
+      return 'لا توجد تقييمات محكّمين محفوظة لهذا الطلب بعد، لذا لا يمكن إنشاء التقرير أو عرضه.';
+    }
+    return null;
+  }
+
   private handleReportError(err: unknown): void {
     const status = Number((err as any)?.status || 0);
     if (status === 403) {
       this.showWarning(
         'لا يمكن إنشاء التقرير في الوقت الحالي. يُرجى مراجعة صلاحياتكم أو حالة الطلب.',
+      );
+      return;
+    }
+    if (status === 409 || (err as any)?.code === 'EVALUATION_NOT_FOUND') {
+      this.showWarning(
+        'لا يوجد تقييم محفوظ لهذا الطلب بعد، لذا لا يمكن إنشاء التقرير. أكمل التقييم أولًا ثم أعد المحاولة.',
       );
       return;
     }

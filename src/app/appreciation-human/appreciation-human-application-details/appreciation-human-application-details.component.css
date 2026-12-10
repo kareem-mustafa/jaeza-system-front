@@ -13,6 +13,8 @@
   /* ── الألوان ── */
   --c-primary: #1f4168;
   --c-primary-strong: #163350;
+  --c-primary-light: #2a527f;
+  --c-primary-dark: #163350;
   --c-primary-soft: rgba(31, 65, 104, 0.08);
   --c-primary-tint: #e8eef7;
   --c-on-primary: #ffffff;

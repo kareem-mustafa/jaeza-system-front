@@ -95,10 +95,19 @@ interface ReviewPaperVm {
   fields: ReviewFieldVm[];
 }
 
+interface ReviewActivityFieldVm {
+  label: string;
+  value: string;
+  ltr: boolean;
+  href?: string;
+}
+
 interface ReviewActivityEntryVm {
   label: string;
   detail: string;
   ltr: boolean;
+  /** تفاصيل منظمة تُعرض في بطاقة واسعة (مؤلفات/ترجمات/أنشطة/مناصب). */
+  fields?: ReviewActivityFieldVm[];
 }
 
 interface ReviewActivityTileVm {
@@ -106,6 +115,8 @@ interface ReviewActivityTileVm {
   title: string;
   count: number;
   entries: ReviewActivityEntryVm[];
+  /** counter = شريحة عدّاد مختصرة، list = عناصر بتفاصيل كاملة. */
+  kind?: 'counter' | 'list';
 }
 
 interface ReviewSectionVm {
@@ -1630,6 +1641,22 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       });
     }
 
+    // ٢ب) مستند إثبات المنصب الإداري المخزَّن داخل صف المنصب نفسه (file) —
+    //     حتى يظهر عند التعديل ولا يُطلب رفعه من جديد، وتوزيعه بالترتيب هنا
+    //     ومطابقته بالمعرّف لاحقًا (٣) لا تُكرّره لأن `add` يُزيل التكرار بالرابط.
+    const storedPositions =
+      (app as any).scientificActivity?.administrativePositions ?? [];
+    if (Array.isArray(storedPositions)) {
+      storedPositions.forEach((row: any, i: number) => {
+        const key = `administrativePositions.${i}`;
+        ['file', 'proof', 'attachment', 'attachments'].forEach((field) => {
+          const value = row?.[field];
+          if (value === undefined || value === null || value === '') return;
+          this.attachmentProofs(value).forEach((p) => add(key, p));
+        });
+      });
+    }
+
     // ٣) المرفقات العامة أعلى الطلب (kind: item)
     const list = Array.isArray((app as any).attachments) ? (app as any).attachments : [];
     const queues = new Map<string, any[]>();
@@ -1696,7 +1723,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       rows.forEach((r, i) => files[i] && add(r.rel, proofOf(files[i])));
 
       // مؤلفات / ترجمات / أنشطة مجتمعية: بالمعرّف أولًا، والترتيب احتياطًا للمرفقات بلا معرّف
-      if (/^(publishedWorks|communityActivities)$/.test(leaf)) {
+      if (/^(publishedWorks|communityActivities|administrativePositions)$/.test(leaf)) {
         const arr = this.scientificActivityGroup.get(leaf) as FormArray | null;
         if (arr) indexRows(arr.controls, leaf);
         const claimed = distribute(files, leaf);
@@ -1767,7 +1794,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       const dot = raw.replace(/^scientificActivity\./, '').replace(/\.proof$/, '');
       if (
         this.awardRows.some((r) => r.rel === dot) ||
-        /^(publishedWorks|communityActivities)\.\d+$/.test(dot) ||
+        /^(publishedWorks|communityActivities|administrativePositions)\.\d+$/.test(dot) ||
         /^(academicActivities\.)?bookTranslations\.\d+$/.test(dot)
       ) {
         return dot;
@@ -3935,6 +3962,11 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
         array: this.communityActivities,
         prefix: 'scientificActivity.communityActivities.*',
       },
+      {
+        key: 'administrativePositions',
+        array: this.administrativePositions,
+        prefix: 'scientificActivity.administrativePositions.*',
+      },
     ];
 
     arraySpecs.forEach((spec) => {
@@ -3942,13 +3974,37 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       const entries: ReviewActivityEntryVm[] = spec.array.controls.map((control, index) => {
         const group = control as FormGroup;
         const fields = this.reviewFields(group, spec.prefix);
+
+        // عنوان البطاقة: نوع المؤلف للمؤلفات العلمية، وعنوان العمل لغيرها.
+        // بقية الحقول تُعرض في شبكة تفاصيل منظمة بدل سطر واحد مزدحم.
+        const headingKeys = spec.key === 'publishedWorks' ? ['scope'] : ['title'];
+        const headingField = fields.find((field) => headingKeys.includes(field.key));
+        const rest = fields.filter((field) => field !== headingField);
+
+        let heading = headingField?.value || '';
+        if (spec.key === 'publishedWorks' && (!heading || heading === '—')) {
+          heading = 'مؤلف علمي';
+        }
+
+        // الرابط في آخر الشبكة حتى لا يزاحم بقية البيانات.
+        const orderedRest = [
+          ...rest.filter((field) => !field.href),
+          ...rest.filter((field) => !!field.href),
+        ];
+
         return {
-          label: fields[0]?.value || fields[1]?.value || `عنصر ${index + 1}`,
-          detail: fields
-            .slice(1, 4)
+          label: heading || rest[0]?.value || `عنصر ${index + 1}`,
+          detail: orderedRest
+            .slice(0, 4)
             .map((field) => `${field.label}: ${field.value}`)
             .join(' · '),
-          ltr: fields[0]?.ltr ?? false,
+          ltr: headingField?.ltr ?? false,
+          fields: orderedRest.slice(0, 8).map((field) => ({
+            label: field.label,
+            value: field.value,
+            ltr: field.ltr,
+            href: field.href,
+          })),
         };
       });
 
@@ -3957,6 +4013,7 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
         title: this.reviewLabel('scientificActivity', spec.key),
         count: spec.array.length,
         entries,
+        kind: 'list',
       });
     });
 
@@ -4033,17 +4090,18 @@ export class HumanEncouragingApplicationFormComponent implements OnInit, OnDestr
       const isBoolean = control.value === true || control.value === false;
       if (isBoolean && control.value !== true) return;
 
+      // قيم النشر تُعرض بالعربية في المراجعة بدل الأكواد الإنجليزية.
+      // نُحوّلها قبل تحويل قيم allowedValues إلى أحرف كبيرة حتى يجدها القاموس.
+      if (key === 'scope') {
+        const scopeLabel = this.publicationScopeLabel(value);
+        if (scopeLabel && scopeLabel !== '—') value = scopeLabel;
+      }
+
       if (
         rule?.allowedValues?.some((allowed) => allowed.toLowerCase() === value.toLowerCase()) &&
         /^[a-z0-9-]+$/i.test(value)
       ) {
         value = value.toUpperCase();
-      }
-
-      // قيم النشر تُعرض بالعربية في المراجعة بدل الأكواد الإنجليزية
-      if (key === 'scope') {
-        const scopeLabel = this.publicationScopeLabel(value);
-        if (scopeLabel && scopeLabel !== '—') value = scopeLabel;
       }
 
       const order = this.reviewChipOrder(key, label, rule);

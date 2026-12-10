@@ -1663,6 +1663,90 @@ app-author-multi-select.is-invalid {
 .hf-rv-activity-entry strong { font-weight: 700; color: var(--ink); }
 .hf-rv-activity-entry span { flex: 0 0 auto; font-weight: 800; color: var(--primary); }
 
+/* --- عناصر بتفاصيل (المؤلفات/الترجمات/الأنشطة/المناصب) ---
+   تأخذ عرض القسم كاملًا وتُعرض كبطاقات، حتى لا ينضغط العنوان
+   في عمود ضيق وتتراكم الحروف فوق بعضها. */
+.hf-rv-activity-tile--list { grid-column: 1 / -1; }
+
+.hf-rv-activity-entry--card {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.hf-rv-activity-entry--card + .hf-rv-activity-entry--card {
+  border-top: 1px solid var(--border-light);
+}
+
+.hf-rv-activity-entry--card strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.hf-rv-activity-entry--card strong::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.hf-rv-entry-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px 14px;
+  min-width: 0;
+}
+
+.hf-rv-entry-field {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+}
+
+.hf-rv-entry-field-label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.hf-rv-entry-field-value {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.hf-rv-entry-field-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.hf-rv-entry-field-link:hover { text-decoration: underline; }
+.hf-rv-entry-field-link i { flex: 0 0 auto; font-size: 11px; }
+
 /* ============================================================
    15) شريط الأزرار السفلي (شريط أبيض واحد)
    ============================================================ */

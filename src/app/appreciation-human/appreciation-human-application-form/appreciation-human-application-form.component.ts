@@ -1495,6 +1495,22 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       });
     }
 
+    // ٢ب) مستند إثبات المنصب الإداري المخزَّن داخل صف المنصب نفسه (file) —
+    //     حتى يظهر عند التعديل ولا يُطلب رفعه من جديد، وتوزيعه بالترتيب هنا
+    //     ومطابقته بالمعرّف لاحقًا (٣) لا تُكرّره لأن `add` يُزيل التكرار بالرابط.
+    const storedPositions =
+      (app as any).scientificActivity?.administrativePositions ?? [];
+    if (Array.isArray(storedPositions)) {
+      storedPositions.forEach((row: any, i: number) => {
+        const key = `administrativePositions.${i}`;
+        ['file', 'proof', 'attachment', 'attachments'].forEach((field) => {
+          const value = row?.[field];
+          if (value === undefined || value === null || value === '') return;
+          this.attachmentProofs(value).forEach((p) => add(key, p));
+        });
+      });
+    }
+
     // ٣) المرفقات العامة أعلى الطلب (kind: item)
     const list = Array.isArray((app as any).attachments) ? (app as any).attachments : [];
     const queues = new Map<string, any[]>();
@@ -1561,7 +1577,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       rows.forEach((r, i) => files[i] && add(r.rel, proofOf(files[i])));
 
       // مؤلفات / ترجمات / أنشطة مجتمعية: بالمعرّف أولًا، والترتيب احتياطًا للمرفقات بلا معرّف
-      if (/^(publishedWorks|communityActivities)$/.test(leaf)) {
+      if (/^(publishedWorks|communityActivities|administrativePositions)$/.test(leaf)) {
         const arr = this.scientificActivityGroup.get(leaf) as FormArray | null;
         if (arr) indexRows(arr.controls, leaf);
         const claimed = distribute(files, leaf);
@@ -1632,7 +1648,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
       const dot = raw.replace(/^scientificActivity\./, '').replace(/\.proof$/, '');
       if (
         this.awardRows.some((r) => r.rel === dot) ||
-        /^(publishedWorks|communityActivities)\.\d+$/.test(dot) ||
+        /^(publishedWorks|communityActivities|administrativePositions)\.\d+$/.test(dot) ||
         /^(academicActivities\.)?bookTranslations\.\d+$/.test(dot)
       ) {
         return dot;

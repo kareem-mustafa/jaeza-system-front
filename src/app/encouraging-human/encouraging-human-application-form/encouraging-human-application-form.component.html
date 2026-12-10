@@ -1236,16 +1236,34 @@
 
             <ng-container *ngSwitchCase="'activities'">
               <div class="hf-rv-activity-grid">
-                <details class="hf-rv-activity-tile" *ngFor="let tile of reviewActivityTiles()">
+                <details class="hf-rv-activity-tile" [class.hf-rv-activity-tile--list]="tile.kind === 'list'"
+                  *ngFor="let tile of reviewActivityTiles()">
                   <summary>
                     <span class="hf-rv-tile-count">{{ tile.count }}</span>
                     <span class="hf-rv-tile-title">{{ tile.title }}</span>
                     <i class="fa-solid fa-chevron-left hf-rv-tile-arrow" aria-hidden="true"></i>
                   </summary>
                   <div class="hf-rv-tile-details">
-                    <div class="hf-rv-activity-entry" *ngFor="let entry of tile.entries">
+                    <div class="hf-rv-activity-entry" *ngFor="let entry of tile.entries"
+                      [class.hf-rv-activity-entry--card]="tile.kind === 'list'">
                       <strong [attr.dir]="entry.ltr ? 'ltr' : null">{{ entry.label }}</strong>
-                      <span *ngIf="entry.detail" [attr.dir]="entry.ltr ? 'ltr' : null">{{ entry.detail }}</span>
+
+                      <!-- عدّادات مختصرة (جوائز/أنشطة): سطر واحد -->
+                      <span *ngIf="tile.kind !== 'list' && entry.detail">{{ entry.detail }}</span>
+
+                      <!-- عناصر بتفاصيل (مؤلفات/ترجمات/أنشطة/مناصب): شبكة حقول -->
+                      <div class="hf-rv-entry-fields" *ngIf="tile.kind === 'list' && entry.fields?.length">
+                        <div class="hf-rv-entry-field" *ngFor="let field of entry.fields">
+                          <span class="hf-rv-entry-field-label">{{ field.label }}</span>
+                          <a class="hf-rv-entry-field-link" *ngIf="field.href" [href]="field.href" target="_blank"
+                            rel="noopener noreferrer" dir="ltr">
+                            <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                            فتح الرابط
+                          </a>
+                          <span class="hf-rv-entry-field-value" *ngIf="!field.href"
+                            [attr.dir]="field.ltr ? 'ltr' : null">{{ field.value }}</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </details>

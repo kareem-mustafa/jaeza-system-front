@@ -1291,6 +1291,12 @@ export class HumanEncouragingApplicationDetailsComponent
     if (!this.canGenerateReport || !this.applicationId || this.reportLoading)
       return;
 
+    const blocked = this.reportPreconditionMessage();
+    if (blocked) {
+      this.showWarning(blocked);
+      return;
+    }
+
     this.reportLoading = true;
     this.error = null;
     this.cdr.markForCheck();
@@ -1316,6 +1322,12 @@ export class HumanEncouragingApplicationDetailsComponent
       this.reportViewLoading
     )
       return;
+
+    const blocked = this.reportPreconditionMessage();
+    if (blocked) {
+      this.showWarning(blocked);
+      return;
+    }
 
     this.reportViewLoading = true;
     this.error = null;
@@ -1348,11 +1360,35 @@ export class HumanEncouragingApplicationDetailsComponent
     return `تقرير-تقييم-${code}.pdf`;
   }
 
+  /**
+   * تقرير التقييم يُولَّد من التقييم المحفوظ؛ فقبل وجود تقييم لا معنى لطلب PDF
+   * (كان الباك يرجع 500 عامًا). نمنع الطلب ونوضّح السبب للمستخدم بدل الخطأ.
+   */
+  private reportPreconditionMessage(): string | null {
+    if (this.currentRole === 'judge' && !this.hasMyEvaluation) {
+      return 'لم تقم بإدخال تقييم لهذا الطلب بعد، لذا لا يوجد تقرير لعرضه. أكمل التقييم أولًا ثم أعد المحاولة.';
+    }
+    if (
+      this.currentRole === 'supervisor' &&
+      this.evaluationSummary &&
+      !this.evaluationSummary.evaluationsCount
+    ) {
+      return 'لا توجد تقييمات محكّمين محفوظة لهذا الطلب بعد، لذا لا يمكن إنشاء التقرير أو عرضه.';
+    }
+    return null;
+  }
+
   private handleReportError(err: unknown): void {
     const status = Number((err as any)?.status || 0);
     if (status === 403) {
       this.showWarning(
         'لا يمكن إنشاء التقرير في الوقت الحالي. يُرجى مراجعة صلاحياتكم أو حالة الطلب.',
+      );
+      return;
+    }
+    if (status === 409 || (err as any)?.code === 'EVALUATION_NOT_FOUND') {
+      this.showWarning(
+        'لا يوجد تقييم محفوظ لهذا الطلب بعد، لذا لا يمكن إنشاء التقرير. أكمل التقييم أولًا ثم أعد المحاولة.',
       );
       return;
     }
@@ -1661,9 +1697,167 @@ export class HumanEncouragingApplicationDetailsComponent
     return Array.isArray(judges) ? judges.length : 0;
   }
 
+  /** الدرجة النهائية: درجة المحكّم نفسه، أو المتوسط المجمّع، أو الدرجة المعتمدة. */
+  get finalScoreNumber(): number | null {
+    const isPrivateJudge =
+      this.isJudgeNotApplicant && !this.canViewEvaluationSummary;
+
+    // المحكّم الذي لا يرى ملخّص التقييمات يجب أن يرى درجته الشخصية فقط.
+    if (isPrivateJudge) {
+      const own = this.myEvaluationView?.finalScore;
+      return own !== null && own !== undefined && Number.isFinite(Number(own))
+        ? this.round2(Number(own))
+        : null;
+    }
+
+    // المتوسط النهائي يُقرأ من مستند الطلب فقط.
+    const appScore = (this.application as any)?.finalAvgScore;
+    if (
+      appScore !== null &&
+      appScore !== undefined &&
+      Number.isFinite(Number(appScore))
+    ) {
+      return this.round2(Number(appScore));
+    }
+
+    if (this.isJudgeNotApplicant && this.myEvaluationView?.finalScore != null) {
+      return this.round2(this.myEvaluationView.finalScore);
+    }
+    return null;
+  }
+
+  get hasFinalScore(): boolean {
+    return this.finalScoreNumber !== null;
+  }
+
   getFinalScore(): string {
-    const score = (this.application as any)?.finalAvgScore;
-    return score === null || score === undefined ? '—' : String(score);
+    // القيمة تأتي من الـAPI كما هي مخزّنة في قاعدة البيانات (finalScore / finalAvgScore)
+    // وتُعرض دائمًا برقمين عشريين.
+    return this.finalScoreNumber === null
+      ? '—'
+      : this.finalScoreNumber.toFixed(2);
+  }
+
+  get finalScorePercent(): number {
+    const value = this.finalScoreNumber;
+    if (value === null) return 0;
+    return Math.min(100, Math.max(0, value));
+  }
+
+  getFinalScoreGrade(): string {
+    const score = this.finalScoreNumber;
+    if (score === null) return 'لم تُحتسب بعد';
+    if (score >= 90) return 'ممتاز';
+    if (score >= 80) return 'جيد جدًا';
+    if (score >= 70) return 'جيد';
+    if (score >= 60) return 'مقبول';
+    return 'ضعيف';
+  }
+
+  getFinalScoreHint(): string {
+    if (!this.application) return '';
+    if (this.isJudgeNotApplicant && !this.canViewEvaluationSummary) {
+      return this.finalScoreNumber === null
+        ? 'لم تُحتسب درجتك بعد. أكمل تقييمك ليتم احتسابها.'
+        : 'درجة تقييمك المحتسبة لهذا الطلب من 100.';
+    }
+    if (this.finalScoreNumber === null) {
+      return this.currentRole === 'applicant' || this.isJudgeOwner
+        ? 'تظهر الدرجة بعد اكتمال التقييم واعتماد رئيس اللجنة.'
+        : 'بانتظار انتهاء تقييم المحكّمين لاحتساب المتوسط النهائي.';
+    }
+    const counted = this.evaluationSummary?.countedEvaluations;
+    if (counted != null && this.canViewEvaluationSummary) {
+      return `متوسط ${counted} تقييمًا محتسبًا من أصل 100.`;
+    }
+    return 'الدرجة النهائية المحتسبة للطلب من 100.';
+  }
+
+  /** عنوان الدرجة: درجة المحكّم الشخصية أو الدرجة النهائية للطلب. */
+  getFinalScoreLabel(): string {
+    return this.isJudgeNotApplicant && !this.canViewEvaluationSummary
+      ? 'درجتك في التقييم'
+      : 'الدرجة النهائية المعتمدة';
+  }
+
+  getStatusReason(): string {
+    return String((this.application as any)?.statusReason || '').trim();
+  }
+
+  /** بطاقات لوحة النتيجة والملخص أعلى الصفحة. */
+  get overviewStats(): Array<{
+    key: string;
+    label: string;
+    value: string;
+    icon: string;
+    tone?: 'gold';
+  }> {
+    const app = this.application as any;
+    if (!app) return [];
+
+    const stats: Array<{
+      key: string;
+      label: string;
+      value: string;
+      icon: string;
+      tone?: 'gold';
+    }> = [
+      {
+        key: 'ref',
+        label: 'رمز الطلب',
+        value: app.referenceCode || '—',
+        icon: 'fa-hashtag',
+      },
+      {
+        key: 'award',
+        label: 'الجائزة',
+        value: this.getAwardTitle(),
+        icon: 'fa-trophy',
+      },
+      {
+        key: 'status',
+        label: 'حالة الطلب',
+        value: this.getStatusLabel(app.status),
+        icon: 'fa-flag',
+      },
+      {
+        key: 'submitted',
+        label: 'تاريخ التقديم',
+        value: this.formatDate(app.submittedAt || app.createdAt),
+        icon: 'fa-calendar-check',
+      },
+      {
+        key: 'updated',
+        label: 'آخر تحديث',
+        value: this.formatDate(app.updatedAt),
+        icon: 'fa-clock-rotate-left',
+      },
+    ];
+
+    if (this.canViewJudgeSections) {
+      stats.push({
+        key: 'judges',
+        label: 'المحكّمون (أنهوا / الإجمالي)',
+        value: `${this.finishedJudgesCount} / ${this.getJudges().length}`,
+        icon: 'fa-user-tie',
+      });
+    }
+
+    stats.push(
+      {
+        key: 'research',
+        label: 'البحوث الدولية',
+        value: String(this.getResearchCount()),
+        icon: 'fa-book-open',
+      },
+      {
+        key: 'items',
+        label: 'بنود النشاط المُدخلة',
+        value: String(this.activeActivityItemsCount),
+        icon: 'fa-flask',
+      },
+    );
+    return stats;
   }
 
   getApplicantObj(): any {
@@ -1821,6 +2015,63 @@ export class HumanEncouragingApplicationDetailsComponent
     if (entry?.slot === 'fourth') return 'محكم رابع';
     const status = entry?.status || 'not_started';
     return this.formRules.judgeProgressLabel(status);
+  }
+
+  private judgeProgressOf(judgeId: string): string {
+    const entry = (this.application?.judgeProgress || []).find((p) => {
+      const raw = p.judgeId as unknown;
+      const id =
+        raw && typeof raw === 'object'
+          ? String((raw as { _id?: string })._id || '')
+          : String(raw || '');
+      return id === String(judgeId);
+    });
+    return entry?.status || 'not_started';
+  }
+
+  evaluationStatusTone(status?: string | null): string {
+    const value = String(status || '');
+    if (/مرفوض|مستبدل|ملغي/.test(value)) return 'hd-badge--danger';
+    if (/مقبول|معتمد|مكتمل|منته/.test(value)) return 'hd-badge--success';
+    if (/مراجعة|انتظار|جار/.test(value)) return 'hd-badge--warning';
+    return 'hd-badge--muted';
+  }
+
+  judgeProgressTone(judgeId: string): string {
+    const status = this.judgeProgressOf(judgeId);
+    if (status === 'finished') return 'hd-badge--success';
+    if (status === 'started') return 'hd-badge--warning';
+    return 'hd-badge--muted';
+  }
+
+  /** صفوف نتيجة كل محكّم — تُعرض في لوحة النتيجة أعلى الصفحة. */
+  get judgeResultRows(): Array<{
+    id: string;
+    name: string;
+    status: string;
+    statusTone: string;
+    progressLabel: string;
+    progressTone: string;
+    finalScore: number | null;
+    evaluation: HumanEvaluation | null;
+  }> {
+    return this.getJudges().map((judge) => {
+      const evaluation = this.getEvaluationForJudge(judge);
+      const progress = this.judgeProgressOf(judge.id);
+      return {
+        id: judge.id,
+        name: judge.name,
+        status:
+          evaluation?.status || this.formRules.judgeProgressLabel(progress),
+        statusTone: evaluation
+          ? this.evaluationStatusTone(evaluation.status)
+          : this.judgeProgressTone(judge.id),
+        progressLabel: this.formRules.judgeProgressLabel(progress),
+        progressTone: this.judgeProgressTone(judge.id),
+        finalScore: evaluation?.finalScore ?? null,
+        evaluation: evaluation?.ref ?? null,
+      };
+    });
   }
 
   getJudgeNameById(judgeId?: string | HumanApplicant | null): string {
@@ -2176,9 +2427,22 @@ export class HumanEncouragingApplicationDetailsComponent
     if (el instanceof HTMLDetailsElement) el.open = true;
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+  // ─────────────────────────── طيّ/فتح الأقسام ───────────────────────────
+  /** حالة طيّ الأقسام — القسم المطويّ لا يُعرض. */
+  collapsedSections: Record<string, boolean> = {};
+
+  isCollapsed(sectionId: string): boolean {
+    return !!this.collapsedSections[sectionId];
+  }
+
+  toggleSection(sectionId: string): void {
+    this.collapsedSections[sectionId] = !this.collapsedSections[sectionId];
+    this.cdr.markForCheck();
+  }
+
   // ─────────────────────── التنقل الجانبي (القسم النشط) ───────────────────────
   /** معرّف القسم الظاهر حاليًا — لتظليل عنصر التنقل الجانبي أثناء التمرير. */
-  activeSection = 'sec-judges';
+  activeSection = 'sec-overview';
 
   private sectionObserver: IntersectionObserver | null = null;
 
@@ -2453,6 +2717,34 @@ cleanLabel(label: string | null | undefined): string {
     finalScore: ['قسم أ (45) + قسم ب (15) + قسم ج (40) — بحد أقصى 100'],
   };
 
+  /**
+   * صفوف جدول "طريقة احتساب الدرجات" بترتيب استمارة التقييم:
+   * أ (45) ← ب (12 + 3 = 15) ← ج (5+5+10+10+5+5 = 40) ← الدرجة النهائية (100).
+   */
+  readonly scoringRows: Array<{ key: string; max: number }> = [
+    { key: 'councilApprovedResearchScore', max: 45 },
+    {
+      key: 'internationalResearchEvaluationScore.researchTypeScore',
+      max: 12,
+    },
+    {
+      key: 'internationalResearchEvaluationScore.researchRoleScore',
+      max: 3,
+    },
+    { key: 'internationalResearchEvaluationScore.total', max: 15 },
+    { key: 'scientificActivity.awardsGrantsPatents', max: 5 },
+    { key: 'scientificActivity.scientificBodyMembership', max: 5 },
+    { key: 'scientificActivity.conferenceParticipation', max: 10 },
+    {
+      key: 'scientificActivity.publishedWorks_reviewActivities_thesisSupervision',
+      max: 10,
+    },
+    { key: 'scientificActivity.fundedResearch', max: 5 },
+    { key: 'scientificActivity.communityActivities', max: 5 },
+    { key: 'scientificActivity.total', max: 40 },
+    { key: 'finalScore', max: 100 },
+  ];
+
   isTotalKey(key?: string | null): boolean {
     return !!key && (key === 'finalScore' || key.endsWith('.total'));
   }
@@ -2460,8 +2752,8 @@ cleanLabel(label: string | null | undefined): string {
   getScoreMethodLines(key?: string | null): string[] {
     if (!key) return [];
     return (
-      this.totalMethods[key] ??
       this.scoringCriteria.find((c) => c.key === key)?.method ??
+      this.totalMethods[key] ??
       []
     );
   }
