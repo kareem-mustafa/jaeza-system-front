@@ -1,0 +1,352 @@
+/* =========================================================
+   403 Forbidden Page — Modern Clean Design
+   جامعة قنا — نظام إدارة الجوائز
+   ========================================================= */
+
+:host {
+  display: block;
+
+  --primary:         #1f4168;
+  --primary-dark:    #163350;
+  --primary-darker:  #142f4c;
+  --primary-soft:    rgba(31, 65, 104, 0.08);
+  --primary-soft-2:  rgba(31, 65, 104, 0.15);
+
+  --gray-50:  #f8fafc;
+  --gray-100: #f1f5f9;
+  --gray-200: #e2e8f0;
+  --gray-300: #cbd5e1;
+  --gray-400: #94a3b8;
+  --gray-500: #64748b;
+  --gray-600: #475569;
+  --gray-700: #334155;
+  --gray-800: #1e293b;
+  --gray-900: #0f172a;
+
+  --danger:       #dc2626;
+  --danger-dark:  #b91c1c;
+  --danger-light: #fef2f2;
+
+  --warning:       #f59e0b;
+  --warning-light: #fffbeb;
+
+  --radius:    16px;
+  --radius-sm: 10px;
+  --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(31, 65, 104, 0.1);
+  --shadow-lg: 0 20px 50px rgba(31, 65, 104, 0.18);
+
+  --ease: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* =========================================================
+   Page Wrapper
+   ========================================================= */
+
+.error-page {
+  min-height: calc(100vh - 70px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(ellipse 800px 400px at top right, rgba(31, 65, 104, 0.05), transparent),
+    radial-gradient(ellipse 600px 400px at bottom left, rgba(220, 38, 38, 0.04), transparent),
+    linear-gradient(180deg, #f9fbfd 0%, #eef3f9 100%);
+  font-family: var(--font-family);
+  direction: rtl;
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   Error Box
+   ========================================================= */
+
+.error-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 48px 40px 40px;
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  max-width: 480px;
+  width: 100%;
+  overflow: hidden;
+  animation: fadeInUp 0.4s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Decorative top bar */
+.error-box::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg,
+    var(--danger) 0%,
+    var(--warning) 50%,
+    var(--danger) 100%);
+}
+
+/* Decorative background circle */
+.error-box::after {
+  content: '';
+  position: absolute;
+  top: -100px;
+  right: -100px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(220, 38, 38, 0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* =========================================================
+   Icon (Lock)
+   ========================================================= */
+
+.error-icon-wrap {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.error-icon-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--danger-light) 0%, #fde2e2 100%);
+  animation: pulse 2.4s ease-in-out infinite;
+}
+
+.error-icon-bg::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px dashed rgba(220, 38, 38, 0.2);
+  animation: rotate 20s linear infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+@keyframes rotate {
+  to { transform: rotate(360deg); }
+}
+
+.error-icon {
+  position: relative;
+  z-index: 1;
+  font-size: 38px;
+  color: var(--danger);
+  filter: drop-shadow(0 4px 10px rgba(220, 38, 38, 0.25));
+}
+
+/* =========================================================
+   Error Code (403)
+   ========================================================= */
+
+.error-code {
+  font-size: clamp(48px, 8vw, 72px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -2px;
+  background: linear-gradient(135deg, var(--danger) 0%, var(--danger-dark) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+}
+
+/* =========================================================
+   Title & Hint
+   ========================================================= */
+
+.error-box h1 {
+  margin: 8px 0 0;
+  font-size: clamp(20px, 3vw, 24px);
+  font-weight: 800;
+  color: var(--gray-900);
+  line-height: 1.3;
+}
+
+.error-hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--gray-500);
+  line-height: 1.7;
+  max-width: 360px;
+}
+
+/* =========================================================
+   Actions
+   ========================================================= */
+
+.error-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.btn-primary,
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all var(--ease);
+  font-family: inherit;
+  white-space: nowrap;
+  min-width: 140px;
+}
+
+.btn-primary i,
+.btn-ghost i { font-size: 14px; }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-darker) 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.28);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-darker) 100%);
+  box-shadow: 0 6px 18px rgba(31, 65, 104, 0.4);
+  transform: translateY(-2px);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-ghost {
+  background: #fff;
+  color: var(--gray-700);
+  border-color: var(--gray-200);
+}
+
+.btn-ghost:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary-soft-2);
+  transform: translateY(-2px);
+}
+
+.btn-ghost:active {
+  transform: translateY(0);
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 768px) {
+  .error-page {
+    padding: 24px 16px;
+    min-height: calc(100vh - 60px);
+  }
+
+  .error-box {
+    padding: 40px 28px 32px;
+    border-radius: 14px;
+  }
+
+  .error-icon-wrap {
+    width: 76px;
+    height: 76px;
+  }
+
+  .error-icon {
+    font-size: 32px;
+  }
+
+  .error-code {
+    font-size: clamp(44px, 10vw, 60px);
+  }
+
+  .error-box h1 {
+    font-size: 20px;
+  }
+
+  .error-hint {
+    font-size: 13.5px;
+  }
+
+  .error-actions {
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+
+  .btn-primary,
+  .btn-ghost {
+    width: 100%;
+    padding: 12px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .error-page {
+    padding: 16px 12px;
+  }
+
+  .error-box {
+    padding: 32px 20px 26px;
+  }
+
+  .error-icon-wrap {
+    width: 68px;
+    height: 68px;
+  }
+
+  .error-icon {
+    font-size: 28px;
+  }
+
+  .error-code {
+    font-size: 42px;
+  }
+
+  .error-box h1 {
+    font-size: 18px;
+  }
+
+  .error-hint {
+    font-size: 12.5px;
+    max-width: 100%;
+  }
+}

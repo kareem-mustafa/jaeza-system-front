@@ -1,0 +1,126 @@
+/* ============================================
+   تخطيط الصفحة المشترك — صفحات طلبات الجوائز
+   ============================================ */
+
+.app-page-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  min-width: 0;
+}
+
+/* ════════ الهيدر ════════ */
+/* الشكل معرّف في src/styles/design-system.css (نفس كارت الـpage-header في كل الصفحات) */
+.app-page-layout__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-gap);
+  padding-bottom: var(--ds-space-base);
+}
+
+.app-page-layout__heading {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.app-page-layout__title {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-gap-sm);
+  margin: 0 0 6px;
+  font-size: var(--ds-title-size);
+  font-weight: var(--fw-extrabold);
+  color: var(--ds-ink);
+  line-height: 1.35;
+}
+
+.app-page-layout__title i {
+  color: var(--ds-brand);
+  font-size: 0.9em;
+}
+
+.app-page-layout__subtitle {
+  margin: 0;
+  font-size: var(--fs-base);
+  color: var(--ds-muted);
+  line-height: 1.7;
+}
+
+.app-page-layout__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.app-page-layout__back {
+  flex: 0 0 auto;
+}
+
+/* ════════ ملخص الحالة ════════ */
+.app-page-layout__summary:empty {
+  display: none;
+}
+
+/* ════════ المحتوى ════════ */
+.app-page-layout__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+  min-width: 0;
+}
+
+.app-page-layout__body:empty {
+  display: none;
+}
+
+/* ════════ شريط الإجراءات ════════ */
+.app-page-layout__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ds-gap-sm);
+  padding: var(--ds-space-base);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-panel);
+  box-shadow: var(--ds-shadow-raised);
+}
+
+.app-page-layout__actions:empty {
+  display: none;
+}
+
+/* ════════ Responsive ════════ */
+@media (max-width: 768px) {
+  .app-page-layout {
+    gap: var(--space-lg);
+  }
+
+  .app-page-layout__title {
+    font-size: var(--fs-xl);
+  }
+
+  .app-page-layout__header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .app-page-layout__meta {
+    justify-content: space-between;
+  }
+
+  .app-page-layout__actions {
+    position: static;
+    flex-direction: column-reverse;
+  }
+
+  .app-page-layout__actions .btn {
+    width: 100%;
+  }
+}

@@ -1,0 +1,7 @@
+<span class="hd-kv__label" *ngIf="label">
+  <i *ngIf="iconClass" [ngClass]="iconClass" aria-hidden="true"></i>
+  {{ label }}
+</span>
+<span class="hd-kv__value" [attr.dir]="ltr ? 'ltr' : null">
+  <ng-content></ng-content>
+</span>

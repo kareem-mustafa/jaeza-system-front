@@ -1,0 +1,9 @@
+<div class="hd-table-wrap" [class.hd-score-details-table-wrap]="score">
+  <table
+    class="hd-table"
+    [class.hd-research-table]="variant === 'research'"
+    [class.hd-data-table]="variant === 'data'"
+  >
+    <ng-content></ng-content>
+  </table>
+</div>

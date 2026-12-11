@@ -1,0 +1,70 @@
+/* =========================================================
+   زر رفع التقرير الموقّع — نفس شكل أزرار صفحات التقارير
+   ========================================================= */
+
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.upload-report-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 12px;
+  margin: 0;
+  min-height: 34px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-control);
+  color: var(--ds-ink-soft);
+  font: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semibold);
+  line-height: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--ds-duration) var(--ds-ease),
+    color var(--ds-duration) var(--ds-ease),
+    border-color var(--ds-duration) var(--ds-ease);
+}
+
+/* ===== Icon variant — زر أيقونة فقط ===== */
+:host(.upload-variant-icon) .upload-report-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--ds-muted);
+}
+
+/* ===== Button variant — زر كامل ===== */
+:host(.upload-variant-button) .upload-report-btn {
+  padding: 5px 12px;
+}
+
+.upload-report-btn:hover:not(:disabled) {
+  background: var(--ds-accent-soft);
+  border-color: var(--ds-accent);
+  color: var(--ds-accent-deep);
+}
+
+.upload-report-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.upload-report-btn i {
+  font-size: 0.95em;
+}
+
+:host(.upload-variant-icon) .upload-report-btn i {
+  font-size: 1em;
+}
+
+.upload-report-input {
+  display: none;
+}

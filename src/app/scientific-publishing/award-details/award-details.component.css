@@ -1,0 +1,856 @@
+/* =========================================================
+   Award Details Page — Hero + Sidebar + Awards List
+   هوية الموقع: كحلي + ذهبي فقط
+   ========================================================= */
+
+:host {
+  display: block;
+}
+
+.award-selection-page {
+  min-height: 100vh;
+  padding: 24px 28px 40px;
+  font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(31, 65, 104, 0.04) 0%, transparent 45%),
+    radial-gradient(circle at 0% 100%, rgba(31, 65, 104, 0.03) 0%, transparent 45%),
+    #f3f5f9;
+  color: #0f172a;
+  direction: rtl;
+}
+
+/* =========================================================
+   Hero Header — كحلي + ذهبي
+   ========================================================= */
+.award-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-bottom: 22px;
+  padding: 30px 34px 28px;
+  border-radius: 24px;
+  color: #fff;
+  background:
+    radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
+    radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
+    linear-gradient(120deg, #0f2740, #1f4168 55%, #2a527f);
+  box-shadow: 0 24px 48px -26px rgba(22, 51, 80, 0.65);
+}
+
+.award-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  pointer-events: none;
+}
+
+.award-hero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -70px;
+  top: -110px;
+  width: 270px;
+  height: 270px;
+  border-radius: 50%;
+  border: 1px solid rgba(236, 217, 160, 0.3);
+  box-shadow:
+    0 0 0 38px rgba(236, 217, 160, 0.05),
+    0 0 0 76px rgba(236, 217, 160, 0.03);
+  pointer-events: none;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.hero-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.hero-icon {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  background: linear-gradient(145deg, #e0b64a, #b98a1e);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 16px 30px -10px rgba(185, 138, 30, 0.7);
+}
+
+.hero-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #e0b64a;
+  letter-spacing: 0.02em;
+}
+
+.hero-eyebrow i {
+  font-size: 10px;
+}
+
+.hero-title {
+  margin: 6px 0 0;
+  font-size: clamp(20px, 2.8vw, 26px);
+  font-weight: 800;
+  line-height: 1.35;
+  color: #fff;
+}
+
+.hero-title::after {
+  content: '';
+  display: block;
+  width: 44px;
+  height: 3px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e0b64a, rgba(236, 217, 160, 0.2));
+}
+
+.hero-subtitle {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.65;
+  color: rgba(255, 255, 255, 0.85);
+  max-width: 720px;
+}
+
+/* Chips */
+.hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hero-chip i {
+  font-size: 10px;
+  color: #e0b64a;
+}
+
+.hero-chip--date {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+
+.hero-chip.status-open {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #bbf7d0;
+}
+
+.hero-chip.status-closed {
+  background: rgba(220, 38, 38, 0.2);
+  border-color: rgba(220, 38, 38, 0.4);
+  color: #fecaca;
+}
+
+.hero-chip.status-grievance {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+}
+
+.hero-chip.status-not_started,
+.hero-chip.status-inactive {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.hero-chip--warning {
+  background: rgba(245, 158, 11, 0.25);
+  border-color: rgba(245, 158, 11, 0.5);
+  color: #fde68a;
+}
+
+.hero-chip--success {
+  background: rgba(34, 197, 94, 0.2);
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #bbf7d0;
+}
+
+/* زر الهيرو */
+.hero-actions {
+  flex: none;
+  align-self: flex-start;
+  padding-top: 4px;
+}
+
+.btn-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 10px;
+  background: #fff;
+  color: #1f4168;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+}
+
+.btn-hero:hover {
+  background: #f8fafc;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.btn-hero i {
+  font-size: 13px;
+}
+
+/* =========================================================
+   Layout — Sidebar + Awards
+   ========================================================= */
+.content-row {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* =========================================================
+   Status Sidebar
+   ========================================================= */
+.status-sidebar {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px -4px rgba(15, 39, 64, 0.06);
+  overflow: hidden;
+  position: sticky;
+  top: 20px;
+}
+
+.sidebar-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #fbfcfe, #f6f8fb);
+}
+
+.sidebar-header h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1f4168;
+}
+
+.sidebar-header h3 i {
+  color: #b98a1e;
+  font-size: 14px;
+}
+
+.sidebar-header-draft h3 i { color: #b98a1e; }
+.sidebar-header-applied h3 i { color: #b98a1e; }
+.sidebar-header-closed h3 i { color: #b98a1e; }
+
+.sidebar-body {
+  padding: 22px 20px;
+  text-align: center;
+}
+
+.status-icon-lg {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.status-icon-draft {
+  background: linear-gradient(145deg, #fef3c7, #fde68a);
+  color: #92400e;
+}
+
+.status-icon-applied {
+  background: linear-gradient(145deg, #dcfce7, #bbf7d0);
+  color: #166534;
+}
+
+.status-icon-closed {
+  background: linear-gradient(145deg, #fee2e2, #fecaca);
+  color: #991b1b;
+}
+
+.empty-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+  margin: 0 auto 14px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  background: linear-gradient(145deg, #eef4fb, #dbe6f4);
+  color: #1f4168;
+}
+
+.sidebar-body h4 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f2749;
+}
+
+.sidebar-body p {
+  margin: 0 0 16px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+/* =========================================================
+   Buttons — كلها كحلي (هوية الموقع)
+   ========================================================= */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-block {
+  display: flex;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.btn-block:last-child {
+  margin-bottom: 0;
+}
+
+/* الزر الأساسي (كحلي) — نفس اللون لكل الأزرار (بما فيها الإنساني) */
+.btn-primary,
+.btn-human {
+  background: linear-gradient(135deg, #1f4168, #163350);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-human:hover:not(:disabled) {
+  background: linear-gradient(135deg, #163350, #0f2740);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(31, 65, 104, 0.35);
+}
+
+.btn-outline {
+  background: #fff;
+  color: #334155;
+  border-color: #e2e8f0;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #1f4168;
+  color: #1f4168;
+}
+
+/* =========================================================
+   Awards Section
+   ========================================================= */
+.awards-section {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  box-shadow: 0 4px 12px -4px rgba(15, 39, 64, 0.06);
+  overflow: hidden;
+}
+
+.awards-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  background: linear-gradient(180deg, #fbfcfe, #f6f8fb);
+  flex-wrap: wrap;
+}
+
+.awards-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.awards-title h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #1f4168;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.awards-title h2 i {
+  color: #b98a1e;
+  font-size: 14px;
+}
+
+.badge-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(31, 65, 104, 0.08);
+  color: #1f4168;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.link-btn {
+  background: transparent;
+  border: 0;
+  color: #1f4168;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  transition: background 0.15s ease;
+}
+
+.link-btn:hover {
+  background: rgba(31, 65, 104, 0.06);
+}
+
+.link-btn i {
+  font-size: 10px;
+}
+
+/* List */
+.awards-list {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  gap: 6px;
+}
+
+.award-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #fff;
+  transition: all 0.2s ease;
+  flex-wrap: wrap;
+}
+
+.award-row:hover {
+  border-color: rgba(31, 65, 104, 0.25);
+  box-shadow: 0 2px 8px -2px rgba(15, 39, 64, 0.08);
+}
+
+.award-row.hidden {
+  display: none;
+}
+
+.award-row.is-disabled {
+  opacity: 0.6;
+}
+
+.award-row.is-applied {
+  border-color: rgba(34, 197, 94, 0.3);
+  background: rgba(34, 197, 94, 0.03);
+}
+
+.award-row.is-draft {
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.03);
+}
+
+.award-row-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.award-row-icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  background: linear-gradient(145deg, #eef4fb, #dbe6f4);
+  color: #1f4168;
+}
+
+.award-row.is-applied .award-row-icon {
+  background: linear-gradient(145deg, #dcfce7, #bbf7d0);
+  color: #166534;
+}
+
+.award-row.is-draft .award-row-icon {
+  background: linear-gradient(145deg, #fef3c7, #fde68a);
+  color: #92400e;
+}
+
+.award-row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.award-row-text h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f2749;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.award-row-text p {
+  margin: 0;
+  font-size: 12px;
+  color: #64748b;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.award-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-tag i {
+  font-size: 9px;
+}
+
+.status-tag.open {
+  background: rgba(34, 197, 94, 0.12);
+  color: #166534;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.status-tag.applied {
+  background: rgba(34, 197, 94, 0.12);
+  color: #166534;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.status-tag.draft {
+  background: rgba(245, 158, 11, 0.12);
+  color: #92400e;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
+.status-tag.closed,
+.status-tag.inactive,
+.status-tag.ended {
+  background: rgba(220, 38, 38, 0.1);
+  color: #991b1b;
+  border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+.status-tag.not_started {
+  background: rgba(100, 116, 139, 0.1);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+}
+
+.btn-outline-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #1f4168;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-outline-sm:hover:not(:disabled) {
+  background: #1f4168;
+  color: #fff;
+  border-color: #1f4168;
+}
+
+.btn-outline-sm:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.awards-empty {
+  padding: 40px 20px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+.awards-empty i {
+  font-size: 28px;
+  margin-bottom: 8px;
+  display: block;
+  color: #cbd5e1;
+}
+
+.awards-empty p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* =========================================================
+   Alerts & Error
+   ========================================================= */
+.alert {
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.alert-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-inline-start: 4px solid #dc2626;
+  color: #991b1b;
+}
+
+.alert-error i {
+  font-size: 15px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alert .field-error-list {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.alert.has-list {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.error-state {
+  text-align: center;
+  padding: 60px 20px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 16px;
+  color: #991b1b;
+}
+
+.error-state i {
+  font-size: 32px;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.error-state h3 {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 1024px) {
+  .content-row {
+    grid-template-columns: 1fr;
+  }
+
+  .status-sidebar {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  .award-selection-page {
+    padding: 16px 14px 28px;
+  }
+
+  .award-hero {
+    padding: 22px 20px;
+    border-radius: 18px;
+  }
+
+  .hero-content {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .hero-icon {
+    width: 52px;
+    height: 52px;
+    font-size: 22px;
+    border-radius: 14px;
+  }
+
+  .hero-title {
+    font-size: 19px;
+  }
+
+  .hero-subtitle {
+    font-size: 12.5px;
+  }
+
+  .hero-actions {
+    width: 100%;
+  }
+
+  .btn-hero {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .award-hero {
+    padding: 18px 16px;
+    border-radius: 16px;
+  }
+
+  .hero-icon {
+    width: 46px;
+    height: 46px;
+    font-size: 18px;
+    border-radius: 12px;
+  }
+
+  .hero-title {
+    font-size: 17px;
+  }
+
+  .hero-subtitle {
+    font-size: 12px;
+  }
+
+  .hero-chips {
+    gap: 6px;
+  }
+
+  .hero-chip {
+    font-size: 10.5px;
+    padding: 4px 10px;
+  }
+
+  .award-row {
+    padding: 12px 14px;
+  }
+
+  .award-row-text h4 {
+    font-size: 13px;
+  }
+
+  .award-row-text p {
+    font-size: 11.5px;
+  }
+
+  .award-row-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    border-radius: 9px;
+  }
+
+  .sidebar-body {
+    padding: 18px 16px;
+  }
+}

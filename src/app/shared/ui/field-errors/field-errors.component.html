@@ -1,0 +1,24 @@
+<div
+  class="field-errors"
+  [class.field-errors--error]="hasError && !neutral"
+  [class.field-errors--neutral]="neutral"
+>
+  <p
+    *ngIf="hasError && !neutral"
+    class="field-errors__message"
+    role="alert"
+    [id]="describedBy || null"
+  >
+    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+    <span>{{ message }}</span>
+  </p>
+
+  <p
+    *ngIf="hasHint || (hasError && neutral)"
+    class="field-errors__hint"
+    [id]="hasError && neutral ? describedBy || null : null"
+  >
+    <i class="fa-solid" [ngClass]="neutral ? 'fa-circle-info' : 'fa-circle-info'" aria-hidden="true"></i>
+    <span>{{ hasError && neutral ? message : hint }}</span>
+  </p>
+</div>

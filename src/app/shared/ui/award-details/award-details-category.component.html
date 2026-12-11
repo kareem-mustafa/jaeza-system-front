@@ -1,0 +1,15 @@
+<div class="hd-cat-band">
+  <span class="hd-cat-band__icon">
+    <i [ngClass]="iconClass" aria-hidden="true"></i>
+  </span>
+  <div class="hd-cat-band__text">
+    <span class="hd-cat-band__label" *ngIf="label">{{ label }}</span>
+    <h3 class="hd-cat-band__title">{{ title }}</h3>
+    <p class="hd-cat-band__hint" *ngIf="hint">{{ hint }}</p>
+  </div>
+  <span
+    class="hd-cat-band__count"
+    *ngIf="count !== null && count !== undefined"
+    >{{ count }}</span
+  >
+</div>

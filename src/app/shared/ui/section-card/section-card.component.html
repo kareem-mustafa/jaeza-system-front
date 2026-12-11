@@ -1,0 +1,23 @@
+<section
+  class="app-section-card"
+  [class.app-section-card--compact]="compact"
+  [attr.aria-labelledby]="hasHeader && headingId ? headingId : null"
+>
+  <header class="app-section-card__header" *ngIf="hasHeader">
+    <div class="app-section-card__heading">
+      <h3 class="app-section-card__title" [attr.id]="headingId || null">
+        <i *ngIf="icon" [ngClass]="iconClass" aria-hidden="true"></i>
+        <span>{{ title }}</span>
+        <span class="app-section-card__count" *ngIf="count !== null">({{ count }})</span>
+      </h3>
+      <p class="app-section-card__subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+    </div>
+    <div class="app-section-card__actions">
+      <ng-content select="[sectionActions]"></ng-content>
+    </div>
+  </header>
+
+  <div class="app-section-card__body" [class.app-section-card__body--flush]="!padded">
+    <ng-content></ng-content>
+  </div>
+</section>

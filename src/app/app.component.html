@@ -1,0 +1,20 @@
+<!-- Sidebar -->
+<app-sidebar
+  *ngIf="showSidebar"
+  (collapsedChange)="onSidebarCollapsedChange($event)">
+</app-sidebar>
+
+<!-- Main content -->
+<main class="app-content"
+      [class.with-sidebar]="showSidebar"
+      [class.sidebar-collapsed]="isSidebarCollapsed">
+
+  <!-- NavBar -->
+  <app-nav-bar *ngIf="showNavBar"></app-nav-bar>
+  <div class="page-container">
+    <router-outlet></router-outlet>
+  </div>
+
+</main>
+
+<app-attachment-preview></app-attachment-preview>

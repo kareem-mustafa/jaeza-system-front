@@ -1,0 +1,303 @@
+﻿<div class="dashboard-layout ds-ctx-judge" dir="rtl">
+
+  <main class="dashboard-content">
+    <div class="dashboard-page">
+
+      <!-- Welcome Header -->
+      <header class="welcome-header">
+        <div class="welcome-content">
+
+          <div class="welcome-avatar">
+            <span>{{ getUserInitial(currentUser) }}</span>
+            <span class="online-dot"></span>
+          </div>
+
+          <div class="welcome-text">
+            <h1>
+              {{ greeting }}،
+              <span class="user-name">{{ getUserDisplayName(currentUser) }}</span>
+            </h1>
+          </div>
+
+          <!-- الجائزة والقطاع على الشمال -->
+          <div class="selected-prize-info" *ngIf="selectedPrize">
+            <span class="prize-badge">
+              <i class="fas fa-award"></i>
+              {{ selectedPrize?.title || 'الجائزة المختارة' }}
+            </span>
+
+            <span class="prize-badge" *ngIf="selectedSector">
+              <i class="fas fa-layer-group"></i>
+              {{ selectedSector?.title || 'القطاع المختار' }}
+            </span>
+          </div>
+
+          <div class="selected-prize-info" *ngIf="!selectedPrize">
+            <span class="prize-badge">
+              <i class="fas fa-info-circle"></i>
+              لم يتم اختيار جائزة
+            </span>
+          </div>
+
+        </div>
+      </header>
+
+      <!-- Loading -->
+      <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات...">
+      </app-page-spinner>
+
+      <!-- Content -->
+      <ng-container *ngIf="!isLoading">
+
+        <!-- =========================================================
+             Stats Cards
+        ========================================================== -->
+        <div class="cards-grid">
+
+          <div class="stat-card" *ngFor="let card of cards; trackBy: trackByCard" [ngClass]="'card-' + card.color"
+            (click)="goToCard(card)">
+
+            <div class="card-icon">
+              <i [class]="card.icon"></i>
+            </div>
+
+            <div class="stat-body">
+              <div class="card-value">{{ card.value }}</div>
+              <div class="card-title">{{ card.title }}</div>
+            </div>
+
+            <div class="card-arrow">
+              <i class="fas fa-chevron-left"></i>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- =========================================================
+             Status Breakdown + Quick Actions
+        ========================================================== -->
+        <div class="row-grid">
+
+          <!-- Status Breakdown -->
+          <div class="panel">
+
+            <div class="panel-header">
+              <h2>
+                <i class="fas fa-chart-bar"></i>
+                توزيع الطلبات حسب الحالة
+              </h2>
+
+              <button class="link-btn" type="button" (click)="goTo(getBaseRoute())">
+                عرض الكل
+                <i class="fas fa-arrow-left"></i>
+              </button>
+            </div>
+
+            <div class="panel-body">
+
+              <div class="status-row" *ngFor="let item of statusBreakdown; trackBy: trackByStatus">
+
+                <div class="status-info">
+                  <span class="status-dot" [ngClass]="'dot-' + item.color">
+                  </span>
+
+                  <span class="status-label">
+                    {{ item.label }}
+                  </span>
+                </div>
+
+                <div class="status-bar-wrapper">
+                  <div class="status-bar" [ngClass]="'bar-' + item.color" [style.width]="getStatusBarWidth(item.count)">
+                  </div>
+                </div>
+
+                <span class="status-count">
+                  {{ item.count }}
+                </span>
+
+              </div>
+
+              <app-empty-state *ngIf="statusBreakdown.length === 0" size="sm" icon="fa-inbox"
+                title="لا توجد طلبات معيّنة إليك بعد">
+              </app-empty-state>
+
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="panel">
+
+            <div class="panel-header">
+              <h2>
+                <i class="fas fa-bolt"></i>
+                إجراءات سريعة
+              </h2>
+            </div>
+
+            <div class="panel-body">
+
+              <div class="quick-actions-grid">
+
+                <!-- Assigned Applications -->
+                <button class="quick-action" type="button" (click)="goTo(getBaseRoute())">
+
+                  <i class="fas fa-clipboard-list"></i>
+                  <span>الطلبات المسندة إليّ</span>
+
+                </button>
+
+                <!-- My Applications -->
+                <button class="quick-action" type="button" (click)="goTo(getMyApplicationsRoute())">
+
+                  <i class="fas fa-file-circle-check"></i>
+                  <span>طلباتي</span>
+
+                </button>
+
+                <!-- My Reports -->
+                <button class="quick-action" type="button" (click)="goTo('/judge/reports')">
+
+                  <i class="fas fa-file-pdf"></i>
+                  <span>تقارير المحكّم</span>
+
+                </button>
+
+                <!-- Grievances: Scientific Publishing Only -->
+                <button class="quick-action" type="button" *ngIf="showGrievancesAction"
+                  (click)="goTo('/judge/grievances')">
+
+                  <i class="fas fa-scale-balanced"></i>
+                  <span>التظلمات المسندة إليّ</span>
+
+                </button>
+
+                <!-- Profile -->
+                <button class="quick-action" type="button" (click)="goTo('/judge/profile')">
+
+                  <i class="fas fa-user-circle"></i>
+                  <span>الملف الشخصي</span>
+
+                </button>
+
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- =========================================================
+             Recent Applications
+        ========================================================== -->
+        <div class="panel panel-full">
+
+          <div class="panel-header">
+
+            <h2>
+              <i class="fas fa-file-alt"></i>
+              أحدث الطلبات المسندة إليّ
+            </h2>
+
+            <button class="link-btn" type="button" (click)="goTo(getBaseRoute())">
+
+              عرض الكل
+              <i class="fas fa-arrow-left"></i>
+
+            </button>
+
+          </div>
+
+          <div class="panel-body">
+
+            <div class="applications-list" *ngIf="recentApplications.length > 0">
+
+              <div class="application-item" *ngFor="
+                  let app of recentApplications;
+                  trackBy: trackByApplicationId
+                " (click)="openApplication(app)">
+
+                <!-- Applicant Avatar -->
+                <div class="app-avatar">
+                  {{ getApplicantInitial(app) }}
+                </div>
+
+                <!-- Application Information -->
+                <div class="app-info">
+
+                  <div class="app-headline">
+
+                    <span class="app-title" [title]="getApplicationDisplayName(app)">
+
+                      {{ getApplicationDisplayName(app) }}
+
+                    </span>
+
+                    <span class="app-code" *ngIf="getApplicationReference(app)" [title]="getApplicationReference(app)">
+
+                      <i class="fas fa-hashtag"></i>
+                      {{ getApplicationReference(app) }}
+
+                    </span>
+
+                  </div>
+
+                  <div class="app-meta">
+
+                    <!-- Research Title -->
+                    <span class="app-meta-item app-meta-research" *ngIf="getApplicationResearchTitle(app)"
+                      [title]="getApplicationResearchTitle(app)">
+
+                      <i class="fas fa-book-open"></i>
+
+                      <span class="app-meta-text">
+                        {{ getApplicationResearchTitle(app) }}
+                      </span>
+
+                    </span>
+
+                    <!-- Application Date -->
+                    <span class="app-meta-item">
+
+                      <i class="far fa-calendar-alt"></i>
+
+                      {{ formatDate(app.updatedAt || app.createdAt) }}
+
+                    </span>
+
+                  </div>
+                </div>
+
+                <!-- Application Actions -->
+                <div class="app-actions">
+
+                  <span class="status-pill" [ngClass]="'pill-' + getStatusColor(app.status)">
+
+                    {{ getStatusLabel(app.status) }}
+
+                  </span>
+
+                  <button class="icon-action-btn" type="button" title="تحميل التقرير" aria-label="تحميل تقرير الطلب"
+                    (click)="downloadReport(app, $event)">
+
+                    <i class="fas fa-file-pdf"></i>
+
+                  </button>
+
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Empty State -->
+            <app-empty-state *ngIf="recentApplications.length === 0" size="sm" icon="fa-inbox"
+              title="لا توجد طلبات بعد">
+            </app-empty-state>
+
+          </div>
+        </div>
+
+      </ng-container>
+
+    </div>
+  </main>
+
+</div>

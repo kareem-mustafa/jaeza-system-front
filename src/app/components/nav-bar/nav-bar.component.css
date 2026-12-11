@@ -1,0 +1,390 @@
+/* NavBar */
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  font-family: var(--font-family);
+}
+
+.nav-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.welcome-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.page-title,
+.page-subtitle {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-title {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #0f172a;
+}
+
+.page-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+.page-subtitle i {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* Notifications toggle button — صغير ومتناسق مع أزرار الـnav */
+.notif-toggle-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #64748b;
+  font: 600 12px/1 inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s,
+    box-shadow 0.2s, transform 0.2s;
+}
+
+.notif-toggle-btn .notif-icon {
+  font-size: 12.5px;
+  color: #94a3b8;
+  transition: color 0.2s;
+}
+
+/* نقطة الحالة الصغيرة */
+.notif-toggle-btn .notif-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #cbd5e1;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.notif-toggle-btn.enabled {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #15803d;
+}
+
+.notif-toggle-btn.enabled .notif-icon {
+  color: #16a34a;
+}
+
+.notif-toggle-btn.enabled .notif-dot {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+}
+
+.notif-toggle-btn:not(.enabled):hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+
+.notif-toggle-btn:not(.enabled):hover .notif-icon {
+  color: #475569;
+}
+
+.notif-toggle-btn.enabled:hover {
+  background: #dcfce7;
+  border-color: #86efac;
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.15);
+}
+
+.notif-toggle-btn:hover {
+  transform: translateY(-1px);
+}
+
+.notif-toggle-btn:active {
+  transform: none;
+}
+
+.notif-toggle-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.notif-toggle-btn:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 2px;
+}
+
+/* Logout button */
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #dc2626;
+  font: 600 13px/1 inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s,
+    box-shadow 0.2s, transform 0.2s;
+}
+
+.logout-btn i {
+  font-size: 14px;
+}
+
+.logout-btn:hover {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  border-color: #dc2626;
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.28);
+  transform: translateY(-1px);
+}
+
+.logout-btn:active {
+  transform: none;
+}
+
+.logout-btn:focus-visible {
+  outline: 2px solid #dc2626;
+  outline-offset: 2px;
+}
+
+/* Logout modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200; /* أقل من مودال معاينة المرفق (1300) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overscroll-behavior: contain;
+  animation: nav-fade 0.18s ease-out;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px 28px 24px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
+  text-align: center;
+  animation: nav-pop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  font-size: 24px;
+  box-shadow: 0 0 0 8px #fef2f2;
+}
+
+.modal-title {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.modal-text {
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #64748b;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.btn-cancel,
+.btn-confirm {
+  flex: 1;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 12px;
+  font: 700 14px/1 inherit;
+  cursor: pointer;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.btn-cancel {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.btn-cancel:hover {
+  background: #e2e8f0;
+}
+
+.btn-confirm {
+  background: #dc2626;
+  color: #fff;
+}
+
+.btn-confirm:hover {
+  background: #b91c1c;
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+}
+
+.btn-cancel:focus-visible,
+.btn-confirm:focus-visible {
+  outline: 2px solid #1f4168;
+  outline-offset: 2px;
+}
+
+@keyframes nav-fade {
+  from { opacity: 0; }
+}
+
+@keyframes nav-pop {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+}
+
+@keyframes nav-sheet {
+  from { transform: translateY(100%); }
+}
+
+/* Tablet */
+@media (max-width: 768px) {
+  .nav-bar {
+    min-height: 64px;
+    padding: 10px 14px;
+    padding-inline-start: 62px; /* مساحة لزر الـhamburger (fixed) */
+  }
+
+  .page-title { font-size: 15px; }
+  .page-subtitle { display: none; }
+  .nav-right { gap: 8px; }
+
+  .logout-btn {
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+  }
+
+  .logout-btn span { display: none; }
+
+  .notif-toggle-btn {
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+  }
+
+  .notif-toggle-btn .notif-label,
+  .notif-toggle-btn .notif-dot { display: none; }
+
+  .modal-card { padding: 26px 22px 20px; }
+
+  .modal-icon {
+    width: 56px;
+    height: 56px;
+    font-size: 22px;
+  }
+
+  .modal-title { font-size: 18px; }
+}
+
+/* Phones: bottom sheet */
+@media (max-width: 480px) {
+  .nav-bar {
+    gap: 8px;
+    padding: 8px 12px;
+    padding-inline-start: 58px;
+  }
+
+  .page-title { font-size: 14px; }
+  .nav-right { gap: 6px; }
+
+  .logout-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .notif-toggle-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal-card {
+    max-width: 100%;
+    padding: 24px 18px calc(16px + env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+    animation-name: nav-sheet;
+  }
+
+  .modal-actions {
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+
+  .btn-cancel,
+  .btn-confirm {
+    width: 100%;
+    padding: 14px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay,
+  .modal-card { animation: none; }
+
+  .logout-btn { transition: none; }
+  .logout-btn:hover { transform: none; }
+
+  .notif-toggle-btn { transition: none; }
+  .notif-toggle-btn:hover { transform: none; }
+}

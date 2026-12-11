@@ -1,0 +1,87 @@
+/* ============================================================
+   ✅ Toggle Switch (shared)
+   أخضر = مفعّل · رمادي = غير مفعّل
+   RTL friendly (يُرسل الاتجاه من الـdocument)
+   ============================================================ */
+
+.tsw {
+  --tsw-w: 30px;
+  --tsw-h: 17px;
+  --tsw-thumb: 13px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border: 1px solid var(--gray-300, #d1d5db);
+  border-radius: 999px;
+  background: var(--gray-100, #f3f4f6);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--gray-600, #4b5563);
+  line-height: 1;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tsw:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ------------------------------- Track ------------------------------- */
+.tsw-track {
+  position: relative;
+  display: inline-block;
+  width: var(--tsw-w);
+  height: var(--tsw-h);
+  border-radius: 999px;
+  background: var(--gray-400, #9ca3af); /* رمادي = غير مفعّل */
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.tsw-thumb {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 2px;
+  width: var(--tsw-thumb);
+  height: var(--tsw-thumb);
+  border-radius: 50%;
+  background: #fff;
+  transform: translateY(-50%);
+  transition: inset-inline-start 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* ------------------------------ Enabled ------------------------------ */
+.tsw-on {
+  background: var(--success-bg, rgba(76, 175, 80, 0.08));
+  border-color: var(--success-border, rgba(76, 175, 80, 0.35));
+  color: var(--success-text, #2e7d32);
+}
+
+.tsw-on .tsw-track {
+  background: var(--success, #4caf50); /* أخضر = مفعّل */
+}
+
+.tsw-on .tsw-thumb {
+  inset-inline-start: calc(var(--tsw-w) - var(--tsw-thumb) - 2px);
+}
+
+/* ------------------------------- Focus ------------------------------- */
+.tsw:focus-visible {
+  outline: 2px solid var(--primary, #1f4168);
+  outline-offset: 2px;
+}
+
+.tsw-state {
+  white-space: nowrap;
+  min-width: 4.5em;
+  text-align: start;
+}

@@ -1,0 +1,76 @@
+<!-- grievance-submit.component.html -->
+<ng-container *ngIf="canShow">
+  <button
+    type="button"
+    class="grievance-btn"
+    title="تقديم تظلم على النتيجة"
+    (click)="open(); $event.stopPropagation()"
+  >
+    <i class="fa-solid fa-scale-balanced"></i>
+    <span> تظلم</span>
+  </button>
+
+  <app-modal
+    [visible]="visible"
+    title="تقديم تظلم على النتيجة"
+    icon="fa-scale-balanced"
+    (click)="$event.stopPropagation()"
+    (close)="close()"
+  >
+    <div class="modal-body">
+      <p class="grievance-hint">
+        يمكنك تقديم تظلم على نتيجة التقييم خلال فترة التظلم المعتمدة.
+        يجب ألا يقل سبب التظلم عن 10 حروف.
+      </p>
+
+      <div class="form-group">
+        <label for="grievance-reason">
+          سبب التظلم
+          <span class="required">*</span>
+        </label>
+        <textarea
+          id="grievance-reason"
+          class="reason-textarea"
+          rows="4"
+          maxlength="1000"
+          placeholder="اشرح أسباب التظلم بوضوح..."
+          [(ngModel)]="reason"
+          [disabled]="submitting"
+        ></textarea>
+
+        <div class="reason-meta">
+          <span class="reason-error" *ngIf="showLengthError">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            سبب التظلم لا يقل عن 10 حروف
+          </span>
+          <span class="reason-counter">{{ reason.length }}/1000</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="btn btn-outline"
+        (click)="close()"
+        [disabled]="submitting"
+      >
+        <i class="fa-solid fa-ban"></i>
+        <span>إلغاء</span>
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="submit()"
+        [disabled]="!isValid || submitting"
+      >
+        <i
+          class="fa-solid"
+          [ngClass]="submitting ? 'fa-spinner fa-spin' : 'fa-paper-plane'"
+        ></i>
+        <span>{{ submitting ? "جارٍ الإرسال..." : "تقديم التظلم" }}</span>
+      </button>
+    </div>
+  </app-modal>
+</ng-container>

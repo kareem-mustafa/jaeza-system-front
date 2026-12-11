@@ -1,0 +1,30 @@
+<div class="error-page" dir="rtl">
+  <div class="error-box">
+
+    <!-- Icon -->
+    <div class="error-icon-wrap">
+      <span class="error-icon-bg"></span>
+      <i class="fa-solid fa-compass error-icon"></i>
+    </div>
+
+    <!-- Error Code -->
+    <span class="error-code">404</span>
+
+    <!-- Title & Hint -->
+    <h1>{{ title }}</h1>
+    <p class="error-hint">{{ hint }}</p>
+
+    <!-- Actions -->
+    <div class="error-actions">
+      <button type="button" class="btn-primary" (click)="goHome()">
+        <i class="fa-solid fa-house"></i>
+        <span>العودة للرئيسية</span>
+      </button>
+      <button type="button" class="btn-ghost" (click)="goBack()">
+        <i class="fa-solid fa-arrow-right"></i>
+        <span>رجوع</span>
+      </button>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,34 @@
+<section class="app-data-table">
+  <header class="app-data-table__header" *ngIf="title || subtitle">
+    <div class="app-data-table__heading">
+      <h3 class="app-data-table__title" *ngIf="title">
+        <i *ngIf="icon" [ngClass]="iconClass" aria-hidden="true"></i>
+        <span>{{ title }}</span>
+        <span class="app-data-table__count" *ngIf="count !== null">({{ count }})</span>
+      </h3>
+      <p class="app-data-table__subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+    </div>
+    <div class="app-data-table__actions">
+      <ng-content select="[tableActions]"></ng-content>
+    </div>
+  </header>
+
+  <div
+    class="app-data-table__scroll"
+    [class.app-data-table__scroll--hidden]="loading || empty"
+    [style.--table-min]="minWidth || null"
+  >
+    <ng-content></ng-content>
+  </div>
+
+  <div class="app-data-table__state" *ngIf="loading">
+    <app-page-spinner text="جاري التحميل..."></app-page-spinner>
+  </div>
+
+  <app-empty-state
+    *ngIf="!loading && empty"
+    [icon]="emptyIcon"
+    [title]="emptyTitle"
+    [subtitle]="emptySubtitle"
+  ></app-empty-state>
+</section>

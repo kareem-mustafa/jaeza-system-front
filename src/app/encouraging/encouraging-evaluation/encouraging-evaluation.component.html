@@ -1,0 +1,372 @@
+<div class="he-page" dir="rtl">
+
+  <!-- ═════════ الترويسة ═════════ -->
+  <header class="he-hero">
+    <div class="he-hero__main">
+      <span class="he-hero__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></span>
+      <div class="he-hero__text">
+        <h1 class="he-hero__title">استمارة تحكيم — {{ getAwardTitle() }}</h1>
+        <p class="he-hero__subtitle">
+          <span class="he-pill he-pill--sector"><i class="fa-solid fa-flask" aria-hidden="true"></i> القطاع العلمي</span>
+          حالة التحكيم: <span class="he-pill he-pill--warning">{{ judgeProgressLabel }}</span>
+          <span class="he-pill" *ngIf="mySavedFinalScore !== null">درجتك المحفوظة: {{ mySavedFinalScore }}</span>
+          <span class="he-pill" *ngIf="hasEvaluation">تم حفظ تقييمك</span>
+        </p>
+      </div>
+    </div>
+
+    <div class="he-hero__actions">
+      <button type="button" class="he-btn he-btn--outline" (click)="goBack()" title="الرجوع إلى الطلب">
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        <span>رجوع إلى الطلب</span>
+      </button>
+      <button type="button" class="he-btn he-btn--primary" *ngIf="application && myJudgeProgress === 'not_started'"
+        (click)="startJudging()" [disabled]="judgingBusy" title="بدء التحكيم على هذا الطلب">
+        <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
+        <span>{{ judgingBusy ? 'جارٍ البدء…' : 'بدء التحكيم' }}</span>
+      </button>
+      <button type="button" class="he-btn he-btn--primary" *ngIf="application && myJudgeProgress === 'started'"
+        (click)="finishJudging()" [disabled]="judgingBusy || saving" title="إنهاء التحكيم وقفل التقييم">
+        <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
+        <span>{{ judgingBusy ? 'جارٍ الإنهاء…' : 'إنهاء التحكيم' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- بيانات الطلب والمحكّم -->
+  <div class="he-card he-info-card">
+    <div class="he-kv-grid">
+      <div class="he-kv">
+        <span class="he-kv__label"><i class="fa-solid fa-user"></i> اسم المتقدّم</span>
+        <span class="he-kv__value">{{ getApplicantName() }}</span>
+      </div>
+      <div class="he-kv">
+        <span class="he-kv__label"><i class="fa-solid fa-hashtag"></i> رقم الطلب</span>
+        <span class="he-kv__value he-ltr" dir="ltr">{{ application?.referenceCode || '—' }}</span>
+      </div>
+      <div class="he-kv">
+        <span class="he-kv__label"><i class="fa-solid fa-award"></i> الجائزة</span>
+        <span class="he-kv__value">{{ getAwardTitle() }}</span>
+      </div>
+      <div class="he-kv">
+        <span class="he-kv__label"><i class="fa-solid fa-user-check"></i> المحكّم</span>
+        <span class="he-kv__value">{{ judgeName }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="he-state-card" *ngIf="loading" role="status" aria-live="polite">
+    <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+    جارٍ تحميل استمارة التحكيم…
+  </div>
+
+  <div class="he-state-card he-state-card--error" *ngIf="!loading && error" role="alert">
+    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+    <span>{{ error }}</span>
+    <button type="button" class="he-btn he-btn--outline he-btn--sm" (click)="reload()" title="إعادة المحاولة">إعادة المحاولة</button>
+  </div>
+
+  <main class="he-page-body" *ngIf="!loading && !error && application && form">
+    <div class="he-notice he-notice--locked" *ngIf="lockedMessage" role="status">
+      <i class="fa-solid fa-lock" aria-hidden="true"></i>
+      <span>{{ lockedMessage }}</span>
+    </div>
+
+    <div class="he-notice he-notice--action" *ngIf="actionBanner" role="status">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <div>
+        <strong>{{ actionBanner.title }}</strong>
+        <p>{{ actionBanner.message }}</p>
+      </div>
+      <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="dismissBanner()">إغلاق</button>
+    </div>
+
+    <div class="he-content-grid">
+      <form class="he-form-column" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+        <!-- قالب صف معيار + درجة + ملاحظات -->
+        <ng-template #criterionRowTpl let-criterion let-g="group">
+          <div class="he-criterion-row" [formGroup]="sectionForm(g.key)">
+            <div class="he-criterion-main">
+              <h3 class="he-criterion-title">{{ criterion.label }}</h3>
+              <p class="he-criterion-hint">{{ criterionHint(criterion.path, criterion.hint) }}</p>
+              <span class="he-quantity-chip" *ngIf="quantityOf(g.key, criterion.path) !== null">
+                المُحتسب من الطلب: <strong class="he-num">{{ quantityOf(g.key, criterion.path) }}</strong>
+              </span>
+              <span class="he-max-chip">الدرجة العظمى: <strong class="he-num">{{ maxOf(g.key, criterion.path) }}</strong></span>
+            </div>
+
+            <div class="he-score-cell">
+              <span class="he-score-label">الدرجة</span>
+              <div class="he-stepper-line">
+                <div class="he-stepper">
+                  <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                    [attr.aria-label]="'إنقاص درجة ' + criterion.label"
+                    (click)="stepScore(g.key, criterion.path, -0.5)">
+                    <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                  </button>
+                  <input class="he-score-input" type="text" inputmode="decimal" maxlength="6"
+                    [id]="g.key + '-' + criterion.path"
+                    [formControlName]="criterion.path"
+                    [disabled]="!canEdit || saving"
+                    [attr.aria-label]="criterion.label"
+                    (input)="onScoreInput(g.key, criterion.path, $event)"
+                    (blur)="onScoreBlur(g.key, criterion.path, $event)"
+                    (keydown.enter)="onScoreBlur(g.key, criterion.path, $event)" />
+                  <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
+                    [attr.aria-label]="'زيادة درجة ' + criterion.label"
+                    (click)="stepScore(g.key, criterion.path, 0.5)">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div class="he-score-track" aria-hidden="true">
+                  <span [style.width.%]="scorePercent(g.key, criterion.path)"></span>
+                </div>
+              </div>
+              <span class="he-field-error" *ngIf="scoreError(g.key, criterion.path)">
+                {{ scoreError(g.key, criterion.path) }}
+              </span>
+            </div>
+
+            <div class="he-notes-cell" [formGroup]="notesForm">
+              <span class="he-notes-label">ملاحظات المحكّم</span>
+              <input class="he-note-input" type="text" [formControlName]="noteControlName(g.key, criterion.path)"
+                placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
+                [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات ' + criterion.label" />
+            </div>
+
+            <ng-container *ngIf="criterionDetails(g.key, criterion.path) as facts">
+              <div class="he-facts" *ngIf="facts.length">
+                <div class="he-facts__head">
+                  <span class="he-facts__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-list"></i></span>
+                  <span class="he-facts__title">بيانات الطلب المرجعية</span>
+                  <span class="he-facts__count">{{ facts.length }}</span>
+                </div>
+                <div class="he-facts__list" role="list">
+                  <span class="he-fact" role="listitem"
+                    [ngClass]="'he-fact--' + detailKind(d.label, d.value)"
+                    *ngFor="let d of facts">
+                    <span class="he-fact__label">{{ d.label }}</span>
+                    <b class="he-fact__value he-num">{{ d.value }}</b>
+                  </span>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+        </ng-template>
+
+        <!-- ═════════ القسم أ ═════════ -->
+        <section class="he-section-card he-section-card--a" *ngIf="aGroup">
+          <div class="he-section-head">
+            <div class="he-section-head__title">
+              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-microscope"></i></span>
+              <div>
+                <h2>{{ aGroup.title }}</h2>
+                <p class="he-section-sub">
+                  <span class="he-count-chip">عدد البنود: {{ aGroup.criteria.length }}</span>
+                </p>
+              </div>
+            </div>
+            <div class="he-section-head__score">
+              <strong class="he-ratio he-num">{{ sectionATotal }} <small>/ {{ aGroup.maxTotal }}</small></strong>
+              <div class="he-section-track" aria-hidden="true">
+                <span [style.width.%]="sectionATotal / (aGroup.maxTotal || 1) * 100"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="he-column-head" aria-hidden="true">
+            <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
+          </div>
+
+          <div>
+            <ng-container *ngFor="let criterion of aGroup.criteria">
+              <ng-container *ngTemplateOutlet="criterionRowTpl; context: { $implicit: criterion, group: aGroup }"></ng-container>
+            </ng-container>
+          </div>
+          <p class="he-empty-note" *ngIf="!aGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
+
+          <div class="he-section-foot">
+            <span>إجمالي القسم أ</span>
+            <strong class="he-num">{{ sectionATotal }} / {{ aGroup.maxTotal }}</strong>
+          </div>
+        </section>
+
+        <!-- ═════════ القسم ب ═════════ -->
+        <section class="he-section-card he-section-card--b" *ngIf="bGroup">
+          <div class="he-section-head">
+            <div class="he-section-head__title">
+              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-book"></i></span>
+              <div>
+                <h2>{{ bGroup.title }}</h2>
+                <p class="he-section-sub">
+                  <span class="he-count-chip">عدد البنود: {{ bGroup.criteria.length }}</span>
+                </p>
+              </div>
+            </div>
+            <div class="he-section-head__score">
+              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ {{ bGroup.maxTotal }}</small></strong>
+              <div class="he-section-track" aria-hidden="true">
+                <span [style.width.%]="sectionBTotal / (bGroup.maxTotal || 1) * 100"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="he-column-head" aria-hidden="true">
+            <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
+          </div>
+
+          <div>
+            <ng-container *ngFor="let criterion of bGroup.criteria">
+              <ng-container *ngTemplateOutlet="criterionRowTpl; context: { $implicit: criterion, group: bGroup }"></ng-container>
+            </ng-container>
+          </div>
+          <p class="he-empty-note" *ngIf="!bGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
+
+          <div class="he-section-foot">
+            <span>إجمالي القسم ب</span>
+            <strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</strong>
+          </div>
+        </section>
+
+        <!-- ═════════ القسم ج ═════════ -->
+        <section class="he-section-card he-section-card--c" *ngIf="cGroup">
+          <div class="he-section-head">
+            <div class="he-section-head__title">
+              <span class="he-section-badge" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+              <div>
+                <h2>{{ cGroup.title }}</h2>
+                <p class="he-section-sub">
+                  <span class="he-count-chip">عدد البنود: {{ cGroup.criteria.length }}</span>
+                </p>
+              </div>
+            </div>
+            <div class="he-section-head__score">
+              <strong class="he-ratio he-num">{{ sectionCTotal }} <small>/ {{ cGroup.maxTotal }}</small></strong>
+              <div class="he-section-track" aria-hidden="true">
+                <span [style.width.%]="sectionCTotal / (cGroup.maxTotal || 1) * 100"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="he-column-head" aria-hidden="true">
+            <span>معيار التحكيم</span><span>الدرجة</span><span>الملاحظات</span>
+          </div>
+
+          <div>
+            <ng-container *ngFor="let criterion of cGroup.criteria">
+              <ng-container *ngTemplateOutlet="criterionRowTpl; context: { $implicit: criterion, group: cGroup }"></ng-container>
+            </ng-container>
+          </div>
+          <p class="he-empty-note" *ngIf="!cGroup.criteria.length">لا توجد بنود في هذا القسم.</p>
+
+          <div class="he-section-foot">
+            <span>إجمالي القسم ج</span>
+            <strong class="he-num">{{ sectionCTotal }} / {{ cGroup.maxTotal }}</strong>
+          </div>
+        </section>
+      </form>
+
+      <!-- ═════════ الشريط الجانبي ═════════ -->
+      <aside class="he-sidebar" aria-label="ملخص الدرجات">
+        <div class="he-donut-wrap">
+          <svg class="he-donut" viewBox="0 0 150 150" aria-hidden="true">
+            <defs>
+              <linearGradient id="evalGoldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#9a7414" />
+                <stop offset="100%" stop-color="#e0b84a" />
+              </linearGradient>
+            </defs>
+            <circle class="he-donut__track" cx="75" cy="75" r="62" />
+            <circle class="he-donut__value" cx="75" cy="75" r="62" stroke="url(#evalGoldGrad)"
+              [style.stroke-dashoffset]="389.56 - (draftTotal / 100) * 389.56" />
+          </svg>
+          <div class="he-donut__center">
+            <strong class="he-num">{{ draftTotal }}</strong>
+            <span>من 100</span>
+          </div>
+        </div>
+        <p class="he-sidebar__caption">الدرجة الإجمالية الحالية</p>
+
+        <div class="he-sidebar__rows">
+          <div class="he-sidebar-row he-sidebar-row--a">
+            <div><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / {{ aGroup.maxTotal }}</strong></div>
+            <div class="he-section-track" aria-hidden="true">
+              <span [style.width.%]="sectionATotal / (aGroup.maxTotal || 1) * 100"></span>
+            </div>
+          </div>
+          <div class="he-sidebar-row he-sidebar-row--b">
+            <div><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</strong></div>
+            <div class="he-section-track" aria-hidden="true">
+              <span [style.width.%]="sectionBTotal / (bGroup.maxTotal || 1) * 100"></span>
+            </div>
+          </div>
+          <div class="he-sidebar-row he-sidebar-row--c">
+            <div><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / {{ cGroup.maxTotal }}</strong></div>
+            <div class="he-section-track" aria-hidden="true">
+              <span [style.width.%]="sectionCTotal / (cGroup.maxTotal || 1) * 100"></span>
+            </div>
+          </div>
+        </div>
+        <p class="he-sidebar__footnote">تُطبَّق سقوف الأقسام تلقائياً على الإجمالي.</p>
+
+        <!-- ═════════ مرفقات الطلب (للمحكّم) ═════════ -->
+        <div class="he-card he-attach-card" *ngIf="judgeAttachments.length > 0">
+          <h3 class="he-attach-head">
+            <span>
+              <i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب
+              <span class="he-attach-count">{{ judgeAttachments.length }}</span>
+            </span>
+            <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()"
+              [attr.aria-expanded]="attachmentsOpen">
+              {{ attachmentsOpen ? 'إخفاء' : 'إظهار' }}
+            </button>
+          </h3>
+          <div class="he-attach-list" *ngIf="attachmentsOpen">
+            <div class="he-attach-item" *ngFor="let f of judgeAttachments; trackBy: trackByFile">
+              <i class="fa-solid he-attach-item__icon"
+                [ngClass]="isImageFile(f.url) ? 'fa-file-image' : 'fa-file-pdf'" aria-hidden="true"></i>
+              <div class="he-attach-item__body">
+                <strong>{{ attachmentPrimary(f) }}</strong>
+                <small>{{ attachmentSecondary(f) }}</small>
+              </div>
+              <button type="button" class="he-btn he-btn--outline he-btn--sm"
+                (click)="viewFile(f.url, attachmentPrimary(f))"
+                [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + attachmentPrimary(f)">
+                <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
+                  aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ═════════ الشريط السفلي ═════════ -->
+  <div class="he-bottom-bar" *ngIf="!loading && !error && application && form">
+    <div class="he-bottom-bar__inner">
+      <div class="he-total-chips">
+        <div class="he-total-chip he-total-chip--a"><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / {{ aGroup.maxTotal }}</strong></div>
+        <div class="he-total-chip he-total-chip--b"><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</strong></div>
+        <div class="he-total-chip he-total-chip--c"><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / {{ cGroup.maxTotal }}</strong></div>
+        <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num">{{ draftTotal }} / 100</strong></div>
+      </div>
+      <div class="he-bottom-actions" *ngIf="canEdit">
+        <button type="button" class="he-btn he-btn--outline" (click)="save('draft')" [disabled]="saving || confirmingSubmit" title="حفظ المسودة">
+          <i class="fa-regular fa-floppy-disk" aria-hidden="true"></i>
+          <span>حفظ المسودة</span>
+        </button>
+        <button type="button" class="he-btn he-btn--primary he-submit-btn" (click)="submit()" [disabled]="saving || confirmingSubmit" title="تقديم التحكيم">
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+          <span>{{ saving || confirmingSubmit ? 'جارٍ الحفظ…' : 'تقديم التحكيم' }}</span>
+        </button>
+        <button type="button" class="he-btn he-btn--outline" (click)="finishJudging()" [disabled]="judgingBusy || saving"
+          title="إنهاء التحكيم وقفل التقييم نهائيًا">
+          <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
+          <span>{{ judgingBusy ? 'جارٍ الإنهاء…' : 'إنهاء التحكيم' }}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

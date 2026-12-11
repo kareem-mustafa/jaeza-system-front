@@ -1,0 +1,210 @@
+/* =========================================================
+   Award Form Fold — قسم قابل للطي (details)
+   ========================================================= */
+
+:host {
+  display: block;
+  padding: 16px 20px;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border-light, #e2e8f0);
+  border-radius: var(--radius-lg, 16px);
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(15, 39, 73, 0.08));
+  scroll-margin-top: 16px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+:host(:hover) {
+  border-color: var(--border-strong, #cbd5e1);
+  box-shadow: 0 4px 12px -4px rgba(15, 39, 73, 0.1);
+}
+
+:host(:focus-within) {
+  border-color: var(--primary, #1f4168);
+}
+
+/* =========================================================
+   Summary (header)
+   ========================================================= */
+.hd-fold__summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-inline: -8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm, 10px);
+  list-style: none;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--primary, #0f2749);
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.hd-fold__summary::-webkit-details-marker {
+  display: none;
+}
+
+.hd-fold__summary::marker {
+  content: '';
+}
+
+.hd-fold__summary:hover {
+  background: var(--primary-soft, #eef4fb);
+}
+
+.hd-fold__summary:focus-visible {
+  outline: 2px solid var(--primary, #1f4168);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   Count badge
+   ========================================================= */
+.hd-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--gold-soft, #fbf5e2);
+  border: 1px solid var(--gold-line, #e8d79a);
+  color: var(--gold-text, #8a6d1b);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================
+   Chevron
+   ========================================================= */
+.hd-fold__chev {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--canvas, #f7f9fc);
+  border: 1px solid var(--border-light, #e2e8f0);
+  color: var(--muted, #64748b);
+  font-size: 11px;
+  transition:
+    transform 0.25s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.hd-fold__summary:hover .hd-fold__chev {
+  background: var(--primary-tint, #eaf1f9);
+  border-color: var(--border-strong, #cbd5e1);
+  color: var(--primary, #0f2749);
+}
+
+.hd-fold[open] > .hd-fold__summary .hd-fold__chev {
+  transform: rotate(180deg);
+  background: var(--primary, #1f4168);
+  border-color: var(--primary, #1f4168);
+  color: #fff;
+}
+
+/* =========================================================
+   Body
+   ========================================================= */
+.hd-fold__body {
+  padding-block: 6px 2px;
+  min-width: 0;
+  animation: foldOpen 0.25s ease-out;
+}
+
+.hd-fold:not([open]) .hd-fold__body {
+  display: none;
+}
+
+@keyframes foldOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 640px) {
+  :host {
+    padding: 12px 14px;
+    border-radius: var(--radius-md, 12px);
+  }
+
+  .hd-fold__summary {
+    margin-inline: -6px;
+    padding: 6px 8px;
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .hd-fold__chev {
+    width: 26px;
+    height: 26px;
+    font-size: 10px;
+  }
+
+  .hd-count {
+    min-width: 20px;
+    height: 18px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 480px) {
+  :host {
+    padding: 10px 12px;
+    border-radius: 10px;
+  }
+
+  .hd-fold__summary {
+    padding: 5px 6px;
+    font-size: 13px;
+    gap: 6px;
+  }
+
+  .hd-fold__chev {
+    width: 24px;
+    height: 24px;
+    font-size: 9px;
+  }
+
+  .hd-count {
+    font-size: 10.5px;
+    height: 17px;
+    padding: 0 6px;
+  }
+}
+
+/* =========================================================
+   Reduced Motion
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  .hd-fold__summary,
+  .hd-fold__chev {
+    transition: none;
+  }
+
+  .hd-fold__body {
+    animation: none;
+  }
+}

@@ -1,0 +1,666 @@
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
+import { Router, ActivatedRoute } from '@angular/router';
+import { FormControl } from '@angular/forms';
+import { Subject, takeUntil, finalize, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+
+import { AuthService } from '../../core/services/auth.service';
+import { SuperiorityHumanService } from '../services/superiority-human.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
+import { FormRulesService, JudgeAssignmentRules } from '../../core/services/form-rules.service';
+import {
+  HumanSuperiorityApplication,
+  HumanSuperiorityStatus,
+  HumanJudgeEntry,
+  HumanJudgeOption,
+  HUMAN_STATUS_LABELS,
+  HUMAN_STATUS_COLORS,
+} from '../models/superiority-human.models';
+import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { statusTone } from '../../core/utils/status-tone';
+import { UserRole } from '../../core/models/auth';
+import { humanDetailsRoute } from '../utils/superiority-human-routes';
+import { Prize } from '../../core/models/prize';
+
+@Component({
+  selector: 'app-human-superiority-list',
+  templateUrl: './human-superiority-list.component.html',
+  styleUrls: ['./human-superiority-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class HumanSuperiorityListComponent implements OnInit, OnDestroy {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly authService = inject(AuthService);
+  private readonly service = inject(SuperiorityHumanService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly formRules = inject(FormRulesService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
+
+  readonly roleArea: 'admin' | 'supervisor' = this.resolveRoleArea();
+
+  applications: HumanSuperiorityApplication[] = [];
+  filteredApplications: HumanSuperiorityApplication[] = [];
+  loading = false;
+  error: string | null = null;
+
+  searchControl = new FormControl('');
+  selectedStatus: HumanSuperiorityStatus | 'all' = 'all';
+
+  // ✅ دروداون الجوائز
+  prizeControl = new FormControl<string>('all');
+  availablePrizes: Prize[] = [];
+
+  readonly statusOptions: Array<{
+    value: HumanSuperiorityStatus | 'all';
+    label: string;
+  }> = [
+    { value: 'all', label: 'جميع الحالات' },
+    { value: 'draft', label: HUMAN_STATUS_LABELS.draft },
+    { value: 'pending', label: HUMAN_STATUS_LABELS.pending },
+    { value: 'under_review', label: HUMAN_STATUS_LABELS.under_review },
+    { value: 'evaluated', label: HUMAN_STATUS_LABELS.evaluated },
+  ];
+
+  currentPage = 1;
+  readonly pageSize = 10;
+  totalPages = 0;
+
+  deletingId: string | null = null;
+  actionError: string | null = null;
+
+  getStatusLabel(status: HumanSuperiorityStatus): string {
+    return HUMAN_STATUS_LABELS[status];
+  }
+
+  getStatusColor(status: HumanSuperiorityStatus): string {
+    return HUMAN_STATUS_COLORS[status];
+  }
+
+  readonly statusTone = statusTone;
+
+  readonly currentUserRole: UserRole | null =
+    this.authService.getCurrentUser()?.role ?? null;
+
+  constructor() {
+    this.searchControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.applyFilters());
+
+    this.prizeControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.applyFilters());
+  }
+
+  ngOnInit(): void {
+    this.loadApplications();
+    // ✅ ملاحظة: لا نستدعي loadPrizes هنا لأنها تعتمد على applications بعد تحميلها
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private resolveRoleArea(): 'admin' | 'supervisor' {
+    const area = this.route.snapshot.data['roleArea'];
+    if (area === 'admin' || area === 'supervisor') return area;
+    return this.authService.getCurrentUser()?.role === 'supervisor'
+      ? 'supervisor'
+      : 'admin';
+  }
+
+  loadApplications(): void {
+    this.loading = true;
+    this.error = null;
+    this.actionError = null;
+
+    this.service
+      .getAllApplications()
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((err) => {
+          this.loading = false;
+          this.error = getComponentErrorMessage(err, 'فشل تحميل طلبات التفوق');
+          this.cdr.markForCheck();
+          return of([] as HumanSuperiorityApplication[]);
+        }),
+      )
+      .subscribe((apps) => {
+        this.loading = false;
+        this.applications = apps || [];
+        // ✅ نعيد بناء قائمة الجوائز بعد تحميل الطلبات
+        this.availablePrizes = this.extractUniquePrizes(this.applications);
+        this.applyFilters();
+        this.cdr.markForCheck();
+      });
+  }
+
+  /**
+   * ✅ جلب الجوائز المتاحة للدروداون.
+   * نستخرج الـ unique من الطلبات نفسها.
+   */
+  loadPrizes(): void {
+    this.availablePrizes = this.extractUniquePrizes(this.applications);
+  }
+
+  private extractUniquePrizes(apps: HumanSuperiorityApplication[]): Prize[] {
+    const map = new Map<string, Prize>();
+    for (const app of apps) {
+      const award = (app.awardId as any) || (app as any).award;
+      if (!award || typeof award === 'string') continue;
+      if (!map.has(award._id)) {
+        map.set(award._id, {
+          _id: award._id,
+          title: award.title || award.name || 'جائزة بدون اسم',
+        } as Prize);
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  get stats() {
+    const count = (status: HumanSuperiorityStatus) =>
+      this.applications.filter((a) => a.status === status).length;
+
+    return {
+      total: this.applications.length,
+      draft: count('draft'),
+      pending: count('pending'),
+      underReview: count('under_review'),
+      evaluated: count('evaluated'),
+    };
+  }
+
+  applyFilters(): void {
+    const term = (this.searchControl.value || '').trim().toLowerCase();
+    const selectedPrizeId = this.prizeControl.value;
+
+    this.filteredApplications = this.applications.filter((app) => {
+      // فلتر الحالة
+      if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
+        return false;
+      }
+
+      // ✅ فلتر الجائزة
+      if (selectedPrizeId && selectedPrizeId !== 'all') {
+        const award = (app.awardId as any) || (app as any).award;
+        const awardId =
+          award && typeof award === 'object' ? award._id : (award || null);
+        if (awardId !== selectedPrizeId) return false;
+      }
+
+      // فلتر البحث النصي
+      if (term) {
+        const code = (app.referenceCode || '').toLowerCase();
+        const awardTitle =
+          typeof app.awardId === 'object' && app.awardId
+            ? (app.awardId.title || '').toLowerCase()
+            : '';
+        const applicantName =
+          typeof app.applicantId === 'object' && app.applicantId
+            ? (app.applicantId.fullName || '').toLowerCase()
+            : '';
+        if (
+          !code.includes(term) &&
+          !awardTitle.includes(term) &&
+          !applicantName.includes(term)
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    this.totalPages = Math.max(
+      1,
+      Math.ceil(this.filteredApplications.length / this.pageSize),
+    );
+    if (this.currentPage > this.totalPages) {
+      this.currentPage = this.totalPages;
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  onStatusChange(): void {
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  clearFilters(): void {
+    this.searchControl.setValue('', { emitEvent: false });
+    this.selectedStatus = 'all';
+    this.prizeControl.setValue('all', { emitEvent: false });
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  get paginatedApplications(): HumanSuperiorityApplication[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredApplications.slice(start, start + this.pageSize);
+  }
+
+  get hasActiveFilters(): boolean {
+    return (
+      !!this.searchControl.value?.trim() ||
+      this.selectedStatus !== 'all' ||
+      (!!this.prizeControl.value && this.prizeControl.value !== 'all')
+    );
+  }
+
+  viewApplication(app: HumanSuperiorityApplication): void {
+    if (!app._id) return;
+    this.router.navigateByUrl(humanDetailsRoute(this.roleArea, app._id));
+  }
+
+  canDelete(app: HumanSuperiorityApplication): boolean {
+    return app.status === 'draft';
+  }
+
+  async deleteApplication(app: HumanSuperiorityApplication): Promise<void> {
+    if (!app._id || !this.canDelete(app) || this.deletingId) return;
+
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف طلب التفوق هذا؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.',
+      {
+        title: 'حذف طلب التفوق',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
+    if (!confirmed) return;
+
+    const id = app._id;
+    this.actionError = null;
+    this.deletingId = id;
+    this.cdr.markForCheck();
+
+    this.service
+      .deleteApplication(id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deletingId = null;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.applications = this.applications.filter((a) => a._id !== id);
+          // ✅ تحديث قائمة الجوائز بعد الحذف
+          this.availablePrizes = this.extractUniquePrizes(this.applications);
+          this.applyFilters();
+          this.notificationService.showSuccess('تم حذف طلب التفوق بنجاح', 'تم بنجاح');
+        },
+        error: (err) => {
+          this.actionError = getComponentErrorMessage(
+            err,
+            'تعذّر حذف الطلب، يُرجى المحاولة مرة أخرى.',
+          );
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  trackById(_: number, app: HumanSuperiorityApplication): string {
+    return app._id || String(_);
+  }
+
+  trackByString(_: number, value: string): string {
+    return value;
+  }
+
+  // ✅ trackBy لدروب داون الجوائز
+  trackByPrizeId(_: number, prize: Prize): string {
+    return prize._id;
+  }
+
+  /* ============================================================
+     Assign Judges
+     ============================================================ */
+  showJudgeModal = false;
+  judgeModalApp: HumanSuperiorityApplication | null = null;
+  judgeOptions: HumanJudgeOption[] = [];
+  judgesLoading = false;
+  judgesError: string | null = null;
+  judgeSearch = '';
+  selectedJudgeIds: string[] = [];
+  savingJudges = false;
+  judgeAssignmentError: string | null = null;
+  originalJudgeIds: string[] = [];
+
+  getJudgesCount(app: HumanSuperiorityApplication): number {
+    return Array.isArray(app?.judgmentIds) ? app.judgmentIds.length : 0;
+  }
+
+  judgesCountLabel(count: number): string {
+    if (count === 0) return 'غير معيَّن';
+    if (count === 1) return 'محكّم واحد';
+    if (count === 2) return 'محكمان';
+    return `${count} محكمين`;
+  }
+
+  getJudgeNames(app: HumanSuperiorityApplication): string {
+    const entries = Array.isArray(app?.judgmentIds) ? app.judgmentIds : [];
+    const names = entries
+      .map((entry) => {
+        if (typeof entry === 'string') return this.getJudgeOptionName(entry);
+        return entry?.fullName || '';
+      })
+      .filter((name) => name && name !== 'محكّم');
+    return names.length ? names.join('، ') : 'لا يوجد محكمون معيَّنون';
+  }
+
+  openJudgeModal(app: HumanSuperiorityApplication): void {
+    if (!app?._id) return;
+    this.judgeModalApp = app;
+    this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
+    this.originalJudgeIds = [...this.selectedJudgeIds];
+    this.judgeSearch = '';
+    this.judgeAssignmentError = null;
+    this.showJudgeModal = true;
+    this.loadJudgesList();
+    this.cdr.markForCheck();
+  }
+
+  closeJudgeModal(): void {
+    this.showJudgeModal = false;
+    this.judgeModalApp = null;
+    this.savingJudges = false;
+    this.judgeAssignmentError = null;
+    this.judgeSearch = '';
+    this.originalJudgeIds = [];
+    this.cdr.markForCheck();
+  }
+
+  loadJudgesList(): void {
+    this.judgesLoading = true;
+    this.judgesError = null;
+
+    this.authService
+      .getAllUsers(1, 100, 'judge' as UserRole)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((err) => {
+          this.judgesError = getComponentErrorMessage(err, 'فشل تحميل قائمة المحكمين');
+          return of({ users: [] });
+        }),
+        finalize(() => {
+          this.judgesLoading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe((res: any) => {
+        const users: any[] = res?.users || [];
+        this.judgeOptions = users
+          .map((u): HumanJudgeOption | null => {
+            const id = u?.id || u?._id;
+            if (!id) return null;
+            return {
+              id: String(id),
+              fullName: u.fullName || 'بدون اسم',
+              email: u.email || '',
+              scientificDegree: u.scientificDegree || null,
+              college: u.college?.title || u.college || null,
+              department: u.department?.title || u.department || null,
+            };
+          })
+          .filter((j): j is HumanJudgeOption => !!j);
+        this.cdr.markForCheck();
+      });
+  }
+
+  private extractJudgeIds(
+    entries: HumanSuperiorityApplication['judgmentIds'],
+  ): string[] {
+    if (!Array.isArray(entries)) return [];
+    return entries
+      .map((entry) => (typeof entry === 'string' ? entry : entry?._id))
+      .filter((id): id is string => !!id);
+  }
+
+  get filteredJudgeOptions(): HumanJudgeOption[] {
+    const applicantId = this.judgeModalApplicantId;
+    const candidates = this.judgeOptions.filter(
+      (j) => String(j.id) !== applicantId,
+    );
+    const q = (this.judgeSearch || '').trim().toLowerCase();
+    if (!q) return candidates;
+    return candidates.filter((j) =>
+      [j.fullName, j.email, j.college, j.department, j.scientificDegree]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q)),
+    );
+  }
+
+  isJudgeSelected(judgeId: string): boolean {
+    return this.selectedJudgeIds.includes(judgeId);
+  }
+
+  /**
+   * ✅ قواعد تعيين المحكّمين لجائزة التفوق — من الخلفية (`judgeAssignment`).
+   *    يأتي النطاق من الـmetadata (0 - 3)، ولذا لا يُعد أقل من 3 ممنوعًا.
+   */
+  get judgeRules(): JudgeAssignmentRules {
+    return this.formRules.judgeAssignmentRules('superiority');
+  }
+
+  /** أقصى عدد محكّمين مسموح (العدد الموصى به من الباك). */
+  /** المحكّم الرابع متاح لهذا الطلب (أهلية أو مفعّل) — الحد الأقصى 4 بدل 3. */
+  get judgeModalHasFourth(): boolean {
+    const app: any = this.judgeModalApp as any;
+    return (
+      !!app?.fourthJudgeEligible ||
+      (app?.judgeProgress || []).some((p: any) => p?.slot === 'fourth')
+    );
+  }
+
+  /** معرّف مقدّم الطلب المفتوح في نافذة التعيين — لا يُعيَّن محكّمًا على طلبه. */
+  get judgeModalApplicantId(): string {
+    const applicant: any = (this.judgeModalApp as any)?.applicantId;
+    if (!applicant) return '';
+    return typeof applicant === 'object'
+      ? String(applicant._id || applicant.id || '')
+      : String(applicant);
+  }
+
+  get requiredJudgesCount(): number {
+    return this.judgeRules.max + (this.judgeModalHasFourth ? 1 : 0);
+  }
+
+  /** أقل عدد مسموح. */
+  get minJudgesCount(): number {
+    return this.judgeRules.min;
+  }
+
+  get judgeCountError(): string {
+    return this.judgeModalHasFourth
+      ? `قائمة المحكّمين: يلزم من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم`
+      : this.judgeRules.countMessage;
+  }
+
+  get judgeCountHint(): string {
+    return this.judgeModalHasFourth
+      ? `قائمة المحكّمين: من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم (بما فيهم المحكّم الرابع).`
+      : this.judgeRules.hint;
+  }
+
+  get isJudgeCountValid(): boolean {
+    const count = this.selectedJudgeIds.length;
+    return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
+  }
+
+  /** ✅ المدى المسموح للعرض: "3" لو محدّد، "0 - 3" لو نطاق. */
+  get judgeCountRange(): string {
+    return this.judgeRules.isExact
+      ? `${this.requiredJudgesCount}`
+      : `${this.judgeRules.min} - ${this.requiredJudgesCount}`;
+  }
+
+  /** ✅ هل العدد الحالي أقل من المستهدف؟ (مسموح، والمطابق للمثالي أنه كامل) */
+  get isBelowRecommendedCount(): boolean {
+    return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
+  }
+
+  /** ✅ حالة العدّاد للستايل. */
+  get judgeCountState(): 'ok' | 'below' | 'over' {
+    const count = this.selectedJudgeIds.length;
+    if (count > this.requiredJudgesCount) return 'over';
+    if (this.isBelowRecommendedCount) return 'below';
+    return 'ok';
+  }
+
+  toggleJudgeSelection(judgeId: string): void {
+    if (String(judgeId) === this.judgeModalApplicantId) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
+    if (this.isJudgeSelected(judgeId)) {
+      this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
+      this.judgeAssignmentError = null;
+    } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
+      this.judgeAssignmentError = this.judgeCountError;
+    } else {
+      this.selectedJudgeIds = [...this.selectedJudgeIds, judgeId];
+      this.judgeAssignmentError = null;
+    }
+    this.cdr.markForCheck();
+  }
+
+
+  removeSelectedJudge(judgeId: string): void {
+    this.selectedJudgeIds = this.selectedJudgeIds.filter((id) => id !== judgeId);
+    this.cdr.markForCheck();
+  }
+
+  getJudgeOptionName(judgeId: string): string {
+    const option = this.judgeOptions.find((j) => j.id === judgeId);
+    if (option) return option.fullName;
+
+    const entry = (this.judgeModalApp?.judgmentIds || []).find(
+      (e) => (typeof e === 'string' ? e : e?._id) === judgeId,
+    );
+    if (entry && typeof entry !== 'string') {
+      return entry.fullName || 'محكّم';
+    }
+    return 'محكّم';
+  }
+
+  saveJudges(): void {
+    const app = this.judgeModalApp;
+    if (!app?._id || this.savingJudges) return;
+
+    if (!this.isJudgeCountValid) {
+      this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
+    }
+
+
+    if (this.judgeModalApplicantId && this.selectedJudgeIds.some((id) => String(id) === this.judgeModalApplicantId)) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
+    this.savingJudges = true;
+    this.judgeAssignmentError = null;
+    this.cdr.markForCheck();
+
+    this.service
+      .assignJudgers({
+        applicationId: app._id,
+        judgeIds: this.selectedJudgeIds,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingJudges = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.notificationService.showSuccess('تم تعيين المحكمين بنجاح', 'تم بنجاح');
+          this.closeJudgeModal();
+          this.loadApplications();
+        },
+        error: (err) => {
+          this.judgeAssignmentError = getComponentErrorMessage(
+            err,
+            'فشل تعيين المحكمين',
+          );
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
+     Row helpers
+     ============================================================ */
+  getAwardTitle(app: HumanSuperiorityApplication): string {
+    const award = (app.awardId as any) || (app as any).award;
+    if (!award || typeof award === 'string') return 'جائزة بدون اسم';
+    return award.title || award.name || 'جائزة بدون اسم';
+  }
+
+  getApplicantName(app: HumanSuperiorityApplication): string {
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (!applicant || typeof applicant === 'string') return 'غير معروف';
+    return applicant.fullName || applicant.email || 'غير معروف';
+  }
+
+  getApplicantEmail(app: HumanSuperiorityApplication): string {
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (!applicant || typeof applicant === 'string') return '—';
+    return applicant.email || '—';
+  }
+
+  getApplicantInitial(app: HumanSuperiorityApplication): string {
+    const name = this.getApplicantName(app);
+    if (name === 'غير معروف') return '?';
+    const clean = name.replace(/^\s*(?:أ\.?\s*د|د|أ|م)\s*[\/.]\s*/, '');
+    return (clean || name).charAt(0).toUpperCase();
+  }
+
+  getApplicantDegree(app: HumanSuperiorityApplication): string {
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (!applicant || typeof applicant === 'string') return '—';
+    return applicant.scientificDegree || '—';
+  }
+
+  getResearchCount(app: HumanSuperiorityApplication): number {
+    return Array.isArray(app.internationalResearchEvaluation)
+      ? app.internationalResearchEvaluation.length
+      : 0;
+  }
+
+  getFinalScore(app: HumanSuperiorityApplication): string {
+    const score = app.finalAvgScore;
+    return score === null || score === undefined ? '—' : String(score);
+  }
+
+  formatDate(value: string | null, fallback = '—'): string {
+    if (!value) return fallback;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return fallback;
+    return d.toLocaleDateString('ar-EG', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+}

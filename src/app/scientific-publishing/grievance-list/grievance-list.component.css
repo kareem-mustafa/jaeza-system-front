@@ -1,0 +1,917 @@
+/* =========================================================
+   Grievance List
+   جامعة قنا — نظام إدارة الجوائز
+   =========================================================
+   كل القيم من نظام التصميم الموحّد (src/styles/design-system.css)
+   ========================================================= */
+
+:host {
+  display: block;
+}
+
+/* =========================================================
+   Page Wrapper
+   ========================================================= */
+
+.grievance-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-section);
+  padding: var(--ds-space-page-y) var(--ds-space-page-x) var(--space-4xl);
+  font-family: var(--ds-font);
+  background: var(--ds-canvas);
+  min-height: 100%;
+  direction: rtl;
+  box-sizing: border-box;
+}
+
+/* ✅ Award Tag in header */
+.banner-award-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: 4px;
+  padding: 6px 14px;
+  background: var(--ds-banner-soft);
+  border: 1px solid var(--ds-banner-soft-2);
+  border-radius: var(--ds-radius-chip);
+  color: var(--ds-banner-text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-extrabold);
+  width: fit-content;
+  max-width: 100%;
+}
+
+.banner-award-tag > i:first-child {
+  color: var(--ds-warning);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.banner-award-tag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 340px;
+}
+
+.banner-award-tag .lock-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-banner-soft-2);
+  color: var(--ds-banner);
+  font-size: 9px;
+  flex-shrink: 0;
+}
+
+/* Stat box — light */
+.banner-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--space-md) var(--space-lg);
+  background: var(--ds-banner-soft);
+  border: 1px solid var(--ds-banner-soft-2);
+  border-radius: var(--ds-radius-panel);
+  min-width: 140px;
+  flex-shrink: 0;
+}
+
+.banner-stat-value {
+  font-size: var(--fs-3xl);
+  font-weight: var(--fw-extrabold);
+  line-height: 1;
+  color: var(--ds-banner-text);
+}
+
+.banner-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  color: var(--ds-banner);
+}
+
+.banner-stat-label i {
+  font-size: 11px;
+}
+
+/* =========================================================
+   Filters Card
+   ========================================================= */
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.filter-item.search-item {
+  flex: 2 1 320px;
+  min-width: 240px;
+}
+.filter-item.award-item {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.filter-item label {
+  font-size: var(--ds-label-size);
+  font-weight: var(--fw-bold);
+  color: var(--ds-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-item label i {
+  color: var(--ds-brand);
+  font-size: 11px;
+}
+
+.input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.input-wrapper .input-icon {
+  position: absolute;
+  right: var(--space-base);
+  color: var(--gray-400);
+  font-size: 13px;
+  pointer-events: none;
+  transition: color var(--ds-duration) var(--ds-ease);
+  z-index: 1;
+}
+
+.input-wrapper:focus-within .input-icon {
+  color: var(--ds-brand);
+}
+
+.input-wrapper input,
+.input-wrapper select {
+  width: 100%;
+  min-height: var(--input-h);
+  padding: var(--input-pad-y) 40px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--ds-radius-control);
+  background: var(--input-bg);
+  font-family: inherit;
+  font-size: var(--ds-body-size);
+  color: var(--ds-ink-soft);
+  transition: border-color var(--ds-duration) var(--ds-ease),
+    box-shadow var(--ds-duration) var(--ds-ease);
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.input-wrapper input:focus,
+.input-wrapper select:focus {
+  outline: none;
+  border-color: var(--input-focus);
+  background: var(--input-bg);
+  box-shadow: 0 0 0 3px var(--input-ring);
+}
+
+.input-wrapper input::placeholder {
+  color: var(--input-placeholder);
+}
+
+.input-wrapper select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 14px center;
+  background-size: 16px;
+  padding-left: 40px;
+}
+
+.input-wrapper select:disabled {
+  background: var(--input-disabled-bg);
+  color: var(--gray-400);
+  cursor: not-allowed;
+}
+
+/* ✅ Award filter — auto-locked look */
+.filter-item.award-item.is-locked .input-wrapper select {
+  background: var(--ds-brand-soft);
+  border-color: var(--ds-brand-soft-2);
+  color: var(--ds-brand-strong);
+  font-weight: var(--fw-bold);
+  cursor: default;
+}
+
+.filter-item.award-item.is-locked .input-icon {
+  color: var(--ds-brand);
+}
+
+.lock-badge {
+  position: absolute;
+  left: var(--space-base);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  color: var(--ds-brand);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-brand-soft-2);
+  border-radius: var(--ds-radius-chip);
+  padding: 2px 7px;
+  font-weight: var(--fw-bold);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* =========================================================
+   Buttons
+   ========================================================= */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 20px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--ease);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.btn i {
+  font-size: 13px;
+}
+
+.btn-clear {
+  background: var(--warning-light);
+  color: var(--warning-text);
+  border-color: #fde68a;
+}
+
+.btn-clear:hover {
+  background: #fef3c7;
+  border-color: var(--warning);
+  transform: translateY(-1px);
+}
+
+.btn-outline {
+  background: #fff;
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-outline:hover {
+  background: var(--primary);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+/* =========================================================
+   Table Card — NO SCROLL
+   ========================================================= */
+
+.table-card {
+  background: #fff;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.grievance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  direction: rtl;
+  table-layout: auto;
+}
+
+.grievance-table thead {
+  background: linear-gradient(
+    135deg,
+    var(--primary-soft) 0%,
+    var(--primary-soft-2) 100%
+  );
+}
+
+.grievance-table th {
+  padding: 14px 12px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary-darker);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--primary-soft-2);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  vertical-align: middle;
+}
+
+.grievance-table th i {
+  color: var(--primary);
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.grievance-table tbody tr {
+  border-bottom: 1px solid var(--gray-100);
+  transition: background var(--ease);
+}
+
+.grievance-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.grievance-table tbody tr.clickable {
+  cursor: pointer;
+}
+
+.grievance-table tbody tr.clickable:hover {
+  background: linear-gradient(90deg, transparent 0%, var(--primary-soft) 100%);
+}
+
+.grievance-table td {
+  padding: 14px 12px;
+  color: var(--gray-700);
+  vertical-align: middle;
+  text-align: right;
+}
+
+.grievance-table .center {
+  text-align: center;
+}
+
+/* =========================================================
+   Cells
+   ========================================================= */
+
+.ref-code {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    var(--primary-soft) 0%,
+    var(--primary-soft-2) 100%
+  );
+  color: var(--primary-darker);
+  font-size: 11px;
+  font-weight: 800;
+  direction: ltr;
+  white-space: nowrap;
+  border: 1px solid var(--primary-soft-2);
+  font-family: var(--font-family);
+  letter-spacing: 0.3px;
+}
+
+.applicant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(
+    135deg,
+    var(--primary) 0%,
+    var(--primary-darker) 100%
+  );
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 14px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 10px rgba(31, 65, 104, 0.22);
+}
+
+.applicant-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.applicant-meta .name {
+  font-weight: 700;
+  color: var(--gray-800);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+  font-size: 13px;
+}
+
+.applicant-meta .email {
+  font-size: 11px;
+  color: var(--gray-500);
+  direction: ltr;
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+.award-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 180px;
+  font-weight: 700;
+  color: var(--gray-800);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+.award-name i {
+  color: var(--warning);
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.reason {
+  display: inline-block;
+  max-width: 220px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--gray-600);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: var(--ds-radius-chip);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-extrabold);
+  white-space: nowrap;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  border: 1px solid var(--ds-line);
+}
+
+.status-draft {
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  border-color: var(--ds-line);
+}
+
+.status-pending {
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning-text);
+  border-color: var(--ds-warning-line);
+}
+
+.status-under_review {
+  background: var(--ds-info-soft);
+  color: var(--ds-info-text);
+  border-color: var(--ds-info-line);
+}
+
+.status-evaluated,
+.status-finished {
+  background: var(--ds-success-soft);
+  color: var(--ds-success-text);
+  border-color: var(--ds-success-line);
+}
+
+.status-rejected {
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger-text);
+  border-color: var(--ds-danger-line);
+}
+
+.status-grievance {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border-color: var(--warning-border);
+}
+
+.status-grievance_editing {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border-color: var(--warning-border);
+}
+
+.date {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  color: var(--gray-500);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.date i {
+  color: var(--primary);
+  font-size: 10px;
+}
+
+/* =========================================================
+   Row Action
+   ========================================================= */
+
+.btn-view-details {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid var(--ds-brand-soft-2);
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-brand-soft);
+  color: var(--ds-brand);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: background-color var(--ds-duration) var(--ds-ease),
+    color var(--ds-duration) var(--ds-ease),
+    border-color var(--ds-duration) var(--ds-ease);
+  white-space: nowrap;
+}
+
+.btn-view-details i {
+  font-size: 10px;
+}
+
+.btn-view-details:hover {
+  background: var(--ds-brand);
+  border-color: var(--ds-brand);
+  color: var(--text-white);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.22);
+}
+
+/* =========================================================
+   السماح بالتعديل بعد التظلم
+   ========================================================= */
+
+.actions-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-allow-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 12px;
+  border: 1px solid var(--ds-warning-line);
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning-text);
+  font-family: inherit;
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  cursor: pointer;
+  transition: background-color var(--ds-duration) var(--ds-ease),
+    color var(--ds-duration) var(--ds-ease),
+    border-color var(--ds-duration) var(--ds-ease);
+  white-space: nowrap;
+}
+
+.btn-allow-edit i {
+  font-size: 10px;
+}
+
+.btn-allow-edit:hover:not(:disabled) {
+  background: var(--ds-warning);
+  border-color: var(--ds-warning);
+  color: var(--text-white);
+  transform: translateY(-1px);
+}
+
+.btn-allow-edit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.allow-edit-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--ds-success-line);
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-success-soft);
+  color: var(--ds-success-text);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-bold);
+  white-space: nowrap;
+}
+
+.allow-edit-badge i {
+  font-size: 10px;
+}
+
+/* =========================================================
+   Table Footer
+   ========================================================= */
+
+.table-footer {
+  padding: 14px 18px;
+  border-top: 1px solid var(--gray-100);
+  background: var(--gray-50);
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+
+@media (max-width: 1200px) {
+  .reason {
+    max-width: 180px;
+  }
+  .award-name {
+    max-width: 160px;
+  }
+  .applicant-meta .name,
+  .applicant-meta .email {
+    max-width: 140px;
+  }
+}
+
+@media (max-width: 992px) {
+  .grievance-page {
+    padding: 20px 16px;
+    gap: 16px;
+  }
+
+  .banner-stat-value {
+    font-size: var(--fs-2xl);
+  }
+  .banner-stat {
+    min-width: 120px;
+    padding: 12px 20px;
+  }
+
+  .reason {
+    max-width: 140px;
+  }
+  .award-name {
+    max-width: 130px;
+  }
+  .applicant-meta .name,
+  .applicant-meta .email {
+    max-width: 120px;
+  }
+}
+
+@media (max-width: 768px) {
+  .grievance-page {
+    padding: 16px 14px;
+    gap: 14px;
+  }
+
+  /* Header → stacked */
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .banner-stat {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 12px 18px;
+    min-width: auto;
+  }
+
+  .banner-stat-value {
+    font-size: var(--fs-xl);
+  }
+
+  /* Filters → stacked */
+  .filters-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+  }
+  .filter-item,
+  .filter-item.search-item,
+  .filter-item.award-item {
+    min-width: 100%;
+    flex: 1 1 100%;
+  }
+  .btn-clear {
+    width: 100%;
+  }
+
+  /* Table → Cards */
+  .table-card {
+    overflow: visible;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+
+  .grievance-table {
+    display: block;
+  }
+
+  .grievance-table thead {
+    display: none;
+  }
+
+  .grievance-table tbody {
+    display: block;
+  }
+
+  .grievance-table tbody tr {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 12px;
+    padding: 14px 16px;
+    overflow: hidden;
+    transition: all var(--ease);
+  }
+
+  .grievance-table tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .grievance-table tbody tr.clickable:hover {
+    background: #fff;
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-soft-2);
+  }
+
+  .grievance-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--gray-100);
+    text-align: right;
+    font-size: 13px;
+    max-width: none;
+  }
+
+  .grievance-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .grievance-table tbody td::before {
+    content: attr(data-label);
+    font-weight: 800;
+    color: var(--gray-500);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    flex-shrink: 0;
+  }
+
+  .applicant {
+    justify-content: flex-end;
+  }
+  .applicant-meta {
+    align-items: flex-end;
+  }
+  .applicant-meta .name,
+  .applicant-meta .email {
+    max-width: 180px;
+  }
+
+  .reason {
+    max-width: 180px;
+    text-align: left;
+    white-space: normal;
+  }
+  .award-name {
+    max-width: 180px;
+  }
+
+  .grievance-table .center {
+    padding-top: 10px;
+  }
+  .grievance-table .center::before {
+    display: none;
+  }
+  .btn-view-details {
+    width: 100%;
+    justify-content: center;
+  }
+  .btn-allow-edit {
+    width: 100%;
+    justify-content: center;
+  }
+  .allow-edit-badge {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .table-footer {
+    padding: 12px 14px;
+    background: #fff;
+    border-radius: var(--radius);
+    border: 1px solid var(--gray-200);
+  }
+}
+
+@media (max-width: 480px) {
+  .grievance-page {
+    padding: 12px 10px;
+    gap: 12px;
+  }
+
+  .page-banner {
+    padding: 16px;
+  }
+  .banner-icon {
+    width: 46px;
+    height: 46px;
+    font-size: 20px;
+    border-radius: 12px;
+  }
+  .banner-text h1 {
+    font-size: 18px;
+  }
+  .banner-text .subtitle {
+    font-size: 11.5px;
+  }
+  .banner-stat-value {
+    font-size: 22px;
+  }
+  .banner-stat-label {
+    font-size: 11px;
+  }
+
+  .filters-card {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .grievance-table tbody tr {
+    padding: 12px 14px;
+  }
+  .grievance-table tbody td {
+    font-size: 12.5px;
+    padding: 7px 0;
+  }
+
+  .applicant-meta .name,
+  .applicant-meta .email {
+    max-width: 140px;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+  }
+
+  .reason {
+    max-width: 140px;
+  }
+  .award-name {
+    max-width: 140px;
+    font-size: 12.5px;
+  }
+
+  .status {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+  .ref-code {
+    font-size: 11px;
+    padding: 4px 10px;
+  }
+}

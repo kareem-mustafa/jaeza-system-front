@@ -1,0 +1,11 @@
+<div class="hd-cat-head">
+  <span class="hd-cat-head__icon">
+    <i [ngClass]="iconClass" aria-hidden="true"></i>
+  </span>
+  <h4 class="hd-cat-head__title">{{ title }}</h4>
+  <span class="hd-count" *ngIf="count !== null && count !== undefined && count !== ''">{{ count }}</span>
+  <span class="hd-cat-head__actions">
+    <ng-content select="[card-actions]"></ng-content>
+  </span>
+</div>
+<ng-content></ng-content>

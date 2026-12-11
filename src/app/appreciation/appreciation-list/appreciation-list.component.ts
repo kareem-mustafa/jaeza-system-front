@@ -1,0 +1,845 @@
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  inject,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+} from '@angular/core';
+import { Router, ActivatedRoute } from '@angular/router';
+import { FormControl } from '@angular/forms';
+import { Subject, Observable, takeUntil, finalize, of, forkJoin } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+
+import { AuthService } from '../../core/services/auth.service';
+import { AppreciationService } from '../services/appreciation.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { ConfirmationService } from '../../core/services/confirmation.service';
+import { CategoryService } from '../../core/services/category.service';
+import { PrizeService } from '../../core/services/prize.service';
+import { AwardService } from '../../core/services/award.service';
+import {
+  FormRulesService,
+  JudgeAssignmentRules,
+} from '../../core/services/form-rules.service';
+import {
+  AppreciationApplication,
+  AppreciationStatus,
+  AppreciationJudgeOption,
+  APPRECIATION_STATUS_LABELS,
+  APPRECIATION_STATUS_COLORS,
+} from '../models/appreciation.models';
+import { Category } from '../../core/models/category';
+import { Prize } from '../../core/models/prize';
+import { Award } from '../../core/models/award';
+import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { statusTone } from '../../core/utils/status-tone';
+import { awardTypeIdOf } from '../../core/utils/award-scope';
+import { UserRole } from '../../core/models/auth';
+import { appreciationDetailsRoute } from '../utils/appreciation-routes';
+
+/** جائزة الجامعة التقديرية — قطاع العلوم والبحث العلمي التطبيقي */
+const PRIZE_TITLE_KEYWORD = 'تقديرية';
+
+@Component({
+  selector: 'app-appreciation-list',
+  templateUrl: './appreciation-list.component.html',
+  styleUrls: ['./appreciation-list.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AppreciationListComponent implements OnInit, OnDestroy {
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly authService = inject(AuthService);
+  private readonly service = inject(AppreciationService);
+  private readonly categoryService = inject(CategoryService);
+  private readonly prizeService = inject(PrizeService);
+  private readonly awardService = inject(AwardService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly formRules = inject(FormRulesService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
+
+  readonly roleArea: 'admin' | 'supervisor' = this.resolveRoleArea();
+
+  applications: AppreciationApplication[] = [];
+  filteredApplications: AppreciationApplication[] = [];
+  loading = false;
+  error: string | null = null;
+
+  searchControl = new FormControl('');
+  selectedStatus: AppreciationStatus | 'all' = 'all';
+
+  awardControl = new FormControl<string>('all');
+  availableAwards: Award[] = [];
+
+  categoryControl = new FormControl<string>('all');
+  availableCategories: Category[] = [];
+
+  private allCategories: Category[] = [];
+  private allAwards: Award[] = [];
+
+  fixedPrize: Prize | null = null;
+
+  readonly statusOptions: Array<{
+    value: AppreciationStatus | 'all';
+    label: string;
+  }> = [
+    { value: 'all', label: 'جميع الحالات' },
+    { value: 'draft', label: APPRECIATION_STATUS_LABELS.draft },
+    { value: 'pending', label: APPRECIATION_STATUS_LABELS.pending },
+    { value: 'under_review', label: APPRECIATION_STATUS_LABELS.under_review },
+    { value: 'evaluated', label: APPRECIATION_STATUS_LABELS.evaluated },
+  ];
+
+  currentPage = 1;
+  readonly pageSize = 10;
+  totalPages = 0;
+
+  deletingId: string | null = null;
+  actionError: string | null = null;
+
+  getStatusLabel(status: string): string {
+    return (
+      (APPRECIATION_STATUS_LABELS as Record<string, string>)[status] ?? status
+    );
+  }
+
+  getStatusColor(status: string): string {
+    return (
+      (APPRECIATION_STATUS_COLORS as Record<string, string>)[status] ?? 'gray'
+    );
+  }
+
+  readonly statusTone = statusTone;
+
+  readonly currentUserRole: UserRole | null =
+    this.authService.getCurrentUser()?.role ?? null;
+
+  constructor() {
+    this.searchControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.applyFilters());
+
+    this.awardControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => this.applyFilters());
+
+    this.categoryControl.valueChanges
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.refreshAvailableAwards();
+        this.applyFilters();
+      });
+  }
+
+  ngOnInit(): void {
+    this.loadApplications();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private resolveRoleArea(): 'admin' | 'supervisor' {
+    const area = this.route.snapshot.data['roleArea'];
+    if (area === 'admin' || area === 'supervisor') return area;
+    return this.authService.getCurrentUser()?.role === 'supervisor'
+      ? 'supervisor'
+      : 'admin';
+  }
+
+  loadApplications(): void {
+    this.loading = true;
+    this.error = null;
+    this.actionError = null;
+
+    forkJoin({
+      apps: this.service.getAllApplications().pipe(
+        catchError((err) => {
+          this.error = getComponentErrorMessage(
+            err,
+            'فشل تحميل طلبات جائزة الجامعة التقديرية',
+          );
+          return of([] as AppreciationApplication[]);
+        }),
+      ),
+      categories: this.categoryService.getCategories().pipe(
+        catchError(() => of({ success: false, data: [] as Category[] })),
+      ),
+      prizes: this.prizeService.getPrizes().pipe(
+        catchError(() => of({ success: false, data: [] as Prize[] })),
+      ),
+      awards: this.awardService.getAwards().pipe(
+        catchError(() => of({ success: false, data: [] as Award[] })),
+      ),
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(({ apps, categories, prizes, awards }) => {
+        this.loading = false;
+
+        this.applications = (apps || []).slice().sort(
+          (a, b) => this.toTime(b.createdAt) - this.toTime(a.createdAt),
+        );
+
+        this.allCategories = categories?.data || [];
+        this.fixedPrize = this.findPrize(prizes?.data || []);
+        this.availableCategories = this.filterCategoriesForPrize(
+          this.allCategories,
+        );
+        this.allAwards = this.buildAllAwardsList(awards?.data || []);
+        this.refreshAvailableAwards();
+
+        this.applyFilters();
+        this.cdr.markForCheck();
+      });
+  }
+
+  private toTime(value?: string | null): number {
+    if (!value) return 0;
+    const t = new Date(value).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+
+  private buildAllAwardsList(apiAwards: Award[]): Award[] {
+    const map = new Map<string, Award>();
+
+    for (const app of this.applications) {
+      const award = (app.awardId as any) || (app as any).award;
+      if (!award || typeof award === 'string') continue;
+      if (!map.has(award._id)) {
+        map.set(award._id, {
+          ...(award as Award),
+          _id: award._id,
+          title: award.title || award.name || 'جائزة بدون اسم',
+        } as Award);
+      }
+    }
+
+    if (this.fixedPrize) {
+      const prizeId = this.fixedPrize._id;
+      for (const a of apiAwards || []) {
+        if (a?._id && !map.has(a._id) && awardTypeIdOf(a) === prizeId) {
+          map.set(a._id, {
+            ...a,
+            title: a.title || (a as any).name || 'جائزة بدون اسم',
+          } as Award);
+        }
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) =>
+      (a.title || '').localeCompare(b.title || '', 'ar'),
+    );
+  }
+
+  private refreshAvailableAwards(): void {
+    const selectedCategoryId = this.categoryControl.value;
+
+    if (!selectedCategoryId || selectedCategoryId === 'all') {
+      this.availableAwards = [...this.allAwards];
+      this.resetInvalidAward();
+      return;
+    }
+
+    let filtered = this.allAwards.filter(
+      (award) => this.resolveAwardCategoryId(award) === selectedCategoryId,
+    );
+
+    if (filtered.length === 0) {
+      const awardIdsInCategory = new Set<string>();
+      for (const app of this.applications) {
+        if (this.resolveCategoryId(app) === selectedCategoryId) {
+          const awardId = this.resolveAwardId(app);
+          if (awardId) awardIdsInCategory.add(awardId);
+        }
+      }
+      filtered = this.allAwards.filter((a) => awardIdsInCategory.has(a._id));
+    }
+
+    this.availableAwards = filtered;
+    this.resetInvalidAward();
+  }
+
+  private resetInvalidAward(): void {
+    const currentAward = this.awardControl.value;
+    if (
+      currentAward &&
+      currentAward !== 'all' &&
+      !this.availableAwards.some((a) => a._id === currentAward)
+    ) {
+      this.awardControl.setValue('all', { emitEvent: false });
+    }
+  }
+
+  private resolveAwardCategoryId(award: Award): string | null {
+    const raw = (award as any).category || (award as any).categoryId;
+    if (!raw) return null;
+    return typeof raw === 'object' ? raw._id || raw.id : raw;
+  }
+
+  private findPrize(prizes: Prize[]): Prize | null {
+    return (
+      prizes.find((p) => (p.title || '').includes(PRIZE_TITLE_KEYWORD)) || null
+    );
+  }
+
+  private filterCategoriesForPrize(categories: Category[]): Category[] {
+    if (!this.fixedPrize) {
+      return this.dedupeCategories(categories);
+    }
+    const prizeId = this.fixedPrize._id;
+    const filtered = categories.filter((cat) => awardTypeIdOf(cat) === prizeId);
+    return this.dedupeCategories(filtered);
+  }
+
+  private dedupeCategories(categories: Category[]): Category[] {
+    const map = new Map<string, Category>();
+    for (const cat of categories) {
+      const key = (cat.title || '').trim();
+      if (key && !map.has(key)) {
+        map.set(key, cat);
+      }
+    }
+    return Array.from(map.values());
+  }
+
+  get stats() {
+    const count = (status: AppreciationStatus) =>
+      this.applications.filter((a) => a.status === status).length;
+
+    return {
+      total: this.applications.length,
+      draft: count('draft'),
+      pending: count('pending'),
+      underReview: count('under_review'),
+      evaluated: count('evaluated'),
+    };
+  }
+
+  private resolveAwardId(app: AppreciationApplication): string | null {
+    const raw = (app as any).awardId || (app as any).award;
+    if (!raw) return null;
+    return typeof raw === 'object' ? raw._id || raw.id : raw;
+  }
+
+  private resolveCategoryId(app: AppreciationApplication): string | null {
+    const raw = (app as any).categoryId || (app as any).category;
+    if (raw) {
+      return typeof raw === 'object' ? raw._id || raw.id : raw;
+    }
+
+    const award = (app.awardId as any) || (app as any).award;
+    if (award && typeof award === 'object') {
+      const awardCat = award.category || award.categoryId;
+      if (awardCat) {
+        return typeof awardCat === 'object'
+          ? awardCat._id || awardCat.id
+          : awardCat;
+      }
+    }
+
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (applicant && typeof applicant === 'object') {
+      const userCat = applicant.category || applicant.categoryId;
+      if (userCat) {
+        return typeof userCat === 'object'
+          ? userCat._id || userCat.id
+          : userCat;
+      }
+    }
+
+    return null;
+  }
+
+  applyFilters(): void {
+    const term = (this.searchControl.value || '').trim().toLowerCase();
+    const selectedAwardId = this.awardControl.value;
+    const selectedCategoryId = this.categoryControl.value;
+
+    this.filteredApplications = this.applications.filter((app) => {
+      if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
+        return false;
+      }
+
+      if (selectedAwardId && selectedAwardId !== 'all') {
+        if (this.resolveAwardId(app) !== selectedAwardId) return false;
+      }
+
+      if (selectedCategoryId && selectedCategoryId !== 'all') {
+        if (this.resolveCategoryId(app) !== selectedCategoryId) return false;
+      }
+
+      if (term) {
+        const code = (app.referenceCode || '').toLowerCase();
+        const awardTitle = this.getAwardTitle(app).toLowerCase();
+        const applicantName = this.getApplicantName(app).toLowerCase();
+        if (
+          !code.includes(term) &&
+          !awardTitle.includes(term) &&
+          !applicantName.includes(term)
+        ) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    this.totalPages = Math.max(
+      1,
+      Math.ceil(this.filteredApplications.length / this.pageSize),
+    );
+    if (this.currentPage > this.totalPages) {
+      this.currentPage = this.totalPages;
+    }
+
+    this.cdr.markForCheck();
+  }
+
+  onStatusChange(): void {
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  clearFilters(): void {
+    this.searchControl.setValue('', { emitEvent: false });
+    this.selectedStatus = 'all';
+    this.awardControl.setValue('all', { emitEvent: false });
+    this.categoryControl.setValue('all', { emitEvent: false });
+    this.refreshAvailableAwards();
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  get paginatedApplications(): AppreciationApplication[] {
+    const start = (this.currentPage - 1) * this.pageSize;
+    return this.filteredApplications.slice(start, start + this.pageSize);
+  }
+
+  get hasActiveFilters(): boolean {
+    return (
+      !!this.searchControl.value?.trim() ||
+      this.selectedStatus !== 'all' ||
+      (!!this.awardControl.value && this.awardControl.value !== 'all') ||
+      (!!this.categoryControl.value && this.categoryControl.value !== 'all')
+    );
+  }
+
+  viewApplication(app: AppreciationApplication): void {
+    if (!app._id) return;
+    this.router.navigateByUrl(appreciationDetailsRoute(this.roleArea, app._id));
+  }
+
+  canDelete(app: AppreciationApplication): boolean {
+    return app.status === 'draft';
+  }
+
+  async deleteApplication(app: AppreciationApplication): Promise<void> {
+    if (!app._id || !this.canDelete(app) || this.deletingId) return;
+
+    const confirmed = await this.confirmationService.confirm(
+      'هل أنت متأكد من حذف هذا الطلب؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.',
+      {
+        title: 'حذف الطلب',
+        confirmText: 'نعم، احذف',
+        cancelText: 'إلغاء',
+        tone: 'danger',
+      },
+    );
+    if (!confirmed) return;
+
+    const id = app._id;
+    this.actionError = null;
+    this.deletingId = id;
+    this.cdr.markForCheck();
+
+    this.service
+      .deleteApplication(id)
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.deletingId = null;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.applications = this.applications.filter((a) => a._id !== id);
+          this.refreshAvailableAwards();
+          this.applyFilters();
+          this.notificationService.showSuccess('تم حذف الطلب بنجاح', 'تم بنجاح');
+        },
+        error: (err) => {
+          this.actionError = getComponentErrorMessage(
+            err,
+            'فشل حذف الطلب، حاول مرة أخرى',
+          );
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  trackById(_: number, app: AppreciationApplication): string {
+    return app._id || String(_);
+  }
+
+  trackByJudgeId(_: number, judge: AppreciationJudgeOption): string {
+    return judge.id;
+  }
+
+  trackByString(_: number, value: string): string {
+    return value;
+  }
+
+  trackByAwardId(_: number, award: Award): string {
+    return award._id;
+  }
+
+  trackByCategoryId(_: number, category: Category): string {
+    return category._id;
+  }
+
+  /* ============================================================
+     Assign Judges
+     ============================================================ */
+  showJudgeModal = false;
+  judgeModalApp: AppreciationApplication | null = null;
+  judgeOptions: AppreciationJudgeOption[] = [];
+  judgesLoading = false;
+  judgesError: string | null = null;
+  judgeSearch = '';
+  selectedJudgeIds: string[] = [];
+  savingJudges = false;
+  judgeAssignmentError: string | null = null;
+  originalJudgeIds: string[] = [];
+
+  getJudgesCount(app: AppreciationApplication): number {
+    return Array.isArray(app?.judgmentIds) ? app.judgmentIds.length : 0;
+  }
+
+  judgesCountLabel(count: number): string {
+    if (count === 0) return 'غير معيَّن';
+    if (count === 1) return 'محكّم واحد';
+    if (count === 2) return 'محكمان';
+    return `${count} محكمين`;
+  }
+
+  getJudgeNames(app: AppreciationApplication): string {
+    const entries = Array.isArray(app?.judgmentIds) ? app.judgmentIds : [];
+    const names = entries
+      .map((entry) => {
+        if (typeof entry === 'string') return this.getJudgeOptionName(entry);
+        return entry?.fullName || '';
+      })
+      .filter((name) => name && name !== 'محكّم');
+    return names.length ? names.join('، ') : 'لا يوجد محكمون معيَّنون';
+  }
+
+  openJudgeModal(app: AppreciationApplication): void {
+    if (!app?._id) return;
+    this.judgeModalApp = app;
+    this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
+    this.originalJudgeIds = [...this.selectedJudgeIds];
+    this.judgeSearch = '';
+    this.judgeAssignmentError = null;
+    this.showJudgeModal = true;
+    this.loadJudgesList();
+    this.cdr.markForCheck();
+  }
+
+  closeJudgeModal(): void {
+    this.showJudgeModal = false;
+    this.judgeModalApp = null;
+    this.savingJudges = false;
+    this.judgeAssignmentError = null;
+    this.judgeSearch = '';
+    this.originalJudgeIds = [];
+    this.cdr.markForCheck();
+  }
+
+  loadJudgesList(): void {
+    this.judgesLoading = true;
+    this.judgesError = null;
+
+    this.authService
+      .getAllUsers(1, 100, 'judge' as UserRole)
+      .pipe(
+        takeUntil(this.destroy$),
+        catchError((err) => {
+          this.judgesError = getComponentErrorMessage(
+            err,
+            'فشل تحميل قائمة المحكمين',
+          );
+          return of({ users: [] });
+        }),
+        finalize(() => {
+          this.judgesLoading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe((res: any) => {
+        const users: any[] = res?.users || [];
+        this.judgeOptions = users
+          .map((u): AppreciationJudgeOption | null => {
+            const id = u?.id || u?._id;
+            if (!id) return null;
+            return {
+              id: String(id),
+              fullName: u.fullName || 'بدون اسم',
+              email: u.email || '',
+              scientificDegree: u.scientificDegree || null,
+              college: u.college?.title || u.college || null,
+              department: u.department?.title || u.department || null,
+            };
+          })
+          .filter((j): j is AppreciationJudgeOption => !!j);
+        this.cdr.markForCheck();
+      });
+  }
+
+  private extractJudgeIds(
+    entries: AppreciationApplication['judgmentIds'],
+  ): string[] {
+    if (!Array.isArray(entries)) return [];
+    return entries
+      .map((entry) => (typeof entry === 'string' ? entry : entry?._id))
+      .filter((id): id is string => !!id);
+  }
+
+  get filteredJudgeOptions(): AppreciationJudgeOption[] {
+    const applicantId = this.judgeModalApplicantId;
+    const candidates = this.judgeOptions.filter(
+      (j) => String(j.id) !== applicantId,
+    );
+    const q = (this.judgeSearch || '').trim().toLowerCase();
+    if (!q) return candidates;
+    return candidates.filter((j) =>
+      [j.fullName, j.email, j.college, j.department, j.scientificDegree]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q)),
+    );
+  }
+
+  isJudgeSelected(judgeId: string): boolean {
+    return this.selectedJudgeIds.includes(judgeId);
+  }
+
+  get judgeRules(): JudgeAssignmentRules {
+    return this.formRules.judgeAssignmentRules('appreciation');
+  }
+
+  /** معرّف مقدّم الطلب المفتوح في نافذة التعيين — لا يُعيَّن محكّمًا على طلبه. */
+  get judgeModalApplicantId(): string {
+    const applicant: any = (this.judgeModalApp as any)?.applicantId;
+    if (!applicant) return '';
+    return typeof applicant === 'object'
+      ? String(applicant._id || applicant.id || '')
+      : String(applicant);
+  }
+
+  get requiredJudgesCount(): number {
+    return this.judgeRules.max + (this.judgeModalHasFourth ? 1 : 0);
+  }
+
+  get minJudgesCount(): number {
+    return this.judgeRules.min;
+  }
+
+  get judgeCountError(): string {
+    if (this.requiredJudgesCount === this.judgeRules.max) {
+      return this.judgeRules.countMessage;
+    }
+    return `قائمة المحكّمين: يلزم من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم`;
+  }
+
+  get judgeCountHint(): string {
+    if (this.judgeModalHasFourth) {
+      return `قائمة المحكّمين: من ${this.minJudgesCount} إلى ${this.requiredJudgesCount} محكّم (بما فيهم المحكّم الرابع).`;
+    }
+    return this.judgeRules.hint;
+  }
+
+  /** هل الطلب المفتوح في المودال عليه محكّم رابع مفعّل؟ */
+  get judgeModalHasFourth(): boolean {
+    const app: any = this.judgeModalApp as any;
+    return (
+      !!app?.fourthJudgeEligible ||
+      (app?.judgeProgress || []).some((p: any) => p?.slot === 'fourth')
+    );
+  }
+
+  get isJudgeCountValid(): boolean {
+    const count = this.selectedJudgeIds.length;
+    return count >= this.minJudgesCount && count <= this.requiredJudgesCount;
+  }
+
+  get judgeCountRange(): string {
+    return this.judgeRules.isExact
+      ? `${this.requiredJudgesCount}`
+      : `${this.minJudgesCount} - ${this.requiredJudgesCount}`;
+  }
+
+  get isBelowRecommendedCount(): boolean {
+    return this.judgeRules.isBelowRecommended(this.selectedJudgeIds.length);
+  }
+
+  get judgeCountState(): 'ok' | 'below' | 'over' {
+    const count = this.selectedJudgeIds.length;
+    if (count > this.requiredJudgesCount) return 'over';
+    if (this.isBelowRecommendedCount) return 'below';
+    return 'ok';
+  }
+
+  toggleJudgeSelection(judgeId: string): void {
+    if (String(judgeId) === this.judgeModalApplicantId) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
+    if (this.isJudgeSelected(judgeId)) {
+      this.selectedJudgeIds = this.selectedJudgeIds.filter(
+        (id) => id !== judgeId,
+      );
+      this.judgeAssignmentError = null;
+    } else if (this.selectedJudgeIds.length >= this.requiredJudgesCount) {
+      this.judgeAssignmentError = this.judgeCountError;
+    } else {
+      this.selectedJudgeIds = [...this.selectedJudgeIds, judgeId];
+      this.judgeAssignmentError = null;
+    }
+    this.cdr.markForCheck();
+  }
+
+  removeSelectedJudge(judgeId: string): void {
+    this.selectedJudgeIds = this.selectedJudgeIds.filter(
+      (id) => id !== judgeId,
+    );
+    this.cdr.markForCheck();
+  }
+
+  getJudgeOptionName(judgeId: string): string {
+    const option = this.judgeOptions.find((j) => j.id === judgeId);
+    if (option) return option.fullName;
+
+    const entry = (this.judgeModalApp?.judgmentIds || []).find(
+      (e) => (typeof e === 'string' ? e : e?._id) === judgeId,
+    );
+    if (entry && typeof entry !== 'string') {
+      return entry.fullName || 'محكّم';
+    }
+    return 'محكّم';
+  }
+
+  saveJudges(): void {
+    const app = this.judgeModalApp;
+    if (!app?._id || this.savingJudges) return;
+
+    if (!this.isJudgeCountValid) {
+      this.judgeAssignmentError = this.judgeCountError;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (this.judgeModalApplicantId && this.selectedJudgeIds.some((id) => String(id) === this.judgeModalApplicantId)) {
+      this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
+    this.savingJudges = true;
+    this.judgeAssignmentError = null;
+    this.cdr.markForCheck();
+
+    this.service
+      .assignJudgers({
+        applicationId: app._id,
+        judgeIds: this.selectedJudgeIds,
+      })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => {
+          this.savingJudges = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.notificationService.showSuccess(
+            'تم تعيين المحكمين بنجاح',
+            'تم بنجاح',
+          );
+          this.closeJudgeModal();
+          this.loadApplications();
+        },
+        error: (err) => {
+          this.judgeAssignmentError = getComponentErrorMessage(
+            err,
+            'فشل تعيين المحكمين',
+          );
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  /* ============================================================
+     Row helpers
+     ============================================================ */
+  getAwardTitle(app: AppreciationApplication): string {
+    const award = (app.awardId as any) || (app as any).award;
+    if (!award || typeof award === 'string') return 'جائزة بدون اسم';
+    return award.title || award.name || 'جائزة بدون اسم';
+  }
+
+  getApplicantName(app: AppreciationApplication): string {
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (!applicant || typeof applicant === 'string') return 'غير معروف';
+    return applicant.fullName || applicant.email || 'غير معروف';
+  }
+
+  getApplicantEmail(app: AppreciationApplication): string {
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (!applicant || typeof applicant === 'string') return '—';
+    return applicant.email || '—';
+  }
+
+  getApplicantInitial(app: AppreciationApplication): string {
+    const name = this.getApplicantName(app);
+    if (name === 'غير معروف') return '?';
+    const clean = name.replace(/^\s*(?:أ\.?\s*د|د|أ|م)\s*[\/.]\s*/, '');
+    return (clean || name).charAt(0).toUpperCase();
+  }
+
+  getApplicantDegree(app: AppreciationApplication): string {
+    const applicant = (app.applicantId as any) || (app as any).applicant;
+    if (!applicant || typeof applicant === 'string') return '—';
+    return applicant.scientificDegree || '—';
+  }
+
+  getHIndex(app: AppreciationApplication): string {
+    const value = app.internationalPublishing?.hIndex;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  getCitations(app: AppreciationApplication): string {
+    const value = app.internationalPublishing?.citations;
+    return value === null || value === undefined ? '—' : String(value);
+  }
+
+  getFinalScore(app: AppreciationApplication): string {
+    const score = app.finalAvgScore;
+    return score === null || score === undefined ? '—' : String(score);
+  }
+
+  formatDate(value: string | null, fallback = '—'): string {
+    if (!value) return fallback;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return fallback;
+    return d.toLocaleDateString('ar-EG', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+}
