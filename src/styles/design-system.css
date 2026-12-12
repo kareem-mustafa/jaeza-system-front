@@ -742,6 +742,12 @@ body .status-purple {
   color: var(--ds-brand-strong);
 }
 
+body .status-finished,
+body .status-green {
+  background: var(--ds-success-soft);
+  color: var(--ds-success-text);
+}
+
 /* ============================================================================
    8) صفوف للعرض فقط + لوحات فرعية — Read-only rows & sub-panels
    ========================================================================== */

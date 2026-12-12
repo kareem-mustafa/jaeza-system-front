@@ -12,10 +12,10 @@
 
       <!-- النص -->
       <div class="welcome-text">
-        <h1>إدارة أنواع الجوائز</h1>
+        <h1>إدارة الجوائز</h1>
         <p>
           <i class="fa-solid fa-circle-info"></i>
-          <strong>{{ prizesCount }}</strong> نوع جائزة مسجّل في النظام
+          <strong>{{ prizesCount }}</strong> جوائز مسجّلة في النظام
         </p>
       </div>
 
@@ -35,8 +35,8 @@
               [ngClass]="availableTitlesForAdd.length === 0 ? 'fa-circle-exclamation' : 'fa-circle-info'"></i>
             <span class="tooltip-text">
               {{ availableTitlesForAdd.length === 0
-                ? 'تم إضافة جميع أنواع الجوائز المتاحة بالفعل'
-                : 'اضغط لإضافة نوع جائزة جديد للنظام' }}
+                ? 'تم إضافة جميع الجوائز المتاحة بالفعل'
+                : 'اضغط لإضافة جائزة جديدة للنظام' }}
             </span>
           </span>
         </div>
@@ -50,7 +50,7 @@
     <div class="filter-group">
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-magnifying-glass input-icon"></i>
-        <input type="text" class="form-control" placeholder="ابحث بنوع الجائزة..." [value]="searchTerm"
+        <input type="text" class="form-control" placeholder="ابحث باسم الجائزة..." [value]="searchTerm"
           (input)="onSearchInput($event)" />
       </div>
     </div>
@@ -69,7 +69,7 @@
       <thead>
         <tr>
           <th style="width: 80px;"><i class="fa-solid fa-hashtag"></i> #</th>
-          <th><i class="fa-solid fa-trophy"></i> نوع الجائزة</th>
+          <th><i class="fa-solid fa-trophy"></i> الجائزة</th>
           <th style="width: 220px;"><i class="fa-solid fa-gears"></i> الإجراءات</th>
         </tr>
       </thead>

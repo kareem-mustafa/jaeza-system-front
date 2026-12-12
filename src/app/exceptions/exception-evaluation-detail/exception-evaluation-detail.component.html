@@ -1,0 +1,182 @@
+<div class="detail-page" dir="rtl">
+  <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل التحكيم..."></app-page-spinner>
+
+  <ng-container *ngIf="detail">
+    <a class="back-link" [routerLink]="[basePath + '/evaluations']">
+      <i class="fa-solid fa-arrow-right"></i>
+      <span>العودة إلى قائمة التحكيمات</span>
+    </a>
+
+    <!-- الترويسة -->
+    <header class="detail-header">
+      <div class="detail-title">
+        <div class="detail-avatar" aria-hidden="true">
+          <i class="fa-solid fa-gavel"></i>
+        </div>
+        <div>
+          <h1>{{ detail.applicant?.fullName || 'تحكيم' }}</h1>
+          <p class="detail-sub">
+            <span *ngIf="detail.applicant?.email">{{ detail.applicant?.email }}</span>
+            <span class="dot-sep" *ngIf="detail.referenceCode">•</span>
+            <span *ngIf="detail.referenceCode">كود الطلب: {{ detail.referenceCode }}</span>
+          </p>
+          <p class="detail-sub">
+            {{ detail.prize?.title || '—' }} — {{ detail.sector?.title || '—' }}
+          </p>
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="summary-item">
+          <span class="summary-label"><i class="fa-solid fa-gavel"></i> المحكم</span>
+          <span class="summary-value">{{ detail.judge?.fullName || '—' }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label"><i class="fa-solid fa-flag"></i> حالة التحكيم</span>
+          <span class="summary-value">{{ judgingLabel(detail.judgingStatus) }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label"><i class="fa-solid fa-circle-check"></i> حالة الحكم</span>
+          <span class="summary-value">{{ detail.statusOfJudgment || '—' }}</span>
+        </div>
+        <div class="summary-item summary-total">
+          <span class="summary-label"><i class="fa-solid fa-star"></i> الدرجة النهائية</span>
+          <span class="summary-value">{{ detail.finalScore ?? '—' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- حالة التحكيم + السبب -->
+    <section class="panel">
+      <div class="panel-body judging-row">
+        <div class="form-group">
+          <label for="judging-status"><i class="fa-solid fa-flag"></i> حالة التحكيم</label>
+          <select id="judging-status" class="form-control" [(ngModel)]="judgingStatus">
+            <option value="not_started">لم يبدأ التحكيم</option>
+            <option value="started">بدأ التحكيم</option>
+            <option value="finished">أنهى التحكيم</option>
+          </select>
+          <p class="field-hint">إرجاع الحالة إلى «بدأ التحكيم» يعيد فتح هذا التحكيم أمام المحكم.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-reason"><i class="fa-solid fa-comment"></i> سبب التعديل (اختياري)</label>
+          <textarea id="edit-reason" class="form-control" rows="2" [(ngModel)]="reason"
+            placeholder="يُسجَّل السبب في سجل التعديلات الخاص بهذا التحكيم عند كتابته"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- مجموعات الدرجات -->
+    <section class="panel" *ngFor="let group of detail.groups">
+      <div class="panel-head">
+        <h2><i class="fa-solid fa-list-check"></i> {{ group.label }}</h2>
+        <span class="group-total" *ngIf="group.kind === 'object'">
+          الإجمالي: {{ groupPreviewTotal(group) }}<span *ngIf="group.totalMax != null"> / {{ group.totalMax }}</span>
+        </span>
+        <span class="group-total" *ngIf="group.kind === 'scalar'">
+          الحالي: {{ group.value ?? '—' }}<span *ngIf="group.max != null"> / {{ group.max }}</span>
+        </span>
+      </div>
+
+      <div class="panel-body">
+        <!-- مجموعة بنود -->
+        <ng-container *ngIf="group.kind === 'object'">
+          <div class="score-row" *ngFor="let item of group.items">
+            <div class="score-label">
+              <span>{{ item.label }}</span>
+              <small *ngIf="item.hint">{{ item.hint }}</small>
+            </div>
+            <div class="score-input-wrap">
+              <input type="number" class="form-control score-input" step="0.5" min="0" [attr.max]="item.max"
+                [attr.aria-label]="item.label" [(ngModel)]="values[item.path]" />
+              <span class="score-max">من {{ item.max ?? '—' }}</span>
+              <span class="field-error" *ngIf="fieldError(item.path)">
+                <i class="fa-solid fa-circle-exclamation"></i> {{ fieldError(item.path) }}
+              </span>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- قيمة مفردة -->
+        <ng-container *ngIf="group.kind === 'scalar'">
+          <div class="score-row">
+            <div class="score-label">
+              <span>{{ group.label }}</span>
+              <small *ngIf="group.hint">{{ group.hint }}</small>
+            </div>
+            <div class="score-input-wrap">
+              <input type="number" class="form-control score-input" step="0.5" min="0" [attr.max]="group.max"
+                [attr.aria-label]="group.label" [(ngModel)]="values[group.key]" />
+              <span class="score-max">من {{ group.max ?? '—' }}</span>
+              <span class="field-error" *ngIf="fieldError(group.key)">
+                <i class="fa-solid fa-circle-exclamation"></i> {{ fieldError(group.key) }}
+              </span>
+            </div>
+          </div>
+        </ng-container>
+
+        <!-- صفوف الأبحاث -->
+        <ng-container *ngIf="group.kind === 'researchRows'">
+          <p class="rows-empty" *ngIf="group.rows?.length === 0">لا توجد صفوف أبحاث في هذا التحكيم.</p>
+          <div class="research-rows-head" *ngIf="(group.rows?.length || 0) > 0">
+            <span>البحث</span>
+            <span>درجة البحث (من {{ group.rowMaxes?.['researchScore'] ?? '—' }})</span>
+            <span>درجة دور الباحث (من {{ group.rowMaxes?.['researcherRoleScore'] ?? '—' }})</span>
+            <span>إجمالي الصف</span>
+          </div>
+          <ng-container *ngFor="let row of researchRows">
+            <div class="research-row" *ngIf="row.groupKey === group.key">
+              <span class="research-id" title="{{ row.researchId }}">بحث {{ row.researchId.slice(0, 8) }}…</span>
+              <input type="number" class="form-control score-input" step="0.5" min="0"
+                [(ngModel)]="row.researchScore" aria-label="درجة البحث" />
+              <input type="number" class="form-control score-input" step="0.5" min="0"
+                [(ngModel)]="row.researcherRoleScore" aria-label="درجة دور الباحث" />
+              <span class="row-total">{{ rowTotal(row) }}</span>
+            </div>
+          </ng-container>
+        </ng-container>
+      </div>
+    </section>
+
+    <!-- الإجمالي والإجراءات -->
+    <section class="panel actions-panel">
+      <div class="grand-total">
+        <span><i class="fa-solid fa-star"></i> الدرجة النهائية (معاينة — تُحسب نهائيًا في الخادم)</span>
+        <strong>{{ grandPreviewTotal }}</strong>
+      </div>
+      <div class="actions-row">
+        <button type="button" class="btn btn-outline" (click)="askReopen()" [disabled]="isSaving">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>إرجاع للتحكيم</span>
+        </button>
+        <button type="button" class="btn btn-gold" (click)="save()" [disabled]="isSaving">
+          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          <span *ngIf="!isSaving">حفظ التعديلات</span>
+          <span *ngIf="isSaving">جارٍ الحفظ...</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- السجل -->
+    <section class="history-section">
+      <h2 class="section-title">
+        <i class="fa-solid fa-clock-rotate-left"></i>
+        سجل تعديلات هذا التحكيم
+      </h2>
+      <app-exception-history-table [rows]="detail.history || []" [busyId]="busyRestoreId"
+        (restoreRequested)="onRestoreRequested($event)"></app-exception-history-table>
+    </section>
+  </ng-container>
+
+  <app-confirm-dialog [visible]="showReopenConfirm"
+    message="سيتم إرجاع حالة التحكيم إلى «بدأ التحكيم» وحفظ الدرجات الحالية كما هي معروضة، فيُعاد فتح التحكيم أمام المحكم"
+    targetName="" [busy]="isSaving"
+    (confirm)="confirmReopen()" (cancel)="cancelReopen()">
+  </app-confirm-dialog>
+
+  <app-confirm-dialog [visible]="showRestoreConfirm" message="سيتم استرجاع القيمة السابقة لهذا الحقل، وتُسجَّل عملية الاسترجاع نفسها في السجل"
+    [targetName]="restoreRow ? restoreRow.field : ''" [busy]="busyRestoreId !== null"
+    (confirm)="confirmRestore()" (cancel)="cancelRestore()">
+  </app-confirm-dialog>
+</div>

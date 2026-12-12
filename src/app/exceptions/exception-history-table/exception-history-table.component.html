@@ -1,0 +1,46 @@
+<div class="history-wrap">
+  <table class="history-table">
+    <thead>
+      <tr>
+        <th><i class="fa-solid fa-user"></i> من قام بالتعديل</th>
+        <th><i class="fa-solid fa-user-shield"></i> الدور</th>
+        <th><i class="fa-solid fa-clock"></i> الوقت</th>
+        <th><i class="fa-solid fa-list-check"></i> الحقل</th>
+        <th><i class="fa-solid fa-arrow-right-arrow-left"></i> قبل ← بعد</th>
+        <th><i class="fa-solid fa-comment"></i> السبب</th>
+        <th><i class="fa-solid fa-gears"></i> إجراء</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let row of rows; trackBy: trackByRow">
+        <td class="cell-actor">
+          <span class="actor-name">{{ row.actor?.fullName || '—' }}</span>
+          <span class="actor-email" *ngIf="row.actor?.email">{{ row.actor?.email }}</span>
+        </td>
+        <td><span class="role-chip">{{ roleLabel(row) }}</span></td>
+        <td class="cell-when">{{ (row.at | date: 'yyyy/MM/dd hh:mm a') || '—' }}</td>
+        <td class="cell-field">{{ fieldLabel(row) }}</td>
+        <td class="cell-change">
+          <span class="change-value change-before">{{ formatValue(row, row.before) }}</span>
+          <i class="fa-solid fa-arrow-left change-arrow"></i>
+          <span class="change-value change-after">{{ formatValue(row, row.after) }}</span>
+        </td>
+        <td class="cell-reason">{{ row.reason || '—' }}</td>
+        <td class="cell-actions">
+          <button type="button" class="btn btn-sm btn-outline" (click)="onRestore(row)"
+            [disabled]="!canRestore(row) || busyId === row._id"
+            [title]="canRestore(row) ? 'استرجاع القيمة السابقة لهذا الحقل' : 'لا يمكن استرجاع هذا السجل'">
+            <i class="fa-solid" [ngClass]="busyId === row._id ? 'fa-spinner fa-spin' : 'fa-rotate-left'"></i>
+            <span>استرجاع</span>
+          </button>
+        </td>
+      </tr>
+      <tr *ngIf="rows.length === 0">
+        <td colspan="7" class="empty-state">
+          <i class="fa-solid fa-clock-rotate-left empty-icon"></i>
+          <p class="empty-title">لا توجد تعديلات مسجلة بعد</p>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

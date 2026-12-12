@@ -715,6 +715,17 @@
   margin-top: 2px;
 }
 
+/* سبب منع التقديم على الجائزة الفرعية — يظهر قبل النقر على زر البدء */
+.eligibility-reason__message {
+  margin: 0;
+  font-weight: 700;
+}
+
+.eligibility-reason__hint {
+  margin: 4px 0 0;
+  font-weight: 500;
+}
+
 .alert .field-error-list {
   margin: 8px 0 0;
   padding-inline-start: 20px;

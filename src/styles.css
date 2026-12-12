@@ -2873,7 +2873,7 @@ body .admin-apps .page-header {
   box-shadow: var(--shadow-xs);
 }
 
-body .users-page .page-header::after, {
+body .users-page .page-header::after {
   display: none;
 }
 

@@ -100,7 +100,7 @@
             [(ngModel)]="prizeFilter"
             (ngModelChange)="onPrizeChange()"
           >
-            <option value="all">جميع الجوائز</option>
+            <option value="all">جميع الجوائز الفرعية</option>
             <option
               *ngFor="let prize of availablePrizes; trackBy: trackByPrizeId"
               [ngValue]="prize._id"

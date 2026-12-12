@@ -1,8 +1,13 @@
 ﻿import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, forkJoin, of } from 'rxjs';
+import { catchError, takeUntil } from 'rxjs/operators';
 
 import { AwardService } from '../../core/services/award.service';
+import {
+  AwardEligibility,
+  EligibilityService,
+} from '../../core/services/eligibility.service';
 import { PrizeService } from '../../core/services/prize.service';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import {
@@ -37,11 +42,16 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
 
   prize: Prize | null = null;
 
+  /** أهلية كل جائزة فرعية على الكروت — بالمفتاح `_id`. */
+  eligibilityByAwardId: Record<string, AwardEligibility | null> = {};
+  private sectorTitle: string | null = null;
+
   private destroy$ = new Subject<void>();
 
   constructor(
     private awardService: AwardService,
     private prizeService: PrizeService,
+    private eligibilityService: EligibilityService,
     private selectedPrizeService: SelectedPrizeService,
     private router: Router
   ) {}
@@ -51,13 +61,14 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     const sector = this.selectedPrizeService.getSelectedSector();
 
     this.prizeId = prize?._id || '';
+    this.sectorTitle = sector?.title || null;
     this.categoryId =
       sector && String(sector.typeId) === String(this.prizeId)
         ? sector._id
         : '';
 
     if (!this.prizeId) {
-      this.error = 'لم يتم تحديد الجائزة';
+      this.error = 'لم يتم تحديد الجائزة الفرعية';
       return;
     }
 
@@ -138,6 +149,7 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
               categoryId: this.categoryId || undefined,
             })
           );
+          this.loadEligibility();
         } else {
           this.awards = [];
           this.error = response.message || 'تعذر تحميل الجوائز الفرعية';
@@ -157,14 +169,54 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   /* ============================================================
      Actions
   ============================================================ */
+  /**
+   * أهلية التقديم لكل جائزة فرعية على الكروت — طلب صامت لكل كارت،
+   * وفشله لا يمنع شيئًا (fail-open). النشر العلمي لا يُسأل أصلًا.
+   */
+  private loadEligibility(): void {
+    this.eligibilityByAwardId = {};
+    if (!this.awards.length) return;
+
+    const requests = this.awards.map((award) =>
+      this.eligibilityService
+        .getEligibilityForAward(award, this.sectorTitle, this.prize?.title)
+        .pipe(catchError(() => of(null))),
+    );
+
+    forkJoin(requests)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((results) => {
+        const byId: Record<string, AwardEligibility | null> = {};
+        this.awards.forEach((award, index) => {
+          byId[award._id] = results[index] ?? null;
+        });
+        this.eligibilityByAwardId = byId;
+      });
+  }
+
+  eligibilityOf(award: Award): AwardEligibility | null {
+    return this.eligibilityByAwardId[award?._id] ?? null;
+  }
+
+  /** ممنوع من التقديم على هذه الجائزة الفرعية (سبق التقديم عليها أو قيد الخمس سنوات). */
+  isEligibilityBlocked(award: Award): boolean {
+    const eligibility = this.eligibilityOf(award);
+    return !!eligibility && !eligibility.canApply;
+  }
+
   enterAward(awardId: string): void {
     if (!awardId) return;
 
     const award = this.awards.find((item) => item._id === awardId) || null;
     if (!this.canEnterAward(award)) {
       this.error = award
-        ? `التقديم على هذه الجائزة ${this.getStatusLabel(award)}`
+        ? `التقديم على هذه الجائزة الفرعية ${this.getStatusLabel(award)}`
         : '';
+      return;
+    }
+
+    if (award && this.isEligibilityBlocked(award)) {
+      this.error = this.eligibilityOf(award)?.message || '';
       return;
     }
 

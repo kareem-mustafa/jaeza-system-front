@@ -10,7 +10,8 @@ import {
   inject,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, filter, take } from 'rxjs';
+import { Subject, takeUntil, filter, take, of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 
 import { AwardService } from '../../core/services/award.service';
 import { Award } from '../../core/models/award';
@@ -20,6 +21,10 @@ import { ConfirmationService } from '../../core/services/confirmation.service';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
+import {
+  AwardEligibility,
+  EligibilityService,
+} from '../../core/services/eligibility.service';
 import { PrizeKindResolver } from '../../core/services/prize-kind-resolver.service';
 import { PrizeKind } from '../../core/utils/prize-kind';
 import { CategoryService } from '../../core/services/category.service';
@@ -127,6 +132,7 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   isSaving = false;
   error = '';
   private readonly notificationService = inject(NotificationService);
+  private readonly eligibilityService = inject(EligibilityService);
   private readonly prizeKindResolver = inject(PrizeKindResolver);
   private readonly categoryService = inject(CategoryService);
   private _successMessage = '';
@@ -149,6 +155,8 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   isSubmitted = false;
 
   awardAvailability: AwardAvailability = 'open';
+  /** أهلية التقديم على هذه الجائزة الفرعية — تُعرض على زر البدء قبل أي نقرة. */
+  eligibility: AwardEligibility | null = null;
   hasExistingApplication = false;
   private userApplications: Application[] = [];
 
@@ -224,9 +232,10 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
         this.categoryId = '';
         this.prizeId = '';
         this.currentSectorName = '';
+        this.eligibility = null;
 
         if (!this.awardId) {
-          this.error = 'لم يتم تحديد الجائزة';
+          this.error = 'لم يتم تحديد الجائزة الفرعية';
           return;
         }
 
@@ -294,6 +303,57 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
 
   get hasSubmittedBefore(): boolean {
     return this.previousApplicationsCount > 0;
+  }
+
+  /** ممنوع من بدء طلب جديد (تكرار الجائزة الفرعية أو قيد الخمس سنوات). */
+  get isEligibilityBlocked(): boolean {
+    return !!this.eligibility && !this.eligibility.canApply;
+  }
+
+  /**
+   * نسأل الباك عن الأهلية لجائزة فرعية واحدة محددة — نفس فحوص الـgate
+   * وقت الإرسال. الفشل أو النشر العلمي (`null`) لا يمنعان شيئًا.
+   */
+  private loadEligibility(): void {
+    if (!this.award || !this.awardId) return;
+    const award = this.award;
+    const awardId = this.awardId;
+
+    this.eligibilityService
+      .getEligibilityForAward(award, this.currentSectorName || null)
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap((direct) => {
+          if (direct) return of(direct);
+          // نوع الجائزة غير واضح من الـaward نفسه: نُلحِقه عبر الـresolver.
+          return this.prizeKindResolver.awardKind$(awardId).pipe(
+            switchMap((kind) => {
+              const basePath = this.eligibilityBaseForKind(kind);
+              if (!basePath) return of(null);
+              return this.eligibilityService.getEligibility(basePath, awardId);
+            }),
+          );
+        }),
+      )
+      .subscribe((result) => {
+        this.eligibility = result;
+        this.cdr.markForCheck();
+      });
+  }
+
+  private eligibilityBaseForKind(kind: PrizeKind | null): string | null {
+    switch (kind) {
+      case 'superiority':
+        return 'superiority/general';
+      case 'superiority-human':
+        return 'superiority/human';
+      case 'appreciation':
+        return 'appreciation/general';
+      case 'encouraging':
+        return 'encouraging/general';
+      default:
+        return null;
+    }
   }
 
   get previousApplicationsCount(): number {
@@ -540,6 +600,7 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
 
             this.deriveContextFromAward();
             this.resolveSectorFromCategory();
+            this.loadEligibility();
             this.loadAwards();
             this.measureDescOverflowSoon();
           } else {
@@ -826,6 +887,11 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
       return;
     }
 
+    if (!this.hasExistingApplication && this.isEligibilityBlocked) {
+      this.notificationService.showError(this.eligibility?.message || '', 'غير متاح');
+      return;
+    }
+
     if (this.hasExistingApplication && this.application?._id) {
       this.navigateToDraft(this.application._id);
       return;
@@ -870,6 +936,11 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
         `لا يمكن التقديم: الجائزة ${this.awardStatusLabel}`,
         'غير متاح',
       );
+      return;
+    }
+
+    if (!this.hasExistingApplication && this.isEligibilityBlocked) {
+      this.notificationService.showError(this.eligibility?.message || '', 'غير متاح');
       return;
     }
 

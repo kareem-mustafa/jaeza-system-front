@@ -83,7 +83,7 @@
         [value]="awardControl.value"
         (change)="awardControl.setValue($any($event.target).value)"
       >
-        <option value="all">جميع الجوائز</option>
+        <option value="all">جميع الجوائز الفرعية</option>
         <option
           *ngFor="let prize of availableAwards; trackBy: trackByAwardId"
           [value]="prize._id"

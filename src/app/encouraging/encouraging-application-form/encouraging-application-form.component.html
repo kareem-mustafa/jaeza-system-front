@@ -79,7 +79,7 @@
               <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
               <span>رفع الإثبات</span>
               <input type="file" hidden [accept]="ALLOWED_MIME_TYPES.join(',')"
-                [disabled]="saFileDisabled(key)" (change)="onSAFileSelected(key, $event)" />
+                [disabled]="saFileDisabled(key)" (change)="onSAFileSelected(key, $event)" aria-label="رفع ملف الإثبات" />
             </label>
             <span class="hf-proof-required-pill" *ngIf="proofRequired(key)">مطلوب</span>
           </ng-container>
@@ -133,8 +133,8 @@
             role="alert">
             <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
             <div>
-              <strong>لم يتم تحديد الجائزة</strong>
-              <span>افتح الطلب من صفحة الجوائز بالضغط على «تقديم» في الجائزة المتاحة، وإلا لن يمكن حفظ الطلب.</span>
+              <strong>لم يتم تحديد الجائزة الفرعية</strong>
+              <span>افتح الطلب من صفحة الجوائز الفرعية بالضغط على «تقديم» في الجائزة الفرعية المتاحة، وإلا لن يمكن حفظ الطلب.</span>
               <span class="hf-field-error hf-field__error" *ngIf="backendError('awardId')">{{ backendError('awardId') }}</span>
             </div>
           </div>
@@ -252,25 +252,25 @@
                 <p class="hf-cat-block-desc">عنوان البحث ودور الباحث. تُقبل الأبحاث المفهرسة في WOS فقط.</p>
                 <div class="hf-form-grid">
                   <div class="hf-form-group hf-full">
-                    <label class="hf-field__label">عنوان البحث <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-researchTitle-' + i">عنوان البحث <span class="hf-required">*</span></label>
                     <input type="text" class="hf-form-control hf-input" formControlName="researchTitle"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.researchTitle')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.researchTitle')"  [id]="'researches-researchTitle-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.researchTitle')">
                       {{ backendError('researches.' + i + '.researchTitle') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">رابط البحث <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-researchUrl-' + i">رابط البحث <span class="hf-required">*</span></label>
                     <input type="url" dir="ltr" class="hf-form-control hf-input" formControlName="researchUrl" placeholder="https://"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.researchUrl')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.researchUrl')"  [id]="'researches-researchUrl-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.researchUrl')">
                       {{ backendError('researches.' + i + '.researchUrl') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">دور الباحث <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-researcherRole-' + i">دور الباحث <span class="hf-required">*</span></label>
                     <select class="hf-form-control hf-select" formControlName="researcherRole"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.researcherRole')">
+                      [class.is-invalid]="!!backendError('researches.' + i + '.researcherRole')" [id]="'researches-researcherRole-' + i">
                       <option value="">اختر الدور</option>
                       <option *ngFor="let role of applicantRoles" [value]="role.value">{{ role.label }}</option>
                     </select>
@@ -286,34 +286,34 @@
                 <p class="hf-cat-block-desc">بيانات المجلة التي نُشر فيها البحث وتاريخ النشر.</p>
                 <div class="hf-form-grid">
                   <div class="hf-form-group">
-                    <label class="hf-field__label">عنوان المجلة <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-journalTitle-' + i">عنوان المجلة <span class="hf-required">*</span></label>
                     <input type="text" class="hf-form-control hf-input" formControlName="journalTitle"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.journalTitle')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.journalTitle')"  [id]="'researches-journalTitle-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.journalTitle')">
                       {{ backendError('researches.' + i + '.journalTitle') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">رابط المجلة <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-journalUrl-' + i">رابط المجلة <span class="hf-required">*</span></label>
                     <input type="url" dir="ltr" class="hf-form-control hf-input" formControlName="journalUrl"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.journalUrl')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.journalUrl')"  [id]="'researches-journalUrl-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.journalUrl')">
                       {{ backendError('researches.' + i + '.journalUrl') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">ISSN المجلة <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-journal_ISSN-' + i">ISSN المجلة <span class="hf-required">*</span></label>
                     <input type="text" dir="ltr" class="hf-form-control hf-input" formControlName="journal_ISSN"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.journal_ISSN')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.journal_ISSN')"  [id]="'researches-journal_ISSN-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.journal_ISSN')">
                       {{ backendError('researches.' + i + '.journal_ISSN') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">تاريخ النشر <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-publishDate-' + i">تاريخ النشر <span class="hf-required">*</span></label>
                     <input type="date" dir="ltr"
                       class="hf-form-control hf-input" formControlName="publishDate"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.publishDate')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.publishDate')"  [id]="'researches-publishDate-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.publishDate')">
                       {{ backendError('researches.' + i + '.publishDate') }}
                     </span>
@@ -326,51 +326,51 @@
                 <p class="hf-cat-block-desc">مؤشرات التقييم وتصنيف المجلة وفق Web of Science (WOS) فقط.</p>
                 <div class="hf-form-grid">
                   <div class="hf-form-group">
-                    <label class="hf-field__label">DOI <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-DOIFactor-' + i">DOI <span class="hf-required">*</span></label>
                     <input type="text" dir="ltr" class="hf-form-control hf-input" formControlName="DOIFactor"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.DOIFactor')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.DOIFactor')"  [id]="'researches-DOIFactor-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.DOIFactor')">
                       {{ backendError('researches.' + i + '.DOIFactor') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">معامل التأثير <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-impactFactor-' + i">معامل التأثير <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" min="0" step="any" class="hf-form-control hf-input" formControlName="impactFactor"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.impactFactor')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.impactFactor')"  [id]="'researches-impactFactor-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.impactFactor')">
                       {{ backendError('researches.' + i + '.impactFactor') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">الصفحة الابتدائية <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-pageCountFrom-' + i">الصفحة الابتدائية <span class="hf-required">*</span></label>
                     <input type="text" dir="ltr" class="hf-form-control hf-input" formControlName="pageCountFrom"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.pageCountFrom')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.pageCountFrom')"  [id]="'researches-pageCountFrom-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.pageCountFrom')">
                       {{ backendError('researches.' + i + '.pageCountFrom') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">الصفحة النهائية <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-pageCountTo-' + i">الصفحة النهائية <span class="hf-required">*</span></label>
                     <input type="text" dir="ltr" class="hf-form-control hf-input" formControlName="pageCountTo"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.pageCountTo')" />
+                      [class.is-invalid]="!!backendError('researches.' + i + '.pageCountTo')"  [id]="'researches-pageCountTo-' + i"/>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.pageCountTo')">
                       {{ backendError('researches.' + i + '.pageCountTo') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">المجلة مصنفة في Web of Science <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-isWosIndexed-' + i">المجلة مصنفة في Web of Science <span class="hf-required">*</span></label>
                     <div class="hf-classification-row">
                       <input type="checkbox" class="hf-switch" role="switch" formControlName="isWosIndexed"
-                        [attr.aria-checked]="entry.get('isWosIndexed')?.value ? 'true' : 'false'" />
+                        [attr.aria-checked]="entry.get('isWosIndexed')?.value ? 'true' : 'false'"  [id]="'researches-isWosIndexed-' + i"/>
                     </div>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('researches.' + i + '.isWosIndexed')">
                       {{ backendError('researches.' + i + '.isWosIndexed') }}
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">الربع (Quartile) <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" [for]="'researches-quartile-' + i">الربع (Quartile) <span class="hf-required">*</span></label>
                     <select class="hf-form-control hf-select" formControlName="quartile"
-                      [class.is-invalid]="!!backendError('researches.' + i + '.quartile')">
+                      [class.is-invalid]="!!backendError('researches.' + i + '.quartile')" [id]="'researches-quartile-' + i">
                       <option value="">اختر الربع</option>
                       <option *ngFor="let q of quartiles" [value]="q">{{ q | uppercase }}</option>
                     </select>
@@ -408,9 +408,9 @@
                 <p class="hf-cat-block-desc">أدخل مؤشر هيرش ومجموع الاستشهادات، ثم ارفع إثباتاً موثقاً.</p>
                 <div class="hf-form-grid">
                   <div class="hf-form-group">
-                    <label class="hf-field__label">مؤشر هيرش (H-index) <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" for="internationalPublishing-hIndex">مؤشر هيرش (H-index) <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="hIndex" min="0" step="1"
-                      [class.is-invalid]="!!backendError('internationalPublishing.hIndex')" />
+                      [class.is-invalid]="!!backendError('internationalPublishing.hIndex')"  id="internationalPublishing-hIndex"/>
                     <span class="hf-field-hint">درجة ونصف لكل H-index بحد أقصى 20 درجة.</span>
                     <app-field-score-hint title="مؤشر هيرش (H-index)" [hint]="fieldHints.publishingHIndex" [compact]="true"></app-field-score-hint>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.hIndex')">
@@ -418,9 +418,9 @@
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">مجموع الاستشهادات (Citations) <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" for="internationalPublishing-citations">مجموع الاستشهادات (Citations) <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="citations" min="0" step="1"
-                      [class.is-invalid]="!!backendError('internationalPublishing.citations')" />
+                      [class.is-invalid]="!!backendError('internationalPublishing.citations')"  id="internationalPublishing-citations"/>
                     <span class="hf-field-hint">درجة لكل 25 استشهادًا بحد أقصى 15 درجة.</span>
                     <app-field-score-hint title="مجموع الاستشهادات (Citations)" [hint]="fieldHints.publishingCitations" [compact]="true"></app-field-score-hint>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.citations')">
@@ -729,9 +729,9 @@
 
             <div class="hf-form-grid">
               <div class="hf-form-group">
-                <label class="hf-field__label">نوع النشاط</label>
+                <label class="hf-field__label" [for]="'communityActivities-title-' + i">نوع النشاط</label>
                 <select class="hf-form-control hf-select" formControlName="title"
-                  [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.title')">
+                  [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.title')" [id]="'communityActivities-title-' + i">
                   <option value="">اختر النشاط</option>
                   <option *ngFor="let opt of communityActivitiesOptions" [value]="opt">{{ opt }}</option>
                 </select>
@@ -741,16 +741,16 @@
               </div>
 
               <div class="hf-form-group" *ngIf="a.get('count')">
-                <label class="hf-field__label">العدد</label>
+                <label class="hf-field__label" [for]="'communityActivities-count-' + i">العدد</label>
                 <input type="number" class="hf-form-control hf-input hf-sa-count-input" formControlName="count" min="0" step="1"
-                  inputmode="numeric" [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.count')" />
+                  inputmode="numeric" [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.count')"  [id]="'communityActivities-count-' + i"/>
                 <span class="hf-field-error hf-field__error" *ngIf="activityError('scientificActivity.communityActivities.' + i + '.count')">
                   {{ activityError('scientificActivity.communityActivities.' + i + '.count') }}
                 </span>
               </div>
 
               <div class="hf-form-group hf-full hf-pub-file-field">
-                <label class="hf-field__label">مستند الإثبات</label>
+                <span class="hf-field__label">مستند الإثبات</span>
                 <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'scientificActivity.communityActivities.' + i }"></ng-container>
               </div>
             </div>
@@ -780,9 +780,9 @@
 
             <div class="hf-form-grid">
               <div class="hf-form-group">
-                <label class="hf-field__label">المنصب الإداري</label>
+                <label class="hf-field__label" [for]="'administrativePositions-title-' + i">المنصب الإداري</label>
                 <select class="hf-form-control hf-select" formControlName="title"
-                  [class.is-invalid]="!!activityError('scientificActivity.administrativePositions.' + i + '.title')">
+                  [class.is-invalid]="!!activityError('scientificActivity.administrativePositions.' + i + '.title')" [id]="'administrativePositions-title-' + i">
                   <option value="">اختر المنصب</option>
                   <option *ngFor="let pos of administrativePositionOptions" [value]="pos">{{ pos }}</option>
                 </select>
@@ -792,7 +792,7 @@
               </div>
 
               <div class="hf-form-group hf-full hf-pub-file-field">
-                <label class="hf-field__label">مستند الإثبات</label>
+                <span class="hf-field__label">مستند الإثبات</span>
                 <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'scientificActivity.administrativePositions.' + i }"></ng-container>
               </div>
             </div>

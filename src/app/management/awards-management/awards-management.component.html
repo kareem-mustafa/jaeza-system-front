@@ -6,7 +6,7 @@
     <span class="hero__rings" aria-hidden="true"></span>
     <span class="hero__icon" aria-hidden="true"><i class="fa-solid fa-award"></i></span>
     <div class="hero__text">
-      <h1 class="hero__title">إدارة الجوائز</h1>
+      <h1 class="hero__title">إدارة الجوائز الفرعية</h1>
       <p class="hero__subtitle">
         <i class="fa-solid fa-trophy"></i>
         <strong>{{ fixedPrizeTitle }}</strong>
@@ -22,7 +22,7 @@
             (click)="openAddModal()"
             [disabled]="!fixedPrize">
       <i class="fa-solid fa-plus"></i>
-      <span>إضافة جائزة</span>
+      <span>إضافة جائزة فرعية</span>
     </button>
   </header>
 
@@ -34,7 +34,7 @@
       <span class="stat-chip chip-total"><i class="fa-solid fa-trophy"></i></span>
       <div class="stat-text">
         <span class="stat-value">{{ awardsCount }}</span>
-        <span class="stat-label">إجمالي الجوائز</span>
+        <span class="stat-label">إجمالي الجوائز الفرعية</span>
       </div>
     </div>
 
@@ -93,7 +93,7 @@
         <i class="fa-solid fa-magnifying-glass input-icon"></i>
         <input type="text"
                class="form-control"
-               placeholder="ابحث بعنوان الجائزة..."
+               placeholder="ابحث بعنوان الجائزة الفرعية..."
                [value]="searchTerm"
                (input)="onSearchInput($event)" />
       </div>
@@ -232,9 +232,9 @@
             </ng-container>
             <ng-template #noData>
               <p class="empty-title">
-                {{ sectorTitle ? 'لا توجد جوائز في هذا القطاع حتى الآن' : 'لا توجد جوائز حتى الآن' }}
+                {{ sectorTitle ? 'لا توجد جوائز فرعية في هذا القطاع حتى الآن' : 'لا توجد جوائز فرعية حتى الآن' }}
               </p>
-              <p class="empty-subtitle">ابدأ بإضافة جائزة جديدة</p>
+              <p class="empty-subtitle">ابدأ بإضافة جائزة فرعية جديدة</p>
             </ng-template>
           </td>
         </tr>
@@ -256,7 +256,7 @@
   <app-modal
     [visible]="showModal"
     [hideHeader]="modalMode === 'view'"
-    [title]="modalMode === 'add' ? 'إضافة جائزة جديدة' : (modalMode === 'edit' ? 'تعديل الجائزة' : 'عرض الجائزة')"
+    [title]="modalMode === 'add' ? 'إضافة جائزة فرعية جديدة' : (modalMode === 'edit' ? 'تعديل الجائزة الفرعية' : 'عرض الجائزة الفرعية')"
     [icon]="modalMode === 'add' ? 'fa-plus' : (modalMode === 'edit' ? 'fa-pen-to-square' : 'fa-eye')"
     [editIcon]="modalMode === 'edit'"
     size="lg"
@@ -365,12 +365,12 @@
           </div>
         </section>
 
-        <!-- ================= كرت 2: بيانات الجائزة ================= -->
+        <!-- ================= كرت 2: بيانات الجائزة الفرعية ================= -->
         <section class="form-card">
           <header class="form-card__head">
             <span class="form-card__icon" aria-hidden="true"><i class="fa-solid fa-heading"></i></span>
             <div class="form-card__heading">
-              <h3 class="form-card__title">بيانات الجائزة</h3>
+              <h3 class="form-card__title">بيانات الجائزة الفرعية</h3>
               <p class="form-card__hint">العنوان والوصف كما سيظهران للمتقدمين</p>
             </div>
           </header>
@@ -378,7 +378,7 @@
           <div class="form-group">
             <label>
               <i class="fa-solid fa-heading"></i>
-              عنوان الجائزة <span class="required">*</span>
+              عنوان الجائزة الفرعية <span class="required">*</span>
             </label>
             <div class="input-icon-wrapper">
               <i class="fa-solid fa-pen input-icon"></i>
@@ -414,7 +414,7 @@
                       rows="4"
                       formControlName="description"
                       maxlength="2000"
-                      placeholder="وصف مختصر للجائزة وشروطها..."
+                      placeholder="وصف مختصر للجائزة الفرعية وشروطها..."
                       [class.is-invalid]="hasFieldError('description')"
                       (input)="onFieldInput('description')"></textarea>
 
@@ -439,7 +439,7 @@
             <span class="form-card__icon" aria-hidden="true"><i class="fa-solid fa-calendar-days"></i></span>
             <div class="form-card__heading">
               <h3 class="form-card__title">المدة الزمنية والحالة</h3>
-              <p class="form-card__hint">فترة التقديم وحالة الجائزة الحالية</p>
+              <p class="form-card__hint">فترة التقديم وحالة الجائزة الفرعية الحالية</p>
             </div>
           </header>
 
@@ -566,7 +566,7 @@
           </button>
           <button type="button" class="btn btn-primary" (click)="switchToEditMode()">
             <i class="fa-solid fa-pen-to-square"></i>
-            <span>تعديل الجائزة</span>
+            <span>تعديل الجائزة الفرعية</span>
           </button>
         </ng-container>
 
@@ -596,7 +596,7 @@
   <!-- ==================== Delete Confirm ==================== -->
   <app-confirm-dialog
     [visible]="showDeleteConfirm"
-    message="هل أنت متأكد من حذف الجائزة"
+    message="هل أنت متأكد من حذف الجائزة الفرعية"
     [targetName]="awardToDelete?.title"
     [busy]="isSaving"
     (confirm)="deleteAward()"

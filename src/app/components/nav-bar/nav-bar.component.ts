@@ -20,7 +20,6 @@ import { User } from '../../core/models/auth';
 })
 export class NavBarComponent implements OnInit, OnDestroy {
   currentUser: User | null = null;
-  today = new Date();
   showLogoutConfirm = false;
 
   // ===== تفعيل/إيقاف الإشعارات — الحالة من الـservice المشترك (متزامنة مع الملف الشخصي) =====

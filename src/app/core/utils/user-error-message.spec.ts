@@ -97,6 +97,19 @@ describe('user-facing error messages', () => {
     expect(message).not.toContain('internal.example.com');
   });
 
+  it('429 يعرض «حاول تاني بعد دقيقة» دائمًا — لا نص الباك ولا كائن الخطأ', () => {
+    const message = getUserErrorMessage(
+      {
+        status: 429,
+        error: { message: 'تم استقبال عدد كبير من الطلبات في وقت قصير.' },
+      },
+      'تعذّر تحميل قواعد الفورمات من الباك',
+    );
+
+    expect(message).toBe('حاول تاني بعد دقيقة');
+    expect(message).not.toContain('[object');
+  });
+
   it('detects an expired token or session', () => {
     expect(isExpiredError({ status: 401, error: null })).toBeTrue();
     expect(

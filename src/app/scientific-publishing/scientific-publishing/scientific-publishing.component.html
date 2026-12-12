@@ -177,7 +177,7 @@
 
       <div class="grid-2">
         <div class="form-group">
-          <label>
+          <label for="personalData-fullName">
             الاسم الكامل
             <span
               style="
@@ -196,14 +196,14 @@
             class="form-control"
             (input)="clearFieldError('personal-fullName')"
             [class.is-invalid]="!!errorFor('personal-fullName')"
-          />
+           id="personalData-fullName"/>
           <span class="field-error" *ngIf="errorFor('personal-fullName')">
             <i class="fa-solid fa-circle-exclamation"></i>
             {{ errorFor("personal-fullName") }}
           </span>
         </div>
         <div class="form-group">
-          <label>البريد الإلكتروني <span class="required">*</span></label>
+          <label for="personalData-email">البريد الإلكتروني <span class="required">*</span></label>
           <input
             type="email"
             formControlName="email"
@@ -211,14 +211,14 @@
             dir="ltr"
             (input)="clearFieldError('personal-email')"
             [class.is-invalid]="!!errorFor('personal-email')"
-          />
+           id="personalData-email"/>
           <span class="field-error" *ngIf="errorFor('personal-email')">
             <i class="fa-solid fa-circle-exclamation"></i>
             {{ errorFor("personal-email") }}
           </span>
         </div>
         <div class="form-group">
-          <label>الرقم القومي <span class="required">*</span></label>
+          <label for="personalData-NID">الرقم القومي <span class="required">*</span></label>
           <input
             type="text"
             formControlName="NID"
@@ -227,14 +227,14 @@
             [class.is-invalid]="!!errorFor('personal-NID')"
             dir="ltr"
             placeholder="14 رقم"
-          />
+           id="personalData-NID"/>
           <span class="field-error" *ngIf="errorFor('personal-NID')">
             <i class="fa-solid fa-circle-exclamation"></i>
             {{ errorFor("personal-NID") }}
           </span>
         </div>
         <div class="form-group">
-          <label>رقم الهاتف <span class="required">*</span></label>
+          <label for="personalData-phoneNumber">رقم الهاتف <span class="required">*</span></label>
           <input
             type="tel"
             formControlName="phoneNumber"
@@ -243,23 +243,23 @@
             [class.is-invalid]="!!errorFor('personal-phoneNumber')"
             dir="ltr"
             placeholder="01xxxxxxxxx"
-          />
+           id="personalData-phoneNumber"/>
           <span class="field-error" *ngIf="errorFor('personal-phoneNumber')">
             <i class="fa-solid fa-circle-exclamation"></i>
             {{ errorFor("personal-phoneNumber") }}
           </span>
         </div>
         <div class="form-group">
-          <label>الكلية</label>
-          <input type="text" formControlName="college" class="form-control" />
+          <label for="personalData-college">الكلية</label>
+          <input type="text" formControlName="college" class="form-control"  id="personalData-college"/>
         </div>
         <div class="form-group">
-          <label>القسم</label>
+          <label for="personalData-department">القسم</label>
           <input
             type="text"
             formControlName="department"
             class="form-control"
-          />
+           id="personalData-department"/>
         </div>
       </div>
     </section>
@@ -451,7 +451,7 @@
 
               <div class="grid-2">
                 <div class="form-group">
-                  <label>عنوان البحث <span class="required">*</span></label>
+                  <label [for]="'entries-researchTitle-' + i">عنوان البحث <span class="required">*</span></label>
                   <input
                     type="text"
                     formControlName="researchTitle"
@@ -460,7 +460,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-researchTitle')
                     "
-                  />
+                   [id]="'entries-researchTitle-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-researchTitle')"
@@ -473,7 +473,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>رابط البحث <span class="required">*</span></label>
+                  <label [for]="'entries-researchUrl-' + i">رابط البحث <span class="required">*</span></label>
                   <input
                     type="url"
                     formControlName="researchUrl"
@@ -483,7 +483,7 @@
                       !!errorFor('entry-' + i + '-researchUrl') ||
                       !!errorForAngular(i, 'researchUrl')
                     "
-                  />
+                   [id]="'entries-researchUrl-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorForAngular(i, 'researchUrl')"
@@ -503,7 +503,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>تاريخ النشر <span class="required">*</span></label>
+                  <label [for]="'entries-publishDate-' + i">تاريخ النشر <span class="required">*</span></label>
                   <input
                     type="date"
                     formControlName="publishDate"
@@ -512,7 +512,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-publishDate')
                     "
-                  />
+                   [id]="'entries-publishDate-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-publishDate')"
@@ -525,14 +525,14 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>DOI <span class="required">*</span></label>
+                  <label [for]="'entries-DOIFactor-' + i">DOI <span class="required">*</span></label>
                   <input
                     type="text"
                     formControlName="DOIFactor"
                     class="form-control"
                     (input)="clearEntryError(i, 'DOIFactor')"
                     [class.is-invalid]="!!errorFor('entry-' + i + '-DOIFactor')"
-                  />
+                   [id]="'entries-DOIFactor-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-DOIFactor')"
@@ -545,7 +545,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>
+                  <label [for]="'entries-pageCountFrom-' + i">
                     رقم الصفحة الابتدائية <span class="required">*</span>
                   </label>
                   <input
@@ -557,7 +557,7 @@
                       !!errorFor('entry-' + i + '-pageCountFrom') ||
                       !!errorForAngular(i, 'pageCountFrom')
                     "
-                  />
+                   [id]="'entries-pageCountFrom-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-pageCountFrom')"
@@ -570,7 +570,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>
+                  <label [for]="'entries-pageCountTo-' + i">
                     رقم الصفحة النهائية <span class="required">*</span>
                   </label>
                   <input
@@ -582,7 +582,7 @@
                       !!errorFor('entry-' + i + '-pageCountTo') ||
                       !!errorForAngular(i, 'pageCountTo')
                     "
-                  />
+                   [id]="'entries-pageCountTo-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorForAngular(i, 'pageCountTo')"
@@ -617,7 +617,7 @@
 
               <div class="grid-2">
                 <div class="form-group">
-                  <label>عنوان المجلة <span class="required">*</span></label>
+                  <label [for]="'entries-journalTitle-' + i">عنوان المجلة <span class="required">*</span></label>
                   <input
                     type="text"
                     formControlName="journalTitle"
@@ -626,7 +626,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-journalTitle')
                     "
-                  />
+                   [id]="'entries-journalTitle-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-journalTitle')"
@@ -639,7 +639,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>رابط المجلة <span class="required">*</span></label>
+                  <label [for]="'entries-journalUrl-' + i">رابط المجلة <span class="required">*</span></label>
                   <input
                     type="url"
                     formControlName="journalUrl"
@@ -649,7 +649,7 @@
                       !!errorFor('entry-' + i + '-journalUrl') ||
                       !!errorForAngular(i, 'journalUrl')
                     "
-                  />
+                   [id]="'entries-journalUrl-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorForAngular(i, 'journalUrl')"
@@ -669,7 +669,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>journal_ISSN <span class="required">*</span></label>
+                  <label [for]="'entries-journal_ISSN-' + i">journal_ISSN <span class="required">*</span></label>
                   <input
                     type="text"
                     formControlName="journal_ISSN"
@@ -678,7 +678,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-journal_ISSN')
                     "
-                  />
+                   [id]="'entries-journal_ISSN-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-journal_ISSN')"
@@ -691,7 +691,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>دور الباحث <span class="required">*</span></label>
+                  <label [for]="'entries-journalRole-' + i">دور الباحث <span class="required">*</span></label>
                   <select
                     formControlName="journalRole"
                     class="form-control"
@@ -699,7 +699,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-journalRole')
                     "
-                  >
+                   [id]="'entries-journalRole-' + i">
                     <option value="">— اختر —</option>
                     <option *ngFor="let r of JOURNAL_ROLES" [value]="r">
                       {{ r }}
@@ -717,7 +717,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>معامل التأثير <span class="required">*</span></label>
+                  <label [for]="'entries-impactFactor-' + i">معامل التأثير <span class="required">*</span></label>
                   <input
                     type="number"
                     step="0.1"
@@ -727,7 +727,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-impactFactor')
                     "
-                  />
+                   [id]="'entries-impactFactor-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-impactFactor')"
@@ -740,7 +740,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>حالة التصنيف</label>
+                  <span>حالة التصنيف</span>
                   <div class="form-check">
                     <input
                       type="checkbox"
@@ -770,7 +770,7 @@
                     class="form-group"
                     *ngIf="entry.get('wosClassification.active')?.value"
                   >
-                    <label>WOS Quartile <span class="required">*</span></label>
+                    <label [for]="'wosClassification-wosQuartile-' + i">WOS Quartile <span class="required">*</span></label>
                     <select
                       formControlName="wosQuartile"
                       class="form-control"
@@ -778,7 +778,7 @@
                       [class.is-invalid]="
                         !!errorFor('entry-' + i + '-wosQuartile')
                       "
-                    >
+                     [id]="'wosClassification-wosQuartile-' + i">
                       <option [ngValue]="null">— اختر —</option>
                       <option *ngFor="let q of WOS_QUARTILES" [value]="q">
                         {{ q }}
@@ -813,7 +813,7 @@
                     *ngIf="entry.get('scopusClassification.active')?.value"
                   >
                     <label
-                      >Scopus Quartile <span class="required">*</span></label
+                       [for]="'scopusClassification-scopusQuartile-' + i">Scopus Quartile <span class="required">*</span></label
                     >
                     <select
                       formControlName="scopusQuartile"
@@ -822,7 +822,7 @@
                       [class.is-invalid]="
                         !!errorFor('entry-' + i + '-scopusQuartile')
                       "
-                    >
+                     [id]="'scopusClassification-scopusQuartile-' + i">
                       <option [ngValue]="null">— اختر —</option>
                       <option *ngFor="let q of SCOPUS_QUARTILES" [value]="q">
                         {{ q }}
@@ -882,7 +882,7 @@
 
               <div class="grid-3" formGroupName="payment">
                 <div class="form-group">
-                  <label>
+                  <label [for]="'payment-valueNumber-' + i">
                     المبلغ (رقم)
                     <span class="required">*</span>
                   </label>
@@ -894,7 +894,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-valueNumber')
                     "
-                  />
+                   [id]="'payment-valueNumber-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-valueNumber')"
@@ -907,7 +907,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>المبلغ (كتابة) <span class="required">*</span></label>
+                  <label [for]="'payment-valueWords-' + i">المبلغ (كتابة) <span class="required">*</span></label>
                   <input
                     type="text"
                     formControlName="valueWords"
@@ -916,7 +916,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-valueWords')
                     "
-                  />
+                   [id]="'payment-valueWords-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-valueWords')"
@@ -929,13 +929,13 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>العملة <span class="required">*</span></label>
+                  <label [for]="'payment-currency-' + i">العملة <span class="required">*</span></label>
                   <select
                     formControlName="currency"
                     class="form-control"
                     (change)="clearEntryError(i, 'currency')"
                     [class.is-invalid]="!!errorFor('entry-' + i + '-currency')"
-                  >
+                   [id]="'payment-currency-' + i">
                     <option *ngFor="let c of CURRENCIES" [value]="c">
                       {{ c }}
                     </option>
@@ -952,7 +952,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>تاريخ الدفع <span class="required">*</span></label>
+                  <label [for]="'payment-date-' + i">تاريخ الدفع <span class="required">*</span></label>
                   <input
                     type="date"
                     formControlName="date"
@@ -961,7 +961,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-paymentDate')
                     "
-                  />
+                   [id]="'payment-date-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-paymentDate')"
@@ -974,14 +974,14 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>اسم المستلم <span class="required">*</span></label>
+                  <label [for]="'payment-name-' + i">اسم المستلم <span class="required">*</span></label>
                   <input
                     type="text"
                     formControlName="name"
                     class="form-control"
                     (input)="clearEntryError(i, 'payerName')"
                     [class.is-invalid]="!!errorFor('entry-' + i + '-payerName')"
-                  />
+                   [id]="'payment-name-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-payerName')"
@@ -994,7 +994,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>رقم الإيصال <span class="required">*</span></label>
+                  <label [for]="'payment-receiptNumber-' + i">رقم الإيصال <span class="required">*</span></label>
                   <input
                     type="text"
                     formControlName="receiptNumber"
@@ -1003,7 +1003,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-receiptNumber')
                     "
-                  />
+                   [id]="'payment-receiptNumber-' + i"/>
                   <span
                     class="field-error"
                     *ngIf="errorFor('entry-' + i + '-receiptNumber')"
@@ -1016,7 +1016,7 @@
                   ></app-field-errors>
                 </div>
                 <div class="form-group">
-                  <label>طريقة الدفع <span class="required">*</span></label>
+                  <label [for]="'payment-method-' + i">طريقة الدفع <span class="required">*</span></label>
                   <select
                     formControlName="method"
                     class="form-control"
@@ -1024,7 +1024,7 @@
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-paymentMethod')
                     "
-                  >
+                   [id]="'payment-method-' + i">
                     <option *ngFor="let m of PAYMENT_METHODS" [value]="m">
                       {{ m }}
                     </option>
@@ -1068,7 +1068,7 @@
                     [class.is-invalid]="!!errorFor('entry-' + i + '-' + cat)"
                   >
                     <div class="att-header">
-                      <label class="att-label">
+                      <span class="att-label">
                         <i [ngClass]="FINANCIAL_CATEGORY_ICONS[cat]"></i>
                         {{ FINANCIAL_CATEGORY_LABELS[cat] }}
                         <span
@@ -1076,7 +1076,7 @@
                           *ngIf="isFinancialCategoryRequired(i, cat)"
                           >*</span
                         >
-                      </label>
+                      </span>
                       <span
                         class="att-status"
                         [class.uploaded]="hasFinancialFile(i, cat)"
@@ -1155,6 +1155,7 @@
                           onFinancialFileSelected($event, i, cat)
                         "
                         hidden
+                        [attr.aria-label]="'رفع ملف: ' + FINANCIAL_CATEGORY_LABELS[cat]"
                       />
                       <i class="fa-solid fa-cloud-arrow-up"></i>
                       <p>اختر ملف</p>

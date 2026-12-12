@@ -208,7 +208,7 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionATotal }} <small>/ 40</small></strong>
+              <strong class="he-ratio he-num"><bdi dir="ltr">{{ sectionATotal }} <small>/ 40</small></bdi></strong>
               <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 40 * 100"></span></div>
             </div>
           </div>
@@ -229,7 +229,7 @@
 
           <div class="he-section-foot">
             <span>إجمالي القسم أ</span>
-            <strong class="he-num">{{ sectionATotal }} / 40</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / 40</bdi></strong>
           </div>
         </section>
 
@@ -246,7 +246,7 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ 35</small></strong>
+              <strong class="he-ratio he-num"><bdi dir="ltr">{{ sectionBTotal }} <small>/ 35</small></bdi></strong>
               <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 35 * 100"></span></div>
             </div>
           </div>
@@ -323,7 +323,7 @@
 
           <div class="he-section-foot">
             <span>إجمالي القسم ب</span>
-            <strong class="he-num">{{ sectionBTotal }} / 35</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / 35</bdi></strong>
           </div>
         </section>
 
@@ -340,7 +340,7 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionCTotal }} <small>/ 25</small></strong>
+              <strong class="he-ratio he-num"><bdi dir="ltr">{{ sectionCTotal }} <small>/ 25</small></bdi></strong>
               <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionCTotal / 25 * 100"></span></div>
             </div>
           </div>
@@ -417,7 +417,7 @@
 
           <div class="he-section-foot">
             <span>إجمالي القسم ج</span>
-            <strong class="he-num">{{ sectionCTotal }} / 25</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ sectionCTotal }} / 25</bdi></strong>
           </div>
         </section>
       </form>
@@ -445,15 +445,15 @@
 
         <div class="he-sidebar__rows">
           <div class="he-sidebar-row he-sidebar-row--a">
-            <div><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / 40</strong></div>
+            <div><span>القسم أ</span><strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / 40</bdi></strong></div>
             <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 40 * 100"></span></div>
           </div>
           <div class="he-sidebar-row he-sidebar-row--b">
-            <div><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / 35</strong></div>
+            <div><span>القسم ب</span><strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / 35</bdi></strong></div>
             <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 35 * 100"></span></div>
           </div>
           <div class="he-sidebar-row he-sidebar-row--c">
-            <div><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / 25</strong></div>
+            <div><span>القسم ج</span><strong class="he-num"><bdi dir="ltr">{{ sectionCTotal }} / 25</bdi></strong></div>
             <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionCTotal / 25 * 100"></span></div>
           </div>
         </div>
@@ -495,10 +495,10 @@
   <div class="he-bottom-bar" *ngIf="!loading && !error && application">
     <div class="he-bottom-bar__inner">
       <div class="he-total-chips">
-        <div class="he-total-chip he-total-chip--a"><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / 40</strong></div>
-        <div class="he-total-chip he-total-chip--b"><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / 35</strong></div>
-        <div class="he-total-chip he-total-chip--c"><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / 25</strong></div>
-        <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num">{{ draftTotal }} / 100</strong></div>
+        <div class="he-total-chip he-total-chip--a"><span>القسم أ</span><strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / 40</bdi></strong></div>
+        <div class="he-total-chip he-total-chip--b"><span>القسم ب</span><strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / 35</bdi></strong></div>
+        <div class="he-total-chip he-total-chip--c"><span>القسم ج</span><strong class="he-num"><bdi dir="ltr">{{ sectionCTotal }} / 25</bdi></strong></div>
+        <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num"><bdi dir="ltr">{{ draftTotal }} / 100</bdi></strong></div>
       </div>
       <div class="he-bottom-actions" *ngIf="canEdit">
         <button type="button" class="he-btn he-btn--outline" (click)="save('draft')" [disabled]="saving || confirmingSubmit" title="حفظ المسودة">

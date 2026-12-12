@@ -798,6 +798,36 @@
 /* =========================================================
    Action
    ========================================================= */
+/* سبب منع التقديم — يظهر على الكارت نفسه دون نقرة */
+.eligibility-reason {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.eligibility-reason i {
+  margin-top: 3px;
+  font-size: 13px;
+}
+
+.eligibility-reason__message {
+  margin: 0;
+  font-weight: 700;
+}
+
+.eligibility-reason__hint {
+  margin: 2px 0 0;
+  color: #b91c1c;
+}
+
 .card-action {
   margin-top: auto;
   position: relative;

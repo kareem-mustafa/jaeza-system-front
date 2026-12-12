@@ -1767,6 +1767,7 @@ export class AppreciationApplicationDetailsComponent
       { value: 'pending', label: APPRECIATION_STATUS_LABELS.pending },
       { value: 'under_review', label: APPRECIATION_STATUS_LABELS.under_review },
       { value: 'evaluated', label: APPRECIATION_STATUS_LABELS.evaluated },
+      { value: 'finished', label: APPRECIATION_STATUS_LABELS.finished },
     ];
 
   getStatusLabel(status: AppreciationStatus): string {
@@ -1780,6 +1781,7 @@ export class AppreciationApplicationDetailsComponent
       pending: 'warning',
       under_review: 'info',
       evaluated: 'success',
+      finished: 'success',
     };
     const byColor: Record<string, string> = {
       green: 'success',

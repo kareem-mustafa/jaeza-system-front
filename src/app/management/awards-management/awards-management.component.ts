@@ -423,7 +423,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
           this.isLoading = false;
         },
         error: (err) => {
-          this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل الجوائز');
+          this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل الجوائز الفرعية');
           this.isLoading = false;
         }
       });
@@ -635,7 +635,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   private handleStatusError(err: any): void {
-    this.errorMessage = this.serverErrors.apply(err, 'فشل تحديث حالة الجائزة');
+    this.errorMessage = this.serverErrors.apply(err, 'فشل تحديث حالة الجائزة الفرعية');
   }
 
   // ============================================================
@@ -912,7 +912,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
                   this.afterSave(statusRes?.message || saveMessage),
                 error: (err) => {
                   this.isSaving = false;
-                  this.showSuccess(saveMessage || 'تم تعديل الجائزة بنجاح');
+                  this.showSuccess(saveMessage || 'تم تعديل الجائزة الفرعية بنجاح');
                   this.errorMessage = getComponentErrorMessage(
                     err,
                     'تم حفظ التعديلات لكن فشل تغيير الحالة'
@@ -933,7 +933,7 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
   }
 
   private handleServerErrors(err: any): void {
-    const banner = this.serverErrors.apply(err, 'فشل حفظ الجائزة');
+    const banner = this.serverErrors.apply(err, 'فشل حفظ الجائزة الفرعية');
 
     const bannerMessage = [banner, ...this.orphanServerErrorMessages()]
       .filter(Boolean)
@@ -963,8 +963,8 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     this.showSuccess(
       backendMessage ||
         (this.modalMode === 'add'
-          ? 'تم إضافة الجائزة بنجاح'
-          : 'تم تعديل الجائزة بنجاح')
+          ? 'تم إضافة الجائزة الفرعية بنجاح'
+          : 'تم تعديل الجائزة الفرعية بنجاح')
     );
     this.closeModal();
     this.loadAwards();
@@ -991,13 +991,13 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (res) => {
           this.isSaving = false;
-          this.showSuccess(res?.message || 'تم حذف الجائزة بنجاح');
+          this.showSuccess(res?.message || 'تم حذف الجائزة الفرعية بنجاح');
           this.cancelDelete();
           this.loadAwards();
         },
         error: (err) => {
           this.isSaving = false;
-          this.errorMessage = getComponentErrorMessage(err, 'فشل حذف الجائزة');
+          this.errorMessage = getComponentErrorMessage(err, 'فشل حذف الجائزة الفرعية');
           this.cancelDelete();
         }
       });

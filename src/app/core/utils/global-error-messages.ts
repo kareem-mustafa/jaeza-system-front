@@ -29,7 +29,7 @@ const DEFAULT_MESSAGES: Record<GlobalErrorKey, string> = {
   unauthorized: 'انتهت صلاحية الجلسة، يُرجى تسجيل الدخول من جديد.',
   forbidden: 'غير مسموح لكم بالوصول إلى هذا المورد',
   notFound: 'العنصر المطلوب غير موجود',
-  tooManyRequests: 'يُرجى الانتظار قليلًا ثم إعادة المحاولة.',
+  tooManyRequests: 'حاول تاني بعد دقيقة',
   invalidData: 'البيانات المدخلة غير صحيحة',
   duplicate: 'هذه البيانات مسجّلة من قبل',
   locked: 'لا يمكن التعديل بعد بدء التحكيم',
@@ -86,6 +86,8 @@ export const setGlobalErrorMessages = (
   Object.entries(fromBackend).forEach(([code, entry]) => {
     const key = KEY_BY_BACKEND_CODE[code];
     if (!key) return;
+    // رسالة 429 موحدة في الواجهة («حاول تاني بعد دقيقة») — لا يستبدلها نص الباك.
+    if (key === 'tooManyRequests') return;
     if (entry?.message) messages[key] = entry.message;
     if (entry?.hint) hints[key] = entry.hint;
   });

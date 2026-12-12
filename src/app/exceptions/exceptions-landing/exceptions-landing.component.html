@@ -1,0 +1,65 @@
+<div class="exceptions-page" dir="rtl">
+
+  <header class="welcome-header">
+    <div class="welcome-content">
+      <div class="welcome-avatar" aria-hidden="true">
+        <span><i class="fa-solid fa-pen-to-square"></i></span>
+      </div>
+      <div class="welcome-text">
+        <h1>تعديلات استثنائية</h1>
+        <p>
+          <i class="fa-solid fa-circle-info"></i>
+          تعديلات مقيدة بالإدارة واللجنة على القفل الاستثنائي ودرجات التحكيم والملاحظات، مع سجل كامل لكل تغيير وإمكانية استرجاعه
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <div class="cards-row">
+    <!-- قفل الخمس سنين -->
+    <article class="exception-card">
+      <div class="card-top">
+        <div class="card-icon"><i class="fa-solid fa-lock"></i></div>
+        <span class="count-chip" [title]="'أقفال نشطة'">{{ counts.locks }}</span>
+      </div>
+      <h2>قفل الخمس سنين</h2>
+      <p>إضافة وحذف وتحرير أقفال استثنائية تمنع أو تسمح بالتقديم على جائزة فرعية محددة لمتقدم محدد.</p>
+      <a class="card-footer-link" [routerLink]="[basePath + '/locks']">
+        <span>فتح القائمة</span>
+        <i class="fa-solid fa-arrow-left"></i>
+      </a>
+    </article>
+
+    <!-- درجات المحكم -->
+    <article class="exception-card">
+      <div class="card-top">
+        <div class="card-icon"><i class="fa-solid fa-gavel"></i></div>
+        <span class="count-chip" [title]="'تحكيمات مسجلة'">{{ counts.evaluations }}</span>
+      </div>
+      <h2>تعديل درجات المحكم وحالة التحكيم</h2>
+      <p>تعديل درجات أي تحكيم وحالة بدء أو إنهاء التحكيم، على أن تُعاد حساب كل الإجماليات في الخادم.</p>
+      <a class="card-footer-link" [routerLink]="[basePath + '/evaluations']">
+        <span>فتح القائمة</span>
+        <i class="fa-solid fa-arrow-left"></i>
+      </a>
+    </article>
+
+    <!-- الملاحظات -->
+    <article class="exception-card">
+      <div class="card-top">
+        <div class="card-icon"><i class="fa-solid fa-note-sticky"></i></div>
+        <span class="count-chip" [title]="'ملاحظات مسجلة'">{{ counts.notes }}</span>
+      </div>
+      <h2>الملاحظات</h2>
+      <p>ملاحظات على المحكم أو التحكيم أو الطلب، مع التحكم في ظهورها للمتقدم وإشعاره وبريده عند الحاجة.</p>
+      <a class="card-footer-link" [routerLink]="[basePath + '/notes']">
+        <span>فتح القائمة</span>
+        <i class="fa-solid fa-arrow-left"></i>
+      </a>
+    </article>
+  </div>
+
+  <p class="landing-note" *ngIf="isLoading">
+    <i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل الأعداد...
+  </p>
+</div>

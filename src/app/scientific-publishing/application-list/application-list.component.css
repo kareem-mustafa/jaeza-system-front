@@ -60,6 +60,8 @@
 
 /* ---------- Root ---------- */
 .admin-apps {
+  /* شبكة الإحصاءات تتكيّف مع عرض المحتوى الفعلي (بعد الشريط الجانبي) لا عرض نافذة العرض */
+  container-type: inline-size;
   max-width: 1600px;
   margin: 0 auto;
   padding: 24px 28px 40px;
@@ -143,6 +145,8 @@
   align-items: center;
   gap: 12px;
   margin: 0;
+  /* الخلفية هنا بيضاء (خارج قاعدة الترويسة الداكنة العامة) — العنوان يجب أن يكون داكنًا صراحة */
+  color: var(--gray-900);
   font-size: clamp(1.1rem, 1.6vw + 0.6rem, 1.4rem);
   font-weight: 800;
   letter-spacing: -0.2px;
@@ -233,9 +237,40 @@
 /* ---------- Stats ---------- */
 .admin-apps .stats {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  /* توزيع تلقائي متساوٍ؛ والأحجام الأكبر/الأصغر مضبوطة بقواعد الحاوية أدناه (7 / 4+3 / 3 / 2) */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 12px;
   margin-bottom: 20px;
+}
+
+@container (min-width: 1330px) {
+  .admin-apps .stats {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 900px) and (max-width: 1329px) {
+  .admin-apps .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 899px) {
+  .admin-apps .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .admin-apps .stat-total {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 559px) {
+  .admin-apps .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
 }
 
 .admin-apps .stat-card {
@@ -1200,12 +1235,6 @@ app-modal.judge-modal .modal-body {
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 1200px) {
-  .admin-apps .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 900px) {
   .admin-apps {
     padding: 16px 14px 28px;
@@ -1224,15 +1253,6 @@ app-modal.judge-modal .modal-body {
   .admin-apps .subtitle {
     padding-inline-start: 50px;
     font-size: 0.8rem;
-  }
-
-  .admin-apps .stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .admin-apps .stat-total {
-    grid-column: 1 / -1;
   }
 
   .admin-apps .filters {
@@ -1260,11 +1280,6 @@ app-modal.judge-modal .modal-body {
 
   .admin-apps .page-header .btn {
     width: 100%;
-  }
-
-  .admin-apps .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
   }
 
   .admin-apps .stat-card {

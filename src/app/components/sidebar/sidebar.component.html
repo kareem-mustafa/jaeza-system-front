@@ -80,7 +80,7 @@
 
       <!-- =========================================================
            SECTION 2: نظام الجائزة المختارة (تحت الخط)
-            إدارة الجوائز ← إدارة الطلبات ← التقارير ← التظلمات
+            إدارة الجوائز الفرعية ← إدارة الطلبات ← التقارير ← التظلمات
       ========================================================= -->
      <li class="nav-section-label prize-section-label"
     *ngIf="!isCollapsed || isMobile">
@@ -100,7 +100,7 @@
   </div>
 </li>
 
-      <!-- 1) إدارة الجوائز (admin/supervisor) -->
+      <!-- 1) إدارة الجوائز الفرعية (admin/supervisor) -->
       <li *ngFor="let item of visibleAwardsItems; trackBy: trackByRoute">
         <a class="nav-link" [routerLink]="item.route" routerLinkActive="active"
           [title]="item.label" (click)="closeSidebarOnMobile()">

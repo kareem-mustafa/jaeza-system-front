@@ -118,7 +118,7 @@
             aria-haspopup="listbox"
             [attr.aria-expanded]="awardDropdownOpen"
           >
-            <span class="combo-value">{{ selectedAwardLabel || '— كل الجوائز —' }}</span>
+            <span class="combo-value">{{ selectedAwardLabel || '— كل الجوائز الفرعية —' }}</span>
             <i class="fa-solid fa-chevron-down combo-arrow" [class.open]="awardDropdownOpen"></i>
           </button>
 
@@ -129,7 +129,7 @@
                 type="text"
                 [(ngModel)]="awardSearchTerm"
                 placeholder="ابحث باسم الجائزة..."
-                aria-label="بحث في الجوائز"
+                aria-label="بحث في الجوائز الفرعية"
               />
             </div>
             <div class="combo-options">
@@ -139,7 +139,7 @@
                 [class.selected]="!selectedAwardId"
                 (click)="onAwardSelect('')"
               >
-                كل الجوائز
+                كل الجوائز الفرعية
               </button>
               <button
                 type="button"

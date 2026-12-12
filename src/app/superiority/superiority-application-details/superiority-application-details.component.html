@@ -14,7 +14,7 @@
           <p class="hd-hero__subtitle" *ngIf="application">
             {{ getApplicantName() }}
             <span class="hd-dot" aria-hidden="true"></span>
-            <span class="hd-ref-code" dir="ltr">{{ application?.referenceCode || '—' }}</span>
+            <span class="hd-ref-code" dir="ltr">{{ application.referenceCode || '—' }}</span>
           </p>
           <div class="hd-hero__meta" *ngIf="application">
             <span class="hd-badge" [ngClass]="getStatusBadgeClass(application.status)">
@@ -31,7 +31,7 @@
       <div class="hd-result-medal" *ngIf="application" [class.hd-result-medal--pending]="!hasFinalScore">
         <div class="hd-result-medal__ring" [style.--score]="finalScorePercent" role="img"
           [attr.aria-label]="'الدرجة النهائية ' + getFinalScore() + ' من 100'">
-          <span class="hd-result-medal__score">
+          <span class="hd-result-medal__score" dir="ltr">
             <strong class="hd-num">{{ getFinalScore() }}</strong>
             <span>/100</span>
           </span>
@@ -199,7 +199,7 @@
           <div class="hd-overview-hero">
             <div class="hd-final-card">
               <span class="hd-final-card__label"><i class="fa-solid fa-star"></i> {{ getFinalScoreLabel() }}</span>
-              <div class="hd-final-card__value">
+              <div class="hd-final-card__value" dir="ltr">
                 <strong class="hd-num">{{ getFinalScore() }}</strong>
                 <span>/ 100</span>
               </div>
@@ -624,15 +624,15 @@
                 <div class="hd-eval-boxes">
                   <div class="hd-eval-box">
                     <span class="hd-eval-box__label">النشر العلمي</span>
-                    <strong class="hd-eval-box__value hd-num">{{ ev.scip.total }} / 40</strong>
+                    <strong class="hd-eval-box__value hd-num"><bdi dir="ltr">{{ ev.scip.total }} / 40</bdi></strong>
                   </div>
                   <div class="hd-eval-box">
                     <span class="hd-eval-box__label">النشاط العلمي</span>
-                    <strong class="hd-eval-box__value hd-num">{{ ev.activity.total }} / 40</strong>
+                    <strong class="hd-eval-box__value hd-num"><bdi dir="ltr">{{ ev.activity.total }} / 40</bdi></strong>
                   </div>
                   <div class="hd-eval-box">
                     <span class="hd-eval-box__label">الأنشطة الإدارية والمجتمعية</span>
-                    <strong class="hd-eval-box__value hd-num">{{ ev.community.total }} / 20</strong>
+                    <strong class="hd-eval-box__value hd-num"><bdi dir="ltr">{{ ev.community.total }} / 20</bdi></strong>
                   </div>
                 </div>
                 <div class="hd-ev-notes" *ngIf="ev.notes?.length">
@@ -650,7 +650,7 @@
                 <div class="hd-judge-eval">
                   <div class="hd-score-row">
                     <span>الدرجة النهائية</span>
-                    <span class="hd-num">{{ ev.finalScore ?? '—' }} / 100</span>
+                    <span class="hd-num"><bdi dir="ltr">{{ ev.finalScore ?? '—' }} / 100</bdi></span>
                   </div>
                 </div>
                 <footer class="hd-judge-foot">
@@ -770,7 +770,7 @@
                     </span>
                   </td>
                   <td class="hd-center">
-                    <span class="hd-max-badge hd-num">{{ c.max ?? '—' }}</span>
+                    <span class="hd-max-badge hd-num">{{ c.max }}</span>
                   </td>
                 </tr>
               </tbody>
@@ -780,7 +780,7 @@
           <div class="hd-stats" *ngIf="canViewEvaluations && evaluationSummary">
             <div class="hd-stat hd-stat--gold">
               <span class="hd-stat__label">الدرجة النهائية (من الطلب)</span>
-              <span class="hd-stat__value hd-num">{{ application?.finalAvgScore ?? 0 }}</span>
+              <span class="hd-stat__value hd-num">{{ application.finalAvgScore ?? 0 }}</span>
             </div>
             <div class="hd-stat" *ngIf="replacedJudgesCount > 0">
               <span class="hd-stat__label">محكّمون مستبدلون</span>

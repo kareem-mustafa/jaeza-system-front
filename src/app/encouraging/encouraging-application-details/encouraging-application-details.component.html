@@ -14,7 +14,7 @@
           <p class="hd-hero__subtitle" *ngIf="application">
             {{ getApplicantName() }}
             <span class="hd-dot" aria-hidden="true"></span>
-            <span class="hd-ref-code" dir="ltr">{{ application?.referenceCode || '—' }}</span>
+            <span class="hd-ref-code" dir="ltr">{{ application.referenceCode || '—' }}</span>
           </p>
           <div class="hd-hero__meta" *ngIf="application">
             <span class="hd-badge" [ngClass]="getStatusBadgeClass(application.status)">
@@ -31,7 +31,7 @@
       <div class="hd-result-medal" *ngIf="application" [class.hd-result-medal--pending]="!hasFinalScore">
         <div class="hd-result-medal__ring" [style.--score]="finalScorePercent" role="img"
           [attr.aria-label]="'الدرجة النهائية ' + getFinalScore() + ' من 100'">
-          <span class="hd-result-medal__score">
+          <span class="hd-result-medal__score" dir="ltr">
             <strong class="hd-num">{{ getFinalScore() }}</strong>
             <span>/100</span>
           </span>
@@ -208,7 +208,7 @@
           <div class="hd-overview-hero">
             <div class="hd-final-card">
               <span class="hd-final-card__label"><i class="fa-solid fa-star"></i> {{ getFinalScoreLabel() }}</span>
-              <div class="hd-final-card__value">
+              <div class="hd-final-card__value" dir="ltr">
                 <strong class="hd-num">{{ getFinalScore() }}</strong>
                 <span>/ 100</span>
               </div>
@@ -451,22 +451,22 @@
                   <div class="hd-eval-boxes">
                     <div class="hd-eval-box">
                       <span class="hd-eval-box__label">النشر العلمي</span>
-                      <strong class="hd-eval-box__value hd-num">{{ ev.scip.total }} / 35</strong>
+                      <strong class="hd-eval-box__value hd-num"><bdi dir="ltr">{{ ev.scip.total }} / 35</bdi></strong>
                       <span class="hd-bar" aria-hidden="true"><span [style.width.%]="(ev.scip.total / 35) * 100"></span></span>
                     </div>
                     <div class="hd-eval-box">
                       <span class="hd-eval-box__label">الأبحاث الدولية</span>
-                      <strong class="hd-eval-box__value hd-num">{{ ev.research.total }} / 35</strong>
+                      <strong class="hd-eval-box__value hd-num"><bdi dir="ltr">{{ ev.research.total }} / 35</bdi></strong>
                       <span class="hd-bar" aria-hidden="true"><span [style.width.%]="(ev.research.total / 35) * 100"></span></span>
                     </div>
                     <div class="hd-eval-box">
                       <span class="hd-eval-box__label">النشاط العلمي والمجتمعي</span>
-                      <strong class="hd-eval-box__value hd-num">{{ ev.activity.total }} / 30</strong>
+                      <strong class="hd-eval-box__value hd-num"><bdi dir="ltr">{{ ev.activity.total }} / 30</bdi></strong>
                       <span class="hd-bar" aria-hidden="true"><span [style.width.%]="(ev.activity.total / 30) * 100"></span></span>
                     </div>
                     <div class="hd-eval-box hd-eval-box--final">
                       <span class="hd-eval-box__label">الدرجة النهائية</span>
-                      <strong class="hd-eval-box__value hd-num">{{ ev.finalScore ?? '—' }} / 100</strong>
+                      <strong class="hd-eval-box__value hd-num"><bdi dir="ltr">{{ ev.finalScore ?? '—' }} / 100</bdi></strong>
                       <span class="hd-bar" aria-hidden="true"><span [style.width.%]="ev.finalScore || 0"></span></span>
                     </div>
                   </div>
@@ -477,15 +477,15 @@
                       <h5 class="hd-ev-col__title">النشر العلمي</h5>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('scipScore.hindexScore') }}</span>
-                        <span class="hd-num">{{ ev.scip.hindexScore }} / 20</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.scip.hindexScore }} / 20</bdi></span>
                       </div>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('scipScore.citationsScore') }}</span>
-                        <span class="hd-num">{{ ev.scip.citationsScore }} / 15</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.scip.citationsScore }} / 15</bdi></span>
                       </div>
                       <div class="hd-score-row hd-score-row--total">
                         <span>{{ getScoreDetailLabel('scipScore.total') }}</span>
-                        <span class="hd-num">{{ ev.scip.total }} / 35</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.scip.total }} / 35</bdi></span>
                       </div>
                     </div>
 
@@ -493,15 +493,15 @@
                       <h5 class="hd-ev-col__title">الأبحاث الدولية</h5>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('internationalResearchEvaluationScore.researchRoleScore') }}</span>
-                        <span class="hd-num">{{ ev.research.researchRoleScore }} / 5</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.research.researchRoleScore }} / 5</bdi></span>
                       </div>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('internationalResearchEvaluationScore.quartileScore') }}</span>
-                        <span class="hd-num">{{ ev.research.quartileScore }} / 30</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.research.quartileScore }} / 30</bdi></span>
                       </div>
                       <div class="hd-score-row hd-score-row--total">
                         <span>{{ getScoreDetailLabel('internationalResearchEvaluationScore.total') }}</span>
-                        <span class="hd-num">{{ ev.research.total }} / 35</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.research.total }} / 35</bdi></span>
                       </div>
                     </div>
 
@@ -509,31 +509,31 @@
                       <h5 class="hd-ev-col__title">النشاط العلمي والمجتمعي</h5>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('scientificActivity.awardsGrantsPatents') }}</span>
-                        <span class="hd-num">{{ ev.activity.awardsGrantsPatents }} / 5</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.activity.awardsGrantsPatents }} / 5</bdi></span>
                       </div>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('scientificActivity.scientificBodyMembership') }}</span>
-                        <span class="hd-num">{{ ev.activity.scientificBodyMembership }} / 5</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.activity.scientificBodyMembership }} / 5</bdi></span>
                       </div>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('scientificActivity.conferenceParticipation') }}</span>
-                        <span class="hd-num">{{ ev.activity.conferenceParticipation }} / 5</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.activity.conferenceParticipation }} / 5</bdi></span>
                       </div>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('scientificActivity.academicActivities') }}</span>
-                        <span class="hd-num">{{ ev.activity.academicActivities }} / 5</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.activity.academicActivities }} / 5</bdi></span>
                       </div>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('scientificActivity.fundedResearch') }}</span>
-                        <span class="hd-num">{{ ev.activity.fundedResearch }} / 5</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.activity.fundedResearch }} / 5</bdi></span>
                       </div>
                       <div class="hd-score-row">
                         <span>{{ getScoreDetailLabel('scientificActivity.communityActivities') }}</span>
-                        <span class="hd-num">{{ ev.activity.communityActivities }} / 5</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.activity.communityActivities }} / 5</bdi></span>
                       </div>
                       <div class="hd-score-row hd-score-row--total">
                         <span>{{ getScoreDetailLabel('scientificActivity.total') }}</span>
-                        <span class="hd-num">{{ ev.activity.total }} / 30</span>
+                        <span class="hd-num"><bdi dir="ltr">{{ ev.activity.total }} / 30</bdi></span>
                       </div>
                     </div>
                   </div>
@@ -1165,7 +1165,7 @@
         <div class="hd-fourth__meter" *ngIf="!isFourthActive">
           <div class="hd-fourth__meter-text">
             <span>اكتمال المحكّمين الأساسيين</span>
-            <b class="hd-num">{{ fourthFinishedCount }} / {{ fourthRequiredCount }}</b>
+            <b class="hd-num"><bdi dir="ltr">{{ fourthFinishedCount }} / {{ fourthRequiredCount }}</bdi></b>
           </div>
           <span class="hd-bar" aria-hidden="true"><span
               [style.width.%]="(fourthFinishedCount / fourthRequiredCount) * 100"></span></span>

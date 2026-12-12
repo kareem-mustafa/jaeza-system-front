@@ -74,8 +74,8 @@
     <div class="he-notice he-notice--action" *ngIf="actionBanner" role="status">
       <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
       <div>
-        <strong>{{ actionBanner?.title }}</strong>
-        <p>{{ actionBanner?.message }}</p>
+        <strong>{{ actionBanner.title }}</strong>
+        <p>{{ actionBanner.message }}</p>
       </div>
       <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="dismissBanner()">إغلاق</button>
     </div>
@@ -277,7 +277,7 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionATotal }} <small>/ 55</small></strong>
+              <strong class="he-ratio he-num"><bdi dir="ltr">{{ sectionATotal }} <small>/ 55</small></bdi></strong>
               <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 55 * 100"></span></div>
             </div>
           </div>
@@ -298,15 +298,15 @@
 
           <div class="he-section-foot">
             <span>أ-1 أبحاث المجلس الأعلى</span>
-            <strong class="he-num">{{ councilTotal }} / 20</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ councilTotal }} / 20</bdi></strong>
           </div>
           <div class="he-section-foot">
             <span>أ-2 الأبحاث الدولية</span>
-            <strong class="he-num">{{ internationalTotal }} / 35</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ internationalTotal }} / 35</bdi></strong>
           </div>
           <div class="he-section-foot he-section-foot--grand">
             <span>إجمالي القسم أ (بعد تطبيق السقف)</span>
-            <strong class="he-num">{{ sectionATotal }} / 55</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / 55</bdi></strong>
           </div>
         </section>
 
@@ -323,7 +323,7 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ 45</small></strong>
+              <strong class="he-ratio he-num"><bdi dir="ltr">{{ sectionBTotal }} <small>/ 45</small></bdi></strong>
               <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 45 * 100"></span></div>
             </div>
           </div>
@@ -340,15 +340,15 @@
 
           <div class="he-section-foot">
             <span>ب-1…ب-5 الأنشطة العلمية</span>
-            <strong class="he-num">{{ sectionBScientificTotal }} / 35</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ sectionBScientificTotal }} / 35</bdi></strong>
           </div>
           <div class="he-section-foot">
             <span>ب-6 الأنشطة المجتمعية والمناصب الإدارية</span>
-            <strong class="he-num">{{ sectionBBlock6Total }} / 10</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ sectionBBlock6Total }} / 10</bdi></strong>
           </div>
           <div class="he-section-foot he-section-foot--grand">
             <span>إجمالي القسم ب (بعد تطبيق السقف)</span>
-            <strong class="he-num">{{ sectionBTotal }} / 45</strong>
+            <strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / 45</bdi></strong>
           </div>
         </section>
       </form>
@@ -376,11 +376,11 @@
 
         <div class="he-sidebar__rows">
           <div class="he-sidebar-row he-sidebar-row--a">
-            <div><span>أ- النشر العلمي</span><strong class="he-num">{{ sectionATotal }} / 55</strong></div>
+            <div><span>أ- النشر العلمي</span><strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / 55</bdi></strong></div>
             <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionATotal / 55 * 100"></span></div>
           </div>
           <div class="he-sidebar-row he-sidebar-row--b">
-            <div><span>ب- الأنشطة العلمية والمجتمعية</span><strong class="he-num">{{ sectionBTotal }} / 45</strong></div>
+            <div><span>ب- الأنشطة العلمية والمجتمعية</span><strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / 45</bdi></strong></div>
             <div class="he-section-track" aria-hidden="true"><span [style.width.%]="sectionBTotal / 45 * 100"></span></div>
           </div>
         </div>
@@ -422,9 +422,9 @@
   <div class="he-bottom-bar" *ngIf="!loading && !error && application">
     <div class="he-bottom-bar__inner">
       <div class="he-total-chips">
-        <div class="he-total-chip he-total-chip--a"><span>أ- النشر العلمي</span><strong class="he-num">{{ sectionATotal }} / 55</strong></div>
-        <div class="he-total-chip he-total-chip--b"><span>ب- الأنشطة</span><strong class="he-num">{{ sectionBTotal }} / 45</strong></div>
-        <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num">{{ draftTotal }} / 100</strong></div>
+        <div class="he-total-chip he-total-chip--a"><span>أ- النشر العلمي</span><strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / 55</bdi></strong></div>
+        <div class="he-total-chip he-total-chip--b"><span>ب- الأنشطة</span><strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / 45</bdi></strong></div>
+        <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num"><bdi dir="ltr">{{ draftTotal }} / 100</bdi></strong></div>
       </div>
       <div class="he-bottom-actions" *ngIf="canEdit">
         <button type="button" class="he-btn he-btn--outline" (click)="save('draft')" [disabled]="saving || confirmingSubmit" title="حفظ المسودة">

@@ -1,5 +1,55 @@
 export const DEFAULT_ERROR_MESSAGE = 'حدث خطأ';
 
+/** الرسالة الموحدة لخطأ 429 — لا تُستبدل بنص الباك ولا بكائن الخطأ أبدًا. */
+export const RATE_LIMITED_MESSAGE = 'حاول تاني بعد دقيقة';
+
+/** حالة HTTP من أي شكل للخطأ (HttpErrorResponse أو جسم رد). */
+export const readErrorStatus = (error: unknown): number => {
+  if (!isRecord(error)) return 0;
+  const status = Number(error['status'] ?? error['statusCode'] ?? 0);
+  return Number.isFinite(status) ? status : 0;
+};
+
+export const isRateLimitedError = (error: unknown): boolean =>
+  readErrorStatus(error) === 429;
+
+const parseRetryAfterValue = (value: unknown): number => {
+  if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, Math.ceil(value));
+  if (typeof value !== 'string' || !value.trim()) return 0;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const asDate = Date.parse(trimmed);
+  if (!Number.isNaN(asDate)) return Math.max(0, Math.ceil((asDate - Date.now()) / 1000));
+  return 0;
+};
+
+/**
+ * ثواني الانتظار قبل إعادة المحاولة بعد 429 — من هيدر `Retry-After`
+ * (HttpHeaders أو كائن هيدرز عادي) أو من حقل `retryAfter` في جسم الرد.
+ * تُرجع 0 عند غياب المعلومة.
+ */
+export const getRetryAfterSeconds = (error: unknown): number => {
+  if (!isRecord(error)) return 0;
+
+  const headers: any = error['headers'];
+  const headerValue =
+    headers && typeof headers.get === 'function'
+      ? headers.get('Retry-After')
+      : headers && typeof headers === 'object'
+        ? headers['retry-after'] ?? headers['Retry-After']
+        : null;
+  const fromHeader = parseRetryAfterValue(headerValue);
+  if (fromHeader > 0) return fromHeader;
+
+  const body = error['error'];
+  if (isRecord(body)) {
+    const fromBody = parseRetryAfterValue(body['retryAfter'] ?? body['Retry-After']);
+    if (fromBody > 0) return fromBody;
+  }
+
+  return fromHeader;
+};
+
 type UnknownRecord = Record<string, any>;
 
 const URL_PATTERN = /(?:[a-z][a-z0-9+.-]*:\/\/|(?:mailto|data|blob|file):[^\s<>"']+|\/\/|(?:www\.)|(?:localhost|\d{1,3}(?:\.\d{1,3}){3})|(?:[a-z0-9-]+\.)+(?:com|org|net|io|dev|co|eg|sa|gov|edu)|[a-z][a-z0-9-]*:\d{2,5})(?::\d+)?(?:[/?#][^\s<>"']*)?/gi;
@@ -153,10 +203,15 @@ export const sanitizeErrorMessage = (value: unknown): string => {
 export const getSafeErrorMessage = (
   error: unknown,
   fallback: string = DEFAULT_ERROR_MESSAGE
-): string =>
-  extractBackendMessage(error) ||
-  sanitizeErrorMessage(fallback) ||
-  DEFAULT_ERROR_MESSAGE;
+): string => {
+  // 429 له رسالة موحدة دائمًا — لا نص الباك ولا كائن الخطأ يصل للمستخدم.
+  if (isRateLimitedError(error)) return RATE_LIMITED_MESSAGE;
+  return (
+    extractBackendMessage(error) ||
+    sanitizeErrorMessage(fallback) ||
+    DEFAULT_ERROR_MESSAGE
+  );
+};
 
 const sanitizeMessageTree = (
   value: unknown,

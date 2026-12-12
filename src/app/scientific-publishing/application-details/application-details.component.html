@@ -919,7 +919,7 @@
               [class.is-below]="judgeCountState === 'below'"
               [class.is-over]="judgeCountState === 'over'"
             >
-              {{ selectedJudgeIds.length }} / {{ judgeCountRange }}
+              <bdi dir="ltr">{{ selectedJudgeIds.length }} / {{ judgeCountRange }}</bdi>
             </span>
           </div>
 

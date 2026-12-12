@@ -1,8 +1,12 @@
 import {
   DEFAULT_ERROR_MESSAGE,
   extractBackendMessage,
+  isRateLimitedError,
+  RATE_LIMITED_MESSAGE,
   sanitizeErrorMessage,
 } from './error-message';
+
+export { getRetryAfterSeconds } from './error-message';
 import {
   globalErrorHint,
   globalErrorMessage,
@@ -203,6 +207,9 @@ export const getUserErrorMessage = (
   error: unknown,
   fallback: string = DEFAULT_ERROR_MESSAGE
 ): string => {
+  // 429: رسالة موحدة مهما كان نص الباك أو شكل الخطأ — ولا كائن أبدًا في رسالة.
+  if (isRateLimitedError(error)) return RATE_LIMITED_MESSAGE;
+
   if (isTransportError(error)) return USER_ERROR_MESSAGES.network;
 
   const status = readStatus(error);

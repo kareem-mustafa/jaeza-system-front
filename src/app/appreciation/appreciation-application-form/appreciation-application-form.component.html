@@ -82,7 +82,7 @@
               <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
               <span>رفع الإثبات</span>
               <input type="file" hidden [accept]="ALLOWED_MIME_TYPES.join(',')"
-                [disabled]="saFileDisabled(key)" (change)="onSAFileSelected(key, $event)" />
+                [disabled]="saFileDisabled(key)" (change)="onSAFileSelected(key, $event)" aria-label="رفع ملف الإثبات" />
             </label>
             <span class="hf-proof-required-pill" *ngIf="proofRequired(key)">مطلوب</span>
           </ng-container>
@@ -136,8 +136,8 @@
             role="alert">
             <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
             <div>
-              <strong>لم يتم تحديد الجائزة</strong>
-              <span>افتح الطلب من صفحة الجوائز بالضغط على «تقديم» في الجائزة المتاحة، وإلا لن يمكن حفظ الطلب.</span>
+              <strong>لم يتم تحديد الجائزة الفرعية</strong>
+              <span>افتح الطلب من صفحة الجوائز الفرعية بالضغط على «تقديم» في الجائزة الفرعية المتاحة، وإلا لن يمكن حفظ الطلب.</span>
               <span class="hf-field-error hf-field__error" *ngIf="backendError('awardId')">{{ backendError('awardId') }}</span>
             </div>
           </div>
@@ -211,9 +211,9 @@
                 <p class="hf-cat-block-desc">أدخل مؤشر هيرش ومجموع الاستشهادات، ثم ارفع إثباتاً موثقاً.</p>
                 <div class="hf-form-grid">
                   <div class="hf-form-group">
-                    <label class="hf-field__label">مؤشر هيرش (H-index) <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" for="internationalPublishing-hIndex">مؤشر هيرش (H-index) <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="hIndex" min="0" step="1"
-                      [class.is-invalid]="!!backendError('internationalPublishing.hIndex')" />
+                      [class.is-invalid]="!!backendError('internationalPublishing.hIndex')"  id="internationalPublishing-hIndex"/>
                     <span class="hf-field-hint">درجة لكل درجة H-index بحد أقصى 25.</span>
                     <app-field-score-hint title="مؤشر هيرش (H-index)" [hint]="fieldHints.publishingHIndex" [compact]="true"></app-field-score-hint>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.hIndex')">
@@ -221,9 +221,9 @@
                     </span>
                   </div>
                   <div class="hf-form-group">
-                    <label class="hf-field__label">مجموع الاستشهادات (Citations) <span class="hf-required">*</span></label>
+                    <label class="hf-field__label" for="internationalPublishing-citations">مجموع الاستشهادات (Citations) <span class="hf-required">*</span></label>
                     <input type="number" dir="ltr" class="hf-form-control hf-input" formControlName="citations" min="0" step="1"
-                      [class.is-invalid]="!!backendError('internationalPublishing.citations')" />
+                      [class.is-invalid]="!!backendError('internationalPublishing.citations')"  id="internationalPublishing-citations"/>
                     <span class="hf-field-hint">درجة لكل 100 استشهاد بحد أقصى 15.</span>
                     <app-field-score-hint title="مجموع الاستشهادات (Citations)" [hint]="fieldHints.publishingCitations" [compact]="true"></app-field-score-hint>
                     <span class="hf-field-error hf-field__error" *ngIf="backendError('internationalPublishing.citations')">
@@ -536,9 +536,9 @@
 
             <div class="hf-form-grid">
               <div class="hf-form-group">
-                <label class="hf-field__label">نوع النشاط</label>
+                <label class="hf-field__label" [for]="'communityActivities-title-' + i">نوع النشاط</label>
                 <select class="hf-form-control hf-select" formControlName="title"
-                  [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.title')">
+                  [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.title')" [id]="'communityActivities-title-' + i">
                   <option value="">اختر النشاط</option>
                   <option *ngFor="let opt of communityActivityOptions" [value]="opt">{{ opt }}</option>
                 </select>
@@ -548,16 +548,16 @@
               </div>
 
               <div class="hf-form-group">
-                <label class="hf-field__label">العدد</label>
+                <label class="hf-field__label" [for]="'communityActivities-count-' + i">العدد</label>
                 <input type="number" class="hf-form-control hf-input hf-sa-count-input" formControlName="count" min="0" step="1"
-                  inputmode="numeric" [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.count')" />
+                  inputmode="numeric" [class.is-invalid]="!!activityError('scientificActivity.communityActivities.' + i + '.count')"  [id]="'communityActivities-count-' + i"/>
                 <span class="hf-field-error hf-field__error" *ngIf="activityError('scientificActivity.communityActivities.' + i + '.count')">
                   {{ activityError('scientificActivity.communityActivities.' + i + '.count') }}
                 </span>
               </div>
 
               <div class="hf-form-group hf-full hf-pub-file-field">
-                <label class="hf-field__label">مستند الإثبات</label>
+                <span class="hf-field__label">مستند الإثبات</span>
                 <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'scientificActivity.communityActivities.' + i }"></ng-container>
               </div>
             </div>
@@ -592,9 +592,9 @@
 
             <div class="hf-form-grid">
               <div class="hf-form-group">
-                <label class="hf-field__label">المنصب</label>
+                <label class="hf-field__label" [for]="'administrativePositions-title-' + i">المنصب</label>
                 <select class="hf-form-control hf-select" formControlName="title"
-                  [class.is-invalid]="!!activityError('scientificActivity.administrativePositions.' + i + '.title')">
+                  [class.is-invalid]="!!activityError('scientificActivity.administrativePositions.' + i + '.title')" [id]="'administrativePositions-title-' + i">
                   <option value="">اختر المنصب</option>
                   <option *ngFor="let pos of administrativePositionOptions" [value]="pos">{{ pos }}</option>
                 </select>
@@ -604,7 +604,7 @@
               </div>
 
               <div class="hf-form-group hf-full hf-pub-file-field">
-                <label class="hf-field__label">مستند الإثبات</label>
+                <span class="hf-field__label">مستند الإثبات</span>
                 <ng-container *ngTemplateOutlet="proofTpl; context: { key: 'scientificActivity.administrativePositions.' + i }"></ng-container>
               </div>
             </div>

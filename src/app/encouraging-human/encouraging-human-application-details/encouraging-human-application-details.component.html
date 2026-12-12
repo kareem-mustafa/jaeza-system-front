@@ -6,25 +6,25 @@
         <div class="hd-eval-box" *ngIf="ev.hasCouncil">
           <span class="hd-eval-box__label">النشر العلمي الدولي</span>
           <strong class="hd-eval-box__value hd-num"
-            >{{ ev.councilApprovedResearchScore }} / 45</strong
+            ><bdi dir="ltr">{{ ev.councilApprovedResearchScore }} / 45</bdi></strong
           >
         </div>
         <div class="hd-eval-box" *ngIf="ev.hasResearchEvaluation">
           <span class="hd-eval-box__label">التقييم العلمي للبحوث الدولية</span>
           <strong class="hd-eval-box__value hd-num"
-            >{{ ev.researchEvaluation.total }} / 15</strong
+            ><bdi dir="ltr">{{ ev.researchEvaluation.total }} / 15</bdi></strong
           >
         </div>
         <div class="hd-eval-box" *ngIf="ev.hasActivity">
           <span class="hd-eval-box__label">الأنشطة العلمية والمجتمعية</span>
           <strong class="hd-eval-box__value hd-num"
-            >{{ ev.activity.total }} / 40</strong
+            ><bdi dir="ltr">{{ ev.activity.total }} / 40</bdi></strong
           >
         </div>
         <div class="hd-eval-box hd-eval-box--final">
           <span class="hd-eval-box__label">الدرجة النهائية لهذا المحكّم</span>
           <strong class="hd-eval-box__value hd-num"
-            >{{ ev.finalScore ?? "—" }} / 100</strong
+            ><bdi dir="ltr">{{ ev.finalScore ?? "—" }} / 100</bdi></strong
           >
         </div>
       </div>
@@ -55,14 +55,12 @@
                 >
               </span>
               <span class="hd-num hd-research-row__score">
-                {{ r.researchScore !== null ? r.researchScore : "—" }} /
-                {{ r.max }}
+                <bdi dir="ltr">{{ r.researchScore !== null ? r.researchScore : "—" }} / {{ r.max }}</bdi>
                 <small *ngIf="!r.fromCouncil">
                   دور الباحث:
-                  {{
+                  <bdi dir="ltr">{{
                     r.researcherRoleScore !== null ? r.researcherRoleScore : "—"
-                  }}
-                  / {{ r.roleMax }}
+                  }} / {{ r.roleMax }}</bdi>
                 </small>
               </span>
             </div>
@@ -77,7 +75,7 @@
               )
             }}</span>
             <span class="hd-num"
-              >{{ ev.researchEvaluation.researchTypeScore }} / 12</span
+              ><bdi dir="ltr">{{ ev.researchEvaluation.researchTypeScore }} / 12</bdi></span
             >
           </div>
           <div class="hd-score-row">
@@ -87,14 +85,14 @@
               )
             }}</span>
             <span class="hd-num"
-              >{{ ev.researchEvaluation.researchRoleScore }} / 3</span
+              ><bdi dir="ltr">{{ ev.researchEvaluation.researchRoleScore }} / 3</bdi></span
             >
           </div>
           <div class="hd-score-row hd-score-row--total">
             <span>{{
               getScoreDetailLabel('internationalResearchEvaluationScore.total')
             }}</span>
-            <span class="hd-num">{{ ev.researchEvaluation.total }} / 15</span>
+            <span class="hd-num"><bdi dir="ltr">{{ ev.researchEvaluation.total }} / 15</bdi></span>
           </div>
         </div>
         <div class="hd-ev-col" *ngIf="ev.hasActivity">
@@ -104,7 +102,7 @@
               getScoreDetailLabel('scientificActivity.awardsGrantsPatents')
             }}</span>
             <span class="hd-num"
-              >{{ ev.activity.awardsGrantsPatents }} / 5</span
+              ><bdi dir="ltr">{{ ev.activity.awardsGrantsPatents }} / 5</bdi></span
             >
           </div>
           <div class="hd-score-row">
@@ -112,7 +110,7 @@
               getScoreDetailLabel('scientificActivity.scientificBodyMembership')
             }}</span>
             <span class="hd-num"
-              >{{ ev.activity.scientificBodyMembership }} / 5</span
+              ><bdi dir="ltr">{{ ev.activity.scientificBodyMembership }} / 5</bdi></span
             >
           </div>
           <div class="hd-score-row">
@@ -120,7 +118,7 @@
               getScoreDetailLabel('scientificActivity.conferenceParticipation')
             }}</span>
             <span class="hd-num"
-              >{{ ev.activity.conferenceParticipation }} / 10</span
+              ><bdi dir="ltr">{{ ev.activity.conferenceParticipation }} / 10</bdi></span
             >
           </div>
           <div class="hd-score-row">
@@ -130,30 +128,29 @@
               )
             }}</span>
             <span class="hd-num"
-              >{{
+              ><bdi dir="ltr">{{
                 ev.activity
                   .publishedWorks_reviewActivities_thesisSupervision
-              }}
-              / 10</span
+              }} / 10</bdi></span
             >
           </div>
           <div class="hd-score-row">
             <span>{{
               getScoreDetailLabel('scientificActivity.fundedResearch')
             }}</span>
-            <span class="hd-num">{{ ev.activity.fundedResearch }} / 5</span>
+            <span class="hd-num"><bdi dir="ltr">{{ ev.activity.fundedResearch }} / 5</bdi></span>
           </div>
           <div class="hd-score-row">
             <span>{{
               getScoreDetailLabel('scientificActivity.communityActivities')
             }}</span>
             <span class="hd-num"
-              >{{ ev.activity.communityActivities }} / 5</span
+              ><bdi dir="ltr">{{ ev.activity.communityActivities }} / 5</bdi></span
             >
           </div>
           <div class="hd-score-row hd-score-row--total">
             <span>{{ getScoreDetailLabel('scientificActivity.total') }}</span>
-            <span class="hd-num">{{ ev.activity.total }} / 40</span>
+            <span class="hd-num"><bdi dir="ltr">{{ ev.activity.total }} / 40</bdi></span>
           </div>
         </div>
       </div>
@@ -218,7 +215,7 @@
           <p class="hd-hero__subtitle" *ngIf="application">
             {{ getApplicantName() }}
             <span class="hd-dot" aria-hidden="true"></span>
-            <span class="hd-ref-code" dir="ltr">{{ application?.referenceCode || '—' }}</span>
+            <span class="hd-ref-code" dir="ltr">{{ application.referenceCode || '—' }}</span>
           </p>
           <div class="hd-hero__meta" *ngIf="application">
             <span class="hd-badge" [ngClass]="getStatusBadgeClass(application.status)">
@@ -235,7 +232,7 @@
       <div class="hd-result-medal" *ngIf="application" [class.hd-result-medal--pending]="!hasFinalScore">
         <div class="hd-result-medal__ring" [style.--score]="finalScorePercent" role="img"
           [attr.aria-label]="'الدرجة النهائية ' + getFinalScore() + ' من 100'">
-          <span class="hd-result-medal__score">
+          <span class="hd-result-medal__score" dir="ltr">
             <strong class="hd-num">{{ getFinalScore() }}</strong>
             <span>/100</span>
           </span>
@@ -547,7 +544,7 @@
           <div class="hd-overview-hero">
             <div class="hd-final-card">
               <span class="hd-final-card__label"><i class="fa-solid fa-star"></i> {{ getFinalScoreLabel() }}</span>
-              <div class="hd-final-card__value">
+              <div class="hd-final-card__value" dir="ltr">
                 <strong class="hd-num">{{ getFinalScore() }}</strong>
                 <span>/ 100</span>
               </div>
@@ -2044,7 +2041,7 @@
             <div class="hd-stat hd-stat--gold">
               <span class="hd-stat__label">الدرجة النهائية (من الطلب)</span>
               <span class="hd-stat__value hd-num">{{
-                application?.finalAvgScore ?? 0
+                application.finalAvgScore ?? 0
               }}</span>
             </div>
             <div class="hd-stat" *ngIf="replacedJudgesCount > 0">
@@ -2178,7 +2175,7 @@
             rows="3"
           ></textarea>
           <div class="hd-form-counter">
-            {{ (statusReason || "").length }} / 1000
+            <bdi dir="ltr">{{ (statusReason || "").length }} / 1000</bdi>
           </div>
         </div>
         <div *ngIf="error" class="hd-banner hd-banner--error">

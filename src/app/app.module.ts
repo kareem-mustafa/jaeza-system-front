@@ -21,6 +21,7 @@ import { GlobalErrorInterceptor } from './core/interceptors/global-error.interce
 import { GlobalErrorHandler } from './core/handlers/global-error.handler';
 import { AuthService } from './core/services/auth.service';
 import { FormRulesService } from './core/services/form-rules.service';
+import { getUserErrorMessage } from './core/utils/user-error-message';
 import { SelectAwardComponent } from './components/select-award/select-award.component';
 import { SelectSectorComponent } from './components/select-sector/select-sector.component';
 import { SelectPrizeComponent } from './components/select-prize/select-prize.component';
@@ -30,6 +31,12 @@ import { PrizesManagementComponent } from './management/prizes-management/prizes
 import { CategoriesManagementComponent } from './management/categories-management/categories-management.component';
 import { CollegeDepartmentManagementComponent } from './management/college-department-management/college-department-management.component';
 import { AwardsManagementComponent } from './management/awards-management/awards-management.component';
+import { ExceptionsLandingComponent } from './exceptions/exceptions-landing/exceptions-landing.component';
+import { ExceptionLocksComponent } from './exceptions/exception-locks/exception-locks.component';
+import { ExceptionEvaluationsComponent } from './exceptions/exception-evaluations/exception-evaluations.component';
+import { ExceptionEvaluationDetailComponent } from './exceptions/exception-evaluation-detail/exception-evaluation-detail.component';
+import { ExceptionNotesComponent } from './exceptions/exception-notes/exception-notes.component';
+import { ExceptionHistoryTableComponent } from './exceptions/exception-history-table/exception-history-table.component';
 import { AdminDashboardComponent } from './Admin/admin-dashboard.component';
 import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard.component';
 import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
@@ -251,6 +258,14 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
 
     // ✅ المحكّم الرابع (مشترك بين الجوائز الست)
     FourthJudgePanelComponent,
+
+    // ✅ التعديلات الاستثنائية (admin/supervisor)
+    ExceptionsLandingComponent,
+    ExceptionLocksComponent,
+    ExceptionEvaluationsComponent,
+    ExceptionEvaluationDetailComponent,
+    ExceptionNotesComponent,
+    ExceptionHistoryTableComponent,
   ],
   imports: [
     BrowserModule,
@@ -284,7 +299,10 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
       provide: APP_INITIALIZER,
       useFactory: (formRules: FormRulesService) => () =>
         formRules.load().catch((err) => {
-          console.error('تعذّر تحميل قواعد الفورمات من الباك', err);
+          // رسالة مقروءة فقط — لا يُطبع كائن الخطأ (HttpErrorResponse) أبدًا.
+          console.error(
+            getUserErrorMessage(err, 'تعذّر تحميل قواعد الفورمات من الباك'),
+          );
         }),
       deps: [FormRulesService],
       multi: true,

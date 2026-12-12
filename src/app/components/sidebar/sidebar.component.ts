@@ -154,6 +154,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
           roles: ['admin'],
           encouragingOnly: true,
         },
+        {
+          label: 'تعديلات استثنائية',
+          icon: 'fa-solid fa-pen-to-square',
+          route: '/admin/exceptions',
+          roles: ['admin'],
+        },
       ],
     },
   ];
@@ -191,6 +197,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/supervisor/encouraging-applications',
           roles: ['supervisor'],
           encouragingOnly: true,
+        },
+        {
+          label: 'تعديلات استثنائية',
+          icon: 'fa-solid fa-pen-to-square',
+          route: '/supervisor/exceptions',
+          roles: ['supervisor'],
         },
       ],
     },
@@ -489,14 +501,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
     return this.currentUser?.role === 'judge';
   }
 
-  // ✅ "إدارة الجوائز" (admin / supervisor فقط)
+  // ✅ "إدارة الجوائز الفرعية" (admin / supervisor فقط)
   get visibleAwardsItems(): MenuItem[] {
     const role = this.currentUser?.role;
     if (role !== 'admin' && role !== 'supervisor') return [];
 
     return [
       {
-        label: 'إدارة الجوائز',
+        label: 'إدارة الجوائز الفرعية',
         icon: 'fa-solid fa-award',
         route: this.getAwardsRoute(),
         roles: ['admin', 'supervisor'],
@@ -614,7 +626,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // ✅ 🔒 Route إدارة الجوائز
+  // ✅ 🔒 Route إدارة الجوائز الفرعية
   // =========================================================
   getAwardsRoute(): string {
     const role = this.currentUser?.role || 'admin';

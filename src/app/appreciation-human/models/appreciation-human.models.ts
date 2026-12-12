@@ -30,7 +30,8 @@ export type HumanAppreciationStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
-  | 'evaluated';
+  | 'evaluated'
+  | 'finished';
 
 export type HumanCouncilRatingBand = '7' | '5-6' | '3-4' | '1-2';
 
@@ -536,6 +537,7 @@ export const HUMAN_STATUS_LABELS: Record<HumanAppreciationStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
+  finished: 'مُنجز',
 };
 
 export const HUMAN_STATUS_COLORS: Record<HumanAppreciationStatus, string> = {
@@ -543,6 +545,7 @@ export const HUMAN_STATUS_COLORS: Record<HumanAppreciationStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
+  finished: 'green',
 };
 
 export const HUMAN_COUNCIL_RATING_BANDS: { value: HumanCouncilRatingBand; label: string }[] = [

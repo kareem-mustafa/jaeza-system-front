@@ -83,6 +83,13 @@ import { ApplicationListComponent } from './scientific-publishing/application-li
 import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard.component';
 import { UsersManagementComponent } from './management/users-management/users-management.component';
 
+// Exceptions (admin + supervisor — نفس المكونات، المسار يحدد البادئة)
+import { ExceptionsLandingComponent } from './exceptions/exceptions-landing/exceptions-landing.component';
+import { ExceptionLocksComponent } from './exceptions/exception-locks/exception-locks.component';
+import { ExceptionEvaluationsComponent } from './exceptions/exception-evaluations/exception-evaluations.component';
+import { ExceptionEvaluationDetailComponent } from './exceptions/exception-evaluation-detail/exception-evaluation-detail.component';
+import { ExceptionNotesComponent } from './exceptions/exception-notes/exception-notes.component';
+
 // Judge
 import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
 
@@ -123,6 +130,15 @@ const AWARD_ROUTES: Routes = [
     component: AwardsManagementComponent,
     data: { prizeType: 'superiority', prizeTitle: 'جائزة الجامعة للتفوق' },
   },
+];
+
+/** تعديلات استثنائية — مشتركة بين admin وsupervisor بحقوق متطابقة */
+const EXCEPTION_ROUTES: Routes = [
+  { path: '', component: ExceptionsLandingComponent },
+  { path: 'locks', component: ExceptionLocksComponent },
+  { path: 'evaluations', component: ExceptionEvaluationsComponent },
+  { path: 'evaluations/:id', component: ExceptionEvaluationDetailComponent },
+  { path: 'notes', component: ExceptionNotesComponent },
 ];
 
 const routes: Routes = [
@@ -514,6 +530,8 @@ const routes: Routes = [
       },
       { path: 'grievances', component: GrievanceListComponent },
 
+      { path: 'exceptions', children: EXCEPTION_ROUTES },
+
       { path: 'select-sector', component: SelectSectorComponent },
       { path: 'select-award', component: SelectAwardComponent },
 
@@ -695,6 +713,8 @@ const routes: Routes = [
         path: 'college-department',
         component: CollegeDepartmentManagementComponent,
       },
+
+      { path: 'exceptions', children: EXCEPTION_ROUTES },
 
       { path: 'select-sector', component: SelectSectorComponent },
       { path: 'select-award', component: SelectAwardComponent },

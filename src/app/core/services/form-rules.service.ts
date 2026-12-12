@@ -4,6 +4,7 @@ import { AbstractControl, FormArray, FormGroup, ValidatorFn, Validators } from '
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { setGlobalErrorMessages } from '../utils/global-error-messages';
+import { getRetryAfterSeconds, isRateLimitedError } from '../utils/error-message';
 
 export type FormKey =
   | 'scientificPublishing'
@@ -574,18 +575,36 @@ export class FormRulesService {
   load(): Promise<FormRules> {
     if (this.data) return Promise.resolve(this.data);
     if (!this.loading) {
-      this.loading = firstValueFrom(this.http.get<ApiResponse<FormRules>>(this.URL))
-        .then((res) => {
-          this.data = res.data;
-          // ✅ رسائل الأخطاء العامة (403/404/500/شبكة) من الباك
-          setGlobalErrorMessages(res.data?.globalErrors);
-          this.loading = null;
-          return this.data;
-        })
-        .catch((err) => {
-          this.loading = null;
-          throw err;
-        });
+      const attempt = (retried: boolean): Promise<FormRules> =>
+        firstValueFrom(this.http.get<ApiResponse<FormRules>>(this.URL))
+          .then((res) => {
+            this.data = res.data;
+            // ✅ رسائل الأخطاء العامة (403/404/500/شبكة) من الباك
+            setGlobalErrorMessages(res.data?.globalErrors);
+            this.loading = null;
+            return this.data;
+          })
+          .catch((err) => {
+            // 429: ننتظر قيمة Retry-After (الهيدر أو جسم الرد) كاملة قبل إعادة
+            // المحاولة مرة واحدة — بدل إعادة محاولة فورية تصطدم بالحد نفسه.
+            if (!retried && isRateLimitedError(err)) {
+              const waitSeconds = getRetryAfterSeconds(err);
+              if (waitSeconds > 0) {
+                return new Promise<FormRules>((resolve, reject) => {
+                  setTimeout(() => {
+                    attempt(true).then(resolve, reject);
+                  }, waitSeconds * 1000);
+                });
+              }
+            }
+            this.loading = null;
+            throw err;
+          });
+
+      this.loading = attempt(false).catch((err) => {
+        this.loading = null;
+        throw err;
+      });
     }
     return this.loading;
   }

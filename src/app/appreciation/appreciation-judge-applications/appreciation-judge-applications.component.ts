@@ -93,6 +93,7 @@ export class AppreciationJudgeApplicationsComponent
     { value: 'pending', label: APPRECIATION_STATUS_LABELS.pending },
     { value: 'under_review', label: APPRECIATION_STATUS_LABELS.under_review },
     { value: 'evaluated', label: APPRECIATION_STATUS_LABELS.evaluated },
+    { value: 'finished', label: APPRECIATION_STATUS_LABELS.finished },
   ];
 
   // Pagination

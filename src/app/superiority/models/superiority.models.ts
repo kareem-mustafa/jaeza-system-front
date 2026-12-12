@@ -8,13 +8,14 @@
    ============================================================ */
 
 /** ✅ حالات طلب التفوق المطابقة للباك (enum من documentation):
- * draft | pending | under_review | evaluated
+ * draft | pending | under_review | evaluated | finished
  */
 export type SuperiorityStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
-  | 'evaluated';
+  | 'evaluated'
+  | 'finished';
 
 /** حالة البحث (الداخلية) المطابقة للباك */
 export type SuperiorityResearchStatus = 'pending' | 'approved' | 'rejected';
@@ -304,9 +305,6 @@ export interface SuperiorityApplication {
   status: SuperiorityStatus;
   statusReason: string | null;
   statusHistory: SuperiorityStatusHistoryItem[];
-  statusBeforeGrievance: string | null;
-  grievanceReason: string | null;
-  grievanceAt: string | null;
   internationalPublishing: SuperiorityInternationalPublishing;
   scientificActivity: SuperiorityScientificActivity;
   internationalResearchEvaluation: SuperiorityJournalEntry[];
@@ -593,6 +591,7 @@ export const SUPERIORITY_STATUS_LABELS: Record<SuperiorityStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
+  finished: 'مُنجز',
 };
 
 export const SUPERIORITY_STATUS_COLORS: Record<SuperiorityStatus, string> = {
@@ -600,6 +599,7 @@ export const SUPERIORITY_STATUS_COLORS: Record<SuperiorityStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
+  finished: 'green',
 };
 
 export const SUPERIORITY_RESEARCH_STATUS_LABELS: Record<SuperiorityResearchStatus, string> = {
@@ -729,9 +729,6 @@ export const createBlankSuperiorityApplication = (): SuperiorityApplication => (
   status: 'draft',
   statusReason: null,
   statusHistory: [],
-  statusBeforeGrievance: null,
-  grievanceReason: null,
-  grievanceAt: null,
   internationalPublishing: createBlankInternationalPublishing(),
   scientificActivity: createBlankScientificActivity(),
   internationalResearchEvaluation: [createBlankJournalEntry()],

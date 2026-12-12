@@ -29,7 +29,8 @@ export type HumanSuperiorityStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
-  | 'evaluated';
+  | 'evaluated'
+  | 'finished';
 
 export type HumanCouncilRatingBand = '7' | '5-6' | '3-4' | '1-2';
 
@@ -399,7 +400,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
         path: 'councilApprovedResearchScore',
         label: 'أبحاث منشورة في مجالات مخصصة من المجلس الأعلى للجامعات (آخر 5 سنوات)',
         max: 20,
-        hint: 'آخر 5 سنوات — بحد أقصى 20 درجة',
+        hint: 'أبحاث المجلس الأعلى للجامعات (آخر 5 سنوات): تقييم 7 = 5 متخصصة / 4 غير متخصصة، 5-6 = 4 / 3، 3-4 = 3 / 2، 2-1 = 2 / 1 — بحد أقصى 20 درجة',
         basis: {
           head: ['تقييم المجلس الأعلى للجامعات', '7', '6-5', '4-3', '2-1'],
           rows: [
@@ -419,7 +420,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
         path: 'total',
         label: 'أبحاث منشورة في مجلات دولية (آخر 5 سنوات)',
         max: 35,
-        hint: 'آخر 5 سنوات — بحد أقصى 35 درجة',
+        hint: 'أبحاث منشورة في مجلات دولية (آخر 5 سنوات): درجة البحث حسب الربع في Quartile ودور الباحث والتخصص، بالإضافة إلى درجة دور الباحث (وحيد = 2، مراسل = 1، مشارك = 0) — بحد أقصى 35 درجة',
         basis: {
           head: ['الربع × دور المتقدم', 'باحث وحيد (Single)', 'باحث مُراسل', 'باحث مُشارك'],
           rows: [
@@ -444,7 +445,7 @@ export const HUMAN_EVALUATION_GROUPS: readonly HumanEvaluationGroup[] = [
       { path: 'awardsGrantsPatents', label: 'الجوائز والمنح وبراءات الاختراع', max: 7, hint: 'عالمي 2، إقليمي 1، محلي 0.5 — بحد أقصى 7 درجات' },
       { path: 'scientificBodyMembership', label: 'الانضمام لهيئات النشر الدولية أو عضوية الجمعيات العلمية الدولية المتخصصة', max: 7, hint: 'هيئة دولية 1، جمعية متخصصة 0.5، محلية 0.5 — بحد أقصى 7 درجات' },
       { path: 'conferenceParticipation', label: 'المشاركة في المؤتمرات الدولية أو ورش العمل والمشاركة في المعارض العلمية', max: 7, hint: 'مؤتمر دولي 1، محلي/تنظيم/معارض 0.5 — بحد أقصى 7 درجات' },
-      { path: 'thesisSupervision', label: 'الإشراف على الرسائل العلمية', max: 7, hint: 'درجة لكل رسالتين (ماجستير أو دكتوراه) — بحد أقصى 7 درجات' },
+      { path: 'thesisSupervision', label: 'الإشراف على الرسائل العلمية', max: 7, hint: 'درجة لكل رسالة ماجستير أو دكتوراه — بحد أقصى 7 درجات' },
       {
         path: 'combinedGroupScore',
         label: 'مؤلفات علمية منشورة في دور نشر دولية - التحكيم للمجلات والرسائل والكتب - المشاركة في المشروعات البحثية الممولة',
@@ -584,6 +585,7 @@ export const HUMAN_STATUS_LABELS: Record<HumanSuperiorityStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
+  finished: 'مُنجز',
 };
 
 export const HUMAN_STATUS_COLORS: Record<HumanSuperiorityStatus, string> = {
@@ -591,6 +593,7 @@ export const HUMAN_STATUS_COLORS: Record<HumanSuperiorityStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
+  finished: 'green',
 };
 
 export const HUMAN_COUNCIL_RATING_BANDS: { value: HumanCouncilRatingBand; label: string }[] = [

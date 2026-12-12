@@ -16,7 +16,7 @@ import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { AuthService } from '../services/auth.service';
 import { Router } from '@angular/router';
-import { getSafeErrorMessage } from '../utils/error-message';
+import { getSafeErrorMessage, RATE_LIMITED_MESSAGE } from '../utils/error-message';
 import { getErrorCode } from '../utils/error-presentation';
 import {
   globalErrorForCode,
@@ -147,8 +147,11 @@ export class AuthInterceptor implements HttpInterceptor {
   ): void {
     const fromCode = globalErrorForCode(code);
     const fromStatus = HTTP_STATUS_MESSAGES[status];
+    // 429: الرسالة الموحدة دائمًا، مهما قال الباك في جسم الرد.
     const message =
-      fromCode.message || fromStatus?.message || globalErrorMessage('generic');
+      status === 429
+        ? RATE_LIMITED_MESSAGE
+        : fromCode.message || fromStatus?.message || globalErrorMessage('generic');
     const hint = fromCode.hint || fromStatus?.hint || '';
 
     try {

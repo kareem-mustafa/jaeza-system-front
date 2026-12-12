@@ -140,6 +140,7 @@ export class HumanSuperiorityJudgeApplicationsComponent implements OnInit, OnDes
     { value: 'pending', label: HUMAN_STATUS_LABELS.pending },
     { value: 'under_review', label: HUMAN_STATUS_LABELS.under_review },
     { value: 'evaluated', label: HUMAN_STATUS_LABELS.evaluated },
+    { value: 'finished', label: HUMAN_STATUS_LABELS.finished },
   ];
 
   // Pagination

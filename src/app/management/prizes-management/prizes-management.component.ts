@@ -210,7 +210,7 @@ export class PrizesManagementComponent implements OnInit, OnDestroy {
     // ✅ لو كل الجوائز مضافة → نوقف بهدوء بدون فتح المودال
     if (this.availableTitlesForAdd.length === 0) {
       (this.notificationService as any).showError(
-        'تم إضافة جميع أنواع الجوائز المتاحة بالفعل',
+        'تم إضافة جميع الجوائز المتاحة بالفعل',
         'لا يوجد جديد للإضافة'
       );
       return;

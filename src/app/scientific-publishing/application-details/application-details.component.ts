@@ -231,8 +231,12 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
    * "مُنجز" و"قيد تظلم" و"قيد تعديل الطلب بعد التظلم" متاحة لطلبات
    * النشر العلمي فقط — باقي الحالات متاحة دائمًا.
    * و"السماح بالتعديل بعد التظلم" أيضًا يجب أن يكون هناك تظلم مفتوح.
+   * و"مُنجز" لا تظهر للمحكّم أبدًا — الإغلاق بحالة «مُنجز» للإدارة فقط.
    */
   private isStatusAvailable(status: ApplicationStatus): boolean {
+    if (status === APPLICATION_STATUS.FINISHED && this.currentRole === 'judge') {
+      return false;
+    }
     if (
       status !== APPLICATION_STATUS.GRIEVANCE &&
       status !== APPLICATION_STATUS.GRIEVANCE_EDITING &&

@@ -199,7 +199,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
   }
 
   // =========================================================
-  // فلترة الجوائز حسب نطاق الاختيار (الجائزة + القطاع)
+  // فلترة الجوائز الفرعية حسب نطاق الاختيار (الجائزة + القطاع)
   // =========================================================
   private filterAwardsBySelectedPrize(awards: Award[]): Award[] {
     const prizeId = this.selectedPrize?._id || null;
@@ -257,7 +257,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
         route: '/admin/users?role=admin',
       },
       {
-        title: 'انواع الجوائز',
+        title: 'الجوائز',
         value: this.totalPrizes,
         icon: 'fas fa-trophy',
         color: 'yellow',
@@ -272,8 +272,8 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       },
       {
         title: this.selectedPrize
-          ? `جوائز ${this.selectedPrize.title}`
-          : 'الجوائز',
+          ? `جوائز فرعية ${this.selectedPrize.title}`
+          : 'جوائز فرعية',
         value: this.totalAwards,
         icon: 'fas fa-medal',
         color: 'pink',

@@ -87,6 +87,7 @@ export class AppreciationMyApplicationsComponent implements OnInit, OnDestroy {
     { value: 'pending', label: 'معلّق' },
     { value: 'under_review', label: 'قيد المراجعة' },
     { value: 'evaluated', label: 'تم التقييم' },
+    { value: 'finished', label: 'مُنجز' },
   ];
 
   readonly sortOptions: Array<{
@@ -107,6 +108,7 @@ export class AppreciationMyApplicationsComponent implements OnInit, OnDestroy {
     { value: 'under_review', label: 'قيد المراجعة' },
     { value: 'pending', label: 'معلّق' },
     { value: 'evaluated', label: 'تم التقييم' },
+    { value: 'finished', label: 'مُنجز' },
   ];
 
   currentPage = 1;

@@ -74,6 +74,7 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
     { value: 'pending', label: 'معلّق' },
     { value: 'under_review', label: 'قيد المراجعة' },
     { value: 'evaluated', label: 'تم التقييم' },
+    { value: 'finished', label: 'مُنجز' },
   ];
 
   currentPage = 1;
@@ -114,6 +115,7 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
     { value: 'pending', label: 'قيد الانتظار' },
     { value: 'under_review', label: 'قيد المراجعة' },
     { value: 'evaluated', label: 'تم التقييم' },
+    { value: 'finished', label: 'مُنجز' },
   ];
 
   selectQuickFilter(value: string): void {

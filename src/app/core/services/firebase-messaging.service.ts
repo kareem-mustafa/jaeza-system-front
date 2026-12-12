@@ -12,6 +12,7 @@ import {
 } from 'firebase/messaging';
 
 import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { firebaseConfig, firebaseVapidKey } from '../../config/firebase.config';
@@ -217,9 +218,9 @@ async disableNotifications(): Promise<boolean> {
       return true;
     }
 
-    await this.http
-      .delete(`${environment.apiUrl}/notifications/unregister`, { body: { fid: token } })
-      .toPromise();
+    await firstValueFrom(
+      this.http.delete(`${environment.apiUrl}/notifications/unregister`, { body: { fid: token } }),
+    );
 
     await deleteToken(this.messaging);
     console.log('FCM token deleted successfully');

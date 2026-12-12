@@ -829,6 +829,9 @@
   font-size: 13px;
   line-height: 1.7;
   color: var(--muted);
+  /* النص الكامل دائمًا: بلا قصّ أو نقاط حذف */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* وسم نوع البحث — المُعدِّلات تأتي من [ngClass] بأسمائها الأصلية */

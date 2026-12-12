@@ -1,0 +1,200 @@
+<div class="locks-page" dir="rtl">
+
+  <header class="welcome-header">
+    <div class="welcome-content">
+      <div class="welcome-avatar" aria-hidden="true">
+        <span><i class="fa-solid fa-lock"></i></span>
+      </div>
+      <div class="welcome-text">
+        <h1>قفل الخمس سنين</h1>
+        <p>
+          <i class="fa-solid fa-circle-info"></i>
+          أقفال استثنائية على جائزة فرعية محددة لمتقدم محدد — تمنع التقديم حتى سنة الإفراج ما لم تُفتح مبكرًا
+        </p>
+      </div>
+      <div class="header-action-wrap">
+        <button class="btn btn-gold" type="button" (click)="openAddModal()">
+          <i class="fa-solid fa-plus"></i>
+          <span>إضافة قفل</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="filters-bar">
+    <div class="filter-group">
+      <div class="input-icon-wrapper">
+        <i class="fa-solid fa-magnifying-glass input-icon"></i>
+        <input type="text" class="form-control" placeholder="ابحث باسم المتقدم أو بريده الإلكتروني..."
+          [value]="searchTerm" (input)="onSearchInput($event)" />
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <select class="form-control" [(ngModel)]="prizeFilter" (change)="onPrizeFilterChange()" aria-label="فلتر الجائزة">
+        <option value="">كل الجوائز</option>
+        <option *ngFor="let prize of prizes" [value]="prize._id">{{ prize.title }}</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <select class="form-control" [(ngModel)]="sectorFilter" (change)="loadLocks()" aria-label="فلتر القطاع">
+        <option value="">كل القطاعات</option>
+        <option *ngFor="let sector of filterSectors" [value]="sector._id">{{ sector.title }}</option>
+      </select>
+    </div>
+
+    <button class="btn btn-clear" type="button" *ngIf="hasFilters" (click)="clearFilters()">
+      <i class="fa-solid fa-filter-circle-xmark"></i>
+      <span>مسح الفلاتر</span>
+    </button>
+  </div>
+
+  <div class="table-wrapper">
+    <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الأقفال..."></app-page-spinner>
+
+    <table class="locks-table">
+      <thead>
+        <tr>
+          <th><i class="fa-solid fa-user"></i> المتقدم</th>
+          <th><i class="fa-solid fa-trophy"></i> الجائزة</th>
+          <th><i class="fa-solid fa-layer-group"></i> القطاع</th>
+          <th><i class="fa-solid fa-calendar-day"></i> بداية القفل</th>
+          <th><i class="fa-solid fa-calendar-check"></i> سنة الإفراج</th>
+          <th><i class="fa-solid fa-lock-open"></i> فتح مبكر من</th>
+          <th style="width: 210px;"><i class="fa-solid fa-gears"></i> الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let lock of locks; trackBy: trackByLockId" class="clickable-row" (click)="onRowClick(lock, $event)">
+          <td class="cell-applicant">
+            <div class="applicant-name">{{ lock.applicant?.fullName || '—' }}</div>
+            <div class="applicant-email" *ngIf="lock.applicant?.email">{{ lock.applicant?.email }}</div>
+          </td>
+          <td>{{ lock.prize?.title || '—' }}</td>
+          <td>{{ lock.sector?.title || '—' }}</td>
+          <td class="cell-year">{{ lock.startYear }}</td>
+          <td class="cell-year">{{ lock.releaseYear }}</td>
+          <td>{{ formatOpenedEarly(lock) }}</td>
+          <td class="cell-actions">
+            <button class="btn btn-sm btn-edit" type="button" (click)="openEditModal(lock)" title="تعديل">
+              <i class="fa-solid fa-pen-to-square"></i>
+              <span>تعديل</span>
+            </button>
+            <button class="btn btn-sm btn-delete" type="button" (click)="confirmDelete(lock)" title="حذف">
+              <i class="fa-solid fa-trash-can"></i>
+              <span>حذف</span>
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="!isLoading && locks.length === 0">
+          <td colspan="7" class="empty-state">
+            <i class="fa-solid fa-lock empty-icon"></i>
+            <ng-container *ngIf="hasFilters; else noData">
+              <p class="empty-title">لا توجد نتائج مطابقة</p>
+              <p class="empty-subtitle">يُرجى تعديل البحث أو الفلاتر</p>
+            </ng-container>
+            <ng-template #noData>
+              <p class="empty-title">لا توجد أقفال استثنائية حتى الآن</p>
+              <p class="empty-subtitle">ابدأ بإضافة قفل جديد</p>
+            </ng-template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- سجل التعديلات -->
+  <section class="history-section">
+    <h2 class="section-title">
+      <i class="fa-solid fa-clock-rotate-left"></i>
+      سجل تعديلات الأقفال
+    </h2>
+    <app-exception-history-table [rows]="historyRows" [busyId]="busyRestoreId"
+      (restoreRequested)="onRestoreRequested($event)"></app-exception-history-table>
+  </section>
+
+  <!-- إضافة / تعديل -->
+  <app-modal [visible]="showModal" [title]="modalMode === 'add' ? 'إضافة قفل استثنائي' : 'تعديل القفل الاستثنائي'"
+    [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'" [editIcon]="modalMode === 'edit'"
+    (close)="closeModal()">
+    <form [formGroup]="lockForm" (ngSubmit)="saveLock()">
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="lock-applicant"><i class="fa-solid fa-user"></i> المتقدم <span class="required">*</span></label>
+          <select id="lock-applicant" class="form-control" formControlName="applicant">
+            <option value="" disabled>— اختر المتقدم —</option>
+            <option *ngFor="let applicant of applicants" [value]="applicant.id">
+              {{ applicant.fullName }} — {{ applicant.email }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="lock-prize"><i class="fa-solid fa-trophy"></i> الجائزة <span class="required">*</span></label>
+            <select id="lock-prize" class="form-control" formControlName="prize" (change)="onFormPrizeChange()">
+              <option value="" disabled>— اختر الجائزة —</option>
+              <option *ngFor="let prize of lockablePrizes" [value]="prize._id">{{ prize.title }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="lock-sector"><i class="fa-solid fa-layer-group"></i> القطاع <span class="required">*</span></label>
+            <select id="lock-sector" class="form-control" formControlName="sector">
+              <option value="" disabled>— اختر القطاع —</option>
+              <option *ngFor="let sector of formSectors" [value]="sector._id">{{ sector.title }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="lock-start-year"><i class="fa-solid fa-calendar-day"></i> سنة بداية القفل <span class="required">*</span></label>
+            <input id="lock-start-year" type="number" min="1900" max="2200" class="form-control" formControlName="startYear" placeholder="مثال: 2026" />
+          </div>
+
+          <div class="form-group">
+            <label for="lock-release-year"><i class="fa-solid fa-calendar-check"></i> سنة إفراج القفل <span class="required">*</span></label>
+            <input id="lock-release-year" type="number" min="1900" max="2200" class="form-control" formControlName="releaseYear" placeholder="مثال: 2031" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="lock-opened-early"><i class="fa-solid fa-lock-open"></i> فتح مبكر من تاريخ (اختياري)</label>
+          <input id="lock-opened-early" type="date" class="form-control" formControlName="openedEarlyFrom" />
+          <p class="field-hint">عند حلول هذا التاريخ يُسمح بالتقديم رغم بقاء القفل، دون تغيير سنة الإفراج.</p>
+        </div>
+
+        <div class="form-group">
+          <label for="lock-reason"><i class="fa-solid fa-comment"></i> سبب التعديل (اختياري)</label>
+          <textarea id="lock-reason" class="form-control" rows="2" formControlName="reason"
+            placeholder="يُسجَّل السبب في سجل التعديلات عند كتابته"></textarea>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="closeModal()" [disabled]="isSaving">
+          <i class="fa-solid fa-xmark"></i>
+          <span>إلغاء</span>
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="isSaving || lockForm.invalid">
+          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
+          <span *ngIf="!isSaving">{{ modalMode === 'add' ? 'إضافة القفل' : 'حفظ التعديلات' }}</span>
+          <span *ngIf="isSaving">جارٍ الحفظ...</span>
+        </button>
+      </div>
+    </form>
+  </app-modal>
+
+  <app-confirm-dialog [visible]="showDeleteConfirm" message="هل أنت متأكد من حذف هذا القفل الاستثنائي؟ سيُحرَّر التقديم على الجائزة الفرعية فورًا، وسيبقى سجل التعديلات محفوظًا"
+    [targetName]="lockToDelete?.applicant?.fullName || ''" [busy]="isSaving"
+    (confirm)="deleteLock()" (cancel)="cancelDelete()">
+  </app-confirm-dialog>
+
+  <app-confirm-dialog [visible]="showRestoreConfirm" message="سيتم استرجاع القيمة السابقة لهذا الحقل، وتُسجَّل عملية الاسترجاع نفسها في السجل"
+    [targetName]="restoreRow ? restoreRow.field : ''" [busy]="busyRestoreId !== null"
+    (confirm)="confirmRestore()" (cancel)="cancelRestore()">
+  </app-confirm-dialog>
+</div>

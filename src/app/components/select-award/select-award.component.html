@@ -33,7 +33,7 @@
           <span class="hero-stat-value">{{ totalAwardsCount }}</span>
           <span class="hero-stat-label">
             <i class="fa-solid fa-layer-group"></i>
-            كل الجوائز
+            كل الجوائز الفرعية
           </span>
         </div>
 
@@ -132,7 +132,7 @@
       class="award-card"
       *ngFor="let award of awards; let i = index; trackBy: trackByAwardId"
       [style.animation-delay]="(i * 80) + 'ms'"
-      [class.is-closed]="!canEnterAward(award)"
+      [class.is-closed]="!canEnterAward(award) || isEligibilityBlocked(award)"
     >
 
       <div class="card-border-glow"></div>
@@ -226,18 +226,29 @@
       </div>
 
 
+      <!-- ELIGIBILITY: سبب المنع على الكارت نفسه -->
+      <div class="eligibility-reason" *ngIf="isEligibilityBlocked(award)">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <div>
+          <p class="eligibility-reason__message">{{ eligibilityOf(award)?.message }}</p>
+          <p class="eligibility-reason__hint" *ngIf="eligibilityOf(award)?.hint">
+            {{ eligibilityOf(award)?.hint }}
+          </p>
+        </div>
+      </div>
+
       <!-- ACTION -->
       <footer class="card-action">
 
         <button
           type="button"
           class="enter-btn"
-          [disabled]="!canEnterAward(award)"
+          [disabled]="!canEnterAward(award) || isEligibilityBlocked(award)"
           (click)="enterAward(award._id)"
         >
 
           <span class="btn-text">
-            <ng-container *ngIf="canEnterAward(award); else closedTpl">
+            <ng-container *ngIf="canEnterAward(award) && !isEligibilityBlocked(award); else closedTpl">
               الدخول إلى الجائزة
             </ng-container>
             <ng-template #closedTpl>التقديم مغلق</ng-template>
@@ -246,7 +257,7 @@
           <span class="btn-icon">
             <i
               class="fa-solid"
-              [ngClass]="canEnterAward(award) ? 'fa-arrow-left' : 'fa-lock'"
+              [ngClass]="(canEnterAward(award) && !isEligibilityBlocked(award)) ? 'fa-arrow-left' : 'fa-lock'"
             ></i>
           </span>
 

@@ -12,7 +12,8 @@ export type AppreciationStatus =
   | 'draft'
   | 'pending'
   | 'under_review'
-  | 'evaluated';
+  | 'evaluated'
+  | 'finished';
 
 /** تصنيف WOS */
 export type AppreciationQuartile = 'q1' | 'q2' | 'q3' | 'q4';
@@ -239,9 +240,6 @@ export interface AppreciationApplication {
   status: AppreciationStatus;
   statusReason: string | null;
   statusHistory: AppreciationStatusHistoryItem[];
-  statusBeforeGrievance: string | null;
-  grievanceReason: string | null;
-  grievanceAt: string | null;
   internationalPublishing: AppreciationInternationalPublishing;
   scientificActivity: AppreciationScientificActivity;
   createdAt: string;
@@ -575,6 +573,7 @@ export const APPRECIATION_STATUS_LABELS: Record<AppreciationStatus, string> = {
   pending: 'معلّق',
   under_review: 'قيد المراجعة',
   evaluated: 'تم التقييم',
+  finished: 'مُنجز',
 };
 
 export const APPRECIATION_STATUS_COLORS: Record<AppreciationStatus, string> = {
@@ -582,6 +581,7 @@ export const APPRECIATION_STATUS_COLORS: Record<AppreciationStatus, string> = {
   pending: 'yellow',
   under_review: 'blue',
   evaluated: 'purple',
+  finished: 'green',
 };
 
 export const APPRECIATION_PUBLICATION_SCOPES: AppreciationPublicationScope[] = [
@@ -730,9 +730,6 @@ export const createBlankAppreciationApplication = (): AppreciationApplication =>
   status: 'draft',
   statusReason: null,
   statusHistory: [],
-  statusBeforeGrievance: null,
-  grievanceReason: null,
-  grievanceAt: null,
   internationalPublishing: createBlankInternationalPublishing(),
   scientificActivity: createBlankScientificActivity(),
   createdAt: '',

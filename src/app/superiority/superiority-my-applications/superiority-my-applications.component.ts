@@ -80,6 +80,7 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
     { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
     { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
+    { value: 'finished', label: SUPERIORITY_STATUS_LABELS.finished },
   ];
 
   currentPage = 1;
@@ -120,6 +121,7 @@ export class SuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
     { value: 'pending', label: 'قيد الانتظار' },
     { value: 'under_review', label: 'قيد المراجعة' },
     { value: 'evaluated', label: 'تم التقييم' },
+    { value: 'finished', label: 'مُنجز' },
   ];
 
   selectQuickFilter(value: string): void {

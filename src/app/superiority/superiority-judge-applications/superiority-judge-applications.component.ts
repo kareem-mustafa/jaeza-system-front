@@ -116,6 +116,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
     { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
     { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
+    { value: 'finished', label: SUPERIORITY_STATUS_LABELS.finished },
   ];
 
   // Pagination

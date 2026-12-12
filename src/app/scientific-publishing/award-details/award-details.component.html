@@ -20,7 +20,7 @@
           </span>
 
           <h1 class="hero-title">
-            {{ award?.title || 'جائزة الجامعة التقديرية' }}
+            {{ award.title || 'جائزة الجامعة التقديرية' }}
           </h1>
 
           <p class="hero-subtitle" *ngIf="award?.description">
@@ -36,12 +36,12 @@
 
             <span class="hero-chip hero-chip--date">
               <i class="fa-regular fa-calendar"></i>
-              يبدأ: {{ formatDate(award?.startDate) }}
+              يبدأ: {{ formatDate(award.startDate) }}
             </span>
 
             <span class="hero-chip hero-chip--date">
               <i class="fa-regular fa-calendar-check"></i>
-              ينتهي: {{ formatDate(award?.endDate) }}
+              ينتهي: {{ formatDate(award.endDate) }}
             </span>
 
             <span class="hero-chip hero-chip--warning" *ngIf="hasExistingApplication">
@@ -154,7 +154,16 @@
               يمكنك التقديم مرة أخرى أو متابعة طلباتك السابقة.
             </p>
 
+            <div *ngIf="isEligibilityBlocked" class="alert alert-error eligibility-reason">
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+              <div>
+                <p class="eligibility-reason__message">{{ eligibility?.message }}</p>
+                <p class="eligibility-reason__hint" *ngIf="eligibility?.hint">{{ eligibility?.hint }}</p>
+              </div>
+            </div>
+
             <button *ngIf="isHumanAward" type="button" class="btn btn-primary btn-block btn-human"
+              [disabled]="isEligibilityBlocked"
               (click)="startHumanAwardApplication()"
               title="تقديم طلب جديد على جائزة التفوق — قطاع العلوم الإنسانية">
               <i class="fa-solid fa-people-group"></i>
@@ -162,6 +171,7 @@
             </button>
 
             <button *ngIf="!isHumanAward" type="button" class="btn btn-primary btn-block"
+              [disabled]="isEligibilityBlocked"
               (click)="startNewApplication()" title="بدء طلب جديد على هذه الجائزة">
               <i class="fa-solid fa-plus"></i>
               تقديم طلب جديد
@@ -195,13 +205,23 @@
               خطوات ميسّرة.
             </p>
 
+            <div *ngIf="isEligibilityBlocked" class="alert alert-error eligibility-reason">
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+              <div>
+                <p class="eligibility-reason__message">{{ eligibility?.message }}</p>
+                <p class="eligibility-reason__hint" *ngIf="eligibility?.hint">{{ eligibility?.hint }}</p>
+              </div>
+            </div>
+
             <button *ngIf="isHumanAward" type="button" class="btn btn-primary btn-block btn-human"
+              [disabled]="isEligibilityBlocked"
               (click)="startHumanAwardApplication()" title="بدء طلب على جائزة التفوق — قطاع العلوم الإنسانية">
               <i class="fa-solid fa-people-group"></i>
               بدء طلبك — قطاع العلوم الإنسانية
             </button>
 
             <button *ngIf="!isHumanAward" type="button" class="btn btn-primary btn-block"
+              [disabled]="isEligibilityBlocked"
               (click)="startNewApplication()" title="بدء طلبك جديد">
               <i class="fa-solid fa-plus"></i>
               بدء طلبك جديد
@@ -246,7 +266,7 @@
             <button type="button" class="btn btn-outline btn-block" (click)="goToSelectAward()"
               title="العودة لاختيار الجائزة">
               <i class="fa-solid fa-trophy"></i>
-              تصفح الجوائز الأخرى
+              تصفح الجوائز الفرعية الأخرى
             </button>
           </div>
         </ng-container>
@@ -259,7 +279,7 @@
           <div class="awards-title">
             <h2>
               <i class="fa-solid fa-trophy"></i>
-              الجوائز المتاحة
+              الجوائز الفرعية المتاحة
             </h2>
             <span class="badge-count">{{ awards.length }}</span>
           </div>
@@ -312,7 +332,7 @@
 
           <div class="awards-empty" *ngIf="awards.length === 0">
             <i class="fa-regular fa-folder-open"></i>
-            <p>لا توجد جوائز متاحة حالياً</p>
+            <p>لا توجد جوائز فرعية متاحة حالياً</p>
           </div>
         </div>
       </section>

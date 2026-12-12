@@ -1,4 +1,5 @@
 import {
+  getRetryAfterSeconds,
   getSafeErrorMessage,
   normalizeHttpError,
   sanitizeErrorMessage,
@@ -105,6 +106,32 @@ describe('error-message utilities', () => {
     expect(normalized.error.hint).toBe(
       'يُرجى إكمال الحقول والملفات المطلوبة ثم إعادة المحاولة.'
     );
+  });
+
+  it('maps any 429 to the fixed Arabic message, never an object', () => {
+    const error: any = {
+      status: 429,
+      error: { message: 'RATE_LIMITED' },
+    };
+
+    expect(getSafeErrorMessage(error)).toBe('حاول تاني بعد دقيقة');
+
+    const normalized: any = normalizeHttpError(error);
+    expect(normalized.message).toBe('حاول تاني بعد دقيقة');
+    expect(normalized.message).not.toContain('[object');
+  });
+
+  it('reads Retry-After from HttpHeaders-like and plain headers and the body', () => {
+    expect(
+      getRetryAfterSeconds({ status: 429, headers: { get: () => '45' } }),
+    ).toBe(45);
+    expect(
+      getRetryAfterSeconds({ status: 429, headers: { 'retry-after': '30' } }),
+    ).toBe(30);
+    expect(
+      getRetryAfterSeconds({ status: 429, error: { retryAfter: 12 } }),
+    ).toBe(12);
+    expect(getRetryAfterSeconds({ status: 500, error: null })).toBe(0);
   });
 
   it('normalizes messages without removing structured field errors', () => {

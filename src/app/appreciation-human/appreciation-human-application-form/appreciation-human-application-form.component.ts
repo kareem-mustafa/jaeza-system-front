@@ -2700,7 +2700,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
 
     if (!this.hasAwardId) {
       this.errorMessage =
-        'لم يتم تحديد الجائزة. افتح الطلب من صفحة الجوائز بالضغط على «تقديم» في الجائزة المتاحة.';
+        'لم يتم تحديد الجائزة الفرعية. افتح الطلب من صفحة الجوائز الفرعية بالضغط على «تقديم» في الجائزة الفرعية المتاحة.';
       this.currentStep = 1;
       this.scrollToTop();
       this.cdr.markForCheck();
@@ -2787,7 +2787,7 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
     // فحص صريح لمعرّف الجائزة قبل أي تحقق آخر — يمنع وصول طلب بلا awardId للباك إند
     if (!this.hasAwardId) {
       this.errorMessage =
-        'لم يتم تحديد الجائزة. افتح الطلب من صفحة الجوائز بالضغط على «تقديم» في الجائزة المتاحة.';
+        'لم يتم تحديد الجائزة الفرعية. افتح الطلب من صفحة الجوائز الفرعية بالضغط على «تقديم» في الجائزة الفرعية المتاحة.';
       this.currentStep = 1;
       this.scrollToTop();
       this.cdr.markForCheck();
@@ -2859,10 +2859,10 @@ export class HumanAppreciationApplicationFormComponent implements OnInit, OnDest
 
   private buildFormDataErrorMessage(e: any): string {
     if (e?.message === 'AWARD_ID_MISSING') {
-      return 'معرّف الجائزة مفقود. أعد فتح الطلب من صفحة الجوائز.';
+      return 'معرّف الجائزة الفرعية مفقود. أعد فتح الطلب من صفحة الجوائز الفرعية.';
     }
     if (e?.message === 'AWARD_ID_INVALID') {
-      return 'معرّف الجائزة غير صالح. أعد فتح الطلب من صفحة الجوائز.';
+      return 'معرّف الجائزة الفرعية غير صالح. أعد فتح الطلب من صفحة الجوائز الفرعية.';
     }
     return 'فشل تجهيز بيانات الطلب، حاول مرة أخرى.';
   }

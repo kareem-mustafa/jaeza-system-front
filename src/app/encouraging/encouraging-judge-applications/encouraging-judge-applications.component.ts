@@ -86,6 +86,7 @@ export class EncouragingJudgeApplicationsComponent
     { value: 'pending', label: ENCOURAGING_STATUS_LABELS.pending },
     { value: 'under_review', label: ENCOURAGING_STATUS_LABELS.under_review },
     { value: 'evaluated', label: ENCOURAGING_STATUS_LABELS.evaluated },
+    { value: 'finished', label: ENCOURAGING_STATUS_LABELS.finished },
   ];
 
   // Pagination
