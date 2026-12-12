@@ -57,6 +57,20 @@
         <i class="fa-solid fa-arrow-left"></i>
       </a>
     </article>
+
+    <!-- الطلبات -->
+    <article class="exception-card">
+      <div class="card-top">
+        <div class="card-icon"><i class="fa-solid fa-file-lines"></i></div>
+        <span class="count-chip" [title]="'طلبات عليها سجل تعديلات'">{{ counts.applications }}</span>
+      </div>
+      <h2>الطلبات</h2>
+      <p>سجل تعديلات بيانات الطلبات: من عدّل، ومتى، وأي حقل تغيّر وقيمته قبل التعديل وبعده.</p>
+      <a class="card-footer-link" [routerLink]="[basePath + '/applications']">
+        <span>فتح القائمة</span>
+        <i class="fa-solid fa-arrow-left"></i>
+      </a>
+    </article>
   </div>
 
   <p class="landing-note" *ngIf="isLoading">

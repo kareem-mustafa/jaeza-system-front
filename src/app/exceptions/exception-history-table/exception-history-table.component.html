@@ -8,7 +8,7 @@
         <th><i class="fa-solid fa-list-check"></i> الحقل</th>
         <th><i class="fa-solid fa-arrow-right-arrow-left"></i> قبل ← بعد</th>
         <th><i class="fa-solid fa-comment"></i> السبب</th>
-        <th><i class="fa-solid fa-gears"></i> إجراء</th>
+        <th *ngIf="showRestore"><i class="fa-solid fa-gears"></i> إجراء</th>
       </tr>
     </thead>
     <tbody>
@@ -26,7 +26,7 @@
           <span class="change-value change-after">{{ formatValue(row, row.after) }}</span>
         </td>
         <td class="cell-reason">{{ row.reason || '—' }}</td>
-        <td class="cell-actions">
+        <td class="cell-actions" *ngIf="showRestore">
           <button type="button" class="btn btn-sm btn-outline" (click)="onRestore(row)"
             [disabled]="!canRestore(row) || busyId === row._id"
             [title]="canRestore(row) ? 'استرجاع القيمة السابقة لهذا الحقل' : 'لا يمكن استرجاع هذا السجل'">

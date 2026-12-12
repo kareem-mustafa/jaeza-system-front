@@ -299,7 +299,7 @@ export class HumanEncouragingApplicationDetailsComponent
     return this.currentRole === 'judge' && !this.isOwner;
   }
 
-  /** زرّا "إنشاء التقرير / عرض التقرير": لرئيس اللجنة وللمحكّم (وليس مقدم الطلب). */
+  /** زرّا "إنشاء التقرير / عرض التقرير": لرئيس اللجنة والأدمن وللمحكّم (وليس مقدم الطلب). */
   get canGenerateReport(): boolean {
     return (
       (this.currentRole === 'supervisor' || this.isJudgeNotApplicant) &&
@@ -707,6 +707,10 @@ export class HumanEncouragingApplicationDetailsComponent
     }
     const currentIds = this.getJudges().map((j) => String(j.id));
     if (currentIds.includes(fourthId)) return;
+    if (currentIds.length >= this.requiredJudgesCount) {
+      this.notificationService.showError(this.judgeCountError);
+      return;
+    }
 
     this.savingJudges = true;
     this.service
@@ -810,7 +814,7 @@ export class HumanEncouragingApplicationDetailsComponent
   }
 
   get judgeRules(): JudgeAssignmentRules {
-    return this.formRules.judgeAssignmentRules('appreciation');
+    return this.formRules.judgeAssignmentRules('encouraging');
   }
 
   /** معرّف مقدّم الطلب — لا يُعيَّن محكّمًا على طلبه أبدًا. */
@@ -895,6 +899,12 @@ export class HumanEncouragingApplicationDetailsComponent
 
     if (this.applicantIdValue && this.selectedJudgeIds.some((id) => String(id) === this.applicantIdValue)) {
       this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
+      this.cdr.markForCheck();
+      return;
+    }
+    const normalizedIds = this.selectedJudgeIds.map((id) => String(id).trim().toLowerCase());
+    if (new Set(normalizedIds).size !== normalizedIds.length) {
+      this.judgeAssignmentError = 'يُرجى عدم اختيار المحكّم نفسه أكثر من مرة.';
       this.cdr.markForCheck();
       return;
     }
@@ -1389,9 +1399,9 @@ export class HumanEncouragingApplicationDetailsComponent
     });
   }
 
-  /** رئيس اللجنة يجلب تقريره الخاص، والمحكّم يجلب تقرير تحكيمه. */
+  /** رئيس اللجنة والأدمن يجلبان تقرير اللجنة، والمحكّم يجلب تقرير تحكيمه. */
   private getEvaluationPdf(): Observable<Blob> {
-    return this.currentRole === 'supervisor'
+    return this.currentRole === 'supervisor' || this.currentRole === 'admin'
       ? this.service.getSupervisorEvaluationPdf(this.applicationId!)
       : this.service.getJudgeEvaluationPdf(this.applicationId!);
   }
@@ -1410,7 +1420,7 @@ export class HumanEncouragingApplicationDetailsComponent
       return 'لم تقم بإدخال تقييم لهذا الطلب بعد، لذا لا يوجد تقرير لعرضه. أكمل التقييم أولًا ثم أعد المحاولة.';
     }
     if (
-      this.currentRole === 'supervisor' &&
+      (this.currentRole === 'supervisor' || this.currentRole === 'admin') &&
       this.evaluationSummary &&
       !this.evaluationSummary.evaluationsCount
     ) {

@@ -38,10 +38,6 @@
               <i class="fas fa-info-circle"></i>
               لم يتم اختيار جائزة
             </span>
-            <span class="prize-badge" *ngIf="todayLabel">
-              <i class="far fa-calendar"></i>
-              {{ todayLabel }}
-            </span>
           </div>
 
         </div>
@@ -93,7 +89,37 @@
         <!-- ── حالة الجوائز الفرعية + الإجراءات السريعة ── -->
         <div class="row-grid">
 
-          <!-- حالة الجوائز الفرعية -->
+          <!-- الإجراءات السريعة -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
+                <i class="fas fa-bolt" aria-hidden="true"></i>
+                إجراءات سريعة
+              </h2>
+            </div>
+            <div class="panel-body">
+              <div class="quick-actions-grid">
+                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/users')">
+                  <i class="fas fa-user-plus" aria-hidden="true"></i>
+                  <span>إدارة المستخدمين</span>
+                </button>
+                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/profile')">
+                  <i class="fas fa-user-circle" aria-hidden="true"></i>
+                  <span>الملف الشخصي</span>
+                </button>
+                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/reports')">
+                  <i class="fas fa-file-lines" aria-hidden="true"></i>
+                  <span>إدارة التقارير</span>
+                </button>
+                <button type="button" class="quick-action btn-soft" (click)="goTo(getAwardsRoute())">
+                  <i class="fas fa-medal" aria-hidden="true"></i>
+                  <span>إدارة الجوائز الفرعية</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- الإجراءات السريعة -->
           <div class="panel">
             <div class="panel-header">
               <h2>
@@ -122,36 +148,6 @@
               <ng-template #noAwards>
                 <app-empty-state size="sm" icon="fa-inbox" title="لا توجد جوائز فرعية بعد"></app-empty-state>
               </ng-template>
-            </div>
-          </div>
-
-          <!-- الإجراءات السريعة -->
-          <div class="panel">
-            <div class="panel-header">
-              <h2>
-                <i class="fas fa-bolt" aria-hidden="true"></i>
-                إجراءات سريعة
-              </h2>
-            </div>
-            <div class="panel-body">
-              <div class="quick-actions-grid">
-                <button type="button" class="quick-action" (click)="goTo('/admin/users')">
-                  <i class="fas fa-user-plus" aria-hidden="true"></i>
-                  <span>إدارة المستخدمين</span>
-                </button>
-                <button type="button" class="quick-action" (click)="goTo('/admin/profile')">
-                  <i class="fas fa-user-circle" aria-hidden="true"></i>
-                  <span>الملف الشخصي</span>
-                </button>
-                <button type="button" class="quick-action" (click)="goTo('/admin/reports')">
-                  <i class="fas fa-file-lines" aria-hidden="true"></i>
-                  <span>إدارة التقارير</span>
-                </button>
-                <button type="button" class="quick-action" (click)="goTo(getAwardsRoute())">
-                  <i class="fas fa-medal" aria-hidden="true"></i>
-                  <span>إدارة الجوائز الفرعية</span>
-                </button>
-              </div>
             </div>
           </div>
 

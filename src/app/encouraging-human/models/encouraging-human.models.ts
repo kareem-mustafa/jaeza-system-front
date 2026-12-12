@@ -468,15 +468,6 @@ export interface HumanEvaluationScores {
   researchScores?: HumanResearchScore[] | null;
   /** درجة كل بحث معتمد من المجلس — منفصلة عن أبحاث القسم الدولي. */
   councilApproved?: HumanResearchScore[] | null;
-  researchEvaluations?: Array<{
-    researchId?: string | null;
-    role?: string | null;
-    quartile?: string | null;
-    councilRating?: string | null;
-    isSpecialized?: boolean | null;
-    score?: number | null;
-    note?: string | null;
-  }> | null;
   notes?: Record<string, string> | null;
   finalScore?: number | null;
 }

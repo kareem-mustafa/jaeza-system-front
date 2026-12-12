@@ -97,10 +97,11 @@ export class HumanEncouragingService {
   updateApplicationStatus(
     params: HumanStatusParams,
   ): Observable<HumanEncouragingApplication> {
+    const reason = params.reason?.trim();
     return this.http
       .patch<HumanApiResponse<HumanEncouragingApplication>>(
         `${this.BASE}/${params.applicationId}/status`,
-        { status: params.status, reason: params.reason },
+        reason ? { status: params.status, reason } : { status: params.status },
       )
       .pipe(map((res) => res.data));
   }
@@ -108,12 +109,19 @@ export class HumanEncouragingService {
   assignJudgers(
     params: HumanAssignJudgersParams,
   ): Observable<HumanEncouragingApplication> {
+    // شبكة أمان أخيرة: الباك يرفض أي تكرار، فبنرسل قائمة نظيفة بلا تكرار
+    // (الفحص الظاهر للمستخدم موجود أصلًا في مكوّنات التعيين).
+    const seen = new Set<string>();
+    const judgeIds = (params.judgeIds || []).filter((id) => {
+      const key = String(id || '').trim().toLowerCase();
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
     return this.http
       .patch<HumanApiResponse<HumanEncouragingApplication>>(
         `${this.BASE}/${params.applicationId}/judges`,
-        {
-          judgeIds: params.judgeIds,
-        },
+        { judgeIds },
       )
       .pipe(map((res) => res.data));
   }

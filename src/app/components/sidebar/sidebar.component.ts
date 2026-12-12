@@ -31,6 +31,8 @@ interface MenuItem {
   label: string;
   icon: string;
   route?: string;
+  /** مسار مختلف حسب الدور (مثلاً admin/supervisor) عند مشاركة نفس العنصر. */
+  routeByRole?: Partial<Record<UserRole, string>>;
   action?: () => void;
   roles: UserRole[];
   /** متاح فقط عندما تكون الجائزة المختارة نظام النشر العلمي */
@@ -77,23 +79,25 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // =========================================================
   private readonly topFixedMenuItems: MenuItem[] = [
     // ============ Admin ============
-    { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-chart-pie',         route: '/admin/dashboard', roles: ['admin'] },
+    { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-gauge-high',        route: '/admin/dashboard', roles: ['admin'] },
     { label: 'إدارة المستخدمين', icon: 'fa-solid fa-users-gear',        route: '/admin/users',     roles: ['admin'] },
-    { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/admin/profile',   roles: ['admin'] },
     { label: 'الهيكل الأكاديمي', icon: 'fa-solid fa-sitemap',           route: '/admin/college-department', roles: ['admin'] },
+    { label: 'تعديلات استثنائية', icon: 'fa-solid fa-pen-to-square',    route: '/admin/exceptions', roles: ['admin'] },
+    { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/admin/profile',   roles: ['admin'] },
 
     // ============ Supervisor ============
-    { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-chart-line',        route: '/supervisor/dashboard', roles: ['supervisor'] },
+    { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-gauge-high',        route: '/supervisor/dashboard', roles: ['supervisor'] },
     { label: 'إدارة المستخدمين', icon: 'fa-solid fa-users-gear',        route: '/supervisor/users',     roles: ['supervisor'] },
+    { label: 'الهيكل الأكاديمي', icon: 'fa-solid fa-sitemap',           route: '/supervisor/college-department', roles: ['supervisor'] },
+    { label: 'تعديلات استثنائية', icon: 'fa-solid fa-pen-to-square',    route: '/supervisor/exceptions', roles: ['supervisor'] },
     { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/supervisor/profile',   roles: ['supervisor'] },
-    { label: 'الهيكل الأكاديمي', icon: 'fa-solid fa-sitemap',           route: '/admin/college-department', roles: ['supervisor'] },
 
     // ============ Judge ============
-    { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-gavel',             route: '/judge/dashboard', roles: ['judge'] },
+    { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-gauge-high',        route: '/judge/dashboard', roles: ['judge'] },
     { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/judge/profile',   roles: ['judge'] },
 
     // ============ Applicant ============
-    { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-chart-simple',      route: '/applicant/dashboard', roles: ['applicant'] },
+    { label: 'الصفحة الرئيسية',  icon: 'fa-solid fa-gauge-high',        route: '/applicant/dashboard', roles: ['applicant'] },
     { label: 'الملف الشخصي',     icon: 'fa-solid fa-user-circle',       route: '/applicant/profile',   roles: ['applicant'] },
   ];
 
@@ -103,14 +107,22 @@ export class SidebarComponent implements OnInit, OnDestroy {
   private readonly bottomStaticItems: MenuItem[] = [
     {
       label: 'إدارة التقارير',
-      icon: 'fa-solid fa-file-pdf',
+      icon: 'fa-solid fa-file-lines',
       route: '/admin/reports',
+      routeByRole: {
+        admin: '/admin/reports',
+        supervisor: '/supervisor/reports',
+      },
       roles: ['admin', 'supervisor'],
     },
     {
       label: 'التظلمات',
       icon: 'fa-solid fa-scale-balanced',
       route: '/admin/grievances',
+      routeByRole: {
+        admin: '/admin/grievances',
+        supervisor: '/supervisor/grievances',
+      },
       roles: ['admin', 'supervisor'],
       spOnly: true,
     },
@@ -134,8 +146,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
-          label: 'إدارة الطلبات',
-          icon: 'fa-solid fa-award',
+          label: 'طلبات التفوق',
+          icon: 'fa-solid fa-crown',
           route: '/admin/superiority-applications',
           roles: ['admin'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
@@ -153,12 +165,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
           route: '/admin/encouraging-applications',
           roles: ['admin'],
           encouragingOnly: true,
-        },
-        {
-          label: 'تعديلات استثنائية',
-          icon: 'fa-solid fa-pen-to-square',
-          route: '/admin/exceptions',
-          roles: ['admin'],
         },
       ],
     },
@@ -179,7 +185,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         },
         {
           label: 'طلبات التفوق',
-          icon: 'fa-solid fa-award',
+          icon: 'fa-solid fa-crown',
           route: '/supervisor/superiority-applications',
           roles: ['supervisor'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
@@ -198,12 +204,6 @@ export class SidebarComponent implements OnInit, OnDestroy {
           roles: ['supervisor'],
           encouragingOnly: true,
         },
-        {
-          label: 'تعديلات استثنائية',
-          icon: 'fa-solid fa-pen-to-square',
-          route: '/supervisor/exceptions',
-          roles: ['supervisor'],
-        },
       ],
     },
   ];
@@ -216,14 +216,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
       items: [
         {
           label: 'الطلبات المسندة إليّ',
-          icon: 'fa-solid fa-gavel',
+          icon: 'fa-solid fa-list-check',
           route: '/judge/scientific-judge-applications',
           roles: ['judge'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'الطلبات المسندة إليّ في التفوق',
-          icon: 'fa-solid fa-gavel',
+          icon: 'fa-solid fa-crown',
           route: '/judge/superiority-judge-applications',
           roles: ['judge'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
@@ -244,14 +244,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
         },
         {
           label: 'تظلمات مسندة إليّ',
-          icon: 'fa-solid fa-scale-balanced',
+          icon: 'fa-solid fa-inbox',
           route: '/judge/grievances',
           roles: ['judge'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'تقارير المحكّم',
-          icon: 'fa-solid fa-file-pdf',
+          icon: 'fa-solid fa-clipboard-check',
           route: '/judge/reports',
           roles: ['judge'],
         },
@@ -259,7 +259,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
     },
     {
       label: 'طلباتي',
-      icon: 'fa-solid fa-user',
+      icon: 'fa-solid fa-folder-open',
       items: [
         {
           label: 'إنشاء طلب جديد',
@@ -269,14 +269,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
         },
         {
           label: 'طلباتي في النشر العلمي',
-          icon: 'fa-solid fa-clipboard-list',
+          icon: 'fa-solid fa-file-shield',
           route: '/judge/my-applications',
           roles: ['judge'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'طلباتي في التفوق',
-          icon: 'fa-solid fa-award',
+          icon: 'fa-solid fa-crown',
           route: '/judge/superiority-applications',
           roles: ['judge'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
@@ -297,13 +297,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
         },
         {
           label: 'التقارير الخاصة بي',
-          icon: 'fa-solid fa-file-pdf',
+          icon: 'fa-solid fa-file-arrow-down',
           route: '/judge/my-reports',
           roles: ['judge'],
         },
         {
           label: 'التظلمات الخاصة بي',
-          icon: 'fa-solid fa-scale-balanced',
+          icon: 'fa-solid fa-file-circle-exclamation',
           route: '/judge/my-grievances',
           roles: ['judge'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
@@ -326,14 +326,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
         },
         {
           label: 'طلباتي في النشر العلمي',
-          icon: 'fa-solid fa-clipboard-list',
+          icon: 'fa-solid fa-file-shield',
           route: '/applicant/my-applications',
           roles: ['applicant'],
           spOnly: true, // ✅ تظهر فقط في النشر العلمي
         },
         {
           label: 'طلباتي في التفوق',
-          icon: 'fa-solid fa-award',
+          icon: 'fa-solid fa-crown',
           route: '/applicant/superiority-applications',
           roles: ['applicant'],
           superiorityOnly: true, // ✅ تظهر فقط في التفوق
@@ -357,7 +357,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         },
         {
           label: 'التقارير الخاصة بي',
-          icon: 'fa-solid fa-file-pdf',
+          icon: 'fa-solid fa-file-arrow-down',
           route: '/applicant/reports',
           roles: ['applicant'],
         },
@@ -381,6 +381,12 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    try {
+      this.isCollapsed = localStorage.getItem('sidebar_collapsed') === '1';
+    } catch {
+      this.isCollapsed = false;
+    }
+
     combineLatest([
       this.authService.currentUser$,
       this.selectedPrizeService.selectedPrize$,
@@ -397,6 +403,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    document.body.style.overflow = '';
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -551,7 +558,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
           ? `${item.label} — ${this.selectedSectorName}`
           : item.label,
         route: this.resolveHumanSectorRoute(
-          this.resolveSystemRoute(item.route, role),
+          this.resolveSystemRoute(item.routeByRole?.[role] ?? item.route, role),
         ),
       }));
   }
@@ -658,20 +665,39 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     if (width > 1024) {
       this.isSidebarOpen = true;
-      if (this.isCollapsed) {
-        this.isCollapsed = false;
-        this.collapsedChange.emit(false);
+      if (wasMobile) {
+        this.collapsedChange.emit(this.isCollapsed);
       }
     } else if (!wasMobile && this.isMobile) {
       this.isSidebarOpen = false;
     }
+
+    this.syncMobileBodyOverflow();
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isMobile && this.isSidebarOpen) {
+      this.closeSidebarOnMobile();
+    }
+  }
+
+  private syncMobileBodyOverflow(): void {
+    document.body.style.overflow =
+      this.isMobile && this.isSidebarOpen ? 'hidden' : '';
   }
 
   toggleSidebar(): void {
     if (this.isMobile) {
       this.isSidebarOpen = !this.isSidebarOpen;
+      this.syncMobileBodyOverflow();
     } else {
       this.isCollapsed = !this.isCollapsed;
+      try {
+        localStorage.setItem('sidebar_collapsed', this.isCollapsed ? '1' : '0');
+      } catch {
+        // التخزين غير متاح — الطي يظل يعمل في الجلسة الحالية
+      }
       this.collapsedChange.emit(this.isCollapsed);
     }
   }
@@ -679,6 +705,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   closeSidebarOnMobile(): void {
     if (this.isMobile) {
       this.isSidebarOpen = false;
+      this.syncMobileBodyOverflow();
     }
   }
 

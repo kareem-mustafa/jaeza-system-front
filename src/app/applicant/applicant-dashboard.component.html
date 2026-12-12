@@ -86,7 +86,9 @@
             </div>
             <div class="panel-body">
               <div class="quick-actions-grid">
-                <button type="button" class="quick-action" *ngFor="let action of quickActions; trackBy: trackByAction"
+                <button type="button" class="quick-action"
+                  [ngClass]="action.label === 'بدء طلب جديد' ? 'btn-gold' : 'btn-soft'"
+                  *ngFor="let action of quickActions; trackBy: trackByAction"
                   (click)="navigateTo(action.route)">
                   <i [class]="action.icon" aria-hidden="true"></i>
                   <span>{{ action.label }}</span>
@@ -128,7 +130,7 @@
                     </ng-container>
                     حتى الآن
                   </p>
-                  <button type="button" class="btn btn-primary" (click)="navigateTo('/applicant/select-award')">
+                  <button type="button" class="btn btn-soft" (click)="navigateTo('/applicant/select-award')">
                     <i class="fa-solid fa-plus"></i>
                     ابدأ طلب جديد على {{ prizeTitle }}
                   </button>
@@ -136,7 +138,7 @@
                 <ng-template #noPrizeEmpty>
                   <h3>لا توجد طلبات حتى الآن</h3>
                   <p>ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة</p>
-                  <button type="button" class="btn btn-primary" (click)="navigateTo('/applicant/select-prize')">
+                  <button type="button" class="btn btn-soft" (click)="navigateTo('/applicant/select-prize')">
                     <i class="fa-solid fa-trophy"></i>
                     استعرض الجوائز المتاحة
                   </button>

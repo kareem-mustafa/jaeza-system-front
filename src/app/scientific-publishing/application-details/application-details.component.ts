@@ -291,7 +291,9 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   get canEditApplication(): boolean {
     return (
       !this.isApplicantMode &&
-      (this.isReviewerMode || this.roleArea === 'supervisor')
+      (this.isReviewerMode ||
+        this.roleArea === 'supervisor' ||
+        this.roleArea === 'admin')
     );
   }
 

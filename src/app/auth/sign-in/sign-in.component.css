@@ -51,7 +51,7 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: #e2e8f0;
+  background: var(--border-light);
 }
 
 .divider span {
@@ -82,3 +82,58 @@
   color: var(--navy-deep);
   text-decoration: underline;
 }
+
+/* ============================================================
+   توحيد بصري — prompt-20 (٤.١): الكارت والبانل والحقول والزرار الذهبي
+   auth-shared.css خارج النطاق — التجاوزات هنا تتغلب عليه حسب ترتيب الاستيراد.
+   ============================================================ */
+:host {
+  --input-bg: var(--bg-white);
+  --input-border: var(--border);
+  --input-border-hover: var(--border);
+  --input-text: var(--text-dark);
+  --input-placeholder: var(--text-light);
+  --input-focus: var(--amber-border);
+  --input-ring: rgba(224, 182, 74, 0.18);
+}
+.page-container { background: var(--bg-page); }
+.university-section { background: linear-gradient(135deg, var(--primary), var(--primary-darker)); }
+.logo-icon, .award-icon { color: var(--amber); }
+.eyebrow {
+  color: var(--amber);
+  border-color: rgba(242, 193, 78, 0.4);
+  background: rgba(242, 193, 78, 0.1);
+}
+.form-container {
+  background: var(--bg-white);
+  border: 1px solid var(--border-light);
+  border-radius: 24px;
+  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.08);
+}
+.form-container::before { background: linear-gradient(90deg, var(--primary), var(--amber-border)); }
+.input-container input:not(.otp-input),
+.input-container select {
+  background: var(--bg-white);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding-block: 12px;
+  padding-inline: 14px;
+}
+.input-container input::placeholder,
+.input-container select::placeholder { color: var(--text-light); }
+.input-container input:focus,
+.input-container select:focus {
+  border-color: var(--amber-border);
+  box-shadow: 0 0 0 3px rgba(224, 182, 74, 0.18);
+}
+.validation-message { color: var(--danger-text); }
+.submit-button,
+.submit-button.success-btn {
+  background: linear-gradient(145deg, #eecb60, #d9ae3c 55%, #bb8d20);
+  color: var(--primary-darker);
+  border: 1px solid transparent;
+}
+.submit-button:disabled { opacity: 0.55; }
+.divider span { color: var(--text-muted); }
+.form-footer { color: var(--text-muted); }
+.signup-link { color: var(--primary); }

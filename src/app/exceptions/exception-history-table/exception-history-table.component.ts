@@ -10,6 +10,7 @@ import { AuditLogRow } from '../../core/models/exceptions';
 export class ExceptionHistoryTableComponent {
   @Input() rows: AuditLogRow[] = [];
   @Input() busyId: string | null = null;
+  @Input() showRestore = true;
   @Output() restoreRequested = new EventEmitter<AuditLogRow>();
 
   private static readonly FIELD_LABELS: Record<string, string> = {
@@ -23,6 +24,16 @@ export class ExceptionHistoryTableComponent {
     openedEarlyFrom: 'الفتح المبكر من تاريخ',
     judgingStatus: 'حالة التحكيم',
     lockedByJudgeAt: 'قفل ملف التحكيم',
+    status: 'حالة الطلب',
+    statusReason: 'سبب تغيير الحالة',
+    referenceCode: 'كود الطلب',
+    internationalPublishing: 'النشر الدولي',
+    scientificActivity: 'النشاط العلمي',
+    internationalResearchEvaluation: 'تقييم الأبحاث الدولية',
+    grievanceReason: 'سبب التظلم',
+    grievanceAt: 'تاريخ التظلم',
+    finalAvgScore: 'المتوسط النهائي',
+    judgmentIds: 'المحكّمون المعيَّنون',
   };
 
   private static readonly JUDGING_LABELS: Record<string, string> = {
@@ -76,7 +87,7 @@ export class ExceptionHistoryTableComponent {
   }
 
   canRestore(row: AuditLogRow): boolean {
-    return row.field !== 'created' && row.entityType !== 'note';
+    return row.field !== 'created' && row.entityType !== 'note' && row.entityType !== 'application';
   }
 
   onRestore(row: AuditLogRow): void {

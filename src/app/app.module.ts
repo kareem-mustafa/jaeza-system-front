@@ -36,6 +36,8 @@ import { ExceptionLocksComponent } from './exceptions/exception-locks/exception-
 import { ExceptionEvaluationsComponent } from './exceptions/exception-evaluations/exception-evaluations.component';
 import { ExceptionEvaluationDetailComponent } from './exceptions/exception-evaluation-detail/exception-evaluation-detail.component';
 import { ExceptionNotesComponent } from './exceptions/exception-notes/exception-notes.component';
+import { ExceptionApplicationsComponent } from './exceptions/exception-applications/exception-applications.component';
+import { ExceptionApplicationHistoryComponent } from './exceptions/exception-application-history/exception-application-history.component';
 import { ExceptionHistoryTableComponent } from './exceptions/exception-history-table/exception-history-table.component';
 import { AdminDashboardComponent } from './Admin/admin-dashboard.component';
 import { SupervisorDashboardComponent } from './supervisor/supervisor-dashboard.component';
@@ -243,6 +245,8 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     ExceptionEvaluationsComponent,
     ExceptionEvaluationDetailComponent,
     ExceptionNotesComponent,
+    ExceptionApplicationsComponent,
+    ExceptionApplicationHistoryComponent,
     ExceptionHistoryTableComponent,
   ],
   imports: [

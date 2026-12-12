@@ -180,42 +180,25 @@
     </div>
 
     <div class="hd-hero__actions">
-      <div class="hd-action-groups">
-        <div class="hd-action-group">
-          <span class="hd-action-group__label"><i class="fa-solid fa-compass"></i> التنقل</span>
-          <button type="button" class="hd-btn hd-btn--outline" (click)="goBack()" title="الرجوع إلى القائمة">
-            <i class="fa-solid fa-arrow-right"></i>
-            رجوع
-          </button>
-          <button type="button" class="hd-btn hd-btn--outline" (click)="refresh()" title="تحديث بيانات الطلب">
-            <i class="fa-solid fa-rotate"></i>
-            تحديث
-          </button>
-        </div>
-
-        <div class="hd-action-group" *ngIf="canEvaluate">
-          <span class="hd-action-group__label"><i class="fa-solid fa-gavel"></i> التحكيم</span>
-          <button type="button" class="hd-btn hd-btn--primary" (click)="openEvaluation()"
-            [title]="myJudgeProgress === 'finished' ? 'عرض تقييمي' : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب'">
-            <i class="fa-solid" [ngClass]="myJudgeProgress === 'finished' ? 'fa-eye' : 'fa-clipboard-check'"></i>
-            {{ myJudgeProgress === 'finished' ? 'عرض تقييمي' : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب' }}
-          </button>
-          <button type="button" class="hd-btn hd-btn--outline" (click)="startJudging()"
-            [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed"
-            [title]="allowedActions.canStartJudging.allowed ? 'بدء التحكيم على الطلب' : allowedActions.canStartJudging.reason">
-            <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'"></i>
-            بدء التحكيم
-          </button>
-          <button type="button" class="hd-btn hd-btn--outline" (click)="finishJudging()"
-            [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed"
-            [title]="allowedActions.canFinishJudging.allowed ? 'إنهاء التحكيم على الطلب' : allowedActions.canFinishJudging.reason">
-            <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'"></i>
-            إنهاء التحكيم
-          </button>
-        </div>
-
-        <div class="hd-action-group" *ngIf="canGenerateReport">
-          <span class="hd-action-group__label"><i class="fa-solid fa-file-lines"></i> التقارير</span>
+      <div class="hd-actions__main" role="group" aria-label="إجراءات الطلب">
+        <button *ngIf="canEvaluate" type="button" class="hd-btn hd-btn--primary" (click)="openEvaluation()"
+          [title]="myJudgeProgress === 'finished' ? 'عرض تقييمي' : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب'">
+          <i class="fa-solid" [ngClass]="myJudgeProgress === 'finished' ? 'fa-eye' : 'fa-clipboard-check'"></i>
+          {{ myJudgeProgress === 'finished' ? 'عرض تقييمي' : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب' }}
+        </button>
+        <button *ngIf="canEvaluate" type="button" class="hd-btn hd-btn--outline" (click)="startJudging()"
+          [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed"
+          [title]="allowedActions.canStartJudging.allowed ? 'بدء التحكيم على الطلب' : allowedActions.canStartJudging.reason">
+          <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'"></i>
+          بدء التحكيم
+        </button>
+        <button *ngIf="canEvaluate" type="button" class="hd-btn hd-btn--outline" (click)="finishJudging()"
+          [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed"
+          [title]="allowedActions.canFinishJudging.allowed ? 'إنهاء التحكيم على الطلب' : allowedActions.canFinishJudging.reason">
+          <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'"></i>
+          إنهاء التحكيم
+        </button>
+        <ng-container *ngIf="canGenerateReport">
           <button type="button" class="hd-btn hd-btn--outline" (click)="downloadEvaluationReport()"
             [disabled]="reportLoading" title="إنشاء التقرير">
             <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-arrow-down'"></i>
@@ -226,42 +209,50 @@
             <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
             عرض التقرير
           </button>
-        </div>
-
-        <div class="hd-action-group" *ngIf="canManageStatus || canAssignJudges">
-          <span class="hd-action-group__label"><i class="fa-solid fa-sliders"></i> الإدارة</span>
-          <button *ngIf="canManageStatus" type="button" class="hd-btn hd-btn--outline" (click)="openStatusModal()"
-            title="تغيير حالة الطلب">
-            <i class="fa-solid fa-arrows-rotate"></i>
-            تغيير حالة الطلب
-          </button>
-          <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openJudgeModal()"
-            [disabled]="!isAwardClosed" [title]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
-            <i class="fa-solid fa-users-gear"></i>
-            إدارة المحكّمين
-          </button>
-          <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openFourthPanel()"
-            title="حالة المحكّم الرابع وتعيينه">
-            <i class="fa-solid fa-user-shield"></i>
-            المحكّم الرابع
-          </button>
-        </div>
-
-        <div class="hd-action-group hd-action-group--end">
-          <button *ngIf="canEditApplication" type="button" class="hd-btn hd-btn--outline" (click)="editApplication()"
-            title="تعديل بيانات الطلب">
-            <i class="fa-solid fa-pen"></i>
-            تعديل البيانات
-          </button>
+        </ng-container>
+        <button *ngIf="canManageStatus" type="button" class="hd-btn hd-btn--primary" (click)="openStatusModal()"
+          title="تغيير حالة الطلب">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          تغيير حالة الطلب
+        </button>
+        <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openJudgeModal()"
+          [disabled]="!isAwardClosed" [title]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
+          <i class="fa-solid fa-users-gear"></i>
+          إدارة المحكّمين
+        </button>
+        <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--primary" (click)="openFourthPanel()"
+          title="حالة المحكّم الرابع وتعيينه">
+          <i class="fa-solid fa-user-shield"></i>
+          المحكّم الرابع
+        </button>
+        <button *ngIf="canEditApplication" type="button" class="hd-btn hd-btn--outline" (click)="editApplication()"
+          title="تعديل بيانات الطلب">
+          <i class="fa-solid fa-pen"></i>
+          تعديل البيانات
+        </button>
+      </div>
+      <div class="hd-actions__rail" role="group" aria-label="أدوات الصفحة">
+        <span class="hd-actions__divider" aria-hidden="true"
+          *ngIf="canEvaluate || canGenerateReport || canManageStatus || canAssignJudges || canEditApplication"></span>
+        <button type="button" class="hd-btn hd-btn--outline" (click)="goBack()" title="الرجوع إلى القائمة">
+          <i class="fa-solid fa-arrow-right"></i>
+          رجوع
+        </button>
+        <button type="button" class="hd-btn hd-btn--outline" (click)="refresh()" title="تحديث بيانات الطلب">
+          <i class="fa-solid fa-rotate"></i>
+          تحديث
+        </button>
+        <ng-container *ngIf="canDeleteApplication && application?.status === 'draft'">
+          <span class="hd-actions__divider" aria-hidden="true"></span>
           <button *ngIf="canDeleteApplication && application?.status === 'draft'" type="button"
             class="hd-btn hd-btn--outline hd-btn-delete" (click)="openDeleteConfirm()" title="حذف الطلب">
             <i class="fa-solid fa-trash"></i>
             حذف الطلب
           </button>
-        </div>
+        </ng-container>
       </div>
     </div>
-  </header>
+</header>
 
   <!-- ════════ التحميل / الخطأ / العرض فقط ════════ -->
   <app-page-spinner

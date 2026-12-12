@@ -37,7 +37,7 @@ export interface ExceptionLockPayload {
   reason?: string | null;
 }
 
-export type ExceptionEntityType = 'lock' | 'evaluation' | 'note';
+export type ExceptionEntityType = 'lock' | 'evaluation' | 'note' | 'application';
 
 export interface AuditLogRow {
   _id: string;
@@ -162,6 +162,7 @@ export interface ExceptionsCounts {
   locks: number;
   evaluations: number;
   notes: number;
+  applications: number;
 }
 
 export interface ExceptionsListResponse<T> {

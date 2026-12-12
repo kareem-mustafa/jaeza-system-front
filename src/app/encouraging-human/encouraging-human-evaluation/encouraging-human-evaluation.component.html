@@ -168,7 +168,7 @@
 
             <div class="he-notes-cell">
               <span class="he-notes-label">ملاحظات المحكّم</span>
-              <input class="he-note-input" type="text" formControlName="note"
+              <input class="he-note-input" type="text" formControlName="note" maxlength="2000"
                 placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
                 [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات البحث'" />
             </div>
@@ -296,7 +296,7 @@
               </div>
               <div class="he-notes-cell" [formGroup]="notesForm">
                 <span class="he-notes-label">ملاحظات المحكّم</span>
-                <input class="he-note-input" type="text" [formControlName]="noteControlName(bGroup.key, criterion.path)"
+                <input class="he-note-input" type="text" maxlength="1000" [formControlName]="noteControlName(bGroup.key, criterion.path)"
                   placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
                   [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات ' + criterion.label" />
               </div>
@@ -390,7 +390,7 @@
               </div>
               <div class="he-notes-cell" [formGroup]="notesForm">
                 <span class="he-notes-label">ملاحظات المحكّم</span>
-                <input class="he-note-input" type="text" [formControlName]="noteControlName(cGroup.key, criterion.path)"
+                <input class="he-note-input" type="text" maxlength="1000" [formControlName]="noteControlName(cGroup.key, criterion.path)"
                   placeholder="أضيفوا ملاحظاتكم هنا (اختياري)"
                   [disabled]="!canEdit || saving" [attr.aria-label]="'ملاحظات ' + criterion.label" />
               </div>

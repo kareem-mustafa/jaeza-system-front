@@ -85,6 +85,23 @@ export class GlobalErrorInterceptor implements HttpInterceptor {
       url: request.url,
     };
 
+    const status = Number((error as any)?.status || 0);
+    if (status === 404 && !request.headers.has('X-Silent-Error')) {
+      try {
+        const shown = this.injector
+          .get(NotificationService)
+          .showWarning('لم يتم العثور على البيانات المطلوبة', 'لم يتم العثور');
+        if (!shown && !isErrorPresented(error)) {
+          markErrorPresentationOwner(error, 'suppressed', context);
+        }
+      } catch {
+        if (!isErrorPresented(error)) {
+          markErrorPresentationOwner(error, 'suppressed', context);
+        }
+      }
+      return throwError(() => error);
+    }
+
     if (request.headers.has('X-Silent-Error')) {
       markErrorPresentationOwner(error, 'silent', context);
     } else if (this.shouldNotify(request, error)) {
@@ -150,6 +167,9 @@ export class GlobalErrorInterceptor implements HttpInterceptor {
     // Protected-route auth failures need a visible safe notification before
     // the existing auth interceptor redirects the user.
     if (status === 401 || status === 403) return true;
+
+    // 404 = «مفيش حاجة بالمعرّف ده» مش عطل. ليه مسار عرض خاص في rethrow.
+    if (status === 404) return false;
 
     // Structured field-validation errors are rendered inline by forms.
     const body = (error as any)?.error;

@@ -1,12 +1,14 @@
 <!-- Overlay (للموبايل فقط) -->
-<div class="sidebar-overlay" *ngIf="isMobile && isSidebarOpen" (click)="closeSidebarOnMobile()"></div>
+<div class="sidebar-overlay" *ngIf="isMobile && isSidebarOpen" (click)="closeSidebarOnMobile()" aria-hidden="true"></div>
 
 <!-- Floating menu button (للموبايل فقط) -->
 <button class="mobile-menu-btn" *ngIf="isMobile && !isSidebarOpen" (click)="toggleSidebar()" aria-label="فتح القائمة">
   <i class="fa-solid fa-bars"></i>
 </button>
 
-<aside class="sidebar" [class.open]="isSidebarOpen" [class.collapsed]="isCollapsed && !isMobile" dir="rtl">
+<aside class="sidebar" [class.open]="isSidebarOpen" [class.collapsed]="isCollapsed && !isMobile" dir="rtl"
+  [attr.role]="isMobile && isSidebarOpen ? 'dialog' : null"
+  [attr.aria-modal]="isMobile && isSidebarOpen ? 'true' : null">
 
   <!-- Toggle button (ديسكتوب) -->
   <button class="toggle-btn" *ngIf="!isMobile" (click)="toggleSidebar()"
@@ -84,7 +86,7 @@
       ========================================================= -->
      <li class="nav-section-label prize-section-label"
     *ngIf="!isCollapsed || isMobile">
-  <i class="fa-solid fa-medal"></i>
+  <i class="fa-solid fa-award"></i>
 
   <div class="prize-label-content">
     <!-- السطر الأول: عنوان الجائزة -->

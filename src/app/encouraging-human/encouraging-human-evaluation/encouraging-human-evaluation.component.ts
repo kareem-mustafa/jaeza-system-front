@@ -7,7 +7,7 @@
   inject,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { FormBuilder, FormArray, FormGroup } from '@angular/forms';
+import { FormBuilder, FormArray, FormGroup, Validators } from '@angular/forms';
 import { Observable, Subject, forkJoin, of } from 'rxjs';
 import { finalize, takeUntil } from 'rxjs/operators';
 
@@ -32,7 +32,6 @@ import {
 } from '../models/encouraging-human.models';
 import { FileService } from '../../core/services/attachment.service';
 import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
-import { ResearchEvaluationRow } from '../../core/award-form/research-evaluation-rows.component';
 import { humanDetailsRoute, humanEvaluationRoute } from '../utils/encouraging-human-routes';
 
 type ActionBannerTone = 'info' | 'neutral';
@@ -104,9 +103,9 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
   /** درجات كل بحث (researchScores) — مطابق للباك. */
   researchScoresForm: FormArray = this.fb.array([]);
 
-  councilResearchEvaluations: ResearchEvaluationRow[] = [];
-  internationalResearchEvaluations: ResearchEvaluationRow[] = [];
-  private savedResearchEvaluations: any[] = [];
+  // حدود أطوال الملاحظات — مطابقة لحدود الباك (zod) حتى ما يفشلش الحفظ بعد الكتابة.
+  private readonly SECTION_NOTE_MAX = 1000;
+  private readonly RESEARCH_NOTE_MAX = 2000;
 
   /* ══════════ دورة الحياة والتحميل ══════════ */
 
@@ -157,7 +156,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
           this.rebuildResearchScoresForm(mine);
           this.applyMyEvaluation(mine);
           this.syncPublishingScore();
-          this.loadResearchEvaluations();
           this.cdr.markForCheck();
         },
         error: (err) => {
@@ -187,7 +185,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
 
     const notes: Record<string, ReturnType<FormBuilder['control']>> = {};
     this.noteTargets.forEach((_, index) => {
-      notes[`n${index}`] = this.fb.control('');
+      notes[`n${index}`] = this.fb.control('', Validators.maxLength(this.SECTION_NOTE_MAX));
     });
     this.notesForm = this.fb.group(notes);
   }
@@ -486,7 +484,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
       this._emptyResearchScoreGroup = this.fb.group({
         researchScore: this.fb.control<number | null>(null),
         researcherRoleScore: this.fb.control<number | null>(null),
-        note: this.fb.control(''),
+        note: this.fb.control('', Validators.maxLength(this.RESEARCH_NOTE_MAX)),
       });
     }
     return this._emptyResearchScoreGroup;
@@ -580,7 +578,7 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
             prev?.researcherRoleScore ?? null,
             this.researchValidator(this.RESEARCH_ROLE_MAX),
           ],
-          note: [prev?.note ?? ''],
+          note: [prev?.note ?? '', [Validators.maxLength(this.RESEARCH_NOTE_MAX)]],
         }),
       );
     });
@@ -1032,8 +1030,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     this.mySavedFinalScore = typeof savedScore === 'number' ? savedScore : null;
 
     const scores = evaluation.evaluation || {};
-    this.savedResearchEvaluations =
-      (scores as any).researchEvaluations || (evaluation as any).researchEvaluations || [];
 
     for (const g of this.groups) {
       for (const c of g.criteria) {
@@ -1063,36 +1059,6 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     this.researchScoresForm.markAsPristine();
   }
 
-  private loadResearchEvaluations(): void {
-    const saved = this.savedResearchEvaluations || [];
-    const council = this.getCouncilResearch();
-    this.councilResearchEvaluations = council.map((entry: any, index) => {
-      const previous = saved[index] || {};
-      return {
-        researchId: previous.researchId || entry?._id || null,
-        role: previous.role ?? entry?.researcherRole ?? entry?.journalRole ?? null,
-        quartile: previous.quartile ?? null,
-        councilRating: previous.councilRating ?? entry?.councilRatingBand ?? null,
-        isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
-        score: typeof previous.score === 'number' ? previous.score : null,
-        note: previous.note ?? null,
-      };
-    });
-    this.internationalResearchEvaluations = this.getJournals().map((entry: any, index) => {
-      const previous = saved[council.length + index] || {};
-      return {
-        researchId: previous.researchId || entry?._id || null,
-        role: previous.role ?? entry?.researcherRole ?? entry?.journalRole ?? null,
-        // تطبيقات القطاع الإنساني تخزّن quartile مباشرة؛ wosClassification مسار قديم.
-        quartile: previous.quartile ?? entry?.quartile ?? entry?.wosClassification?.wosQuartile ?? null,
-        councilRating: previous.councilRating ?? null,
-        isSpecialized: previous.isSpecialized ?? entry?.isSpecialized ?? null,
-        score: typeof previous.score === 'number' ? previous.score : null,
-        note: previous.note ?? null,
-      };
-    });
-  }
-
   /* ══════════ الحفظ والتقديم ══════════ */
 
   async submit(): Promise<void> {
@@ -1111,12 +1077,22 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
   save(mode: 'draft' | 'submit', after?: () => void): void {
     if (!this.applicationId || this.saving || !this.canEdit) return;
 
-    if (this.form.invalid || this.researchScoresForm.invalid) {
+    if (this.form.invalid || this.researchScoresForm.invalid || this.notesForm.invalid) {
       this.form.markAllAsTouched();
       this.researchScoresForm.markAllAsTouched();
+      this.notesForm.markAllAsTouched();
       this.notificationService.showWarning(
-        'في درجات خارج النطاق المسموح — يرجى مراجعة الحقول المميزة.',
+        'في قيم خارج النطاق المسموح أو ملاحظات أطول من الحد — يرجى مراجعة الحقول المميزة.',
         'التقييم غير صالح',
+      );
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (!this.hasAnyScore()) {
+      this.notificationService.showWarning(
+        'يُرجى إدخال درجة واحدة على الأقل قبل حفظ التقييم.',
+        'التقييم فارغ',
       );
       this.cdr.markForCheck();
       return;
@@ -1222,6 +1198,31 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
       });
   }
 
+  /**
+   * أي درجة مدخلة فعلًا؟ (بند أو بحث أو دور باحث) — نفس شرط الباك:
+   * الحفظ من غير أي درجة يُرفض هناك، فبنمنعه هنا برسالة واضحة بدل خطأ عام.
+   * صفوف بملاحظة فقط لا تُحتسب.
+   */
+  private hasAnyScore(): boolean {
+    for (const g of this.groups) {
+      if (g.key === COUNCIL_SCORE_GROUP) {
+        if (this.scoreOf(g.key, COUNCIL_SCORE_GROUP) !== null) return true;
+        continue;
+      }
+      for (const c of g.criteria) {
+        if (this.scoreOf(g.key, c.path) !== null) return true;
+      }
+    }
+    return this.researchScoresForm.controls.some((ctrl) => {
+      const val = ctrl.value as {
+        researchScore?: number | string | null;
+        researcherRoleScore?: number | string | null;
+      };
+      const has = (v: unknown) => v !== null && v !== undefined && v !== '';
+      return has(val?.researchScore) || has(val?.researcherRoleScore);
+    });
+  }
+
   /** الحقول المطلوبة قبل «تقديم التقييم» (المسودة لا تتطلب شيئًا). */
   private missingForSubmit(): string[] {
     const missing: string[] = [];
@@ -1294,7 +1295,15 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
       }
       const note = String(val.note || '').trim();
       if (note) row['note'] = note;
-      if (row['researchScore'] === undefined) return;
+      // الصف يُرسل لو فيه درجة أو درجة دور أو ملاحظة — ملاحظة من غير
+      // درجة تُحفظ وتظهر في الـPDF، وما عدا كده الصف فاضي فلا يُرسل.
+      if (
+        row['researchScore'] === undefined &&
+        row['researcherRoleScore'] === undefined &&
+        !note
+      ) {
+        return;
+      }
       if (entry?.fromCouncil) councilApproved.push(row);
       else researchScores.push(row);
     });
@@ -1309,12 +1318,8 @@ export class HumanEncouragingEvaluationComponent implements OnInit, OnDestroy {
     });
     if (Object.keys(notes).length > 0) out['notes'] = notes;
 
-    const researchRows = [
-      ...this.councilResearchEvaluations,
-      ...this.internationalResearchEvaluations,
-    ].filter((row) => row.researchId);
-    if (researchRows.length > 0) out['researchEvaluations'] = researchRows;
-
+    // لا يوجد حقل researchEvaluations في الباك: التخزين القانوني هو
+    // councilApproved + researchScores أعلاه، فلا نرسل مصفوفة متوازية تُهمَل.
     return out as HumanEvaluationInput;
   }
 

@@ -13,7 +13,7 @@ export class AppComponent implements OnInit, OnDestroy {
 
   showSidebar = false;
   showNavBar  = false;
-  isSidebarCollapsed = false;
+  isSidebarCollapsed = localStorage.getItem('sidebar_collapsed') === '1';
 
   /** 🚫 الصفحات التي لا نريدها بشريط جانبي أو شريط معلومات */
   private readonly blankRoutes = [

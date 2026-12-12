@@ -6,39 +6,11 @@
 :host {
   display: block;
 
-  --primary: #1f4168;
-  --primary-dark: #163350;
-  --primary-darker: #142f4c;
-  --primary-light: #2a527f;
-  --primary-soft: rgba(31, 65, 104, 0.08);
-  --primary-soft-2: rgba(31, 65, 104, 0.15);
 
-  --gold: #d4a72c;
-  --gold-bright: #e0b64a;
-  --gold-soft: rgba(212, 167, 44, 0.12);
 
-  --gray-50: #f8fafc;
-  --gray-100: #f1f5f9;
-  --gray-200: #e2e8f0;
-  --gray-300: #cbd5e1;
-  --gray-400: #94a3b8;
-  --gray-500: #64748b;
-  --gray-600: #475569;
-  --gray-700: #334155;
-  --gray-800: #1e293b;
-  --gray-900: #0f172a;
 
-  --success: #4caf50;
-  --success-light: #ecfdf5;
-  --success-text: #166534;
 
-  --danger: #dc2626;
-  --danger-light: #fef2f2;
-  --danger-text: #991b1b;
 
-  --warning: #f59e0b;
-  --warning-light: #fffbeb;
-  --warning-text: #92400e;
 
   --radius: 14px;
   --radius-sm: 10px;
@@ -60,7 +32,7 @@
   font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
   background:
     radial-gradient(circle at top left, rgba(31, 65, 104, 0.04), transparent 40%),
-    linear-gradient(180deg, #f9fbfd 0%, #eef3f9 100%);
+    linear-gradient(180deg, var(--bg-page) 0%, var(--bg-soft) 100%);
   min-height: 100vh;
   direction: rtl;
   box-sizing: border-box;
@@ -84,8 +56,8 @@
   background:
     radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
     radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
-    linear-gradient(120deg, #0f2740, var(--primary) 55%, var(--primary-light));
-  color: #fff;
+    linear-gradient(120deg, var(--primary-darker), var(--primary) 55%, var(--primary-light));
+  color: var(--bg-white);
   box-shadow: 0 24px 48px -26px rgba(22, 51, 80, 0.65);
   z-index: 2;
 }
@@ -131,9 +103,9 @@
   width: 62px;
   height: 62px;
   border-radius: 18px;
-  background: linear-gradient(145deg, #e0b64a, #b98a1e);
+  background: linear-gradient(145deg, var(--amber-border), #bb8d20);
   border: none;
-  color: #fff;
+  color: var(--bg-white);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -151,8 +123,8 @@
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #22c55e;
-  border: 2px solid #1f4168;
+  background: var(--success);
+  border: 2px solid var(--primary);
 }
 
 .welcome-text {
@@ -164,7 +136,7 @@
   margin: 0 0 4px;
   font-size: clamp(20px, 3vw, 26px);
   font-weight: 800;
-  color: #fff;
+  color: var(--bg-white);
   letter-spacing: -0.3px;
   line-height: 1.25;
 }
@@ -176,12 +148,12 @@
   height: 3.5px;
   margin-top: 8px;
   border-radius: 999px;
-  background: linear-gradient(90deg, #e0b64a, rgba(236, 217, 160, 0.2));
+  background: linear-gradient(90deg, var(--amber-border), rgba(236, 217, 160, 0.2));
 }
 
 .welcome-text p {
   margin: 6px 0 0;
-  color: #dbe5f2;
+  color: var(--text-white-soft);
   font-size: 13px;
   font-weight: 500;
   display: flex;
@@ -190,8 +162,8 @@
   flex-wrap: wrap;
 }
 
-.welcome-text p i { color: var(--gold-bright); font-size: 11px; }
-.welcome-text p strong { color: #fff; font-weight: 800; }
+.welcome-text p i { color: var(--amber); font-size: 11px; }
+.welcome-text p strong { color: var(--bg-white); font-weight: 800; }
 
 .header-action-wrap {
   flex-shrink: 0;
@@ -207,7 +179,7 @@
   padding: 11px 20px;
   border: 1px solid rgba(255, 255, 255, 0.6);
   border-radius: 10px;
-  background: #fff;
+  background: var(--bg-white);
   color: var(--primary);
   font-family: inherit;
   font-size: 13px;
@@ -219,7 +191,7 @@
 }
 
 .btn-add-user:hover:not(:disabled) {
-  background: #f8fafc;
+  background: var(--bg-page);
   transform: translateY(-1px);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
 }
@@ -255,8 +227,8 @@
   padding: 12px 16px;
   border-radius: 14px;
 
-  background: linear-gradient(135deg, var(--gray-900) 0%, #1e293b 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--text-dark) 0%, var(--text-dark) 100%);
+  color: var(--bg-white);
   font-size: 13px;
   font-weight: 700;
   line-height: 1.5;
@@ -270,7 +242,7 @@
 }
 
 .tooltip-box i {
-  color: #fbbf24;
+  color: var(--amber);
   font-size: 14px;
   flex-shrink: 0;
 }
@@ -286,7 +258,7 @@
   height: 0;
   border-left: 8px solid transparent;
   border-right: 8px solid transparent;
-  border-bottom: 8px solid var(--gray-900);
+  border-bottom: 8px solid var(--text-dark);
   filter: drop-shadow(0 -3px 6px rgba(15, 23, 42, 0.15));
 }
 
@@ -298,7 +270,7 @@
 
 /* لو الزر disabled — تلوين تحذيري */
 .btn-with-tooltip .btn-add-user:disabled ~ .tooltip-box {
-  background: linear-gradient(135deg, var(--warning-text) 0%, #7c2d12 100%);
+  background: linear-gradient(135deg, var(--warning-text) 0%, var(--warning-text) 100%);
   box-shadow:
     0 16px 40px rgba(146, 64, 14, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.15) inset;
@@ -309,7 +281,7 @@
 }
 
 .btn-with-tooltip .btn-add-user:disabled ~ .tooltip-box i {
-  color: #fcd34d;
+  color: var(--amber);
 }
 
 /* =========================================================
@@ -319,13 +291,13 @@
   display: flex;
   gap: 12px;
   align-items: center;
-  background: #fff;
+  background: var(--bg-white);
   padding: 14px 18px;
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
   margin-bottom: 20px;
   flex-wrap: wrap;
-  border: 1px solid var(--gray-200);
+  border: 1px solid var(--border-light);
   position: relative;
   z-index: 1;
 }
@@ -346,7 +318,7 @@
 .input-icon-wrapper .input-icon {
   position: absolute;
   right: 16px;
-  color: var(--gray-400);
+  color: var(--text-light);
   font-size: 13px;
   pointer-events: none;
   transition: color var(--ease);
@@ -360,24 +332,24 @@
 .form-control {
   width: 100%;
   padding: 11px 42px 11px 16px;
-  border: 1.5px solid var(--gray-200);
+  border: 1.5px solid var(--border-light);
   border-radius: 999px;
   font-size: 13.5px;
-  background: var(--gray-50);
+  background: var(--bg-page);
   transition: all var(--ease);
   font-family: inherit;
-  color: var(--gray-700);
+  color: var(--text-body);
   box-sizing: border-box;
   outline: none;
 }
 
 .form-control:focus {
   border-color: var(--primary);
-  background: #fff;
+  background: var(--bg-white);
   box-shadow: 0 0 0 4px rgba(31, 65, 104, 0.1);
 }
 
-.form-control::placeholder { color: var(--gray-400); }
+.form-control::placeholder { color: var(--text-light); }
 
 select.form-control {
   appearance: none;
@@ -423,7 +395,7 @@ select.form-control::-ms-expand { display: none; }
 
 .btn.btn-primary {
   background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: #fff;
+  color: var(--bg-white);
   box-shadow: 0 4px 12px rgba(31, 65, 104, 0.28);
 }
 
@@ -434,50 +406,50 @@ select.form-control::-ms-expand { display: none; }
 }
 
 .btn.btn-outline {
-  background: #fff;
-  color: var(--gray-700);
-  border: 1px solid var(--gray-200);
+  background: var(--bg-white);
+  color: var(--text-body);
+  border: 1px solid var(--border-light);
 }
 
 .btn.btn-outline:hover:not(:disabled) {
-  background: var(--primary-soft);
-  border-color: var(--primary-soft-2);
+  background: var(--bg-soft);
+  border-color: var(--bg-soft);
   color: var(--primary);
   transform: translateY(-1px);
 }
 
 .btn.btn-edit {
-  background: var(--primary-soft);
+  background: var(--bg-soft);
   color: var(--primary);
-  border: 1px solid var(--primary-soft-2);
+  border: 1px solid var(--bg-soft);
 }
 
 .btn.btn-edit:hover:not(:disabled) {
   background: var(--primary);
-  color: #fff;
+  color: var(--bg-white);
   border-color: var(--primary);
 }
 
 .btn.btn-delete {
-  background: var(--danger-light);
+  background: var(--danger-bg);
   color: var(--danger);
-  border: 1px solid #fecaca;
+  border: 1px solid var(--danger-border);
 }
 
 .btn.btn-delete:hover:not(:disabled) {
   background: var(--danger);
-  color: #fff;
+  color: var(--bg-white);
   border-color: var(--danger);
 }
 
 .btn.btn-clear {
-  background: var(--warning-light);
+  background: var(--warning-bg);
   color: var(--warning-text);
-  border: 1px solid #fde68a;
+  border: 1px solid var(--warning-border);
 }
 
 .btn.btn-clear:hover:not(:disabled) {
-  background: #fef3c7;
+  background: var(--warning-bg);
   border-color: var(--warning);
 }
 
@@ -494,12 +466,12 @@ select.form-control::-ms-expand { display: none; }
    ========================================================= */
 .table-wrapper {
   position: relative;
-  background: #fff;
+  background: var(--bg-white);
   border-radius: var(--radius);
   overflow-x: auto;
   overflow-y: hidden;
   box-shadow: var(--shadow-sm);
-  border: 1px solid var(--gray-200);
+  border: 1px solid var(--border-light);
 }
 
 .prizes-table {
@@ -509,7 +481,7 @@ select.form-control::-ms-expand { display: none; }
 }
 
 .prizes-table thead {
-  background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-soft-2) 100%);
+  background: linear-gradient(135deg, var(--bg-soft) 0%, var(--bg-soft) 100%);
 }
 
 .prizes-table thead th {
@@ -519,7 +491,7 @@ select.form-control::-ms-expand { display: none; }
   color: var(--primary-darker);
   font-size: 12px;
   letter-spacing: 0.4px;
-  border-bottom: 1px solid var(--primary-soft-2);
+  border-bottom: 1px solid var(--bg-soft);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -531,19 +503,19 @@ select.form-control::-ms-expand { display: none; }
 }
 
 .prizes-table tbody tr {
-  border-bottom: 1px solid var(--gray-100);
+  border-bottom: 1px solid var(--bg-soft);
   transition: background var(--ease);
 }
 
 .prizes-table tbody tr:hover {
-  background: linear-gradient(90deg, transparent 0%, var(--primary-soft) 100%);
+  background: linear-gradient(90deg, transparent 0%, var(--bg-soft) 100%);
 }
 
 .prizes-table tbody tr:last-child { border-bottom: none; }
 
 .prizes-table tbody td {
   padding: 14px 18px;
-  color: var(--gray-700);
+  color: var(--text-body);
   vertical-align: middle;
 }
 
@@ -554,11 +526,11 @@ select.form-control::-ms-expand { display: none; }
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: var(--primary-soft);
+  background: var(--bg-soft);
   color: var(--primary);
   font-weight: 800;
   font-size: 13px;
-  border: 1px solid var(--primary-soft-2);
+  border: 1px solid var(--bg-soft);
 }
 
 .prize-name {
@@ -566,7 +538,7 @@ select.form-control::-ms-expand { display: none; }
   align-items: center;
   gap: 12px;
   font-weight: 700;
-  color: var(--gray-800);
+  color: var(--text-dark);
   font-size: 14px;
 }
 
@@ -574,20 +546,20 @@ select.form-control::-ms-expand { display: none; }
   width: 40px;
   height: 40px;
   border-radius: 11px;
-  background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-soft-2) 100%);
+  background: linear-gradient(135deg, var(--bg-soft) 0%, var(--bg-soft) 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--primary);
   font-size: 17px;
   flex-shrink: 0;
-  border: 1px solid var(--primary-soft-2);
+  border: 1px solid var(--bg-soft);
   transition: all var(--ease);
 }
 
 .prizes-table tbody tr:hover .prize-avatar {
   background: linear-gradient(135deg, var(--primary) 0%, var(--primary-darker) 100%);
-  color: #fff;
+  color: var(--bg-white);
   border-color: var(--primary);
 }
 
@@ -604,12 +576,12 @@ select.form-control::-ms-expand { display: none; }
 .empty-state {
   text-align: center;
   padding: 60px 20px;
-  color: var(--gray-400);
+  color: var(--text-light);
 }
 
 .empty-state .empty-icon {
   font-size: 48px;
-  color: var(--primary-soft-2);
+  color: var(--bg-soft);
   margin-bottom: 16px;
   display: block;
 }
@@ -617,13 +589,13 @@ select.form-control::-ms-expand { display: none; }
 .empty-state .empty-title {
   font-size: 16px;
   font-weight: 800;
-  color: var(--gray-700);
+  color: var(--text-body);
   margin: 0 0 6px;
 }
 
 .empty-state .empty-subtitle {
   font-size: 13px;
-  color: var(--gray-400);
+  color: var(--text-light);
   margin: 0;
 }
 
@@ -646,7 +618,7 @@ select.form-control::-ms-expand { display: none; }
 .loading-overlay .spinner {
   width: 42px;
   height: 42px;
-  border: 3px solid var(--primary-soft-2);
+  border: 3px solid var(--bg-soft);
   border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
@@ -654,7 +626,7 @@ select.form-control::-ms-expand { display: none; }
 
 .loading-overlay .loading-text {
   font-size: 13px;
-  color: var(--gray-500);
+  color: var(--text-muted);
   font-weight: 600;
   margin: 0;
 }
@@ -684,7 +656,7 @@ select.form-control::-ms-expand { display: none; }
 .modal-body .form-group label {
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--gray-700);
+  color: var(--text-body);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -723,8 +695,8 @@ select.form-control::-ms-expand { display: none; }
   justify-content: flex-end;
   gap: 10px;
   padding: 18px 24px;
-  background: var(--gray-50);
-  border-top: 1px solid var(--gray-100);
+  background: var(--bg-page);
+  border-top: 1px solid var(--bg-soft);
 }
 
 /* =========================================================
@@ -785,8 +757,8 @@ select.form-control::-ms-expand { display: none; }
 
   .prizes-table tbody tr {
     display: block;
-    background: #fff;
-    border: 1px solid var(--gray-200);
+    background: var(--bg-white);
+    border: 1px solid var(--border-light);
     border-radius: var(--radius);
     box-shadow: var(--shadow-sm);
     margin-bottom: 12px;
@@ -802,7 +774,7 @@ select.form-control::-ms-expand { display: none; }
     justify-content: space-between;
     text-align: right;
     padding: 8px 0;
-    border-bottom: 1px dashed var(--gray-100);
+    border-bottom: 1px dashed var(--bg-soft);
     gap: 10px;
   }
 
@@ -870,4 +842,166 @@ select.form-control::-ms-expand { display: none; }
   }
 
   .tooltip-box i { font-size: 12px; }
+}
+
+/* ============================================================
+   توحيد بصري — prompt-20 (١.٢ الهيرو · ١.٤ البانلز والجداول · ١.٥ الأزرار)
+   زرار ذهبي واحد لكل صفحة: زرار الإضافة. الباقي ثانوي ببوردر ذهبي، والحذف خطر.
+   ============================================================ */
+.welcome-header {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 30px 34px;
+  margin-block-end: 20px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
+}
+.welcome-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 18px 18px;
+  pointer-events: none;
+}
+.welcome-avatar {
+  inline-size: 56px;
+  block-size: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #eecb60, #bb8d20);
+  color: var(--primary-darker);
+  font-size: 22px;
+  box-shadow: 0 10px 22px rgba(187, 141, 32, 0.35);
+}
+.welcome-content { position: relative; z-index: 1; }
+.welcome-text { color: var(--bg-white); font-size: 24px; font-weight: 800; margin: 0; }
+.welcome-text p { color: rgba(255, 255, 255, 0.75); font-size: 14px; }
+
+table { inline-size: 100%; border-collapse: collapse; background: var(--bg-white); }
+table thead th {
+  background: var(--bg-soft);
+  color: var(--text-body);
+  font-weight: 700;
+  padding: 12px 14px;
+  border-block-end: 1px solid var(--border);
+  text-align: start;
+}
+table tbody td {
+  padding: 12px 14px;
+  border-block-end: 1px solid var(--border-light);
+  color: var(--text-body);
+}
+.table-wrapper {
+  background: var(--bg-white);
+  border: 1px solid var(--border-light);
+  border-radius: 20px;
+}
+
+.prizes-table thead th {
+  background: var(--bg-soft);
+  color: var(--text-body);
+  border-block-end: 1px solid var(--border);
+}
+.prizes-table tbody td { border-block-end: 1px solid var(--border-light); }
+
+.btn-gold {
+  background: linear-gradient(145deg, #eecb60, #d9ae3c 55%, #bb8d20);
+  color: var(--primary-darker);
+  border: 1px solid transparent;
+  font-weight: 700;
+}
+.btn-soft {
+  background: var(--bg-white);
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--primary);
+  font-weight: 700;
+}
+.btn-danger {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+.btn-edit {
+  background: var(--bg-white);
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--primary);
+}
+.btn-delete {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+.btn-clear, .btn-outline {
+  background: var(--bg-white);
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--primary);
+}
+.btn-add-user, .btn-hero-add {
+  background: linear-gradient(145deg, #eecb60, #d9ae3c 55%, #bb8d20);
+  color: var(--primary-darker);
+  border: 1px solid transparent;
+  font-weight: 700;
+}
+.btn-add-user:disabled, .btn-hero-add:disabled { opacity: 0.55; }
+.btn-hero-outline {
+  background: transparent;
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--bg-white);
+}
+.icon-btn--view, .icon-btn--edit {
+  background: var(--bg-white);
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--primary);
+}
+.icon-btn--delete {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+.action-btn.btn-danger:not(.delete-btn), .action-btn.btn-success {
+  background: var(--bg-white);
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--primary);
+}
+.action-btn.delete-btn {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+.prizes-page { background: var(--bg-page); }
+
+/* prompt-20 تتمة: أزرار الصفوف بثانوي ذهبي وحذف خطر (١.٥) — محددات أقوى من القواعد الأصلية */
+.btn.btn-outline {
+  background: var(--bg-white);
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--primary);
+}
+.btn.btn-edit {
+  background: var(--bg-white);
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--primary);
+}
+.btn.btn-delete {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+.users-table .cell-actions .action-btn.btn-outline {
+  background: var(--bg-white);
+  border: 1px solid rgba(224, 182, 74, 0.55);
+  color: var(--primary);
+}
+.users-table .cell-actions .delete-btn {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
 }

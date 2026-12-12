@@ -85,6 +85,41 @@
           <div class="panel">
             <div class="panel-header">
               <h2>
+                <i class="fas fa-bolt"></i>
+                إجراءات سريعة
+              </h2>
+            </div>
+            <div class="panel-body">
+              <div class="quick-actions-grid">
+
+                <a class="quick-action btn-soft" [routerLink]="getApplicationsRoute()">
+                  <i class="fas fa-clipboard-list"></i>
+                  <span>الطلبات</span>
+                </a>
+
+                <a class="quick-action btn-soft" routerLink="/supervisor/users">
+                  <i class="fas fa-users"></i>
+                  <span>المستخدمين</span>
+                </a>
+
+                <a class="quick-action btn-soft" routerLink="/supervisor/reports">
+                  <i class="fas fa-file-alt"></i>
+                  <span>التقارير</span>
+                </a>
+
+                <a class="quick-action btn-soft" routerLink="/supervisor/profile">
+                  <i class="fas fa-user-circle"></i>
+                  <span>الملف الشخصي</span>
+                </a>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="panel">
+            <div class="panel-header">
+              <h2>
                 <i class="fas fa-medal"></i>
                 أحدث الطلبات
               </h2>
@@ -133,41 +168,6 @@
 
               <app-empty-state *ngIf="applications.length === 0" size="sm" icon="fa-inbox"
                 title="لا توجد طلبات بعد"></app-empty-state>
-            </div>
-          </div>
-
-          <!-- Quick Actions -->
-          <div class="panel">
-            <div class="panel-header">
-              <h2>
-                <i class="fas fa-bolt"></i>
-                إجراءات سريعة
-              </h2>
-            </div>
-            <div class="panel-body">
-              <div class="quick-actions-grid">
-
-                <a class="quick-action" [routerLink]="getApplicationsRoute()">
-                  <i class="fas fa-clipboard-list"></i>
-                  <span>الطلبات</span>
-                </a>
-
-                <a class="quick-action" routerLink="/supervisor/users">
-                  <i class="fas fa-users"></i>
-                  <span>المستخدمين</span>
-                </a>
-
-                <a class="quick-action" routerLink="/supervisor/reports">
-                  <i class="fas fa-file-alt"></i>
-                  <span>التقارير</span>
-                </a>
-
-                <a class="quick-action" routerLink="/supervisor/profile">
-                  <i class="fas fa-user-circle"></i>
-                  <span>الملف الشخصي</span>
-                </a>
-
-              </div>
             </div>
           </div>
 

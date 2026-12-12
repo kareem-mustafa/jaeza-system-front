@@ -493,7 +493,7 @@ export class AppreciationApplicationDetailsComponent
       return true;
     }
 
-    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
+    if (this.currentRole === 'supervisor') {
       return this.allowedActions.canEdit.allowed;
     }
 

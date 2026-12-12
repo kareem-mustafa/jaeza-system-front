@@ -1052,3 +1052,9 @@
     border-top: none;
   }
 }
+
+/* prompt-11: شاشة الدرج (scrim) فوق المحتوى وتحت الدرج نفسه
+   (.sidebar له z-index: var(--z-sidebar, 1000)) — بدون تغيير ألوان الدرج */
+.sidebar-overlay {
+  z-index: 999;
+}

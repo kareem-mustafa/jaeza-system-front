@@ -458,52 +458,6 @@ app-page-spinner {
   display: none;
 }
 
-.hd-hero__actions .hd-btn {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-  box-shadow: none;
-}
-
-.hd-hero__actions .hd-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.24);
-  border-color: rgba(255, 255, 255, 0.45);
-  transform: none;
-}
-
-.hd-hero__actions .hd-btn--primary {
-  background: #ffffff;
-  border-color: #ffffff;
-  color: var(--primary);
-  box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.45);
-}
-
-.hd-hero__actions .hd-btn--primary:hover:not(:disabled) {
-  background: #ffffff;
-  transform: translateY(-2px);
-  box-shadow: 0 18px 32px -12px rgba(0, 0, 0, 0.5);
-}
-
-.hd-hero__actions .hd-btn--danger,
-.hd-hero__actions .hd-btn-delete {
-  background: var(--danger-soft);
-  border-color: var(--danger-line);
-  color: var(--danger-text);
-}
-
-.hd-hero__actions .hd-btn--danger:hover:not(:disabled),
-.hd-hero__actions .hd-btn-delete:hover:not(:disabled) {
-  background: var(--danger-line);
-  transform: none;
-}
-
-.hd-hero__actions .hd-btn:disabled {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: transparent;
-  color: rgba(255, 255, 255, 0.6);
-  box-shadow: none;
-  cursor: not-allowed;
-}
 
 /* حلقة الدرجة النهائية */
 
@@ -2766,23 +2720,6 @@ textarea.hd-input {
 
 .hd-result-medal--pending .hd-result-medal__ring{animation:none;background:conic-gradient(rgba(255,255,255,.22) 100%,rgba(255,255,255,.12) 0)}
 
-.hd-action-groups{display:flex;flex-wrap:wrap;gap:10px;width:100%}
-
-.hd-action-group{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:5px 8px 5px 10px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.06)}
-
-.hd-action-group__label{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.55);padding-inline-end:2px}
-
-.hd-action-group__label i{color:var(--c-gold-bright);font-size:10px}
-
-.hd-action-group--end{margin-inline-start:auto}
-
-@media (max-width:900px){
-  .hd-action-groups{flex-direction:column;align-items:stretch;gap:8px}
-  .hd-action-group{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding:4px 6px}
-  .hd-action-group__label{flex:none;align-self:center}
-  .hd-action-group .hd-btn{flex:0 0 auto}
-  .hd-action-group--end{margin-inline-start:0}
-}
 
 .hd-overview-hero{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:14px;align-items:stretch}
 
@@ -2928,4 +2865,150 @@ textarea.hd-input {
 
 @media (max-width:480px){
   .hd-overview-grid{grid-template-columns:minmax(0,1fr)}
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   prompt-14 — صف أزرار الهيدر: صف واحد مسطّح + زرار أساسي ذهبي + فاصل
+   (يُضاف في آخر الملف عمدًا — بيغطي بلوكات أقدم بنفس الـselectors)
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ملاحظة مهمة: مش بنكتب flex-wrap هنا. الكود الحالي بيحط wrap في القاعدة العامة (سطر 438)
+   وnowrap + سكرول أفقي في ميديا 720 (سطر 2935). لو كتبنا wrap في البلوك الجديد، البلوك ده
+   (اللي في آخر الملف) هيكسب على ميديا 720 وهيكسر سكرول الموبايل. سيبها زي ما هي. */
+.hd-hero__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* كتلة الإجراءات: صف مسطّح بترتيب الكود */
+.hd-actions__main {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* الذيل: أدوات الصفحة + الحذف، مدفوع للطرف التاني */
+.hd-actions__rail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+/* الفاصل: 1×24 — بيتكرر مرة قبل الأدوات ومرة قبل الحذف */
+.hd-actions__divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* الثانوي: بوردر ذهبي شفاف + أيقونة ذهبية + نص أبيض مقروء */
+.hd-hero__actions .hd-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.055));
+  border: 1px solid rgba(224, 182, 74, 0.34);
+  color: rgba(255, 255, 255, 0.94);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.hd-hero__actions .hd-btn i {
+  color: var(--c-gold-bright); /* #e0b64a — نفس توكن الذهبي بتاع المكوّن، مفيش لون جديد */
+}
+
+.hd-hero__actions .hd-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.09));
+  border-color: rgba(224, 182, 74, 0.55);
+  transform: none;
+}
+
+/* الأساسي: تعبئة ذهبية بنفس تدرّج ختم الهيدر + نص كحلي (تباين 7.5:1) */
+.hd-hero__actions .hd-btn--primary {
+  background: linear-gradient(160deg, #eecb60 0%, #d9ae3c 48%, #bb8d20 100%);
+  border-color: rgba(255, 255, 255, 0.40);
+  color: #12253a;
+  font-weight: 800;
+  box-shadow:
+    0 14px 26px -14px rgba(9, 20, 35, 0.62),
+    0 2px 5px rgba(10, 25, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 5px rgba(120, 86, 10, 0.30);
+}
+
+.hd-hero__actions .hd-btn--primary i {
+  color: #12253a;
+}
+
+.hd-hero__actions .hd-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(160deg, #f2d478 0%, #ddb347 48%, #c19326 100%);
+  transform: translateY(-1px);
+  box-shadow:
+    0 18px 32px -12px rgba(9, 20, 35, 0.55),
+    0 2px 5px rgba(10, 25, 42, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 5px rgba(120, 86, 10, 0.30);
+}
+
+/* المعطّل: بلا أي ذهبي — بنلغي شفافية الـ.hd-btn الأساسية ونلوّن صريح */
+.hd-hero__actions .hd-btn:disabled {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.045);
+  border-color: rgba(255, 255, 255, 0.13);
+  color: rgba(255, 255, 255, 0.40);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.hd-hero__actions .hd-btn:disabled i {
+  color: rgba(255, 255, 255, 0.32);
+}
+
+/* الحذف: أحمر، ومعزول ورا الفاصل */
+.hd-hero__actions .hd-btn-delete {
+  background: rgba(248, 113, 113, 0.13);
+  border-color: rgba(248, 113, 113, 0.40);
+  color: #fecaca;
+}
+
+.hd-hero__actions .hd-btn-delete i {
+  color: #fca5a5;
+}
+
+.hd-hero__actions .hd-btn-delete:hover:not(:disabled) {
+  background: rgba(248, 113, 113, 0.22);
+  border-color: rgba(248, 113, 113, 0.60);
+}
+
+/* الموبايل: الذيل ياخد سطر لوحده، والفاصل يختفي (خط رأسي في سطر ملتف = بلا معنى) */
+@media (max-width: 900px) {
+  .hd-actions__rail {
+    margin-inline-start: 0;
+    flex-basis: 100%;
+  }
+
+  .hd-actions__divider {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  /* تحت 720 الصف كله بقى سكرول أفقي (قاعدة موجودة عند 2935) — فالذيل ما ياخدش 100% */
+  .hd-actions__rail {
+    flex-basis: auto;
+  }
+
+  .hd-actions__main {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+  }
 }

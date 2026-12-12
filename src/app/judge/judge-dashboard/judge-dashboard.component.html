@@ -83,6 +83,65 @@
 
             <div class="panel-header">
               <h2>
+                <i class="fas fa-bolt"></i>
+                إجراءات سريعة
+              </h2>
+            </div>
+
+            <div class="panel-body">
+
+              <div class="quick-actions-grid">
+
+                <!-- Assigned Applications -->
+                <button class="quick-action btn-soft" type="button" (click)="goTo(getBaseRoute())">
+
+                  <i class="fas fa-clipboard-list"></i>
+                  <span>الطلبات المسندة إليّ</span>
+
+                </button>
+
+                <!-- My Applications -->
+                <button class="quick-action btn-soft" type="button" (click)="goTo(getMyApplicationsRoute())">
+
+                  <i class="fas fa-file-circle-check"></i>
+                  <span>طلباتي</span>
+
+                </button>
+
+                <!-- My Reports -->
+                <button class="quick-action btn-soft" type="button" (click)="goTo('/judge/reports')">
+
+                  <i class="fas fa-file-pdf"></i>
+                  <span>تقارير المحكّم</span>
+
+                </button>
+
+                <!-- Grievances: Scientific Publishing Only -->
+                <button class="quick-action btn-soft" type="button" *ngIf="showGrievancesAction"
+                  (click)="goTo('/judge/grievances')">
+
+                  <i class="fas fa-scale-balanced"></i>
+                  <span>التظلمات المسندة إليّ</span>
+
+                </button>
+
+                <!-- Profile -->
+                <button class="quick-action btn-soft" type="button" (click)="goTo('/judge/profile')">
+
+                  <i class="fas fa-user-circle"></i>
+                  <span>الملف الشخصي</span>
+
+                </button>
+
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="panel">
+
+            <div class="panel-header">
+              <h2>
                 <i class="fas fa-chart-bar"></i>
                 توزيع الطلبات حسب الحالة
               </h2>
@@ -121,65 +180,6 @@
                 title="لا توجد طلبات معيّنة إليك بعد">
               </app-empty-state>
 
-            </div>
-          </div>
-
-          <!-- Quick Actions -->
-          <div class="panel">
-
-            <div class="panel-header">
-              <h2>
-                <i class="fas fa-bolt"></i>
-                إجراءات سريعة
-              </h2>
-            </div>
-
-            <div class="panel-body">
-
-              <div class="quick-actions-grid">
-
-                <!-- Assigned Applications -->
-                <button class="quick-action" type="button" (click)="goTo(getBaseRoute())">
-
-                  <i class="fas fa-clipboard-list"></i>
-                  <span>الطلبات المسندة إليّ</span>
-
-                </button>
-
-                <!-- My Applications -->
-                <button class="quick-action" type="button" (click)="goTo(getMyApplicationsRoute())">
-
-                  <i class="fas fa-file-circle-check"></i>
-                  <span>طلباتي</span>
-
-                </button>
-
-                <!-- My Reports -->
-                <button class="quick-action" type="button" (click)="goTo('/judge/reports')">
-
-                  <i class="fas fa-file-pdf"></i>
-                  <span>تقارير المحكّم</span>
-
-                </button>
-
-                <!-- Grievances: Scientific Publishing Only -->
-                <button class="quick-action" type="button" *ngIf="showGrievancesAction"
-                  (click)="goTo('/judge/grievances')">
-
-                  <i class="fas fa-scale-balanced"></i>
-                  <span>التظلمات المسندة إليّ</span>
-
-                </button>
-
-                <!-- Profile -->
-                <button class="quick-action" type="button" (click)="goTo('/judge/profile')">
-
-                  <i class="fas fa-user-circle"></i>
-                  <span>الملف الشخصي</span>
-
-                </button>
-
-              </div>
             </div>
           </div>
 

@@ -576,6 +576,12 @@ export class HumanEncouragingListComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
       return;
     }
+    const normalizedIds = this.selectedJudgeIds.map((id) => String(id).trim().toLowerCase());
+    if (new Set(normalizedIds).size !== normalizedIds.length) {
+      this.judgeAssignmentError = 'يُرجى عدم اختيار المحكّم نفسه أكثر من مرة.';
+      this.cdr.markForCheck();
+      return;
+    }
     this.savingJudges = true;
     this.judgeAssignmentError = null;
     this.cdr.markForCheck();

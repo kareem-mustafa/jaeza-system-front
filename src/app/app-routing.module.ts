@@ -89,6 +89,8 @@ import { ExceptionLocksComponent } from './exceptions/exception-locks/exception-
 import { ExceptionEvaluationsComponent } from './exceptions/exception-evaluations/exception-evaluations.component';
 import { ExceptionEvaluationDetailComponent } from './exceptions/exception-evaluation-detail/exception-evaluation-detail.component';
 import { ExceptionNotesComponent } from './exceptions/exception-notes/exception-notes.component';
+import { ExceptionApplicationsComponent } from './exceptions/exception-applications/exception-applications.component';
+import { ExceptionApplicationHistoryComponent } from './exceptions/exception-application-history/exception-application-history.component';
 
 // Judge
 import { JudgeDashboardComponent } from './judge/judge-dashboard/judge-dashboard.component';
@@ -139,6 +141,8 @@ const EXCEPTION_ROUTES: Routes = [
   { path: 'evaluations', component: ExceptionEvaluationsComponent },
   { path: 'evaluations/:id', component: ExceptionEvaluationDetailComponent },
   { path: 'notes', component: ExceptionNotesComponent },
+  { path: 'applications', component: ExceptionApplicationsComponent },
+  { path: 'applications/:id', component: ExceptionApplicationHistoryComponent },
 ];
 
 const routes: Routes = [
@@ -563,11 +567,6 @@ const routes: Routes = [
             data: { roleArea: 'admin' },
           },
           {
-            path: ':id/edit',
-            component: SuperiorityApplicationFormComponent,
-            data: { roleArea: 'admin' },
-          },
-          {
             path: ':id',
             component: SuperiorityApplicationDetailsComponent,
             data: { roleArea: 'admin' },
@@ -582,11 +581,6 @@ const routes: Routes = [
           {
             path: '',
             component: HumanSuperiorityListComponent,
-            data: { roleArea: 'admin' },
-          },
-          {
-            path: ':id/edit',
-            component: HumanSuperiorityApplicationFormComponent,
             data: { roleArea: 'admin' },
           },
           {
@@ -607,11 +601,6 @@ const routes: Routes = [
             data: { roleArea: 'admin' },
           },
           {
-            path: ':id/edit',
-            component: HumanAppreciationApplicationFormComponent,
-            data: { roleArea: 'admin' },
-          },
-          {
             path: ':id',
             component: HumanAppreciationApplicationDetailsComponent,
             data: { roleArea: 'admin' },
@@ -626,11 +615,6 @@ const routes: Routes = [
           {
             path: '',
             component: HumanEncouragingListComponent,
-            data: { roleArea: 'admin' },
-          },
-          {
-            path: ':id/edit',
-            component: HumanEncouragingApplicationFormComponent,
             data: { roleArea: 'admin' },
           },
           {
@@ -651,11 +635,6 @@ const routes: Routes = [
             data: { roleArea: 'admin' },
           },
           {
-            path: ':id/edit',
-            component: AppreciationApplicationFormComponent,
-            data: { roleArea: 'admin' },
-          },
-          {
             path: ':id',
             component: AppreciationApplicationDetailsComponent,
             data: { roleArea: 'admin' },
@@ -670,11 +649,6 @@ const routes: Routes = [
           {
             path: '',
             component: EncouragingListComponent,
-            data: { roleArea: 'admin' },
-          },
-          {
-            path: ':id/edit',
-            component: EncouragingApplicationFormComponent,
             data: { roleArea: 'admin' },
           },
           {
