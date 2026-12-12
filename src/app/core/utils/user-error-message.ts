@@ -10,7 +10,6 @@ export { getRetryAfterSeconds } from './error-message';
 import {
   globalErrorHint,
   globalErrorMessage,
-  GlobalErrorKey,
 } from './global-error-messages';
 
 /**

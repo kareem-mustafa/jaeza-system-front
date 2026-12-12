@@ -9,7 +9,7 @@
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormArray, FormGroup } from '@angular/forms';
 import { Observable, Subject, forkJoin, of } from 'rxjs';
-import { catchError, finalize, takeUntil } from 'rxjs/operators';
+import { finalize, takeUntil } from 'rxjs/operators';
 
 import { HumanEncouragingService } from '../services/encouraging-human.service';
 import { NotificationService } from '../../core/services/notification.service';

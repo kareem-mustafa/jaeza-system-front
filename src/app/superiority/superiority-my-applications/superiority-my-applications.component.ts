@@ -26,7 +26,6 @@ import { statusTone } from '../../core/utils/status-tone';
 import {
   superiorityDetailsRoute,
   superiorityEditRoute,
-  superiorityNewRoute,
   SuperiorityRoleArea,
 } from '../utils/superiority-routes';
 import {

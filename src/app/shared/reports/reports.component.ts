@@ -19,7 +19,7 @@ import { PrizeService } from '../../core/services/prize.service';
 import { AwardService } from '../../core/services/award.service';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import { AuthService } from '../../core/services/auth.service';
-import { Report, ReportsResponse, DeleteReportResponse } from '../../core/models/reports';
+import { Report, ReportsResponse } from '../../core/models/reports';
 import { Prize } from '../../core/models/prize';
 import { User } from '../../core/models/auth';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';

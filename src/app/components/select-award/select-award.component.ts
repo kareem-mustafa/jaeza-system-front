@@ -12,7 +12,6 @@ import { PrizeService } from '../../core/services/prize.service';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
 import {
   Award,
-  AwardStatus,
   AWARD_STATUS_LABELS,
   getAwardStatusColor,
 } from '../../core/models/award';

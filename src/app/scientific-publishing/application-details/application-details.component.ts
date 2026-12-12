@@ -16,7 +16,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, finalize, combineLatest, of, forkJoin } from 'rxjs';
+import { Subject, takeUntil, finalize, combineLatest, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import {

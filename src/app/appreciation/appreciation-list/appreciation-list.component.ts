@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
-import { Subject, Observable, takeUntil, finalize, of, forkJoin } from 'rxjs';
+import { Subject, takeUntil, finalize, of, forkJoin } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';

@@ -19,7 +19,6 @@ import { FormRulesService, JudgeAssignmentRules } from '../../core/services/form
 import {
   HumanSuperiorityApplication,
   HumanSuperiorityStatus,
-  HumanJudgeEntry,
   HumanJudgeOption,
   HUMAN_STATUS_LABELS,
   HUMAN_STATUS_COLORS,

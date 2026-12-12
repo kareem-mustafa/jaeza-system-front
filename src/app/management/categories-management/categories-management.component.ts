@@ -1,5 +1,5 @@
 ﻿import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup } from '@angular/forms';
 import { Subject, takeUntil, forkJoin } from 'rxjs';
 import { CategoryService } from '../../core/services/category.service';
 import { PrizeService } from '../../core/services/prize.service';

@@ -1,5 +1,5 @@
 ﻿import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { PrizeService } from '../../core/services/prize.service';
 import { Prize, PrizeTitle, PRIZE_TITLES } from '../../core/models/prize';

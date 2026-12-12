@@ -8,7 +8,6 @@ import { environment } from '../../environments/environment';
 import {
   AppreciationApplication,
   AppreciationApiResponse,
-  AppreciationDeleteResponse,
   AppreciationAssignJudgersParams,
   AppreciationStatusParams,
   AppreciationCreateParams,

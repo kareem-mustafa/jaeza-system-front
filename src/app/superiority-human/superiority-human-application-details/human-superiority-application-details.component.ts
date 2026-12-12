@@ -34,7 +34,6 @@ import {
   HumanCommunityActivity,
   HumanAdministrativePosition,
   HumanStatusHistoryItem,
-  HumanActivityField,
 } from '../models/superiority-human.models';
 import {
   getComponentErrorMessage,

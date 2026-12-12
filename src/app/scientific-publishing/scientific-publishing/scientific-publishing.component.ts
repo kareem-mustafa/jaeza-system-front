@@ -9,7 +9,7 @@ import {
   ValidatorFn,
 } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { Subject, takeUntil, finalize, filter, take, forkJoin } from 'rxjs';
+import { Subject, takeUntil, finalize, filter, take } from 'rxjs';
 
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AwardService } from '../../core/services/award.service';

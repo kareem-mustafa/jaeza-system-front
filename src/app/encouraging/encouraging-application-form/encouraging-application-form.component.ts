@@ -27,7 +27,6 @@ import {
   EncouragingApplication,
   EncouragingStatus,
   EncouragingQuartile,
-  EncouragingApplicantRole,
   createBlankResearchEntry,
   ENCOURAGING_STATUS_LABELS,
   ENCOURAGING_PUBLICATION_SCOPES,

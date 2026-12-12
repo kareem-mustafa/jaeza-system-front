@@ -1,5 +1,5 @@
 ﻿import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup } from '@angular/forms';
 import { Observable, Subject, takeUntil } from 'rxjs';
 
 import { CollegeDepartmentService } from '../../core/services/college-department.service';

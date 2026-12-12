@@ -69,21 +69,10 @@ import { GrievanceListComponent } from './scientific-publishing/grievance-list/g
 import { GrievanceSubmitComponent } from './scientific-publishing/grievance-submit/grievance-submit.component';
 import { UploadSignedReportComponent } from './shared/ui/upload-signed-report/upload-signed-report.component';
 import { StepperComponent } from './shared/ui/stepper/stepper.component';
-import { SectionCardComponent } from './shared/ui/section-card/section-card.component';
-import { FormFieldComponent } from './shared/ui/form-field/form-field.component';
-import { DataListComponent } from './shared/ui/data-list/data-list.component';
-import { DataTableComponent } from './shared/ui/data-table/data-table.component';
 import { FileItemComponent } from './shared/ui/file-item/file-item.component';
-import { FileUploadComponent } from './shared/ui/file-upload/file-upload.component';
 import { AwardFormHeaderComponent } from './shared/ui/award-form/award-form-header.component';
 import { AwardFormSectionComponent } from './shared/ui/award-form/award-form-section.component';
 import { FieldScoreHintComponent } from './shared/ui/award-form/field-score-hint.component';
-import { AwardDetailsCategoryComponent } from './shared/ui/award-details/award-details-category.component';
-import { AwardDetailsSectionComponent } from './shared/ui/award-details/award-details-section.component';
-import { AwardDetailsFoldComponent } from './shared/ui/award-details/award-details-fold.component';
-import { AwardDetailsFieldComponent } from './shared/ui/award-details/award-details-field.component';
-import { AwardDetailsCardComponent } from './shared/ui/award-details/award-details-card.component';
-import { AwardDetailsTableComponent } from './shared/ui/award-details/award-details-table.component';
 
 // Superiority feature (isolated)
 import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
@@ -195,21 +184,10 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     GrievanceSubmitComponent,
     UploadSignedReportComponent,
     StepperComponent,
-    SectionCardComponent,
-    FormFieldComponent,
-    DataListComponent,
-    DataTableComponent,
     FileItemComponent,
-    FileUploadComponent,
     AwardFormHeaderComponent,
     AwardFormSectionComponent,
     FieldScoreHintComponent,
-    AwardDetailsCategoryComponent,
-    AwardDetailsSectionComponent,
-    AwardDetailsFoldComponent,
-    AwardDetailsFieldComponent,
-    AwardDetailsCardComponent,
-    AwardDetailsTableComponent,
 
     // Superiority (القطاع العلمي)
     SuperiorityListComponent,

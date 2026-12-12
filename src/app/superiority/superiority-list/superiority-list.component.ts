@@ -23,7 +23,6 @@ import { FormRulesService, JudgeAssignmentRules } from '../../core/services/form
 import {
   SuperiorityApplication,
   SuperiorityStatus,
-  SuperiorityJudgeEntry,
   SuperiorityJudgeOption,
   SUPERIORITY_STATUS_LABELS,
   SUPERIORITY_STATUS_COLORS,
