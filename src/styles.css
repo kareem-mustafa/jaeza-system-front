@@ -205,7 +205,6 @@
   --z-confirm:       11000;
   --z-toast:         12000;
 
-
     --text-on-amber:       #1e2a3a;
   --error-text-strong:   #8c1b12;
   --gray-bg:             #eef1f6;
@@ -321,23 +320,10 @@ button {
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(31, 65, 104, 0.4);
-}
-
-/* ============================================
+}/* ============================================
    3) BUTTONS — نظام عصري موحّد لكل الموقع
    ============================================ */
-.btn,
-.btn-primary,
-.btn-success,
-.btn-danger,
-.btn-outline,
-.btn-soft,
-.btn-ghost,
-.btn-link,
-.btn-icon,
-.btn-cancel,
-.btn-confirm,
-button:not([class]) {
+.btn, .btn-primary, .btn-success, .btn-danger, .btn-outline, .btn-ghost, .btn-icon, .btn-cancel, .btn-confirm, button:not([class]) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -360,37 +346,14 @@ button:not([class]) {
   transition: background-color 0.25s ease, background-image 0.25s ease,
     color 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease,
     transform 0.18s ease, filter 0.2s ease, opacity 0.2s ease;
-}
-
-/* --- Hover / Press / Focus (مشترك لكل الأنواع) --- */
-.btn:hover:not(:disabled),
-.btn-primary:hover:not(:disabled),
-.btn-success:hover:not(:disabled),
-.btn-danger:hover:not(:disabled),
-.btn-outline:hover:not(:disabled),
-.btn-soft:hover:not(:disabled),
-.btn-ghost:hover:not(:disabled),
-button:not([class]):hover:not(:disabled) {
+}/* --- Hover / Press / Focus (مشترك لكل الأنواع) --- */
+.btn:hover:not(:disabled), .btn-primary:hover:not(:disabled), .btn-success:hover:not(:disabled), .btn-danger:hover:not(:disabled), .btn-outline:hover:not(:disabled), .btn-ghost:hover:not(:disabled), button:not([class]):hover:not(:disabled) {
   transform: translateY(-2px);
 }
-
-.btn:active:not(:disabled),
-.btn-primary:active:not(:disabled),
-.btn-success:active:not(:disabled),
-.btn-danger:active:not(:disabled),
-.btn-outline:active:not(:disabled),
-.btn-soft:active:not(:disabled),
-.btn-ghost:active:not(:disabled) {
+.btn:active:not(:disabled), .btn-primary:active:not(:disabled), .btn-success:active:not(:disabled), .btn-danger:active:not(:disabled), .btn-outline:active:not(:disabled), .btn-ghost:active:not(:disabled) {
   transform: translateY(0) scale(0.985);
 }
-
-.btn:focus-visible,
-.btn-primary:focus-visible,
-.btn-success:focus-visible,
-.btn-danger:focus-visible,
-.btn-outline:focus-visible,
-.btn-soft:focus-visible,
-.btn-ghost:focus-visible {
+.btn:focus-visible, .btn-primary:focus-visible, .btn-success:focus-visible, .btn-danger:focus-visible, .btn-outline:focus-visible, .btn-ghost:focus-visible {
   outline: 3px solid var(--btn-ring);
   outline-offset: 2px;
 }
@@ -398,18 +361,8 @@ button:not([class]):hover:not(:disabled) {
 .btn-danger:focus-visible,
 .btn-confirm:focus-visible {
   outline-color: var(--btn-ring-danger);
-}
-
-/* --- Disabled --- */
-.btn:disabled,
-.btn-primary:disabled,
-.btn-success:disabled,
-.btn-danger:disabled,
-.btn-outline:disabled,
-.btn-soft:disabled,
-.btn-ghost:disabled,
-.btn-link:disabled,
-button:not([class]):disabled {
+}/* --- Disabled --- */
+.btn:disabled, .btn-primary:disabled, .btn-success:disabled, .btn-danger:disabled, .btn-outline:disabled, .btn-ghost:disabled, button:not([class]):disabled {
   opacity: 0.55;
   filter: grayscale(0.25);
   cursor: not-allowed;
@@ -488,16 +441,6 @@ button:not([class]):disabled {
   box-shadow: var(--btn-shadow);
 }
 
-/* --- Soft (تلوين خفيف) --- */
-.btn-soft {
-  color: var(--primary);
-  background: rgba(31, 65, 104, 0.08);
-}
-
-.btn-soft:hover:not(:disabled) {
-  background: rgba(31, 65, 104, 0.15);
-}
-
 /* --- Ghost (شفاف) --- */
 .btn-ghost {
   color: var(--text-body);
@@ -509,20 +452,6 @@ button:not([class]):disabled {
   color: var(--primary);
 }
 
-/* --- Link (نص فقط) --- */
-.btn-link {
-  min-height: auto;
-  padding: 4px;
-  color: var(--primary);
-  background: transparent;
-  font-weight: var(--fw-bold);
-}
-
-.btn-link:hover:not(:disabled) {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 /* --- Sizes --- */
 .btn-sm {
   min-height: var(--btn-h-sm);
@@ -530,14 +459,6 @@ button:not([class]):disabled {
   gap: 7px;
   font-size: var(--fs-sm);
   border-radius: var(--radius-btn-sm);
-}
-
-.btn-lg {
-  min-height: 60px;
-  padding: 12px 34px;
-  gap: 12px;
-  font-size: var(--fs-xl);
-  border-radius: var(--radius-btn-lg);
 }
 
 .btn-block {
@@ -551,10 +472,6 @@ button:not([class]):disabled {
   border-radius: var(--radius-btn-sm);
 }
 
-.btn-pill {
-  border-radius: var(--radius-full);
-}
-
 /* ============================================
    3.1) الأيقونات — تكبير موحّد
    (:where عشان أي حجم متظبّط في صفحة معيّنة يفضل زي ما هو)
@@ -563,21 +480,7 @@ button:not([class]):disabled {
   font-size: 1.1em;
   line-height: 1;
 }
-
-.btn i[class^="fa-"],
-.btn i[class*=" fa-"],
-.btn-primary i[class^="fa-"],
-.btn-primary i[class*=" fa-"],
-.btn-success i[class^="fa-"],
-.btn-success i[class*=" fa-"],
-.btn-danger i[class^="fa-"],
-.btn-danger i[class*=" fa-"],
-.btn-outline i[class^="fa-"],
-.btn-outline i[class*=" fa-"],
-.btn-soft i[class^="fa-"],
-.btn-soft i[class*=" fa-"],
-.btn-ghost i[class^="fa-"],
-.btn-ghost i[class*=" fa-"] {
+.btn i[class^="fa-"], .btn i[class*=" fa-"], .btn-primary i[class^="fa-"], .btn-primary i[class*=" fa-"], .btn-success i[class^="fa-"], .btn-success i[class*=" fa-"], .btn-danger i[class^="fa-"], .btn-danger i[class*=" fa-"], .btn-outline i[class^="fa-"], .btn-outline i[class*=" fa-"], .btn-ghost i[class^="fa-"], .btn-ghost i[class*=" fa-"] {
   font-size: 1.2em;
 }
 
@@ -586,29 +489,14 @@ button:not([class]):disabled {
   font-size: 1.05em;
 }
 
-.btn-lg i[class^="fa-"],
-.btn-lg i[class*=" fa-"] {
-  font-size: 1.3em;
-}
-
 .btn-icon i[class^="fa-"],
 .btn-icon i[class*=" fa-"] {
   font-size: 1.25em;
-}
-
-/* ============================================
+}/* ============================================
    3.2) توحيد شكل الأزرار في كل الصفحات
    (بيطبّق على الأزرار اللي ليها CSS خاص في كل صفحة)
    ============================================ */
-body .btn,
-body .btn-primary,
-body .btn-success,
-body .btn-danger,
-body .btn-outline,
-body .btn-soft,
-body .btn-ghost,
-body .btn-cancel,
-body .btn-confirm {
+body .btn, body .btn-primary, body .btn-success, body .btn-danger, body .btn-outline, body .btn-ghost, body .btn-cancel, body .btn-confirm {
   border-radius: var(--radius-btn);
   font-weight: var(--fw-semibold);
   transition: background-color 0.25s ease, background-image 0.25s ease,
@@ -618,23 +506,10 @@ body .btn-confirm {
 
 body .btn-sm {
   border-radius: var(--radius-btn-sm);
-}
-
-body .btn-icon,
-body .btn-icon-danger,
-body .btn-icon-primary,
-body .btn-icon-outline {
+}body .btn-icon, body .btn-icon-danger {
   border-radius: var(--radius-btn-sm);
   font-weight: var(--fw-bold);
-}
-
-body .btn:focus-visible,
-body .btn-primary:focus-visible,
-body .btn-outline:focus-visible,
-body .btn-soft:focus-visible,
-body .btn-ghost:focus-visible,
-body .btn-cancel:focus-visible,
-body .btn-confirm:focus-visible {
+}body .btn:focus-visible, body .btn-primary:focus-visible, body .btn-outline:focus-visible, body .btn-ghost:focus-visible, body .btn-cancel:focus-visible, body .btn-confirm:focus-visible {
   outline: 3px solid var(--btn-ring);
   outline-offset: 2px;
 }
@@ -1003,12 +878,6 @@ body .input-container textarea:-webkit-autofill {
   color: var(--danger-text);
 }
 
-.alert-success {
-  background: var(--success-bg);
-  border: 1px solid var(--success-border);
-  color: var(--success-text);
-}
-
 .alert-warning {
   background: var(--warning-bg);
   border: 1px solid var(--warning-border);
@@ -1231,10 +1100,7 @@ body .input-container textarea:-webkit-autofill {
   box-shadow: 0 0 0 48px rgba(236, 217, 160, 0.05), 0 0 0 96px rgba(236, 217, 160, 0.03);
   pointer-events: none;
 }
-
-.page-header:not(.hero) h1,
-.page-header:not(.hero) .page-header-text h1,
-.page-header:not(.hero) .header-info h1 {
+.page-header:not(.hero) h1, .page-header:not(.hero) .header-info h1 {
   display: block;
   margin: 0;
   color: #fff;
@@ -1259,24 +1125,15 @@ body .input-container textarea:-webkit-autofill {
 .page-header:not(.hero) h1 i {
   color: var(--gold-bright);
 }
-
-.page-header:not(.hero) p,
-.page-header:not(.hero) .subtitle,
-.page-header:not(.hero) .page-header-text p,
-.page-header:not(.hero) .header-info p {
+.page-header:not(.hero) p, .page-header:not(.hero) .subtitle, .page-header:not(.hero) .header-info p {
   margin: 8px 0 0;
   font-size: var(--fs-md);
   font-weight: var(--fw-medium);
   color: #dbe5f2;
 }
-
-.page-header:not(.hero) .page-header-text,
 .page-header:not(.hero) .header-info {
   min-width: 0;
 }
-
-/* أزرار الإجراءات جوه الترويسة الداكنة — ص светлًا للتباين */
-.page-header:not(.hero) .page-header-actions,
 .page-header:not(.hero) .header-actions {
   flex-shrink: 0;
 }
@@ -1300,9 +1157,7 @@ body .input-container textarea:-webkit-autofill {
   background: rgba(255, 255, 255, 0.2);
   border-color: rgba(255, 255, 255, 0.55);
 }
-
-.page-header:not(.hero) .btn-ghost,
-.page-header:not(.hero) .btn-soft {
+.page-header:not(.hero) .btn-ghost {
   background: rgba(255, 255, 255, 0.12);
   color: #fff;
 }
@@ -1320,25 +1175,6 @@ body .input-container textarea:-webkit-autofill {
   }
 }
 
-.page-header .page-header-text h1 {
-  font-size: var(--fs-4xl);
-  font-weight: var(--fw-bold);
-  color: var(--text-dark);
-  margin: 0 0 6px;
-}
-
-.page-header .page-header-text p {
-  font-size: var(--fs-base);
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.page-header .page-header-actions {
-  display: flex;
-  gap: var(--space-md);
-  align-items: center;
-}
-
 /* ============================================
    9) BADGES — شكل الـpill الموحّد (خلفية ناعمة + خط ملون)
    ============================================ */
@@ -1352,76 +1188,6 @@ body .input-container textarea:-webkit-autofill {
   font-size: var(--fs-xs);
   font-weight: var(--fw-bold);
   background: var(--bg-soft);
-  color: var(--text-body);
-}
-
-.badge-primary {
-  background: var(--primary-tint, #e8eef7);
-  border-color: var(--border-strong, #c5d0e0);
-  color: var(--primary);
-}
-
-.badge-success {
-  background: var(--success-bg);
-  border-color: var(--success-border);
-  color: var(--success-text);
-}
-
-.badge-danger {
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
-  color: var(--danger-text);
-}
-
-.badge-warning {
-  background: var(--warning-bg);
-  border-color: var(--warning-border);
-  color: var(--warning-text);
-}
-
-/* ============================================
-   10) TABLES
-   ============================================ */
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--bg-white);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-
-.data-table thead {
-  background: var(--bg-soft);
-}
-
-.data-table thead th {
-  padding: var(--space-md) var(--space-base);
-  text-align: right;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-bold);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  border-bottom: 1px solid var(--border-light);
-}
-
-.data-table tbody tr {
-  border-bottom: 1px solid var(--border-light);
-  transition: background 0.2s ease;
-}
-
-.data-table tbody tr:hover {
-  background: var(--bg-page);
-}
-
-.data-table tbody tr:last-child {
-  border-bottom: none;
-}
-
-.data-table tbody td {
-  padding: var(--space-base);
-  font-size: var(--fs-base);
   color: var(--text-body);
 }
 
@@ -1467,40 +1233,11 @@ body .input-container textarea:-webkit-autofill {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
-
-/* ============================================
-   13) UTILITIES
-   ============================================ */
-.text-primary { color: var(--primary) !important; }
 .text-muted   { color: var(--text-muted) !important; }
 .text-danger  { color: var(--danger) !important; }
 .text-success { color: var(--success) !important; }
-.text-center  { text-align: center !important; }
-.text-right   { text-align: right !important; }
-.text-left    { text-align: left !important; }
-
-.mt-0  { margin-top: 0 !important; }
 .mt-1  { margin-top: var(--space-sm) !important; }
-.mt-2  { margin-top: var(--space-base) !important; }
-.mt-3  { margin-top: var(--space-xl) !important; }
-.mb-0  { margin-bottom: 0 !important; }
-.mb-1  { margin-bottom: var(--space-sm) !important; }
-.mb-2  { margin-bottom: var(--space-base) !important; }
-.mb-3  { margin-bottom: var(--space-xl) !important; }
-.p-0   { padding: 0 !important; }
 .p-2   { padding: var(--space-base) !important; }
-.p-3   { padding: var(--space-xl) !important; }
-
-.d-flex         { display: flex !important; }
-.align-center   { align-items: center !important; }
-.justify-center { justify-content: center !important; }
-.justify-between{ justify-content: space-between !important; }
-.gap-1          { gap: var(--space-sm) !important; }
-.gap-2          { gap: var(--space-base) !important; }
-.gap-3          { gap: var(--space-xl) !important; }
-
-[dir="rtl"] .text-left  { text-align: right !important; }
-[dir="rtl"] .text-right { text-align: left !important; }
 
 /* ============================================
    14) GLOBAL NOTIFICATIONS (TOASTS)
@@ -2070,50 +1807,6 @@ body.app-confirm-open {
   min-width: 0;
 }
 
-/* نصوص طويلة (إيميل / رابط / كود / رسالة خطأ) */
-.text-wrap-anywhere,
-.wrap-anywhere {
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-/* ------------------------------------------------------------------
-   16.2  Table responsive helper
-   ------------------------------------------------------------------ */
-.table-responsive {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-.table-responsive > table {
-  min-width: 640px;
-}
-
-/* scrollbar خفيف جوّه الجدول */
-.table-responsive::-webkit-scrollbar {
-  height: 8px;
-}
-
-.table-responsive::-webkit-scrollbar-thumb {
-  background: var(--border);
-  border-radius: 999px;
-}
-
-.table-responsive::-webkit-scrollbar-track {
-  background: var(--bg-soft);
-}
-
-/* ------------------------------------------------------------------
-   16.3  Utility additions
-   ------------------------------------------------------------------ */
-.w-100 { width: 100%; }
-.max-w-full { max-width: 100%; }
-.flex-wrap { flex-wrap: wrap; }
-.min-w-0 { min-width: 0; }
-
 /* ==================================================================
    16.4  ≤ 1200px  —  Laptop / Small Desktop
    ================================================================== */
@@ -2126,8 +1819,7 @@ body.app-confirm-open {
     overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
   }
-
-  :where(.reports-table, .awards-table, .users-table, .apps-table) {
+  :where(.reports-table, .awards-table, .users-table) {
     max-width: 100%;
   }
 }
@@ -2141,24 +1833,16 @@ body.app-confirm-open {
     flex-wrap: wrap;
     row-gap: 12px;
   }
-
-  .page-header-actions,
-  .header-actions,
-  .page-header .actions,
-  .toolbar-actions {
+  .header-actions, .page-header .actions {
     flex-wrap: wrap;
     row-gap: 8px;
-  }
-
-  /* ---- Grids: عمودين بدل 3–4 ----
+  }/* ---- Grids: عمودين بدل 3–4 ----
      `:where()` = zero specificity, فده fallback فقط: أي قاعدة
      جوّه الـComponent بتكسب دايماً ومفيش override. */
-  :where(.grid-2, .grid-3, .form-row-2, .form-row-3) {
+  :where(.grid-2, .grid-3, .form-row-2) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  /* ---- Filter bars يلفوا ---- */
-  :where(.filters-bar, .toolbar, .filter-row, .search-bar) {
+  }/* ---- Filter bars يلفوا ---- */
+  :where(.filters-bar, .toolbar) {
     flex-wrap: wrap;
     row-gap: 10px;
   }
@@ -2181,42 +1865,22 @@ body.app-confirm-open {
   :where(.page-header h1, .page-header .title) {
     font-size: 1.15rem;
     line-height: 1.4;
-  }
-
-  /* ---- Grids: عمود واحد ----
+  }/* ---- Grids: عمود واحد ----
      ملاحظة: بنسيب `.cards-grid` / `.stat-cards` / `.stats-grid` /
      `.quick-stats` لأنها عندها collapse chain خاص بيها
      (4 → 3 → 2 → 1) في ملفاتها. */
-  :where(.grid-2, .grid-3, .form-row-2, .form-row-3) {
+  :where(.grid-2, .grid-3, .form-row-2) {
     grid-template-columns: 1fr;
   }
-
-  /* ---- Actions: wrap + flexible button width ----
-     بنستخدم `flex-wrap` + إن الأزرار تاخد `flex: 1 1 auto`
-     so 3 buttons never squeeze into 120px each. */
-  .page-header-actions,
-  .header-actions,
-  .form-actions,
-  .row-actions,
-  .modal-footer,
-  .pagination,
-  .page-controls {
+  .header-actions, .form-actions, .row-actions, .modal-footer, .pagination, .page-controls {
     flex-wrap: wrap;
     row-gap: 8px;
   }
-
-  .page-header-actions > .btn,
-  .header-actions > .btn,
-  .form-actions > .btn,
-  .modal-footer > .btn {
+  .header-actions > .btn, .form-actions > .btn, .modal-footer > .btn {
     flex: 1 1 auto;
     min-width: 0;
-  }
-
-  /* ---- Tabs: scroll أفقي جوّه الـ container ---- */
-  .tabs,
-  .tab-list,
-  .tabs-nav {
+  }/* ---- Tabs: scroll أفقي جوّه الـ container ---- */
+  .tabs {
     max-width: 100%;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -2224,15 +1888,10 @@ body.app-confirm-open {
     scrollbar-width: none;
     flex-wrap: nowrap;
   }
-
-  .tabs::-webkit-scrollbar,
-  .tab-list::-webkit-scrollbar,
-  .tabs-nav::-webkit-scrollbar {
+  .tabs::-webkit-scrollbar {
     display: none;
   }
-
-  .tab-btn,
-  .tab-list button {
+  .tab-btn {
     flex: 0 0 auto;
     white-space: nowrap;
   }
@@ -2245,12 +1904,7 @@ body.app-confirm-open {
   .page-btn {
     min-width: 36px;
   }
-
-  /* ---- Dropdown panels: ما تخرجش بره الشاشة ---- */
-  .menu-panel,
-  .dropdown,
-  .user-dropdown,
-  .filter-dropdown-menu {
+  .dropdown {
     max-width: calc(100vw - 24px);
   }
 
@@ -2299,11 +1953,6 @@ body.app-confirm-open {
     padding: 16px;
     border-radius: var(--radius-lg);
   }
-
-  /* ---- جدول: أقل حد أدنى عشان ميتزحمش ---- */
-  .table-responsive > table {
-    min-width: 520px;
-  }
 }
 
 /* ==================================================================
@@ -2318,19 +1967,6 @@ body.app-confirm-open {
   .modal-card {
     padding: 14px;
   }
-
-  .table-responsive > table {
-    min-width: 460px;
-  }
-}
-/* في src/styles.css */
-
-/* ✅ لما مودال المعاينة يفتح، نمنع scroll الصفحة */
-body.attachment-preview-open,
-html.attachment-preview-open {
-  overflow: hidden !important;
-  /* عشان الصفحة مايهزش لما الـscrollbar يختفي */
-  padding-right: var(--scrollbar-width, 0) !important;
 }
 /* ============================================================================
    17) EXTENDED DESIGN TOKENS
@@ -2481,138 +2117,6 @@ html.attachment-preview-open {
   padding: var(--space-xl);
 }
 
-.app-card__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-base);
-  margin-bottom: var(--space-base);
-  padding-bottom: var(--space-md);
-  border-bottom: 1px solid var(--border-light);
-}
-
-.app-card__title {
-  margin: 0;
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-bold);
-  color: var(--text-dark);
-}
-
-.app-card__subtitle {
-  margin: 4px 0 0;
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-
-.app-card__body {
-  min-width: 0;
-}
-
-.app-card__footer {
-  margin-top: var(--space-base);
-  padding-top: var(--space-base);
-  border-top: 1px solid var(--border-light);
-}
-
-/* ===== جدول مشترك ===== */
-.app-table-wrap {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-xl);
-  background: var(--surface-raised);
-  box-shadow: var(--shadow-sm);
-}
-
-.app-table {
-  width: 100%;
-  min-width: var(--table-min-width);
-  border-collapse: collapse;
-}
-
-.app-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: var(--space-md) var(--space-base);
-  background: var(--bg-soft);
-  border-bottom: 1px solid var(--border-light);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-bold);
-  text-align: right;
-  letter-spacing: var(--ls-wide);
-  white-space: nowrap;
-}
-
-.app-table tbody td {
-  padding: var(--space-base);
-  border-bottom: 1px solid var(--border-light);
-  color: var(--text-body);
-  font-size: var(--fs-base);
-  vertical-align: middle;
-}
-
-.app-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.app-table tbody tr {
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-
-.app-table tbody tr:hover {
-  background: var(--bg-page);
-}
-
-/* ===== Status chips (بديل موحّد لصفوف البادج المتكررة) ===== */
-.app-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-full);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  line-height: 1.6;
-  white-space: nowrap;
-}
-
-.app-chip i {
-  font-size: 0.85em;
-  line-height: 1;
-}
-
-.app-chip--neutral { background: var(--bg-soft);       border-color: var(--border-light);  color: var(--text-body); }
-.app-chip--primary { background: var(--chip-bg);       border-color: var(--border-navy);   color: var(--primary); }
-.app-chip--success { background: var(--success-bg);    border-color: var(--success-border); color: var(--success-text); }
-.app-chip--warning { background: var(--warning-bg);    border-color: var(--warning-border); color: var(--warning-text); }
-.app-chip--danger  { background: var(--danger-bg);     border-color: var(--danger-border);  color: var(--danger-text); }
-.app-chip--info    { background: var(--info-bg);       border-color: var(--info-border);    color: var(--info-text); }
-.app-chip--purple  { background: var(--purple-light);  border-color: var(--divider);        color: var(--purple); }
-
-
-/* ===== Loader مشترك ===== */
-.app-loader {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-sm);
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-}
-
-.app-loader__spinner {
-  width: 18px;
-  height: 18px;
-  border: 2px solid var(--border);
-  border-top-color: var(--primary);
-  border-radius: 50%;
-  animation: app-spin 0.7s linear infinite;
-}
-
 @keyframes app-spin {
   to { transform: rotate(360deg); }
 }
@@ -2646,57 +2150,7 @@ html.attachment-preview-open {
   font-size: var(--fs-base);
   max-width: 46ch;
 }
-
-/* ===== Message row مشترك (رسالة + هينت) ===== */
-.app-message {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  background: var(--bg-muted);
-  font-size: var(--fs-sm);
-  line-height: 1.65;
-  color: var(--text-body);
-}
-
-.app-message--error {
-  background: var(--danger-bg);
-  border-color: var(--danger-border);
-  color: var(--danger-text);
-}
-
-.app-message--success {
-  background: var(--success-bg);
-  border-color: var(--success-border);
-  color: var(--success-text);
-}
-
-.app-message--warning {
-  background: var(--warning-bg);
-  border-color: var(--warning-border);
-  color: var(--warning-text);
-}
-
-.app-message--info {
-  background: var(--info-bg);
-  border-color: var(--info-border);
-  color: var(--info-text);
-}
-
-.app-message i {
-  margin-top: 3px;
-  flex: 0 0 auto;
-}
-
-/* ===== تطبيع الـRTL: الأيقونات والbadges ===== */
-[dir="rtl"] .app-table thead th {
-  text-align: right;
-}
-
-[dir="rtl"] .app-empty-state,
-[dir="rtl"] .app-message {
+[dir="rtl"] .app-empty-state {
   text-align: right;
 }
 
@@ -3076,10 +2530,7 @@ body .form-actions {
   margin-top: var(--space-lg);
   padding-top: var(--space-lg);
   border-top: 1px solid var(--border-light);
-}
-
-body .section-hint,
-body .form-hint {
+}body .section-hint {
   margin: 0 0 var(--space-base);
   color: var(--text-muted);
   font-size: var(--fs-sm);
@@ -3099,31 +2550,18 @@ body .filters {
   border: 1px solid var(--border-light);
   border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-xs);
-}
-
-/* ===== 5) Tables ===== */
-body .table-card,
-body .table-wrapper,
-body .table-wrap,
-body .research-table-wrap {
+}/* ===== 5) Tables ===== */
+body .table-card, body .table-wrapper, body .table-wrap {
   width: 100%;
   max-width: 100%;
   overflow: hidden;
-}
-
-body .table-wrapper,
-body .table-wrap,
-body .research-table-wrap {
+}body .table-wrapper, body .table-wrap {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-}
-
-body :is(.reports-table, .research-table, .data-table, .applications-table) {
+}body :is(.reports-table) {
   width: 100%;
   border-collapse: collapse;
-}
-
-body :is(.reports-table, .research-table, .data-table, .applications-table) thead th {
+}body :is(.reports-table) thead th {
   padding: var(--space-md) var(--space-base);
   background: var(--bg-soft);
   border-bottom: 1px solid var(--border-light);
@@ -3132,21 +2570,15 @@ body :is(.reports-table, .research-table, .data-table, .applications-table) thea
   font-weight: var(--fw-bold);
   text-align: start;
   white-space: nowrap;
-}
-
-body :is(.reports-table, .research-table, .data-table, .applications-table) tbody td {
+}body :is(.reports-table) tbody td {
   padding: var(--space-base);
   border-bottom: 1px solid var(--border-light);
   color: var(--text-body);
   font-size: var(--fs-base);
   vertical-align: middle;
-}
-
-body :is(.reports-table, .research-table, .data-table, .applications-table) tbody tr:last-child td {
+}body :is(.reports-table) tbody tr:last-child td {
   border-bottom: none;
-}
-
-body :is(.reports-table, .research-table, .data-table, .applications-table) tbody tr:hover {
+}body :is(.reports-table) tbody tr:hover {
   background: var(--bg-page);
 }
 
@@ -3219,18 +2651,4 @@ body :where(.section-card, .card, .form-section) {
 
 .award-readonly-banner i {
   color: #b7791f;
-}
-
-.closed-draft-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid #e2c9a0;
-  background: #fdf6e3;
-  color: #8a5a00;
-  font-size: 12px;
-  font-weight: 700;
 }

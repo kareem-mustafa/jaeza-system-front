@@ -233,12 +233,7 @@ body .app-page-layout__header::before {
   top: 0;
   height: 4px;
   background: linear-gradient(90deg, var(--ds-banner) 0%, var(--ds-banner-deep) 100%);
-}
-
-body .page-header::after,
-body .page-header > .header-extra::after,
-body .admin-reports .page-header::after,
-body .admin-reports .page-header::before {
+}body .page-header::after, body .admin-reports .page-header::after, body .admin-reports .page-header::before {
   display: none;
 }
 
@@ -307,48 +302,24 @@ body .header-badges {
   flex-wrap: wrap;
   gap: var(--ds-gap-xs);
   margin-top: var(--space-sm);
-}
-
-body .page-header .header-actions,
-body .page-header .header-right,
-body .page-header .header-extra,
-body .app-page-layout__meta {
+}body .page-header .header-actions, body .app-page-layout__meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--ds-gap-sm);
-}
-
-/* ============================================================================
+}/* ============================================================================
    3) الكروت — Cards (سطح + حد + حافة ملوّنة + ظل خفيف)
    ========================================================================== */
 
-body .card,
-body .section-card,
-body .table-card,
-body .form-section,
-body .app-card,
-body .app-section-card,
-body .filters-bar,
-body .filters,
-body .panel,
-body .info-card,
-body .stat-card {
+body .card, body .section-card, body .table-card, body .form-section, body .app-card, body .filters-bar, body .filters, body .panel, body .info-card, body .stat-card {
   position: relative;
   background: var(--ds-surface);
   border: 1px solid var(--ds-line);
   border-radius: var(--ds-radius-card);
   box-shadow: var(--ds-shadow-card);
   color: var(--ds-ink-soft);
-}
-
-/* الحافة العلوية الملوّنة — نفس لون الصفحة */
-body .card::before,
-body .section-card::before,
-body .app-card::before,
-body .app-section-card::before,
-body .panel::before,
-body .info-card::before {
+}/* الحافة العلوية الملوّنة — نفس لون الصفحة */
+body .card::before, body .section-card::before, body .app-card::before, body .panel::before, body .info-card::before {
   content: '';
   position: absolute;
   inset-inline: 0;
@@ -362,43 +333,22 @@ body .info-card::before {
 body .card {
   padding: var(--ds-space-card-pad);
   margin-bottom: var(--ds-space-section);
-}
-
-body .card > .card-header,
-body .section-card > .section-title,
-body .app-card__header,
-body .app-section-card__header,
-body .panel > .panel-header {
+}body .card > .card-header, body .section-card > .section-title, body .panel > .panel-header {
   background: var(--ds-surface-sunken);
   border-bottom: 1px solid var(--ds-line);
   color: var(--ds-accent-deep);
-}
-
-body .card > .card-header,
-body .section-card > .section-title,
-body .app-section-card__header {
+}body .card > .card-header, body .section-card > .section-title {
   padding: var(--space-base) var(--ds-space-card-pad);
   font-size: var(--ds-section-size);
   font-weight: var(--fw-bold);
-}
-
-body .card > .card-body,
-body .app-section-card__body {
+}body .card > .card-body {
   padding: var(--ds-space-card-pad);
-}
-
-/* كارت تفاعلي — ارتفاع خفيف عند المرور */
-body .app-card,
-body .card.is-interactive,
-body .panel.is-interactive {
+}/* كارت تفاعلي — ارتفاع خفيف عند المرور */
+body .app-card {
   transition: box-shadow var(--ds-duration) var(--ds-ease),
     transform var(--ds-duration) var(--ds-ease),
     border-color var(--ds-duration) var(--ds-ease);
-}
-
-body .app-card:hover,
-body .card.is-interactive:hover,
-body .panel.is-interactive:hover {
+}body .app-card:hover {
   border-color: var(--ds-accent-line);
   box-shadow: var(--ds-shadow-raised);
   transform: translateY(-2px);
@@ -445,11 +395,8 @@ body .filter-input {
   box-shadow: var(--input-shadow);
   transition: border-color var(--ds-duration) var(--ds-ease),
     box-shadow var(--ds-duration) var(--ds-ease);
-}
-
-/* حقول البحث اللي فيها أيقونة — المسافة الداخلية تبقى للصفحة */
-body .search-input input,
-body .search-box input {
+}/* حقول البحث اللي فيها أيقونة — المسافة الداخلية تبقى للصفحة */
+body .search-input input {
   width: 100%;
   min-height: var(--input-h);
   border: 1px solid var(--input-border);
@@ -461,16 +408,7 @@ body .search-box input {
   box-shadow: var(--input-shadow);
   transition: border-color var(--ds-duration) var(--ds-ease),
     box-shadow var(--ds-duration) var(--ds-ease);
-}
-
-body .form-select:focus,
-body .form-input:focus,
-body .form-textarea:focus,
-body .score-input:focus,
-body .dropdown-select:focus,
-body .filter-input:focus,
-body .search-input input:focus,
-body .search-box input:focus {
+}body .form-select:focus, body .form-input:focus, body .form-textarea:focus, body .score-input:focus, body .dropdown-select:focus, body .filter-input:focus, body .search-input input:focus {
   outline: none;
   border-color: var(--input-focus);
   box-shadow: 0 0 0 3px var(--input-ring);
@@ -536,77 +474,11 @@ body .btn-secondary:hover:not(:disabled) {
   background: var(--ds-accent-soft);
   border-color: var(--ds-accent-line);
   color: var(--ds-accent-deep);
-}
-
-body .btn-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--ds-gap-xs);
-  min-height: var(--btn-min-h);
-  padding: 10px 16px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-btn);
-  font: inherit;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-  cursor: pointer;
-  transition: background-color var(--ds-duration) var(--ds-ease),
-    color var(--ds-duration) var(--ds-ease),
-    border-color var(--ds-duration) var(--ds-ease),
-    box-shadow var(--ds-duration) var(--ds-ease);
-}
-
-body .btn-action.primary {
-  background: var(--ds-accent);
-  border-color: var(--ds-accent);
-  color: var(--text-white);
-}
-
-body .btn-action.primary:hover:not(:disabled) {
-  background: var(--ds-accent-deep);
-  border-color: var(--ds-accent-deep);
-}
-
-body .btn-action.outline {
-  background: var(--ds-surface);
-  border-color: var(--ds-line-strong);
-  color: var(--ds-ink-soft);
-}
-
-body .btn-action.outline:hover:not(:disabled) {
-  background: var(--ds-accent-soft);
-  border-color: var(--ds-accent);
-  color: var(--ds-accent);
-}
-
-body .btn-action.danger {
-  background: var(--ds-danger-soft);
-  border-color: var(--ds-danger-line);
-  color: var(--ds-danger-text);
-}
-
-body .btn-action.danger:hover:not(:disabled) {
-  background: var(--ds-danger);
-  border-color: var(--ds-danger);
-  color: var(--text-white);
-}
-
-body .btn-action:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-/* حالة التحميل */
-body .btn.is-loading,
-body .btn[aria-busy='true'] {
+}body .btn[aria-busy='true'] {
   position: relative;
   color: transparent !important;
   pointer-events: none;
-}
-
-body .btn.is-loading::after,
-body .btn[aria-busy='true']::after {
+}body .btn[aria-busy='true']::after {
   content: '';
   position: absolute;
   inset-inline-start: 50%;
@@ -622,29 +494,11 @@ body .btn[aria-busy='true']::after {
 
 @keyframes ds-spin {
   to { transform: rotate(360deg); }
-}
-
-/* نص مساعد يوضّح سبب تعطيل الزر */
-body .btn-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ds-muted);
-  font-size: var(--ds-hint-size);
-}
-
-body .btn-hint i {
-  color: var(--ds-warning);
-}
-
-/* ============================================================================
+}/* ============================================================================
    6) حالات الخطأ والفراغ — Error / empty states
    ========================================================================== */
 
-body .error-state,
-body .state-box,
-body .app-message--error,
-body .alert-error {
+body .error-state, body .state-box, body .alert-error {
   padding: var(--ds-space-card-pad);
   background: var(--ds-danger-soft);
   border: 1px solid var(--ds-danger-line);
@@ -658,64 +512,12 @@ body .alert-error h3 {
   color: var(--ds-danger-text);
   font-size: var(--fs-lg);
   font-weight: var(--fw-bold);
-}
-
-body .action-error,
-body .app-message--warning {
+}body .action-error {
   padding: var(--space-base);
   background: var(--ds-warning-soft);
   border: 1px solid var(--ds-warning-line);
   border-radius: var(--ds-radius-panel);
   color: var(--ds-warning-text);
-}
-
-/* ============================================================================
-   7) الشارات — Status chips
-   ========================================================================== */
-
-body .ds-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: var(--ds-radius-chip);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-bold);
-  line-height: 1.4;
-  border: 1px solid var(--ds-line);
-  background: var(--surface-muted);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-body .ds-chip--primary {
-  background: var(--ds-brand-soft);
-  border-color: var(--ds-brand-soft-2);
-  color: var(--ds-brand-strong);
-}
-
-body .ds-chip--success {
-  background: var(--ds-success-soft);
-  border-color: var(--ds-success-line);
-  color: var(--ds-success-text);
-}
-
-body .ds-chip--warning {
-  background: var(--ds-warning-soft);
-  border-color: var(--ds-warning-line);
-  color: var(--ds-warning-text);
-}
-
-body .ds-chip--danger {
-  background: var(--ds-danger-soft);
-  border-color: var(--ds-danger-line);
-  color: var(--ds-danger-text);
-}
-
-body .ds-chip--info {
-  background: var(--ds-info-soft);
-  border-color: var(--ds-info-line);
-  color: var(--ds-info-text);
 }
 
 body .status-draft,
@@ -748,94 +550,6 @@ body .status-green {
   color: var(--ds-success-text);
 }
 
-/* ============================================================================
-   8) صفوف للعرض فقط + لوحات فرعية — Read-only rows & sub-panels
-   ========================================================================== */
-
-body .ds-readonly {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ds-gap-sm);
-  flex-wrap: wrap;
-  padding: 10px 14px;
-  background: var(--ds-surface-sunken);
-  border: 1px dashed var(--ds-line-strong);
-  border-radius: var(--ds-radius-control);
-}
-
-body .ds-readonly__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ds-muted);
-  font-size: var(--ds-label-size);
-  font-weight: var(--fw-semibold);
-}
-
-body .ds-readonly__label i {
-  color: var(--ds-accent);
-}
-
-body .ds-readonly__value {
-  color: var(--ds-ink);
-  font-size: var(--ds-body-size);
-  font-weight: var(--fw-semibold);
-}
-
-body .ds-lock-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ds-muted);
-  font-size: var(--ds-hint-size);
-}
-
-body .ds-lock-hint i {
-  color: var(--ds-warning);
-}
-
-/* لوحة فرعية (مثال: حقول تظهر بشرط) */
-body .ds-subpanel {
-  padding: var(--space-base);
-  background: var(--ds-surface-sunken);
-  border: 1px solid var(--ds-line);
-  border-inline-start: 3px solid var(--ds-accent);
-  border-radius: var(--ds-radius-panel);
-}
-
-body .ds-subpanel__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 var(--space-base);
-  color: var(--ds-accent-deep);
-  font-size: var(--ds-label-size);
-  font-weight: var(--fw-bold);
-}
-
-body .ds-subpanel__title i {
-  color: var(--ds-accent);
-}
-
-/* رأس العنصر المتكرر + زر الحذف */
-body .ds-item-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ds-gap-sm);
-  flex-wrap: wrap;
-}
-
-body .ds-item-head__title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--ds-ink);
-  font-size: var(--ds-body-size);
-  font-weight: var(--fw-bold);
-}
-
 body .ds-item-delete {
   display: inline-flex;
   align-items: center;
@@ -865,72 +579,6 @@ body .ds-item-delete:disabled {
   cursor: not-allowed;
 }
 
-/* ============================================================================
-   9) عرض البيانات — Data display (summary strip / key-value / tables)
-   ========================================================================== */
-
-body .ds-summary-strip {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--ds-gap);
-  padding: var(--ds-space-base);
-  background: linear-gradient(135deg, var(--ds-banner-soft) 0%, var(--ds-surface) 65%);
-  border: 1px solid var(--ds-banner-line);
-  border-radius: var(--ds-radius-card);
-  box-shadow: var(--ds-shadow-card);
-  margin-bottom: var(--ds-space-section);
-}
-
-body .ds-summary-strip__item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-body .ds-summary-strip__label {
-  color: var(--ds-muted);
-  font-size: var(--ds-hint-size);
-  font-weight: var(--fw-semibold);
-}
-
-body .ds-summary-strip__value {
-  color: var(--ds-ink);
-  font-size: var(--fs-lg);
-  font-weight: var(--fw-extrabold);
-  overflow-wrap: anywhere;
-}
-
-body .ds-kv-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--ds-gap-sm);
-}
-
-body .ds-kv {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 14px;
-  background: var(--ds-surface-sunken);
-  border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-control);
-  min-width: 0;
-}
-
-body .ds-kv__label {
-  color: var(--ds-muted);
-  font-size: var(--ds-hint-size);
-  font-weight: var(--fw-semibold);
-}
-
-body .ds-kv__value {
-  color: var(--ds-ink);
-  font-size: var(--ds-body-size);
-  font-weight: var(--fw-semibold);
-  overflow-wrap: anywhere;
-}
-
 /* صفوف جدول متبادلة */
 body .ds-table tbody tr:nth-child(even) {
   background: var(--ds-surface-sunken);
@@ -938,15 +586,6 @@ body .ds-table tbody tr:nth-child(even) {
 
 body .ds-table tbody tr:hover {
   background: var(--ds-accent-soft);
-}
-
-body .ds-truncate {
-  display: inline-block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
 }
 
 /* ============================================================================

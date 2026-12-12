@@ -3,8 +3,6 @@
    ملف مستقل بالكامل: المتغيرات + كل الأنماط هنا، بدون أي اعتماد على
    appreciation-human-shared.css أو ملف الـ tokens.
    كل الكلاسات المحلية مسبوقة بـ hd- لتفادي التعارض مع التنسيق العام.
-   ملاحظة: أصناف ah-badge--* الوحيدة المتبقية تُصدر من الـ TS عبر [ngClass]
-   (statusToneClass/getStatusBadgeClass) ولا يمكن تغييرها من هنا.
    ========================================================================== */
 
 :host {
@@ -250,37 +248,27 @@ app-page-spinner {
 .hd-badge i {
   font-size: var(--fs-xs);
 }
-
-.hd-badge--success,
-.hd-badge.ah-badge--success {
+.hd-badge--success {
   background: var(--c-success-soft);
   color: var(--c-success-text);
   border-color: var(--c-success-line);
 }
-
-.hd-badge--warning,
-.hd-badge.ah-badge--warning {
+.hd-badge--warning {
   background: var(--c-warning-soft);
   color: var(--c-warning-text);
   border-color: var(--c-warning-line);
 }
-
-.hd-badge--danger,
-.hd-badge.ah-badge--danger {
+.hd-badge--danger {
   background: var(--c-danger-soft);
   color: var(--c-danger-text);
   border-color: var(--c-danger-line);
 }
-
-.hd-badge--info,
-.hd-badge.ah-badge--info {
+.hd-badge--info {
   background: var(--c-info-soft);
   color: var(--c-info-text);
   border-color: var(--c-info-line);
 }
-
-.hd-badge--muted,
-.hd-badge.ah-badge--muted {
+.hd-badge--muted {
   background: var(--c-sunken);
   color: var(--c-muted);
   border-color: var(--c-border);
@@ -2679,7 +2667,6 @@ textarea.hd-input {
   color: var(--c-ink, #1e293b);
   white-space: pre-line;
 }
-
 
 /* ═══════ منقول من صفحة تفاصيل التقديرية-عام: هيرو الملف + لوحة النتيجة + التقارير + المناصب ═══════ */
 .hd-banner--info {
