@@ -148,15 +148,16 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
     expect(component.canSeeOriginals).toBeTrue();
     expect(component.canDeleteReports).toBeTrue();
     expect(component.canUploadSigned).toBeTrue();
-    expect(component.reports.length).toBe(5);
-    expect(component.reportGroups.length).toBe(2);
+    // التصميم المقفول: pageSize = 4 — الصفحة الأولى تعرض 4 من أصل 5
+    expect(component.reports.length).toBe(4);
+    expect(component.total).toBe(5);
     expect(reportsService.getAllReports).toHaveBeenCalled();
 
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelectorAll('.report-group').length).toBe(2);
-    expect(el.querySelector('.group-section.originals')).toBeTruthy();
-    expect(el.querySelector('.group-section.signed')).toBeTruthy();
+    expect(el.querySelectorAll('.reports-table tbody tr').length).toBe(4);
+    expect(el.textContent).toContain('مولّد آليًا');
+    expect(el.textContent).toContain('موقّع مرفوع');
     expect(el.querySelector('.action-delete')).toBeTruthy();
     expect(el.querySelector('app-upload-signed-report')).toBeTruthy();
     expect(el.textContent).toContain('مشرف');
@@ -171,13 +172,13 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
 
     expect(component.canSeeOriginals).toBeTrue();
     expect(component.canDeleteReports).toBeTrue();
-    expect(component.reports.length).toBe(5);
-    expect(component.reportGroups.length).toBe(2);
+    expect(component.reports.length).toBe(4);
+    expect(component.total).toBe(5);
 
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelectorAll('.report-group').length).toBe(2);
-    expect(el.querySelector('.group-section.originals')).toBeTruthy();
+    expect(el.querySelectorAll('.reports-table tbody tr').length).toBe(4);
+    expect(el.textContent).toContain('مولّد آليًا');
     expect(el.querySelector('.action-delete')).toBeTruthy();
   });
 
@@ -198,8 +199,8 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
 
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.group-section.originals')).toBeNull();
-    expect(el.querySelector('.group-section.signed')).toBeTruthy();
+    expect(el.textContent).not.toContain('مولّد آليًا');
+    expect(el.textContent).toContain('موقّع مرفوع');
     expect(el.querySelector('.action-delete')).toBeNull();
     expect(el.querySelector('app-upload-signed-report')).toBeNull();
     expect(el.textContent).toContain('موقّع');
@@ -223,8 +224,8 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
 
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.group-section.originals')).toBeTruthy();
-    expect(el.querySelector('.group-section.signed')).toBeTruthy();
+    expect(el.textContent).toContain('مولّد آليًا');
+    expect(el.textContent).toContain('موقّع مرفوع');
     expect(el.querySelector('.action-delete')).toBeNull();
     expect(el.textContent).not.toContain('محكم آخر');
   });

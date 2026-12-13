@@ -79,6 +79,22 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
 
   readonly roleArea: 'admin' | 'supervisor' = this.resolveRoleArea();
 
+  /** المصدر الواحد لاسم الجائزة والقطاع في كل الصفحة */
+  readonly prizeName = 'التفوق';
+  readonly prizeFullName = 'جائزة الجامعة للتفوق';
+  readonly sectorLabels: Record<SuperioritySector, string> = {
+    scientific: 'قطاع علمي',
+    human: 'قطاع إنساني',
+  };
+
+  get pageHeading(): string {
+    return `طلبات ${this.prizeFullName}`;
+  }
+
+  get pageSubheading(): string {
+    return `متابعة طلبات ${this.prizeName} وتعيين المحكمين عليها`;
+  }
+
   applications: SuperiorityListRow[] = [];
   filteredApplications: SuperiorityListRow[] = [];
   loading = false;
@@ -87,15 +103,17 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   /** فشل تحميل القطاع البشري فقط — لا يُفشل الصفحة كلها */
   humanSectorError: string | null = null;
 
-  searchControl = new FormControl('');
   selectedStatus: HumanSuperiorityStatus | 'all' = 'all';
+
+  /** فلترا «الفرز» — يبدأ فاضيًا (الأحدث أولًا) */
+  sortFilter: '' | 'oldest' = '';
 
   /** دروداون القطاع (نظام التفوق): علمي / بشري — في العرض المدمج للإدارة */
   sectorControl = new FormControl<string>('all');
   readonly sectorOptions: Array<{ value: SuperioritySector | 'all'; label: string }> = [
     { value: 'all', label: 'كل القطاعات' },
-    { value: 'scientific', label: 'قطاع علمي' },
-    { value: 'human', label: 'قطاع إنساني' },
+    { value: 'scientific', label: this.sectorLabels.scientific },
+    { value: 'human', label: this.sectorLabels.human },
   ];
 
   /** دروداون الجوائز الفرعية (Awards) */
@@ -128,7 +146,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   ];
 
   currentPage = 1;
-  readonly pageSize = 10;
+  readonly pageSize = 4;
   totalPages = 0;
 
   deletingId: string | null = null;
@@ -172,10 +190,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
-    this.searchControl.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.applyFilters());
-
     // لما الجائزة تتغير — الفلترة العادية
     this.awardControl.valueChanges
       .pipe(takeUntil(this.destroy$))
@@ -232,7 +246,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     forkJoin({
       apps: this.service.getAllApplications().pipe(
         catchError((err) => {
-          this.error = getComponentErrorMessage(err, 'فشل تحميل طلبات التفوق');
+          this.error = getComponentErrorMessage(err, `فشل تحميل طلبات ${this.prizeName}`);
           return of([] as SuperiorityApplication[]);
         }),
       ),
@@ -402,7 +416,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   private findSuperiorityPrize(prizes: Prize[]): Prize | null {
-    const exactTitle = 'جائزة الجامعة للتفوق';
+    const exactTitle = this.prizeFullName;
     const aliases = [
       'جائزة الجامعة للتفوق',
       'جائزة التفوق',
@@ -495,12 +509,11 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   applyFilters(): void {
-    const term = (this.searchControl.value || '').trim().toLowerCase();
     const selectedAwardId = this.awardControl.value;
     const selectedCategoryId = this.categoryControl.value;
     const selectedSector = this.sectorControl.value;
 
-    this.filteredApplications = this.applications.filter((app) => {
+    const filtered = this.applications.filter((app) => {
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
       }
@@ -519,21 +532,13 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
         if (categoryId !== selectedCategoryId) return false;
       }
 
-      if (term) {
-        const code = (app.referenceCode || '').toLowerCase();
-        const awardTitle = this.getAwardTitle(app).toLowerCase();
-        const applicantName = this.getApplicantName(app).toLowerCase();
-        if (
-          !code.includes(term) &&
-          !awardTitle.includes(term) &&
-          !applicantName.includes(term)
-        ) {
-          return false;
-        }
-      }
-
       return true;
     });
+
+    const direction = this.sortFilter === 'oldest' ? 1 : -1;
+    this.filteredApplications = [...filtered].sort(
+      (a, b) => direction * (this.toTime(a.createdAt) - this.toTime(b.createdAt)),
+    );
 
     this.totalPages = Math.max(
       1,
@@ -544,6 +549,69 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     }
 
     this.cdr.markForCheck();
+    this.loadNotesForVisible();
+  }
+
+  /* -------- ملاحظة المحكّم على الكارت (آخر ملاحظة من تقييم الطلب) -------- */
+
+  private latestNoteByApp = new Map<string, string>();
+  private notesLoadingFor = new Set<string>();
+
+  getLatestNote(app: SuperiorityListRow): string {
+    return this.latestNoteByApp.get(app._id) || this.extractNoteFromEvaluations((app as any).evaluations) || '';
+  }
+
+  private loadNotesForVisible(): void {
+    const missing = this.paginatedApplications.filter(
+      (app) =>
+        app._sector === 'scientific' &&
+        !!app._id &&
+        !this.latestNoteByApp.has(app._id) &&
+        !this.notesLoadingFor.has(app._id),
+    );
+    if (!missing.length) return;
+    missing.forEach((app) => this.notesLoadingFor.add(app._id));
+    forkJoin(
+      missing.map((app) =>
+        this.service.getEvaluations(app._id).pipe(catchError(() => of(null))),
+      ),
+    )
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((results) => {
+        missing.forEach((app, index) => {
+          this.notesLoadingFor.delete(app._id);
+          const res: any = results[index];
+          this.latestNoteByApp.set(app._id, this.extractNoteFromEvaluations(res?.evaluations) || '');
+        });
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** آخر نص ملاحظة غير فارغ من evaluations الطلب (ملاحظات المحكّم لكل بند). */
+  private extractNoteFromEvaluations(evaluations: any): string {
+    if (!Array.isArray(evaluations) || !evaluations.length) return '';
+    const sorted = [...evaluations].sort(
+      (a, b) =>
+        new Date(b?.updatedAt || b?.createdAt || 0).getTime() -
+        new Date(a?.updatedAt || a?.createdAt || 0).getTime(),
+    );
+    for (const ev of sorted) {
+      const raw = ev?.evaluation?.notes ?? ev?.notes ?? null;
+      if (Array.isArray(raw)) {
+        const texts = raw
+          .map((n: any) => String(n?.text || '').trim())
+          .filter(Boolean);
+        if (texts.length) return texts[texts.length - 1];
+        continue;
+      }
+      if (raw && typeof raw === 'object') {
+        const texts = Object.values(raw)
+          .map((v) => (typeof v === 'string' ? v.trim() : ''))
+          .filter(Boolean);
+        if (texts.length) return texts[texts.length - 1];
+      }
+    }
+    return '';
   }
 
   onStatusChange(): void {
@@ -551,8 +619,55 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  /* -------- قيم القوائم المنسدلة المشتركة (اختيار واحد فوق نفس الـFormControls) -------- */
+
+  get awardSelectOptions(): Array<{ value: string; label: string }> {
+    return this.availableAwards.map((a) => ({ value: a._id, label: a.title || '' }));
+  }
+
+  get categorySelectOptions(): Array<{ value: string; label: string }> {
+    return this.availableCategories.map((c) => ({ value: c._id, label: c.title || '' }));
+  }
+
+  get statusSelectOptions(): Array<{ value: string; label: string }> {
+    return this.statusOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: o.value, label: o.label }));
+  }
+
+  readonly sortSelectOptions = [{ value: 'oldest', label: 'الأقدم أولًا' }];
+
+  private lastSelected(values: string[]): string {
+    return values[values.length - 1] || '';
+  }
+
+  onAwardSelectChange(values: string[]): void {
+    this.awardControl.setValue(this.lastSelected(values) || 'all');
+  }
+
+  onCategorySelectChange(values: string[]): void {
+    this.categoryControl.setValue(this.lastSelected(values) || 'all');
+  }
+
+  onStatusSelectChange(values: string[]): void {
+    const value = this.lastSelected(values);
+    this.selectedStatus = (value || 'all') as HumanSuperiorityStatus | 'all';
+    this.onStatusChange();
+  }
+
+  onSortSelectChange(values: string[]): void {
+    this.sortFilter = values.includes('oldest') ? 'oldest' : '';
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
+    this.loadNotesForVisible();
+  }
+
   clearFilters(): void {
-    this.searchControl.setValue('', { emitEvent: false });
+    this.sortFilter = '';
     this.selectedStatus = 'all';
     this.sectorControl.setValue('all', { emitEvent: false });
     this.awardControl.setValue('all', { emitEvent: false });
@@ -569,7 +684,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
 
   get hasActiveFilters(): boolean {
     return (
-      !!this.searchControl.value?.trim() ||
+      this.sortFilter === 'oldest' ||
       this.selectedStatus !== 'all' ||
       (!!this.sectorControl.value && this.sectorControl.value !== 'all') ||
       (!!this.awardControl.value && this.awardControl.value !== 'all') ||
@@ -595,7 +710,7 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   }
 
   getSectorLabel(app: SuperiorityListRow): string {
-    return app._sector === 'human' ? 'قطاع إنساني' : 'قطاع علمي';
+    return this.sectorLabels[app._sector];
   }
 
   canDelete(app: SuperiorityApplication): boolean {
@@ -606,9 +721,9 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     if (!app._id || !this.canDelete(app) || this.deletingId) return;
 
     const confirmed = await this.confirmationService.confirm(
-      'هل أنت متأكد من حذف طلب التفوق هذا؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.',
+      `هل أنت متأكد من حذف طلب ${this.prizeName} هذا؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.`,
       {
-        title: 'حذف طلب التفوق',
+        title: `حذف طلب ${this.prizeName}`,
         confirmText: 'نعم، احذف',
         cancelText: 'إلغاء',
         tone: 'danger',
@@ -639,12 +754,12 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
           this.applications = this.applications.filter((a) => a._id !== id);
           this.refreshAvailableAwardsForCategory();
           this.applyFilters();
-          this.notificationService.showSuccess('تم حذف طلب التفوق بنجاح', 'تم بنجاح');
+          this.notificationService.showSuccess(`تم حذف طلب ${this.prizeName} بنجاح`, 'تم بنجاح');
         },
         error: (err) => {
           this.actionError = getComponentErrorMessage(
             err,
-            'فشل حذف طلب التفوق، حاول مرة أخرى',
+            `فشل حذف طلب ${this.prizeName}، حاول مرة أخرى`,
           );
           this.cdr.markForCheck();
         },
@@ -1067,6 +1182,19 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   getFinalScore(app: SuperiorityApplication): string {
     const score = app.finalAvgScore;
     return score === null || score === undefined ? '—' : String(score);
+  }
+
+  formatDateTime(value: string | null, fallback = '—'): string {
+    if (!value) return fallback;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return fallback;
+    return d.toLocaleString('ar-EG', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
 
   formatDate(value: string | null, fallback = '—'): string {

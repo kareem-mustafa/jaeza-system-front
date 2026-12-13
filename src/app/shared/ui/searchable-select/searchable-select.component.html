@@ -74,6 +74,28 @@
     </div>
 
     <p class="ss-empty" *ngIf="filteredOptions.length === 0">لا توجد خيارات مطابقة</p>
+
+    <div class="ss-footer">
+      <span class="ss-count">محدَّد: {{ selectedValues.length }}</span>
+      <span class="ss-footer-actions">
+        <button
+          type="button"
+          class="ss-footer-btn"
+          (click)="clearFromMenu($event)"
+          [disabled]="disabled"
+        >
+          مسح
+        </button>
+        <button
+          type="button"
+          class="ss-footer-btn ss-footer-done"
+          (click)="doneSelection($event)"
+          [disabled]="disabled"
+        >
+          تم
+        </button>
+      </span>
+    </div>
   </div>
   </div>
 </div>

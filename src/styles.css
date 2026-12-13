@@ -2657,3 +2657,36 @@ body :where(.section-card, .card, .form-section) {
 .award-readonly-banner i {
   color: #b7791f;
 }
+
+/* ============================================================================
+   21) الهيرو المعتمد — كل الشاشات المقفولة + التعديلات الاستثنائية
+   ========================================================================== */
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:16px;padding:13px 20px;
+  margin-block-end:16px;color:#fff;border:1px solid rgba(227,180,75,.24);
+  background:linear-gradient(155deg,#0F1E3D 0%,#16294D 52%,#1B2F5C 100%);
+  box-shadow:0 18px 40px -24px rgba(15,30,61,.55)}
+.hero::before{content:"";position:absolute;z-index:0;pointer-events:none;inset:0;
+  background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.5px);background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(to left,transparent 25%,#000 100%);
+  mask-image:linear-gradient(to left,transparent 25%,#000 100%)}
+.hero::after{content:"";position:absolute;inset-block-end:0;inset-inline:0;block-size:2px;
+  background:linear-gradient(90deg,rgba(227,180,75,0),rgba(227,180,75,.75),rgba(227,180,75,0))}
+.hero-rings{position:absolute;z-index:0;pointer-events:none;inset-inline-end:-70px;top:-110px;
+  inline-size:240px;block-size:240px;border-radius:50%;border:1px solid rgba(236,217,160,.30);
+  box-shadow:0 0 0 48px rgba(236,217,160,.055),0 0 0 96px rgba(236,217,160,.035)}
+.hero-row{position:relative;z-index:2;display:flex;align-items:center;gap:13px}
+.medal{inline-size:44px;block-size:44px;flex:0 0 44px;border-radius:13px;position:relative;display:grid;
+  place-items:center;background:linear-gradient(145deg,#E3B44B,#F2D27E);
+  box-shadow:0 0 0 1px rgba(227,180,75,.55),0 0 0 7px rgba(227,180,75,.10),0 10px 24px rgba(0,0,0,.28)}
+.medal i{font-size:18px;color:#3B2A05}
+.medal .live{position:absolute;bottom:2px;inset-inline-start:2px;inline-size:10px;block-size:10px;
+  border-radius:50%;background:#2F6B45;border:2px solid #16274C}
+.hero-text{min-inline-size:0;flex:1 1 auto}
+.hero-title{margin:0;font-size:20px;font-weight:800;line-height:1.2;letter-spacing:-.2px;color:#fff}
+.hairline{display:block;inline-size:40px;block-size:3px;border-radius:999px;margin-block-start:5px;
+  background:linear-gradient(90deg,#E3B44B,rgba(242,210,126,.18))}
+.hero-sub{margin:4px 0 0;font-size:11.5px;line-height:1.45;color:rgba(255,255,255,.75)}
+.hero-act{min-block-size:40px;padding:0 16px;border-radius:12px;font-size:12.5px;font-weight:800;
+  display:inline-flex;align-items:center;gap:8px;margin-inline-start:auto;flex:0 0 auto;
+  border:1px solid #C89A33;background:linear-gradient(145deg,#E3B44B,#F2D27E);color:#2A1E04;
+  box-shadow:0 6px 14px rgba(227,180,75,.28)}

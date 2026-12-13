@@ -883,7 +883,7 @@ body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientifi
 body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):hover:not(:disabled){transform:translateY(-1px)}
 body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):active:not(:disabled){transform:translateY(0)}
 body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):disabled{transform:none;box-shadow:none;cursor:not-allowed}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(button,input,select,[role='combobox'],[role='option']):focus-visible{outline:2px solid rgba(227,180,75,.9);outline-offset:2px}
+body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(button,input,select,[role='combobox'],[role='option']):focus-visible{outline:3px solid rgba(227,180,75,.35);outline-offset:2px}
 body :is(.scientific-judge-applications,.page-container) :is(.sp-card,.award-card):not(.is-closed):hover{transform:translateY(-2px)}
 body :is(.scientific-judge-applications,.page-container) :is(.sp-card.is-closed,.award-card.is-closed){transform:none;box-shadow:none;cursor:not-allowed}
 @media (prefers-reduced-motion: reduce){
@@ -892,8 +892,8 @@ body .statrow>.scard:hover,body .seg-chip:hover,body .exc-filter-row>.filter-fie
 }
 /* ── التعديلات الاستثنائية: فوكس رمادي هادئ فقط (ممنوع الدهبي على الفوكس)،
    وX دائرة 36px في مودالاتها الموحّدة (.exc-modal). */
-body .exc-page :is(button,input,select,[role='combobox'],[role='option']):focus-visible{outline:2px solid #94a3b8!important;outline-offset:2px}
-body .exc-page app-pagination :is(button):focus-visible{outline:2px solid #94a3b8!important;outline-offset:2px}
+body .exc-page :is(button,input,select,[role='combobox'],[role='option']):focus-visible{outline:3px solid rgba(227,180,75,.35)!important;outline-offset:2px}
+body .exc-page app-pagination :is(button):focus-visible{outline:3px solid rgba(227,180,75,.35)!important;outline-offset:2px}
 /* هيدر مودالات الاستثناءات = نفس بانر الهيدر والدروّار */
 body app-modal.exc-modal .modal-header{background:linear-gradient(135deg,#0f1e3d 0%,#1b2f5c 100%);border-bottom:none}
 body app-modal.exc-modal .modal-header .modal-title-wrapper h2{color:#fff;font-size:20px}
@@ -901,7 +901,7 @@ body app-modal.exc-modal .modal-header .modal-icon{inline-size:44px;block-size:4
 body app-modal.exc-modal .modal-header .modal-icon.icon-edit{background:linear-gradient(135deg,#f2d27e 0%,#e3b44b 100%);box-shadow:none}
 body app-modal.exc-modal .modal-header .close-btn{inline-size:36px;block-size:36px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff}
 body app-modal.exc-modal .modal-header .close-btn:hover{background:rgba(255,255,255,.18);color:#fff;transform:none}
-body app-modal.exc-modal :focus-visible{outline:2px solid #94a3b8!important;outline-offset:2px}
+body app-modal.exc-modal :focus-visible{outline:3px solid rgba(227,180,75,.35)!important;outline-offset:2px}
 
 /* ===== exceptions shared (screens) ===== */
 /* لغة موحّدة لشاشات التعديلات الاستثنائية الخمس — تُحمّل بعد CSS كل شاشة.
@@ -910,13 +910,20 @@ body app-modal.exc-modal :focus-visible{outline:2px solid #94a3b8!important;outl
 .exc-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px;
+  gap: 0;
+  padding: 24px 24px 32px;
   box-sizing: border-box;
 }
 
+.exc-page > app-exc-stat-cards { margin-block-end: 16px; }
+
+.exc-page > app-pagination {
+  display: block;
+  margin-block-start: 16px;
+}
+
 .exc-page :focus-visible {
-  outline: 2px solid #94a3b8 !important;
+  outline: 3px solid rgba(227, 180, 75, 0.35) !important;
   outline-offset: 2px;
 }
 
@@ -924,7 +931,7 @@ body app-modal.exc-modal :focus-visible{outline:2px solid #94a3b8!important;outl
 .exc-page app-exc-search :focus-visible,
 .exc-page app-exc-history-drawer :focus-visible,
 .exc-page app-exc-finish-modal :focus-visible {
-  outline: 2px solid #94a3b8 !important;
+  outline: 3px solid rgba(227, 180, 75, 0.35) !important;
   outline-offset: 2px;
 }
 
@@ -980,23 +987,22 @@ body app-modal.exc-modal :focus-visible{outline:2px solid #94a3b8!important;outl
   cursor: not-allowed;
 }
 
-/* شريط فلاتر: كل خانة 40px وليبل فوقها، عروض ثابتة ومسافة واحدة — بيلف من غير سكرول */
+/* شريط فلاتر: كارت أبيض موحّد، كل حقل 40px وليبل فوقه، فجوة 10px */
 .exc-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 14px 12px;
-}
-
-.exc-filter-bar app-exc-search {
-  flex: 1 1 280px;
-  min-inline-size: 220px;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  padding: 15px 20px 16px;
+  margin-block-end: 16px;
 }
 
 .exc-filter-bar app-searchable-select {
-  flex: 1 1 190px;
-  min-inline-size: 170px;
-  max-inline-size: 260px;
+  flex: 1 1 0;
+  min-inline-size: 150px;
 }
 
 .exc-filter-field {
@@ -1073,8 +1079,8 @@ body .detail-page .detail-header .detail-avatar {
 
 /* جدول موحّد */
 .exc-table-wrap {
-  border: 1px solid #e9eef6;
-  border-radius: 16px;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
   background: #fff;
   overflow-x: auto;
 }
@@ -1084,8 +1090,8 @@ body .detail-page .detail-header .detail-avatar {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  border-block-end: 1px solid #e9eef6;
+  padding: 12px 20px;
+  border-block-end: 1px solid #f1f4f9;
 }
 
 .exc-table-title {
@@ -1103,20 +1109,28 @@ body .detail-page .detail-header .detail-avatar {
 .exc-table thead th {
   background: #f8fafd;
   color: #475569;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   text-align: start;
-  padding: 12px 14px;
-  border-block-end: 1px solid #e9eef6;
+  padding: 13px 16px;
+  border-block-end: 1px solid #f1f4f9;
   white-space: nowrap;
 }
 
 .exc-table tbody td {
-  padding: 12px 14px;
-  border-block-end: 1px solid #e9eef6;
+  padding: 13px 16px;
+  border-block-end: 1px solid #f1f4f9;
   color: #1e293b;
   vertical-align: middle;
 }
+
+.exc-table tbody tr { height: 60px; }
+
+.exc-table th:first-child,
+.exc-table td:first-child { padding-inline-start: 20px; }
+
+.exc-table th:last-child,
+.exc-table td:last-child { padding-inline-end: 20px; }
 
 .exc-table tbody tr:hover {
   background: #f8fafd;

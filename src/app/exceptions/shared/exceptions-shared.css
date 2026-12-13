@@ -4,11 +4,19 @@
 .exc-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
+  padding: 24px 24px 32px;
+}
+
+.exc-page > app-exc-stat-cards { margin-block-end: 16px; }
+
+.exc-page > app-pagination {
+  display: block;
+  margin-block-start: 16px;
 }
 
 .exc-page :focus-visible {
-  outline: 2px solid #94a3b8 !important;
+  outline: 3px solid rgba(227, 180, 75, 0.35) !important;
   outline-offset: 2px;
 }
 
@@ -16,7 +24,7 @@
 .exc-page app-exc-search :focus-visible,
 .exc-page app-exc-history-drawer :focus-visible,
 .exc-page app-exc-finish-modal :focus-visible {
-  outline: 2px solid #94a3b8 !important;
+  outline: 3px solid rgba(227, 180, 75, 0.35) !important;
   outline-offset: 2px;
 }
 
@@ -72,18 +80,22 @@
   cursor: not-allowed;
 }
 
-/* شريط فلاتر: صف واحد، كل خانة 40px، ليبل فوق كل خانة */
+/* شريط فلاتر: كارت أبيض موحّد، كل حقل 40px وليبل فوقه، فجوة 10px */
 .exc-filter-bar {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 2px;
+  background: #fff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  padding: 15px 20px 16px;
+  margin-block-end: 16px;
 }
 
 .exc-filter-bar app-searchable-select {
-  flex: 0 0 170px;
+  flex: 1 1 0;
+  min-inline-size: 150px;
 }
 
 .exc-filter-field {
@@ -123,8 +135,8 @@
 
 /* جدول موحّد */
 .exc-table-wrap {
-  border: 1px solid #e9eef6;
-  border-radius: 16px;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
   background: #fff;
   overflow-x: auto;
 }
@@ -134,8 +146,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  border-block-end: 1px solid #e9eef6;
+  padding: 12px 20px;
+  border-block-end: 1px solid #f1f4f9;
 }
 
 .exc-table-title {
@@ -153,20 +165,28 @@
 .exc-table thead th {
   background: #f8fafd;
   color: #475569;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   text-align: start;
-  padding: 12px 14px;
-  border-block-end: 1px solid #e9eef6;
+  padding: 13px 16px;
+  border-block-end: 1px solid #f1f4f9;
   white-space: nowrap;
 }
 
 .exc-table tbody td {
-  padding: 12px 14px;
-  border-block-end: 1px solid #e9eef6;
+  padding: 13px 16px;
+  border-block-end: 1px solid #f1f4f9;
   color: #1e293b;
   vertical-align: middle;
 }
+
+.exc-table tbody tr { height: 60px; }
+
+.exc-table th:first-child,
+.exc-table td:first-child { padding-inline-start: 20px; }
+
+.exc-table th:last-child,
+.exc-table td:last-child { padding-inline-end: 20px; }
 
 .exc-table tbody tr:hover {
   background: #f8fafd;

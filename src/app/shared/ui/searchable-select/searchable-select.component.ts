@@ -219,7 +219,17 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
       ? this.selectedValues.filter((value) => value !== option.value)
       : [...this.selectedValues, option.value];
     this.emitSelection(next);
-    // أول ما تختار القائمة تقفل على طول — من غير زرار «تم».
+    // القائمة تفضل مفتوحة لاختيار أكتر من قيمة — الإغلاق بزر «تم» في الفوتر.
+  }
+
+  clearFromMenu(event?: Event): void {
+    if (event) event.stopPropagation();
+    if (this.disabled) return;
+    this.emitSelection([]);
+  }
+
+  doneSelection(event?: Event): void {
+    if (event) event.stopPropagation();
     this.closeMenu();
   }
 

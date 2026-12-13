@@ -18,7 +18,6 @@ import {
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 import { formatDdMmYyyy, toDateInputValue } from '../../core/utils/date-input';
-import { ExcSearchSuggestion } from '../shared/exc-search.component';
 import { ExcStatCard } from '../shared/exc-stat-cards.component';
 import { AuditMovementChange, groupAuditRows } from '../shared/audit-field-labels';
 
@@ -41,24 +40,15 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
   total = 0;
   pages = 1;
 
-  searchText = '';
-  appliedSearch = '';
-  suggestions: ExcSearchSuggestion[] = [];
-  loadingSuggestions = false;
-
+  applicantFilters: string[] = [];
   prizeFilters: string[] = [];
   sectorFilters: string[] = [];
-  activeFilters: string[] = [];
-  startYearFilters: string[] = [];
-  releaseYearFilters: string[] = [];
-  dateFrom = '';
-  dateTo = '';
+  sortFilter: '' | 'oldest' = '';
 
   countsCards: ExcStatCard[] = [];
 
-  readonly activeOptions: SearchableSelectOption[] = [
-    { value: 'true', label: 'مفعّلة' },
-    { value: 'false', label: 'غير مفعّلة' }
+  readonly sortSelectOptions: SearchableSelectOption[] = [
+    { value: 'oldest', label: 'الأقدم أولًا' },
   ];
 
   showModal = false;
@@ -78,7 +68,6 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
   showRestoreConfirm = false;
   busyRestoreId: string | null = null;
 
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly notificationService = inject(NotificationService);
   private destroy$ = new Subject<void>();
 
@@ -103,7 +92,6 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    if (this.searchTimer) clearTimeout(this.searchTimer);
   }
 
   private initForm(): void {
@@ -137,19 +125,17 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
     return this.filterSectors.map((sector) => ({ value: sector._id, label: sector.title }));
   }
 
-  get startYearOptions(): SearchableSelectOption[] {
-    return this.yearOptionsOf(this.locks.map((l) => l.startYear));
+  /** قيم فلتر «المتقدم» — من المتقدمين المحمّلين للشاشة */
+  get applicantOptions(): SearchableSelectOption[] {
+    return this.applicants.map((user) => ({
+      value: user.id,
+      label: [user.fullName, user.email].filter(Boolean).join(' — '),
+    }));
   }
 
-  get releaseYearOptionsList(): SearchableSelectOption[] {
-    return this.yearOptionsOf(this.locks.map((l) => l.releaseYear));
-  }
-
-  private yearOptionsOf(years: Array<number | null | undefined>): SearchableSelectOption[] {
-    const values = Array.from(
-      new Set(years.filter((y): y is number => !!y)),
-    ).sort((a, b) => b - a);
-    return values.map((year) => ({ value: String(year), label: String(year) }));
+  onSortChange(values: string[]): void {
+    this.sortFilter = values.includes('oldest') ? 'oldest' : '';
+    this.reloadFromFirstPage();
   }
 
   onPrizeFilterChange(values: string[]): void {
@@ -224,14 +210,10 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
 
   get hasFilters(): boolean {
     return (
-      !!this.appliedSearch ||
+      this.applicantFilters.length > 0 ||
       this.prizeFilters.length > 0 ||
       this.sectorFilters.length > 0 ||
-      this.activeFilters.length > 0 ||
-      this.startYearFilters.length > 0 ||
-      this.releaseYearFilters.length > 0 ||
-      !!this.dateFrom ||
-      !!this.dateTo
+      this.sortFilter === 'oldest'
     );
   }
 
@@ -335,15 +317,11 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
       page: this.page,
       limit: this.pageSize,
     };
-    if (this.appliedSearch) params['search'] = this.appliedSearch;
+    if (this.applicantFilters.length) params['applicant'] = this.applicantFilters.join(',');
     if (this.prizeFilters.length) params['prize'] = this.prizeFilters.join(',');
     if (this.sectorFilters.length) params['sector'] = this.sectorFilters.join(',');
-    if (this.activeFilters.length === 1) params['active'] = this.activeFilters[0];
-    else if (this.activeFilters.length === 0) params['active'] = 'all';
-    if (this.startYearFilters.length) params['startYear'] = this.startYearFilters.join(',');
-    if (this.releaseYearFilters.length) params['releaseYear'] = this.releaseYearFilters.join(',');
-    if (this.dateFrom) params['from'] = this.dateFrom;
-    if (this.dateTo) params['to'] = this.dateTo;
+    params['active'] = 'all';
+    if (this.sortFilter === 'oldest') params['sort'] = 'oldest';
     return params;
   }
 
@@ -381,65 +359,11 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
     this.loadLocks();
   }
 
-  /* --------------------------------- Search --------------------------------- */
-
-  onSearchQuery(text: string): void {
-    this.searchText = text;
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => {
-      const term = text.trim();
-      this.appliedSearch = term.length >= 2 ? term : '';
-      this.reloadFromFirstPage();
-      if (term.length >= 2) this.loadSuggestions(term);
-      else this.suggestions = [];
-    }, 250);
-  }
-
-  onSuggestionSelected(suggestion: ExcSearchSuggestion): void {
-    this.searchText = suggestion.value;
-    this.appliedSearch = suggestion.value;
-    this.suggestions = [];
-    this.reloadFromFirstPage();
-  }
-
-  private loadSuggestions(term: string): void {
-    this.loadingSuggestions = true;
-    this.exceptionsService
-      .getLocks({ search: term, page: 1, limit: 20 })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          this.loadingSuggestions = false;
-          const seen = new Map<string, ExcSearchSuggestion>();
-          for (const lock of res.data || []) {
-            const name = lock.applicant?.fullName || lock.applicant?.email;
-            if (!name || seen.has(name)) continue;
-            seen.set(name, {
-              label: name,
-              sub: lock.applicant?.email || null,
-              value: name,
-            });
-          }
-          this.suggestions = Array.from(seen.values());
-        },
-        error: () => {
-          this.loadingSuggestions = false;
-          this.suggestions = [];
-        },
-      });
-  }
-
   clearFilters(): void {
-    this.searchText = '';
-    this.appliedSearch = '';
-    this.suggestions = [];
+    this.applicantFilters = [];
     this.prizeFilters = [];
     this.sectorFilters = [];
-    this.activeFilters = [];
-    this.startYearFilters = [];
-    this.releaseYearFilters = [];
-    this.dateFrom = '';
-    this.dateTo = '';
+    this.sortFilter = '';
     this.reloadFromFirstPage();
   }
 

@@ -1,18 +1,15 @@
 ﻿import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { FormControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, combineLatest } from 'rxjs';
-import {
-  debounceTime,
-  distinctUntilChanged,
-  takeUntil,
-} from 'rxjs/operators';
+import { takeUntil } from 'rxjs/operators';
 
 import {
   Application,
   APPLICATION_STATUS,
+  APPLICATION_STATUS_LABELS,
   getStatusLabel,
 } from '../../core/models/scientificPublishingFiles';
+import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AwardService } from '../../core/services/award.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -50,9 +47,21 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
   applications: Application[] = [];
   role: UserRole | null = null;
 
-  searchControl = new FormControl('', { nonNullable: true });
+  /** فلاتر منسدلة تبدأ فاضية: المتقدم / الحالة قبل التظلم / الفرز */
+  applicantFilters: string[] = [];
+  statusBeforeFilters: string[] = [];
+  sortFilter: '' | 'oldest' = '';
+
+  readonly statusBeforeOptions: SearchableSelectOption[] = Object.entries(
+    APPLICATION_STATUS_LABELS,
+  ).map(([value, label]) => ({ value, label }));
+
+  readonly sortSelectOptions: SearchableSelectOption[] = [
+    { value: 'oldest', label: 'الأقدم أولًا' },
+  ];
+
   currentPage = 1;
-  readonly pageSize = 10;
+  readonly pageSize = 4;
 
   /* ✅ الـ prize الذي يقف عنده المستخدم حاليًا */
   selectedPrize: Prize | null = null;
@@ -102,12 +111,6 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
       .subscribe(([prize, sector]) => {
         this.selectedPrize = prize;
         this.selectedSector = sector;
-        this.currentPage = 1;
-      });
-
-    this.searchControl.valueChanges
-      .pipe(debounceTime(250), distinctUntilChanged(), takeUntil(this.destroy$))
-      .subscribe(() => {
         this.currentPage = 1;
       });
 
@@ -221,9 +224,9 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
 
   /**
    * ✅ الفلترة:
-   * 1. إذا اختير prize → التظلمات التابعة له فقط
+   * 1. إذا اختير prize → التظلمات التابعة له فقط (من selectedPrizeService)
    * 2. إذا اختير sector → تظلمات هذا القطاع فقط
-   * 3. ثم فلترة البحث
+   * 3. ثم فلاتر الصف: المتقدم / الحالة قبل التظلم، والفرز حسب تاريخ التظلم
    */
   get filteredApplications(): Application[] {
     let list = this.applications;
@@ -238,19 +241,20 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
       list = list.filter((app) => this.getCategoryId(app) === sectorId);
     }
 
-    const q = this.searchControl.value.trim().toLowerCase();
-    if (!q) return list;
+    if (this.applicantFilters.length) {
+      const selected = new Set(this.applicantFilters);
+      list = list.filter((app) => selected.has(this.getApplicantId(app)));
+    }
 
-    return list.filter((app) =>
-      [
-        app.referenceCode,
-        this.getApplicantName(app),
-        this.getApplicantEmail(app),
-        app.grievanceReason,
-      ]
-        .filter((v): v is string => !!v)
-        .some((v) => v.toLowerCase().includes(q))
-    );
+    if (this.statusBeforeFilters.length) {
+      const selected = new Set(this.statusBeforeFilters);
+      list = list.filter((app) => selected.has(String(app.statusBeforeGrievance || '')));
+    }
+
+    const direction = this.sortFilter === 'oldest' ? 1 : -1;
+    const timeOf = (app: Application) =>
+      new Date(app.grievanceAt || app.createdAt || 0).getTime() || 0;
+    return [...list].sort((a, b) => direction * (timeOf(a) - timeOf(b)));
   }
 
   get totalPages(): number {
@@ -269,14 +273,48 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
     this.currentPage = Math.min(Math.max(1, page), this.totalPages);
   }
 
-  /** ✅ لا يوجد فلتر جائزة في الـUI — البحث فقط */
+  /** الجائزة والقطاع من selectedPrizeService (يظهران في البانر) — لا فلاتر صف لهما */
   get hasActiveFilters(): boolean {
-    return this.searchControl.value.trim().length > 0;
+    return (
+      this.applicantFilters.length > 0 ||
+      this.statusBeforeFilters.length > 0 ||
+      this.sortFilter === 'oldest'
+    );
   }
 
   clearFilters(): void {
-    this.searchControl.reset('');
+    this.applicantFilters = [];
+    this.statusBeforeFilters = [];
+    this.sortFilter = '';
     this.currentPage = 1;
+  }
+
+  onFilterChange(): void {
+    this.currentPage = 1;
+  }
+
+  onSortChange(values: string[]): void {
+    this.sortFilter = values.includes('oldest') ? 'oldest' : '';
+    this.currentPage = 1;
+  }
+
+  /** قيم «المتقدم» المنسدلة — من المتقدمين المحمّلين فعليًا في القائمة */
+  get applicantOptions(): SearchableSelectOption[] {
+    const options = new Map<string, string>();
+    for (const app of this.applications) {
+      const id = this.getApplicantId(app);
+      if (!id || options.has(id)) continue;
+      const name = this.getApplicantName(app);
+      const email = this.getApplicantEmail(app);
+      options.set(id, email && email !== '-' ? `${name} — ${email}` : name);
+    }
+    return Array.from(options.entries()).map(([value, label]) => ({ value, label }));
+  }
+
+  getApplicantId(app: Application): string {
+    const applicant: any = (app as any).applicantId ?? (app as any).applicant;
+    if (!applicant) return '';
+    return typeof applicant === 'string' ? applicant : String(applicant._id || applicant.id || '');
   }
 
   // =========================================================

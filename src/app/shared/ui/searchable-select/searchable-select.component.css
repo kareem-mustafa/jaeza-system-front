@@ -14,10 +14,10 @@
 }
 
 .ss-label {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
   line-height: 1.4;
-  color: #0f1e3d;
+  color: #46536b;
   white-space: nowrap;
 }
 
@@ -34,7 +34,7 @@
   inline-size: 100%;
   padding-inline: 4px 10px;
   background: #fff;
-  border: 1px solid #e3eaf3;
+  border: 1px solid #e6ecf4;
   border-radius: 11px;
   box-sizing: border-box;
   transition:
@@ -127,11 +127,19 @@
   pointer-events: none;
 }
 
-.ss-control .ss-input:focus-visible,
+.ss-control:focus-within {
+  border-color: #e6ecf4;
+  box-shadow: 0 0 0 3px rgba(227, 180, 75, 0.35);
+}
+
 .ss-clear:focus-visible,
 .ss-footer-btn:focus-visible {
-  outline: 2px solid rgba(227, 180, 75, 0.9);
+  outline: 3px solid rgba(227, 180, 75, 0.35);
   outline-offset: 2px;
+}
+
+.ss-input:focus-visible {
+  outline: none;
 }
 
 .ss-menu {

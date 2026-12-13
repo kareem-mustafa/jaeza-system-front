@@ -1,55 +1,19 @@
 <div class="profile-page" [ngClass]="roleClass" dir="rtl">
 
-  <!-- ════════════════ Profile Header ════════════════ -->
-  <section class="profile-header">
-
-    <!-- Cover -->
-    <div class="cover-gradient">
-      <div class="cover-pattern"></div>
-    </div>
-
-    <!-- Identity -->
-    <div class="profile-identity">
-
-      <!-- Avatar -->
-      <div class="avatar-wrapper">
-        <div class="avatar-large">
-          {{ getUserInitial() }}
-        </div>
-        <div class="avatar-status" [class.active]="currentUser?.isActive"
-          [title]="currentUser?.isActive ? 'الحساب نشط' : 'الحساب غير نشط'"></div>
+  <!-- ════════════════ هيرو الصفحة ════════════════ -->
+  <header class="hero">
+    <span class="hero-rings" aria-hidden="true"></span>
+    <div class="hero-row">
+      <div class="medal"><i class="fa-solid fa-user"></i><span class="live"></span></div>
+      <div class="hero-text">
+        <h1 class="hero-title">الملف الشخصي</h1>
+        <span class="hairline"></span>
+        <p class="hero-sub">بياناتك الشخصية وحالة حسابك وإعدادات الإشعارات</p>
       </div>
-
-      <!-- Name + Meta -->
-      <div class="identity-info">
-        <h1 class="identity-name">{{ currentUser?.fullName || "بدون اسم" }}</h1>
-
-        <div class="identity-meta">
-          <span class="meta-chip meta-role">
-            <i class="fa-solid fa-shield-halved"></i>
-            {{ getRoleLabel() }}
-          </span>
-
-          <span class="meta-chip meta-email" *ngIf="currentUser?.email">
-            <i class="fa-solid fa-envelope"></i>
-            <span dir="ltr">{{ currentUser?.email }}</span>
-          </span>
-
-          <span class="meta-chip meta-status" [class.inactive]="!currentUser?.isActive">
-            <i class="fa-solid" [ngClass]="currentUser?.isActive ? 'fa-circle-check' : 'fa-circle-xmark'"></i>
-            {{ currentUser?.isActive ? "نشط" : "غير نشط" }}
-          </span>
-        </div>
-      </div>
-
-      <!-- زر التعديل -->
-      <button type="button" class="btn edit-top-btn" *ngIf="!isEditing" (click)="startEdit()">
-        <i class="fa-solid fa-pen"></i>
-        <span>تعديل البيانات</span>
-      </button>
-
+      <!-- زر الأكشن العام -->
+      <button type="button" class="btn btn-gold hero-act" *ngIf="!isEditing" (click)="startEdit()"><i class="fa-solid fa-pen"></i>تعديل البيانات</button>
     </div>
-  </section>
+  </header>
 
   <!-- ════════════════ Main Body ════════════════ -->
   <div class="profile-body">
@@ -61,13 +25,9 @@
           <div class="card-icon">
             <i class="fa-solid fa-user-pen"></i>
           </div>
+          <span class="avatar-initial" aria-hidden="true">{{ getUserInitial() }}</span>
           <div>
             <h2>البيانات الشخصية</h2>
-            <p class="card-subtitle">
-              {{ isEditing
-                ? "عدّل الحقول التي تريد تغييرها"
-                : 'اضغط "تعديل البيانات" لتحديث معلوماتك أو تغيير كلمة السر' }}
-            </p>
           </div>
         </div>
 
@@ -92,7 +52,6 @@
               </span>
               <div class="section-titles">
                 <h3>المعلومات الأساسية</h3>
-                <p>الاسم والبريد الإلكتروني</p>
               </div>
             </div>
 
@@ -102,7 +61,6 @@
               <div class="form-group">
                 <label for="fullName">
                   الاسم الكامل
-                  <span class="label-hint">(رباعي باللغة العربية)</span>
                   <span class="required">*</span>
                 </label>
                 <div class="input-wrapper">
@@ -110,14 +68,13 @@
                     <i class="fa-regular fa-id-card"></i>
                   </div>
                   <input id="fullName" type="text" class="form-control" formControlName="fullName"
-                    [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="مثال: أحمد محمد"
+                    [class.readonly]="!isEditing" [readonly]="!isEditing"
                     [class.input-error]="fieldError('fullName')" (input)="onFieldInput('fullName')" />
                 </div>
                 <div class="field-error" *ngIf="isEditing && fieldError('fullName')" role="alert">
                   <i class="fa-solid fa-circle-exclamation"></i>
                   <span>{{ fieldError("fullName") }}</span>
                 </div>
-                <app-field-errors *ngIf="isEditing" [hint]="fieldHint('fullName')"></app-field-errors>
               </div>
 
               <!-- Email (applicant only) -->
@@ -130,10 +87,6 @@
                   <input id="email" type="email" class="form-control readonly" formControlName="email" readonly
                     dir="ltr" />
                 </div>
-                <span class="field-hint">
-                  <i class="fa-solid fa-lock"></i>
-                  لا يمكن تغيير البريد الإلكتروني
-                </span>
               </div>
 
             </div>
@@ -147,7 +100,6 @@
               </span>
               <div class="section-titles">
                 <h3>البيانات الأكاديمية</h3>
-                <p>الجامعة والكلية والقسم والدرجة العلمية</p>
               </div>
             </div>
 
@@ -244,7 +196,6 @@
               </span>
               <div class="section-titles">
                 <h3>البيانات الرسمية</h3>
-                <p>رقم الهاتف والرقم القومي</p>
               </div>
             </div>
 
@@ -257,7 +208,7 @@
                   <div class="input-wrapper">
                     <div class="input-icon"><i class="fa-solid fa-phone"></i></div>
                     <input id="phoneNumber" type="tel" class="form-control ltr-input" formControlName="phoneNumber"
-                      [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="01xxxxxxxxx" maxlength="11"
+                      [class.readonly]="!isEditing" [readonly]="!isEditing" maxlength="11"
                       dir="ltr" [class.input-error]="fieldError('phoneNumber')"
                       (input)="onFieldInput('phoneNumber')" />
                   </div>
@@ -273,7 +224,7 @@
                   <div class="input-wrapper">
                     <div class="input-icon"><i class="fa-solid fa-fingerprint"></i></div>
                     <input id="nid" type="text" class="form-control ltr-input" formControlName="NID"
-                      [class.readonly]="!isEditing" [readonly]="!isEditing" placeholder="14 رقم" maxlength="14"
+                      [class.readonly]="!isEditing" [readonly]="!isEditing" maxlength="14"
                       dir="ltr" [class.input-error]="fieldError('NID')" (input)="onFieldInput('NID')" />
                   </div>
                   <div class="field-error" *ngIf="isEditing && fieldError('NID')" role="alert">
@@ -294,7 +245,6 @@
               </span>
               <div class="section-titles">
                 <h3>تغيير كلمة المرور</h3>
-                <p>اتركها فارغة إذا لم تُرد التغيير</p>
               </div>
             </div>
 
@@ -381,7 +331,6 @@
             </div>
             <div>
               <h2>حالة الحساب</h2>
-              <p class="card-subtitle">حالة حسابك الحالية</p>
             </div>
           </div>
         </div>
@@ -435,7 +384,6 @@
             </div>
             <div>
               <h2>الإشعارات</h2>
-              <p class="card-subtitle">تنبيهات فورية بتحديثات طلباتك</p>
             </div>
           </div>
         </div>
@@ -458,20 +406,6 @@
             </span>
           </div>
 
-          <button type="button" class="btn" [class.btn-primary]="!notificationsEnabled"
-            [class.btn-outline]="notificationsEnabled" [disabled]="isTogglingNotifications"
-            (click)="toggleNotifications()" style="width: 100%; margin-top: 12px">
-            <ng-container *ngIf="!isTogglingNotifications">
-              <i class="fa-solid" [class.fa-bell]="!notificationsEnabled"
-                [class.fa-bell-slash]="notificationsEnabled"></i>
-              {{ notificationsEnabled ? "إيقاف الإشعارات" : "تفعيل الإشعارات" }}
-            </ng-container>
-            <ng-container *ngIf="isTogglingNotifications">
-              <i class="fa-solid fa-spinner fa-spin"></i>
-              جارٍ التنفيذ...
-            </ng-container>
-          </button>
-
           <div *ngIf="showIOSInstallGuide" class="ios-guide">
             <i class="fa-solid fa-circle-info ios-guide-icon"></i>
             <div style="flex: 1">
@@ -488,6 +422,20 @@
               </button>
             </div>
           </div>
+
+          <button type="button" class="btn notify-btn" [class.btn-primary]="!notificationsEnabled"
+            [class.btn-outline]="notificationsEnabled" [disabled]="isTogglingNotifications"
+            (click)="toggleNotifications()">
+            <ng-container *ngIf="!isTogglingNotifications">
+              <i class="fa-solid" [class.fa-bell]="!notificationsEnabled"
+                [class.fa-bell-slash]="notificationsEnabled"></i>
+              {{ notificationsEnabled ? "إيقاف الإشعارات" : "تفعيل الإشعارات" }}
+            </ng-container>
+            <ng-container *ngIf="isTogglingNotifications">
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              جارٍ التنفيذ...
+            </ng-container>
+          </button>
 
         </div>
       </section>

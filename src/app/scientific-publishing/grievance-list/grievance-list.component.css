@@ -846,6 +846,107 @@
   }
 }
 
+/* =========================================================
+   §4.3 locked: هيرو معتمد، فلاتر منسدلة، جدول 67px، سبب التظلم سطران
+   ========================================================= */
+.grievance-page {
+  gap: 0;
+  padding: 24px 24px 32px;
+  background: #f5f7fb;
+  font-variant-numeric: tabular-nums;
+}
+
+.grievance-page .banner-award-tag {
+  margin-top: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(227, 180, 75, 0.35);
+  color: #f4d98c;
+  border-radius: 9px;
+}
+
+.grievance-page .filters-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  padding: 15px 20px 16px;
+  margin-block-end: 16px;
+}
+
+.grievance-page .filters-bar app-searchable-select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.grievance-page .filters-bar .btn-clear {
+  flex: 0 0 auto;
+  min-block-size: 40px;
+}
+
+.grievance-page :focus-visible {
+  outline: 3px solid rgba(227, 180, 75, 0.35);
+  outline-offset: 2px;
+}
+
+.grievance-page .table-card {
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.grievance-page .grievance-table thead { background: #f8fafd; }
+
+.grievance-page .grievance-table th {
+  padding: 13px 16px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #46536b;
+  border-block-end: 1px solid #f1f4f9;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.grievance-page .grievance-table th:first-child { padding-inline-start: 20px; }
+.grievance-page .grievance-table th:last-child { padding-inline-end: 20px; }
+
+.grievance-page .grievance-table td {
+  padding: 13px 16px;
+  border-block-end: 1px solid #f1f4f9;
+}
+
+.grievance-page .grievance-table td:first-child { padding-inline-start: 20px; }
+.grievance-page .grievance-table td:last-child { padding-inline-end: 20px; }
+
+.grievance-page .grievance-table tbody tr {
+  height: 67px;
+  border-block-end: 1px solid #f1f4f9;
+}
+
+.grievance-page .reason {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.grievance-page .table-footer {
+  border-block-start: 1px solid #f1f4f9;
+  background: #fff;
+}
+
+@media (max-width: 768px) {
+  .grievance-page .filters-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .grievance-page .filters-bar app-searchable-select { flex: 1 1 auto; }
+}
+
 @media (max-width: 480px) {
   .grievance-page {
     padding: 12px 10px;

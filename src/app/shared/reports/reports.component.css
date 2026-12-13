@@ -157,7 +157,7 @@
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  margin: -56px 24px 22px;
+  margin: 0 0 16px;
   padding: 18px 8px;
   background: #ffffff;
   border: 1px solid #e5e7eb;
@@ -242,11 +242,6 @@
 /* مع نوع الجائزة: نفس السلوك (خلفية توافقية مع الكود القديم) */
 .admin-reports .filter-dropdowns-grid.has-extra-filters {
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-}
-
-/* البحث ياخوز عرضًا أكبر من باقي الفلاتر */
-.admin-reports .filter-dropdown.search-filter {
-  grid-column: span 2;
 }
 
 /* ===== ملخص الفلاتر النشطة + زر المسح ===== */
@@ -339,493 +334,6 @@
   font-size: var(--fs-sm);
 }
 
-.admin-reports .filter-input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-
-.admin-reports .filter-input-wrapper > i {
-  position: absolute;
-  inset-inline-start: var(--space-base);
-  color: var(--gray-400);
-  font-size: 14px;
-  pointer-events: none;
-}
-
-.admin-reports .filter-input-wrapper .filter-input {
-  width: 100%;
-  padding-inline-start: 38px;
-  padding-inline-end: 12px;
-  height: 42px;
-  border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-control);
-  background-color: var(--ds-surface);
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  color: var(--ds-ink);
-}
-
-/* =========================================================
-   قايمة الجوائز المنسدلة بخانة بحث — Award combo
-   ========================================================= */
-
-.admin-reports .combo-wrap {
-  position: relative;
-  width: 100%;
-}
-
-.admin-reports .combo-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  height: 42px;
-  padding: 0 12px;
-  border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-control);
-  background: var(--ds-surface);
-  color: var(--ds-ink);
-  font-family: inherit;
-  font-size: var(--fs-sm);
-  cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.admin-reports .combo-toggle:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.admin-reports .combo-toggle:focus {
-  outline: none;
-  border-color: var(--ds-accent);
-  box-shadow: 0 0 0 3px var(--ds-accent-soft);
-}
-
-.admin-reports .combo-value {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin-reports .combo-arrow {
-  flex-shrink: 0;
-  color: var(--gray-400);
-  font-size: 12px;
-  transition: transform 0.2s ease;
-}
-
-.admin-reports .combo-arrow.open {
-  transform: rotate(180deg);
-}
-
-.admin-reports .combo-panel {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 6px);
-  inset-inline-start: 0;
-  width: 100%;
-  min-width: 240px;
-  padding: 8px;
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  border-radius: 12px;
-  box-shadow: 0 14px 34px rgba(15, 38, 64, 0.18);
-}
-
-.admin-reports .combo-search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.admin-reports .combo-search > i {
-  position: absolute;
-  inset-inline-start: 10px;
-  color: var(--gray-400);
-  font-size: 12px;
-  pointer-events: none;
-}
-
-.admin-reports .combo-search input {
-  width: 100%;
-  height: 36px;
-  padding-inline-start: 32px;
-  padding-inline-end: 10px;
-  border: 1px solid var(--ds-line);
-  border-radius: 9px;
-  background: var(--ds-surface-sunken);
-  color: var(--ds-ink);
-  font-family: inherit;
-  font-size: var(--fs-xs);
-}
-
-.admin-reports .combo-search input:focus {
-  outline: none;
-  border-color: var(--ds-accent);
-  background: var(--ds-surface);
-}
-
-.admin-reports .combo-options {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.admin-reports .combo-option {
-  padding: 8px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ds-ink-soft);
-  font-family: inherit;
-  font-size: var(--fs-xs);
-  text-align: start;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-}
-
-.admin-reports .combo-option:hover {
-  background: var(--ds-surface-sunken);
-}
-
-.admin-reports .combo-option.selected {
-  background: var(--ds-accent-soft);
-  color: var(--ds-accent-deep);
-  font-weight: var(--fw-bold);
-}
-
-.admin-reports .combo-empty {
-  padding: 12px 10px;
-  color: var(--ds-muted);
-  font-size: var(--fs-xs);
-  text-align: center;
-}
-
-/* =========================================================
-   نطاق التاريخ المخصص — صف مستقل بعرض كامل
-   ========================================================= */
-
-.admin-reports .date-range-row {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 100%;
-  max-width: 100%;
-  flex: 1 1 100%;
-  align-self: stretch;
-
-  gap: var(--space-md);
-  padding: var(--space-lg);
-  margin-top: var(--space-md);
-
-  background: var(--ds-surface-sunken);
-  border: 1px dashed var(--ds-accent-line);
-  border-radius: var(--ds-radius-control);
-
-  box-sizing: border-box;
-}
-
-.admin-reports .date-range-row .dropdown-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-md);
-  font-weight: var(--fw-bold);
-  color: var(--ds-accent-deep);
-}
-
-.admin-reports .date-range-row .dropdown-label i {
-  color: var(--ds-accent);
-  font-size: 1.05em;
-}
-
-.admin-reports .date-range-row .date-range {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-lg);
-  width: 100%;
-  min-width: 100%;
-}
-
-.admin-reports .date-range-row .date-field {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-  width: 100%;
-}
-
-.admin-reports .date-range-row .date-field-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-semibold);
-  color: var(--ds-ink-soft);
-}
-
-.admin-reports .date-range-row .date-field-label i {
-  color: var(--ds-accent);
-  font-size: 1em;
-}
-
-.admin-reports .date-range-row .filter-input {
-  width: 100%;
-  height: 52px;
-  padding: 0 16px;
-  border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-control);
-  background-color: var(--ds-surface);
-  color: var(--ds-ink);
-  font-family: inherit;
-  font-size: var(--fs-md);
-  font-weight: var(--fw-semibold);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.admin-reports .date-range-row .filter-input:focus {
-  outline: none;
-  border-color: var(--ds-accent);
-  box-shadow: 0 0 0 3px var(--ds-accent-soft);
-}
-
-/* =========================================================
-   التقارير مجمّعة حسب المتقدم — Report groups
-   ========================================================= */
-
-.admin-reports .report-groups {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.admin-reports .report-group {
-  overflow: hidden;
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  border-radius: 16px;
-  box-shadow: 0 4px 16px rgba(15, 38, 64, 0.06);
-}
-
-/* رأس كارت المتقدم — نفس ستايل البانر المرجعي */
-.admin-reports .group-banner {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  overflow: hidden;
-  padding: 16px 22px;
-  background:
-    radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
-    radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
-    linear-gradient(120deg, #0f2740, #1f4168 55%, #2a527f);
-}
-
-.admin-reports .group-banner::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
-  background-size: 20px 20px;
-  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
-  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
-}
-
-/* حلقة ذهبية زخرفية */
-.admin-reports .group-banner::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset-inline-end: -60px;
-  top: -90px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  border: 1px solid rgba(236, 217, 160, 0.3);
-  box-shadow: 0 0 0 34px rgba(236, 217, 160, 0.05), 0 0 0 68px rgba(236, 217, 160, 0.03);
-  pointer-events: none;
-}
-
-.admin-reports .group-banner > * {
-  position: relative;
-}
-
-.admin-reports .group-avatar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: linear-gradient(145deg, #e0b64a, #b98a1e);
-  color: #fff;
-  font-size: 20px;
-  font-weight: 800;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 12px 24px -8px rgba(185, 138, 30, 0.7);
-}
-
-.admin-reports .group-info {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  flex: 1;
-}
-
-.admin-reports .group-name {
-  margin: 0;
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 800;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin-reports .group-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.admin-reports .meta-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 260px;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(224, 182, 74, 0.35);
-  color: rgba(255, 255, 255, 0.9);
-  font-size: 12px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.admin-reports .meta-chip i {
-  color: #e0b64a;
-  flex-shrink: 0;
-}
-
-.admin-reports .group-total {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 58px;
-  height: 58px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid #e0b64a;
-}
-
-.admin-reports .group-total-num {
-  color: #0f2640;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.admin-reports .group-total-txt {
-  margin-top: 3px;
-  color: #5b6b7f;
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.admin-reports .group-body {
-  display: flex;
-  flex-direction: column;
-}
-
-/* شريط فاصل بين القسمين */
-.admin-reports .group-section + .group-section {
-  border-top: 1px solid var(--ds-line);
-}
-
-/* رأس القسم — الأصلية رمادي مزرق / الموقّعة ذهبي فاتح */
-.admin-reports .section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 22px;
-  background: var(--ds-surface-sunken);
-}
-
-.admin-reports .section-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.admin-reports .originals .section-head {
-  background: linear-gradient(90deg, rgba(70, 97, 127, 0.12), rgba(70, 97, 127, 0.03));
-}
-
-.admin-reports .originals .section-label {
-  color: #46617f;
-}
-
-.admin-reports .originals .section-label i {
-  color: #46617f;
-}
-
-.admin-reports .signed .section-head {
-  background: linear-gradient(90deg, rgba(224, 182, 74, 0.16), rgba(224, 182, 74, 0.04));
-}
-
-.admin-reports .signed .section-label {
-  color: #8a5a00;
-}
-
-.admin-reports .signed .section-label i {
-  color: #b98a1e;
-}
-
-.admin-reports .section-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 26px;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 1px solid var(--ds-line);
-  color: var(--ds-ink-soft);
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.admin-reports .originals .section-count {
-  border-color: rgba(70, 97, 127, 0.3);
-  color: #46617f;
-}
-
-.admin-reports .signed .section-count {
-  border-color: rgba(185, 138, 30, 0.35);
-  color: #8a5a00;
-}
-
 /* =========================================================
    الجدول — Table
    ========================================================= */
@@ -833,19 +341,6 @@
 .admin-reports .table-wrap {
   overflow-x: auto;
   overflow-y: hidden;
-}
-
-.admin-reports .pagination-card {
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.admin-reports .pagination-card app-pagination {
-  display: block;
-  padding: var(--space-base);
-  background: var(--ds-surface);
 }
 
 .admin-reports .reports-table {
@@ -938,18 +433,6 @@
   background: rgba(224, 182, 74, 0.14);
   border: 1px solid rgba(185, 138, 30, 0.35);
   color: #8a5a00;
-}
-
-/* أسماء الجائزة (للاستخدام العام) */
-.admin-reports .award-name,
-.admin-reports .type-name {
-  display: inline-block;
-  max-width: 190px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--fw-semibold);
-  color: var(--ds-ink-soft);
 }
 
 /* اسم الملف */
@@ -1055,31 +538,6 @@
 }
 
 /* =========================================================
-   الملف الموقّع — Signed file
-   ========================================================= */
-
-.admin-reports .signed-file {
-  display: flex;
-  align-items: center;
-  gap: var(--ds-gap-sm);
-  flex-wrap: wrap;
-}
-
-.admin-reports .signed-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: var(--ds-radius-chip);
-  background: var(--ds-success-soft);
-  border: 1px solid var(--ds-success-line);
-  color: var(--ds-success-text);
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-bold);
-  white-space: nowrap;
-}
-
-/* =========================================================
    حالة الخطأ — Error state
    ========================================================= */
 
@@ -1129,7 +587,7 @@
     font-size: 22px;
   }
   .admin-reports .stats-bar {
-    margin: -48px 8px 22px;
+    margin: 0 0 16px;
   }
   .admin-reports .stat {
     padding: 8px 14px;
@@ -1175,4 +633,191 @@
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* =========================================================
+   §4.2 locked: هيرو معتمد، إحصاءات كروت منفصلة، جدول واحد 67px، فلاتر منسدلة
+   ========================================================= */
+.admin-reports .hero {
+  display: block;
+  padding: 13px 20px;
+  margin-block-end: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(227, 180, 75, 0.24);
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+  box-shadow: 0 18px 40px -24px rgba(15, 30, 61, 0.55);
+}
+
+.admin-reports .hero::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  top: auto;
+  inline-size: auto;
+  block-size: 2px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(90deg, rgba(227, 180, 75, 0), rgba(227, 180, 75, 0.75), rgba(227, 180, 75, 0));
+  pointer-events: none;
+}
+
+.admin-reports .hero-title {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.admin-reports .hero-title::after { display: none; }
+
+.admin-reports .stats-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.admin-reports .stat {
+  min-block-size: 126px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+}
+
+.admin-reports .stat + .stat { border-inline-start: 1px solid #e6ecf4; }
+
+.admin-reports .stat--gold {
+  background: linear-gradient(145deg, #fdf6e3, #fbeed0);
+  border-color: #ead88f;
+}
+
+.admin-reports .filters-bar {
+  background: #fff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  padding: 15px 20px 16px;
+  margin-block-end: 16px;
+}
+
+.admin-reports .filter-dropdowns-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.admin-reports .filter-dropdown {
+  flex: 1 1 0;
+  min-width: 160px;
+}
+
+.admin-reports .table-card {
+  background: #fff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-block-end: 16px;
+}
+
+.admin-reports .reports-table thead { background: #f8fafd; }
+
+.admin-reports .reports-table th {
+  padding: 13px 16px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #46536b;
+  border-block-end: 1px solid #f1f4f9;
+}
+
+.admin-reports .reports-table td {
+  padding: 13px 16px;
+  border-block-end: 1px solid #f1f4f9;
+}
+
+.admin-reports .reports-table th:first-child,
+.admin-reports .reports-table td:first-child { padding-inline-start: 20px; }
+
+.admin-reports .reports-table th:last-child,
+.admin-reports .reports-table td:last-child { padding-inline-end: 20px; }
+
+.admin-reports .reports-table tbody tr {
+  height: 67px;
+  border-block-end: 1px solid #f1f4f9;
+}
+
+.admin-reports .ref-code {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 9px;
+  background: #eef3fb;
+  color: #2a4577;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.admin-reports .award-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-reports .award-name-text {
+  font-weight: 700;
+  color: #1f2e4a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-reports .award-year {
+  font-size: 11px;
+  color: #8a97ac;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-reports .report-type-chip {
+  display: inline-flex;
+  padding: 4px 11px;
+  border-radius: 9px;
+  background: #f3f5f9;
+  border: 1px solid #e6ecf4;
+  color: #46536b;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.admin-reports .report-type-chip--signed {
+  background: #eef7f0;
+  border-color: #cfe6d4;
+  color: #2f6b45;
+}
+
+.admin-reports .table-footer {
+  padding: 12px 20px;
+  border-block-start: 1px solid #f1f4f9;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-reports .action-btn:focus-visible {
+  outline: 3px solid rgba(227, 180, 75, 0.35);
+  outline-offset: 2px;
+}
+
+@media (max-width: 992px) {
+  .admin-reports .stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 640px) {
+  .admin-reports .stats-bar { grid-template-columns: 1fr; }
+  .admin-reports .filter-dropdown { flex: 1 1 100%; }
 }

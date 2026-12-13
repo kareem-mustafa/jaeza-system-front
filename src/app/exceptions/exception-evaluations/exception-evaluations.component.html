@@ -1,22 +1,22 @@
 <div class="evaluations-page exc-page" dir="rtl">
 
-  <app-exc-header
-    icon="fa-gavel"
-    title="تعديل درجات المحكم وحالة التحكيم"
-    description="اختر تحكيمًا لعرض درجاته وتعديلها وإعادة فتحه للتحكيم عند الحاجة"
-  ></app-exc-header>
+  <header class="hero">
+    <span class="hero-rings" aria-hidden="true"></span>
+    <div class="hero-row">
+      <div class="medal"><i class="fa-solid fa-gavel"></i><span class="live"></span></div>
+      <div class="hero-text">
+        <h1 class="hero-title">تعديل درجات المحكم وحالة التحكيم</h1>
+        <span class="hairline"></span>
+        <p class="hero-sub">عرض درجات أي تحكيم وتعديلها وإعادة فتحه للتحكيم عند الحاجة</p>
+      </div>
+    </div>
+  </header>
 
   <app-exc-stat-cards [cards]="countsCards" ariaLabel="ملخص التحكيمات"></app-exc-stat-cards>
 
   <div class="exc-filter-bar">
-    <app-exc-search
-      label="البحث"
-      [value]="searchText"
-      [suggestions]="suggestions"
-      [loadingSuggestions]="loadingSuggestions"
-      (queryChange)="onSearchQuery($event)"
-      (suggestionSelected)="onSuggestionSelected($event)"
-    ></app-exc-search>
+    <app-searchable-select label="المتقدم" allLabel="كل المتقدمين" [options]="applicantOptions"
+      [(selected)]="applicantFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
 
     <app-searchable-select label="الجائزة" allLabel="كل الجوائز" [options]="prizeOptions"
       [selected]="prizeFilters" (selectedChange)="onPrizeSelectionChange($event)"></app-searchable-select>
@@ -27,25 +27,12 @@
     <app-searchable-select label="حالة التحكيم" allLabel="كل حالات التحكيم" [options]="judgingOptions"
       [(selected)]="judgingFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
 
-    <app-searchable-select label="المحكم" allLabel="كل المحكمين" [options]="judgeOptions"
-      [(selected)]="judgeFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
-
-    <app-searchable-select label="حكم التحكيم" allLabel="كل الأحكام" [options]="verdictOptions"
-      [(selected)]="verdictFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
-
-    <div class="exc-filter-field exc-filter-field-date">
-      <label class="exc-filter-label" for="evaluations-from">من تاريخ</label>
-      <input id="evaluations-from" type="date" class="exc-filter-input" [(ngModel)]="dateFrom" (change)="onFilterChange()" />
-    </div>
-
-    <div class="exc-filter-field exc-filter-field-date">
-      <label class="exc-filter-label" for="evaluations-to">إلى تاريخ</label>
-      <input id="evaluations-to" type="date" class="exc-filter-input" [(ngModel)]="dateTo" (change)="onFilterChange()" />
-    </div>
+    <app-searchable-select label="الفرز" allLabel="الأحدث أولًا" [options]="sortSelectOptions"
+      [selected]="sortFilter ? [sortFilter] : []" (selectedChange)="onSortChange($event)"></app-searchable-select>
 
     <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
       <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
-      <span>مسح الكل</span>
+      <span>مسح الفلاتر</span>
     </button>
   </div>
 

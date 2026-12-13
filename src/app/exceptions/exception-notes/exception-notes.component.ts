@@ -17,7 +17,6 @@ import {
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 import { formatDdMmYyyy } from '../../core/utils/date-input';
-import { ExcSearchSuggestion } from '../shared/exc-search.component';
 import { ExcStatCard } from '../shared/exc-stat-cards.component';
 import { AuditMovementChange, groupAuditRows } from '../shared/audit-field-labels';
 
@@ -39,18 +38,21 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
   total = 0;
   pages = 1;
 
-  searchText = '';
-  appliedSearch = '';
-  suggestions: ExcSearchSuggestion[] = [];
-  loadingSuggestions = false;
-
   targetTypeFilters: string[] = [];
-  visibilityFilters: string[] = [];
-  notifyFilters: string[] = [];
-  dateFrom = '';
-  dateTo = '';
+  visibleFilters: string[] = [];
+  sortFilter: '' | 'oldest' = '';
 
   countsCards: ExcStatCard[] = [];
+
+  /** فلتر «الظهور للمتقدم»: ظاهرة / مخفية */
+  readonly visibleOptions: SearchableSelectOption[] = [
+    { value: 'true', label: 'ظاهرة' },
+    { value: 'false', label: 'مخفية' },
+  ];
+
+  readonly sortSelectOptions: SearchableSelectOption[] = [
+    { value: 'oldest', label: 'الأقدم أولًا' },
+  ];
 
   readonly visibilityOptions: SearchableSelectOption[] = [
     { value: 'applicant_and_admin', label: 'المتقدم والإدارة' },
@@ -89,7 +91,6 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
   showDeleteConfirm = false;
   noteToDelete: ApplicationNoteItem | null = null;
 
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly notificationService = inject(NotificationService);
   private destroy$ = new Subject<void>();
 
@@ -117,7 +118,6 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    if (this.searchTimer) clearTimeout(this.searchTimer);
   }
 
   get selectedTargetType(): NoteTargetType {
@@ -126,13 +126,15 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
 
   get hasFilters(): boolean {
     return (
-      !!this.appliedSearch ||
-      this.visibilityFilters.length > 0 ||
+      this.visibleFilters.length > 0 ||
       this.targetTypeFilters.length > 0 ||
-      this.notifyFilters.length > 0 ||
-      !!this.dateFrom ||
-      !!this.dateTo
+      this.sortFilter === 'oldest'
     );
+  }
+
+  onSortChange(values: string[]): void {
+    this.sortFilter = values.includes('oldest') ? 'oldest' : '';
+    this.reloadFromFirstPage();
   }
 
   visibilityLabel(note: ApplicationNoteItem): string {
@@ -280,12 +282,9 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
       page: this.page,
       limit: this.pageSize,
     };
-    if (this.appliedSearch) params['search'] = this.appliedSearch;
     if (this.targetTypeFilters.length) params['targetType'] = this.targetTypeFilters.join(',');
-    if (this.visibilityFilters.length) params['visibility'] = this.visibilityFilters.join(',');
-    if (this.notifyFilters.length === 1) params['notifyApplicant'] = this.notifyFilters[0];
-    if (this.dateFrom) params['from'] = this.dateFrom;
-    if (this.dateTo) params['to'] = this.dateTo;
+    if (this.visibleFilters.length === 1) params['visibleToApplicant'] = this.visibleFilters[0];
+    if (this.sortFilter === 'oldest') params['sort'] = 'oldest';
     return params;
   }
 
@@ -323,60 +322,10 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
     this.loadNotes();
   }
 
-  /* --------------------------------- Search --------------------------------- */
-
-  onSearchQuery(text: string): void {
-    this.searchText = text;
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => {
-      const term = text.trim();
-      this.appliedSearch = term.length >= 2 ? term : '';
-      this.reloadFromFirstPage();
-      if (term.length >= 2) this.loadSuggestions(term);
-      else this.suggestions = [];
-    }, 250);
-  }
-
-  onSuggestionSelected(suggestion: ExcSearchSuggestion): void {
-    this.searchText = suggestion.value;
-    this.appliedSearch = suggestion.value;
-    this.suggestions = [];
-    this.reloadFromFirstPage();
-  }
-
-  private loadSuggestions(term: string): void {
-    this.loadingSuggestions = true;
-    this.exceptionsService
-      .getNotes({ search: term, page: 1, limit: 20 })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          this.loadingSuggestions = false;
-          const seen = new Map<string, ExcSearchSuggestion>();
-          for (const note of res.data || []) {
-            const label = note.targetLabel || note.body;
-            if (label && !seen.has(label)) {
-              seen.set(label, { label, sub: note.body !== label ? note.body : null, value: label });
-            }
-          }
-          this.suggestions = Array.from(seen.values());
-        },
-        error: () => {
-          this.loadingSuggestions = false;
-          this.suggestions = [];
-        },
-      });
-  }
-
   clearFilters(): void {
-    this.searchText = '';
-    this.appliedSearch = '';
-    this.suggestions = [];
     this.targetTypeFilters = [];
-    this.visibilityFilters = [];
-    this.notifyFilters = [];
-    this.dateFrom = '';
-    this.dateTo = '';
+    this.visibleFilters = [];
+    this.sortFilter = '';
     this.reloadFromFirstPage();
   }
 

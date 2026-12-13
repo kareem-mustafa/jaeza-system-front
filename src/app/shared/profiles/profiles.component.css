@@ -70,212 +70,6 @@
 }
 
 /* =========================================================
-   Header
-   ========================================================= */
-.profile-header {
-  position: relative;
-  margin-bottom: 24px;
-  background: #fff;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-sm);
-}
-
-/* =========================================================
-   Cover — Modern (هوية كحلي + ذهبي)
-   ========================================================= */
-.cover-gradient {
-  position: relative;
-  height: 190px;
-  overflow: hidden;
-  background:
-    radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
-    radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
-    linear-gradient(120deg, #0f2740, var(--primary) 55%, var(--primary-light));
-}
-
-/* شبكة نقطية */
-.cover-gradient::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
-  background-size: 22px 22px;
-  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
-  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
-  pointer-events: none;
-}
-
-/* حلقات ذهبية زخرفية */
-.cover-gradient::after {
-  content: '';
-  position: absolute;
-  z-index: 0;
-  inset-inline-end: -90px;
-  top: -130px;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  border: 1px solid rgba(236, 217, 160, 0.3);
-  box-shadow: 0 0 0 48px rgba(236, 217, 160, 0.05), 0 0 0 96px rgba(236, 217, 160, 0.03);
-  pointer-events: none;
-}
-
-.cover-pattern {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* =========================================================
-   Profile Identity
-   ========================================================= */
-.profile-identity {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 20px;
-  padding: 0 30px 26px;
-  margin-top: -65px;
-  flex-wrap: wrap;
-}
-
-/* =========================================================
-   Avatar
-   ========================================================= */
-.avatar-wrapper {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.avatar-large {
-  width: 118px;
-  height: 118px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: linear-gradient(145deg, var(--primary), var(--primary-darker));
-  color: #fff;
-  font-size: 42px;
-  font-weight: 800;
-  border: 5px solid #fff;
-  box-shadow:
-    0 12px 32px rgba(31, 65, 104, 0.28),
-    0 0 0 3px rgba(212, 167, 44, 0.25),
-    0 0 0 4px #fff;
-}
-
-.avatar-status {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--gray-400);
-  border: 3px solid #fff;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
-}
-
-.avatar-status.active {
-  background: var(--success);
-  box-shadow:
-    0 2px 6px rgba(15, 23, 42, 0.15),
-    0 0 0 3px rgba(76, 175, 80, 0.2);
-}
-
-/* =========================================================
-   Identity Info
-   ========================================================= */
-.identity-info {
-  flex: 1;
-  min-width: 200px;
-  padding-top: 75px;
-  padding-bottom: 8px;
-}
-
-.identity-name {
-  margin: 0 0 10px;
-  color: var(--navy-900);
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.4;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-/* الخط الذهبي تحت العنوان */
-.identity-name::after {
-  content: '';
-  display: block;
-  width: 56px;
-  height: 3px;
-  margin-top: 8px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--gold), rgba(212, 167, 44, 0.15));
-}
-
-.identity-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-
-.identity-meta .meta-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-width: 0;
-  padding: 6px 13px;
-  border-radius: 999px;
-  background: var(--gray-100);
-  border: 1px solid var(--gray-200);
-  color: var(--gray-600);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.identity-meta .meta-chip i {
-  font-size: 11px;
-  flex-shrink: 0;
-}
-
-.identity-meta .meta-email {
-  direction: ltr;
-}
-
-.identity-meta .meta-email span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.identity-meta .meta-role {
-  background: var(--primary-soft);
-  border-color: rgba(31, 65, 104, 0.16);
-  color: var(--primary);
-}
-
-.identity-meta .meta-status {
-  background: var(--success-bg);
-  border-color: rgba(16, 185, 129, 0.3);
-  color: var(--success-dark);
-}
-
-.identity-meta .meta-status.inactive {
-  background: var(--danger-bg);
-  border-color: rgba(220, 38, 38, 0.3);
-  color: var(--danger);
-}
-
-/* =========================================================
    Main Body
    ========================================================= */
 .profile-body {
@@ -682,27 +476,6 @@
   color: var(--primary);
 }
 
-.edit-top-btn {
-  position: absolute;
-  top: 18px;
-  left: 20px;
-  z-index: 5;
-  margin-bottom: 0;
-  min-height: 38px;
-  padding-inline: 17px;
-  font-size: 12.5px;
-  background: #ffffff;
-  color: var(--primary);
-  border: 1px solid rgba(255, 255, 255, 0.6);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
-}
-
-.edit-top-btn:hover:not(:disabled) {
-  background: var(--gray-50);
-  color: var(--primary-dark);
-  transform: translateY(-1px);
-}
-
 /* =========================================================
    Sidebar — Status
    ========================================================= */
@@ -1073,102 +846,12 @@
   --role-accent-soft: var(--teal-soft);
 }
 
-.role-admin .avatar-large,
-.role-applicant .avatar-large,
-.role-judge .avatar-large,
-.role-supervisor .avatar-large {
-  background: linear-gradient(145deg, var(--role-accent-dark), var(--primary-darker));
-}
-
-.role-admin .identity-meta .meta-role,
-.role-applicant .identity-meta .meta-role,
-.role-judge .identity-meta .meta-role,
-.role-supervisor .identity-meta .meta-role {
-  background: var(--role-accent-soft);
-  border-color: var(--role-accent);
-  color: var(--role-accent-dark);
-}
-
 /* =========================================================
    Final design (§4): cover, avatar 92px, gold edit button, tokens
    ========================================================= */
 .profile-page {
   background: #f5f7fb;
   font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
-}
-
-.profile-header {
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
-}
-
-.cover-gradient {
-  background: linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%);
-}
-
-.cover-gradient::after {
-  inset-inline-end: -90px;
-  inset-block-start: -130px;
-  top: auto;
-}
-
-.profile-identity {
-  align-items: flex-start;
-  margin-top: -46px;
-}
-
-.avatar-large {
-  width: 92px;
-  height: 92px;
-  border: 4px solid #fff;
-  font-size: 34px;
-}
-
-.identity-info { padding-top: 52px; }
-
-.identity-name { font-size: 24px; }
-
-.identity-name::after {
-  width: 56px;
-  height: 4px;
-  background: #e3b44b;
-}
-
-/* زر تعديل البيانات الذهبي البارز — في صف الهوية مقابل الاسم */
-.edit-top-btn {
-  position: static;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 50px;
-  height: 50px;
-  margin-top: 52px;
-  margin-inline-start: auto;
-  padding: 0 24px;
-  border: none;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #f2d27e, #e3b44b);
-  color: #3b2a05;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: 800;
-  cursor: pointer;
-  box-shadow: 0 8px 20px -10px rgba(227, 180, 75, 0.7);
-  transition: filter 180ms ease, transform 180ms ease;
-}
-
-.edit-top-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, #f2d27e, #e3b44b);
-  color: #3b2a05;
-  filter: brightness(1.05);
-  transform: translateY(-1px);
-}
-
-.edit-top-btn:focus-visible {
-  outline: 3px solid #e3b44b;
-  outline-offset: 2px;
 }
 
 .card {
@@ -1232,4 +915,126 @@
 
 @media (max-width: 480px) {
   .avatar-large { width: 92px; height: 92px; font-size: 34px; }
+}
+
+/* =========================================================
+   §4.1locked: عمودان 892/430، بوكسات حقول، شريط دهبي، فوكس حلقة فقط
+   ========================================================= */
+.profile-page {
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-body {
+  grid-template-columns: minmax(0, 892px) minmax(0, 430px);
+  column-gap: 22px;
+  row-gap: 20px;
+}
+
+.side-cards { gap: 20px; }
+
+.card {
+  position: relative;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: 3px;
+  background: linear-gradient(90deg, #e3b44b, #f2d27e);
+  z-index: 1;
+}
+
+.avatar-initial {
+  flex: 0 0 40px;
+  inline-size: 40px;
+  block-size: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #1b2f5c, #0f1e3d);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.form-section {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-bottom: 20px;
+}
+
+.form-section::before { display: none; }
+
+.form-section-header {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+}
+
+.section-body { gap: 12px; }
+
+.form-row { gap: 12px; }
+
+.form-group {
+  border: 1px solid #dfe8f4;
+  border-radius: 14px;
+  padding: 16px 18px;
+  background: #fff;
+  margin-bottom: 0;
+}
+
+.form-group:focus-within {
+  box-shadow: 0 0 0 3px rgba(227, 180, 75, 0.35);
+}
+
+.form-group label {
+  font-size: 12px;
+  color: #5a6a85;
+}
+
+.form-control {
+  min-height: 0;
+  padding: 0 42px 0 14px;
+  border: none;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1f2e4a;
+  box-shadow: none;
+}
+
+.form-control.readonly,
+.form-control[readonly] {
+  background: transparent;
+  border: none;
+}
+
+.form-control:focus {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+.input-wrapper select.form-control {
+  padding-left: 40px;
+}
+
+.notify-btn {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  margin-top: 12px;
+}
+
+.btn:focus-visible,
+.toggle-password:focus-visible,
+.form-control:focus-visible {
+  outline: 3px solid rgba(227, 180, 75, 0.35);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .profile-body { grid-template-columns: 1fr; }
 }

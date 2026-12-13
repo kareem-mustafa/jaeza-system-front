@@ -1,22 +1,23 @@
 <div class="locks-page exc-page" dir="rtl">
 
-  <app-exc-header
-    icon="fa-lock"
-    title="قفل الخمس سنين"
-    description="أقفال استثنائية على متقدم محدد في جائزة وقطاع محددين حتى سنة الإفراج"
-  ></app-exc-header>
+  <header class="hero">
+    <span class="hero-rings" aria-hidden="true"></span>
+    <div class="hero-row">
+      <div class="medal"><i class="fa-solid fa-lock"></i><span class="live"></span></div>
+      <div class="hero-text">
+        <h1 class="hero-title">قفل الخمس سنين</h1>
+        <span class="hairline"></span>
+        <p class="hero-sub">أقفال استثنائية على جائزة فرعية محددة لمتقدم محدد — تمنع التقديم حتى سنة الإفراج ما لم تُفتح مبكرًا</p>
+      </div>
+      <button type="button" class="btn btn-gold hero-act" (click)="openAddModal()"><i class="fa-solid fa-plus"></i>إضافة قفل</button>
+    </div>
+  </header>
 
   <app-exc-stat-cards [cards]="countsCards" ariaLabel="ملخص الأقفال"></app-exc-stat-cards>
 
   <div class="exc-filter-bar">
-    <app-exc-search
-      label="البحث"
-      [value]="searchText"
-      [suggestions]="suggestions"
-      [loadingSuggestions]="loadingSuggestions"
-      (queryChange)="onSearchQuery($event)"
-      (suggestionSelected)="onSuggestionSelected($event)"
-    ></app-exc-search>
+    <app-searchable-select label="المتقدم" allLabel="كل المتقدمين" [options]="applicantOptions"
+      [(selected)]="applicantFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
 
     <app-searchable-select label="الجائزة" allLabel="كل الجوائز" [options]="prizeOptions"
       [selected]="prizeFilters" (selectedChange)="onPrizeFilterChange($event)"></app-searchable-select>
@@ -24,38 +25,18 @@
     <app-searchable-select label="القطاع" allLabel="كل القطاعات" [options]="sectorOptions"
       [(selected)]="sectorFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
 
-    <app-searchable-select label="الحالة" allLabel="كل الحالات" [options]="activeOptions"
-      [(selected)]="activeFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
-
-    <app-searchable-select label="سنة البداية" allLabel="كل السنوات" [options]="startYearOptions"
-      [(selected)]="startYearFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
-
-    <app-searchable-select label="سنة الإفراج" allLabel="كل السنوات" [options]="releaseYearOptionsList"
-      [(selected)]="releaseYearFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
-
-    <div class="exc-filter-field exc-filter-field-date">
-      <label class="exc-filter-label" for="locks-from">من تاريخ</label>
-      <input id="locks-from" type="date" class="exc-filter-input" [(ngModel)]="dateFrom" (change)="onFilterChange()" />
-    </div>
-
-    <div class="exc-filter-field exc-filter-field-date">
-      <label class="exc-filter-label" for="locks-to">إلى تاريخ</label>
-      <input id="locks-to" type="date" class="exc-filter-input" [(ngModel)]="dateTo" (change)="onFilterChange()" />
-    </div>
+    <app-searchable-select label="الفرز" allLabel="الأحدث أولًا" [options]="sortSelectOptions"
+      [selected]="sortFilter ? [sortFilter] : []" (selectedChange)="onSortChange($event)"></app-searchable-select>
 
     <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
       <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
-      <span>مسح الكل</span>
+      <span>مسح الفلاتر</span>
     </button>
   </div>
 
   <div class="exc-table-wrap">
     <div class="exc-table-head">
       <span class="exc-table-title">الأقفال الاستثنائية</span>
-      <button type="button" class="exc-btn-gold" (click)="openAddModal()">
-        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-        <span>إضافة متقدم</span>
-      </button>
     </div>
 
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الأقفال..."></app-page-spinner>

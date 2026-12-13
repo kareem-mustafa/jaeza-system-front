@@ -1,60 +1,56 @@
 <div class="grievance-page ds-ctx-scientific" dir="rtl">
 
-<!-- ============ Header ============ -->
-<header class="page-header">
-  <div class="header-info">
-    <h1>
-      <i class="fa-solid fa-scale-balanced"></i>
-      <span>{{ pageTitle }}</span>
-    </h1>
-
-    <!-- ✅ عنوان الـ prize المختار حاليًا -->
-    <div class="banner-award-tag">
-      <i class="fa-solid fa-trophy"></i>
-      <span>{{ prizeTitle }}</span>
-      <span class="lock-icon" *ngIf="selectedPrize" title="النوع محدد حسب الجائزة المختارة">
-        <i class="fa-solid fa-lock"></i>
-      </span>
-    </div>
-
-    <p class="subtitle">
-      متابعة التظلمات المقدَّمة على نتائج الطلبات المعتمدة
-    </p>
-  </div>
-
-  <div class="header-actions">
-    <div class="banner-stat">
-      <span class="banner-stat-value">{{ stats.total }}</span>
-      <span class="banner-stat-label">
-        <i class="fa-solid fa-layer-group"></i>
-        إجمالي التظلمات
-      </span>
+<!-- ============ الهيرو المعتمد ============ -->
+<header class="hero">
+  <span class="hero-rings" aria-hidden="true"></span>
+  <div class="hero-row">
+    <div class="medal"><i class="fa-solid fa-scale-balanced"></i><span class="live"></span></div>
+    <div class="hero-text">
+      <h1 class="hero-title">{{ pageTitle }}</h1>
+      <span class="hairline"></span>
+      <p class="hero-sub">متابعة التظلمات المقدَّمة على نتائج الطلبات المعتمدة</p>
+      <div class="banner-award-tag">
+        <i class="fa-solid fa-trophy"></i>
+        <span>{{ prizeTitle }}</span>
+        <span class="lock-icon" *ngIf="selectedPrize" title="النوع محدد حسب الجائزة المختارة">
+          <i class="fa-solid fa-lock"></i>
+        </span>
+      </div>
     </div>
   </div>
 </header>
 
-<!-- ============ Filters (البحث فقط) ============ -->
+<!-- ============ الفلاتر: قوائم منسدلة ============ -->
 <section class="filters-bar">
-  <div class="filter-item search-item">
-    <label>
-      <i class="fa-solid fa-magnifying-glass"></i>
-      بحث
-    </label>
-    <div class="input-wrapper">
-      <i class="fa-solid fa-magnifying-glass input-icon"></i>
-      <input
-        type="text"
-        placeholder="ابحث بالكود، اسم المتقدم، أو سبب التظلم..."
-        [formControl]="searchControl"
-      />
-    </div>
-  </div>
+  <app-searchable-select
+    label="المتقدم"
+    allLabel="كل المتقدمين"
+    [options]="applicantOptions"
+    [(selected)]="applicantFilters"
+    (selectedChange)="onFilterChange()"
+  ></app-searchable-select>
+
+  <app-searchable-select
+    label="الحالة قبل التظلم"
+    allLabel="كل الحالات"
+    [options]="statusBeforeOptions"
+    [(selected)]="statusBeforeFilters"
+    (selectedChange)="onFilterChange()"
+  ></app-searchable-select>
+
+  <app-searchable-select
+    label="الفرز"
+    allLabel="الأحدث أولًا"
+    [options]="sortSelectOptions"
+    [selected]="sortFilter ? [sortFilter] : []"
+    (selectedChange)="onSortChange($event)"
+  ></app-searchable-select>
 
   <button
+    type="button"
     class="btn btn-clear"
     *ngIf="hasActiveFilters"
     (click)="clearFilters()"
-    title="إزالة البحث وتصفية الحالة المفعّلة"
     aria-label="مسح الفلاتر"
   >
     <i class="fa-solid fa-filter-circle-xmark"></i>
@@ -99,6 +95,15 @@
   <!-- ============ Table ============ -->
   <div class="table-card" *ngIf="!loading && filteredApplications.length > 0">
     <table class="grievance-table">
+      <colgroup>
+        <col style="width: 124px" />
+        <col style="width: 262px" />
+        <col style="width: 244px" />
+        <col style="width: 232px" />
+        <col style="width: 130px" />
+        <col style="width: 128px" />
+        <col style="width: 224px" />
+      </colgroup>
       <thead>
         <tr>
           <th>
@@ -127,7 +132,7 @@
           </th>
           <th class="center" *ngIf="canViewDetails">
             <i class="fa-solid fa-gears"></i>
-            إجراءات
+            إجراء
           </th>
         </tr>
       </thead>

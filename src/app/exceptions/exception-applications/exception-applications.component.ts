@@ -19,7 +19,8 @@ import {
 } from '../../core/models/scientificPublishingFiles';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 import { formatDdMmYyyy } from '../../core/utils/date-input';
-import { ExcSearchSuggestion } from '../shared/exc-search.component';
+import { AuthService } from '../../core/services/auth.service';
+import { User } from '../../core/models/auth';
 import { ExcStatCard } from '../shared/exc-stat-cards.component';
 import { AuditMovementChange, groupAuditRows } from '../shared/audit-field-labels';
 
@@ -39,23 +40,17 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
   total = 0;
   pages = 1;
 
-  searchText = '';
-  appliedSearch = '';
-  suggestions: ExcSearchSuggestion[] = [];
-  loadingSuggestions = false;
-
+  applicants: User[] = [];
+  applicantFilters: string[] = [];
   prizeFilters: string[] = [];
   sectorFilters: string[] = [];
-  statusFilters: string[] = [];
-  dateFrom = '';
-  dateTo = '';
+  sortFilter: '' | 'oldest' = '';
 
   countsCards: ExcStatCard[] = [];
 
-  readonly statusOptions = Object.entries(APPLICATION_STATUS_LABELS).map(([value, label]) => ({
-    value,
-    label,
-  }));
+  readonly sortSelectOptions: SearchableSelectOption[] = [
+    { value: 'oldest', label: 'الأقدم أولًا' },
+  ];
 
   drawerVisible = false;
   drawerLoading = false;
@@ -66,7 +61,6 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
   drawerApplicationId = '';
 
   basePath = '/admin/exceptions';
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly notificationService = inject(NotificationService);
   private destroy$ = new Subject<void>();
 
@@ -75,6 +69,7 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     private exceptionsService: ExceptionsService,
     private prizeService: PrizeService,
     private categoryService: CategoryService,
+    private authService: AuthService,
   ) {}
 
   ngOnInit(): void {
@@ -83,6 +78,7 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
       : '/admin/exceptions';
     this.loadPrizes();
     this.loadCategories();
+    this.loadApplicants();
     this.loadCounts();
     this.loadApplications();
   }
@@ -90,17 +86,14 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    if (this.searchTimer) clearTimeout(this.searchTimer);
   }
 
   get hasFilters(): boolean {
     return (
-      !!this.appliedSearch ||
+      this.applicantFilters.length > 0 ||
       this.prizeFilters.length > 0 ||
       this.sectorFilters.length > 0 ||
-      this.statusFilters.length > 0 ||
-      !!this.dateFrom ||
-      !!this.dateTo
+      this.sortFilter === 'oldest'
     );
   }
 
@@ -121,8 +114,37 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     return this.filterSectors.map((sector) => ({ value: sector._id, label: sector.title }));
   }
 
-  get statusSelectOptions(): SearchableSelectOption[] {
-    return this.statusOptions.map((o) => ({ value: o.value, label: o.label }));
+  /** قيم فلتر «المتقدم» — من المتقدمين المحمّلين للشاشة */
+  get applicantOptions(): SearchableSelectOption[] {
+    return this.applicants.map((user) => ({
+      value: user.id,
+      label: [user.fullName, user.email].filter(Boolean).join(' — '),
+    }));
+  }
+
+  onSortChange(values: string[]): void {
+    this.sortFilter = values.includes('oldest') ? 'oldest' : '';
+    this.reloadFromFirstPage();
+  }
+
+  private loadApplicants(): void {
+    const loadPage = (page: number, collected: User[]): void => {
+      this.authService
+        .getAllUsers(page, 100, 'applicant')
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (res) => {
+            const users = res.users || [];
+            collected.push(...users);
+            this.applicants = collected;
+            if (users.length === 100 && page < 10 && page < (res.pages || 1)) {
+              loadPage(page + 1, collected);
+            }
+          },
+          error: () => {},
+        });
+    };
+    loadPage(1, []);
   }
 
   onPrizeSelectionChange(values: string[]): void {
@@ -191,12 +213,10 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
       page: this.page,
       limit: this.pageSize,
     };
-    if (this.appliedSearch) params['search'] = this.appliedSearch;
+    if (this.applicantFilters.length) params['applicant'] = this.applicantFilters.join(',');
     if (this.prizeFilters.length) params['prize'] = this.prizeFilters.join(',');
     if (this.sectorFilters.length) params['sector'] = this.sectorFilters.join(',');
-    if (this.statusFilters.length) params['status'] = this.statusFilters.join(',');
-    if (this.dateFrom) params['from'] = this.dateFrom;
-    if (this.dateTo) params['to'] = this.dateTo;
+    if (this.sortFilter === 'oldest') params['sort'] = 'oldest';
     return params;
   }
 
@@ -234,63 +254,11 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     this.loadApplications();
   }
 
-  /* --------------------------------- Search --------------------------------- */
-
-  onSearchQuery(text: string): void {
-    this.searchText = text;
-    if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => {
-      const term = text.trim();
-      this.appliedSearch = term.length >= 2 ? term : '';
-      this.reloadFromFirstPage();
-      if (term.length >= 2) this.loadSuggestions(term);
-      else this.suggestions = [];
-    }, 250);
-  }
-
-  onSuggestionSelected(suggestion: ExcSearchSuggestion): void {
-    this.searchText = suggestion.value;
-    this.appliedSearch = suggestion.value;
-    this.suggestions = [];
-    this.reloadFromFirstPage();
-  }
-
-  private loadSuggestions(term: string): void {
-    this.loadingSuggestions = true;
-    this.exceptionsService
-      .getApplications({ search: term, page: 1, limit: 20 })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          this.loadingSuggestions = false;
-          const seen = new Map<string, ExcSearchSuggestion>();
-          for (const item of res.data || []) {
-            const name = item.applicant?.fullName || item.applicant?.email;
-            if (name && !seen.has(name)) {
-              seen.set(name, { label: name, sub: item.applicant?.email || item.referenceCode || null, value: name });
-            }
-            if (item.referenceCode && !seen.has(item.referenceCode)) {
-              seen.set(item.referenceCode, { label: item.referenceCode, sub: name || null, value: item.referenceCode });
-            }
-          }
-          this.suggestions = Array.from(seen.values());
-        },
-        error: () => {
-          this.loadingSuggestions = false;
-          this.suggestions = [];
-        },
-      });
-  }
-
   clearFilters(): void {
-    this.searchText = '';
-    this.appliedSearch = '';
-    this.suggestions = [];
+    this.applicantFilters = [];
     this.prizeFilters = [];
     this.sectorFilters = [];
-    this.statusFilters = [];
-    this.dateFrom = '';
-    this.dateTo = '';
+    this.sortFilter = '';
     this.reloadFromFirstPage();
   }
 
