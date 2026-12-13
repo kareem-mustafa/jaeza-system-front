@@ -7,6 +7,7 @@
     (click)="$event.stopPropagation()"
   >
     <header class="exc-drawer-head">
+      <span class="exc-drawer-medal" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
       <div class="exc-drawer-head-text">
         <h2>{{ title || 'سجل التعديلات' }}</h2>
         <p class="exc-drawer-sub" *ngIf="subtitle">{{ subtitle }}</p>
