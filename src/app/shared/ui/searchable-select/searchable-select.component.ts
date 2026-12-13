@@ -65,9 +65,8 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
 
   @HostBinding('style.minInlineSize.px')
   get controlMinPx(): number {
-    const texts = [this.allLabel, ...this.selectedLabels(), this.displayText];
-    const widest = Math.max(1, ...texts.map((t) => (t || '').length));
-    return Math.min(240, Math.max(132, Math.round(widest * 7.5) + 64));
+    // عرض موحّد من الأب (flex-basis) — من غير min-width ديناميكي يلخبط المسافات
+    return 0;
   }
 
   get menuWidthPx(): number {
@@ -94,7 +93,7 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
     if (!this.open || this.closing) return;
     const target = event.target as HTMLElement | null;
     if (!target) return;
-    // الاختيار من القائمة لا يقفلها أبدًا — القائمة تفضل مفتوحة لحد «تم» أو ضغطة برّه.
+    // الضغط على خيار بيقفل القائمة فورًا من toggleOption نفسه.
     if (target.closest('.ss-menu')) return;
     if (this.host.nativeElement.contains(target)) return;
     this.closeMenu();
@@ -219,26 +218,16 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
     const next = this.isSelected(option.value)
       ? this.selectedValues.filter((value) => value !== option.value)
       : [...this.selectedValues, option.value];
-    // القائمة تفضل مفتوحة بعد الاختيار — الإغلاق بزر «تم» أو Esc أو ضغطة برّه فقط.
-    this.open = true;
-    this.closing = false;
-    if (this.closeTimer) {
-      clearTimeout(this.closeTimer);
-      this.closeTimer = null;
-    }
     this.emitSelection(next);
+    // أول ما تختار القائمة تقفل على طول — من غير زرار «تم».
+    this.closeMenu();
   }
 
   clearSelection(event?: Event): void {
     if (event) event.stopPropagation();
     if (this.disabled) return;
-    this.open = true;
-    this.closing = false;
-    if (this.closeTimer) {
-      clearTimeout(this.closeTimer);
-      this.closeTimer = null;
-    }
     this.emitSelection([]);
+    this.closeMenu();
   }
 
   onOptionMouseEnter(index: number): void {

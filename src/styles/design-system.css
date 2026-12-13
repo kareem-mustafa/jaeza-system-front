@@ -975,25 +975,28 @@ body app-modal.exc-modal :focus-visible{outline:2px solid #94a3b8!important;outl
   cursor: not-allowed;
 }
 
-/* شريط فلاتر: كل خانة 40px وليبل فوقها — بيلف على سطور مرتبة من غير سكرول أفقي */
+/* شريط فلاتر: كل خانة 40px وليبل فوقها، عروض ثابتة ومسافة واحدة — بيلف من غير سكرول */
 .exc-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
+  gap: 14px 12px;
 }
 
 .exc-filter-bar app-exc-search {
-  flex: 1 1 240px;
+  flex: 1 1 280px;
+  min-inline-size: 220px;
 }
 
 .exc-filter-bar app-searchable-select {
-  flex: 1 1 170px;
-  max-inline-size: 280px;
+  flex: 1 1 190px;
+  min-inline-size: 170px;
+  max-inline-size: 260px;
 }
 
 .exc-filter-field {
-  flex: 1 1 160px;
+  flex: 1 1 170px;
+  min-inline-size: 160px;
   max-inline-size: 220px;
   display: flex;
   flex-direction: column;
@@ -1001,7 +1004,7 @@ body app-modal.exc-modal :focus-visible{outline:2px solid #94a3b8!important;outl
 }
 
 .exc-filter-field-date {
-  flex-basis: 160px;
+  flex-basis: 170px;
 }
 
 .exc-filter-bar .exc-filter-clear {
@@ -1014,6 +1017,29 @@ body .exc-filter-row {
   overflow: visible !important;
   align-items: flex-end;
   gap: 12px;
+}
+
+/* هيرو تفاصيل الاستثناءات = نفس بانر الهيدر والدراور (تدرج كحلي واحد) */
+body .detail-page .detail-header {
+  background: linear-gradient(135deg, #0f1e3d 0%, #1b2f5c 100%) !important;
+  color: #fff;
+  border-radius: 16px;
+  border: none;
+}
+body .detail-page .detail-header h1 {
+  color: #fff !important;
+  font-size: 20px;
+}
+body .detail-page .detail-header .detail-sub {
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 11.5px;
+}
+body .detail-page .detail-header .detail-avatar {
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f2d27e 0%, #e3b44b 100%);
+  color: #3b2a05;
 }
 
 .exc-filter-label {

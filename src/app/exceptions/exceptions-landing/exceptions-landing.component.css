@@ -26,7 +26,6 @@
 }
 
 .exceptions-page {
-  padding: 28px;
   font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
   background: linear-gradient(180deg, #f9fbfd 0%, #eef3f9 100%);
   min-height: 100vh;
@@ -87,8 +86,14 @@
 
 .cards-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .cards-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .exception-card {
