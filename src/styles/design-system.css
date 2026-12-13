@@ -867,8 +867,8 @@ body .seg-chip.active{background:#0f1e3d;border-color:#e3b44b;color:#fff}
 body .seg-chip:disabled{transform:none;box-shadow:none;cursor:not-allowed}
 body .seg-chip:focus-visible{outline:2px solid rgba(227,180,75,.9);outline-offset:2px}
 body .shown-rows{color:#64748b;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
-body .exc-table tbody td{padding:14px 18px}
-body .exc-table thead th{padding:14px 18px}
+body .exc-table tbody td{padding:13px 16px}
+body .exc-table thead th{padding:13px 16px}
 body .exc-table .cell-actions{inline-size:200px;min-inline-size:200px}
 body .exc-table .ltr-num,body .exc-table .cell-year,body .exc-table .cell-score{font-variant-numeric:tabular-nums}
 @media (max-width:1100px){

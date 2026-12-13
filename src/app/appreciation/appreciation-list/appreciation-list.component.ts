@@ -171,7 +171,7 @@ export class AppreciationListComponent implements OnInit, OnDestroy {
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
-            'فشل تحميل طلبات جائزة الجامعة التقديرية',
+            `فشل تحميل طلبات جائزة الجامعة ${this.prizeName}`,
           );
           return of([] as AppreciationApplication[]);
         }),

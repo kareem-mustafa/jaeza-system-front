@@ -564,7 +564,6 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
   private loadNotesForVisible(): void {
     const missing = this.paginatedApplications.filter(
       (app) =>
-        app._sector === 'scientific' &&
         !!app._id &&
         !this.latestNoteByApp.has(app._id) &&
         !this.notesLoadingFor.has(app._id),
@@ -572,9 +571,13 @@ export class SuperiorityListComponent implements OnInit, OnDestroy {
     if (!missing.length) return;
     missing.forEach((app) => this.notesLoadingFor.add(app._id));
     forkJoin(
-      missing.map((app) =>
-        this.service.getEvaluations(app._id).pipe(catchError(() => of(null))),
-      ),
+      missing.map((app) => {
+        const source: Observable<any> =
+          app._sector === 'human'
+            ? this.humanService.getEvaluations(app._id)
+            : this.service.getEvaluations(app._id);
+        return source.pipe(catchError(() => of(null)));
+      }),
     )
       .pipe(takeUntil(this.destroy$))
       .subscribe((results) => {

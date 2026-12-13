@@ -141,7 +141,7 @@ export class HumanEncouragingListComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$),
         catchError((err) => {
           this.loading = false;
-          this.error = getComponentErrorMessage(err, 'فشل تحميل طلبات التشجيعية');
+          this.error = getComponentErrorMessage(err, `فشل تحميل طلبات ${this.prizeName}`);
           this.cdr.markForCheck();
           return of([] as HumanEncouragingApplication[]);
         }),
@@ -374,9 +374,9 @@ export class HumanEncouragingListComponent implements OnInit, OnDestroy {
     if (!app._id || !this.canDelete(app) || this.deletingId) return;
 
     const confirmed = await this.confirmationService.confirm(
-      'هل أنت متأكد من حذف طلب التشجيعية هذا؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.',
+      `هل أنت متأكد من حذف طلب ${this.prizeName} هذا؟ سيُحذف الطلب بكل بياناته ومرفّقاته ولا يمكن التراجع عن ذلك.`,
       {
-        title: 'حذف طلب التشجيعية',
+        title: `حذف طلب ${this.prizeName}`,
         confirmText: 'نعم، احذف',
         cancelText: 'إلغاء',
         tone: 'danger',
@@ -404,7 +404,7 @@ export class HumanEncouragingListComponent implements OnInit, OnDestroy {
           // ✅ تحديث قائمة الجوائز بعد الحذف
           this.availablePrizes = this.extractUniquePrizes(this.applications);
           this.applyFilters();
-          this.notificationService.showSuccess('تم حذف طلب التشجيعية بنجاح', 'تم بنجاح');
+          this.notificationService.showSuccess(`تم حذف طلب ${this.prizeName} بنجاح`, 'تم بنجاح');
         },
         error: (err) => {
           this.actionError = getComponentErrorMessage(

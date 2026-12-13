@@ -179,7 +179,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
-            'فشل تحميل طلبات جائزة الجامعة التشجيعية',
+            `فشل تحميل طلبات جائزة الجامعة ${this.prizeName}`,
           );
           return of([] as EncouragingApplication[]);
         }),
