@@ -1,27 +1,26 @@
 <!-- appreciation-human-list.component.html — مدير / رئيس اللجنة -->
 <div class="superiority-list ds-ctx-appreciation" dir="rtl">
 
-  <!-- ═════════ ترويسة الصفحة ═════════ -->
-  <header class="sup-hero">
-    <span class="sup-hero__icon" aria-hidden="true">
-      <i class="fa-solid fa-award"></i>
-    </span>
-    <div class="sup-hero__text">
-      <h1 class="sup-hero__title">طلبات جائزة الجامعة التقديرية</h1>
-      <p class="sup-hero__sub">
-        <i class="fa-solid fa-flask" aria-hidden="true"></i>
-        القطاع العلمي · إدارة الطلبات ومتابعة التحكيم
-      </p>
+  <!-- ═════════ الهيرو المعتمد ═════════ -->
+  <header class="hero">
+    <span class="hero-rings" aria-hidden="true"></span>
+    <div class="hero-row">
+      <div class="medal"><i class="fa-solid fa-trophy"></i><span class="live"></span></div>
+      <div class="hero-text">
+        <h1 class="hero-title">{{ pageHeading }}</h1>
+        <span class="hairline"></span>
+        <p class="hero-sub">{{ pageSubheading }}</p>
+      </div>
     </div>
   </header>
 
   <!-- ═════════ الإحصاءات ═════════ -->
   <section class="sup-stats" aria-label="إحصاءات الطلبات">
-    <div class="sup-stat">
+    <div class="sup-stat sup-stat--gold">
       <span class="sup-stat__icon sup-stat__icon--total"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
       <div class="sup-stat__body">
         <strong>{{ stats.total }}</strong>
-        <span>الإجمالي</span>
+        <span>إجمالي الطلبات</span>
       </div>
     </div>
     <div class="sup-stat">
@@ -54,58 +53,38 @@
     </div>
   </section>
 
-  <!-- ═════════ التصفية: 3 عناصر متساوية على نفس السطر ═════════ -->
+  <!-- ═════════ الفلاتر: 3 قوائم منسدلة متساوية ═════════ -->
   <section class="sup-filters">
-    <div class="sup-filters__fields">
 
-      <!-- 1) بحث نصي -->
-      <div class="sup-search">
-        <i class="fa-solid fa-search" aria-hidden="true"></i>
-        <input
-          type="text"
-          class="sup-control sup-control--search"
-          placeholder="ابحث برقم الطلب أو اسم الجائزة أو اسم المتقدم..."
-          aria-label="بحث"
-          [formControl]="searchControl"
-        />
-      </div>
+    <app-searchable-select
+      label="الجائزة الفرعية"
+      allLabel="كل الجوائز الفرعية"
+      [options]="awardSelectOptions"
+      [selected]="awardControl.value && awardControl.value !== 'all' ? [awardControl.value] : []"
+      (selectedChange)="onAwardSelectChange($event)"
+    ></app-searchable-select>
 
-      <!-- 2) فلتر الحالة -->
-      <select
-        class="sup-control sup-control--select"
-        aria-label="تصفية بالحالة"
-        [value]="selectedStatus"
-        (change)="selectedStatus = $any($event.target).value; onStatusChange()"
-      >
-        <option *ngFor="let opt of statusOptions" [value]="opt.value">
-          {{ opt.label }}
-        </option>
-      </select>
+    <app-searchable-select
+      label="الحالة"
+      allLabel="كل الحالات"
+      [options]="statusSelectOptions"
+      [selected]="selectedStatus !== 'all' ? [selectedStatus] : []"
+      (selectedChange)="onStatusSelectChange($event)"
+    ></app-searchable-select>
 
-      <!-- 3) فلتر الجائزة -->
-      <select
-        class="sup-control sup-control--select"
-        aria-label="تصفية بالجائزة"
-        [value]="awardControl.value"
-        (change)="awardControl.setValue($any($event.target).value)"
-      >
-        <option value="all">جميع الجوائز الفرعية</option>
-        <option
-          *ngFor="let prize of availableAwards; trackBy: trackByAwardId"
-          [value]="prize._id"
-        >
-          {{ prize.title }}
-        </option>
-      </select>
-
-    </div>
+    <app-searchable-select
+      label="الفرز"
+      allLabel="الأحدث أولًا"
+      [options]="sortSelectOptions"
+      [selected]="sortFilter ? [sortFilter] : []"
+      (selectedChange)="onSortSelectChange($event)"
+    ></app-searchable-select>
 
     <button
       type="button"
       class="sup-btn sup-btn--ghost"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
-      title="إزالة البحث وتصفية الحالة المفعّلة"
       aria-label="مسح الفلاتر"
     >
       <i class="fa-solid fa-xmark" aria-hidden="true"></i>
@@ -114,7 +93,7 @@
   </section>
 
   <!-- ═════════ التحميل ═════════ -->
-  <app-page-spinner *ngIf="loading" text="جارٍ تحميل طلبات التقديرية..."></app-page-spinner>
+  <app-page-spinner *ngIf="loading" [text]="'جارٍ تحميل طلبات ' + prizeName + '...'"></app-page-spinner>
 
   <!-- ═════════ الخطأ ═════════ -->
   <div *ngIf="!loading && error" class="sup-error" dir="rtl">
@@ -130,14 +109,14 @@
   <app-empty-state
     *ngIf="!loading && !error && filteredApplications.length === 0"
     icon="fa-inbox"
-    title="لا توجد طلبات تقديرية"
+    [title]="'لا توجد طلبات ' + prizeName"
     [subtitle]="
       hasActiveFilters
         ? 'لا نتائج مطابقة للفلاتر الحالية'
-        : 'لم يتم تقديم أي طلبات تقديرية حتى الآن'
+        : 'لم يتم تقديم أي طلبات ' + prizeName + ' حتى الآن'
     "
   >
-    <button *ngIf="hasActiveFilters" type="button" class="sup-btn sup-btn--primary" (click)="clearFilters()" title="إزالة البحث وتصفية الحالة المفعّلة">
+    <button *ngIf="hasActiveFilters" type="button" class="sup-btn sup-btn--primary" (click)="clearFilters()">
       <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
       مسح الفلاتر
     </button>
@@ -151,33 +130,45 @@
       <div class="sup-top">
         <div class="sup-owner">
           <div class="sup-avatar" aria-hidden="true">{{ getApplicantInitial(app) }}</div>
-          <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
+          <div class="sup-owner-text">
+            <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
+            <span class="sup-owner-email" dir="ltr">{{ getApplicantEmail(app) }}</span>
+          </div>
         </div>
-        <app-status-badge
-          [tone]="statusTone(getStatusColor(app.status))"
-          icon="circle"
-          [label]="getStatusLabel(app.status)"
-        ></app-status-badge>
+        <span class="sup-status" [ngClass]="'sup-status--' + app.status">
+          <span class="sup-status__dot" aria-hidden="true"></span>
+          {{ getStatusLabel(app.status) }}
+        </span>
       </div>
 
-      <!-- الجائزة -->
-      <p class="sup-award">
+      <!-- الجائزة الفرعية + القطاع -->
+      <div class="sup-award-strip">
         <i class="fa-solid fa-trophy" aria-hidden="true"></i>
-        <span>{{ getAwardTitle(app) }}</span>
-      </p>
+        <span class="sup-award-text">
+          <span class="sup-award-main">{{ getAwardTitle(app) }}</span>
+          <span class="sup-award-sub">{{ getSectorLabel(app) }}</span>
+        </span>
+      </div>
 
-      <!-- رقم الطلب + التاريخ + المحكمين -->
+      <!-- رقم الطلب + التاريخ والوقت + المحكمين -->
       <div class="sup-meta">
-        <span class="sup-ref">{{ app.referenceCode || '—' }}</span>
+        <span class="sup-ref" dir="ltr">{{ app.referenceCode || '—' }}</span>
         <span class="sup-chip">
           <i class="fa-regular fa-calendar" aria-hidden="true"></i>
-          {{ formatDate(app.createdAt) }}
+          {{ formatDateTime(app.createdAt) }}
         </span>
-        <span class="sup-chip">
+        <span class="sup-chip sup-judges-chip">
           <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
-          المحكّمون: <strong>{{ judgesCountLabel(getJudgesCount(app)) }}</strong>
+          المحكّمون: {{ judgesCountLabel(getJudgesCount(app)) }}
         </span>
       </div>
+
+      <!-- ملاحظة المحكّم (آخر ملاحظة من تقييم الطلب) -->
+      <p class="sup-note" *ngIf="getLatestNote(app)">
+        <i class="fa-solid fa-pen" aria-hidden="true"></i>
+        <strong>ملاحظة:</strong>
+        <span>{{ getLatestNote(app) }}</span>
+      </p>
 
       <!-- الأزرار -->
       <div class="sup-actions">
@@ -199,22 +190,18 @@
           aria-label="عرض التفاصيل"
         >
           <i class="fa-solid fa-eye" aria-hidden="true"></i>
-          عرض التفاصيل
+          عرض
         </button>
         <button
           *ngIf="canDelete(app) && currentUserRole !== 'judge'"
           type="button"
-          class="sup-btn sup-btn--danger sup-actions__icon"
+          class="sup-delete-btn"
           [disabled]="deletingId === app._id"
           (click)="deleteApplication(app)"
-          [title]="
-            deletingId === app._id
-              ? 'جارٍ حذف الطلب...'
-              : 'حذف الطلب نهائيًا (يتطلب تأكيد)'
-          "
           aria-label="حذف الطلب"
         >
           <i class="fa-solid" [ngClass]="deletingId === app._id ? 'fa-spinner fa-spin' : 'fa-trash'" aria-hidden="true"></i>
+          <span>حذف</span>
         </button>
       </div>
     </article>
@@ -227,7 +214,7 @@
     [pages]="totalPages"
     [pageSize]="pageSize"
     [total]="filteredApplications.length"
-    (pageChange)="currentPage = $event"
+    (pageChange)="onPageChange($event)"
   ></app-pagination>
 
   <!-- خطأ إجراء -->

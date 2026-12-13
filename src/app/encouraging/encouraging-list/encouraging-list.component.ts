@@ -63,13 +63,18 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
 
   readonly roleArea: 'admin' | 'supervisor' = this.resolveRoleArea();
 
+  readonly prizeName = 'التشجيعية';
+  readonly sectorName = 'علمي وإنساني';
+  readonly pageHeading = `طلبات ${this.prizeName} — ${this.sectorName}`;
+  readonly pageSubheading = `متابعة طلبات ${this.prizeName} وتعيين المحكمين عليها`;
+
   applications: EncouragingApplication[] = [];
   filteredApplications: EncouragingApplication[] = [];
   loading = false;
   error: string | null = null;
 
-  searchControl = new FormControl('');
   selectedStatus: EncouragingStatus | 'all' = 'all';
+  sortFilter: '' | 'oldest' = '';
 
   awardControl = new FormControl<string>('all');
   availableAwards: Award[] = [];
@@ -95,7 +100,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
   ];
 
   currentPage = 1;
-  readonly pageSize = 10;
+  readonly pageSize = 4;
   totalPages = 0;
 
   deletingId: string | null = null;
@@ -135,10 +140,6 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
-    this.searchControl.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.applyFilters());
-
     this.awardControl.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.applyFilters());
@@ -372,11 +373,10 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
   }
 
   applyFilters(): void {
-    const term = (this.searchControl.value || '').trim().toLowerCase();
     const selectedAwardId = this.awardControl.value;
     const selectedCategoryId = this.categoryControl.value;
 
-    this.filteredApplications = this.applications.filter((app) => {
+    const filtered = this.applications.filter((app) => {
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
       }
@@ -389,21 +389,13 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
         if (this.resolveCategoryId(app) !== selectedCategoryId) return false;
       }
 
-      if (term) {
-        const code = (app.referenceCode || '').toLowerCase();
-        const awardTitle = this.getAwardTitle(app).toLowerCase();
-        const applicantName = this.getApplicantName(app).toLowerCase();
-        if (
-          !code.includes(term) &&
-          !awardTitle.includes(term) &&
-          !applicantName.includes(term)
-        ) {
-          return false;
-        }
-      }
-
       return true;
     });
+
+    const direction = this.sortFilter === 'oldest' ? 1 : -1;
+    this.filteredApplications = [...filtered].sort(
+      (a, b) => direction * (this.toTime(a.createdAt) - this.toTime(b.createdAt)),
+    );
 
     this.totalPages = Math.max(
       1,
@@ -414,6 +406,68 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
     }
 
     this.cdr.markForCheck();
+    this.loadNotesForVisible();
+  }
+
+  /* -------- ملاحظة المحكّم على الكارت (آخر ملاحظة من تقييم الطلب) -------- */
+
+  private latestNoteByApp = new Map<string, string>();
+  private notesLoadingFor = new Set<string>();
+
+  getLatestNote(app: EncouragingApplication): string {
+    return this.latestNoteByApp.get(app._id) || this.extractNoteFromEvaluations((app as any).evaluations) || '';
+  }
+
+  private loadNotesForVisible(): void {
+    const missing = this.paginatedApplications.filter(
+      (app) =>
+        !!app._id &&
+        !this.latestNoteByApp.has(app._id) &&
+        !this.notesLoadingFor.has(app._id),
+    );
+    if (!missing.length) return;
+    missing.forEach((app) => this.notesLoadingFor.add(app._id));
+    forkJoin(
+      missing.map((app) =>
+        this.service.getEvaluations(app._id).pipe(catchError(() => of(null))),
+      ),
+    )
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((results) => {
+        missing.forEach((app, index) => {
+          this.notesLoadingFor.delete(app._id);
+          const res: any = results[index];
+          this.latestNoteByApp.set(app._id, this.extractNoteFromEvaluations(res?.evaluations) || '');
+        });
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** آخر نص ملاحظة غير فارغ من evaluations الطلب (ملاحظات المحكّم لكل بند). */
+  private extractNoteFromEvaluations(evaluations: any): string {
+    if (!Array.isArray(evaluations) || !evaluations.length) return '';
+    const sorted = [...evaluations].sort(
+      (a, b) =>
+        new Date(b?.updatedAt || b?.createdAt || 0).getTime() -
+        new Date(a?.updatedAt || a?.createdAt || 0).getTime(),
+    );
+    for (const ev of sorted) {
+      const raw = ev?.evaluation?.notes ?? ev?.notes ?? null;
+      if (Array.isArray(raw)) {
+        const texts = raw
+          .map((n: any) => String(n?.text || '').trim())
+          .filter(Boolean);
+        if (texts.length) return texts[texts.length - 1];
+        continue;
+      }
+      if (raw && typeof raw === 'object') {
+        const texts = Object.values(raw)
+          .map((v) => (typeof v === 'string' ? v.trim() : ''))
+          .filter(Boolean);
+        if (texts.length) return texts[texts.length - 1];
+      }
+    }
+    return '';
   }
 
   onStatusChange(): void {
@@ -421,8 +475,55 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  /* -------- قيم القوائم المنسدلة المشتركة (اختيار واحد فوق نفس الـFormControls) -------- */
+
+  get awardSelectOptions(): Array<{ value: string; label: string }> {
+    return this.availableAwards.map((a) => ({ value: a._id, label: a.title || '' }));
+  }
+
+  get categorySelectOptions(): Array<{ value: string; label: string }> {
+    return this.availableCategories.map((c) => ({ value: c._id, label: c.title || '' }));
+  }
+
+  get statusSelectOptions(): Array<{ value: string; label: string }> {
+    return this.statusOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: o.value, label: o.label }));
+  }
+
+  readonly sortSelectOptions = [{ value: 'oldest', label: 'الأقدم أولًا' }];
+
+  private lastSelected(values: string[]): string {
+    return values[values.length - 1] || '';
+  }
+
+  onAwardSelectChange(values: string[]): void {
+    this.awardControl.setValue(this.lastSelected(values) || 'all');
+  }
+
+  onCategorySelectChange(values: string[]): void {
+    this.categoryControl.setValue(this.lastSelected(values) || 'all');
+  }
+
+  onStatusSelectChange(values: string[]): void {
+    const value = this.lastSelected(values);
+    this.selectedStatus = (value || 'all') as EncouragingStatus | 'all';
+    this.onStatusChange();
+  }
+
+  onSortSelectChange(values: string[]): void {
+    this.sortFilter = values.includes('oldest') ? 'oldest' : '';
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
+    this.loadNotesForVisible();
+  }
+
   clearFilters(): void {
-    this.searchControl.setValue('', { emitEvent: false });
+    this.sortFilter = '';
     this.selectedStatus = 'all';
     this.awardControl.setValue('all', { emitEvent: false });
     this.categoryControl.setValue('all', { emitEvent: false });
@@ -438,7 +539,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
 
   get hasActiveFilters(): boolean {
     return (
-      !!this.searchControl.value?.trim() ||
+      this.sortFilter === 'oldest' ||
       this.selectedStatus !== 'all' ||
       (!!this.awardControl.value && this.awardControl.value !== 'all') ||
       (!!this.categoryControl.value && this.categoryControl.value !== 'all')
@@ -799,6 +900,11 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
     return award.title || award.name || 'جائزة بدون اسم';
   }
 
+  getSectorLabel(app: EncouragingApplication): string {
+    const id = this.resolveCategoryId(app);
+    return this.availableCategories.find((c) => c._id === id)?.title || '';
+  }
+
   getApplicantName(app: EncouragingApplication): string {
     const applicant = (app.applicantId as any) || (app as any).applicant;
     if (!applicant || typeof applicant === 'string') return 'غير معروف';
@@ -837,6 +943,19 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
   getFinalScore(app: EncouragingApplication): string {
     const score = app.finalAvgScore;
     return score === null || score === undefined ? '—' : String(score);
+  }
+
+  formatDateTime(value: string | null, fallback = '—'): string {
+    if (!value) return fallback;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return fallback;
+    return d.toLocaleString('ar-EG', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
 
   formatDate(value: string | null, fallback = '—'): string {

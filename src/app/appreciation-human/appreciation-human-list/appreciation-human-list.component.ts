@@ -8,7 +8,7 @@
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
-import { Subject, takeUntil, finalize, of } from 'rxjs';
+import { Subject, takeUntil, finalize, of, forkJoin } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
@@ -53,8 +53,21 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
   loading = false;
   error: string | null = null;
 
-  searchControl = new FormControl('');
+  readonly prizeName = 'التقديرية';
+  readonly sectorName = 'إنساني';
+
+  get pageHeading() {
+    return `طلبات ${this.prizeName} — ${this.sectorName}`;
+  }
+
+  get pageSubheading() {
+    return `متابعة طلبات ${this.prizeName} وتعيين المحكمين عليها`;
+  }
+
   selectedStatus: HumanAppreciationStatus | 'all' = 'all';
+
+  /** فلترا «الفرز» — يبدأ فاضيًا (الأحدث أولًا) */
+  sortFilter: '' | 'oldest' = '';
 
   // ✅ دروداون الجوائز
   prizeControl = new FormControl<string>('all');
@@ -73,7 +86,7 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
   ];
 
   currentPage = 1;
-  readonly pageSize = 10;
+  readonly pageSize = 4;
   totalPages = 0;
 
   deletingId: string | null = null;
@@ -93,10 +106,6 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
     this.authService.getCurrentUser()?.role ?? null;
 
   constructor() {
-    this.searchControl.valueChanges
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(() => this.applyFilters());
-
     this.prizeControl.valueChanges
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.applyFilters());
@@ -182,11 +191,16 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
     };
   }
 
+  private toTime(value?: string | null): number {
+    if (!value) return 0;
+    const t = new Date(value).getTime();
+    return isNaN(t) ? 0 : t;
+  }
+
   applyFilters(): void {
-    const term = (this.searchControl.value || '').trim().toLowerCase();
     const selectedPrizeId = this.prizeControl.value;
 
-    this.filteredApplications = this.applications.filter((app) => {
+    const filtered = this.applications.filter((app) => {
       // فلتر الحالة
       if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
         return false;
@@ -200,28 +214,13 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
         if (awardId !== selectedPrizeId) return false;
       }
 
-      // فلتر البحث النصي
-      if (term) {
-        const code = (app.referenceCode || '').toLowerCase();
-        const awardTitle =
-          typeof app.awardId === 'object' && app.awardId
-            ? (app.awardId.title || '').toLowerCase()
-            : '';
-        const applicantName =
-          typeof app.applicantId === 'object' && app.applicantId
-            ? (app.applicantId.fullName || '').toLowerCase()
-            : '';
-        if (
-          !code.includes(term) &&
-          !awardTitle.includes(term) &&
-          !applicantName.includes(term)
-        ) {
-          return false;
-        }
-      }
-
       return true;
     });
+
+    const direction = this.sortFilter === 'oldest' ? 1 : -1;
+    this.filteredApplications = [...filtered].sort(
+      (a, b) => direction * (this.toTime(a.createdAt) - this.toTime(b.createdAt)),
+    );
 
     this.totalPages = Math.max(
       1,
@@ -232,6 +231,68 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
     }
 
     this.cdr.markForCheck();
+    this.loadNotesForVisible();
+  }
+
+  /* -------- ملاحظة المحكّم على الكارت (آخر ملاحظة من تقييم الطلب) -------- */
+
+  private latestNoteByApp = new Map<string, string>();
+  private notesLoadingFor = new Set<string>();
+
+  getLatestNote(app: HumanAppreciationApplication): string {
+    return this.latestNoteByApp.get(app._id) || this.extractNoteFromEvaluations((app as any).evaluations) || '';
+  }
+
+  private loadNotesForVisible(): void {
+    const missing = this.paginatedApplications.filter(
+      (app) =>
+        !!app._id &&
+        !this.latestNoteByApp.has(app._id) &&
+        !this.notesLoadingFor.has(app._id),
+    );
+    if (!missing.length) return;
+    missing.forEach((app) => this.notesLoadingFor.add(app._id));
+    forkJoin(
+      missing.map((app) =>
+        this.service.getEvaluations(app._id).pipe(catchError(() => of(null))),
+      ),
+    )
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((results) => {
+        missing.forEach((app, index) => {
+          this.notesLoadingFor.delete(app._id);
+          const res: any = results[index];
+          this.latestNoteByApp.set(app._id, this.extractNoteFromEvaluations(res?.evaluations) || '');
+        });
+        this.cdr.markForCheck();
+      });
+  }
+
+  /** آخر نص ملاحظة غير فارغ من evaluations الطلب (ملاحظات المحكّم لكل بند). */
+  private extractNoteFromEvaluations(evaluations: any): string {
+    if (!Array.isArray(evaluations) || !evaluations.length) return '';
+    const sorted = [...evaluations].sort(
+      (a, b) =>
+        new Date(b?.updatedAt || b?.createdAt || 0).getTime() -
+        new Date(a?.updatedAt || a?.createdAt || 0).getTime(),
+    );
+    for (const ev of sorted) {
+      const raw = ev?.evaluation?.notes ?? ev?.notes ?? null;
+      if (Array.isArray(raw)) {
+        const texts = raw
+          .map((n: any) => String(n?.text || '').trim())
+          .filter(Boolean);
+        if (texts.length) return texts[texts.length - 1];
+        continue;
+      }
+      if (raw && typeof raw === 'object') {
+        const texts = Object.values(raw)
+          .map((v) => (typeof v === 'string' ? v.trim() : ''))
+          .filter(Boolean);
+        if (texts.length) return texts[texts.length - 1];
+      }
+    }
+    return '';
   }
 
   onStatusChange(): void {
@@ -239,8 +300,47 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  /* -------- قيم القوائم المنسدلة المشتركة (اختيار واحد فوق نفس الـFormControls) -------- */
+
+  get prizeSelectOptions(): Array<{ value: string; label: string }> {
+    return this.availablePrizes.map((p) => ({ value: p._id, label: p.title || '' }));
+  }
+
+  get statusSelectOptions(): Array<{ value: string; label: string }> {
+    return this.statusOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: o.value as string, label: o.label }));
+  }
+
+  readonly sortSelectOptions = [{ value: 'oldest', label: 'الأقدم أولًا' }];
+
+  private lastSelected(values: string[]): string {
+    return values[values.length - 1] || '';
+  }
+
+  onPrizeSelectChange(values: string[]): void {
+    this.prizeControl.setValue(this.lastSelected(values) || 'all');
+  }
+
+  onStatusSelectChange(values: string[]): void {
+    const value = this.lastSelected(values);
+    this.selectedStatus = (value || 'all') as HumanAppreciationStatus | 'all';
+    this.onStatusChange();
+  }
+
+  onSortSelectChange(values: string[]): void {
+    this.sortFilter = values.includes('oldest') ? 'oldest' : '';
+    this.currentPage = 1;
+    this.applyFilters();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
+    this.loadNotesForVisible();
+  }
+
   clearFilters(): void {
-    this.searchControl.setValue('', { emitEvent: false });
+    this.sortFilter = '';
     this.selectedStatus = 'all';
     this.prizeControl.setValue('all', { emitEvent: false });
     this.currentPage = 1;
@@ -254,7 +354,7 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
 
   get hasActiveFilters(): boolean {
     return (
-      !!this.searchControl.value?.trim() ||
+      this.sortFilter === 'oldest' ||
       this.selectedStatus !== 'all' ||
       (!!this.prizeControl.value && this.prizeControl.value !== 'all')
     );
@@ -617,6 +717,10 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
     return award.title || award.name || 'جائزة بدون اسم';
   }
 
+  getSectorLabel(app: HumanAppreciationApplication): string {
+    return `قطاع ${this.sectorName}`;
+  }
+
   getApplicantName(app: HumanAppreciationApplication): string {
     const applicant = (app.applicantId as any) || (app as any).applicant;
     if (!applicant || typeof applicant === 'string') return 'غير معروف';
@@ -651,6 +755,19 @@ export class HumanAppreciationListComponent implements OnInit, OnDestroy {
   getFinalScore(app: HumanAppreciationApplication): string {
     const score = app.finalAvgScore;
     return score === null || score === undefined ? '—' : String(score);
+  }
+
+  formatDateTime(value: string | null, fallback = '—'): string {
+    if (!value) return fallback;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return fallback;
+    return d.toLocaleString('ar-EG', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
   }
 
   formatDate(value: string | null, fallback = '—'): string {
