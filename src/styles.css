@@ -3,7 +3,7 @@
    نظام إدارة الجوائز
    ============================================ */
 @import url('https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css');
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
 
 /* القطاع الإنساني — tokens */
 @import './app/appreciation-human/_design-tokens.css';
@@ -23,7 +23,7 @@
   --primary-lighter:    #3b6491;
 
   /* ===== Backgrounds ===== */
-  --bg-page:            #f8fafc;
+  --bg-page:            #f5f7fb;
   --bg-white:           #ffffff;
   --bg-soft:            #f1f5f9;
   --bg-navy:            #1f4168;
@@ -87,8 +87,8 @@
   --btn-radius-soft:    8px;
 
   /* ===== Font (هوية التقديرية الإنسانية: IBM Plex + Cairo) ===== */
-  --font-family:        'IBM Plex Sans Arabic', 'Cairo', 'Tahoma', 'Arial', sans-serif;
-  --font-arabic:        'IBM Plex Sans Arabic', 'Cairo', 'Tahoma', sans-serif;
+  --font-family:        'Cairo', 'IBM Plex Sans Arabic', 'Tahoma', 'Arial', sans-serif;
+  --font-arabic:        'Cairo', 'IBM Plex Sans Arabic', 'Tahoma', sans-serif;
 
   --fs-xs:              11px;
   --fs-sm:              13px;
@@ -136,7 +136,7 @@
   /* ===== Gold — لمسات الجائزة التقديرية (متاح لكل الصفحات) ===== */
   --gold:               #b98a1e;
   --gold-strong:        #9a7414;
-  --gold-bright:        #e0b64a;
+  --gold-bright:        #e3b44b;
   --gold-soft:          #fdf6e3;
   --gold-line:          #ecd9a0;
   --gold-text:          #8a5a00;
@@ -147,13 +147,13 @@
   --transition-slow:    all 0.4s ease;
 
   /* ===== Buttons (نظام موحّد لكل الموقع) ===== */
-  --radius-btn:         12px;
-  --radius-btn-sm:      10px;
+  --radius-btn:         14px;
+  --radius-btn-sm:      12px;
   --radius-btn-lg:      16px;
   --btn-h:              48px;
   --btn-h-sm:           40px;
   --btn-h-lg:           54px;
-  --btn-ring:           rgba(31, 65, 104, 0.3);
+  --btn-ring:           rgba(227, 180, 75, 0.55);
   --btn-ring-danger:    rgba(220, 38, 38, 0.3);
   --btn-shadow:         0 6px 16px rgba(31, 65, 104, 0.26);
   --btn-shadow-hover:   0 12px 26px rgba(31, 65, 104, 0.32);
@@ -163,14 +163,14 @@
 
   /* ===== Inputs (نظام موحّد — أي صفحة تقدر تغيّر الألوان من هنا) ===== */
   --input-h:            48px;
-  --input-radius:       12px;
+  --input-radius:       14px;
   --input-bg:           #ffffff;
   --input-border:       #d7dee8;
   --input-border-hover: #b6c4d6;
   --input-text:         #111827;
   --input-placeholder:  #9aa7b8;
   --input-focus:        #1f4168;
-  --input-ring:         rgba(31, 65, 104, 0.14);
+  --input-ring:         rgba(227, 180, 75, 0.32);
   --input-disabled-bg:  #f1f5f9;
   --input-shadow:       0 1px 2px rgba(15, 23, 42, 0.04);
   --input-pad-icon:     44px;
@@ -383,22 +383,31 @@ button {
 }
 
 /* --- Primary (الزر الأساسي) --- */
+/* صيغة الـprimary (ج): تعبئة navy صريحة وحد ذهبي 1.5px — من غير gold gradient */
 .btn-primary {
   min-height: var(--btn-h-lg);
   padding: 10px 30px;
   font-size: var(--fs-lg);
   font-weight: var(--fw-bold);
   color: var(--text-white);
-  background-color: var(--primary);
-  background-image: var(--btn-sheen),
-    linear-gradient(135deg, var(--primary-light), var(--primary) 55%, var(--primary-dark));
+  background-color: #0f1e3d;
+  background-image: none;
+  border: 1.5px solid var(--gold-bright);
   box-shadow: var(--btn-shadow);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-image: var(--btn-sheen),
-    linear-gradient(135deg, #35608f, var(--primary) 45%, var(--primary-darker));
+  background-color: #1b2f5c;
+  background-image: none;
   box-shadow: var(--btn-shadow-hover);
+}
+
+/* الـdisabled محايد من غير حد ذهبي */
+.btn-primary:disabled {
+  background-color: var(--bg-soft);
+  background-image: none;
+  border-color: var(--border-light);
+  color: var(--text-muted);
 }
 
 /* --- Success --- */
@@ -1068,9 +1077,9 @@ body .input-container textarea:-webkit-autofill {
   border-radius: var(--radius-2xl);
   color: #fff;
   background:
-    radial-gradient(60% 120% at 100% 0%, rgba(224, 182, 74, 0.28), transparent 60%),
+    radial-gradient(60% 120% at 100% 0%, rgba(227, 180, 75, 0.28), transparent 60%),
     radial-gradient(55% 110% at 0% 100%, rgba(59, 100, 145, 0.6), transparent 65%),
-    linear-gradient(120deg, #0f2740, #1f4168 55%, #2a527f);
+    linear-gradient(120deg, #0f1e3d, #1b2f5c 55%, #16294d);
   box-shadow: 0 24px 48px -26px rgba(22, 51, 80, 0.65);
 }
 
@@ -1092,7 +1101,7 @@ body .input-container textarea:-webkit-autofill {
   position: absolute;
   z-index: -1;
   inset-inline-end: -90px;
-  top: -130px;
+  inset-block-start: -130px;
   width: 320px;
   height: 320px;
   border-radius: 50%;
@@ -1139,12 +1148,8 @@ body .input-container textarea:-webkit-autofill {
 }
 
 .page-header:not(.hero) .btn-primary {
-  background: var(--gold);
-  box-shadow: 0 8px 18px -8px rgba(185, 138, 30, 0.7);
-}
-
-.page-header:not(.hero) .btn-primary:hover:not(:disabled) {
-  background: var(--gold-strong);
+  /* الـprimary (ج) فوق الهيرو زي أي مكان: navy + حد ذهبي — من غير تعبئة ذهبية */
+  box-shadow: 0 8px 18px -8px rgba(15, 30, 61, 0.7);
 }
 
 .page-header:not(.hero) .btn-outline {
@@ -2066,7 +2071,7 @@ body.app-confirm-open {
 
   /* ===== Motion ===== */
   --duration-fast:     150ms;
-  --duration-base:     220ms;
+  --duration-base:     180ms;
   --duration-slow:     320ms;
   --ease-out:          cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out:       cubic-bezier(0.4, 0, 0.2, 1);

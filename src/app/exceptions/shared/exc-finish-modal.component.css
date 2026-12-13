@@ -1,0 +1,77 @@
+:host {
+  display: block;
+}
+
+.exc-finish-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 4px;
+}
+
+.exc-finish-score {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e9eef6;
+  border-radius: 12px;
+  background: #f8fafd;
+}
+
+.exc-finish-score-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #0f1e3d;
+}
+
+.exc-finish-score-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f1e3d;
+  font-variant-numeric: tabular-nums;
+}
+
+.exc-finish-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-block-size: 220px;
+  overflow-y: auto;
+}
+
+.exc-finish-lines li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #334155;
+  line-height: 1.6;
+}
+
+.exc-finish-lines strong {
+  font-variant-numeric: tabular-nums;
+  color: #0f1e3d;
+  white-space: nowrap;
+}
+
+.exc-finish-status {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.exc-finish-status-label {
+  font-weight: 800;
+  color: #0f1e3d;
+}

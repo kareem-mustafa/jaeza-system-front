@@ -270,6 +270,11 @@
         </button>
 
         <!-- التقارير — نفس الشرط زي ما هو (الأدمن مش داخل فيه) -->
+        <button *ngIf="canManageStatus" type="button" class="hd-btn hd-btn--primary" (click)="openStatusModal()"
+          title="تغيير حالة الطلب">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          تغيير حالة الطلب
+        </button>
         <ng-container *ngIf="canGenerateReport">
           <button type="button" class="hd-btn hd-btn--outline" (click)="downloadEvaluationReport()"
             [disabled]="reportLoading" title="إنشاء التقرير">
@@ -284,11 +289,6 @@
         </ng-container>
 
         <!-- الإدارة — «تغيير حالة الطلب» هو الزرار الأساسي الذهبي -->
-        <button *ngIf="canManageStatus" type="button" class="hd-btn hd-btn--primary" (click)="openStatusModal()"
-          title="تغيير حالة الطلب">
-          <i class="fa-solid fa-arrows-rotate"></i>
-          تغيير حالة الطلب
-        </button>
         <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openJudgeModal()"
           [disabled]="!isAwardClosed" [title]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
           <i class="fa-solid fa-users-gear"></i>

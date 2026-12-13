@@ -53,37 +53,15 @@
 }
 
 /* ---------- Stats ---------- */
-.stats {
-  display: grid;
-  /* توزيع تلقائي متساوٍ؛ والأحجام الأكبر/الأصغر مضبوطة بقواعد الحاوية أدناه (7 / 4+3 / 3 / 2) */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
-  gap: var(--ds-gap);
-  margin-bottom: var(--ds-space-section);
-}
 
-@container (min-width: 1330px) {
-  .stats {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-}
 
-@container (min-width: 900px) and (max-width: 1329px) {
-  .stats {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 
-@container (max-width: 899px) {
-  .stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
 
-@container (max-width: 559px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+
+
+
+
+
 
 .stat-card {
   display: flex;
@@ -133,39 +111,20 @@
 .scientific-judge-applications .filters {
   display: flex;
   flex-wrap: nowrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
   width: 100%;
   height: auto;            /* بلاش height ثابت: الارتفاع بييجي من الحقول + الـ padding */
   padding: 14px 16px;      /* مسافة حوالين الحقول */
 }
 
-.scientific-judge-applications .filter-fields {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
 
-.scientific-judge-applications .search-input,
-.scientific-judge-applications .filter-select {
-  flex: 1 1 0;
-  min-width: 0;
-}
 
-.scientific-judge-applications .search-input {
-  position: relative;
-}
 
-.scientific-judge-applications .search-input i {
-  position: absolute;
-  top: 50%;
-  inset-inline-start: var(--space-base);
-  transform: translateY(-50%);
-  color: var(--gray-400);
-  pointer-events: none;
-}
+
+
+
+
 
 /* الثلاث حقول بنفس الارتفاع بالظبط */
 .scientific-judge-applications .search-input input,
@@ -176,9 +135,7 @@
   font-size: var(--ds-body-size);
 }
 
-.scientific-judge-applications .search-input input {
-  padding: 0 var(--input-pad-icon) 0 var(--input-pad-right);
-}
+
 
 .scientific-judge-applications .filter-select {
   font-weight: var(--fw-semibold);
@@ -186,12 +143,7 @@
   cursor: pointer;
 }
 
-.scientific-judge-applications .search-input input:focus,
-.scientific-judge-applications .filter-select:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-ring);
-  outline: none;
-}
+
 
 /* ---------- Status badge (span.status) ---------- */
 .scientific-judge-applications .status {
@@ -217,38 +169,13 @@
 
 /* ---------- Cards (compact) ----------
    كل الكلاسات بادئة بـ sp- كي لا يحدث تعارض مع ستايل global */
-.scientific-judge-applications .sp-grid {
-  display: grid;
-  /* 460px ليأتي 3 أزرار في سطر واحد */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
-  gap: 16px;
-  margin-bottom: 24px;
-}
 
-.scientific-judge-applications .sp-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
-  padding: 16px 18px;
-  background: var(--ds-surface);
-  border: 1px solid var(--ds-line);
-  border-radius: var(--ds-radius-card);
-  box-shadow: var(--ds-shadow-card);
-  transition: border-color var(--ds-duration) var(--ds-ease);
-}
-.scientific-judge-applications .sp-card:hover {
-  border-color: var(--accent);
-}
+
+
+
 
 /* المتقدم + الحالة */
-.scientific-judge-applications .sp-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
+
 .scientific-judge-applications .sp-owner {
   display: flex;
   align-items: center;
@@ -292,49 +219,14 @@
 }
 
 /* الجائزة: سطرين بحد أقصى */
-.scientific-judge-applications .sp-award {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin: 0;
-  font-size: 0.88rem;
-  font-weight: 600;
-  line-height: 1.55;
-  color: var(--gray-700);
-}
-.scientific-judge-applications .sp-award i {
-  flex-shrink: 0;
-  margin-top: 4px;
-  color: var(--accent);
-}
-.scientific-judge-applications .sp-award span {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
+
+
+
 
 /* شرايح: الكود / التاريخ / الأبحاث */
-.scientific-judge-applications .sp-meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, auto));
-  justify-content: space-between;
-  gap: 8px;
-}
+
 .scientific-judge-applications .sp-ref,
-.scientific-judge-applications .sp-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 28px;
-  padding: 0 10px;
-  font-size: 0.78rem;
-  line-height: 1;
-  white-space: nowrap;
-  border-radius: 999px;
-}
+
 .scientific-judge-applications .sp-ref {
   font-family: 'Courier New', monospace;
   font-weight: 800;
@@ -342,31 +234,12 @@
   color: var(--ds-brand);
   background: var(--ds-brand-soft);
 }
-.scientific-judge-applications .sp-chip {
-  font-weight: 600;
-  color: var(--gray-700);
-  background: var(--gray-50, #f8fafc);
-  border: 1px solid var(--ds-line);
-}
-.scientific-judge-applications .sp-chip i {
-  font-size: 0.8rem;
-  color: var(--accent);
-}
-.scientific-judge-applications .sp-chip strong {
-  font-weight: 800;
-  color: var(--ds-ink);
-}
+
+
+
 
 /* الأزرار */
-.scientific-judge-applications .sp-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid var(--ds-line);
-}
+
 .scientific-judge-applications .sp-btn {
   display: inline-flex;
   align-items: center;
@@ -450,16 +323,13 @@
   .scientific-judge-applications { padding: 16px; }
   .page-header { flex-direction: column; align-items: flex-start; }
   .scientific-judge-applications .filters { flex-direction: column; align-items: stretch; }
-  .scientific-judge-applications .filter-fields { flex-direction: column; align-items: stretch; }
-  .scientific-judge-applications .search-input,
-  .scientific-judge-applications .filter-select { flex: none; width: 100%; }
-  .scientific-judge-applications .sp-grid { grid-template-columns: 1fr; }
+  
+  
+  
 }
 
 @media (max-width: 520px) {
-  .scientific-judge-applications .sp-meta {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  
   .scientific-judge-applications .sp-btn--primary {
     flex: 1 1 100%;
   }
@@ -467,4 +337,36 @@
 
 @media (prefers-reduced-motion: reduce) {
   .scientific-judge-applications * { transition: none !important; }
+}
+
+/* §5 قوائم: إحصاءات/كروت بشريط علوي + زر أساسي (ج) — الهيرو navy من التصميم العام */
+.stat-card { position: relative; overflow: hidden; border-top: 4px solid var(--tm-gold, #e3b44b); }
+.stat-body strong { font-size: 28px; font-weight: 800; }
+.stat-body span { font-size: 12px; }
+
+.scientific-judge-applications .btn-primary { background: var(--tm-navy, #0f1e3d); border: 1.5px solid var(--tm-gold, #e3b44b); color: #fff; }
+.scientific-judge-applications .btn-primary:hover:not(:disabled) { background: var(--tm-navy-2, #1b2f5c); border-color: var(--tm-gold, #e3b44b); }
+.scientific-judge-applications .btn-primary:disabled { background: var(--gray-100, #f1f5f9); border-color: var(--ds-line); color: var(--ds-muted); }
+.scientific-judge-applications .sp-btn--primary { background: var(--tm-navy, #0f1e3d); border: 1.5px solid var(--tm-gold, #e3b44b); color: #fff; }
+.scientific-judge-applications .sp-btn--primary:hover:not(:disabled) { background: var(--tm-navy-2, #1b2f5c); border-color: var(--tm-gold, #e3b44b); }
+.scientific-judge-applications .sp-btn--primary:disabled { background: var(--gray-100, #f1f5f9); border-color: var(--ds-line); color: var(--ds-muted); }
+
+/* جدول موحّد + صف إحصاءات موحّد */
+.table-wrapper { position: relative; background: #fff; border-radius: 20px; overflow-x: auto; box-shadow: var(--ds-shadow-card); border: 1px solid var(--ds-line); margin-bottom: 24px; }
+.assigned-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.assigned-table thead { background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-soft-2) 100%); }
+.assigned-table thead th { padding: 14px 18px; text-align: right; font-weight: 800; color: var(--primary-darker); font-size: 12px; border-bottom: 1px solid var(--primary-soft-2); white-space: nowrap; }
+.assigned-table tbody td { padding: 14px 18px; color: var(--gray-700); vertical-align: middle; }
+.assigned-table tbody tr { border-bottom: 1px solid var(--gray-100); }
+.assigned-table .cell-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-start; }
+.assigned-table .sp-btn { flex: none; min-height: 34px; }
+.assigned-table .sp-upload { flex: none; }
+@media (max-width: 900px) { .statrow { grid-template-columns: repeat(2, 1fr) !important; } }
+@media (max-width: 768px) {
+  .assigned-table { min-width: auto; display: block; }
+  .assigned-table thead { display: none; }
+  .assigned-table tbody { display: block; }
+  .assigned-table tbody tr { display: block; background: #fff; border: 1px solid var(--ds-line); border-radius: 20px; margin-bottom: 12px; padding: 14px 16px; }
+  .assigned-table tbody td { display: flex; align-items: center; justify-content: space-between; text-align: right; padding: 8px 0; border-bottom: 1px dashed var(--gray-100); gap: 10px; }
+  .assigned-table tbody td:last-child { border-bottom: none; padding-top: 12px; }
 }

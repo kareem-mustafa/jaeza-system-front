@@ -1,0 +1,10 @@
+<div class="exc-stat-cards" [attr.aria-label]="ariaLabel || null">
+  <div class="exc-stat-card" *ngFor="let card of cards; trackBy: trackByLabel">
+    <span class="exc-stat-icon" *ngIf="card.icon" aria-hidden="true"><i class="fa-solid" [ngClass]="card.icon"></i></span>
+    <span class="exc-stat-main">
+      <span class="exc-stat-num ltr-num">{{ card.value }}</span>
+      <span class="exc-stat-label">{{ card.label }}</span>
+      <span class="exc-stat-bar" aria-hidden="true"><span class="exc-stat-bar-fill" [style.inlineSize.%]="barPercent(card)"></span></span>
+    </span>
+  </div>
+</div>

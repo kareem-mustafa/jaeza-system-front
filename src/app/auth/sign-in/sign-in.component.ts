@@ -79,6 +79,8 @@ export class SignInComponent implements OnInit, OnDestroy {
       // ✅ كل القيود من قواعد الباك (GET /api/config/form-rules)
       email: ['', this.formRules.validators('auth', 'email')],
       password: ['', this.formRules.validators('auth', 'password')],
+      // اختيار محلي فقط — لا يُرسل في جسم الطلب، ويحدد مكان تخزين الجلسة
+      rememberMe: [false],
     });
   }
 
@@ -105,13 +107,6 @@ export class SignInComponent implements OnInit, OnDestroy {
       this.route.snapshot.queryParamMap.get('returnUrl')
     );
     this.readRedirectReason();
-
-    const savedEmail = localStorage.getItem('saved_email');
-    const savedRemember = localStorage.getItem('remember_me') === 'true';
-
-    if (savedEmail && savedRemember) {
-      this.loginForm.patchValue({ email: savedEmail });
-    }
 
     // فور تعديل المستخدم لأي حقل يُزال خطؤه القديم فورًا
     // كي لا يُغلق على رسالة خطأ من محاولة سابقة.
@@ -143,9 +138,9 @@ export class SignInComponent implements OnInit, OnDestroy {
     this.fieldErrors = {};
     this.summaryErrors = [];
 
-    const { email, password } = this.loginForm.value;
+    const { email, password, rememberMe } = this.loginForm.value;
 
-    this.authService.login(email, password).subscribe({
+    this.authService.login(email, password, !!rememberMe).subscribe({
       next: (response) => {
         this.isLoading = false;
         this.success = response?.message || 'تم تسجيل الدخول بنجاح! جاري التحويل...';

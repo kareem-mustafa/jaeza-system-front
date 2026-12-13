@@ -21,10 +21,12 @@ import {
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import {
+  awardCategoryIdOf,
   awardCategoryTitleOf,
   awardTypeTitleOf,
   matchesAwardScope,
 } from '../../core/utils/award-scope';
+import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 
 @Component({
   selector: 'app-select-award',
@@ -44,6 +46,24 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   /** أهلية كل جائزة فرعية على الكروت — بالمفتاح `_id`. */
   eligibilityByAwardId: Record<string, AwardEligibility | null> = {};
   private sectorTitle: string | null = null;
+  private initialCategoryId = '';
+
+  subAwardFilters: string[] = [];
+  sectorFilters: string[] = [];
+  statusFilters: string[] = [];
+
+  readonly statusSelectOptions: SearchableSelectOption[] = [
+    { value: 'open', label: 'مفتوحة' },
+    { value: 'closed', label: 'مغلقة' },
+    { value: 'closing', label: 'تنتهي قريبًا' },
+  ];
+
+  readonly awardChips: Array<{ value: string; label: string }> = [
+    { value: 'all', label: 'كل الجوائز' },
+    { value: 'open', label: 'مفتوحة' },
+    { value: 'closed', label: 'مغلقة' },
+    { value: 'closing', label: 'تنتهي قريبًا' },
+  ];
 
   private destroy$ = new Subject<void>();
 
@@ -65,6 +85,7 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
       sector && String(sector.typeId) === String(this.prizeId)
         ? sector._id
         : '';
+    this.initialCategoryId = this.categoryId;
 
     if (!this.prizeId) {
       this.error = 'لم يتم تحديد الجائزة الفرعية';
@@ -165,6 +186,97 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     });
   }
 
+  get subAwardOptions(): SearchableSelectOption[] {
+    return this.awards
+      .filter((a) => !!a.title)
+      .map((a) => ({ value: a._id, label: a.title as string }));
+  }
+
+  get sectorOptions(): SearchableSelectOption[] {
+    const seen = new Map<string, string>();
+    for (const award of this.awards) {
+      const id = awardCategoryIdOf(award);
+      const title = awardCategoryTitleOf(award);
+      if (id && title && !seen.has(id)) seen.set(id, title);
+    }
+    return Array.from(seen, ([value, label]) => ({ value, label }));
+  }
+
+  isClosingSoon(award: Award): boolean {
+    const days = this.getDaysRemaining(award);
+    return days !== null && days >= 0 && days <= 7 && this.canEnterAward(award);
+  }
+
+  // pending-backend: subAward, status — filtering client-side until the API accepts it
+  // pending-backend: category — a single sector uses the category path; multiple sectors filter client-side
+  get filteredAwards(): Award[] {
+    return this.awards.filter((award) => {
+      if (this.subAwardFilters.length && !this.subAwardFilters.includes(award._id)) return false;
+      if (
+        this.sectorFilters.length &&
+        !this.sectorFilters.includes(awardCategoryIdOf(award))
+      ) {
+        return false;
+      }
+      if (this.statusFilters.length) {
+        const open = this.canEnterAward(award);
+        const matches =
+          (open && this.statusFilters.includes('open')) ||
+          (!open && this.statusFilters.includes('closed')) ||
+          (this.isClosingSoon(award) && this.statusFilters.includes('closing'));
+        if (!matches) return false;
+      }
+      return true;
+    });
+  }
+
+  get hasAwardFilters(): boolean {
+    return (
+      this.subAwardFilters.length > 0 ||
+      this.sectorFilters.length > 0 ||
+      this.statusFilters.length > 0
+    );
+  }
+
+  onSectorSelectionChange(values: string[]): void {
+    this.sectorFilters = values;
+    if (values.length === 1) {
+      // قطاع واحد مختار → مسار التصنيف الحقيقي
+      if (values[0] !== this.categoryId) {
+        this.categoryId = values[0];
+        this.loadAwards();
+      }
+    } else if (values.length === 0) {
+      if (this.categoryId !== this.initialCategoryId) {
+        this.categoryId = this.initialCategoryId;
+        this.loadAwards();
+      }
+    } else if (this.categoryId) {
+      // قطاعات متعددة → تحميل نطاق الجائزة كله ثم فلترة محليًا
+      this.categoryId = '';
+      this.loadAwards();
+    }
+  }
+
+  isChipActive(value: string): boolean {
+    if (value === 'all') return this.statusFilters.length === 0;
+    return this.statusFilters.length === 1 && this.statusFilters[0] === value;
+  }
+
+  onChipClick(value: string): void {
+    if (value === 'all' || this.isChipActive(value)) {
+      this.statusFilters = [];
+    } else {
+      this.statusFilters = [value];
+    }
+  }
+
+  clearAwardFilters(): void {
+    this.subAwardFilters = [];
+    this.statusFilters = [];
+    this.onSectorSelectionChange([]);
+  }
+
   /* ============================================================
      Actions
   ============================================================ */
@@ -256,6 +368,10 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     return this.awards.filter((a) => !this.canEnterAward(a)).length;
   }
 
+  get closingSoonCount(): number {
+    return this.awards.filter((a) => this.isClosingSoon(a)).length;
+  }
+
   /* ============================================================
      Status helpers
   ============================================================ */
@@ -305,6 +421,10 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
 
   trackByAwardId(_: number, award: Award): string {
     return award._id;
+  }
+
+  trackByChipValue(_: number, chip: { value: string }): string {
+    return chip.value;
   }
 
   getDaysRemaining(award: Award): number | null {

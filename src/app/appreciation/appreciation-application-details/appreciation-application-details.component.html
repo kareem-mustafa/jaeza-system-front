@@ -63,6 +63,11 @@
           <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'"></i>
           إنهاء التحكيم
         </button>
+        <button *ngIf="canManageStatus" type="button" class="hd-btn hd-btn--primary" (click)="openStatusModal()"
+          title="تغيير حالة الطلب">
+          <i class="fa-solid fa-arrows-rotate"></i>
+          تغيير حالة الطلب
+        </button>
         <ng-container *ngIf="canGenerateReport">
           <button type="button" class="hd-btn hd-btn--outline" (click)="downloadEvaluationReport()"
             [disabled]="reportLoading" title="إنشاء التقرير">
@@ -75,17 +80,12 @@
             عرض التقرير
           </button>
         </ng-container>
-        <button *ngIf="canManageStatus" type="button" class="hd-btn hd-btn--primary" (click)="openStatusModal()"
-          title="تغيير حالة الطلب">
-          <i class="fa-solid fa-arrows-rotate"></i>
-          تغيير حالة الطلب
-        </button>
         <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openJudgeModal()"
           [disabled]="!isAwardClosed" [title]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
           <i class="fa-solid fa-users-gear"></i>
           إدارة المحكّمين
         </button>
-        <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--primary hd-fourth-cta"
+        <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline hd-fourth-cta"
           (click)="openFourthPanel()"
           [title]="fourthAvailable ? 'المحكّم الرابع متاح للتعيين من قائمة المحكّمين' : 'حالة المحكّم الرابع'">
           <i class="fa-solid fa-user-shield"></i>

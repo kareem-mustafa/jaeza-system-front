@@ -1,123 +1,151 @@
-<div class="evaluations-page" dir="rtl">
+<div class="evaluations-page exc-page" dir="rtl">
 
-  <header class="welcome-header">
-    <div class="welcome-content">
-      <div class="welcome-avatar" aria-hidden="true">
-        <span><i class="fa-solid fa-gavel"></i></span>
-      </div>
-      <div class="welcome-text">
-        <h1>تعديل درجات المحكم وحالة التحكيم</h1>
-        <p>
-          <i class="fa-solid fa-circle-info"></i>
-          اختر تحكيمًا لعرض درجاته وتعديلها وإعادة فتحه للتحكيم عند الحاجة
-        </p>
-      </div>
-    </div>
-  </header>
+  <app-exc-header
+    icon="fa-gavel"
+    title="تعديل درجات المحكم وحالة التحكيم"
+    description="اختر تحكيمًا لعرض درجاته وتعديلها وإعادة فتحه للتحكيم عند الحاجة"
+  ></app-exc-header>
 
-  <div class="filters-bar">
-    <div class="filter-group">
-      <div class="input-icon-wrapper">
-        <i class="fa-solid fa-magnifying-glass input-icon"></i>
-        <input type="text" class="form-control" placeholder="ابحث باسم المتقدم أو بريده أو كود الطلب..."
-          [value]="searchTerm" (input)="onSearchInput($event)" />
-      </div>
-    </div>
+  <app-exc-stat-cards [cards]="countsCards" ariaLabel="ملخص التحكيمات"></app-exc-stat-cards>
 
-    <div class="filter-group">
-      <select class="form-control" [(ngModel)]="prizeFilter" (change)="onPrizeFilterChange()" aria-label="فلتر الجائزة">
-        <option value="">كل الجوائز</option>
-        <option *ngFor="let prize of prizes" [value]="prize._id">{{ prize.title }}</option>
-      </select>
-    </div>
+  <div class="exc-filter-bar">
+    <app-exc-search
+      label="البحث"
+      [value]="searchText"
+      [suggestions]="suggestions"
+      [loadingSuggestions]="loadingSuggestions"
+      (queryChange)="onSearchQuery($event)"
+      (suggestionSelected)="onSuggestionSelected($event)"
+    ></app-exc-search>
 
-    <div class="filter-group">
-      <select class="form-control" [(ngModel)]="sectorFilter" (change)="loadEvaluations()" aria-label="فلتر القطاع">
-        <option value="">كل القطاعات</option>
-        <option *ngFor="let sector of filterSectors" [value]="sector._id">{{ sector.title }}</option>
-      </select>
-    </div>
+    <app-searchable-select label="الجائزة" allLabel="كل الجوائز" [options]="prizeOptions"
+      [selected]="prizeFilters" (selectedChange)="onPrizeSelectionChange($event)"></app-searchable-select>
 
-    <div class="filter-group">
-      <select class="form-control" [(ngModel)]="judgingFilter" (change)="loadEvaluations()" aria-label="فلتر حالة التحكيم">
-        <option value="">كل حالات التحكيم</option>
-        <option value="not_started">لم يبدأ التحكيم</option>
-        <option value="started">بدأ التحكيم</option>
-        <option value="finished">أنهى التحكيم</option>
-      </select>
+    <app-searchable-select label="القطاع" allLabel="كل القطاعات" [options]="sectorOptions"
+      [(selected)]="sectorFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <app-searchable-select label="حالة التحكيم" allLabel="كل حالات التحكيم" [options]="judgingOptions"
+      [(selected)]="judgingFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <app-searchable-select label="المحكم" allLabel="كل المحكمين" [options]="judgeOptions"
+      [(selected)]="judgeFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <app-searchable-select label="حكم التحكيم" allLabel="كل الأحكام" [options]="verdictOptions"
+      [(selected)]="verdictFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <div class="exc-filter-field exc-filter-field-date">
+      <label class="exc-filter-label" for="evaluations-from">من تاريخ</label>
+      <input id="evaluations-from" type="date" class="exc-filter-input" [(ngModel)]="dateFrom" (change)="onFilterChange()" />
     </div>
 
-    <button class="btn btn-clear" type="button" *ngIf="hasFilters" (click)="clearFilters()">
-      <i class="fa-solid fa-filter-circle-xmark"></i>
-      <span>مسح الفلاتر</span>
+    <div class="exc-filter-field exc-filter-field-date">
+      <label class="exc-filter-label" for="evaluations-to">إلى تاريخ</label>
+      <input id="evaluations-to" type="date" class="exc-filter-input" [(ngModel)]="dateTo" (change)="onFilterChange()" />
+    </div>
+
+    <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
+      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
+      <span>مسح الكل</span>
     </button>
   </div>
 
-  <div class="table-wrapper">
+  <div class="exc-table-wrap">
+    <div class="exc-table-head">
+      <span class="exc-table-title">التحكيمات</span>
+    </div>
+
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل التحكيمات..."></app-page-spinner>
 
-    <table class="evaluations-table">
+    <table class="exc-table" *ngIf="!isLoading">
       <thead>
         <tr>
-          <th><i class="fa-solid fa-user"></i> المتقدم</th>
-          <th><i class="fa-solid fa-hashtag"></i> كود الطلب</th>
-          <th><i class="fa-solid fa-trophy"></i> الجائزة / القطاع</th>
-          <th><i class="fa-solid fa-gavel"></i> المحكم</th>
-          <th><i class="fa-solid fa-flag"></i> حالة التحكيم</th>
-          <th><i class="fa-solid fa-star"></i> الدرجة النهائية</th>
-          <th style="width: 150px;"><i class="fa-solid fa-gears"></i> إجراء</th>
+          <th>المتقدم</th>
+          <th>المحكم</th>
+          <th>الجائزة</th>
+          <th>القطاع</th>
+          <th>الدرجة النهائية</th>
+          <th>حالة التحكيم</th>
+          <th>حكم التحكيم</th>
+          <th>الإجراءات</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let item of evaluations; trackBy: trackByEvaluationId" class="clickable-row"
-          (click)="openDetail(item, $event)">
-          <td class="cell-applicant">
-            <div class="applicant-name">{{ item.applicant?.fullName || '—' }}</div>
-            <div class="applicant-email" *ngIf="item.applicant?.email">{{ item.applicant?.email }}</div>
-          </td>
-          <td>{{ item.referenceCode || '—' }}</td>
+        <tr *ngFor="let item of evaluations; trackBy: trackByEvaluationId" (click)="openDetail(item, $event)">
           <td>
-            <div>{{ item.prize?.title || '—' }}</div>
-            <div class="sub-text">{{ item.sector?.title || '—' }}</div>
+            <span class="exc-cell-person">
+              <span class="exc-avatar" aria-hidden="true">{{ applicantInitial(item) }}</span>
+              <span class="exc-cell-person-text">
+                <span class="exc-cell-name">{{ item.applicant?.fullName || '—' }}</span>
+                <span class="exc-cell-sub" *ngIf="item.referenceCode">{{ item.referenceCode }}</span>
+              </span>
+            </span>
           </td>
           <td>{{ item.judge?.fullName || '—' }}</td>
-          <td><span [class]="judgingClass(item.judgingStatus)">{{ judgingLabel(item.judgingStatus) }}</span></td>
-          <td class="cell-score">{{ item.finalScore ?? '—' }}</td>
+          <td>{{ item.prize?.title || '—' }}</td>
+          <td>{{ item.sector?.title || '—' }}</td>
+          <td><span class="ltr-num">{{ item.finalScore ?? '—' }}</span></td>
+          <td>{{ judgingLabel(item.judgingStatus) }}</td>
+          <td>{{ item.statusOfJudgment || '—' }}</td>
           <td class="cell-actions">
-            <button class="btn btn-sm btn-edit" type="button" (click)="openDetail(item)" title="فتح التحكيم">
-              <i class="fa-solid fa-pen-to-square"></i>
+            <button class="exc-row-btn" type="button" (click)="openDetail(item)" title="تعديل التحكيم">
+              <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
               <span>تعديل</span>
+            </button>
+            <button class="exc-row-btn" type="button" (click)="openFinish(item)"
+              [disabled]="item.judgingStatus === 'finished'" title="إنهاء التحكيم">
+              <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+              <span>إنهاء تحكيم</span>
+            </button>
+            <button class="exc-row-btn" type="button" (click)="openHistory(item)" title="السجل">
+              <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+              <span>السجل</span>
             </button>
           </td>
         </tr>
 
-        <tr *ngIf="!isLoading && evaluations.length === 0">
-          <td colspan="7" class="empty-state">
-            <i class="fa-solid fa-gavel empty-icon"></i>
-            <ng-container *ngIf="hasFilters; else noData">
-              <p class="empty-title">لا توجد نتائج مطابقة</p>
-              <p class="empty-subtitle">يُرجى تعديل البحث أو الفلاتر</p>
-            </ng-container>
-            <ng-template #noData>
-              <p class="empty-title">لا توجد تحكيمات مسجلة حتى الآن</p>
-            </ng-template>
+        <tr *ngIf="evaluations.length === 0">
+          <td colspan="8" class="exc-empty-cell">
+            {{ hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد تحكيمات مسجلة حتى الآن' }}
           </td>
         </tr>
       </tbody>
     </table>
   </div>
 
-  <section class="history-section">
-    <h2 class="section-title">
-      <i class="fa-solid fa-clock-rotate-left"></i>
-      سجل تعديلات التحكيمات
-    </h2>
-    <app-exception-history-table [rows]="historyRows" [busyId]="busyRestoreId"
-      (restoreRequested)="onRestoreRequested($event)"></app-exception-history-table>
-  </section>
+  <app-pagination
+    [page]="page"
+    [pages]="pages"
+    [pageSize]="pageSize"
+    [total]="total"
+    (pageChange)="onPageChange($event)"
+  ></app-pagination>
+
+  <app-exc-history-drawer
+    [visible]="drawerVisible"
+    [title]="drawerTitle"
+    [subtitle]="drawerSubtitle"
+    [meta]="drawerMeta"
+    [movements]="drawerMovements"
+    [loading]="drawerLoading"
+    [busyRestoreId]="busyRestoreId"
+    (close)="closeDrawer()"
+    (restoreRequested)="onRestoreRequested($event)"
+  ></app-exc-history-drawer>
+
+  <app-exc-finish-modal
+    [visible]="finishVisible"
+    [busy]="finishBusy"
+    [finalScore]="finishFinalScore"
+    [lines]="finishLines"
+    [currentStatusLabel]="finishStatusLabel"
+    [verdictOptions]="verdictOptions"
+    [initialVerdict]="finishItem?.statusOfJudgment || null"
+    (close)="closeFinish()"
+    (confirmed)="confirmFinish($event)"
+  ></app-exc-finish-modal>
 
   <app-confirm-dialog [visible]="showRestoreConfirm" message="سيتم استرجاع القيمة السابقة لهذا الحقل، وتُسجَّل عملية الاسترجاع نفسها في السجل"
-    [targetName]="restoreRow ? restoreRow.field : ''" [busy]="busyRestoreId !== null"
+    [targetName]="restoreChange ? restoreChange.field : ''" [busy]="busyRestoreId !== null"
     (confirm)="confirmRestore()" (cancel)="cancelRestore()">
   </app-confirm-dialog>
 </div>

@@ -973,3 +973,182 @@
     transition: none;
   }
 }
+
+/* =========================================================
+   Final design (§3): hero + equal cards + gold medal + CTA
+   ========================================================= */
+:host {
+  background: #f5f7fb;
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.hero-section {
+  background: linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.hero-section::before { background-size: 22px 22px; }
+
+.hero-section::after {
+  inset-inline-end: -90px;
+  inset-block-start: -130px;
+  top: auto;
+}
+
+.hero-medal {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #f8eac7, #e3b44b);
+  color: #0f1e3d;
+  font-size: 26px;
+}
+
+.main-title { font-size: 26px; font-weight: 800; }
+
+.main-title::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: #e3b44b;
+}
+
+.sub-title { font-size: 14px; }
+
+.hero-main-row { align-items: center; }
+
+.section-title {
+  margin: 0 0 16px;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.prizes-grid { align-items: stretch; }
+
+.prize-card {
+  min-block-size: 316px;
+  padding: 22px 20px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.prize-card::before {
+  height: 4px;
+  background: linear-gradient(90deg, #e3b44b, #f8eac7);
+  transform: none;
+}
+
+.prize-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #f8eac7, #e3b44b);
+  color: #0f1e3d;
+  font-size: 24px;
+}
+
+.prize-card:hover .prize-icon,
+.prize-card:focus-within .prize-icon {
+  background: linear-gradient(145deg, #f8eac7, #e3b44b);
+  color: #0f1e3d;
+  transform: none;
+}
+
+.prize-title {
+  min-height: 0;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.prize-for {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+.card-body { margin-bottom: 18px; }
+
+.enter-btn {
+  justify-content: center;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 14px;
+  background: #0f1e3d;
+  box-shadow: inset 0 0 0 1.5px #e3b44b;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.enter-btn::before { display: none; }
+
+.enter-btn:hover:not(:disabled) {
+  background: #1b2f5c;
+  box-shadow: inset 0 0 0 1.5px #e3b44b;
+  transform: none;
+}
+
+.enter-btn:focus-visible,
+.btn-retry:focus-visible {
+  outline: 3px solid #e3b44b;
+  outline-offset: 2px;
+}
+
+.enter-btn:disabled { opacity: 0.65; }
+
+.enter-btn .btn-arrow {
+  display: inline-grid;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+}
+
+.enter-btn:hover:not(:disabled) .btn-arrow {
+  background: transparent;
+  transform: none;
+}
+
+.ltr-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1000px) {
+  .prizes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 590px) {
+  .prizes-grid { grid-template-columns: 1fr; }
+
+  .prize-card { min-block-size: 232px; }
+
+  .hero-medal,
+  .prize-icon {
+    width: 49px;
+    height: 49px;
+    flex-basis: 49px;
+    border-radius: 14px;
+    font-size: 20px;
+  }
+
+  .enter-btn { height: 46px; min-height: 46px; }
+}

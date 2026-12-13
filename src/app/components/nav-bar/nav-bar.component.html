@@ -1,5 +1,12 @@
 <header class="nav-bar" dir="rtl">
   <div class="nav-left">
+    <div class="nav-brand" *ngIf="showBrand">
+      <img src="assets/icons/icon-96x96.png" alt="شعار جامعة قنا" class="nav-brand-logo" width="40" height="40" />
+      <div class="nav-brand-text">
+        <div class="nav-brand-title">نظام الجوائز</div>
+        <div class="nav-brand-subtitle">جامعه قنا</div>
+      </div>
+    </div>
     <div class="welcome-block">
       <h1 class="page-title">
         {{ getfullName() ? 'مرحباً، ' + getfullName() : 'لوحة التحكم' }}

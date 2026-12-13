@@ -45,3 +45,56 @@ export function toDateInputValue(
 
   return `${yyyy}-${mm}-${dd}`;
 }
+
+/* ============================================================
+   فلاتر المدى المطبّق (تعديلات استثنائية §8)
+   القيم تُمرَّر كـ `yyyy-mm-dd` من `<input type="date">`،
+   والعرض `dd/mm/yyyy` لاتيني داخل عنصر معزول الاتجاه.
+   ============================================================ */
+
+/** المدى الافتراضي لشاشات الاستثناءات (§8): نوفمبر 2026. */
+export const EXC_DEFAULT_FROM = '2026-11-01';
+export const EXC_DEFAULT_TO = '2026-11-30';
+/** المدى الافتراضي لشاشة الطلبات (§8.6): آخر شهرين. */
+export const EXC_APPS_DEFAULT_FROM = '2026-10-01';
+export const EXC_APPS_DEFAULT_TO = '2026-11-30';
+
+/** يحوّل قيمة تاريخ إلى `dd/mm/yyyy` للعرض داخل `direction:ltr`. */
+export function formatDdMmYyyy(value: string | Date | null | undefined): string {
+  const input = toDateInputValue(value as string | Date | null | undefined);
+  if (!input) return '—';
+  const [yyyy, mm, dd] = input.split('-');
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+/** هل يقع التاريخ داخل المدى (شامل الطرفين)؟ التاريخ الغائب/غير الصالح يمرّ. */
+export function dateInRange(
+  value: string | Date | null | undefined,
+  from: string,
+  to: string,
+): boolean {
+  const input = toDateInputValue(value as string | Date | null | undefined);
+  if (!input) return true;
+  if (from && input < from) return false;
+  if (to && input > to) return false;
+  return true;
+}
+
+export type RangePreset = '7d' | '30d' | 'month' | '2m';
+
+/**
+ * بريسيتس المدى مثبّتة على مرساة `2026-11-30` (§8) حتى يغطي المدى
+ * الافتراضي كل صفوف الشاشات الحالية بدل الانزلاق مع تاريخ اليوم.
+ */
+export function rangeForPreset(preset: RangePreset): { from: string; to: string } {
+  switch (preset) {
+    case '7d':
+      return { from: '2026-11-24', to: EXC_DEFAULT_TO };
+    case '2m':
+      return { from: EXC_APPS_DEFAULT_FROM, to: EXC_APPS_DEFAULT_TO };
+    case '30d':
+    case 'month':
+    default:
+      return { from: EXC_DEFAULT_FROM, to: EXC_DEFAULT_TO };
+  }
+}

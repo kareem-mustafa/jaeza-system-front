@@ -28,30 +28,37 @@
           <i class="fa-solid fa-shield-halved"></i>
           بوابة موحّدة وآمنة
         </span>
-        <h2>نظام إدارة<br />الجوائز الجامعية</h2>
+        <h2>نظام تميز</h2>
         <p>
-          منصة متكاملة لإدارة الجوائز الأكاديمية للأساتذة والباحثين في الجامعة
+          لإدارة الجوائز والتقديم الإلكتروني
         </p>
       </div>
 
-      <!-- Awards -->
+      <!-- Awards: كروت تعريفية فقط (مش روابط ولا أزرار) -->
       <div class="awards-list">
         <div class="award-item">
-          <span class="award-name">جائزة الجامعة التقديرية</span>
-          <span class="award-icon"><i class="fa-regular fa-star"></i></span>
-        </div>
-        <div class="award-item">
-          <span class="award-name">جائزة الجامعة التشجيعية</span>
-          <span class="award-icon"><i class="fa-solid fa-book-open"></i></span>
-        </div>
-        <div class="award-item">
-          <span class="award-name">جائزة الجامعة للتفوق</span>
           <span class="award-icon"><i class="fa-solid fa-award"></i></span>
+          <span class="award-name">جائزة الجامعة للتفوق</span>
         </div>
         <div class="award-item">
-          <span class="award-name">جائزة مساهمة تكليف النشر العلمى</span>
-          <span class="award-icon"><i class="fa-solid fa-shield"></i></span>
+          <span class="award-icon"><i class="fa-regular fa-star"></i></span>
+          <span class="award-name">جائزة الجامعة للتقدير</span>
         </div>
+        <div class="award-item">
+          <span class="award-icon"><i class="fa-solid fa-book-open"></i></span>
+          <span class="award-name">جائزة الجامعة التشجيعية</span>
+        </div>
+        <div class="award-item">
+          <span class="award-icon"><i class="fa-solid fa-shield"></i></span>
+          <span class="award-name">جائزة النشر العلمي</span>
+        </div>
+      </div>
+
+      <!-- مراحل الجائزة (تعريفي فقط) -->
+      <div class="auth-stages" aria-hidden="true">
+        <span><strong>١</strong> تقديم</span>
+        <span><strong>٢</strong> تحكيم</span>
+        <span><strong>٣</strong> نتائج</span>
       </div>
 
       <!-- Footer -->
@@ -151,8 +158,16 @@
             ></app-field-errors>
           </div>
 
-          <!-- Forgot Password -->
+          <!-- Remember me + Forgot Password -->
           <div class="form-options">
+            <label class="remember-me" for="rememberMe">
+              <input
+                id="rememberMe"
+                type="checkbox"
+                formControlName="rememberMe"
+              />
+              تذكرني
+            </label>
             <button type="button" class="forgot-link" (click)="goToForgotPassword()">
               <i class="fa-regular fa-circle-question"></i>
               نسيت كلمة المرور؟

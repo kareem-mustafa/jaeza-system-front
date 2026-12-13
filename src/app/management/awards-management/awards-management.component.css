@@ -2039,3 +2039,99 @@ table tbody td {
 @media (max-width: 992px) { .page-header.hero { padding-block-end: 66px; } }
 @media (max-width: 768px) { .page-header.hero { padding-block-end: 62px; } }
 @media (max-width: 480px) { .page-header.hero { padding-block-end: 58px; } }
+
+/* ============================================================
+   توحيد نهائي — نظام تميز (§4): زر أساسي (ج) + كروت إحصاء مستقلة
+   ============================================================ */
+.awards-page { background: var(--tm-page, #f5f7fb); }
+.page-header.hero {
+  background: var(--tm-hero-bg, linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%));
+  padding-block-end: 30px;
+}
+.awards-page .btn { border-radius: 14px; }
+.awards-page .btn.btn-primary,
+.awards-page .btn.btn-gold,
+.awards-page .btn-hero-add {
+  background: var(--tm-navy, #0f1e3d);
+  background-image: none;
+  color: #ffffff;
+  border: 1.5px solid var(--tm-gold, #e3b44b);
+  border-radius: 14px;
+  box-shadow: none;
+}
+.awards-page .btn.btn-primary:hover:not(:disabled),
+.awards-page .btn.btn-gold:hover:not(:disabled),
+.awards-page .btn-hero-add:hover:not(:disabled) {
+  background: var(--tm-navy-2, #1b2f5c);
+  background-image: none;
+}
+.awards-page .btn.btn-primary:disabled,
+.awards-page .btn.btn-gold:disabled,
+.awards-page .btn-hero-add:disabled {
+  background: var(--bg-soft);
+  background-image: none;
+  border-color: var(--border-light);
+  color: var(--text-muted);
+}
+.awards-page .btn:focus-visible {
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+.awards-page .form-control { border-radius: 14px; }
+.awards-page .form-control:focus {
+  border-color: var(--tm-gold, #e3b44b);
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+.awards-page .form-control.is-invalid:focus {
+  border-color: var(--danger);
+  box-shadow: var(--ring-danger);
+}
+
+/* إحصاءات مستقلة (مش شريط واحد) */
+.stats-bar {
+  position: static;
+  z-index: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 14px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0 0 20px;
+}
+.stat-item {
+  flex: none;
+  min-width: 0;
+  height: 102px;
+  background: var(--bg-white);
+  border: 1px solid var(--border-light);
+  border-top: 4px solid var(--tm-gold, #e3b44b);
+  border-radius: 20px;
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
+  padding-block: 16px;
+  padding-inline-start: 20px;
+  padding-inline-end: 16px;
+}
+.stats-bar .stat-item + .stat-item { border-inline-start: none; border-top: 4px solid var(--tm-gold, #e3b44b); }
+.stats-bar .stat-item:nth-child(2) { border-top-color: var(--text-muted); }
+.stats-bar .stat-item:nth-child(3) { border-top-color: var(--info-text); }
+.stats-bar .stat-item:nth-child(4) { border-top-color: var(--danger); }
+.stats-bar .stat-item:nth-child(5) { border-top-color: var(--warning-text); }
+.stats-bar .stat-item:nth-child(6) { border-top-color: var(--success-text); }
+.stat-text { order: -1; align-items: flex-start; text-align: right; gap: 4px; }
+.stat-chip { margin-inline-start: auto; }
+.stat-value { font-size: 28px; font-weight: 800; color: var(--tm-ink, var(--text-dark)); }
+.stat-label { font-size: 12px; color: var(--tm-muted, var(--text-muted)); }
+.awards-page .filters-bar { border-radius: 20px; }
+.awards-page .table-wrapper {
+  border-radius: 20px;
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
+}
+.awards-page .awards-table thead th {
+  background: var(--bg-soft);
+  color: var(--text-body);
+  border-block-end: 1px solid var(--border-light);
+}
+@media (max-width: 480px) {
+  .awards-page .stat-value { font-size: 20px; }
+}

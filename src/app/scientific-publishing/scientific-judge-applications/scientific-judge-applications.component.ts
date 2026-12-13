@@ -28,6 +28,7 @@ import {
   APPLICATION_STATUS_LABELS,
 } from '../../core/models/scientificPublishingFiles';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 
 /**
  * ✅ ScientificJudgeApplicationsComponent — الطلبات المسندة للمحكّم (النشر العلمي)
@@ -68,9 +69,9 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
 
   // Filters
   searchControl = new FormControl('');
-  selectedStatus: ApplicationStatus | 'all' = 'all';
-  /** 🏆 فلتر الجائزة: 'all' أو _id الجائزة */
-  selectedPrize = 'all';
+  statusFilters: string[] = [];
+  /** 🏆 فلتر الجائزة: قيم _id الجوائز المختارة */
+  prizeFilters: string[] = [];
   /** الجوائز الموجودة فعلاً في الطلبات المسندة (بدون تكرار) */
   availablePrizes: Array<{ _id: string; title: string }> = [];
 
@@ -99,12 +100,12 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
     {
       value: APPLICATION_STATUS.FINISHED,
       label: APPLICATION_STATUS_LABELS.finished,
-    },
+    }
   ];
 
   // Pagination
   currentPage = 1;
-  readonly pageSize = 10;
+  readonly pageSize = 4;
   totalPages = 0;
 
   ngOnInit(): void {
@@ -171,9 +172,29 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
    */
   private applyStatusFromRoute(): void {
     const status = this.route.snapshot.queryParamMap.get('status');
-    if (status && this.statusOptions.some((o) => o.value === status)) {
-      this.selectedStatus = status as ApplicationStatus;
+    if (status && status !== 'all' && this.statusOptions.some((o) => o.value === status)) {
+      this.statusFilters = [status];
     }
+  }
+
+  get statusSelectOptions(): SearchableSelectOption[] {
+    return this.statusOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: o.value, label: o.label }));
+  }
+
+  get prizeSelectOptions(): SearchableSelectOption[] {
+    return this.availablePrizes.map((p) => ({ value: p._id, label: p.title }));
+  }
+
+  onStatusSelectionChange(values: string[]): void {
+    this.statusFilters = values;
+    this.applyFilters();
+  }
+
+  onPrizeSelectionChange(values: string[]): void {
+    this.prizeFilters = values;
+    this.applyFilters();
   }
 
   /** يستخرج قائمة الجوائز من الطلبات نفسها (لا بد أن تكون الجائزة populated ولها عنوان). */
@@ -190,10 +211,8 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
 
     this.availablePrizes = Array.from(seen, ([_id, title]) => ({ _id, title }));
 
-    // لو الجائزة المختارة مبقتش موجودة بعد التحديث، نرجع لـ "الكل"
-    if (this.selectedPrize !== 'all' && !seen.has(this.selectedPrize)) {
-      this.selectedPrize = 'all';
-    }
+    // لو جائزة مختارة مبقتش موجودة بعد التحديث، تُحذف من التحديد
+    this.prizeFilters = this.prizeFilters.filter((id) => seen.has(id));
   }
 
   private getAward(app: Application): any {
@@ -207,16 +226,17 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
     return award._id || null;
   }
 
+  // pending-backend: prize, status, search — filtering client-side until the API accepts it
   applyFilters(): void {
     const term = (this.searchControl.value || '').trim().toLowerCase();
 
     this.filteredApplications = this.applications.filter((app) => {
-      if (this.selectedStatus !== 'all' && app.status !== this.selectedStatus) {
+      if (this.statusFilters.length && !this.statusFilters.includes(app.status)) {
         return false;
       }
       if (
-        this.selectedPrize !== 'all' &&
-        this.getAwardId(app) !== this.selectedPrize
+        this.prizeFilters.length &&
+        !this.prizeFilters.includes(this.getAwardId(app) || '')
       ) {
         return false;
       }
@@ -250,26 +270,18 @@ export class ScientificJudgeApplicationsComponent implements OnInit, OnDestroy {
       .toLowerCase();
   }
 
-  onStatusChange(): void {
-    this.applyFilters();
-  }
-
-  onPrizeChange(): void {
-    this.applyFilters();
-  }
-
   clearFilters(): void {
     this.searchControl.setValue('', { emitEvent: false });
-    this.selectedStatus = 'all';
-    this.selectedPrize = 'all';
+    this.statusFilters = [];
+    this.prizeFilters = [];
     this.applyFilters();
   }
 
   get hasActiveFilters(): boolean {
     return (
       !!this.searchControl.value?.trim() ||
-      this.selectedStatus !== 'all' ||
-      this.selectedPrize !== 'all'
+      this.statusFilters.length > 0 ||
+      this.prizeFilters.length > 0
     );
   }
 

@@ -16,59 +16,49 @@
 
   <ng-container *ngIf="!isLoading && !error && sectors.length > 0">
 
-    <!-- ═══════════ الجائزة المختارة (Hero) ═══════════ -->
+    <!-- ═══════════ الهيرو ═══════════ -->
     <div class="prize-hero">
       <span class="hero-shape hero-shape-1" aria-hidden="true"></span>
       <span class="hero-shape hero-shape-2" aria-hidden="true"></span>
 
+      <nav class="hero-breadcrumb" aria-label="مسار التنقل">
+        <a routerLink="/select-prize">الجوائز</a>
+        <span class="crumb-sep" aria-hidden="true">›</span>
+        <span class="crumb-current" aria-current="page">القطاعات</span>
+      </nav>
+
       <div class="hero-icon" aria-hidden="true">
-        <i class="fa-solid fa-award"></i>
+        <i class="fa-solid fa-layer-group"></i>
       </div>
 
       <div class="hero-text">
-        <span class="hero-eyebrow">
-          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-          الجائزة المختارة
-        </span>
-        <h1 class="hero-prize">{{ prizeTitle || 'جائزة غير محددة' }}</h1>
+        <h1 class="hero-prize">القطاعات</h1>
+        <p class="hero-subtitle">الجائزة المختارة: {{ prizeTitle || 'جائزة غير محددة' }}</p>
       </div>
-
-      <span class="hero-count" *ngIf="sectors.length">
-        <strong>{{ sectors.length }}</strong>
-        قطاع متاح
-      </span>
     </div>
 
-    <!-- ═══════════ عنوان الخطوة ═══════════ -->
-    <header class="page-header">
-      <h2 class="page-title">اختر القطاع</h2>
-      <p class="page-subtitle">اختر القطاع الذي تنتمي إليه للتقديم على الجائزة</p>
-    </header>
+    <!-- ═══════════ عنوان القسم ═══════════ -->
+    <h2 class="section-title">القطاعات الأكاديمية</h2>
 
     <!-- ═══════════ بطاقات القطاعات ═══════════ -->
     <div class="cards-grid">
       <div class="card" *ngFor="let sector of sectors; let i = index" (click)="selectSector(sector)"
         tabindex="0" role="button" (keydown.enter)="selectSector(sector)">
-        <span class="card-index" aria-hidden="true">{{ i + 1 }}</span>
 
         <div class="icon-wrapper" aria-hidden="true">
           <i class="fa-solid" [ngClass]="getSectorIcon(sector)"></i>
         </div>
 
         <h3 class="card-title">{{ getSectorTitle(sector) }}</h3>
+        <p class="sector-for">للحصول على {{ getSectorTitle(sector) }}</p>
         <p class="card-desc">{{ getSectorDescription(sector) }}</p>
 
         <button type="button" class="btn-select">
-          <span>اختر هذا القطاع</span>
-          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+          <span>الدخول للقطاع</span>
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
         </button>
       </div>
     </div>
-
-    <p class="footer-note">
-      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-      تأكد من اختيار القطاع الصحيح المطابق لتخصصك الأكاديمي
-    </p>
 
   </ng-container>
 

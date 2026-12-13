@@ -13,15 +13,15 @@
    ============================================================ */
 
 :host {
-  --navy-top: #1a2c47;
-  --navy-bottom: #0f1e33;
+  --navy-top: #0f1e3d;
+  --navy-bottom: #1b2f5c;
   --navy-deep: #142f4c;
   --navy-active: #163350;
   --accent: #93b5dd;
   --accent-2: #2a527f;
   --accent-3: #3b6491;
   --primary: #1f4168;
-  --gold: #d4a72c;
+  --gold: #e3b44b;
   --success: #4caf50;
   --danger: #dc2626;
 
@@ -47,7 +47,7 @@
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
 
   --input-h: 48px;
-  --input-radius: var(--radius-md);
+  --input-radius: 14px;
   --input-bg: #ffffff;
   --input-border: #d7dee8;
   --input-border-hover: #c3cddb;
@@ -74,7 +74,7 @@
    BRANDING PANEL  (mirrors .sidebar)
    ============================================================ */
 .university-section {
-  width: 38%;
+  width: 46%;
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--panel-bg);
@@ -242,70 +242,76 @@
   max-width: 340px;
 }
 
-/* ---- Awards ---- */
+/* ---- Awards: كروت تعريفية glass بتوزيع 2×2 (مش روابط ولا أزرار) ---- */
 .awards-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  flex: 0 0 auto;
+  margin-bottom: 18px;
 }
 
 .award-item {
   position: relative;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--hover);
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   overflow: hidden;
-  transition: all 0.25s var(--ease);
-}
-
-.award-item::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 0;
-  border-radius: 3px;
-  background: var(--accent);
-  transition: width 0.25s ease;
+  transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
 }
 
 .award-item:hover {
-  background: var(--active-bg);
-  border-color: var(--line-strong);
-  transform: translateX(-3px);
-  box-shadow: var(--shadow-primary);
-}
-
-.award-item:hover::before {
-  width: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .award-name {
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.6;
   color: var(--text-on-nav-soft);
-  transition: color 0.25s var(--ease);
 }
 
-.award-item:hover .award-name {
-  color: #ffffff;
-}
-
+/* مربع أيقونة ذهبي */
 .award-icon {
-  font-size: 15px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  background: rgba(227, 180, 75, 0.16);
+  border: 1px solid rgba(227, 180, 75, 0.4);
   color: var(--gold);
-  opacity: 0.75;
-  transition: all 0.25s var(--ease);
+  font-size: 15px;
 }
 
-.award-item:hover .award-icon {
-  opacity: 1;
-  transform: scale(1.12);
+/* شريط مراحل الجائزة (تعريفي فقط — مش stepper إعادة التعيين) */
+.auth-stages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-on-nav-soft);
+}
+
+.auth-stages strong {
+  color: var(--gold);
+  font-weight: 800;
 }
 
 .university-footer {
@@ -405,7 +411,7 @@
    FORM PANEL
    ============================================================ */
 .form-section {
-  width: 62%;
+  width: 54%;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -427,10 +433,10 @@
 
 .form-container {
   width: 100%;
-  max-width: 520px;
+  max-width: 436px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 22px;
+  border-radius: 20px;
   padding: clamp(22px, 4vw, 34px);
   box-shadow:
     0 24px 60px rgba(31, 65, 104, 0.1),
@@ -760,19 +766,19 @@
   gap: 5px;
 }
 
-/* ---- Submit button ---- */
+/* ---- Submit button: صيغة (ج) — navy + حد ذهبي 1.5px من غير أي gradient ذهبي ---- */
 .submit-button {
   width: 100%;
   height: 52px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: var(--active-bg);
+  border: 1.5px solid var(--gold);
+  border-radius: 14px;
+  background: #0f1e3d;
   color: #ffffff;
   font-family: inherit;
   font-size: 15.5px;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), filter 0.25s var(--ease);
+  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), background-color 180ms var(--ease);
   box-shadow: var(--shadow-primary);
   display: flex;
   align-items: center;
@@ -801,9 +807,9 @@
 }
 
 .submit-button:hover:not(:disabled) {
+  background: #1b2f5c;
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(31, 65, 104, 0.55);
-  filter: brightness(1.08);
+  box-shadow: 0 10px 24px rgba(15, 30, 61, 0.55);
 }
 
 .submit-button:hover:not(:disabled)::after {
@@ -815,7 +821,7 @@
 }
 
 .submit-button:focus-visible {
-  outline: 2px solid var(--accent-2);
+  outline: 3px solid var(--gold);
   outline-offset: 3px;
 }
 

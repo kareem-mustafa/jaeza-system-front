@@ -717,3 +717,180 @@
     transform: none;
   }
 }
+
+/* =========================================================
+   Final design (§3): hero + breadcrumb + equal cards + CTA
+   ========================================================= */
+:host {
+  background: #f5f7fb;
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.prize-hero {
+  flex-wrap: wrap;
+  background: linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.prize-hero::before { background-size: 22px 22px; }
+
+.prize-hero::after {
+  inset-inline-end: -90px;
+  inset-block-start: -130px;
+  top: auto;
+}
+
+.hero-breadcrumb {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hero-breadcrumb a { color: #e3b44b; text-decoration: none; }
+.hero-breadcrumb a:hover { text-decoration: underline; }
+.hero-breadcrumb a:focus-visible { outline: 3px solid #e3b44b; outline-offset: 2px; border-radius: 6px; }
+.crumb-sep { color: rgba(255, 255, 255, 0.6); }
+.crumb-current { color: rgba(255, 255, 255, 0.9); }
+
+.hero-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #f8eac7, #e3b44b);
+  color: #0f1e3d;
+  font-size: 26px;
+}
+
+.hero-prize { font-size: 26px; font-weight: 800; }
+
+.hero-prize::after {
+  width: 56px;
+  height: 4px;
+  margin-top: 10px;
+  background: #e3b44b;
+}
+
+.hero-subtitle {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.section-title {
+  margin: 0 0 16px;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.cards-grid { align-items: stretch; }
+
+.card {
+  padding: 22px 20px 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.card::before {
+  height: 4px;
+  background: linear-gradient(90deg, #e3b44b, #f8eac7);
+  transform: none;
+}
+
+.icon-wrapper {
+  width: 64px;
+  height: 64px;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #f8eac7, #e3b44b);
+  color: #0f1e3d;
+  font-size: 24px;
+}
+
+.card:hover .icon-wrapper,
+.card:focus-within .icon-wrapper {
+  background: linear-gradient(145deg, #f8eac7, #e3b44b);
+  color: #0f1e3d;
+  transform: none;
+}
+
+.card-title {
+  justify-content: flex-start;
+  min-height: 0;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 800;
+  text-align: start;
+}
+
+.sector-for {
+  margin: 0 0 8px;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.7;
+}
+
+.card-desc {
+  max-width: none;
+  margin-inline: 0;
+  text-align: start;
+}
+
+.btn-select {
+  justify-content: center;
+  min-height: 48px;
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 14px;
+  background: #0f1e3d;
+  box-shadow: inset 0 0 0 1.5px #e3b44b;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  transition: background-color 180ms ease;
+}
+
+.btn-select::before { display: none; }
+
+.btn-select:hover {
+  background: #1b2f5c;
+  box-shadow: inset 0 0 0 1.5px #e3b44b;
+}
+
+.btn-select:hover i { color: #fff; transform: none; }
+.btn-select i { color: #fff; font-size: 13px; }
+
+.btn-select:focus-visible {
+  outline: 3px solid #e3b44b;
+  outline-offset: 2px;
+}
+
+.card:focus-visible {
+  outline: 3px solid #e3b44b;
+  outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+  .cards-grid { grid-template-columns: 1fr; }
+
+  .hero-icon,
+  .icon-wrapper {
+    width: 49px;
+    height: 49px;
+    border-radius: 14px;
+    font-size: 20px;
+  }
+
+  .btn-select { height: 46px; min-height: 46px; }
+}

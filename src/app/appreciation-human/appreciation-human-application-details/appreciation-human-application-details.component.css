@@ -3096,29 +3096,26 @@ textarea.hd-input {
 
 /* الأساسي: تعبئة ذهبية بنفس تدرّج ختم الهيدر + نص كحلي (تباين 7.5:1) */
 .hd-hero__actions .hd-btn--primary {
-  background: linear-gradient(160deg, #eecb60 0%, #d9ae3c 48%, #bb8d20 100%);
-  border-color: rgba(255, 255, 255, 0.40);
-  color: #12253a;
+  background: #0f1e3d;
+  border: 1.5px solid #e3b44b;
+  color: #ffffff;
   font-weight: 800;
   box-shadow:
     0 14px 26px -14px rgba(9, 20, 35, 0.62),
-    0 2px 5px rgba(10, 25, 42, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -2px 5px rgba(120, 86, 10, 0.30);
+    0 2px 5px rgba(10, 25, 42, 0.22);
 }
 
 .hd-hero__actions .hd-btn--primary i {
-  color: #12253a;
+  color: #ffffff;
 }
 
 .hd-hero__actions .hd-btn--primary:hover:not(:disabled) {
-  background: linear-gradient(160deg, #f2d478 0%, #ddb347 48%, #c19326 100%);
+  background: #1b2f5c;
+  border-color: #e3b44b;
   transform: translateY(-1px);
   box-shadow:
     0 18px 32px -12px rgba(9, 20, 35, 0.55),
-    0 2px 5px rgba(10, 25, 42, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -2px 5px rgba(120, 86, 10, 0.30);
+    0 2px 5px rgba(10, 25, 42, 0.22);
 }
 
 /* المعطّل: بلا أي ذهبي — بنلغي شفافية الـ.hd-btn الأساسية ونلوّن صريح */

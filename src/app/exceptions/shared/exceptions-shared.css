@@ -1,0 +1,323 @@
+/* لغة موحّدة لشاشات التعديلات الاستثنائية الخمس — تُحمّل بعد CSS كل شاشة.
+   الفوكس رمادي هادئ فقط، من غير أي دهبي. */
+
+.exc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.exc-page :focus-visible {
+  outline: 2px solid #94a3b8 !important;
+  outline-offset: 2px;
+}
+
+.exc-page app-searchable-select :focus-visible,
+.exc-page app-exc-search :focus-visible,
+.exc-page app-exc-history-drawer :focus-visible,
+.exc-page app-exc-finish-modal :focus-visible {
+  outline: 2px solid #94a3b8 !important;
+  outline-offset: 2px;
+}
+
+/* أزرار موحّدة 40px */
+.exc-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  block-size: 40px;
+  padding: 0 18px;
+  border: 1px solid #c79a2e;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #f2d27e 0%, #e3b44b 100%);
+  color: #3b2a05;
+  font: 800 13px/1.4 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exc-btn-gold:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.exc-btn-gold:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.exc-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  block-size: 40px;
+  padding: 0 18px;
+  border: 1px solid #dbe4f0;
+  border-radius: 11px;
+  background: #fff;
+  color: #334155;
+  font: 700 13px/1.4 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exc-btn-secondary:hover:not(:disabled) {
+  background: #f8fafd;
+  color: #0f1e3d;
+}
+
+.exc-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* شريط فلاتر: صف واحد، كل خانة 40px، ليبل فوق كل خانة */
+.exc-filter-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.exc-filter-bar app-searchable-select {
+  flex: 0 0 170px;
+}
+
+.exc-filter-field {
+  flex: 0 0 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.exc-filter-field-date {
+  flex-basis: 150px;
+}
+
+.exc-filter-label {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #0f1e3d;
+  white-space: nowrap;
+}
+
+.exc-filter-input {
+  block-size: 40px;
+  inline-size: 100%;
+  padding: 0 10px;
+  border: 1px solid #e3eaf3;
+  border-radius: 11px;
+  background: #fff;
+  color: #0f1e3d;
+  font: 700 12px/1.4 inherit;
+  box-sizing: border-box;
+}
+
+.exc-filter-clear {
+  flex: 0 0 auto;
+}
+
+/* جدول موحّد */
+.exc-table-wrap {
+  border: 1px solid #e9eef6;
+  border-radius: 16px;
+  background: #fff;
+  overflow-x: auto;
+}
+
+.exc-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-block-end: 1px solid #e9eef6;
+}
+
+.exc-table-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f1e3d;
+}
+
+.exc-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.exc-table thead th {
+  background: #f8fafd;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: start;
+  padding: 12px 14px;
+  border-block-end: 1px solid #e9eef6;
+  white-space: nowrap;
+}
+
+.exc-table tbody td {
+  padding: 12px 14px;
+  border-block-end: 1px solid #e9eef6;
+  color: #1e293b;
+  vertical-align: middle;
+}
+
+.exc-table tbody tr:hover {
+  background: #f8fafd;
+}
+
+.exc-table tbody tr:last-child td {
+  border-block-end: none;
+}
+
+.exc-table .cell-actions {
+  white-space: nowrap;
+  text-align: end;
+}
+
+.exc-avatar {
+  flex: 0 0 34px;
+  inline-size: 34px;
+  block-size: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #eef2f8;
+  border: 1px solid #e9eef6;
+  color: #1b2f5c;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.exc-cell-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-inline-size: 0;
+}
+
+.exc-cell-person-text {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  line-height: 1.45;
+}
+
+.exc-cell-name {
+  font-weight: 700;
+  color: #0f1e3d;
+  overflow-wrap: anywhere;
+}
+
+.exc-cell-sub {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+.exc-row-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 32px;
+  padding: 0 11px;
+  border: 1px solid #dbe4f0;
+  border-radius: 9px;
+  background: #fff;
+  color: #334155;
+  font: 700 12px/1.4 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.exc-row-btn:hover:not(:disabled) {
+  background: #f8fafd;
+  color: #0f1e3d;
+}
+
+.exc-row-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.exc-empty-cell {
+  text-align: center;
+  color: #64748b;
+  font-weight: 600;
+  padding-block: 28px !important;
+}
+
+/* حقول المودالات: ليبل واضح فوق كل حقل */
+.exc-form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-block-end: 12px;
+}
+
+.exc-form-group > label {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #0f1e3d;
+}
+
+.exc-form-control {
+  inline-size: 100%;
+  block-size: 40px;
+  padding: 0 12px;
+  border: 1px solid #e3eaf3;
+  border-radius: 11px;
+  background: #fff;
+  color: #0f1e3d;
+  font: 600 13px/1.4 inherit;
+  box-sizing: border-box;
+}
+
+textarea.exc-form-control {
+  block-size: auto;
+  min-block-size: 64px;
+  padding-block: 10px;
+  resize: vertical;
+}
+
+.exc-form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.exc-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px 18px;
+  border-block-start: 1px solid #e9eef6;
+}
+
+.exc-modal-foot .exc-btn-gold,
+.exc-modal-foot .exc-btn-secondary {
+  block-size: 40px;
+}
+
+.exc-field-error {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+  .exc-form-row-2 {
+    grid-template-columns: 1fr;
+  }
+}

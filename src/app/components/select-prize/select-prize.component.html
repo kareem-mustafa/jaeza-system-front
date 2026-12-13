@@ -8,39 +8,19 @@
     </div>
 
     <div class="hero-content">
-      <div class="hero-top">
-        <div class="hero-brand">
-          <div class="brand-icon" aria-hidden="true">
-            <i class="fa-solid fa-trophy"></i>
-          </div>
-          <span class="brand-text">جامعة قنا</span>
-        </div>
-
-        <div class="hero-badge">
-          <i class="fa-solid fa-star" aria-hidden="true"></i>
-          نظام الجوائز الجامعية
-        </div>
-      </div>
-
       <div class="hero-main-row">
-        <div class="hero-text-block">
-          <h1 class="main-title">
-            مرحباً بك في <span class="highlight">نظام إدارة الجوائز الجامعية</span>
-          </h1>
-          <p class="sub-title">
-            منظومة متكاملة لإدارة الجوائز والمسابقات العلمية، تتضمن
-            <strong>{{ prizes.length }} أنظمة متخصصة</strong> لتغطية مختلف أنواع الجوائز.
-          </p>
+        <div class="brand-icon hero-medal" aria-hidden="true">
+          <i class="fa-solid fa-trophy"></i>
         </div>
 
-        <div class="hero-stats">
-          <div class="hero-stat">
-            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-            <div>
-              <strong>{{ prizes.length }}</strong>
-              <span>أنظمة متاحة</span>
-            </div>
-          </div>
+        <div class="hero-text-block">
+          <h1 class="main-title">الجوائز الجامعية</h1>
+          <p class="sub-title">نظام إدارة الجوائز الجامعية</p>
+        </div>
+
+        <div class="hero-badge" *ngIf="!loading && prizes.length">
+          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+          <span class="ltr-num">{{ prizes.length }}</span> أنظمة متاحة
         </div>
       </div>
     </div>
@@ -70,6 +50,8 @@
       <p>جارٍ تحميل الأنظمة المتاحة...</p>
     </div>
 
+    <h2 class="section-title" *ngIf="!loading && prizes.length > 0">أنظمة الجوائز</h2>
+
     <div class="prizes-grid" *ngIf="!loading && prizes.length > 0">
       <article
         *ngFor="let prize of prizes; let i = index; trackBy: trackByPrizeId"
@@ -77,20 +59,12 @@
         [style.animation-delay]="(i * 80) + 'ms'"
         [attr.aria-label]="prize.title"
       >
-        <div class="card-glow" aria-hidden="true"></div>
-
-        <header class="card-header">
-          <div class="available-badge">
-            <span class="dot" aria-hidden="true"></span>
-            متاح الآن
-          </div>
-        </header>
-
         <div class="card-body">
           <div class="prize-icon" aria-hidden="true">
             <i [ngClass]="getPrizeIcon(prize.title)"></i>
           </div>
           <h3 class="prize-title">{{ prize.title }}</h3>
+          <p class="prize-for">للحصول على {{ prize.title }}</p>
         </div>
 
         <footer class="card-footer">

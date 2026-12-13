@@ -29,14 +29,7 @@
     <!-- ============ Header ============ -->
     <header class="page-header">
       <div class="header-left">
-        <button
-          class="btn btn-ghost btn-icon"
-          (click)="goBack()"
-          aria-label="رجوع"
-          title="الرجوع للصفحة السابقة"
-        >
-          <i class="fa-solid fa-arrow-right"></i>
-        </button>
+
 
         <div class="header-info">
           <div class="header-title">
@@ -63,74 +56,85 @@
         </div>
       </div>
 
-      <div class="header-actions">
+      <div class="header-actions hd-actions">
+      <div class="hd-actions__main" role="group" aria-label="إجراءات الطلب">
         <button
-          class="btn btn-outline btn-report-view"
-          *ngIf="canManageApplication"
-          (click)="viewReport()"
-          [disabled]="reportViewLoading"
-          title="عرض تقرير PDF للطلب في تبويب جديد"
-        >
-          <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
-          <span>{{ reportViewLoading ? "جارٍ التحميل..." : "عرض التقرير" }}</span>
-        </button>
-
+            class="btn btn-primary"
+            *ngIf="canChangeApplicationStatus"
+            (click)="openStatusModal()"
+            title="تغيير حالة الطلب"
+          >
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>تغيير الحالة</span>
+          </button>
+        <button
+            class="btn btn-outline btn-report-view"
+            *ngIf="canManageApplication"
+            (click)="viewReport()"
+            [disabled]="reportViewLoading"
+            title="عرض تقرير PDF للطلب في تبويب جديد"
+          >
+            <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
+            <span>{{ reportViewLoading ? "جارٍ التحميل..." : "عرض التقرير" }}</span>
+          </button>
         <app-upload-signed-report
-          *ngIf="canManageApplication"
-          variant="button"
-          [applicationId]="application._id"
-        ></app-upload-signed-report>
-
+            *ngIf="canManageApplication"
+            variant="button"
+            [applicationId]="application._id"
+          ></app-upload-signed-report>
         <button
-          class="btn btn-outline btn-report-pdf"
-          *ngIf="canManageApplication"
-          (click)="downloadReport()"
-          [disabled]="reportLoading"
-          title="إنشاء تقرير PDF للطلب"
-        >
-          <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
-          <span>{{ reportLoading ? "جارٍ الإنشاء..." : "تقرير PDF" }}</span>
-        </button>
-
+            class="btn btn-outline btn-report-pdf"
+            *ngIf="canManageApplication"
+            (click)="downloadReport()"
+            [disabled]="reportLoading"
+            title="إنشاء تقرير PDF للطلب"
+          >
+            <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
+            <span>{{ reportLoading ? "جارٍ الإنشاء..." : "تقرير PDF" }}</span>
+          </button>
         <button
-          class="btn btn-outline"
-          *ngIf="canManageReviewers"
-          (click)="openJudgeModal()"
-        >
-          <i class="fa-solid fa-user-tie"></i>
-          <span>المحكّمون ({{ getJudgesCount() }})</span>
-        </button>
-
+            class="btn btn-outline"
+            *ngIf="canManageReviewers"
+            (click)="openJudgeModal()"
+          >
+            <i class="fa-solid fa-user-tie"></i>
+            <span>المحكّمون ({{ getJudgesCount() }})</span>
+          </button>
         <button
-          class="btn btn-outline"
-          *ngIf="canChangeApplicationStatus"
-          (click)="openStatusModal()"
-          title="تغيير حالة الطلب"
-        >
-          <i class="fa-solid fa-arrows-rotate"></i>
-          <span>تغيير الحالة</span>
-        </button>
-
-        <button
-          class="btn btn-primary"
-          *ngIf="canEditApplication"
-          (click)="editApplication()"
-          [title]="isReviewerMode ? 'تعديل بيانات الأبحاث والمجلات' : 'تعديل الطلب والأبحاث'"
-        >
-          <i class="fa-solid fa-pen"></i>
-          <span>{{ isReviewerMode ? "تعديل الأبحاث والمجلات" : "تعديل" }}</span>
-        </button>
-
-        <button
-          class="btn btn-danger-ghost"
-          *ngIf="canDeleteApplication"
-          (click)="openDeleteConfirm()"
-          aria-label="حذف الطلب"
-          title="حذف الطلب نهائيًا — لن يمكن التراجع"
-        >
-          <i class="fa-solid fa-trash"></i>
-        </button>
+            class="btn" [class.btn-primary]="!canChangeApplicationStatus" [class.btn-outline]="canChangeApplicationStatus"
+            *ngIf="canEditApplication"
+            (click)="editApplication()"
+            [title]="isReviewerMode ? 'تعديل بيانات الأبحاث والمجلات' : 'تعديل الطلب والأبحاث'"
+          >
+            <i class="fa-solid fa-pen"></i>
+            <span>{{ isReviewerMode ? "تعديل الأبحاث والمجلات" : "تعديل" }}</span>
+          </button>
       </div>
+      <div class="hd-actions__rail" role="group" aria-label="أدوات الصفحة">
+        <span class="hd-actions__divider" aria-hidden="true"
+          *ngIf="canManageApplication || canManageReviewers || canChangeApplicationStatus || canEditApplication"></span>
+        <button
+            class="btn btn-ghost btn-icon"
+            (click)="goBack()"
+            aria-label="رجوع"
+            title="الرجوع للصفحة السابقة"
+          >
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        <ng-container *ngIf="canDeleteApplication">
+          <span class="hd-actions__divider" aria-hidden="true"></span>
+          <button
+              class="btn btn-danger-ghost"
+              *ngIf="canDeleteApplication"
+              (click)="openDeleteConfirm()"
+              aria-label="حذف الطلب"
+              title="حذف الطلب نهائيًا — لن يمكن التراجع"
+            >
+              <i class="fa-solid fa-trash"></i>
+            </button>
+        </ng-container>
+      </div>
+    </div>
     </header>
 
     <!-- ============ Quick Stats ============ -->

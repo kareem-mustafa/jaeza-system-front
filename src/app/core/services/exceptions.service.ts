@@ -73,7 +73,12 @@ export class ExceptionsService {
 
   updateEvaluation(
     id: string,
-    body: { evaluation: Record<string, unknown>; judgingStatus?: string | null; reason?: string | null },
+    body: {
+      evaluation: Record<string, unknown>;
+      judgingStatus?: string | null;
+      statusOfJudgment?: string | null;
+      reason?: string | null;
+    },
   ): Observable<{ success: boolean; data: ExceptionEvaluationDetail; changes?: number }> {
     return this.http.put<{ success: boolean; data: ExceptionEvaluationDetail; changes?: number }>(
       `${this.apiUrl}/evaluations/${id}`,
@@ -93,10 +98,29 @@ export class ExceptionsService {
     return this.http.post<{ success: boolean; data: ApplicationNoteItem }>(`${this.apiUrl}/notes`, body);
   }
 
+  updateNote(
+    id: string,
+    body: Partial<ApplicationNotePayload> & { reason?: string | null },
+  ): Observable<{ success: boolean; data: ApplicationNoteItem; changes?: number }> {
+    return this.http.put<{ success: boolean; data: ApplicationNoteItem; changes?: number }>(
+      `${this.apiUrl}/notes/${id}`,
+      body,
+    );
+  }
+
+  deleteNote(id: string, reason?: string | null): Observable<{ success: boolean; data: ApplicationNoteItem }> {
+    return this.http.delete<{ success: boolean; data: ApplicationNoteItem }>(`${this.apiUrl}/notes/${id}`, {
+      body: { reason: reason || null },
+    });
+  }
+
   /* ----------------------------- History ----------------------------- */
 
-  getHistory(entityType: ExceptionEntityType, entityId: string): Observable<{ success: boolean; data: AuditLogRow[] }> {
-    return this.http.get<{ success: boolean; data: AuditLogRow[] }>(
+  getHistory(
+    entityType: ExceptionEntityType,
+    entityId: string,
+  ): Observable<{ success: boolean; data: AuditLogRow[]; movements?: unknown[] }> {
+    return this.http.get<{ success: boolean; data: AuditLogRow[]; movements?: unknown[] }>(
       `${this.apiUrl}/${entityType}/${entityId}/history`,
     );
   }

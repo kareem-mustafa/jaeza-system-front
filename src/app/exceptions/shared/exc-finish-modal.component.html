@@ -1,0 +1,56 @@
+<app-modal
+  [visible]="visible"
+  title="إنهاء تحكيم"
+  icon="fa-flag-checkered"
+  cssClass="exc-modal"
+  (close)="close.emit()"
+>
+  <div class="exc-finish-body">
+    <div class="exc-finish-score">
+      <span class="exc-finish-score-label">الدرجة النهائية</span>
+      <strong class="exc-finish-score-value ltr-num">{{ finalScore ?? '—' }}</strong>
+    </div>
+
+    <ul class="exc-finish-lines" *ngIf="lines.length">
+      <li *ngFor="let line of lines; trackBy: trackByLabel">
+        <span>{{ line.label }}</span>
+        <strong class="ltr-num">{{ line.value }}</strong>
+      </li>
+    </ul>
+
+    <p class="exc-finish-status">
+      <span class="exc-finish-status-label">حالة التحكيم</span>
+      <span>{{ currentStatusLabel }} ← أنهى التحكيم</span>
+    </p>
+
+    <div class="exc-form-group">
+      <app-searchable-select
+        label="حكم التحكيم"
+        allLabel="— غير محددة —"
+        [options]="verdictOptions"
+        [selected]="verdictFilters"
+        (selectedChange)="onVerdictChange($event)"
+      ></app-searchable-select>
+    </div>
+
+    <div class="exc-form-group">
+      <label for="exc-finish-reason">سبب إنهاء التحكيم</label>
+      <textarea
+        id="exc-finish-reason"
+        class="exc-form-control"
+        rows="2"
+        [(ngModel)]="reason"
+      ></textarea>
+    </div>
+  </div>
+
+  <div class="exc-modal-foot">
+    <button type="button" class="exc-btn-secondary" (click)="close.emit()" [disabled]="busy">
+      <span>إلغاء</span>
+    </button>
+    <button type="button" class="exc-btn-gold" (click)="confirm()" [disabled]="busy">
+      <i class="fa-solid" [ngClass]="busy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
+      <span>{{ busy ? 'جارٍ الإنهاء...' : 'تأكيد الإنهاء' }}</span>
+    </button>
+  </div>
+</app-modal>

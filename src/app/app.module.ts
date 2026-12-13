@@ -75,6 +75,12 @@ import { FileItemComponent } from './shared/ui/file-item/file-item.component';
 import { AwardFormHeaderComponent } from './shared/ui/award-form/award-form-header.component';
 import { AwardFormSectionComponent } from './shared/ui/award-form/award-form-section.component';
 import { FieldScoreHintComponent } from './shared/ui/award-form/field-score-hint.component';
+import { SearchableSelectComponent } from './shared/ui/searchable-select/searchable-select.component';
+import { ExcHeaderComponent } from './exceptions/shared/exc-header.component';
+import { ExcStatCardsComponent } from './exceptions/shared/exc-stat-cards.component';
+import { ExcSearchComponent } from './exceptions/shared/exc-search.component';
+import { ExcHistoryDrawerComponent } from './exceptions/shared/exc-history-drawer.component';
+import { ExcFinishModalComponent } from './exceptions/shared/exc-finish-modal.component';
 
 // Superiority feature (isolated)
 import { SuperiorityListComponent } from './superiority/superiority-list/superiority-list.component';
@@ -190,6 +196,7 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     AwardFormHeaderComponent,
     AwardFormSectionComponent,
     FieldScoreHintComponent,
+    SearchableSelectComponent,
 
     // Superiority (القطاع العلمي)
     SuperiorityListComponent,
@@ -248,6 +255,11 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     ExceptionApplicationsComponent,
     ExceptionApplicationHistoryComponent,
     ExceptionHistoryTableComponent,
+    ExcHeaderComponent,
+    ExcStatCardsComponent,
+    ExcSearchComponent,
+    ExcHistoryDrawerComponent,
+    ExcFinishModalComponent,
   ],
   imports: [
     BrowserModule,

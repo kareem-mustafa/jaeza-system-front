@@ -3,6 +3,7 @@
   ChangeDetectorRef,
   Component,
   HostListener,
+  Input,
   OnDestroy,
   OnInit,
 } from '@angular/core';
@@ -19,6 +20,8 @@ import { User } from '../../core/models/auth';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NavBarComponent implements OnInit, OnDestroy {
+  /** يظهر براند «نظام الجوائز» فقط عندما يكون الشريط الجانبي مخفيًا (صفحتا اختيار الجائزة/القطاع). */
+  @Input() showBrand = false;
   currentUser: User | null = null;
   showLogoutConfirm = false;
 

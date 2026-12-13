@@ -22,13 +22,13 @@ export class AppComponent implements OnInit, OnDestroy {
     '/sign-up',
     '/forgot-password',
 
-    '/select-prize',
     // '/applicant/select-sector',
     // '/applicant/select-award',
   ];
 
   /** 🚫 الصفحات التي لا نريدها بشريط جانبي فقط (مع إبقاء شريط المعلومات) */
   private readonly noSidebarRoutes = [
+    '/select-prize',
     '/applicant/select-sector',
     '/admin/select-sector',
     '/supervisor/select-sector',

@@ -1,0 +1,13 @@
+<header class="exc-header">
+  <span class="exc-header-medal" aria-hidden="true"><i class="fa-solid" [ngClass]="icon"></i></span>
+  <div class="exc-header-text">
+    <h1>{{ title }}</h1>
+    <p *ngIf="description">{{ description }}</p>
+  </div>
+  <div class="exc-header-side" *ngIf="actionLabel">
+    <button type="button" class="exc-btn-gold exc-header-action" (click)="action.emit()">
+      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+      <span>{{ actionLabel }}</span>
+    </button>
+  </div>
+</header>

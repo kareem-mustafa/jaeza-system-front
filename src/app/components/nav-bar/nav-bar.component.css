@@ -20,6 +20,44 @@
 .nav-left {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Brand — يظهر فقط بدون شريط جانبي (اختيار الجائزة/القطاع) */
+.nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.nav-brand-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.nav-brand-title {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #0f172a;
+  white-space: nowrap;
+}
+
+.nav-brand-subtitle {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+/* بدون شريط جانبي: لا حاجة لحجز مساحة زر القائمة العائم */
+:host(.no-rail) .nav-bar {
+  padding-inline-start: 24px;
 }
 
 .welcome-block {
@@ -125,7 +163,7 @@
 }
 
 .notif-toggle-btn:focus-visible {
-  outline: 2px solid #16a34a;
+  outline: 3px solid rgba(227, 180, 75, 0.7);
   outline-offset: 2px;
 }
 
@@ -282,6 +320,11 @@
     padding-inline-start: 62px; /* مساحة لزر الـhamburger (fixed) */
   }
 
+  :host(.no-rail) .nav-bar { padding-inline-start: 14px; }
+
+  .nav-brand-subtitle { display: none; }
+  .nav-left { gap: 10px; }
+
   .page-title { font-size: 15px; }
   .nav-right { gap: 8px; }
 
@@ -322,6 +365,11 @@
     padding: 8px 12px;
     padding-inline-start: 58px;
   }
+
+  :host(.no-rail) .nav-bar { padding-inline-start: 12px; }
+
+  .nav-brand-text { display: none; }
+  .nav-brand-logo { width: 34px; height: 34px; }
 
   .page-title { font-size: 14px; }
   .nav-right { gap: 6px; }

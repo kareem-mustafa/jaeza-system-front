@@ -97,22 +97,22 @@ export class AuthService {
 
   private loadStoredUser(): void {
 
-    const token = this.getToken();
-    const userData = localStorage.getItem(this.userKey);
+    // الزوج (token + user) من نفس وسيلة التخزين — session أولًا لو الاتنين موجودين
+    const pair = this.getStoredPair();
 
-    if (!token || !userData) {
+    if (!pair) {
       this.clearAuthData();
       return;
     }
 
     // ✅ التحقق من صلاحية التوكن قبل اعتبار المستخدم مسجّلاً
-    if (this.isTokenExpired(token)) {
+    if (this.isTokenExpired(pair.token)) {
       this.clearAuthData();
       return;
     }
 
     try {
-      const user = JSON.parse(userData) as User;
+      const user = JSON.parse(pair.userData) as User;
 
       this.currentUserSubject.next(user);
       this.isAuthenticatedSubject.next(true);
@@ -154,7 +154,8 @@ export class AuthService {
 
   private updateStoredUser(user: User): void {
 
-    localStorage.setItem(
+    // نفس وسيلة تخزين الجلسة الحالية — جلسة session متتحولش إلى local
+    this.currentAuthStorage().setItem(
       this.userKey,
       JSON.stringify(user)
     );
@@ -167,14 +168,62 @@ export class AuthService {
     }
   }
 
+  /**
+   * وسيلة تخزين الجلسة حسب اختيار «تذكرني»:
+   * مختار → localStorage (تستمر بعد إعادة الفتح)، غير مختار → sessionStorage (جلسة تبويب).
+   */
+  private authStorage(remember: boolean): Storage {
+    return remember ? localStorage : sessionStorage;
+  }
+
+  /** وسيلة تخزين الجلسة القائمة حاليًا (session تلقائيًا أولًا لو فيها توكن). */
+  private currentAuthStorage(): Storage {
+    return sessionStorage.getItem(this.tokenKey) ? sessionStorage : localStorage;
+  }
+
+  /**
+   * الزوج (auth_token + user_data) من نفس وسيلة التخزين حصرًا —
+   * session أولًا لو الاتنين موجودين، ومن غير خلط token من مكان وuser من مكان آخر.
+   * يدعم جلسات localStorage القديمة الصالحة كما هي.
+   */
+  private getStoredPair(): { token: string; userData: string } | null {
+    const sessionToken = sessionStorage.getItem(this.tokenKey);
+    const sessionUser = sessionStorage.getItem(this.userKey);
+    if (sessionToken && sessionUser) {
+      return { token: sessionToken, userData: sessionUser };
+    }
+
+    const localToken = localStorage.getItem(this.tokenKey);
+    const localUser = localStorage.getItem(this.userKey);
+    if (localToken && localUser) {
+      return { token: localToken, userData: localUser };
+    }
+
+    return null;
+  }
+
   private setAuthData(
     token: string,
-    user: User
+    user: User,
+    remember?: boolean
   ): void {
 
-    localStorage.setItem(this.tokenKey, token);
+    // عند تحديد الاختيار صراحةً (من login): نحفظ في الوسيلة المقابلة
+    // ونمسح الزوج القديم من الوسيلة التانية فقط (مش كل مفاتيحها).
+    // من غير تحديد (استبدال توكن في updateUser): نفس وسيلة الجلسة الحالية.
+    const storage = remember === undefined
+      ? this.currentAuthStorage()
+      : this.authStorage(remember);
 
-    localStorage.setItem(
+    if (remember !== undefined) {
+      const other = remember ? sessionStorage : localStorage;
+      other.removeItem(this.tokenKey);
+      other.removeItem(this.userKey);
+    }
+
+    storage.setItem(this.tokenKey, token);
+
+    storage.setItem(
       this.userKey,
       JSON.stringify(user)
     );
@@ -185,15 +234,18 @@ export class AuthService {
 
   clearAuthData(): void {
 
+    // انتهاء/فساد الجلسة أو logout: مسح مفاتيح المصادقة من الاتنين
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.userKey);
+    sessionStorage.removeItem(this.tokenKey);
+    sessionStorage.removeItem(this.userKey);
 
     this.currentUserSubject.next(null);
     this.isAuthenticatedSubject.next(false);
   }
 
   getToken(): string | null {
-    return localStorage.getItem(this.tokenKey);
+    return this.getStoredPair()?.token ?? null;
   }
 
   getCurrentUser(): User | null {
@@ -330,7 +382,9 @@ export class AuthService {
 
   login(
     email: string,
-    password: string
+    password: string,
+    // اختيار داخلي فقط لتحديد مكان تخزين الجلسة — لا يُرسل في جسم الطلب
+    rememberMe: boolean = false
   ): Observable<LoginResponse> {
 
     const request: LoginRequest = { email, password };
@@ -345,7 +399,8 @@ export class AuthService {
           if (response.token && response.user) {
             this.setAuthData(
               response.token,
-              response.user
+              response.user,
+              rememberMe
             );
           }
         }),

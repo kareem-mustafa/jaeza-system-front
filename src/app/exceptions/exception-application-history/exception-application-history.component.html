@@ -12,9 +12,10 @@
         <i class="fa-solid fa-file-lines"></i>
       </div>
       <div>
-        <h1>سجل تعديلات الطلب</h1>
+        <h1>{{ applicantName || 'سجل تعديلات الطلب' }}</h1>
         <p class="detail-sub">
-          <span>معرّف الطلب: {{ applicationId }}</span>
+          <span *ngIf="referenceCode">كود الطلب: <span class="ltr-num">{{ referenceCode }}</span></span>
+          <span *ngIf="!referenceCode">معرّف الطلب: {{ applicationId }}</span>
         </p>
       </div>
     </div>

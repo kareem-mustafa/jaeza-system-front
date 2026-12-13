@@ -191,3 +191,146 @@
   .exceptions-page { padding: 12px 10px; }
   .welcome-header { padding: 18px 16px; border-radius: 18px; }
 }
+
+/* =========================================================
+   Final design (§8.1): unified header + 4 equal cards
+   ========================================================= */
+.exceptions-page {
+  background: #f5f7fb;
+  font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+}
+
+.welcome-header {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%);
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.welcome-header::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -90px;
+  inset-block-start: -130px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  border: 1px solid rgba(227, 180, 75, 0.35);
+  box-shadow: 0 0 0 36px rgba(227, 180, 75, 0.05);
+  pointer-events: none;
+}
+
+.welcome-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f8eac7, #e3b44b);
+  color: #0f1e3d;
+  border: none;
+}
+
+.welcome-text h1 { font-size: 24px; }
+
+.welcome-text h1::after {
+  content: '';
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #e3b44b;
+}
+
+.cards-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.exception-card {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 22px 18px;
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.exception-card::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #e3b44b, #f8eac7);
+}
+
+.card-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #f8eac7, #e3b44b);
+  color: #0f1e3d;
+  font-size: 24px;
+}
+
+.count-chip { font-variant-numeric: tabular-nums; }
+
+.exception-card h2 { font-size: 20px; font-weight: 800; }
+
+.exception-card p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.field-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.field-chips span {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fdf8ec;
+  border: 1px solid rgba(227, 180, 75, 0.45);
+  color: #8a6412;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.card-cta {
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: auto;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 14px;
+  background: #0f1e3d;
+  box-shadow: inset 0 0 0 1.5px #e3b44b;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  transition: background-color 180ms ease;
+}
+
+.card-cta:hover { background: #1b2f5c; color: #fff; }
+.card-cta:focus-visible { outline: 3px solid #e3b44b; outline-offset: 2px; }
+.card-cta i { font-size: 13px; }
+
+@media (max-width: 1000px) {
+  .cards-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 590px) {
+  .cards-row { grid-template-columns: 1fr; }
+  .welcome-header { padding: 20px 18px; border-radius: 20px; }
+  .welcome-text h1 { font-size: 20px; }
+}

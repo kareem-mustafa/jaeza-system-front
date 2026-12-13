@@ -23,9 +23,12 @@
         <span class="count-chip" [title]="'أقفال نشطة'">{{ counts.locks }}</span>
       </div>
       <h2>قفل الخمس سنين</h2>
-      <p>إضافة وحذف وتحرير أقفال استثنائية تمنع أو تسمح بالتقديم على جائزة فرعية محددة لمتقدم محدد.</p>
-      <a class="card-footer-link" [routerLink]="[basePath + '/locks']">
-        <span>فتح القائمة</span>
+      <p>إضافة وتحرير أقفال استثنائية تمنع أو تسمح بالتقديم على جائزة فرعية محددة لمتقدم محدد.</p>
+      <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
+        <span>المتقدم</span><span>الجائزة</span><span>القطاع</span><span>سنة الإفراج</span>
+      </div>
+      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/locks']">
+        <span>تعديل الأهلية</span>
         <i class="fa-solid fa-arrow-left"></i>
       </a>
     </article>
@@ -38,7 +41,10 @@
       </div>
       <h2>تعديل درجات المحكم وحالة التحكيم</h2>
       <p>تعديل درجات أي تحكيم وحالة بدء أو إنهاء التحكيم، على أن تُعاد حساب كل الإجماليات في الخادم.</p>
-      <a class="card-footer-link" [routerLink]="[basePath + '/evaluations']">
+      <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
+        <span>الدرجات</span><span>حالة التحكيم</span><span>الحكم</span>
+      </div>
+      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/evaluations']">
         <span>فتح القائمة</span>
         <i class="fa-solid fa-arrow-left"></i>
       </a>
@@ -52,7 +58,10 @@
       </div>
       <h2>الملاحظات</h2>
       <p>ملاحظات على المحكم أو التحكيم أو الطلب، مع التحكم في ظهورها للمتقدم وإشعاره وبريده عند الحاجة.</p>
-      <a class="card-footer-link" [routerLink]="[basePath + '/notes']">
+      <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
+        <span>الهدف</span><span>الظهور للمتقدم</span><span>الإشعار</span>
+      </div>
+      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/notes']">
         <span>فتح القائمة</span>
         <i class="fa-solid fa-arrow-left"></i>
       </a>
@@ -64,9 +73,12 @@
         <div class="card-icon"><i class="fa-solid fa-file-lines"></i></div>
         <span class="count-chip" [title]="'طلبات عليها سجل تعديلات'">{{ counts.applications }}</span>
       </div>
-      <h2>الطلبات</h2>
+      <h2>سجل تعديلات الطلبات</h2>
       <p>سجل تعديلات بيانات الطلبات: من عدّل، ومتى، وأي حقل تغيّر وقيمته قبل التعديل وبعده.</p>
-      <a class="card-footer-link" [routerLink]="[basePath + '/applications']">
+      <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
+        <span>الحقل</span><span>قبل ← بعد</span><span>السبب</span>
+      </div>
+      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/applications']">
         <span>فتح القائمة</span>
         <i class="fa-solid fa-arrow-left"></i>
       </a>

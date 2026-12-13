@@ -457,6 +457,11 @@ export class ApplicantDashboardComponent implements OnInit, OnDestroy {
   /* ============================================================
      Quick Actions
   ============================================================ */
+  /** الإجراء الأساسي الوحيد للهيرو (ج) — نفس عنصر «بدء طلب جديد» بشرطه الحالي، مرة واحدة فقط. */
+  get primaryQuickAction(): QuickAction | undefined {
+    return this.quickActions.find((action) => action.label === 'بدء طلب جديد');
+  }
+
   private buildQuickActions(): void {
     const scopeLabel = this.sectorTitle
       ? `${this.prizeTitle} — ${this.sectorTitle}`

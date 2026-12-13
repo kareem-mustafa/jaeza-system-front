@@ -15,6 +15,8 @@ export class ExceptionApplicationHistoryComponent implements OnInit, OnDestroy {
   rows: AuditLogRow[] = [];
   isLoading = false;
   applicationId = '';
+  applicantName = '';
+  referenceCode = '';
 
   basePath = '/admin/exceptions';
   private readonly notificationService = inject(NotificationService);
@@ -31,12 +33,32 @@ export class ExceptionApplicationHistoryComponent implements OnInit, OnDestroy {
       ? '/supervisor/exceptions'
       : '/admin/exceptions';
     this.applicationId = this.route.snapshot.paramMap.get('id') || '';
-    if (this.applicationId) this.loadHistory();
+    if (this.applicationId) {
+      this.loadHistory();
+      this.loadApplicationMeta();
+    }
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  /** اسم المتقدم وكود الطلب من قائمة الطلبات الموجودة (نفس خدمة الاستثناءات). */
+  private loadApplicationMeta(): void {
+    this.exceptionsService
+      .getApplications({ limit: 200 })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          const item = (res.data || []).find((a) => a.applicationId === this.applicationId);
+          if (item) {
+            this.applicantName = item.applicant?.fullName || '';
+            this.referenceCode = item.referenceCode || '';
+          }
+        },
+        error: () => {},
+      });
   }
 
   loadHistory(): void {

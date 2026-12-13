@@ -13,20 +13,20 @@
     </thead>
     <tbody>
       <tr *ngFor="let row of rows; trackBy: trackByRow">
-        <td class="cell-actor">
+        <td class="cell-actor" data-l="من قام بالتعديل">
           <span class="actor-name">{{ row.actor?.fullName || '—' }}</span>
           <span class="actor-email" *ngIf="row.actor?.email">{{ row.actor?.email }}</span>
         </td>
-        <td><span class="role-chip">{{ roleLabel(row) }}</span></td>
-        <td class="cell-when">{{ (row.at | date: 'yyyy/MM/dd hh:mm a') || '—' }}</td>
-        <td class="cell-field">{{ fieldLabel(row) }}</td>
-        <td class="cell-change">
+        <td data-l="الدور"><span class="role-chip">{{ roleLabel(row) }}</span></td>
+        <td class="cell-when" data-l="الوقت"><span class="ltr-num">{{ (row.at | date: 'yyyy/MM/dd hh:mm a') || '—' }}</span></td>
+        <td class="cell-field" data-l="الحقل">{{ fieldLabel(row) }}</td>
+        <td class="cell-change" data-l="قبل ← بعد">
           <span class="change-value change-before">{{ formatValue(row, row.before) }}</span>
           <i class="fa-solid fa-arrow-left change-arrow"></i>
           <span class="change-value change-after">{{ formatValue(row, row.after) }}</span>
         </td>
-        <td class="cell-reason">{{ row.reason || '—' }}</td>
-        <td class="cell-actions" *ngIf="showRestore">
+        <td class="cell-reason" data-l="السبب">{{ row.reason || '—' }}</td>
+        <td class="cell-actions" *ngIf="showRestore" data-l="إجراء">
           <button type="button" class="btn btn-sm btn-outline" (click)="onRestore(row)"
             [disabled]="!canRestore(row) || busyId === row._id"
             [title]="canRestore(row) ? 'استرجاع القيمة السابقة لهذا الحقل' : 'لا يمكن استرجاع هذا السجل'">

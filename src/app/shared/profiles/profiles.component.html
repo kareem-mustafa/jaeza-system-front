@@ -6,12 +6,6 @@
     <!-- Cover -->
     <div class="cover-gradient">
       <div class="cover-pattern"></div>
-
-      <!-- زر التعديل -->
-      <button type="button" class="btn btn-outline edit-top-btn" *ngIf="!isEditing" (click)="startEdit()">
-        <i class="fa-solid fa-pen-to-square"></i>
-        <span>تعديل البيانات</span>
-      </button>
     </div>
 
     <!-- Identity -->
@@ -47,6 +41,12 @@
           </span>
         </div>
       </div>
+
+      <!-- زر التعديل -->
+      <button type="button" class="btn edit-top-btn" *ngIf="!isEditing" (click)="startEdit()">
+        <i class="fa-solid fa-pen"></i>
+        <span>تعديل البيانات</span>
+      </button>
 
     </div>
   </section>

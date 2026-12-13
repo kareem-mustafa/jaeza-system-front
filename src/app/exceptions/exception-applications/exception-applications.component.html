@@ -1,82 +1,117 @@
-<div class="applications-page" dir="rtl">
+<div class="applications-page exc-page" dir="rtl">
 
-  <header class="welcome-header">
-    <div class="welcome-content">
-      <div class="welcome-avatar" aria-hidden="true">
-        <span><i class="fa-solid fa-file-lines"></i></span>
-      </div>
-      <div class="welcome-text">
-        <h1>سجل تعديلات الطلبات</h1>
-        <p>
-          <i class="fa-solid fa-circle-info"></i>
-          اختر طلبًا لعرض سجل تعديلات بياناته: من عدّل، ومتى، والحقل والقيمة قبل التعديل وبعده
-        </p>
-      </div>
+  <app-exc-header
+    icon="fa-file-lines"
+    title="سجل تعديلات الطلبات"
+    description="اختر طلبًا لعرض سجل تعديلات بياناته حقلًا حقلًا"
+  ></app-exc-header>
+
+  <app-exc-stat-cards [cards]="countsCards" ariaLabel="ملخص الطلبات"></app-exc-stat-cards>
+
+  <div class="exc-filter-bar">
+    <app-exc-search
+      label="البحث"
+      [value]="searchText"
+      [suggestions]="suggestions"
+      [loadingSuggestions]="loadingSuggestions"
+      (queryChange)="onSearchQuery($event)"
+      (suggestionSelected)="onSuggestionSelected($event)"
+    ></app-exc-search>
+
+    <app-searchable-select label="الجائزة" allLabel="كل الجوائز" [options]="prizeOptions"
+      [selected]="prizeFilters" (selectedChange)="onPrizeSelectionChange($event)"></app-searchable-select>
+
+    <app-searchable-select label="القطاع" allLabel="كل القطاعات" [options]="sectorOptions"
+      [(selected)]="sectorFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <app-searchable-select label="الحالة" allLabel="كل الحالات" [options]="statusSelectOptions"
+      [(selected)]="statusFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <div class="exc-filter-field exc-filter-field-date">
+      <label class="exc-filter-label" for="applications-from">من تاريخ</label>
+      <input id="applications-from" type="date" class="exc-filter-input" [(ngModel)]="dateFrom" (change)="onFilterChange()" />
     </div>
-  </header>
 
-  <div class="filters-bar">
-    <div class="filter-group">
-      <div class="input-icon-wrapper">
-        <i class="fa-solid fa-magnifying-glass input-icon"></i>
-        <input type="text" class="form-control" placeholder="ابحث بكود الطلب أو اسم المتقدم..."
-          [value]="searchTerm" (input)="onSearchInput($event)" />
-      </div>
+    <div class="exc-filter-field exc-filter-field-date">
+      <label class="exc-filter-label" for="applications-to">إلى تاريخ</label>
+      <input id="applications-to" type="date" class="exc-filter-input" [(ngModel)]="dateTo" (change)="onFilterChange()" />
     </div>
 
-    <button class="btn btn-clear" type="button" *ngIf="hasFilters" (click)="clearFilters()">
-      <i class="fa-solid fa-filter-circle-xmark"></i>
-      <span>مسح الفلاتر</span>
+    <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
+      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
+      <span>مسح الكل</span>
     </button>
   </div>
 
-  <div class="table-wrapper">
+  <div class="exc-table-wrap">
+    <div class="exc-table-head">
+      <span class="exc-table-title">الطلبات</span>
+    </div>
+
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
 
-    <table class="applications-table">
+    <table class="exc-table" *ngIf="!isLoading">
       <thead>
         <tr>
-          <th><i class="fa-solid fa-user"></i> المتقدم</th>
-          <th><i class="fa-solid fa-hashtag"></i> كود الطلب</th>
-          <th><i class="fa-solid fa-trophy"></i> الجائزة / القطاع</th>
-          <th><i class="fa-solid fa-flag"></i> حالة الطلب</th>
-          <th style="width: 150px;"><i class="fa-solid fa-gears"></i> إجراء</th>
+          <th>المتقدم</th>
+          <th>كود الطلب</th>
+          <th>الجائزة</th>
+          <th>القطاع</th>
+          <th>الحالة</th>
+          <th>تاريخ التقديم</th>
+          <th>الإجراءات</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let item of applications; trackBy: trackByApplicationId" class="clickable-row"
-          (click)="openHistory(item, $event)">
-          <td class="cell-applicant">
-            <div class="applicant-name">{{ item.applicant?.fullName || '—' }}</div>
-            <div class="applicant-email" *ngIf="item.applicant?.email">{{ item.applicant?.email }}</div>
-          </td>
-          <td>{{ item.referenceCode || '—' }}</td>
+        <tr *ngFor="let item of applications; trackBy: trackByApplicationId" (click)="openHistory(item, $event)">
           <td>
-            <div>{{ item.prize?.title || '—' }}</div>
-            <div class="sub-text">{{ item.sector?.title || '—' }}</div>
+            <span class="exc-cell-person">
+              <span class="exc-avatar" aria-hidden="true">{{ applicantInitial(item) }}</span>
+              <span class="exc-cell-person-text">
+                <span class="exc-cell-name">{{ item.applicant?.fullName || '—' }}</span>
+                <span class="exc-cell-sub" *ngIf="item.applicant?.email">{{ item.applicant?.email }}</span>
+              </span>
+            </span>
           </td>
-          <td>{{ item.status || '—' }}</td>
+          <td><span class="ltr-num">{{ item.referenceCode || '—' }}</span></td>
+          <td>{{ item.prize?.title || '—' }}</td>
+          <td>{{ item.sector?.title || '—' }}</td>
+          <td><span [class]="statusChipClass(item.status)">{{ statusLabel(item.status) }}</span></td>
+          <td><span class="ltr-num">{{ formatDate(item.createdAt) }}</span></td>
           <td class="cell-actions">
-            <button class="btn btn-sm btn-edit" type="button" (click)="openHistory(item)" title="عرض سجل التعديلات">
-              <i class="fa-solid fa-clock-rotate-left"></i>
+            <button class="exc-row-btn" type="button" (click)="openHistory(item)" title="السجل">
+              <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
               <span>السجل</span>
             </button>
           </td>
         </tr>
 
-        <tr *ngIf="!isLoading && applications.length === 0">
-          <td colspan="5" class="empty-state">
-            <i class="fa-solid fa-file-lines empty-icon"></i>
-            <ng-container *ngIf="hasFilters; else noData">
-              <p class="empty-title">لا توجد نتائج مطابقة</p>
-              <p class="empty-subtitle">يُرجى تعديل البحث أو الفلاتر</p>
-            </ng-container>
-            <ng-template #noData>
-              <p class="empty-title">لا توجد طلبات مسجلة حتى الآن</p>
-            </ng-template>
+        <tr *ngIf="applications.length === 0">
+          <td colspan="7" class="exc-empty-cell">
+            {{ hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد طلبات مسجلة حتى الآن' }}
           </td>
         </tr>
       </tbody>
     </table>
   </div>
+
+  <app-pagination
+    [page]="page"
+    [pages]="pages"
+    [pageSize]="pageSize"
+    [total]="total"
+    (pageChange)="onPageChange($event)"
+  ></app-pagination>
+
+  <app-exc-history-drawer
+    [visible]="drawerVisible"
+    [title]="drawerTitle"
+    [subtitle]="drawerSubtitle"
+    [meta]="drawerMeta"
+    [movements]="drawerMovements"
+    [loading]="drawerLoading"
+    [showRestore]="false"
+    (close)="closeDrawer()"
+    (restoreRequested)="onRestoreRequested($event)"
+  ></app-exc-history-drawer>
 </div>

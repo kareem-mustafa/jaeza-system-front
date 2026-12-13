@@ -96,7 +96,7 @@
 .he-page :is(button, input, select, textarea) { font-family: inherit; }
 
 .he-page :is(button, input, select, textarea):focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid #e3b44b;
   outline-offset: 2px;
 }
 
@@ -131,7 +131,7 @@
 }
 
 .he-btn:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid #e3b44b;
   outline-offset: 2px;
 }
 
@@ -144,13 +144,14 @@
 }
 
 .he-btn--primary {
-  background: var(--primary);
+  background: #0f1e3d;
+  border: 1.5px solid #e3b44b;
   color: var(--on-primary);
-  box-shadow: 0 8px 18px -8px rgba(31, 65, 104, 0.6);
+  box-shadow: 0 8px 18px -8px rgba(15, 30, 61, 0.6);
 }
 
 .he-btn--primary:hover:not(:disabled) {
-  background: var(--primary-strong);
+  background: #1b2f5c;
   transform: translateY(-1px);
 }
 

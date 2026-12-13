@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 
 import { SelectAwardComponent } from './select-award.component';
+import { SearchableSelectComponent } from '../../shared/ui/searchable-select/searchable-select.component';
 
 describe('SelectAwardComponent', () => {
   let component: SelectAwardComponent;
@@ -11,7 +12,7 @@ describe('SelectAwardComponent', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      declarations: [SelectAwardComponent],
+      declarations: [SelectAwardComponent, SearchableSelectComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     });
     fixture = TestBed.createComponent(SelectAwardComponent);

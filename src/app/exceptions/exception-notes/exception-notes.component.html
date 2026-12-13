@@ -1,169 +1,221 @@
-<div class="notes-page" dir="rtl">
+<div class="notes-page exc-page" dir="rtl">
 
-  <header class="welcome-header">
-    <div class="welcome-content">
-      <div class="welcome-avatar" aria-hidden="true">
-        <span><i class="fa-solid fa-note-sticky"></i></span>
-      </div>
-      <div class="welcome-text">
-        <h1>الملاحظات</h1>
-        <p>
-          <i class="fa-solid fa-circle-info"></i>
-          ملاحظات على المحكم أو التحكيم أو الطلب، مع التحكم في ظهورها للمتقدم وإشعاره بها
-        </p>
-      </div>
-    </div>
-  </header>
+  <app-exc-header
+    icon="fa-note-sticky"
+    title="الملاحظات"
+    description="ملاحظات على المحكم أو التحكيم أو الطلب، مع التحكم في ظهورها للمتقدم وإشعاره بها"
+    actionLabel="إضافة ملاحظة"
+    (action)="openNoteModal()"
+  ></app-exc-header>
 
-  <!-- فلتر نوع الهدف -->
-  <div class="filters-bar">
-    <div class="filter-group">
-      <label class="filter-label" for="target-type-filter"><i class="fa-solid fa-filter"></i> نوع الهدف</label>
-      <select id="target-type-filter" class="form-control" [(ngModel)]="targetTypeFilter" (change)="loadNotes()">
-        <option value="">كل الأنواع</option>
-        <option value="judge">محكم</option>
-        <option value="evaluation">تحكيم</option>
-        <option value="application">طلب</option>
-      </select>
+  <app-exc-stat-cards [cards]="countsCards" ariaLabel="ملخص الملاحظات"></app-exc-stat-cards>
+
+  <div class="exc-filter-bar">
+    <app-exc-search
+      label="البحث"
+      [value]="searchText"
+      [suggestions]="suggestions"
+      [loadingSuggestions]="loadingSuggestions"
+      (queryChange)="onSearchQuery($event)"
+      (suggestionSelected)="onSuggestionSelected($event)"
+    ></app-exc-search>
+
+    <app-searchable-select label="مَن يراها" allLabel="كل الظهور" [options]="visibilityOptions"
+      [(selected)]="visibilityFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <app-searchable-select label="الهدف" allLabel="كل الأهداف" [options]="targetTypeOptions"
+      [(selected)]="targetTypeFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <app-searchable-select label="إشعار المتقدم" allLabel="كل الإشعارات" [options]="notifyOptions"
+      [(selected)]="notifyFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
+    <div class="exc-filter-field exc-filter-field-date">
+      <label class="exc-filter-label" for="notes-from">من تاريخ</label>
+      <input id="notes-from" type="date" class="exc-filter-input" [(ngModel)]="dateFrom" (change)="onFilterChange()" />
     </div>
+
+    <div class="exc-filter-field exc-filter-field-date">
+      <label class="exc-filter-label" for="notes-to">إلى تاريخ</label>
+      <input id="notes-to" type="date" class="exc-filter-input" [(ngModel)]="dateTo" (change)="onFilterChange()" />
+    </div>
+
+    <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
+      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
+      <span>مسح الكل</span>
+    </button>
   </div>
 
-  <!-- قائمة الملاحظات -->
-  <div class="table-wrapper">
+  <div class="exc-table-wrap">
+    <div class="exc-table-head">
+      <span class="exc-table-title">الملاحظات</span>
+      <button type="button" class="exc-btn-gold" (click)="openNoteModal()">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>إضافة ملاحظة</span>
+      </button>
+    </div>
+
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الملاحظات..."></app-page-spinner>
 
-    <table class="notes-table">
+    <table class="exc-table" *ngIf="!isLoading">
       <thead>
         <tr>
-          <th><i class="fa-solid fa-bullseye"></i> الهدف</th>
-          <th><i class="fa-solid fa-note-sticky"></i> نص الملاحظة</th>
-          <th><i class="fa-solid fa-eye"></i> الظهور للمتقدم</th>
-          <th><i class="fa-solid fa-bell"></i> إشعار المتقدم</th>
-          <th><i class="fa-solid fa-user"></i> أنشأها</th>
-          <th><i class="fa-solid fa-clock"></i> التاريخ</th>
+          <th>الهدف</th>
+          <th>نص الملاحظة</th>
+          <th>مَن يراها</th>
+          <th>إشعار المتقدم</th>
+          <th>أنشأها</th>
+          <th>التاريخ</th>
+          <th>الإجراءات</th>
         </tr>
       </thead>
       <tbody>
         <tr *ngFor="let note of notes; trackBy: trackByNoteId">
-          <td class="cell-target">
-            <span class="target-chip">{{ targetTypeLabel(note.targetType) }}</span>
-            <span class="target-label">{{ note.targetLabel || note.targetId }}</span>
-          </td>
-          <td class="cell-body">{{ note.body }}</td>
           <td>
-            <span class="state-chip" [class.state-visible]="note.visibleToApplicant" [class.state-hidden]="!note.visibleToApplicant">
-              {{ note.visibleToApplicant ? 'ظاهرة' : 'مخفية' }}
+            <span class="exc-cell-person-text">
+              <span class="exc-cell-name">{{ targetTypeLabel(note.targetType) }}</span>
+              <span class="exc-cell-sub">{{ note.targetLabel || note.targetId }}</span>
             </span>
           </td>
-          <td>
-            <span class="state-chip" [class.state-visible]="note.notifyApplicant" [class.state-hidden]="!note.notifyApplicant">
-              {{ note.notifyApplicant ? 'يُشعَر' : 'بدون إشعار' }}
-            </span>
-          </td>
+          <td>{{ note.body }}</td>
+          <td>{{ visibilityLabel(note) }}</td>
+          <td>{{ note.notifyApplicant ? 'يُشعَر' : 'بدون إشعار' }}</td>
           <td>{{ note.createdBy?.fullName || '—' }}</td>
-          <td class="cell-when">{{ (note.createdAt | date: 'yyyy/MM/dd hh:mm a') || '—' }}</td>
+          <td><span class="ltr-num">{{ formatDate(note.createdAt) }}</span></td>
+          <td class="cell-actions">
+            <button class="exc-row-btn" type="button" (click)="openEditNoteModal(note)" title="تعديل">
+              <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+              <span>تعديل</span>
+            </button>
+            <button class="exc-row-btn" type="button" (click)="openHistory(note)" title="السجل">
+              <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+              <span>السجل</span>
+            </button>
+            <button class="exc-row-btn" type="button" (click)="askDeleteNote(note)" title="حذف">
+              <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+              <span>حذف</span>
+            </button>
+          </td>
         </tr>
 
-        <tr *ngIf="!isLoading && notes.length === 0">
-          <td colspan="6" class="empty-state">
-            <i class="fa-solid fa-note-sticky empty-icon"></i>
-            <p class="empty-title">لا توجد ملاحظات حتى الآن</p>
-            <p class="empty-subtitle">أنشئ ملاحظة جديدة من النموذج بالأسفل</p>
+        <tr *ngIf="notes.length === 0">
+          <td colspan="7" class="exc-empty-cell">
+            {{ hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد ملاحظات حتى الآن' }}
           </td>
         </tr>
       </tbody>
     </table>
   </div>
 
-  <!-- إنشاء ملاحظة -->
-  <section class="compose-panel">
-    <div class="panel-head">
-      <h2><i class="fa-solid fa-pen-to-square"></i> ملاحظة جديدة</h2>
-    </div>
+  <app-pagination
+    [page]="page"
+    [pages]="pages"
+    [pageSize]="pageSize"
+    [total]="total"
+    (pageChange)="onPageChange($event)"
+  ></app-pagination>
 
-    <form class="panel-body" [formGroup]="noteForm" (ngSubmit)="sendNote()">
-      <div class="form-group">
-        <label for="note-target-type"><i class="fa-solid fa-bullseye"></i> نوع الهدف <span class="required">*</span></label>
-        <div class="type-options" role="radiogroup" aria-label="نوع الهدف">
-          <label class="type-option" [class.type-option-active]="selectedTargetType === 'judge'">
-            <input type="radio" formControlName="targetType" value="judge" (change)="onTargetTypeChange()" />
-            <i class="fa-solid fa-gavel"></i> محكم
-          </label>
-          <label class="type-option" [class.type-option-active]="selectedTargetType === 'evaluation'">
-            <input type="radio" formControlName="targetType" value="evaluation" (change)="onTargetTypeChange()" />
-            <i class="fa-solid fa-star"></i> تحكيم
-          </label>
-          <label class="type-option" [class.type-option-active]="selectedTargetType === 'application'">
-            <input type="radio" formControlName="targetType" value="application" (change)="onTargetTypeChange()" />
-            <i class="fa-solid fa-file-lines"></i> طلب
-          </label>
+  <app-exc-history-drawer
+    [visible]="drawerVisible"
+    [title]="drawerTitle"
+    [subtitle]="drawerSubtitle"
+    [meta]="drawerMeta"
+    [movements]="drawerMovements"
+    [loading]="drawerLoading"
+    [busyRestoreId]="busyRestoreId"
+    (close)="closeDrawer()"
+    (restoreRequested)="onRestoreRequested($event)"
+  ></app-exc-history-drawer>
+
+  <app-modal [visible]="showNoteModal" [title]="noteMode === 'add' ? 'ملاحظة جديدة' : 'تعديل ملاحظة'"
+    icon="fa-pen-to-square" cssClass="exc-modal" (close)="closeNoteModal()">
+    <form [formGroup]="noteForm" (ngSubmit)="sendNote()">
+      <div class="exc-modal-body-pad">
+        <div class="exc-form-group" *ngIf="noteMode === 'add'">
+          <label>نوع الهدف</label>
+          <div class="type-options" role="radiogroup" aria-label="نوع الهدف">
+            <label class="type-option" [class.type-option-active]="selectedTargetType === 'judge'">
+              <input type="radio" formControlName="targetType" value="judge" (change)="onTargetTypeChange()" />
+              <i class="fa-solid fa-gavel" aria-hidden="true"></i> محكم
+            </label>
+            <label class="type-option" [class.type-option-active]="selectedTargetType === 'evaluation'">
+              <input type="radio" formControlName="targetType" value="evaluation" (change)="onTargetTypeChange()" />
+              <i class="fa-solid fa-star" aria-hidden="true"></i> تحكيم
+            </label>
+            <label class="type-option" [class.type-option-active]="selectedTargetType === 'application'">
+              <input type="radio" formControlName="targetType" value="application" (change)="onTargetTypeChange()" />
+              <i class="fa-solid fa-file-lines" aria-hidden="true"></i> طلب
+            </label>
+          </div>
+        </div>
+
+        <div class="exc-form-group" *ngIf="noteMode === 'add'">
+          <app-searchable-select
+            *ngIf="selectedTargetType === 'judge'"
+            label="الهدف"
+            allLabel="— اختر المحكم —"
+            [options]="judgeTargetOptions"
+            [selected]="targetSelected"
+            (selectedChange)="onTargetChange($event)"
+          ></app-searchable-select>
+          <app-searchable-select
+            *ngIf="selectedTargetType === 'evaluation'"
+            label="الهدف"
+            allLabel="— اختر التحكيم —"
+            [options]="evaluationTargetOptions"
+            [selected]="targetSelected"
+            (selectedChange)="onTargetChange($event)"
+          ></app-searchable-select>
+          <app-searchable-select
+            *ngIf="selectedTargetType === 'application'"
+            label="الهدف"
+            allLabel="— اختر الطلب —"
+            [options]="applicationTargetOptions"
+            [selected]="targetSelected"
+            (selectedChange)="onTargetChange($event)"
+          ></app-searchable-select>
+        </div>
+
+        <div class="exc-form-group">
+          <label for="note-body">نص الملاحظة</label>
+          <textarea id="note-body" class="exc-form-control" rows="4" formControlName="body" maxlength="2000"></textarea>
+        </div>
+
+        <div class="exc-form-group">
+          <app-searchable-select
+            label="مَن يراها"
+            allLabel="— اختر —"
+            [options]="visibilityOptions"
+            [selected]="visibilitySelected"
+            (selectedChange)="onVisibilityChange($event)"
+          ></app-searchable-select>
+        </div>
+
+        <div class="exc-form-group">
+          <label>إشعار المتقدم بالملاحظة</label>
+          <app-toggle-switch formControlName="notifyApplicant" onLabel="يُشعَر" offLabel="بدون إشعار" ariaLabel="إشعار المتقدم بالملاحظة"></app-toggle-switch>
         </div>
       </div>
 
-      <div class="form-group">
-        <label for="note-target"><i class="fa-solid fa-crosshairs"></i> الهدف <span class="required">*</span></label>
-
-        <select *ngIf="selectedTargetType === 'judge'" id="note-target" class="form-control" formControlName="targetId">
-          <option value="" disabled>— اختر المحكم —</option>
-          <option *ngFor="let judge of judges" [value]="judge.id">{{ judge.fullName }} — {{ judge.email }}</option>
-        </select>
-
-        <select *ngIf="selectedTargetType === 'evaluation'" id="note-target-ev" class="form-control" formControlName="targetId">
-          <option value="" disabled>— اختر التحكيم —</option>
-          <option *ngFor="let evaluation of evaluations" [value]="evaluation.evaluationId">
-            {{ evaluationOptionLabel(evaluation) }}
-          </option>
-        </select>
-
-        <select *ngIf="selectedTargetType === 'application'" id="note-target-app" class="form-control" formControlName="targetId">
-          <option value="" disabled>— اختر الطلب —</option>
-          <option *ngFor="let application of applications" [value]="application.applicationId">
-            {{ applicationOptionLabel(application) }}
-          </option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label for="note-body"><i class="fa-solid fa-note-sticky"></i> نص الملاحظة <span class="required">*</span></label>
-        <textarea id="note-body" class="form-control" rows="4" formControlName="body" maxlength="2000"
-          placeholder="اكتب نص الملاحظة هنا..."></textarea>
-        <span class="char-count">{{ bodyLength }} / 2000</span>
-      </div>
-
-      <div class="switches-row">
-        <div class="form-group switch-group">
-          <label><i class="fa-solid fa-eye"></i> ظهور الملاحظة للمتقدم</label>
-          <app-toggle-switch formControlName="visibleToApplicant" onLabel="ظاهرة للمتقدم" offLabel="مخفية عن المتقدم" ariaLabel="ظهور الملاحظة للمتقدم"></app-toggle-switch>
-        </div>
-
-        <div class="form-group switch-group">
-          <label><i class="fa-solid fa-bell"></i> إشعار المتقدم بالملاحظة</label>
-          <app-toggle-switch formControlName="notifyApplicant" onLabel="إشعار وبريد للمتقدم" offLabel="بدون إشعار" ariaLabel="إشعار المتقدم بالملاحظة"></app-toggle-switch>
-        </div>
-      </div>
-
-      <div class="compose-actions">
-        <button type="submit" class="btn btn-gold" [disabled]="isSaving || noteForm.invalid">
-          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-paper-plane'"></i>
-          <span *ngIf="!isSaving">إرسال الملاحظة</span>
-          <span *ngIf="isSaving">جارٍ الإرسال...</span>
+      <div class="exc-modal-foot">
+        <button type="button" class="exc-btn-secondary" (click)="closeNoteModal()" [disabled]="isSaving">
+          <span>إلغاء</span>
+        </button>
+        <button type="submit" class="exc-btn-gold" [disabled]="isSaving || noteForm.invalid">
+          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
+          <span *ngIf="!isSaving">حفظ</span>
+          <span *ngIf="isSaving">جارٍ الحفظ...</span>
         </button>
       </div>
     </form>
-  </section>
+  </app-modal>
 
-  <!-- سجل الملاحظات -->
-  <section class="history-section">
-    <h2 class="section-title">
-      <i class="fa-solid fa-clock-rotate-left"></i>
-      سجل ملاحظاتي المنشأة
-    </h2>
-    <app-exception-history-table [rows]="historyRows" [busyId]="busyRestoreId"
-      (restoreRequested)="onRestoreRequested($event)"></app-exception-history-table>
-  </section>
+  <app-confirm-dialog [visible]="showDeleteConfirm" message="سيتم حذف هذه الملاحظة (أرشفتها) ولن تظهر في القائمة بعد ذلك"
+    [targetName]="noteToDelete ? noteToDelete.body : ''" [busy]="isSaving"
+    (confirm)="confirmDeleteNote()" (cancel)="cancelDeleteNote()">
+  </app-confirm-dialog>
 
   <app-confirm-dialog [visible]="showRestoreConfirm" message="سيتم استرجاع القيمة السابقة لهذا الحقل، وتُسجَّل عملية الاسترجاع نفسها في السجل"
-    [targetName]="restoreRow ? restoreRow.field : ''" [busy]="busyRestoreId !== null"
+    [targetName]="restoreChange ? restoreChange.field : ''" [busy]="busyRestoreId !== null"
     (confirm)="confirmRestore()" (cancel)="cancelRestore()">
   </app-confirm-dialog>
 </div>

@@ -1,13 +1,4 @@
-:host {
-  --primary: #1f4168;
-  --primary-dark: #163350;
-  --gray-100: #f1f5f9;
-  --gray-200: #e2e8f0;
-  --gray-300: #cbd5e1;
-  --gray-500: #64748b;
-  --gray-600: #475569;
-}
-
+/* الألوان من توكنز المشروع العالمية (styles.css) — من غير تكرار hex محلي */
 :host {
   display: block;
 }
@@ -19,7 +10,7 @@
   gap: 12px;
   padding: 16px 20px;
   border-top: 1px solid var(--gray-100);
-  background: #fafbfc;
+  background: var(--tm-page, #f5f7fb);
   flex-wrap: wrap;
 }
 
@@ -36,15 +27,15 @@
 }
 
 .page-btn {
-  min-width: 36px;
-  height: 36px;
-  padding: 0 10px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: var(--radius-btn-sm, 12px);
   border: 1px solid var(--gray-200);
-  background: #fff;
+  background: var(--bg-white, #ffffff);
   color: var(--gray-600);
   font-size: 0.82rem;
   font-weight: 600;
@@ -60,10 +51,15 @@
 }
 
 .page-btn.active {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: #fff;
-  border-color: transparent;
-  box-shadow: 0 4px 12px rgba(31, 65, 104, 0.25);
+  background: var(--tm-navy, #0f1e3d);
+  color: #ffffff;
+  border-color: var(--tm-navy, #0f1e3d);
+  box-shadow: 0 4px 12px rgba(15, 30, 61, 0.25);
+}
+
+.page-btn:focus-visible {
+  outline: 3px solid var(--tm-gold, #e3b44b);
+  outline-offset: 2px;
 }
 
 .page-btn:disabled {

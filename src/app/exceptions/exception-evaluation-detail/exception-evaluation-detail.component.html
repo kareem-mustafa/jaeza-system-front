@@ -1,4 +1,4 @@
-<div class="detail-page" dir="rtl">
+<div class="detail-page exc-page" dir="rtl">
   <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل التحكيم..."></app-page-spinner>
 
   <ng-container *ngIf="detail">
@@ -21,12 +21,13 @@
             <span *ngIf="detail.referenceCode">كود الطلب: {{ detail.referenceCode }}</span>
           </p>
           <p class="detail-sub">
-            {{ detail.prize?.title || '—' }} — {{ detail.sector?.title || '—' }}
+            <span class="chip" *ngIf="detail.prize?.title">{{ detail.prize?.title }}</span>
+            <span class="chip" *ngIf="detail.sector?.title">{{ detail.sector?.title }}</span>
           </p>
         </div>
       </div>
 
-      <div class="summary-strip">
+      <div class="summary-strip" aria-label="بطاقة التحكيم">
         <div class="summary-item">
           <span class="summary-label"><i class="fa-solid fa-gavel"></i> المحكم</span>
           <span class="summary-value">{{ detail.judge?.fullName || '—' }}</span>
@@ -34,48 +35,68 @@
         <div class="summary-item">
           <span class="summary-label"><i class="fa-solid fa-flag"></i> حالة التحكيم</span>
           <span class="summary-value">{{ judgingLabel(detail.judgingStatus) }}</span>
+          <span class="summary-sub" *ngIf="detail.lockedByJudgeAt">قفل المحكم <span class="ltr-num">{{ formatDate(detail.lockedByJudgeAt) }}</span></span>
         </div>
         <div class="summary-item">
           <span class="summary-label"><i class="fa-solid fa-circle-check"></i> حالة الحكم</span>
           <span class="summary-value">{{ detail.statusOfJudgment || '—' }}</span>
+          <span class="summary-sub">{{ detail.statusOfJudgment === 'مرفوض' || detail.statusOfJudgment === 'مستبدل' ? 'غير داخل في متوسط الطلب' : 'داخل في متوسط الطلب' }}</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label"><i class="fa-solid fa-calendar-day"></i> تاريخ التحكيم</span>
+          <span class="summary-value"><span class="ltr-num">{{ formatDate(detail.createdAt) }}</span></span>
+          <span class="summary-sub">آخر تعديل <span class="ltr-num">{{ formatDate(detail.updatedAt) }}</span></span>
         </div>
         <div class="summary-item summary-total">
           <span class="summary-label"><i class="fa-solid fa-star"></i> الدرجة النهائية</span>
-          <span class="summary-value">{{ detail.finalScore ?? '—' }}</span>
+          <span class="summary-value"><span class="ltr-num">{{ detail.finalScore ?? '—' }}</span></span>
         </div>
       </div>
     </header>
 
-    <!-- حالة التحكيم + السبب -->
+    <!-- حالة التحكيم والحكم -->
     <section class="panel">
+      <div class="panel-head">
+        <h2><i class="fa-solid fa-flag"></i> حالة التحكيم والحكم</h2>
+      </div>
       <div class="panel-body judging-row">
         <div class="form-group">
-          <label for="judging-status"><i class="fa-solid fa-flag"></i> حالة التحكيم</label>
-          <select id="judging-status" class="form-control" [(ngModel)]="judgingStatus">
-            <option value="not_started">لم يبدأ التحكيم</option>
-            <option value="started">بدأ التحكيم</option>
-            <option value="finished">أنهى التحكيم</option>
-          </select>
-          <p class="field-hint">إرجاع الحالة إلى «بدأ التحكيم» يعيد فتح هذا التحكيم أمام المحكم.</p>
+          <app-searchable-select
+            label="حالة التحكيم"
+            allLabel="— اختر حالة التحكيم —"
+            [options]="judgingStatusOptions"
+            [selected]="judgingSelected"
+            (selectedChange)="onJudgingChange($event)"
+          ></app-searchable-select>
         </div>
 
         <div class="form-group">
-          <label for="edit-reason"><i class="fa-solid fa-comment"></i> سبب التعديل (اختياري)</label>
-          <textarea id="edit-reason" class="form-control" rows="2" [(ngModel)]="reason"
-            placeholder="يُسجَّل السبب في سجل التعديلات الخاص بهذا التحكيم عند كتابته"></textarea>
+          <app-searchable-select
+            label="حكم التحكيم"
+            allLabel="— غير محددة —"
+            [options]="verdictSelectOptions"
+            [selected]="verdictSelected"
+            (selectedChange)="onVerdictChange($event)"
+          ></app-searchable-select>
+        </div>
+
+        <div class="form-group">
+          <label for="edit-reason">سبب التعديل</label>
+          <textarea id="edit-reason" class="form-control" rows="2" [(ngModel)]="reason"></textarea>
         </div>
       </div>
     </section>
 
     <!-- مجموعات الدرجات -->
-    <section class="panel" *ngFor="let group of detail.groups">
+    <section class="panel" *ngFor="let group of detail.groups; let gi = index">
       <div class="panel-head">
+        <span class="exc-section-num" aria-hidden="true">{{ ('0' + (gi + 1)).slice(-2) }}</span>
         <h2><i class="fa-solid fa-list-check"></i> {{ group.label }}</h2>
-        <span class="group-total" *ngIf="group.kind === 'object'">
-          الإجمالي: {{ groupPreviewTotal(group) }}<span *ngIf="group.totalMax != null"> / {{ group.totalMax }}</span>
+        <span class="group-total group-score-total" *ngIf="groupMax(group) != null">
+          الإجمالي: <span class="ltr-num">{{ groupPreviewTotal(group) }} / {{ groupMax(group) }}</span>
         </span>
-        <span class="group-total" *ngIf="group.kind === 'scalar'">
-          الحالي: {{ group.value ?? '—' }}<span *ngIf="group.max != null"> / {{ group.max }}</span>
+        <span class="group-total group-score-total" *ngIf="groupMax(group) == null">
+          الإجمالي: <span class="ltr-num">{{ groupPreviewTotal(group) }}</span>
         </span>
       </div>
 
@@ -90,7 +111,7 @@
             <div class="score-input-wrap">
               <input type="number" class="form-control score-input" step="0.5" min="0" [attr.max]="item.max"
                 [attr.aria-label]="item.label" [(ngModel)]="values[item.path]" />
-              <span class="score-max">من {{ item.max ?? '—' }}</span>
+              <span class="score-max ltr-num">{{ item.max ?? '—' }}</span>
               <span class="field-error" *ngIf="fieldError(item.path)">
                 <i class="fa-solid fa-circle-exclamation"></i> {{ fieldError(item.path) }}
               </span>
@@ -108,7 +129,7 @@
             <div class="score-input-wrap">
               <input type="number" class="form-control score-input" step="0.5" min="0" [attr.max]="group.max"
                 [attr.aria-label]="group.label" [(ngModel)]="values[group.key]" />
-              <span class="score-max">من {{ group.max ?? '—' }}</span>
+              <span class="score-max ltr-num">{{ group.max ?? '—' }}</span>
               <span class="field-error" *ngIf="fieldError(group.key)">
                 <i class="fa-solid fa-circle-exclamation"></i> {{ fieldError(group.key) }}
               </span>
@@ -121,8 +142,8 @@
           <p class="rows-empty" *ngIf="group.rows?.length === 0">لا توجد صفوف أبحاث في هذا التحكيم.</p>
           <div class="research-rows-head" *ngIf="(group.rows?.length || 0) > 0">
             <span>البحث</span>
-            <span>درجة البحث (من {{ group.rowMaxes?.['researchScore'] ?? '—' }})</span>
-            <span>درجة دور الباحث (من {{ group.rowMaxes?.['researcherRoleScore'] ?? '—' }})</span>
+            <span>درجة البحث (<span class="ltr-num">{{ group.rowMaxes?.['researchScore'] ?? '—' }}</span>)</span>
+            <span>درجة دور الباحث (<span class="ltr-num">{{ group.rowMaxes?.['researcherRoleScore'] ?? '—' }}</span>)</span>
             <span>إجمالي الصف</span>
           </div>
           <ng-container *ngFor="let row of researchRows">
@@ -136,37 +157,75 @@
             </div>
           </ng-container>
         </ng-container>
+
+        <div class="group-footer" *ngIf="groupMax(group) != null">
+          <span>إجمالي {{ group.label }}:
+            <span class="ltr-num">{{ groupPreviewTotal(group) }} / {{ groupMax(group) }}</span>
+          </span>
+          <span><span class="ltr-num">{{ groupPercent(group) }}%</span> من السقف</span>
+          <div class="score-progress" aria-hidden="true">
+            <div class="score-progress-bar" [style.width.%]="groupPercent(group)"></div>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- الإجمالي والإجراءات -->
     <section class="panel actions-panel">
       <div class="grand-total">
-        <span><i class="fa-solid fa-star"></i> الدرجة النهائية (معاينة — تُحسب نهائيًا في الخادم)</span>
-        <strong>{{ grandPreviewTotal }}</strong>
+        <span><i class="fa-solid fa-star"></i> الدرجة النهائية</span>
+        <strong class="ltr-num">{{ grandPreviewTotal }} / 100</strong>
       </div>
+      <ul class="final-breakdown">
+        <li *ngFor="let group of detail.groups">
+          <span>{{ group.label }}</span>
+          <span class="ltr-num" *ngIf="groupMax(group) != null">{{ groupPreviewTotal(group) }} / {{ groupMax(group) }}</span>
+          <span class="ltr-num" *ngIf="groupMax(group) == null">{{ groupPreviewTotal(group) }}</span>
+        </li>
+      </ul>
       <div class="actions-row">
-        <button type="button" class="btn btn-outline" (click)="askReopen()" [disabled]="isSaving">
-          <i class="fa-solid fa-rotate-left"></i>
+        <button type="button" class="exc-btn-secondary" (click)="askReopen()" [disabled]="isSaving">
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
           <span>إرجاع للتحكيم</span>
         </button>
-        <button type="button" class="btn btn-gold" (click)="save()" [disabled]="isSaving">
-          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
-          <span *ngIf="!isSaving">حفظ التعديلات</span>
+        <button type="button" class="exc-btn-secondary" (click)="openHistoryDrawer()">
+          <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+          <span>السجل</span>
+        </button>
+        <button type="button" class="exc-btn-secondary" (click)="openFinish()" [disabled]="isSaving || judgingStatus === 'finished'">
+          <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
+          <span>إنهاء تحكيم</span>
+        </button>
+        <button type="button" class="exc-btn-gold" (click)="save()" [disabled]="isSaving">
+          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
+          <span *ngIf="!isSaving">حفظ</span>
           <span *ngIf="isSaving">جارٍ الحفظ...</span>
         </button>
       </div>
     </section>
 
-    <!-- السجل -->
-    <section class="history-section">
-      <h2 class="section-title">
-        <i class="fa-solid fa-clock-rotate-left"></i>
-        سجل تعديلات هذا التحكيم
-      </h2>
-      <app-exception-history-table [rows]="detail.history || []" [busyId]="busyRestoreId"
-        (restoreRequested)="onRestoreRequested($event)"></app-exception-history-table>
-    </section>
+    <app-exc-history-drawer
+      [visible]="drawerVisible"
+      [title]="detail.applicant?.fullName || 'تحكيم'"
+      [subtitle]="detail.referenceCode || ''"
+      [meta]="drawerMetaText"
+      [movements]="drawerMovements"
+      [busyRestoreId]="busyRestoreId"
+      (close)="closeDrawer()"
+      (restoreRequested)="onRestoreRequested($event)"
+    ></app-exc-history-drawer>
+
+    <app-exc-finish-modal
+      [visible]="finishVisible"
+      [busy]="isSaving"
+      [finalScore]="grandPreviewTotal"
+      [lines]="finishLines"
+      [currentStatusLabel]="judgingLabel(judgingStatus)"
+      [verdictOptions]="verdictSelectOptions"
+      [initialVerdict]="verdictStatus || null"
+      (close)="closeFinish()"
+      (confirmed)="confirmFinish($event)"
+    ></app-exc-finish-modal>
   </ng-container>
 
   <app-confirm-dialog [visible]="showReopenConfirm"

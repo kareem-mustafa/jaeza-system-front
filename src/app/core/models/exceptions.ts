@@ -44,12 +44,36 @@ export interface AuditLogRow {
   entityType: ExceptionEntityType;
   entityId: string;
   field: string;
+  fieldLabel?: string | null;
   before: unknown;
   after: unknown;
+  from?: unknown;
+  to?: unknown;
   reason?: string | null;
   actor: ExceptionUserRef | null;
   actorRole?: string | null;
   at?: string | null;
+  createdAt?: string | null;
+}
+
+export interface AuditMovementChange {
+  _id?: string;
+  field: string;
+  fieldLabel?: string | null;
+  from: unknown;
+  to: unknown;
+  before?: unknown;
+  after?: unknown;
+}
+
+export interface AuditMovement {
+  actor: ExceptionUserRef | null;
+  actorRole?: string | null;
+  role?: string | null;
+  createdAt?: string | null;
+  at?: string | null;
+  reason?: string | null;
+  changes: AuditMovementChange[];
 }
 
 export interface ExceptionEvaluationListItem {
@@ -65,7 +89,9 @@ export interface ExceptionEvaluationListItem {
   statusOfJudgment?: string | null;
   judgingStatus?: string | null;
   finalScore?: number | null;
+  notesCount?: number | null;
   createdAt?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface ScoreItem {
@@ -114,6 +140,7 @@ export interface ExceptionEvaluationDetail {
   lockedByJudgeAt?: string | null;
   finalScore?: number | null;
   evaluation: Record<string, unknown>;
+  notesCount?: number | null;
   groups: ScoreGroup[];
   history?: AuditLogRow[];
   createdAt?: string | null;
@@ -134,6 +161,9 @@ export interface ExceptionApplicationOption {
   createdAt?: string | null;
 }
 
+export type NoteVisibility = 'applicant' | 'judge' | 'internal' | 'applicant_and_admin' | 'admin_only';
+export type NoteStatus = 'active' | 'archived';
+
 export interface ApplicationNoteItem {
   _id: string;
   targetType: NoteTargetType;
@@ -142,8 +172,11 @@ export interface ApplicationNoteItem {
   application?: string | null;
   applicant?: string | null;
   body: string;
+  visibility?: NoteVisibility | null;
+  status?: NoteStatus | null;
   visibleToApplicant: boolean;
   notifyApplicant: boolean;
+  notifyJudge?: boolean;
   createdBy?: ExceptionUserRef | null;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -154,8 +187,17 @@ export interface ApplicationNotePayload {
   targetId: string;
   applicationId?: string | null;
   body: string;
+  visibility?: NoteVisibility;
   visibleToApplicant: boolean;
   notifyApplicant: boolean;
+  notifyJudge?: boolean;
+}
+
+export interface ExceptionsCountsByState {
+  locks: { total: number; active: number; inactive: number };
+  evaluations: { total: number; not_started: number; started: number; finished: number; pending: number };
+  notes: { total: number; visible: number; hidden: number };
+  applications: { total: number } & Record<string, number>;
 }
 
 export interface ExceptionsCounts {
@@ -163,6 +205,7 @@ export interface ExceptionsCounts {
   evaluations: number;
   notes: number;
   applications: number;
+  byState?: ExceptionsCountsByState;
 }
 
 export interface ExceptionsListResponse<T> {

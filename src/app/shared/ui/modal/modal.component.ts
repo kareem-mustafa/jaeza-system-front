@@ -3,6 +3,7 @@ import {
   Component,
   EventEmitter,
   HostBinding,
+  HostListener,
   Input,
   Output,
 } from '@angular/core';
@@ -53,5 +54,11 @@ export class ModalComponent {
     return [this.size ? `modal-${this.size}` : '', this.cssClass]
       .filter(Boolean)
       .join(' ');
+  }
+
+  /** Esc يغلق المودال الظاهر (العناصر الداخلية كالدروب داون توقف الانتشار عند Esc). */
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.visible) this.close.emit();
   }
 }

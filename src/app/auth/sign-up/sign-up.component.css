@@ -112,7 +112,7 @@
   --input-ring: rgba(224, 182, 74, 0.18);
 }
 .page-container { background: var(--bg-page); }
-.university-section { background: linear-gradient(135deg, var(--primary), var(--primary-darker)); }
+.university-section { background: linear-gradient(135deg, #0f1e3d, #1b2f5c); }
 .logo-icon, .award-icon { color: var(--amber); }
 .eyebrow {
   color: var(--amber);
@@ -122,15 +122,15 @@
 .form-container {
   background: var(--bg-white);
   border: 1px solid var(--border-light);
-  border-radius: 24px;
-  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.08);
+  border-radius: 20px;
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
 }
 .form-container::before { background: linear-gradient(90deg, var(--primary), var(--amber-border)); }
 .input-container input:not(.otp-input),
 .input-container select {
   background: var(--bg-white);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   padding-block: 12px;
   padding-inline: 14px;
 }
@@ -142,13 +142,23 @@
   box-shadow: 0 0 0 3px rgba(224, 182, 74, 0.18);
 }
 .validation-message { color: var(--danger-text); }
+/* صيغة (ج) — نفس auth-shared.css: navy + حد ذهبي، من غير gold gradient */
 .submit-button,
 .submit-button.success-btn {
-  background: linear-gradient(145deg, #eecb60, #d9ae3c 55%, #bb8d20);
-  color: var(--primary-darker);
-  border: 1px solid transparent;
+  background: #0f1e3d;
+  color: #ffffff;
+  border: 1.5px solid #e3b44b;
 }
-.submit-button:disabled { opacity: 0.55; }
+.submit-button:hover:not(:disabled),
+.submit-button.success-btn:hover:not(:disabled) {
+  background: #1b2f5c;
+}
+.submit-button:disabled {
+  opacity: 0.55;
+  background: var(--bg-soft);
+  border-color: var(--border-light);
+  color: var(--text-muted);
+}
 .divider span { color: var(--text-muted); }
 .form-footer { color: var(--text-muted); }
 .signup-link { color: var(--primary); }

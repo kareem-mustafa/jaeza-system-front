@@ -1963,3 +1963,110 @@ table tbody td {
   color: var(--danger-text);
   border: 1px solid var(--danger-border);
 }
+
+/* ============================================================
+   توحيد نهائي — نظام تميز (§4): زر أساسي (ج) + كروت إحصاء مستقلة
+   ============================================================ */
+.users-page { background: var(--tm-page, #f5f7fb); }
+.welcome-header { background: var(--tm-hero-bg, linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%)); }
+.users-page .btn { border-radius: 14px; }
+.users-page .btn.btn-primary,
+.users-page .btn-add-user {
+  background: var(--tm-navy, #0f1e3d);
+  background-image: none;
+  color: #ffffff;
+  border: 1.5px solid var(--tm-gold, #e3b44b);
+  border-radius: 14px;
+  box-shadow: none;
+}
+.users-page .btn.btn-primary:hover:not(:disabled),
+.users-page .btn-add-user:hover:not(:disabled) {
+  background: var(--tm-navy-2, #1b2f5c);
+  background-image: none;
+}
+.users-page .btn.btn-primary:disabled,
+.users-page .btn-add-user:disabled {
+  background: var(--bg-soft);
+  background-image: none;
+  border-color: var(--border-light);
+  color: var(--text-muted);
+}
+.users-page .btn:focus-visible,
+.users-page .btn-add-user:focus-visible {
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+.users-page .form-control { border-radius: 14px; }
+.users-page .form-control:focus {
+  border-color: var(--tm-gold, #e3b44b);
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+.users-page .user-form .form-group .form-control { border-radius: 14px; }
+.users-page .user-form .form-group .form-control:focus {
+  border-color: var(--tm-gold, #e3b44b);
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+.users-page .user-form .form-group .form-control.is-invalid:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
+}
+.users-page .filters-bar { border-radius: 20px; }
+
+/* كروت إحصاء مستقلة: الرقم فوق التسمية، واتجاه اليمين */
+.users-page .stats-grid { gap: 14px; }
+.users-page .stat-card {
+  height: 102px;
+  min-height: 102px;
+  border-radius: 20px;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
+  padding-block: 16px;
+  padding-inline-start: 20px;
+  padding-inline-end: 16px;
+}
+.users-page .stat-card.selected {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(31, 65, 104, 0.12), var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
+}
+.users-page .stat-card::before {
+  top: 0;
+  right: 0;
+  left: 0;
+  width: auto;
+  height: 4px;
+  border-radius: 20px 20px 0 0;
+}
+.users-page .stat-card.clickable:hover::before { width: auto; }
+.users-page .stat-card .stat-info {
+  order: -1;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  text-align: right;
+  gap: 4px;
+}
+.users-page .stat-card .stat-icon { margin-inline-start: auto; }
+.users-page .stat-card .stat-info .stat-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--tm-ink, var(--text-dark));
+}
+.users-page .stat-card .stat-info .stat-label {
+  font-size: 12px;
+  color: var(--tm-muted, var(--text-muted));
+}
+.users-page .table-wrapper {
+  border-radius: 20px;
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
+}
+.users-page .users-table thead th {
+  background: var(--bg-soft);
+  color: var(--text-body);
+  border-bottom: 1px solid var(--border-light);
+}
+.users-page .users-table tbody tr:nth-child(even) { background: transparent; }
+.users-page .users-table tbody td { border-bottom: 1px solid var(--border-light); }
+@media (max-width: 768px) {
+  .users-page .stat-card .stat-info .stat-value { font-size: 18px; }
+}
+@media (max-width: 480px) {
+  .users-page .stat-card .stat-info .stat-value { font-size: 16px; }
+}

@@ -355,10 +355,16 @@
 }
 
 .hd-hero--dossier .hd-hero__actions .hd-btn--primary {
-  background: linear-gradient(135deg, #f4d88f, var(--dossier-gold));
-  border-color: transparent;
-  color: #3f2c05;
-  box-shadow: 0 12px 24px -12px rgba(224, 182, 74, 0.8);
+  background: #0f1e3d;
+  border: 1.5px solid #e3b44b;
+  color: #ffffff;
+  box-shadow: 0 12px 24px -12px rgba(15, 30, 61, 0.8);
+}
+
+.hd-hero--dossier .hd-hero__actions .hd-btn--primary:hover:not(:disabled) {
+  background: #1b2f5c;
+  border-color: #e3b44b;
+  color: #ffffff;
 }
 
 .hd-hero--dossier .hd-hero__actions .hd-btn--danger,

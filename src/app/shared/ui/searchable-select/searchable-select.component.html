@@ -1,0 +1,87 @@
+<div class="ss">
+  <label class="ss-label" [attr.for]="inputId">{{ label }}</label>
+
+  <div class="ss-anchor">
+  <div class="ss-control" [class.ss-control-open]="open" [class.ss-disabled]="disabled">
+    <input
+      [id]="inputId"
+      class="ss-input"
+      type="text"
+      role="combobox"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="open"
+      aria-autocomplete="list"
+      autocomplete="off"
+      [placeholder]="allLabel"
+      [value]="inputValue"
+      [disabled]="disabled"
+      [attr.aria-label]="label"
+      (focus)="onFocus()"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    />
+    <button
+      *ngIf="selectedValues.length"
+      type="button"
+      class="ss-clear"
+      aria-label="مسح التحديد"
+      title="مسح التحديد"
+      [disabled]="disabled"
+      (click)="clearSelection($event)"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <span class="ss-chevron" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+    </span>
+  </div>
+
+  <div
+    *ngIf="open || closing"
+    class="ss-menu"
+    [class.ss-menu-closing]="closing"
+    role="listbox"
+    aria-multiselectable="true"
+    [attr.aria-label]="label"
+    [style.inlineSize.px]="menuWidthPx"
+  >
+    <div
+      class="ss-option"
+      role="option"
+      [attr.aria-selected]="selectedValues.length === 0"
+      (click)="clearSelection($event)"
+    >
+      <input type="checkbox" tabindex="-1" [checked]="selectedValues.length === 0" (click)="clearSelection($event)" />
+      <span>{{ allLabel }}</span>
+    </div>
+
+    <div
+      *ngFor="let option of filteredOptions; let i = index; trackBy: trackByValue"
+      class="ss-option"
+      [class.ss-option-active]="i === activeIndex"
+      role="option"
+      [attr.aria-selected]="isSelected(option.value)"
+      (click)="toggleOption(option, $event)"
+      (mouseenter)="onOptionMouseEnter(i)"
+    >
+      <input
+        type="checkbox"
+        tabindex="-1"
+        [checked]="isSelected(option.value)"
+        (click)="toggleOption(option, $event)"
+      />
+      <span>{{ option.label }}</span>
+    </div>
+
+    <p class="ss-empty" *ngIf="filteredOptions.length === 0">لا توجد خيارات مطابقة</p>
+
+    <div class="ss-footer">
+      <span class="ss-count">محدَّد: <span class="ltr-num">{{ selectedValues.length }}</span></span>
+      <span class="ss-footer-actions">
+        <button type="button" class="ss-footer-btn" (click)="clearSelection($event)">مسح</button>
+        <button type="button" class="ss-footer-btn ss-footer-done" (click)="closeMenu()">تم</button>
+      </span>
+    </div>
+  </div>
+  </div>
+</div>

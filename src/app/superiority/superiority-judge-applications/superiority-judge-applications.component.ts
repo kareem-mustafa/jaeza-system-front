@@ -47,6 +47,7 @@ import {
   HumanSuperiorityApplication,
   HumanSuperiorityStatus,
 } from '../../superiority-human/models/superiority-human.models';
+import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 
 /* 🏛️ قطاعا جائزة التفوق */
 export type JudgeSector = 'applied' | 'human';
@@ -95,7 +96,7 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
   readonly sectorOptions: Array<{ value: JudgeSector | 'all'; label: string }> = [
     { value: 'all', label: 'كل القطاعات' },
     { value: 'applied', label: 'قطاع العلوم التطبيقية' },
-    { value: 'human', label: 'قطاع العلوم الإنسانية والتربوية والتجارية' },
+    { value: 'human', label: 'قطاع العلوم الإنسانية والتربوية والتجارية' }
   ];
 
   /** 🏆 فلتر الجائزة (Award) — القائمة المفلترة المعروضة */
@@ -116,13 +117,41 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
     { value: 'pending', label: SUPERIORITY_STATUS_LABELS.pending },
     { value: 'under_review', label: SUPERIORITY_STATUS_LABELS.under_review },
     { value: 'evaluated', label: SUPERIORITY_STATUS_LABELS.evaluated },
-    { value: 'finished', label: SUPERIORITY_STATUS_LABELS.finished },
+    { value: 'finished', label: SUPERIORITY_STATUS_LABELS.finished }
   ];
 
   // Pagination
   currentPage = 1;
-  readonly pageSize = 10;
+  readonly pageSize = 4;
   totalPages = 0;
+
+  get statusSelectOptions(): SearchableSelectOption[] {
+    return this.statusOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  get prizeSelectOptions(): SearchableSelectOption[] {
+    return this.availablePrizes.map((prize) => ({ value: prize._id, label: prize.title }));
+  }
+
+  get statusSelectFilters(): string[] {
+    return this.selectedStatus === 'all' ? [] : [String(this.selectedStatus)];
+  }
+
+  get prizeSelectFilters(): string[] {
+    return this.selectedPrize === 'all' ? [] : [String(this.selectedPrize)];
+  }
+
+  onStatusSelectChange(values: string[]): void {
+    this.selectedStatus = (values[values.length - 1] as SuperiorityStatus) || 'all';
+    this.onStatusChange();
+  }
+
+  onPrizeSelectChange(values: string[]): void {
+    this.selectedPrize = values[values.length - 1] || 'all';
+    this.onPrizeChange();
+  }
 
   ngOnInit(): void {
     this.setupSearchListener();

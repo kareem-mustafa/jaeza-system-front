@@ -10,7 +10,7 @@
       [class.sidebar-collapsed]="isSidebarCollapsed">
 
   <!-- NavBar -->
-  <app-nav-bar *ngIf="showNavBar"></app-nav-bar>
+  <app-nav-bar *ngIf="showNavBar" [class.no-rail]="!showSidebar" [showBrand]="!showSidebar"></app-nav-bar>
   <div class="page-container">
     <router-outlet></router-outlet>
   </div>

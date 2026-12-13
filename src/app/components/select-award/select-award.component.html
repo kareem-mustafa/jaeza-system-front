@@ -26,42 +26,63 @@
         {{ pageSubtitle }}
       </p>
 
-      <!-- Stats mini bar -->
-      <div class="hero-stats" *ngIf="!isLoading && !error && awards.length > 0">
-
-        <div class="hero-stat">
-          <span class="hero-stat-value">{{ totalAwardsCount }}</span>
-          <span class="hero-stat-label">
-            <i class="fa-solid fa-layer-group"></i>
-            كل الجوائز الفرعية
-          </span>
-        </div>
-
-        <span class="hero-stat-divider"></span>
-
-        <div class="hero-stat hero-stat-open">
-          <span class="hero-stat-value">{{ openAwardsCount }}</span>
-          <span class="hero-stat-label">
-            <i class="fa-solid fa-circle-check"></i>
-            المفتوحة
-          </span>
-        </div>
-
-        <span class="hero-stat-divider"></span>
-
-        <div class="hero-stat hero-stat-closed">
-          <span class="hero-stat-value">{{ closedAwardsCount }}</span>
-          <span class="hero-stat-label">
-            <i class="fa-solid fa-circle-xmark"></i>
-            المغلقة
-          </span>
-        </div>
-
-      </div>
-
     </div>
 
   </header>
+
+  <div class="statrow" style="--cards:4" *ngIf="!isLoading && !error && awards.length > 0" aria-label="ملخص الجوائز الفرعية">
+    <div class="scard">
+      <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+      <span class="scard-num ltr-num">{{ totalAwardsCount }}</span>
+      <span class="scard-label">كل الجوائز الفرعية</span>
+    </div>
+    <div class="scard">
+      <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+      <span class="scard-num ltr-num">{{ openAwardsCount }}</span>
+      <span class="scard-label">المفتوحة</span>
+    </div>
+    <div class="scard">
+      <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-circle-xmark"></i></span>
+      <span class="scard-num ltr-num">{{ closedAwardsCount }}</span>
+      <span class="scard-label">المغلقة</span>
+    </div>
+    <div class="scard">
+      <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span>
+      <span class="scard-num ltr-num">{{ closingSoonCount }}</span>
+      <span class="scard-label">تنتهي قريبًا</span>
+    </div>
+  </div>
+
+  <section class="filters-card exc-filter-row" *ngIf="!isLoading && !error && awards.length > 0" aria-label="فلاتر الجوائز الفرعية">
+    <app-searchable-select label="الجائزة الفرعية" allLabel="كل الجوائز الفرعية" [options]="subAwardOptions"
+      [(selected)]="subAwardFilters"></app-searchable-select>
+
+    <app-searchable-select label="القطاع" allLabel="كل القطاعات" [options]="sectorOptions"
+      [selected]="sectorFilters" (selectedChange)="onSectorSelectionChange($event)"></app-searchable-select>
+
+    <app-searchable-select label="الحالة" allLabel="كل الحالات" [options]="statusSelectOptions"
+      [(selected)]="statusFilters"></app-searchable-select>
+
+    <div class="seg-chips" role="group" aria-label="حالة الجوائز">
+      <button
+        type="button"
+        class="seg-chip"
+        *ngFor="let chip of awardChips; trackBy: trackByChipValue"
+        [class.active]="isChipActive(chip.value)"
+        [attr.aria-pressed]="isChipActive(chip.value)"
+        (click)="onChipClick(chip.value)"
+      >
+        {{ chip.label }}
+      </button>
+    </div>
+
+    <span class="shown-rows">الصفوف المعروضة <span class="ltr-num">{{ filteredAwards.length }}</span> من <span class="ltr-num">{{ awards.length }}</span></span>
+
+    <button type="button" class="seg-chip btn-clear-all" (click)="clearAwardFilters()">
+      <i class="fa-solid fa-filter-circle-xmark"></i>
+      <span>مسح الكل</span>
+    </button>
+  </section>
 
 
   <!-- ===================================================== -->
@@ -130,7 +151,7 @@
 
     <article
       class="award-card"
-      *ngFor="let award of awards; let i = index; trackBy: trackByAwardId"
+      *ngFor="let award of filteredAwards; let i = index; trackBy: trackByAwardId"
       [style.animation-delay]="(i * 80) + 'ms'"
       [class.is-closed]="!canEnterAward(award) || isEligibilityBlocked(award)"
     >
@@ -268,6 +289,10 @@
     </article>
 
   </section>
+
+  <p class="no-results" role="status" *ngIf="!isLoading && !error && awards.length > 0 && filteredAwards.length === 0">
+    لا توجد نتائج مطابقة
+  </p>
 
 
   <!-- ===================================================== -->

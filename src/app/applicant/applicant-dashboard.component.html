@@ -41,6 +41,13 @@
           </div>
 
         </div>
+
+        <div class="welcome-actions" *ngIf="primaryQuickAction as primaryAction">
+          <button type="button" class="btn-hero-primary" (click)="navigateTo(primaryAction.route)">
+            <i [class]="primaryAction.icon" aria-hidden="true"></i>
+            {{ primaryAction.label }}
+          </button>
+        </div>
       </header>
 
       <!-- ════════════════ Error Alert ════════════════ -->
@@ -86,8 +93,7 @@
             </div>
             <div class="panel-body">
               <div class="quick-actions-grid">
-                <button type="button" class="quick-action"
-                  [ngClass]="action.label === 'بدء طلب جديد' ? 'btn-gold' : 'btn-soft'"
+                <button type="button" class="quick-action btn-soft"
                   *ngFor="let action of quickActions; trackBy: trackByAction"
                   (click)="navigateTo(action.route)">
                   <i [class]="action.icon" aria-hidden="true"></i>

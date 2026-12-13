@@ -107,15 +107,15 @@
 .form-container {
   background: var(--bg-white);
   border: 1px solid var(--border-light);
-  border-radius: 24px;
-  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.08);
+  border-radius: 20px;
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
 }
 .form-container::before { background: linear-gradient(90deg, var(--primary), var(--amber-border)); }
 .input-container input:not(.otp-input),
 .input-container select {
   background: var(--bg-white);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   padding-block: 12px;
   padding-inline: 14px;
 }
@@ -127,13 +127,70 @@
   box-shadow: 0 0 0 3px rgba(224, 182, 74, 0.18);
 }
 .validation-message { color: var(--danger-text); }
+/* صيغة (ج) — نفس auth-shared.css: navy + حد ذهبي، من غير gold gradient */
 .submit-button,
 .submit-button.success-btn {
-  background: linear-gradient(145deg, #eecb60, #d9ae3c 55%, #bb8d20);
-  color: var(--primary-darker);
-  border: 1px solid transparent;
+  background: #0f1e3d;
+  color: #ffffff;
+  border: 1.5px solid #e3b44b;
+}
+.submit-button:hover:not(:disabled),
+.submit-button.success-btn:hover:not(:disabled) {
+  background: #1b2f5c;
+}
+.submit-button:disabled {
+  background: var(--bg-soft);
+  border-color: var(--border-light);
+  color: var(--text-muted);
 }
 .submit-button:disabled { opacity: 0.55; }
 .divider span { color: var(--text-muted); }
 .form-footer { color: var(--text-muted); }
 .signup-link { color: var(--primary); }
+
+/* ---- تذكرني: native checkbox مخصص (الـlabel كله قابل للضغط) ---- */
+.form-options {
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.remember-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-body, #374151);
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember-me input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+  border-radius: 6px;
+  border: 1.5px solid #9aa7b8;
+  background: #ffffff;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.remember-me input[type='checkbox']:checked {
+  background-color: #0f1e3d;
+  border-color: #e3b44b;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.5 6.5L4.8 8.8L9.5 3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.remember-me input[type='checkbox']:focus-visible {
+  outline: 3px solid #e3b44b;
+  outline-offset: 2px;
+}

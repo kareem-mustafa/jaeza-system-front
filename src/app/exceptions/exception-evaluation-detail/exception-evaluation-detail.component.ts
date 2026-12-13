@@ -5,10 +5,15 @@ import { ExceptionsService } from '../../core/services/exceptions.service';
 import { NotificationService } from '../../core/services/notification.service';
 import {
   AuditLogRow,
+  AuditMovement,
   ExceptionEvaluationDetail,
   ScoreGroup,
 } from '../../core/models/exceptions';
+import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
+import { ExcFinishConfirm, ExcFinishLine } from '../shared/exc-finish-modal.component';
+import { AuditMovementChange, groupAuditRows } from '../shared/audit-field-labels';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { formatDdMmYyyy } from '../../core/utils/date-input';
 
 interface EditableResearchRow {
   groupKey: string;
@@ -29,11 +34,33 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
   isSaving = false;
   evaluationId = '';
 
+  readonly judgingStatusOptions: SearchableSelectOption[] = [
+    { value: 'not_started', label: 'لم يبدأ التحكيم' },
+    { value: 'started', label: 'بدأ التحكيم' },
+    { value: 'finished', label: 'أنهى التحكيم' }
+  ];
+
+  readonly verdictSelectOptions: SearchableSelectOption[] = [
+    { value: 'قيد المراجعة', label: 'قيد المراجعة' },
+    { value: 'مقبول', label: 'مقبول' },
+    { value: 'مرفوض', label: 'مرفوض' },
+    { value: 'مستبدل', label: 'مستبدل' }
+  ];
+
+  drawerVisible = false;
+  drawerMovements: AuditMovement[] = [];
+
+  finishVisible = false;
+  finishLines: ExcFinishLine[] = [];
+
   /** قيم المعايير القابلة للتحرير بمفتاح المسار الكامل (أو مفتاح القيمة المفردة) */
   values: Record<string, number | null> = {};
   researchRows: EditableResearchRow[] = [];
   judgingStatus = 'not_started';
+  verdictStatus = '';
+
   reason = '';
+
   fieldErrors: Record<string, string> = {};
 
   showReopenConfirm = false;
@@ -83,7 +110,11 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
 
   private applyDetail(detail: ExceptionEvaluationDetail): void {
     this.detail = detail;
+    if (this.drawerVisible) {
+      this.drawerMovements = groupAuditRows(detail.history || []);
+    }
     this.judgingStatus = detail.judgingStatus || 'not_started';
+    this.verdictStatus = detail.statusOfJudgment || '';
     this.reason = '';
     this.fieldErrors = {};
     this.values = {};
@@ -159,6 +190,21 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
     return round2(Math.min(sum, 100));
   }
 
+  groupMax(group: ScoreGroup): number | null {
+    return group.totalMax ?? group.max ?? null;
+  }
+
+  groupPercent(group: ScoreGroup): number {
+    const max = this.groupMax(group);
+    if (!max) return 0;
+    const pct = (this.groupPreviewTotal(group) / max) * 100;
+    return Math.max(0, Math.min(100, Math.round(pct * 10) / 10));
+  }
+
+  formatDate(value: string | null | undefined): string {
+    return formatDdMmYyyy(value);
+  }
+
   judgingLabel(status?: string | null): string {
     switch (status) {
       case 'started':
@@ -175,6 +221,78 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
   private num(value: number | null | undefined): number {
     const n = Number(value);
     return Number.isFinite(n) ? n : 0;
+  }
+
+  /* ------------------------- Single-select helpers ------------------------- */
+
+  get judgingSelected(): string[] {
+    return this.judgingStatus ? [this.judgingStatus] : [];
+  }
+
+  get verdictSelected(): string[] {
+    return this.verdictStatus ? [this.verdictStatus] : [];
+  }
+
+  onJudgingChange(values: string[]): void {
+    this.judgingStatus = values[values.length - 1] || 'not_started';
+  }
+
+  onVerdictChange(values: string[]): void {
+    this.verdictStatus = values[values.length - 1] || '';
+  }
+
+  get drawerMetaText(): string {
+    if (!this.detail) return '';
+    return [this.detail.prize?.title, this.detail.sector?.title, this.detail.judge?.fullName]
+      .filter(Boolean)
+      .join(' · ');
+  }
+
+  /* -------------------------------- Drawer --------------------------------- */
+
+  openHistoryDrawer(): void {
+    this.drawerMovements = groupAuditRows(this.detail?.history || []);
+    this.drawerVisible = true;
+  }
+
+  closeDrawer(): void {
+    this.drawerVisible = false;
+  }
+
+  /* ----------------------------- Finish modal ------------------------------ */
+
+  openFinish(): void {
+    if (!this.detail) return;
+    const lines: ExcFinishLine[] = [];
+    for (const group of this.detail.groups || []) {
+      if (group.kind === 'object') {
+        for (const item of group.items || []) {
+          const value = this.values[item.path];
+          lines.push({ label: item.label, value: item.max != null ? `${value ?? '—'} / ${item.max}` : `${value ?? '—'}` });
+        }
+      } else if (group.kind === 'scalar') {
+        const value = this.values[group.key];
+        lines.push({ label: group.label, value: group.max != null ? `${value ?? '—'} / ${group.max}` : `${value ?? '—'}` });
+      } else if (group.kind === 'researchRows') {
+        for (const row of this.researchRows.filter((r) => r.groupKey === group.key)) {
+          lines.push({ label: `${group.label} — بحث ${row.researchId.slice(0, 8)}`, value: `${this.rowTotal(row)}` });
+        }
+      }
+    }
+    this.finishLines = lines;
+    this.finishVisible = true;
+  }
+
+  closeFinish(): void {
+    this.finishVisible = false;
+  }
+
+  confirmFinish(confirm: ExcFinishConfirm): void {
+    this.finishVisible = false;
+    this.judgingStatus = 'finished';
+    this.verdictStatus = confirm.verdict || '';
+    this.reason = confirm.reason || '';
+    this.save();
   }
 
   /* ------------------------------- Save --------------------------------- */
@@ -217,6 +335,7 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
       .updateEvaluation(this.evaluationId, {
         evaluation: this.buildPayload(),
         judgingStatus: this.judgingStatus,
+        statusOfJudgment: this.verdictStatus || null,
         reason: this.reason.trim() ? this.reason.trim() : null,
       })
       .pipe(takeUntil(this.destroy$))
@@ -261,8 +380,16 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
 
   /* ------------------------------ Restore ------------------------------- */
 
-  onRestoreRequested(row: AuditLogRow): void {
-    this.restoreRow = row;
+  onRestoreRequested(change: AuditMovementChange): void {
+    this.restoreRow = {
+      _id: change._id || '',
+      entityType: 'evaluation',
+      entityId: this.evaluationId,
+      field: change.field,
+      before: change.from ?? null,
+      after: change.to ?? null,
+      actor: null,
+    } as AuditLogRow;
     this.showRestoreConfirm = true;
   }
 

@@ -1005,3 +1005,54 @@ table tbody td {
   color: var(--danger-text);
   border: 1px solid var(--danger-border);
 }
+
+/* ============================================================
+   توحيد نهائي — نظام تميز (§4): زر أساسي (ج) + جدول هادئ
+   ============================================================ */
+.prizes-page { background: var(--tm-page, #f5f7fb); }
+.welcome-header { background: var(--tm-hero-bg, linear-gradient(120deg, #0f1e3d 0%, #1b2f5c 100%)); }
+.prizes-page .btn { border-radius: 14px; }
+.prizes-page .btn.btn-primary,
+.prizes-page .btn-add-user {
+  background: var(--tm-navy, #0f1e3d);
+  background-image: none;
+  color: #ffffff;
+  border: 1.5px solid var(--tm-gold, #e3b44b);
+  border-radius: 14px;
+  box-shadow: none;
+}
+.prizes-page .btn.btn-primary:hover:not(:disabled),
+.prizes-page .btn-add-user:hover:not(:disabled) {
+  background: var(--tm-navy-2, #1b2f5c);
+  background-image: none;
+}
+.prizes-page .btn.btn-primary:disabled,
+.prizes-page .btn-add-user:disabled {
+  background: var(--bg-soft);
+  background-image: none;
+  border-color: var(--border-light);
+  color: var(--text-muted);
+}
+.prizes-page .btn:focus-visible,
+.prizes-page .btn-add-user:focus-visible {
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+.prizes-page .form-control { border-radius: 14px; }
+.prizes-page .form-control:focus {
+  border-color: var(--tm-gold, #e3b44b);
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+.prizes-page .filters-bar { border-radius: 20px; }
+.prizes-page .table-wrapper {
+  border-radius: 20px;
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
+}
+.prizes-page .prizes-table thead th {
+  background: var(--bg-soft);
+  color: var(--text-body);
+  border-bottom: 1px solid var(--border-light);
+}
+.prizes-page .prizes-table tbody td { border-bottom: 1px solid var(--border-light); }
+@media (max-width: 768px) {
+  .prizes-page .table-wrapper { background: transparent; border: none; box-shadow: none; }
+}
