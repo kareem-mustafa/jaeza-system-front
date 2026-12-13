@@ -4,7 +4,7 @@
   <main class="page-content">
 
     <!-- ═════════ الترويسة ═════════ -->
-    <section class="ma-hero">
+    <section class="hero">
       <div class="ma-hero__lead">
         <span class="ma-hero__icon" aria-hidden="true"><i class="fa-solid fa-medal"></i></span>
         <div class="ma-hero__text">
@@ -15,7 +15,7 @@
       <span class="ma-cta-wrap" [title]="true ? 'إنشاء طلب جديد' : 'لا يوجد باب تقديم مفتوح حالياً.'">
         <button
           type="button"
-          class="ma-cta"
+          class="btn btn--create ma-cta"
           (click)="createNewApplication()"
           [disabled]="false"
           [title]="true ? 'إنشاء طلب جديد' : 'لا يوجد باب تقديم مفتوح حالياً.'"
@@ -41,7 +41,7 @@
         </div>
 
         <select
-          class="ma-control ma-control--select"
+          class="field field--select ma-control ma-control--select"
           aria-label="تصفية بالحالة"
           [(ngModel)]="selectedStatus"
           (ngModelChange)="onStatusChange()"
@@ -50,7 +50,7 @@
         </select>
 
         <select
-          class="ma-control ma-control--select"
+          class="field field--select ma-control ma-control--select"
           aria-label="ترتيب الطلبات"
           [(ngModel)]="sortBy"
           (ngModelChange)="onSortChange()"
@@ -63,7 +63,7 @@
         <button
           *ngFor="let chip of quickFilters"
           type="button"
-          class="ma-chip"
+          class="btn btn--view ma-chip"
           [class.ma-chip--active]="selectedStatus === chip.value"
           [attr.aria-pressed]="selectedStatus === chip.value"
           (click)="selectQuickFilter(chip.value)"
@@ -81,7 +81,7 @@
     <div *ngIf="!loading && error" class="ma-error" dir="rtl">
       <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
       <h3>{{ error }}</h3>
-      <button type="button" class="ma-btn ma-btn--outline" (click)="retry()" title="إعادة تحميل الطلبات">
+      <button type="button" class="btn btn--view" (click)="retry()" title="إعادة تحميل الطلبات">
         <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
         <span>إعادة المحاولة</span>
       </button>
@@ -94,15 +94,15 @@
       title="لا توجد طلبات مطابقة لخيارات البحث الحالية."
       [subtitle]="hasActiveFilters ? 'يُرجى تعديل البحث أو مسح الفلاتر ثم إعادة المحاولة.' : 'لم تقوموا بتقديم أي طلب في جائزة التشجيعية حتى الآن.'"
     >
-      <button type="button" class="ma-btn ma-btn--outline" *ngIf="hasActiveFilters" (click)="clearFilters()" title="مسح الفلاتر">
+      <button type="button" class="btn btn--view" *ngIf="hasActiveFilters" (click)="clearFilters()" title="مسح الفلاتر">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         <span>مسح الفلاتر</span>
       </button>
     </app-empty-state>
 
     <!-- ═════════ البطاقات ═════════ -->
-    <div class="ma-grid" *ngIf="!loading && !error && paginatedApplications.length > 0">
-      <article class="ma-card" *ngFor="let app of paginatedApplications; trackBy: trackById">
+    <div class="ma-grid card-grid" *ngIf="!loading && !error && paginatedApplications.length > 0">
+      <article class="card card--entity" *ngFor="let app of paginatedApplications; trackBy: trackById">
 
         <!-- الحالة + الرقم -->
         <div class="ma-card__top">
@@ -153,7 +153,7 @@
             <span class="ma-actions__wrap" [title]="!isAwardClosed(app) ? 'استكمال الطلب' : 'لا يمكن التعديل: باب التقديم مغلق حالياً'">
               <button
                 type="button"
-                class="ma-btn ma-btn--primary"
+                class="btn btn--create"
                 (click)="viewApplication(app)"
                 [disabled]="!!isAwardClosed(app) || false"
               >
@@ -163,7 +163,7 @@
             </span>
             <button
               type="button"
-              class="ma-btn ma-btn--outline"
+              class="btn btn--view"
               (click)="viewApplication(app)"
               [disabled]="false"
               title="عرض التفاصيل"
@@ -174,7 +174,7 @@
             <span class="ma-actions__wrap ma-actions__wrap--icon" [title]="deletingId === app._id ? 'جارٍ حذف المسودة...' : (isAwardClosed(app) ? 'لا يمكن حذف المسودة لأن باب التقديم مغلق حالياً.' : 'حذف المسودة')">
               <button
                 type="button"
-                class="ma-btn ma-btn--danger"
+                class="btn btn--view"
                 (click)="deleteApplication(app)"
                 [disabled]="deletingId === app._id || isAwardClosed(app)"
                 aria-label="حذف المسودة"
@@ -189,7 +189,7 @@
             <span class="ma-actions__wrap" [title]="'تعديل الطلب'">
               <button
                 type="button"
-                class="ma-btn ma-btn--primary"
+                class="btn btn--create"
                 (click)="viewApplication(app)"
                 [disabled]="!!isAwardClosed(app) || false"
               >
@@ -199,7 +199,7 @@
             </span>
             <button
               type="button"
-              class="ma-btn ma-btn--outline"
+              class="btn btn--view"
               (click)="viewApplication(app)"
               [disabled]="false"
               title="عرض التفاصيل"
@@ -213,7 +213,7 @@
           <ng-container *ngIf="app.status !== 'draft' && app.status !== 'pending'">
             <button
               type="button"
-              class="ma-btn ma-btn--primary"
+              class="btn btn--create"
               (click)="viewApplication(app)"
               [disabled]="false"
               title="عرض التفاصيل"
@@ -232,7 +232,7 @@
       <div class="ma-pagination__controls" role="group" aria-label="صفحات النتائج">
         <button
           type="button"
-          class="ma-page-btn"
+          class="btn btn--view ma-page-btn"
           (click)="onPageChange(currentPage - 1)"
           [disabled]="currentPage === 1"
           aria-label="الصفحة السابقة"
@@ -242,7 +242,7 @@
         
         <button
           type="button"
-          class="ma-page-btn"
+          class="btn btn--view ma-page-btn"
           (click)="onPageChange(currentPage + 1)"
           [disabled]="currentPage === totalPages"
           aria-label="الصفحة التالية"

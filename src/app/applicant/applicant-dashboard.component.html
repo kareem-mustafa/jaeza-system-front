@@ -43,7 +43,7 @@
         </div>
 
         <div class="welcome-actions" *ngIf="primaryQuickAction as primaryAction">
-          <button type="button" class="btn-hero-primary" (click)="navigateTo(primaryAction.route)">
+          <button type="button" class="btn btn--view btn-hero-primary" (click)="navigateTo(primaryAction.route)">
             <i [class]="primaryAction.icon" aria-hidden="true"></i>
             {{ primaryAction.label }}
           </button>
@@ -51,10 +51,10 @@
       </header>
 
       <!-- ════════════════ Error Alert ════════════════ -->
-      <div class="alert-danger" *ngIf="error" role="alert" aria-live="polite">
+      <div class="notice notice--error" *ngIf="error" role="alert" aria-live="polite">
         <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
         <span>{{ error }}</span>
-        <button type="button" class="alert-retry-btn" (click)="retry()">
+        <button type="button" class="btn btn--retry alert-retry-btn" (click)="retry()">
           <i class="fas fa-rotate-right"></i>
           إعادة المحاولة
         </button>
@@ -68,7 +68,7 @@
 
         <!-- ── Stats Cards ── -->
         <div class="cards-grid">
-          <div class="stat-card" *ngFor="let stat of stats; trackBy: trackByKey"
+          <div class="card card--stat" *ngFor="let stat of stats; trackBy: trackByKey"
             [ngClass]="'card-' + stat.color">
             <div class="card-icon" aria-hidden="true">
               <i [class]="stat.icon"></i>
@@ -93,7 +93,7 @@
             </div>
             <div class="panel-body">
               <div class="quick-actions-grid">
-                <button type="button" class="quick-action btn-soft"
+                <button type="button" class="btn btn--view"
                   *ngFor="let action of quickActions; trackBy: trackByAction"
                   (click)="navigateTo(action.route)">
                   <i [class]="action.icon" aria-hidden="true"></i>
@@ -114,7 +114,7 @@
                   {{ prizeTitle }}
                 </span>
               </h2>
-              <button type="button" class="link-btn" (click)="navigateTo(myApplicationsRoute)">
+              <button type="button" class="btn btn--link" (click)="navigateTo(myApplicationsRoute)">
                 عرض الكل
                 <i class="fas fa-arrow-left" aria-hidden="true"></i>
               </button>
@@ -136,7 +136,7 @@
                     </ng-container>
                     حتى الآن
                   </p>
-                  <button type="button" class="btn btn-soft" (click)="navigateTo('/applicant/select-award')">
+                  <button type="button" class="btn btn--cancel" (click)="navigateTo('/applicant/select-award')">
                     <i class="fa-solid fa-plus"></i>
                     ابدأ طلب جديد على {{ prizeTitle }}
                   </button>
@@ -144,7 +144,7 @@
                 <ng-template #noPrizeEmpty>
                   <h3>لا توجد طلبات حتى الآن</h3>
                   <p>ابدأ بتقديم طلبك الأول على إحدى الجوائز المتاحة</p>
-                  <button type="button" class="btn btn-soft" (click)="navigateTo('/applicant/select-prize')">
+                  <button type="button" class="btn btn--cancel" (click)="navigateTo('/applicant/select-prize')">
                     <i class="fa-solid fa-trophy"></i>
                     استعرض الجوائز المتاحة
                   </button>

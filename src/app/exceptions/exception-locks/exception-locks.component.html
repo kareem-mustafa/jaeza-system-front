@@ -9,7 +9,7 @@
         <span class="hairline"></span>
         <p class="hero-sub">أقفال استثنائية على جائزة فرعية محددة لمتقدم محدد — تمنع التقديم حتى سنة الإفراج ما لم تُفتح مبكرًا</p>
       </div>
-      <button type="button" class="btn btn-gold hero-act" (click)="openAddModal()"><i class="fa-solid fa-plus"></i>إضافة قفل</button>
+      <button type="button" class="btn btn--create btn--lg hero-act" (click)="openAddModal()"><i class="fa-solid fa-plus"></i>إضافة قفل</button>
     </div>
   </header>
 
@@ -28,7 +28,7 @@
     <app-searchable-select label="الفرز" allLabel="الأحدث أولًا" [options]="sortSelectOptions"
       [selected]="sortFilter ? [sortFilter] : []" (selectedChange)="onSortChange($event)"></app-searchable-select>
 
-    <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
+    <button class="btn btn--cancel exc-filter-clear" type="button" (click)="clearFilters()">
       <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
       <span>مسح الفلاتر</span>
     </button>
@@ -77,11 +77,11 @@
             </span>
           </td>
           <td class="cell-actions">
-            <button class="exc-row-btn" type="button" (click)="openEditModal(lock)" title="تعديل">
+            <button class="btn btn--view" type="button" (click)="openEditModal(lock)" title="تعديل">
               <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
               <span>تعديل</span>
             </button>
-            <button class="exc-row-btn" type="button" (click)="openHistory(lock)" title="السجل">
+            <button class="btn btn--view" type="button" (click)="openHistory(lock)" title="السجل">
               <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
               <span>السجل</span>
             </button>
@@ -158,7 +158,7 @@
         <div class="exc-form-row-2">
           <div class="exc-form-group">
             <label for="lock-start-year">سنة بداية القفل</label>
-            <input id="lock-start-year" type="number" min="1900" max="2200" class="exc-form-control" formControlName="startYear" />
+            <input id="lock-start-year" type="number" min="1900" max="2200" class="field exc-form-control" formControlName="startYear" />
           </div>
 
           <div class="exc-form-group">
@@ -178,15 +178,15 @@
 
         <div class="exc-form-group">
           <label for="lock-reason">سبب التعديل</label>
-          <textarea id="lock-reason" class="exc-form-control" rows="2" formControlName="reason"></textarea>
+          <textarea id="lock-reason" class="field exc-form-control" rows="2" formControlName="reason"></textarea>
         </div>
       </div>
 
       <div class="exc-modal-foot">
-        <button type="button" class="exc-btn-secondary" (click)="closeModal()" [disabled]="isSaving">
+        <button type="button" class="btn btn--cancel" (click)="closeModal()" [disabled]="isSaving">
           <span>إلغاء</span>
         </button>
-        <button type="submit" class="exc-btn-gold" [disabled]="isSaving || lockForm.invalid || releaseBeforeStart">
+        <button type="submit" class="btn btn--save" [disabled]="isSaving || lockForm.invalid || releaseBeforeStart">
           <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
           <span *ngIf="!isSaving">حفظ</span>
           <span *ngIf="isSaving">جارٍ الحفظ...</span>

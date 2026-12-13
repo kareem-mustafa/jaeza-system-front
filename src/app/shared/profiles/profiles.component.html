@@ -11,7 +11,7 @@
         <p class="hero-sub">بياناتك الشخصية وحالة حسابك وإعدادات الإشعارات</p>
       </div>
       <!-- زر الأكشن العام -->
-      <button type="button" class="btn btn-gold hero-act" *ngIf="!isEditing" (click)="startEdit()"><i class="fa-solid fa-pen"></i>تعديل البيانات</button>
+      <button type="button" class="btn btn--create hero-act" *ngIf="!isEditing" (click)="startEdit()"><i class="fa-solid fa-pen"></i>تعديل البيانات</button>
     </div>
   </header>
 
@@ -116,7 +116,7 @@
                   </div>
                   <div class="input-wrapper" *ngIf="isEditing">
                     <div class="input-icon"><i class="fa-solid fa-landmark"></i></div>
-                    <select id="university" class="form-control" formControlName="university">
+                    <select id="university" class="field field--select" formControlName="university">
                       <option value="">— اختر الجامعة —</option>
                       <option *ngFor="let u of universities; trackBy: trackByUniversityId" [value]="u._id">
                         {{ u.title }}
@@ -135,7 +135,7 @@
                   </div>
                   <div class="input-wrapper" *ngIf="isEditing">
                     <div class="input-icon"><i class="fa-solid fa-user-graduate"></i></div>
-                    <select id="scientificDegree" class="form-control" formControlName="scientificDegree">
+                    <select id="scientificDegree" class="field field--select" formControlName="scientificDegree">
                       <option value="">— اختر الدرجة —</option>
                       <option *ngFor="let d of scientificDegrees" [value]="d">{{ d }}</option>
                     </select>
@@ -156,7 +156,7 @@
                   </div>
                   <div class="input-wrapper" *ngIf="isEditing">
                     <div class="input-icon"><i class="fa-solid fa-graduation-cap"></i></div>
-                    <select id="college" class="form-control" formControlName="college">
+                    <select id="college" class="field field--select" formControlName="college">
                       <option value="" disabled>— اختر الكلية —</option>
                       <option *ngFor="let c of availableColleges; trackBy: trackByCollegeId" [value]="c._id">
                         {{ c.title }}
@@ -175,7 +175,7 @@
                   </div>
                   <div class="input-wrapper" *ngIf="isEditing">
                     <div class="input-icon"><i class="fa-solid fa-building-columns"></i></div>
-                    <select id="department" class="form-control" formControlName="department">
+                    <select id="department" class="field field--select" formControlName="department">
                       <option value="" disabled>— اختر القسم —</option>
                       <option *ngFor="let d of availableDepartments; trackBy: trackByDepartmentId" [value]="d._id">
                         {{ d.title }}
@@ -259,7 +259,7 @@
                     <input id="password" [type]="showPassword ? 'text' : 'password'" class="form-control"
                       formControlName="password" placeholder="••••••••" autocomplete="new-password"
                       [class.input-error]="fieldError('password')" (input)="onFieldInput('password')" />
-                    <button type="button" class="toggle-password" (click)="showPassword = !showPassword"
+                    <button type="button" class="btn btn--view toggle-password" (click)="showPassword = !showPassword"
                       [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
                       <i class="fa-solid" [class.fa-eye]="!showPassword" [class.fa-eye-slash]="showPassword"></i>
                     </button>
@@ -278,7 +278,7 @@
                     <input id="confirmPassword" [type]="showConfirmPassword ? 'text' : 'password'" class="form-control"
                       formControlName="confirmPassword" placeholder="••••••••" autocomplete="new-password"
                       [class.input-error]="fieldError('confirmPassword')" (input)="onFieldInput('confirmPassword')" />
-                    <button type="button" class="toggle-password"
+                    <button type="button" class="btn btn--view toggle-password"
                       (click)="showConfirmPassword = !showConfirmPassword"
                       [attr.aria-label]="showConfirmPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
                       <i class="fa-solid" [class.fa-eye]="!showConfirmPassword"
@@ -298,12 +298,12 @@
 
           <!-- Actions -->
           <div class="form-actions" *ngIf="isEditing">
-            <button type="button" class="btn btn-cancel" (click)="cancelEdit()" [disabled]="isSaving">
+            <button type="button" class="btn btn--cancel btn-cancel" (click)="cancelEdit()" [disabled]="isSaving">
               <i class="fa-solid fa-xmark"></i>
               إلغاء
             </button>
 
-            <button type="submit" class="btn btn-primary" [disabled]="isSaving || profileForm.invalid">
+            <button type="submit" class="btn btn--primary" [disabled]="isSaving || profileForm.invalid">
               <ng-container *ngIf="!isSaving">
                 <i class="fa-solid fa-floppy-disk"></i>
                 حفظ التعديلات
@@ -416,14 +416,14 @@
                 <i class="fa-solid fa-arrow-up-from-bracket"></i> في سفاري ثم
                 "إضافة إلى الشاشة الرئيسية"، وبعدها افتح التطبيق من الأيقونة الجديدة وفعّل الإشعارات من هناك.
               </p>
-              <button type="button" class="btn btn-outline" style="font-size: 12px; padding: 6px 12px"
+              <button type="button" class="btn btn--view" style="font-size: 12px; padding: 6px 12px"
                 (click)="dismissIOSGuide()">
                 فهمت
               </button>
             </div>
           </div>
 
-          <button type="button" class="btn notify-btn" [class.btn-primary]="!notificationsEnabled"
+          <button type="button" class="btn btn--view notify-btn" [class.btn-primary]="!notificationsEnabled"
             [class.btn-outline]="notificationsEnabled" [disabled]="isTogglingNotifications"
             (click)="toggleNotifications()">
             <ng-container *ngIf="!isTogglingNotifications">

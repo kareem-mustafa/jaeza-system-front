@@ -1,0 +1,597 @@
+/* ============================================================================
+   _ui.css — نظام الواجهة الموحّد (HTML + CSS فقط)
+   ----------------------------------------------------------------------------
+   ملف عام واحد يُحمّل مرة واحدة بعد styles.css و design-system.css.
+   يحتوي: التوكنز + الأزرار + الحقول/القوائم + الكروت + الهيرو + البانرات.
+   لا يُعرَّف أي كلاس من هذه الكلاسات داخل كومبوننت.
+   ========================================================================== */
+
+/* ===== 1) التوكنز ========================================================= */
+:root {
+  --navy-1: #0F1E3D;
+  --navy-2: #1B2F5C;
+  --gold-1: #E3B44B;
+  --gold-2: #F2D27E;
+  --bg: #F5F7FB;
+  --line: #E6ECF4;
+  --line-2: #DDE5F0;
+  --ink: #1F2E4A;
+  --ink-2: #5A6A85;
+  --ink-3: #8A97AC;
+  --ok: #2F6B45;
+  --danger: #B42318;
+  --r-card: 18px;
+  --r-hero: 16px;
+  --r-btn: 12px;
+  --r-field: 11px;
+  --r-chip: 999px;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, .04);
+  --shadow-hover: 0 6px 18px rgba(16, 24, 40, .08);
+  --focus: 0 0 0 3px rgba(227, 180, 75, .35);
+
+  --btn-gap: 7px;
+  --btn-fs: 12.5px;
+  --btn-pad: 14px;
+  --btn-min-w: 80px;
+  --btn-radius: var(--r-btn);
+  --btn-border: transparent;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ===== 2) الأزرار — btn + btn--intent + btn--size ======================== */
+body .btn.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--btn-gap);
+  height: 36px;
+  padding: 0 var(--btn-pad);
+  min-width: var(--btn-min-w);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--btn-radius);
+  font: 800 var(--btn-fs)/1 var(--font-family, 'Cairo', sans-serif);
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+  user-select: none;
+  transition: background-color 160ms, border-color 160ms, color 160ms, box-shadow 160ms, transform 160ms;
+}
+
+body .btn.btn > i,
+body .btn.btn > svg {
+  flex: 0 0 auto;
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+/* --- المقاسات --- */
+body .btn--sm {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 11.5px;
+  border-radius: 9px;
+  min-width: 64px;
+}
+body .btn--lg {
+  height: 40px;
+  padding: 0 16px;
+  font-size: 13px;
+  min-width: 96px;
+}
+body .btn--icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+/* --- النوايا (خلفية / حدود / نص) --- */
+body .btn--create {
+  background: linear-gradient(135deg, var(--gold-1), var(--gold-2));
+  border-color: #C89A33;
+  color: #2A1E04;
+  box-shadow: 0 6px 16px -8px rgba(200, 154, 51, .8);
+}
+body .btn--primary,
+body .btn--next {
+  background: var(--navy-1);
+  border-color: var(--navy-1);
+  color: #fff;
+}
+body .btn--save {
+  background: var(--navy-2);
+  border-color: var(--navy-2);
+  color: #fff;
+}
+body .btn--approve {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+}
+body .btn--reject {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+body .btn--delete {
+  background: #fff;
+  border-color: #E7C4C0;
+  color: var(--danger);
+}
+body .btn--edit,
+body .btn--download,
+body .btn--upload {
+  background: #fff;
+  border-color: #CBD9EC;
+  color: var(--navy-1);
+}
+body .btn--view {
+  background: #fff;
+  border-color: var(--line-2);
+  color: #46536B;
+}
+body .btn--cancel,
+body .btn--back,
+body .btn--filter,
+body .btn--retry,
+body .btn--prev,
+body .btn--close {
+  background: #fff;
+  border-color: #E1E8F2;
+  color: var(--ink-2);
+}
+body .btn--logout {
+  background: #fff;
+  border-color: transparent;
+  color: var(--danger);
+}
+body .btn--link {
+  background: transparent;
+  border-color: transparent;
+  color: #2B5A96;
+  height: auto;
+  min-width: 0;
+  padding: 0;
+  font-weight: 800;
+  box-shadow: none;
+}
+
+/* --- التابات --- */
+body .btn--tab {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink-2);
+  border-radius: 0;
+  box-shadow: none;
+}
+body .btn--tab.is-active,
+body .btn--tab.active {
+  background: var(--navy-1);
+  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--gold-1);
+}
+
+/* --- الحالات --- */
+body .btn.btn:hover:not(:disabled) {
+  filter: brightness(.94);
+}
+body .btn--link:hover:not(:disabled),
+body .btn--tab:hover:not(:disabled),
+body .btn--cancel:hover:not(:disabled),
+body .btn--back:hover:not(:disabled),
+body .btn--filter:hover:not(:disabled),
+body .btn--retry:hover:not(:disabled),
+body .btn--prev:hover:not(:disabled),
+body .btn--close:hover:not(:disabled),
+body .btn--view:hover:not(:disabled) {
+  background: #F4F7FC;
+  filter: none;
+}
+body .btn.btn:active:not(:disabled) {
+  transform: translateY(.5px);
+}
+body .btn.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+body .btn.btn:disabled {
+  opacity: .5;
+  pointer-events: none;
+}
+body .btn.btn.is-loading,
+body .btn.btn[aria-busy='true'] {
+  opacity: .7;
+  pointer-events: none;
+}
+
+/* ===== 3) الحقول والقوائم المنسدلة ====================================== */
+body .field.field {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-field);
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-family, 'Cairo', sans-serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  outline: none;
+  transition: border-color 160ms, box-shadow 160ms, background-color 160ms;
+}
+body textarea.field {
+  height: auto;
+  min-height: 88px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+body .field.field:hover:not(:disabled):not(:focus) {
+  border-color: var(--line-2);
+}
+body .field.field:focus {
+  border-color: var(--gold-1);
+  box-shadow: var(--focus);
+}
+body .field.field:disabled,
+body .field.field[readonly] {
+  background: #F1F5F9;
+  color: var(--ink-3);
+  cursor: not-allowed;
+}
+body .field--select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-inline-start: 34px;
+  padding-inline-end: 12px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+}
+body .field--error,
+body .field.field.is-invalid {
+  border-color: #E7A9A2;
+  background-color: #FEF6F5;
+}
+body .field-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--navy-1);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+body .field-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+body .field-error::before {
+  content: '\f06a';
+  font-family: 'Font Awesome 6 Free', 'Font Awesome 6 Pro', sans-serif;
+  font-weight: 900;
+  font-size: 10px;
+}
+
+/* صف الفلاتر */
+body .filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: nowrap;
+}
+body .filters > .field,
+body .filters > .field-label,
+body .filters > * {
+  flex: 1 1 0;
+  min-width: 160px;
+}
+
+/* ===== 4) الكروت ======================================================== */
+body .card.card {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+}
+
+body .card--entity {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px 14px;
+  border-radius: var(--r-card);
+  transition: border-color 160ms, box-shadow 160ms, transform 160ms;
+}
+body .card--entity:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-hover);
+  transform: translateY(-1px);
+}
+body .card--entity > .card-actions,
+body .card--entity > .card-footer,
+body .card--entity > .actions {
+  margin-top: auto;
+}
+
+body .card--stat {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 18px 12px;
+  width: 100%;
+}
+body .card--stat::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--gold-1), var(--gold-2));
+  pointer-events: none;
+}
+body .card--stat .stat-icon,
+body .card--stat .scard-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #FDF8EC;
+  border: 1px solid rgba(227, 180, 75, .45);
+  color: var(--navy-1);
+  font-size: 16px;
+}
+body .card--stat .stat-num,
+body .card--stat .scard-num {
+  margin-top: 8px;
+  color: var(--navy-1);
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+body .card--stat .stat-label,
+body .card--stat .scard-label {
+  margin-top: 2px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+body .card--stat .stat-foot,
+body .card--stat .scard-foot {
+  margin-top: auto;
+  padding-top: 6px;
+  min-height: 36px;
+  color: var(--ink-3);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* الحاويات */
+body .card-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+body .card-row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+body .card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(664px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+@media (max-width: 1360px) {
+  body .card-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  body .card-row { flex-wrap: wrap; }
+  body .card-row > * { flex: 1 1 240px; }
+}
+
+/* ===== 5) الهيرو ======================================================== */
+body .hero.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: block;
+  min-height: 109px;
+  padding: 13px 20px;
+  border: 1px solid rgba(227, 180, 75, .24);
+  border-radius: var(--r-hero);
+  background: linear-gradient(155deg, #0F1E3D, #16294D 52%, #1B2F5C);
+  box-shadow: 0 18px 40px -24px rgba(15, 30, 61, .55);
+  color: #fff;
+}
+body .hero.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(rgba(255, 255, 255, .16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  pointer-events: none;
+}
+body .hero.hero::after {
+  content: '';
+  position: absolute;
+  inset-inline: 20px;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--gold-1), transparent);
+  pointer-events: none;
+}
+body .hero-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 81px;
+}
+body .hero .medal,
+body .hero-medal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--gold-2), var(--gold-1));
+  color: #3B2A05;
+  font-size: 18px;
+  box-shadow: 0 8px 18px -10px rgba(227, 180, 75, .8);
+}
+body .hero-text {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+body .hero-title,
+body .hero-text h1 {
+  margin: 0;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+body .hairline {
+  display: block;
+  width: 40px;
+  height: 3px;
+  margin: 7px 0;
+  border-radius: 999px;
+  background: var(--gold-1);
+}
+body .hero-sub,
+body .hero-text p {
+  margin: 0;
+  color: rgba(255, 255, 255, .78);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+body .hero-act {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+body .hero-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+@media (max-width: 720px) {
+  body .hero-row { flex-wrap: wrap; }
+  body .hero-act { margin-inline-start: 0; width: 100%; }
+}
+
+/* ===== 6) البانرات وحالات الخطأ ========================================= */
+body .notice.notice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 52px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.7;
+}
+body .notice.notice > i,
+body .notice.notice .notice-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  font-size: 18px;
+  line-height: 1;
+}
+body .notice.notice .notice-title {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+body .notice.notice .notice-text {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+body .notice.notice > .btn,
+body .notice.notice .notice-action {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+}
+body .notice--error {
+  background: #FDF2F2;
+  border-color: #F0C9C4;
+  border-inline-start-color: #9B1C13;
+  color: #9B1C13;
+}
+body .notice--warning {
+  background: #FDF7E7;
+  border-color: #EFDFB8;
+  border-inline-start-color: #7A560F;
+  color: #7A560F;
+}
+body .notice--info {
+  background: #EEF4FC;
+  border-color: #CFE0F5;
+  border-inline-start-color: #24548C;
+  color: #24548C;
+}
+body .notice--success {
+  background: #EDF7F1;
+  border-color: #CBE5D6;
+  border-inline-start-color: #265C3B;
+  color: #265C3B;
+}
+
+/* ===== 7) توافق الهيرو مع الترويسات القديمة ============================= */
+body .hero :is(h1, h2, h3) {
+  color: #fff;
+}
+body .hero :is(p, .subtitle) {
+  color: rgba(255, 255, 255, .78);
+}
+body .hero .header-info,
+body .hero .header-left {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+body .hero .header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+body .hero .header-actions .btn:not(.btn--create) {
+  background: rgba(255, 255, 255, .12);
+  border-color: rgba(255, 255, 255, .32);
+  color: #fff;
+}
+body .hero .header-actions .btn:not(.btn--create):hover:not(:disabled) {
+  background: rgba(255, 255, 255, .2);
+}

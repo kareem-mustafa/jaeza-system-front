@@ -179,7 +179,7 @@
 
           <button
             type="submit"
-            class="submit-button"
+            class="submit-button btn btn--save"
             [disabled]="!email || isLoading"
           >
             <span *ngIf="!isLoading">إرسال رمز التحقق</span>
@@ -245,7 +245,7 @@
 
           <button
             type="submit"
-            class="submit-button"
+            class="submit-button btn btn--save"
             [disabled]="!otp || isLoading"
           >
             <span *ngIf="!isLoading">تحقق</span>
@@ -633,7 +633,7 @@
 
           <button
             type="submit"
-            class="submit-button"
+            class="submit-button btn btn--save"
             [disabled]="personalForm.invalid || isLoading"
           >
             <span *ngIf="!isLoading">إنشاء الحساب</span>
@@ -664,7 +664,7 @@
 
         <button
           type="button"
-          class="submit-button success-btn"
+          class="submit-button success-btn btn btn--approve"
           (click)="goToSignIn()"
         >
           <i class="fa-solid fa-arrow-left"></i>

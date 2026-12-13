@@ -9,7 +9,7 @@
         <span class="hairline"></span>
         <p class="hero-sub">ملاحظات على المحكم أو التحكيم أو الطلب، مع التحكم في ظهورها للمتقدم وإشعاره بها</p>
       </div>
-      <button type="button" class="btn btn-gold hero-act" (click)="openNoteModal()"><i class="fa-solid fa-plus"></i>إضافة ملاحظة</button>
+      <button type="button" class="btn btn--create hero-act" (click)="openNoteModal()"><i class="fa-solid fa-plus"></i>إضافة ملاحظة</button>
     </div>
   </header>
 
@@ -25,7 +25,7 @@
     <app-searchable-select label="الفرز" allLabel="الأحدث أولًا" [options]="sortSelectOptions"
       [selected]="sortFilter ? [sortFilter] : []" (selectedChange)="onSortChange($event)"></app-searchable-select>
 
-    <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
+    <button class="btn btn--cancel exc-filter-clear" type="button" (click)="clearFilters()">
       <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
       <span>مسح الفلاتر</span>
     </button>
@@ -64,15 +64,15 @@
           <td>{{ note.createdBy?.fullName || '—' }}</td>
           <td><span class="ltr-num">{{ formatDate(note.createdAt) }}</span></td>
           <td class="cell-actions">
-            <button class="exc-row-btn" type="button" (click)="openEditNoteModal(note)" title="تعديل">
+            <button class="btn btn--view" type="button" (click)="openEditNoteModal(note)" title="تعديل">
               <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
               <span>تعديل</span>
             </button>
-            <button class="exc-row-btn" type="button" (click)="openHistory(note)" title="السجل">
+            <button class="btn btn--view" type="button" (click)="openHistory(note)" title="السجل">
               <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
               <span>السجل</span>
             </button>
-            <button class="exc-row-btn" type="button" (click)="askDeleteNote(note)" title="حذف">
+            <button class="btn btn--view" type="button" (click)="askDeleteNote(note)" title="حذف">
               <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
               <span>حذف</span>
             </button>
@@ -179,10 +179,10 @@
       </div>
 
       <div class="exc-modal-foot">
-        <button type="button" class="exc-btn-secondary" (click)="closeNoteModal()" [disabled]="isSaving">
+        <button type="button" class="btn btn--cancel" (click)="closeNoteModal()" [disabled]="isSaving">
           <span>إلغاء</span>
         </button>
-        <button type="submit" class="exc-btn-gold" [disabled]="isSaving || noteForm.invalid">
+        <button type="submit" class="btn btn--save" [disabled]="isSaving || noteForm.invalid">
           <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
           <span *ngIf="!isSaving">حفظ</span>
           <span *ngIf="isSaving">جارٍ الحفظ...</span>

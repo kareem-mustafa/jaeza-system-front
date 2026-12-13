@@ -30,7 +30,7 @@
 
       <button
         type="button"
-        class="exc-btn-secondary exc-filter-clear"
+        class="btn btn--cancel exc-filter-clear"
         *ngIf="hasActiveFilters"
         (click)="clearFilters()"
         aria-label="مسح الفلاتر"
@@ -50,7 +50,7 @@
     <div *ngIf="!loading && error" class="error-state">
       <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
       <h3>{{ error }}</h3>
-      <button type="button" class="btn btn--outline" (click)="retry()" title="إعادة تحميل الطلبات المسندة">
+      <button type="button" class="btn btn--view" (click)="retry()" title="إعادة تحميل الطلبات المسندة">
         <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
         <span>إعادة المحاولة</span>
       </button>
@@ -69,7 +69,7 @@
     >
       <button
         type="button"
-        class="btn btn--outline"
+        class="btn btn--view"
         *ngIf="hasActiveFilters"
         (click)="clearFilters()"
         title="إزالة البحث وتصفية الحالة المفعّلة"
@@ -111,7 +111,7 @@
             <td class="cell-actions">
               <button
                 type="button"
-                class="exc-row-btn"
+                class="btn btn--view"
                 [disabled]="updatingStatusId === app._id"
                 (click)="judgeApplication(app)"
                 [title]="'بدء التحكيم على هذا الطلب'"
@@ -123,7 +123,7 @@
 
               <button
                 type="button"
-                class="exc-row-btn"
+                class="btn btn--view"
                 (click)="viewDetails(app)"
                 title="عرض تفاصيل الطلب كاملة"
                 aria-label="عرض التفاصيل"

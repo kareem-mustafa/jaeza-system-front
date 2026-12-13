@@ -127,7 +127,7 @@
         <i class="fa-solid fa-filter-circle-xmark"></i>
         {{ activeFilterLabel }}
       </span>
-      <button type="button" class="clear-filters-btn" (click)="clearAllFilters()">
+      <button type="button" class="btn btn--filter clear-filters-btn" (click)="clearAllFilters()">
         <i class="fa-solid fa-xmark"></i>
         مسح الفلاتر
       </button>
@@ -142,7 +142,7 @@
   <div *ngIf="!loading && error" class="error-state">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="loadReports()">
+    <button class="btn btn--primary" (click)="loadReports()">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
@@ -226,7 +226,7 @@
               <div class="row-actions">
                 <button
                   type="button"
-                  class="action-btn"
+                  class="btn btn--view"
                   (click)="viewReport(report)"
                   [disabled]="!report.filename || isFileLoading(report)"
                 >
@@ -236,7 +236,7 @@
 
                 <button
                   type="button"
-                  class="action-btn"
+                  class="btn btn--view"
                   (click)="downloadReport(report)"
                   [disabled]="!report.filename || isFileLoading(report)"
                 >
@@ -246,7 +246,7 @@
 
                 <button
                   type="button"
-                  class="action-btn"
+                  class="btn btn--view"
                   (click)="viewApplication(report)"
                   [disabled]="!getApplicationId(report)"
                 >
@@ -265,7 +265,7 @@
                 <button
                   *ngIf="canDeleteReports"
                   type="button"
-                  class="action-btn action-delete"
+                  class="btn btn--view action-delete"
                   (click)="deleteReport(report)"
                   [disabled]="deletingReportId === report._id"
                   aria-label="حذف"

@@ -42,7 +42,7 @@
           نوع الجائزة
         </label>
         <select
-          class="dropdown-select"
+          class="field field--select"
           [(ngModel)]="selectedTypeId"
           (change)="onTypeChange()"
           [disabled]="typesLoading"
@@ -63,7 +63,7 @@
         <div class="combo-wrap">
           <button
             type="button"
-            class="combo-toggle"
+            class="btn btn--view combo-toggle"
             (click)="awardDropdownOpen = !awardDropdownOpen"
             [disabled]="awardsLoading"
             aria-haspopup="listbox"
@@ -86,7 +86,7 @@
             <div class="combo-options">
               <button
                 type="button"
-                class="combo-option"
+                class="btn btn--view combo-option"
                 [class.selected]="!selectedAwardId"
                 (click)="onAwardSelect('')"
               >
@@ -94,7 +94,7 @@
               </button>
               <button
                 type="button"
-                class="combo-option"
+                class="btn btn--view combo-option"
                 *ngFor="let a of filteredAwardOptions; trackBy: trackByOptionId"
                 [class.selected]="a.id === selectedAwardId"
                 (click)="onAwardSelect(a.id)"
@@ -155,7 +155,7 @@
         </label>
         <select
           id="reports-date-filter"
-          class="dropdown-select"
+          class="field field--select"
           [(ngModel)]="dateFilter"
           (change)="onDateFilterChange()"
         >
@@ -188,7 +188,7 @@
       <!-- إعادة ضبط الفلاتر -->
       <button
         type="button"
-        class="btn btn-outline reset-filters-btn"
+        class="btn btn--view reset-filters-btn"
         *ngIf="hasActiveFilters"
         (click)="clearAllFilters()"
         title="إزالة البحث وكل الفلاتر المفعّلة"
@@ -206,7 +206,7 @@
   <div *ngIf="!loading && error" class="error-state">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="loadReports()" title="إعادة تحميل التقارير">
+    <button class="btn btn--primary" (click)="loadReports()" title="إعادة تحميل التقارير">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
@@ -221,7 +221,7 @@
   >
     <button
       *ngIf="hasActiveFilters"
-      class="btn btn-outline"
+      class="btn btn--view"
       (click)="clearAllFilters()"
       title="إزالة البحث وتصفية الحالة المفعّلة"
     >
@@ -296,7 +296,7 @@
             <div class="row-actions">
 
               <button
-                class="action-btn action-pdf-view"
+                class="btn btn--view action-pdf-view"
                 title="عرض التقرير"
                 aria-label="عرض التقرير"
                 (click)="viewReport(report)"
@@ -307,7 +307,7 @@
               </button>
 
               <button
-                class="action-btn action-pdf-download"
+                class="btn btn--view action-pdf-download"
                 title="تحميل التقرير"
                 aria-label="تحميل التقرير"
                 (click)="downloadReport(report)"
@@ -327,7 +327,7 @@
               ></app-upload-signed-report>
 
               <button
-                class="action-btn action-view"
+                class="btn btn--view action-view"
                 title="فتح صفحة الطلب"
                 aria-label="فتح صفحة الطلب"
                 (click)="viewApplication(report)"
@@ -339,7 +339,7 @@
 
               <button
                 *ngIf="!isApplicant"
-                class="action-btn action-delete"
+                class="btn btn--view action-delete"
                 title="حذف التقرير"
                 aria-label="حذف التقرير"
                 (click)="deleteReport(report)"
@@ -441,7 +441,7 @@
               <div class="row-actions">
 
                 <button
-                  class="action-btn action-pdf-view"
+                  class="btn btn--view action-pdf-view"
                   title="عرض التقرير الموقّع"
                   (click)="viewReport(report)"
                   [disabled]="!report.filename || isFileLoading(report)"
@@ -451,7 +451,7 @@
                 </button>
 
                 <button
-                  class="action-btn action-pdf-download"
+                  class="btn btn--view action-pdf-download"
                   title="تحميل التقرير الموقّع"
                   (click)="downloadReport(report)"
                   [disabled]="!report.filename || isFileLoading(report)"
@@ -461,7 +461,7 @@
                 </button>
 
                 <button
-                  class="action-btn action-view"
+                  class="btn btn--view action-view"
                   title="فتح صفحة الطلب"
                   (click)="viewApplication(report)"
                   [disabled]="!getApplicationId(report)"
@@ -472,7 +472,7 @@
 
                 <button
                   *ngIf="!isApplicant"
-                  class="action-btn action-delete"
+                  class="btn btn--view action-delete"
                   title="حذف التقرير"
                   (click)="deleteReport(report)"
                   [disabled]="deletingReportId === report._id"

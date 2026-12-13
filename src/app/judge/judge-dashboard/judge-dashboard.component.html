@@ -42,7 +42,7 @@
         </div>
 
         <div class="welcome-actions">
-          <button type="button" class="btn-hero-primary" (click)="goTo(getBaseRoute())">
+          <button type="button" class="btn btn--view btn-hero-primary" (click)="goTo(getBaseRoute())">
             <i class="fas fa-clipboard-list" aria-hidden="true"></i>
             الطلبات المسندة إليّ
           </button>
@@ -61,7 +61,7 @@
         ========================================================== -->
         <div class="cards-grid">
 
-          <div class="stat-card" *ngFor="let card of cards; trackBy: trackByCard" [ngClass]="'card-' + card.color"
+          <div class="card card--stat" *ngFor="let card of cards; trackBy: trackByCard" [ngClass]="'card-' + card.color"
             (click)="goToCard(card)">
 
             <div class="card-icon">
@@ -100,7 +100,7 @@
               <div class="quick-actions-grid">
 
                 <!-- Assigned Applications -->
-                <button class="quick-action btn-soft" type="button" (click)="goTo(getBaseRoute())">
+                <button class="btn btn--view" type="button" (click)="goTo(getBaseRoute())">
 
                   <i class="fas fa-clipboard-list"></i>
                   <span>الطلبات المسندة إليّ</span>
@@ -108,7 +108,7 @@
                 </button>
 
                 <!-- My Applications -->
-                <button class="quick-action btn-soft" type="button" (click)="goTo(getMyApplicationsRoute())">
+                <button class="btn btn--view" type="button" (click)="goTo(getMyApplicationsRoute())">
 
                   <i class="fas fa-file-circle-check"></i>
                   <span>طلباتي</span>
@@ -116,7 +116,7 @@
                 </button>
 
                 <!-- My Reports -->
-                <button class="quick-action btn-soft" type="button" (click)="goTo('/judge/reports')">
+                <button class="btn btn--view" type="button" (click)="goTo('/judge/reports')">
 
                   <i class="fas fa-file-pdf"></i>
                   <span>تقارير المحكّم</span>
@@ -124,7 +124,7 @@
                 </button>
 
                 <!-- Grievances: Scientific Publishing Only -->
-                <button class="quick-action btn-soft" type="button" *ngIf="showGrievancesAction"
+                <button class="btn btn--view" type="button" *ngIf="showGrievancesAction"
                   (click)="goTo('/judge/grievances')">
 
                   <i class="fas fa-scale-balanced"></i>
@@ -133,7 +133,7 @@
                 </button>
 
                 <!-- Profile -->
-                <button class="quick-action btn-soft" type="button" (click)="goTo('/judge/profile')">
+                <button class="btn btn--view" type="button" (click)="goTo('/judge/profile')">
 
                   <i class="fas fa-user-circle"></i>
                   <span>الملف الشخصي</span>
@@ -153,7 +153,7 @@
                 توزيع الطلبات حسب الحالة
               </h2>
 
-              <button class="link-btn" type="button" (click)="goTo(getBaseRoute())">
+              <button class="btn btn--link" type="button" (click)="goTo(getBaseRoute())">
                 عرض الكل
                 <i class="fas fa-arrow-left"></i>
               </button>
@@ -204,7 +204,7 @@
               أحدث الطلبات المسندة إليّ
             </h2>
 
-            <button class="link-btn" type="button" (click)="goTo(getBaseRoute())">
+            <button class="btn btn--link" type="button" (click)="goTo(getBaseRoute())">
 
               عرض الكل
               <i class="fas fa-arrow-left"></i>
@@ -282,7 +282,7 @@
 
                   </span>
 
-                  <button class="icon-action-btn" type="button" title="تحميل التقرير" aria-label="تحميل تقرير الطلب"
+                  <button class="btn btn--view icon-action-btn" type="button" title="تحميل التقرير" aria-label="تحميل تقرير الطلب"
                     (click)="downloadReport(app, $event)">
 
                     <i class="fas fa-file-pdf"></i>

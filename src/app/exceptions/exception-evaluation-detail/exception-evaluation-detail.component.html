@@ -182,19 +182,19 @@
         </li>
       </ul>
       <div class="actions-row">
-        <button type="button" class="exc-btn-secondary" (click)="askReopen()" [disabled]="isSaving">
+        <button type="button" class="btn btn--cancel" (click)="askReopen()" [disabled]="isSaving">
           <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
           <span>إرجاع للتحكيم</span>
         </button>
-        <button type="button" class="exc-btn-secondary" (click)="openHistoryModal()">
+        <button type="button" class="btn btn--cancel" (click)="openHistoryModal()">
           <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
           <span>السجل</span>
         </button>
-        <button type="button" class="exc-btn-secondary" (click)="openFinish()" [disabled]="isSaving || judgingStatus === 'finished'">
+        <button type="button" class="btn btn--cancel" (click)="openFinish()" [disabled]="isSaving || judgingStatus === 'finished'">
           <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
           <span>إنهاء تحكيم</span>
         </button>
-        <button type="button" class="exc-btn-gold" (click)="save()" [disabled]="isSaving">
+        <button type="button" class="btn btn--save" (click)="save()" [disabled]="isSaving">
           <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
           <span *ngIf="!isSaving">حفظ</span>
           <span *ngIf="isSaving">جارٍ الحفظ...</span>

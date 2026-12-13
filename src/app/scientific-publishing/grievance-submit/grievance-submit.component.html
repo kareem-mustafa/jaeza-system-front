@@ -2,7 +2,7 @@
 <ng-container *ngIf="canShow">
   <button
     type="button"
-    class="grievance-btn"
+    class="btn btn--view grievance-btn"
     title="تقديم تظلم على النتيجة"
     (click)="open(); $event.stopPropagation()"
   >
@@ -51,7 +51,7 @@
     <div class="modal-footer">
       <button
         type="button"
-        class="btn btn-outline"
+        class="btn btn--view"
         (click)="close()"
         [disabled]="submitting"
       >
@@ -61,7 +61,7 @@
 
       <button
         type="button"
-        class="btn btn-primary"
+        class="btn btn--primary"
         (click)="submit()"
         [disabled]="!isValid || submitting"
       >

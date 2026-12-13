@@ -40,7 +40,7 @@
   <div class="modal-footer">
     <button
       type="button"
-      class="btn btn-outline"
+      class="btn btn--view"
       (click)="cancel.emit()"
       [disabled]="busy"
     >
@@ -49,7 +49,7 @@
     </button>
     <button
       type="button"
-      class="btn"
+      class="btn btn--view"
       [class.btn-danger]="!reversible"
       [class.btn-primary]="reversible"
       (click)="confirm.emit()"

@@ -158,16 +158,8 @@
             ></app-field-errors>
           </div>
 
-          <!-- Remember me + Forgot Password -->
+          <!-- Forgot Password -->
           <div class="form-options">
-            <label class="remember-me" for="rememberMe">
-              <input
-                id="rememberMe"
-                type="checkbox"
-                formControlName="rememberMe"
-              />
-              تذكرني
-            </label>
             <button type="button" class="forgot-link" (click)="goToForgotPassword()">
               <i class="fa-regular fa-circle-question"></i>
               نسيت كلمة المرور؟
@@ -177,7 +169,7 @@
           <!-- Submit Button -->
           <button
             type="submit"
-            class="submit-button"
+            class="submit-button btn btn--save"
             [disabled]="loginForm.invalid || isLoading"
           >
             <span *ngIf="!isLoading">

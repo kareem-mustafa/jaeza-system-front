@@ -35,7 +35,7 @@
 
     <button
       type="button"
-      class="btn btn-ghost btn-clear-all"
+      class="btn btn--cancel btn-clear-all"
       (click)="clearFilters()"
       title="إزالة البحث وتصفية الحالة والجائزة"
       aria-label="مسح الكل"
@@ -55,7 +55,7 @@
   <div *ngIf="!loading && error" class="error-state">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button type="button" class="btn btn-outline" (click)="retry()" title="إعادة تحميل الطلبات المسندة">
+    <button type="button" class="btn btn--view" (click)="retry()" title="إعادة تحميل الطلبات المسندة">
       <i class="fa-solid fa-rotate-right"></i>
       <span>إعادة المحاولة</span>
     </button>
@@ -74,7 +74,7 @@
   >
     <button
       type="button"
-      class="btn btn-outline"
+      class="btn btn--view"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
       title="إزالة البحث وتصفية الحالة المفعّلة"
@@ -120,7 +120,7 @@
           <td class="cell-actions" data-l="الإجراءات">
             <button
               type="button"
-              class="sp-btn sp-btn--primary"
+              class="btn btn--create"
               [disabled]="updatingStatusId === app._id"
               (click)="judgeApplication(app)"
               [title]="
@@ -135,7 +135,7 @@
             </button>
             <button
               type="button"
-              class="sp-btn sp-btn--outline"
+              class="btn btn--view"
               (click)="viewDetails(app)"
               title="عرض تفاصيل الطلب كاملة"
               aria-label="عرض التفاصيل"
@@ -145,7 +145,7 @@
             </button>
             <button
               type="button"
-              class="sp-btn sp-btn--outline"
+              class="btn btn--view"
               (click)="viewDetails(app)"
               title="السجل"
               aria-label="السجل"

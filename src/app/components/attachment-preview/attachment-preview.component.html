@@ -18,7 +18,7 @@
 
       <button
         type="button"
-        class="attachment-preview-close"
+        class="btn btn--view attachment-preview-close"
         (click)="close()"
         aria-label="إغلاق المعاينة"
         title="إغلاق"
@@ -49,8 +49,8 @@
     </div>
 
     <footer class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="close()">إغلاق</button>
-      <button type="button" class="btn btn-primary" (click)="download()">
+      <button type="button" class="btn btn--cancel" (click)="close()">إغلاق</button>
+      <button type="button" class="btn btn--primary" (click)="download()">
         <i class="fa-solid fa-download"></i>
         <span>تحميل</span>
       </button>

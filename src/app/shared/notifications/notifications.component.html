@@ -1,7 +1,7 @@
 <div class="notifications-page" dir="rtl">
 
   <!-- ============ Page Header ============ -->
-  <header class="page-header">
+  <header class="hero">
     <div class="header-info">
       <h1>
         <i class="fa-solid fa-bell"></i>
@@ -21,7 +21,7 @@
       <!-- ✅ تحديد الكل كمقروء -->
       <button
         type="button"
-        class="btn btn-outline"
+        class="btn btn--view"
         *ngIf="unreadCount > 0"
         (click)="markAllAsSeen()"
       >
@@ -29,7 +29,7 @@
         تحديد الكل كمقروء
       </button>
 
-      <button type="button" class="btn btn-secondary" (click)="goBack()">
+      <button type="button" class="btn btn--back btn-secondary" (click)="goBack()">
         <i class="fa-solid fa-arrow-right"></i>
         رجوع
       </button>
@@ -63,7 +63,7 @@
 
     <button
       type="button"
-      class="notification-row"
+      class="btn btn--create notification-row"
       *ngFor="let n of notifications; trackBy: trackById"
       [class.unread]="isUnread(n)"
       (click)="onNotificationClick(n)"
@@ -101,7 +101,7 @@
   <div class="load-more-wrap" *ngIf="!loading && notifications.length > 0 && hasMore">
     <button
       type="button"
-      class="btn-load-more"
+      class="btn btn--download btn-load-more"
       (click)="loadMore()"
       [disabled]="loadingMore"
     >

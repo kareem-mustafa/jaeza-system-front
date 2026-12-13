@@ -13,7 +13,7 @@
         <p class="exc-history-sub" *ngIf="subtitle">{{ subtitle }}</p>
         <p class="exc-history-meta" *ngIf="meta">{{ meta }}</p>
       </div>
-      <button type="button" class="exc-history-close" (click)="close.emit()" aria-label="إغلاق" title="إغلاق">
+      <button type="button" class="btn btn--view exc-history-close" (click)="close.emit()" aria-label="إغلاق" title="إغلاق">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </header>
@@ -57,7 +57,7 @@
                   <td *ngIf="showRestore">
                     <button
                       type="button"
-                      class="exc-change-restore"
+                      class="btn btn--view exc-change-restore"
                       *ngIf="canRestore(change)"
                       [disabled]="busyRestoreId === change._id"
                       (click)="onRestore(change)"
@@ -76,7 +76,7 @@
     </div>
 
     <footer class="exc-history-foot">
-      <button type="button" class="exc-btn-secondary exc-history-close-btn" (click)="close.emit()">
+      <button type="button" class="btn btn--cancel exc-history-close-btn" (click)="close.emit()">
         <span>إغلاق</span>
       </button>
     </footer>

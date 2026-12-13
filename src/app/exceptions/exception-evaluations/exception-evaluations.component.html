@@ -30,7 +30,7 @@
     <app-searchable-select label="الفرز" allLabel="الأحدث أولًا" [options]="sortSelectOptions"
       [selected]="sortFilter ? [sortFilter] : []" (selectedChange)="onSortChange($event)"></app-searchable-select>
 
-    <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
+    <button class="btn btn--cancel exc-filter-clear" type="button" (click)="clearFilters()">
       <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
       <span>مسح الفلاتر</span>
     </button>
@@ -74,16 +74,16 @@
           <td>{{ judgingLabel(item.judgingStatus) }}</td>
           <td>{{ item.statusOfJudgment || '—' }}</td>
           <td class="cell-actions">
-            <button class="exc-row-btn" type="button" (click)="openDetail(item)" title="تعديل التحكيم">
+            <button class="btn btn--view" type="button" (click)="openDetail(item)" title="تعديل التحكيم">
               <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
               <span>تعديل</span>
             </button>
-            <button class="exc-row-btn" type="button" (click)="openFinish(item)"
+            <button class="btn btn--view" type="button" (click)="openFinish(item)"
               [disabled]="item.judgingStatus === 'finished'" title="إنهاء التحكيم">
               <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
               <span>إنهاء تحكيم</span>
             </button>
-            <button class="exc-row-btn" type="button" (click)="openHistory(item)" title="السجل">
+            <button class="btn btn--view" type="button" (click)="openHistory(item)" title="السجل">
               <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
               <span>السجل</span>
             </button>

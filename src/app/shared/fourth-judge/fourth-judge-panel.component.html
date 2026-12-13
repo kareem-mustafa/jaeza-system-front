@@ -46,7 +46,7 @@
     <div class="fourth-judge-panel__controls">
       <select
         id="fourthJudgeSelect"
-        class="fourth-judge-panel__select"
+        class="field field--select fourth-judge-panel__select"
         [(ngModel)]="selectedFourthJudgeId"
         [attr.aria-label]="'اختيار المحكّم الرابع'"
       >
@@ -57,7 +57,7 @@
       </select>
       <button
         type="button"
-        class="fourth-judge-panel__btn"
+        class="btn btn--view fourth-judge-panel__btn"
         [disabled]="!selectedFourthJudgeId"
         (click)="assignFourthJudge()"
       >

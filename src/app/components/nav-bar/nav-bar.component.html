@@ -17,7 +17,7 @@
   <div class="nav-right">
     <button
       type="button"
-      class="notif-toggle-btn"
+      class="btn btn--view notif-toggle-btn"
       *ngIf="notificationsSupported"
       [class.enabled]="notificationsEnabled"
       (click)="toggleNotifications()"
@@ -40,7 +40,7 @@
 
     <button
       type="button"
-      class="logout-btn"
+      class="btn btn--logout logout-btn"
       (click)="openLogoutConfirm()"
       title="تسجيل الخروج"
       aria-label="تسجيل الخروج"
@@ -77,8 +77,8 @@
     </p>
 
     <div class="modal-actions">
-      <button type="button" class="btn-cancel" (click)="cancelLogout()">إلغاء</button>
-      <button type="button" class="btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
+      <button type="button" class="btn btn--cancel btn-cancel" (click)="cancelLogout()">إلغاء</button>
+      <button type="button" class="btn btn--logout btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
     </div>
   </div>
 </div>

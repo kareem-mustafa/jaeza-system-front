@@ -2,7 +2,7 @@
 <div class="sidebar-overlay" *ngIf="isMobile && isSidebarOpen" (click)="closeSidebarOnMobile()" aria-hidden="true"></div>
 
 <!-- Floating menu button (للموبايل فقط) -->
-<button class="mobile-menu-btn" *ngIf="isMobile && !isSidebarOpen" (click)="toggleSidebar()" aria-label="فتح القائمة">
+<button class="btn btn--view mobile-menu-btn" *ngIf="isMobile && !isSidebarOpen" (click)="toggleSidebar()" aria-label="فتح القائمة">
   <i class="fa-solid fa-bars"></i>
 </button>
 
@@ -11,7 +11,7 @@
   [attr.aria-modal]="isMobile && isSidebarOpen ? 'true' : null">
 
   <!-- Toggle button (ديسكتوب) -->
-  <button class="toggle-btn" *ngIf="!isMobile" (click)="toggleSidebar()"
+  <button class="btn btn--view toggle-btn" *ngIf="!isMobile" (click)="toggleSidebar()"
     [attr.aria-label]="isCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'" [attr.title]="isCollapsed ? 'توسيع' : 'تصغير'">
     <span class="toggle-btn-line"></span>
     <span class="toggle-btn-inner">
@@ -21,7 +21,7 @@
   </button>
 
   <!-- Close button (موبايل) -->
-  <button class="close-btn" *ngIf="isMobile" (click)="closeSidebarOnMobile()" aria-label="إغلاق">
+  <button class="btn btn--view close-btn" *ngIf="isMobile" (click)="closeSidebarOnMobile()" aria-label="إغلاق">
     <i class="fa-solid fa-xmark"></i>
   </button>
 
@@ -43,7 +43,7 @@
       <span>نظام الجائزة الحالية</span>
     </div>
     <div class="prize-name">{{ selectedPrize.title }}</div>
-    <button class="change-prize-btn" (click)="changePrize()">
+    <button class="btn btn--view change-prize-btn" (click)="changePrize()">
       <i class="fa-solid fa-rotate"></i>
       <span>تغيير نظام الجائزة</span>
     </button>
@@ -136,7 +136,7 @@
             </a>
 
             <!-- عنصر له action -->
-            <button *ngIf="isActionItem(item)" type="button" class="nav-link nav-action-btn" [title]="item.label"
+            <button *ngIf="isActionItem(item)" type="button" class="btn btn--view nav-link nav-action-btn" [title]="item.label"
               (click)="item.action && item.action()">
               <span class="nav-icon">
                 <i [ngClass]="item.icon"></i>
@@ -164,7 +164,7 @@
 
   <!-- Logout at bottom -->
   <div class="sidebar-footer">
-    <button class="logout-btn" (click)="openLogoutConfirm()" title="تسجيل الخروج">
+    <button class="btn btn--logout logout-btn" (click)="openLogoutConfirm()" title="تسجيل الخروج">
       <span class="nav-icon">
         <i class="fa-solid fa-right-from-bracket"></i>
       </span>
@@ -187,8 +187,8 @@
     <p class="modal-text">هل أنت متأكد أنك تريد تسجيل الخروج من الحساب؟</p>
 
     <div class="modal-actions">
-      <button class="btn-cancel" (click)="cancelLogout()">إلغاء</button>
-      <button class="btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
+      <button class="btn btn--cancel btn-cancel" (click)="cancelLogout()">إلغاء</button>
+      <button class="btn btn--logout btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
     </div>
 
   </div>

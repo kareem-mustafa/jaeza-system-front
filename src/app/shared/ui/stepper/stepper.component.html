@@ -3,7 +3,7 @@
     <li class="app-stepper__item" *ngFor="let s of steps; let last = last">
       <button
         type="button"
-        class="app-stepper__step"
+        class="btn btn--back app-stepper__step"
         [attr.data-step]="s.num"
         [class.is-active]="current === s.num"
         [class.is-complete]="current > s.num"

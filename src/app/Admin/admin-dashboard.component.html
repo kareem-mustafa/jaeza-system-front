@@ -43,7 +43,7 @@
         </div>
 
         <div class="welcome-actions">
-          <button type="button" class="btn-hero-primary" (click)="goTo(getAwardsRoute())">
+          <button type="button" class="btn btn--view btn-hero-primary" (click)="goTo(getAwardsRoute())">
             <i class="fas fa-medal" aria-hidden="true"></i>
             إدارة الجوائز الفرعية
           </button>
@@ -51,10 +51,10 @@
       </header>
 
       <!-- ════════════════ Error Alert ════════════════ -->
-      <div class="alert-danger" *ngIf="errorMessage" role="alert" aria-live="polite">
+      <div class="notice notice--error" *ngIf="errorMessage" role="alert" aria-live="polite">
         <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
         <span>{{ errorMessage }}</span>
-        <button type="button" class="alert-retry-btn" (click)="loadDashboard()">
+        <button type="button" class="btn btn--retry alert-retry-btn" (click)="loadDashboard()">
           <i class="fas fa-rotate-right"></i>
           إعادة المحاولة
         </button>
@@ -68,7 +68,7 @@
 
         <!-- ── Stats Cards ── -->
         <div class="cards-grid">
-          <div class="stat-card" *ngFor="let card of cards; trackBy: trackByCard"
+          <div class="card card--stat" *ngFor="let card of cards; trackBy: trackByCard"
             [ngClass]="'card-' + card.color" (click)="goTo(card.route)" (keydown.enter)="goTo(card.route)"
             (keydown.space)="goTo(card.route); $event.preventDefault()" role="button" tabindex="0"
             [attr.aria-label]="card.title + ': ' + card.value">
@@ -106,19 +106,19 @@
             </div>
             <div class="panel-body">
               <div class="quick-actions-grid">
-                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/users')">
+                <button type="button" class="btn btn--view" (click)="goTo('/admin/users')">
                   <i class="fas fa-user-plus" aria-hidden="true"></i>
                   <span>إدارة المستخدمين</span>
                 </button>
-                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/profile')">
+                <button type="button" class="btn btn--view" (click)="goTo('/admin/profile')">
                   <i class="fas fa-user-circle" aria-hidden="true"></i>
                   <span>الملف الشخصي</span>
                 </button>
-                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/reports')">
+                <button type="button" class="btn btn--view" (click)="goTo('/admin/reports')">
                   <i class="fas fa-file-lines" aria-hidden="true"></i>
                   <span>إدارة التقارير</span>
                 </button>
-                <button type="button" class="quick-action btn-soft" (click)="goTo(getAwardsRoute())">
+                <button type="button" class="btn btn--view" (click)="goTo(getAwardsRoute())">
                   <i class="fas fa-medal" aria-hidden="true"></i>
                   <span>إدارة الجوائز الفرعية</span>
                 </button>
@@ -133,7 +133,7 @@
                 <i class="fas fa-chart-bar" aria-hidden="true"></i>
                 حالة الجوائز الفرعية
               </h2>
-              <button class="link-btn" type="button" (click)="goTo(getAwardsRoute())">
+              <button class="btn btn--link" type="button" (click)="goTo(getAwardsRoute())">
                 عرض الكل
                 <i class="fas fa-arrow-left" aria-hidden="true"></i>
               </button>
@@ -167,7 +167,7 @@
               <i class="fas fa-users" aria-hidden="true"></i>
               أحدث المستخدمين
             </h2>
-            <button class="link-btn" type="button" (click)="goTo('/admin/users')">
+            <button class="btn btn--link" type="button" (click)="goTo('/admin/users')">
               عرض الكل
               <i class="fas fa-arrow-left" aria-hidden="true"></i>
             </button>

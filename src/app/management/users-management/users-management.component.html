@@ -20,7 +20,7 @@
 
       <!-- زر الإضافة على الشمال -->
       <div class="header-action-wrap">
-        <button class="btn-add-user" type="button" (click)="openCreateModal()">
+        <button class="btn btn--create btn-add-user" type="button" (click)="openCreateModal()">
           <i class="fas fa-plus-circle"></i>
           <span>إضافة مستخدم</span>
         </button>
@@ -31,7 +31,7 @@
 
   <!-- ════════════════ Stats Cards ════════════════ -->
   <div class="stats-grid" *ngIf="stats">
-    <div class="stat-card stat-total clickable" [class.selected]="activeTab === 'all'" (click)="resetFilters()">
+    <div class="card card--stat stat-total clickable" [class.selected]="activeTab === 'all'" (click)="resetFilters()">
       <div class="stat-icon"><i class="fas fa-users"></i></div>
       <div class="stat-info">
         <span class="stat-label">إجمالي المستخدمين</span>
@@ -39,7 +39,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-applicant clickable" [class.selected]="activeTab === 'applicant'"
+    <div class="card card--stat stat-applicant clickable" [class.selected]="activeTab === 'applicant'"
       (click)="filterByRole('applicant')">
       <div class="stat-icon"><i class="fas fa-user-graduate"></i></div>
       <div class="stat-info">
@@ -48,7 +48,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-judge clickable" [class.selected]="activeTab === 'judge'" (click)="filterByRole('judge')">
+    <div class="card card--stat stat-judge clickable" [class.selected]="activeTab === 'judge'" (click)="filterByRole('judge')">
       <div class="stat-icon"><i class="fas fa-gavel"></i></div>
       <div class="stat-info">
         <span class="stat-label">المحكّمون</span>
@@ -56,7 +56,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-supervisor clickable" *ngIf="roleArea === 'admin'"
+    <div class="card card--stat stat-supervisor clickable" *ngIf="roleArea === 'admin'"
       [class.selected]="activeTab === 'supervisor'" (click)="filterByRole('supervisor')">
       <div class="stat-icon"><i class="fas fa-chalkboard-teacher"></i></div>
       <div class="stat-info">
@@ -65,7 +65,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-admin clickable" *ngIf="roleArea === 'admin'"
+    <div class="card card--stat stat-admin clickable" *ngIf="roleArea === 'admin'"
       [class.selected]="activeTab === 'admin'" (click)="filterByRole('admin')">
       <div class="stat-icon"><i class="fas fa-user-shield"></i></div>
       <div class="stat-info">
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-active clickable" [class.selected]="activeTab === 'active'"
+    <div class="card card--stat stat-active clickable" [class.selected]="activeTab === 'active'"
       (click)="filterByStatus('active')">
       <div class="stat-icon"><i class="fas fa-user-check"></i></div>
       <div class="stat-info">
@@ -83,7 +83,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-inactive clickable" [class.selected]="activeTab === 'inactive'"
+    <div class="card card--stat stat-inactive clickable" [class.selected]="activeTab === 'inactive'"
       (click)="filterByStatus('inactive')">
       <div class="stat-icon"><i class="fas fa-user-slash"></i></div>
       <div class="stat-info">
@@ -103,7 +103,7 @@
       </div>
     </div>
 
-    <button class="btn btn-outline reset-btn" (click)="resetFilters()">
+    <button class="btn btn--view reset-btn" (click)="resetFilters()">
       <i class="fas fa-redo-alt"></i>
       <span>إعادة تعيين</span>
     </button>
@@ -166,31 +166,31 @@
           </td>
 
           <td class="cell-actions" data-label="الإجراءات">
-            <button class="btn btn-sm btn-outline action-btn" *ngIf="canViewUser(user)" (click)="viewUser(user)"
+            <button class="btn btn--view btn--sm" *ngIf="canViewUser(user)" (click)="viewUser(user)"
               title="عرض">
               <i class="fas fa-eye"></i>
               <span>عرض</span>
             </button>
 
-            <button class="btn btn-sm btn-outline action-btn" *ngIf="canEditUser(user)" (click)="editUser(user)"
+            <button class="btn btn--view btn--sm" *ngIf="canEditUser(user)" (click)="editUser(user)"
               title="تعديل">
               <i class="fas fa-edit"></i>
               <span>تعديل</span>
             </button>
 
-            <button class="btn btn-sm btn-danger action-btn" *ngIf="user.isActive && canToggleUser(user)"
+            <button class="btn btn--delete btn--sm" *ngIf="user.isActive && canToggleUser(user)"
               (click)="toggleUserStatus(user)" title="تعطيل">
               <i class="fas fa-user-slash"></i>
               <span>تعطيل</span>
             </button>
 
-            <button class="btn btn-sm btn-success action-btn" *ngIf="!user.isActive && canToggleUser(user)"
+            <button class="btn btn--view btn-success btn--sm" *ngIf="!user.isActive && canToggleUser(user)"
               (click)="toggleUserStatus(user)" title="تفعيل">
               <i class="fas fa-user-check"></i>
               <span>تفعيل</span>
             </button>
 
-            <button class="btn btn-sm btn-danger action-btn delete-btn" *ngIf="canDeleteUser(user)"
+            <button class="btn btn--delete delete-btn btn--sm" *ngIf="canDeleteUser(user)"
               (click)="deleteUser(user)" title="حذف">
               <i class="fas fa-trash-alt"></i>
               <span>حذف</span>
@@ -346,7 +346,7 @@
           </p>
 
           <div class="role-cards">
-            <div *ngFor="let r of createRoles" class="role-card" [ngClass]="'role-' + r.value"
+            <div *ngFor="let r of createRoles" class="card card--entity" [ngClass]="'role-' + r.value"
               (click)="chooseRole(r.value)">
               <div class="role-card-icon">
                 <i class="fas" [ngClass]="r.icon"></i>
@@ -374,7 +374,7 @@
               <span>الدور: <strong>{{ getRoleLabel(selectedRole) }}</strong></span>
             </div>
 
-            <button type="button" class="btn-change-role" (click)="beginRoleChange()">
+            <button type="button" class="btn btn--view btn-change-role" (click)="beginRoleChange()">
               <i class="fas fa-exchange-alt"></i>
               تغيير الدور
             </button>
@@ -415,7 +415,7 @@
                     autocomplete="new-password" placeholder="••••••••" [class.is-invalid]="isFieldInvalid('password')"
                     (input)="onFieldInput('password')" />
 
-                  <button type="button" class="toggle-password-btn" (click)="togglePasswordVisibility()"
+                  <button type="button" class="btn btn--view toggle-password-btn" (click)="togglePasswordVisibility()"
                     [attr.aria-label]="showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
                     <i class="fas" [ngClass]="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
                   </button>
@@ -495,7 +495,7 @@
                   الجامعة
                   <span class="req" *ngIf="isAcademicRequired">*</span>
                 </label>
-                <select class="form-control" formControlName="university" [class.is-invalid]="isFieldInvalid('university')"
+                <select class="field field--select" formControlName="university" [class.is-invalid]="isFieldInvalid('university')"
                   (change)="onFieldInput('university')">
                   <option value="">— اختر الجامعة —</option>
                   <option *ngFor="let u of universities; trackBy: trackByUniversityId" [value]="u._id">
@@ -512,7 +512,7 @@
                   <i class="fas fa-graduation-cap"></i>
                   الدرجة العلمية
                 </label>
-                <select class="form-control" formControlName="scientificDegree"
+                <select class="field field--select" formControlName="scientificDegree"
                   [class.is-invalid]="isFieldInvalid('scientificDegree')" (change)="onFieldInput('scientificDegree')">
                   <option value="">— اختر الدرجة —</option>
                   <option *ngFor="let d of scientificDegrees" [value]="d">{{ d }}</option>
@@ -530,7 +530,7 @@
                   الكلية
                   <span class="req">*</span>
                 </label>
-                <select class="form-control" formControlName="college" [class.is-invalid]="isFieldInvalid('college')"
+                <select class="field field--select" formControlName="college" [class.is-invalid]="isFieldInvalid('college')"
                   (change)="onFieldInput('college')">
                   <option value="" disabled>— اختر الكلية —</option>
                   <option *ngFor="let c of availableColleges; trackBy: trackByCollegeId" [value]="c._id">
@@ -548,7 +548,7 @@
                   القسم
                   <span class="req">*</span>
                 </label>
-                <select class="form-control" formControlName="department"
+                <select class="field field--select" formControlName="department"
                   [class.is-invalid]="isFieldInvalid('department')" (change)="onFieldInput('department')">
                   <option value="" disabled>— اختر القسم —</option>
                   <option *ngFor="let d of availableDepartments; trackBy: trackByDepartmentId" [value]="d._id">
@@ -578,12 +578,12 @@
       </span>
 
       <div class="footer-actions">
-        <button class="btn btn-outline" (click)="closeModal()">
+        <button class="btn btn--view" (click)="closeModal()">
           <i class="fas fa-times"></i>
           <span>{{ modalMode === 'view' ? 'إغلاق' : 'إلغاء' }}</span>
         </button>
 
-        <button *ngIf="modalMode !== 'view' && roleSelected" class="btn btn-primary"
+        <button *ngIf="modalMode !== 'view' && roleSelected" class="btn btn--primary"
           [disabled]="isSaving || userForm.invalid" (click)="saveUser()">
           <i class="fas" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-save'"></i>
           <span>{{ isSaving ? 'جارٍ الحفظ...' : (modalMode === 'create' ? 'إضافة المستخدم' : 'حفظ التعديلات') }}</span>
@@ -620,11 +620,11 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-outline" (click)="cancelConfirm()" [disabled]="confirmState.loading">
+      <button class="btn btn--view" (click)="cancelConfirm()" [disabled]="confirmState.loading">
         <i class="fas fa-times"></i>
         <span>إلغاء</span>
       </button>
-      <button class="btn" [ngClass]="confirmState.type === 'danger' ? 'btn-danger' : 'btn-success'"
+      <button class="btn btn--view" [ngClass]="confirmState.type === 'danger' ? 'btn-danger' : 'btn-success'"
         (click)="confirmState.onConfirm && confirmState.onConfirm()" [disabled]="confirmState.loading">
         <i class="fas" [ngClass]="confirmState.loading ? 'fa-spinner fa-spin' : 'fa-check'"></i>
         <span>{{ confirmState.loading ? 'جارٍ التنفيذ...' : confirmState.confirmText }}</span>

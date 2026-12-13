@@ -8,7 +8,7 @@
     </div>
     <h3>تعذر تحميل القطاعات</h3>
     <p>{{ error }}</p>
-    <button type="button" class="retry-btn" (click)="retry()">
+    <button type="button" class="btn btn--retry retry-btn" (click)="retry()">
       <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
       إعادة المحاولة
     </button>
@@ -17,7 +17,7 @@
   <ng-container *ngIf="!isLoading && !error && sectors.length > 0">
 
     <!-- ═══════════ الهيرو ═══════════ -->
-    <div class="prize-hero">
+    <div class="hero">
       <span class="hero-shape hero-shape-1" aria-hidden="true"></span>
       <span class="hero-shape hero-shape-2" aria-hidden="true"></span>
 
@@ -53,7 +53,7 @@
         <p class="sector-for">للحصول على {{ getSectorTitle(sector) }}</p>
         <p class="card-desc">{{ getSectorDescription(sector) }}</p>
 
-        <button type="button" class="btn-select">
+        <button type="button" class="btn btn--view btn-select">
           <span>الدخول للقطاع</span>
           <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
         </button>

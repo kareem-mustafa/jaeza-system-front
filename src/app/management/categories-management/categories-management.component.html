@@ -22,7 +22,7 @@
       <!-- زر الإضافة + Tooltip -->
       <div class="header-action-wrap">
         <div class="btn-with-tooltip" style="position: relative; display: inline-block;">
-          <button class="btn-add-user" type="button" (click)="openAddModal()" [disabled]="!canAddCategory">
+          <button class="btn btn--create btn-add-user" type="button" (click)="openAddModal()" [disabled]="!canAddCategory">
             <i class="fa-solid fa-plus"></i>
             <span>إضافة فئة</span>
           </button>
@@ -73,7 +73,7 @@
     <div class="filter-group" style="flex: 1 1 220px; min-width: 200px;">
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-filter input-icon"></i>
-        <select class="form-control" [value]="selectedPrizeId"
+        <select class="field field--select" [value]="selectedPrizeId"
           (change)="onPrizeFilterChange($any($event.target).value)">
           <option value="">جميع الجوائز</option>
           <option *ngFor="let p of prizes" [value]="p._id">{{ p.title }}</option>
@@ -81,7 +81,7 @@
       </div>
     </div>
 
-    <button class="btn btn-clear" *ngIf="hasActiveFilters" (click)="clearFilters()">
+    <button class="btn btn--filter" *ngIf="hasActiveFilters" (click)="clearFilters()">
       <i class="fa-solid fa-filter-circle-xmark"></i>
       <span>مسح الفلاتر</span>
     </button>
@@ -120,11 +120,11 @@
           </td>
 
           <td class="cell-actions">
-            <button class="btn btn-sm btn-edit" (click)="openEditModal(cat)" title="تعديل">
+            <button class="btn btn--edit btn--sm" (click)="openEditModal(cat)" title="تعديل">
               <i class="fa-solid fa-pen-to-square"></i>
               <span>تعديل</span>
             </button>
-            <button class="btn btn-sm btn-delete" (click)="confirmDelete(cat)" title="حذف">
+            <button class="btn btn--delete btn--sm" (click)="confirmDelete(cat)" title="حذف">
               <i class="fa-solid fa-trash-can"></i>
               <span>حذف</span>
             </button>
@@ -165,7 +165,7 @@
           </label>
           <div class="input-icon-wrapper">
             <i class="fa-solid fa-tag input-icon"></i>
-            <select id="cat-title" class="form-control" [class.input-error]="fieldError('title')"
+            <select id="cat-title" class="field field--select" [class.input-error]="fieldError('title')"
               formControlName="title" (change)="onFieldInput('title')">
               <option value="">— اختر اسم الفئة —</option>
               <option *ngFor="let t of allowedTitles" [value]="t">{{ t }}</option>
@@ -186,7 +186,7 @@
           </label>
           <div class="input-icon-wrapper">
             <i class="fa-solid fa-award input-icon"></i>
-            <select id="cat-type" class="form-control" [class.input-error]="fieldError('type')"
+            <select id="cat-type" class="field field--select" [class.input-error]="fieldError('type')"
               formControlName="type" (change)="onFieldInput('type')">
               <option value="">— اختر الجائزة —</option>
               <option *ngFor="let p of prizesWithCategories" [value]="p._id">
@@ -204,11 +204,11 @@
       </div>
 
       <div class="modal-footer">
-        <button type="button" class="btn btn-outline" (click)="closeModal()" [disabled]="isSaving">
+        <button type="button" class="btn btn--view" (click)="closeModal()" [disabled]="isSaving">
           <i class="fa-solid fa-xmark"></i>
           <span>إلغاء</span>
         </button>
-        <button type="submit" class="btn btn-primary" [disabled]="isSaving || categoryForm.invalid">
+        <button type="submit" class="btn btn--primary" [disabled]="isSaving || categoryForm.invalid">
           <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
           <span *ngIf="!isSaving">
             {{ modalMode === 'add' ? 'إضافة' : 'حفظ التعديلات' }}

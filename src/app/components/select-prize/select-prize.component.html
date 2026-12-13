@@ -1,6 +1,6 @@
 <div class="select-prize-page" dir="rtl">
 
-  <section class="hero-section">
+  <section class="hero">
     <div class="hero-bg" aria-hidden="true">
       <div class="hero-shape hero-shape-1"></div>
       <div class="hero-shape hero-shape-2"></div>
@@ -33,7 +33,7 @@
       <p>{{ error }}</p>
       <button
         type="button"
-        class="btn-retry"
+        class="btn btn--retry btn-retry"
         aria-label="إعادة محاولة تحميل الجوائز"
         (click)="loadPrizes()"
       >
@@ -70,7 +70,7 @@
         <footer class="card-footer">
           <button
             type="button"
-            class="enter-btn"
+            class="btn btn--view enter-btn"
             [disabled]="isChecking(prize)"
             [attr.aria-label]="'الدخول إلى نظام ' + prize.title"
             (click)="onSelectPrize(prize)"
@@ -101,7 +101,7 @@
       <p>سيتم الإعلان عن الجوائز الجديدة قريباً، تابعنا للحصول على آخر التحديثات</p>
       <button
         type="button"
-        class="btn-retry"
+        class="btn btn--view btn-retry"
         aria-label="تحديث الصفحة"
         (click)="loadPrizes()"
       >

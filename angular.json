@@ -30,7 +30,8 @@
             "styles": [
               "node_modules/ngx-toastr/toastr.css",
               "src/styles.css",
-              "src/styles/design-system.css"
+              "src/styles/design-system.css",
+              "src/styles/_ui.css"
             ],
             "scripts": [],
             "serviceWorker": true,
@@ -99,7 +100,8 @@
             "styles": [
               "node_modules/ngx-toastr/toastr.css",
               "src/styles.css",
-              "src/styles/design-system.css"
+              "src/styles/design-system.css",
+              "src/styles/_ui.css"
             ],
             "scripts": []
           }

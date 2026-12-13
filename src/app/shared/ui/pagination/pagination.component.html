@@ -4,7 +4,7 @@
   <div class="page-controls" *ngIf="pages > 1">
     <button
       type="button"
-      class="page-btn"
+      class="btn btn--view page-btn"
       (click)="goTo(page - 1)"
       [disabled]="page === 1"
       aria-label="السابق"
@@ -14,7 +14,7 @@
 
     <button
       type="button"
-      class="page-btn"
+      class="btn btn--view page-btn"
       *ngFor="let p of visiblePages"
       [class.active]="p === page"
       (click)="goTo(p)"
@@ -24,7 +24,7 @@
 
     <button
       type="button"
-      class="page-btn"
+      class="btn btn--view page-btn"
       (click)="goTo(page + 1)"
       [disabled]="page === pages || pages === 0"
       aria-label="التالي"

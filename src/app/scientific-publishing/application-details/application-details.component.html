@@ -8,7 +8,7 @@
   <div class="alert-error" *ngIf="!loading && error">
     <i class="fa-solid fa-triangle-exclamation"></i>
     <span>{{ error }}</span>
-    <button class="btn btn-ghost" (click)="refresh()" title="إعادة تحميل تفاصيل الطلب">
+    <button class="btn btn--cancel" (click)="refresh()" title="إعادة تحميل تفاصيل الطلب">
       <i class="fa-solid fa-rotate"></i> إعادة المحاولة
     </button>
   </div>
@@ -18,7 +18,7 @@
 
     <!-- لافتة العرض فقط عند إغلاق الجائزة أو بعد التقديم -->
     <div
-      class="award-readonly-banner"
+      class="notice notice--info"
       *ngIf="isApplicantMode && isReadOnlyView"
       dir="rtl"
     >
@@ -27,7 +27,7 @@
     </div>
 
     <!-- ============ Header ============ -->
-    <header class="page-header">
+    <header class="hero">
       <div class="header-left">
 
 
@@ -59,7 +59,7 @@
       <div class="header-actions hd-actions">
       <div class="hd-actions__main" role="group" aria-label="إجراءات الطلب">
         <button
-            class="btn btn-primary"
+            class="btn btn--primary"
             *ngIf="canChangeApplicationStatus"
             (click)="openStatusModal()"
             title="تغيير حالة الطلب"
@@ -68,7 +68,7 @@
             <span>تغيير الحالة</span>
           </button>
         <button
-            class="btn btn-outline btn-report-view"
+            class="btn btn--view btn-report-view"
             *ngIf="canManageApplication"
             (click)="viewReport()"
             [disabled]="reportViewLoading"
@@ -83,7 +83,7 @@
             [applicationId]="application._id"
           ></app-upload-signed-report>
         <button
-            class="btn btn-outline btn-report-pdf"
+            class="btn btn--view btn-report-pdf"
             *ngIf="canManageApplication"
             (click)="downloadReport()"
             [disabled]="reportLoading"
@@ -93,7 +93,7 @@
             <span>{{ reportLoading ? "جارٍ الإنشاء..." : "تقرير PDF" }}</span>
           </button>
         <button
-            class="btn btn-outline"
+            class="btn btn--view"
             *ngIf="canManageReviewers"
             (click)="openJudgeModal()"
           >
@@ -101,7 +101,7 @@
             <span>المحكّمون ({{ getJudgesCount() }})</span>
           </button>
         <button
-            class="btn" [class.btn-primary]="!canChangeApplicationStatus" [class.btn-outline]="canChangeApplicationStatus"
+            class="btn btn--edit" [class.btn-primary]="!canChangeApplicationStatus" [class.btn-outline]="canChangeApplicationStatus"
             *ngIf="canEditApplication"
             (click)="editApplication()"
             [title]="isReviewerMode ? 'تعديل بيانات الأبحاث والمجلات' : 'تعديل الطلب والأبحاث'"
@@ -114,7 +114,7 @@
         <span class="hd-actions__divider" aria-hidden="true"
           *ngIf="canManageApplication || canManageReviewers || canChangeApplicationStatus || canEditApplication"></span>
         <button
-            class="btn btn-ghost btn-icon"
+            class="btn btn--cancel btn--icon"
             (click)="goBack()"
             aria-label="رجوع"
             title="الرجوع للصفحة السابقة"
@@ -124,7 +124,7 @@
         <ng-container *ngIf="canDeleteApplication">
           <span class="hd-actions__divider" aria-hidden="true"></span>
           <button
-              class="btn btn-danger-ghost"
+              class="btn btn--view btn-danger-ghost"
               *ngIf="canDeleteApplication"
               (click)="openDeleteConfirm()"
               aria-label="حذف الطلب"
@@ -204,7 +204,7 @@
     <nav class="tabs" role="tablist" aria-label="أقسام تفاصيل الطلب">
       <button
         *ngFor="let tab of tabs"
-        class="tab-btn"
+        class="btn btn--view tab-btn"
         role="tab"
         [attr.aria-selected]="activeTab === tab.key"
         [class.active]="activeTab === tab.key"
@@ -464,7 +464,7 @@
 
             <div class="journal-header-actions">
               <button
-                class="btn btn-sm journal-status-btn journal-status-btn-reviewer"
+                class="btn btn--view journal-status-btn journal-status-btn-reviewer btn--sm"
                 *ngIf="isReviewerMode"
                 (click)="openJournalStatusModal(journal)"
                 title="تغيير حالة البحث (معلّق / مقبول / مرفوض)"
@@ -474,7 +474,7 @@
               </button>
 
               <button
-                class="btn-icon-action"
+                class="btn btn--view btn-icon-action"
                 *ngIf="!isReviewerMode"
                 (click)="openJournalStatusModal(journal)"
                 title="تغيير حالة البحث"
@@ -483,7 +483,7 @@
               </button>
 
               <button
-                class="btn-icon-action btn-icon-danger"
+                class="btn btn--view btn-icon-action btn-icon-danger"
                 *ngIf="canDeleteJournal"
                 (click)="openDeleteJournalConfirm(journal)"
                 title="حذف البحث"
@@ -711,7 +711,7 @@
 
                   <div class="attachment-actions">
                     <button
-                      class="btn-attach-action"
+                      class="btn btn--view btn-attach-action"
                       (click)="viewAttachment(att)"
                       [disabled]="isAttachmentLoading(att)"
                       title="عرض"
@@ -723,7 +723,7 @@
                     </button>
 
                     <button
-                      class="btn-attach-action btn-attach-download"
+                      class="btn btn--view btn-attach-action btn-attach-download"
                       (click)="downloadAttachment(att)"
                       [disabled]="isAttachmentLoading(att)"
                       title="تحميل"
@@ -756,7 +756,7 @@
 
                   <div class="attachment-actions">
                     <button
-                      class="btn-attach-action"
+                      class="btn btn--view btn-attach-action"
                       (click)="viewAttachment({ url: att.url })"
                       [disabled]="isAttachmentLoading({ url: att.url })"
                       title="عرض"
@@ -768,7 +768,7 @@
                     </button>
 
                     <button
-                      class="btn-attach-action btn-attach-download"
+                      class="btn btn--view btn-attach-action btn-attach-download"
                       (click)="downloadAttachment({ url: att.url, category: att.category })"
                       [disabled]="isAttachmentLoading({ url: att.url })"
                       title="تحميل"
@@ -810,7 +810,7 @@
         <i class="fa-solid fa-user-tie"></i>
       </div>
       <h3>تعيين المحكّمين</h3>
-      <button class="icon-btn" (click)="closeJudgeModal()" aria-label="إغلاق">
+      <button class="btn btn--close btn--icon" (click)="closeJudgeModal()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -824,7 +824,7 @@
       <div class="alert-error small" *ngIf="!judgesLoading && judgesError">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <span>{{ judgesError }}</span>
-        <button class="btn btn-ghost sm" (click)="loadJudgesList()">
+        <button class="btn btn--cancel btn--sm" (click)="loadJudgesList()">
           <i class="fa-solid fa-rotate"></i>
         </button>
       </div>
@@ -851,7 +851,7 @@
         <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
           <button
             type="button"
-            class="judge-dropdown-trigger"
+            class="btn btn--view judge-dropdown-trigger"
             (click)="toggleJudgeDropdown($event)"
           >
             <span class="trigger-text">
@@ -948,7 +948,7 @@
               </span>
               <button
                 type="button"
-                class="chip-remove"
+                class="btn btn--view chip-remove"
                 (click)="removeJudge(judge._id, $event)"
                 aria-label="إزالة"
               >
@@ -966,11 +966,11 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="closeJudgeModal()" [disabled]="savingJudges">
+      <button class="btn btn--cancel" (click)="closeJudgeModal()" [disabled]="savingJudges">
         إلغاء
       </button>
       <button
-        class="btn btn-primary"
+        class="btn btn--primary"
         (click)="saveJudges()"
         [disabled]="savingJudges || !isJudgeCountValid"
       >
@@ -1008,7 +1008,7 @@
       </div>
 
       <label class="form-label">الحالة الجديدة</label>
-      <select class="form-input" [(ngModel)]="newStatus">
+      <select class="field field--select form-input" [(ngModel)]="newStatus">
         <option
           *ngFor="let opt of statusModalOptions"
           [ngValue]="opt.value"
@@ -1028,11 +1028,11 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="closeStatusModal()" [disabled]="savingStatus">
+      <button class="btn btn--cancel" (click)="closeStatusModal()" [disabled]="savingStatus">
         إلغاء
       </button>
       <button
-        class="btn btn-primary"
+        class="btn btn--primary"
         (click)="saveStatus()"
         [disabled]="savingStatus || !isStatusChangeAllowed(newStatus)"
       >
@@ -1057,7 +1057,7 @@
         <i class="fa-solid fa-arrows-rotate"></i>
       </div>
       <h3>تغيير حالة البحث</h3>
-      <button class="icon-btn" (click)="closeJournalStatusModal()" aria-label="إغلاق">
+      <button class="btn btn--close btn--icon" (click)="closeJournalStatusModal()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -1071,7 +1071,7 @@
       </div>
 
       <label class="form-label">الحالة الجديدة</label>
-      <select class="form-input" [(ngModel)]="journalNewStatus">
+      <select class="field field--select form-input" [(ngModel)]="journalNewStatus">
         <option *ngFor="let opt of journalStatusOptions" [ngValue]="opt.value">
           {{ opt.label }}
         </option>
@@ -1095,10 +1095,10 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="closeJournalStatusModal()" [disabled]="savingJournalStatus">
+      <button class="btn btn--cancel" (click)="closeJournalStatusModal()" [disabled]="savingJournalStatus">
         إلغاء
       </button>
-      <button class="btn btn-primary" (click)="saveJournalStatus()" [disabled]="savingJournalStatus">
+      <button class="btn btn--primary" (click)="saveJournalStatus()" [disabled]="savingJournalStatus">
         <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJournalStatus"></i>
         <i class="fa-solid fa-check" *ngIf="!savingJournalStatus"></i>
         <span>{{ savingJournalStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
@@ -1131,10 +1131,10 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="cancelDeleteJournal()" [disabled]="deletingJournal">
+      <button class="btn btn--cancel" (click)="cancelDeleteJournal()" [disabled]="deletingJournal">
         إلغاء
       </button>
-      <button class="btn btn-danger" (click)="executeDeleteJournal()" [disabled]="deletingJournal">
+      <button class="btn btn--delete" (click)="executeDeleteJournal()" [disabled]="deletingJournal">
         <i class="fa-solid fa-trash" *ngIf="!deletingJournal"></i>
         <i class="fa-solid fa-spinner fa-spin" *ngIf="deletingJournal"></i>
         <span>{{ deletingJournal ? "جارٍ الحذف..." : "حذف" }}</span>
@@ -1167,10 +1167,10 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deleting">
+      <button class="btn btn--cancel" (click)="cancelDelete()" [disabled]="deleting">
         إلغاء
       </button>
-      <button class="btn btn-danger" (click)="executeDelete()" [disabled]="deleting">
+      <button class="btn btn--delete" (click)="executeDelete()" [disabled]="deleting">
         <i class="fa-solid fa-trash" *ngIf="!deleting"></i>
         <i class="fa-solid fa-spinner fa-spin" *ngIf="deleting"></i>
         <span>{{ deleting ? "جارٍ الحذف..." : "حذف" }}</span>
@@ -1194,7 +1194,7 @@
       <h3>
         {{ isReviewerMode ? "تحكيم الأبحاث والمجلات" : "تعديل الطلب والأبحاث" }}
       </h3>
-      <button class="icon-btn" (click)="closeEditModal()" aria-label="إغلاق">
+      <button class="btn btn--close btn--icon" (click)="closeEditModal()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -1216,7 +1216,7 @@
 
           <div class="form-col">
             <label class="form-label">حالة الطلب</label>
-            <select class="form-select" formControlName="status">
+            <select class="field field--select" formControlName="status">
               <option *ngFor="let opt of editStatusOptions" [value]="opt.value">
                 {{ opt.label }}
               </option>
@@ -1301,7 +1301,7 @@
             <!-- دور الباحث -->
             <div class="form-col mt-12">
               <label class="form-label">دور الباحث في المجلة</label>
-              <select class="form-input" formControlName="journalRole">
+              <select class="field field--select form-input" formControlName="journalRole">
                 <option [ngValue]="''">— اختر —</option>
                 <option *ngFor="let r of journalRoleOptions" [ngValue]="r">
                   {{ r }}
@@ -1465,7 +1465,7 @@
                 </div>
                 <select
                   *ngIf="asFormGroup(jg).get('wosActive')?.value"
-                  class="form-input form-input-inline"
+                  class="field field--select form-input form-input-inline"
                   [class.is-invalid]="hasJournalFieldError(i, 'wosQuartile')"
                   formControlName="wosQuartile"
                   (change)="onJournalFieldInput(i, 'wosQuartile')"
@@ -1489,7 +1489,7 @@
                 </div>
                 <select
                   *ngIf="asFormGroup(jg).get('scopusActive')?.value"
-                  class="form-input form-input-inline"
+                  class="field field--select form-input form-input-inline"
                   [class.is-invalid]="hasJournalFieldError(i, 'scopusQuartile')"
                   formControlName="scopusQuartile"
                   (change)="onJournalFieldInput(i, 'scopusQuartile')"
@@ -1515,7 +1515,7 @@
               </h5>
               <div class="form-col mt-8">
                 <label class="form-label">حالة البحث</label>
-                <select class="form-select" formControlName="journalStatus">
+                <select class="field field--select" formControlName="journalStatus">
                   <option value="pending">معلّق</option>
                   <option value="approved">مقبول</option>
                   <option value="rejected">مرفوض</option>
@@ -1585,7 +1585,7 @@
                 </div>
                 <div class="form-col">
                   <label class="form-label">العملة</label>
-                  <select class="form-input" formControlName="paymentCurrency">
+                  <select class="field field--select form-input" formControlName="paymentCurrency">
                     <option value="EGP">جنيه مصري</option>
                     <option value="USD">دولار أمريكي</option>
                     <option value="EUR">يورو</option>
@@ -1622,7 +1622,7 @@
                 </div>
                 <div class="form-col">
                   <label class="form-label">طريقة الدفع</label>
-                  <select class="form-input" formControlName="paymentMethod">
+                  <select class="field field--select form-input" formControlName="paymentMethod">
                     <option [ngValue]="''">— اختر —</option>
                     <option *ngFor="let m of paymentMethods" [ngValue]="m">
                       {{ m }}
@@ -1706,7 +1706,7 @@
                     <div class="edit-file-actions">
                       <button
                         type="button"
-                        class="edit-file-action"
+                        class="btn btn--view edit-file-action"
                         [disabled]="savingEdit"
                         (click)="viewEditFile(i, category)"
                         title="عرض الملف"
@@ -1715,7 +1715,7 @@
                       </button>
                       <button
                         type="button"
-                        class="edit-file-action"
+                        class="btn btn--view edit-file-action"
                         [disabled]="savingEdit"
                         (click)="downloadEditFile(i, category)"
                         title="تحميل الملف"
@@ -1724,7 +1724,7 @@
                       </button>
                       <button
                         type="button"
-                        class="edit-file-action edit-file-action-danger"
+                        class="btn btn--view edit-file-action edit-file-action-danger"
                         [disabled]="savingEdit"
                         (click)="removeEditFile(i, category)"
                         title="إزالة الملف"
@@ -1766,11 +1766,11 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-ghost" (click)="closeEditModal()" [disabled]="savingEdit">
+      <button class="btn btn--cancel" (click)="closeEditModal()" [disabled]="savingEdit">
         إلغاء
       </button>
       <button
-        class="btn btn-primary"
+        class="btn btn--primary"
         (click)="saveEdit()"
         [disabled]="savingEdit"
       >

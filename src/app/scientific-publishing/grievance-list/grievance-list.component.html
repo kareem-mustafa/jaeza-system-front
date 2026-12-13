@@ -48,7 +48,7 @@
 
   <button
     type="button"
-    class="btn btn-clear"
+    class="btn btn--filter"
     *ngIf="hasActiveFilters"
     (click)="clearFilters()"
     aria-label="مسح الفلاتر"
@@ -65,7 +65,7 @@
   <div *ngIf="!loading && error" class="error-state">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="load()" title="إعادة تحميل التظلمات">
+    <button class="btn btn--primary" (click)="load()" title="إعادة تحميل التظلمات">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
@@ -83,7 +83,7 @@
     "
   >
     <button
-      class="btn btn-outline"
+      class="btn btn--view"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
       title="إزالة البحث وتصفية الحالة المفعّلة"
@@ -197,7 +197,7 @@
           >
             <div class="actions-cell">
               <button
-                class="btn-view-details"
+                class="btn btn--view btn-view-details"
                 (click)="viewDetails(app)"
                 aria-label="عرض التفاصيل"
                 title="عرض التفاصيل"
@@ -208,7 +208,7 @@
 
               <button
                 *ngIf="canAllowEditing && !isEditAllowed(app)"
-                class="btn-allow-edit"
+                class="btn btn--edit btn-allow-edit"
                 [disabled]="isAllowEditingBusy(app)"
                 (click)="allowEditing(app)"
                 aria-label="السماح بالتعديل بعد التظلم"

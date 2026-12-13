@@ -18,7 +18,7 @@
     <li *ngFor="let error of errors; trackBy: trackByKey" class="error-summary__item">
       <button
         type="button"
-        class="error-summary__link"
+        class="btn btn--view error-summary__link"
         [disabled]="!error.key"
         (click)="select(error)"
       >

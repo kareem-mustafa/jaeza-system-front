@@ -1,6 +1,6 @@
 <div class="notifications-wrapper">
   <button
-    class="bell-btn"
+    class="btn btn--view bell-btn"
     type="button"
     title="الإشعارات"
     aria-label="الإشعارات"
@@ -45,7 +45,7 @@
       <div class="header-actions">
         <button
           type="button"
-          class="mark-all-btn"
+          class="btn btn--view mark-all-btn"
           *ngIf="unreadCount > 0"
           (click)="markAllAsSeen($event)"
           aria-label="تحديد الكل كمقروء"
@@ -56,7 +56,7 @@
 
         <button
           type="button"
-          class="dropdown-close-btn"
+          class="btn btn--view dropdown-close-btn"
           (click)="close()"
           aria-label="إغلاق الإشعارات"
           title="إغلاق"
@@ -80,7 +80,7 @@
     <div class="dropdown-list" *ngIf="notifications.length > 0">
       <button
         type="button"
-        class="notification-item"
+        class="btn btn--view notification-item"
         *ngFor="let n of notifications; trackBy: trackById"
         [class.unread]="isUnread(n)"
         [attr.aria-label]="n.title + (n.message ? ' - ' + n.message : '')"
@@ -107,7 +107,7 @@
 
     <button
       type="button"
-      class="dropdown-footer"
+      class="btn btn--view dropdown-footer"
       *ngIf="notifications.length > 0"
       (click)="goToAll()"
     >

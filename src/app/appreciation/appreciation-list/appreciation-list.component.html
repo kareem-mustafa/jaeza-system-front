@@ -15,7 +15,7 @@
   </header>
 
   <!-- ═════════ الإحصاءات ═════════ -->
-  <section class="sup-stats" aria-label="إحصاءات الطلبات">
+  <section class="sup-stats card-row" aria-label="إحصاءات الطلبات">
     <div class="sup-stat sup-stat--gold">
       <div class="sup-stat__body">
         <div class="sup-stat__head">
@@ -97,7 +97,7 @@
 
     <button
       type="button"
-      class="sup-btn sup-btn--ghost"
+      class="btn btn--filter"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
       aria-label="مسح الفلاتر"
@@ -114,7 +114,7 @@
   <div *ngIf="!loading && error" class="sup-error" dir="rtl">
     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
     <h3>{{ error }}</h3>
-    <button type="button" class="sup-btn sup-btn--primary" (click)="loadApplications()" title="إعادة تحميل الطلبات">
+    <button type="button" class="btn btn--primary" (click)="loadApplications()" title="إعادة تحميل الطلبات">
       <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
       إعادة المحاولة
     </button>
@@ -131,15 +131,15 @@
         : 'لم يتم تقديم أي طلبات ' + prizeName + ' حتى الآن'
     "
   >
-    <button *ngIf="hasActiveFilters" type="button" class="sup-btn sup-btn--primary" (click)="clearFilters()">
+    <button *ngIf="hasActiveFilters" type="button" class="btn btn--primary" (click)="clearFilters()">
       <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
       مسح الفلاتر
     </button>
   </app-empty-state>
 
   <!-- ═════════ بطاقات الطلبات ═════════ -->
-  <div class="sup-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
-    <article class="sup-card" *ngFor="let app of paginatedApplications; trackBy: trackById">
+  <div class="sup-grid card-grid" *ngIf="!loading && !error && filteredApplications.length > 0">
+    <article class="card card--entity" *ngFor="let app of paginatedApplications; trackBy: trackById">
 
       <!-- المتقدم + الحالة -->
       <div class="sup-top">
@@ -189,7 +189,7 @@
       <div class="sup-actions">
         <button
           type="button"
-          class="sup-btn sup-btn--primary sup-actions__main"
+          class="btn btn--primary sup-actions__main"
           (click)="openJudgeModal(app)"
           title="تعيين المحكمين على هذا الطلب"
           aria-label="تعيين المحكمين"
@@ -199,7 +199,7 @@
         </button>
         <button
           type="button"
-          class="sup-btn sup-btn--outline sup-actions__side"
+          class="btn btn--view sup-actions__side"
           (click)="viewApplication(app)"
           title="عرض تفاصيل الطلب كاملة"
           aria-label="عرض التفاصيل"
@@ -210,7 +210,7 @@
         <button
           *ngIf="canDelete(app) && currentUserRole !== 'judge'"
           type="button"
-          class="sup-delete-btn"
+          class="btn btn--delete sup-delete-btn"
           [disabled]="deletingId === app._id"
           (click)="deleteApplication(app)"
           aria-label="حذف الطلب"
@@ -233,7 +233,7 @@
   ></app-pagination>
 
   <!-- خطأ إجراء -->
-  <div *ngIf="actionError" class="sup-banner sup-banner--error" dir="rtl">
+  <div *ngIf="actionError" class="notice notice--error sup-banner--error" dir="rtl">
     <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
     <span>{{ actionError }}</span>
   </div>
@@ -248,7 +248,7 @@
         <div class="modal-title-wrap">
           <h3 class="modal-title">تعيين المحكمين</h3>
         </div>
-        <button type="button" class="modal-close" (click)="closeJudgeModal()" aria-label="إغلاق">
+        <button type="button" class="btn btn--close btn--icon" (click)="closeJudgeModal()" aria-label="إغلاق">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
@@ -257,7 +257,7 @@
       <div class="modal-body">
 
         <!-- خطأ التعيين -->
-        <div class="sup-banner sup-banner--error" *ngIf="judgeAssignmentError">
+        <div class="notice notice--error sup-banner--error" *ngIf="judgeAssignmentError">
           <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
           <span>{{ judgeAssignmentError }}</span>
         </div>
@@ -269,10 +269,10 @@
         </div>
 
         <!-- خطأ التحميل -->
-        <div class="sup-banner sup-banner--error" *ngIf="!judgesLoading && judgesError">
+        <div class="notice notice--error sup-banner--error" *ngIf="!judgesLoading && judgesError">
           <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
           <span>{{ judgesError }}</span>
-          <button type="button" class="judge-retry" (click)="loadJudgesList()" aria-label="إعادة المحاولة">
+          <button type="button" class="btn btn--view judge-retry" (click)="loadJudgesList()" aria-label="إعادة المحاولة">
             <i class="fa-solid fa-rotate" aria-hidden="true"></i>
           </button>
         </div>
@@ -292,7 +292,7 @@
             <button
               *ngIf="judgeSearch"
               type="button"
-              class="judge-search-clear"
+              class="btn btn--view judge-search-clear"
               (click)="judgeSearch = ''"
               aria-label="مسح البحث"
             >
@@ -308,7 +308,7 @@
               {{ getJudgeOptionName(id) }}
               <button
                 type="button"
-                class="judge-chip-remove"
+                class="btn btn--view judge-chip-remove"
                 (click)="removeSelectedJudge(id)"
                 [attr.aria-label]="'إزالة ' + getJudgeOptionName(id)"
               >
@@ -374,13 +374,13 @@
 
       <!-- التذييل -->
       <div class="modal-footer">
-        <button type="button" class="sup-btn sup-btn--outline" (click)="closeJudgeModal()" [disabled]="savingJudges">
+        <button type="button" class="btn btn--view" (click)="closeJudgeModal()" [disabled]="savingJudges">
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           إلغاء
         </button>
         <button
           type="button"
-          class="sup-btn sup-btn--primary modal-footer__confirm"
+          class="btn btn--primary modal-footer__confirm"
           (click)="saveJudges()"
           [disabled]="savingJudges || judgesLoading || !!judgesError || !isJudgeCountValid"
         >

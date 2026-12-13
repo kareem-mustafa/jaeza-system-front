@@ -50,10 +50,10 @@
       </header>
 
       <!-- ════════════════ Error Alert ════════════════ -->
-      <div class="alert-danger" *ngIf="errorMessage" role="alert" aria-live="polite">
+      <div class="notice notice--error" *ngIf="errorMessage" role="alert" aria-live="polite">
         <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
         <span>{{ errorMessage }}</span>
-        <button type="button" class="alert-retry-btn" (click)="retry()">
+        <button type="button" class="btn btn--retry alert-retry-btn" (click)="retry()">
           <i class="fas fa-rotate-right"></i>
           إعادة المحاولة
         </button>
@@ -67,7 +67,7 @@
 
         <!-- ── Stats Cards ── -->
         <div class="cards-grid">
-          <a class="stat-card" *ngFor="let card of cards; trackBy: trackByCard" [ngClass]="'card-' + card.color"
+          <a class="card card--stat" *ngFor="let card of cards; trackBy: trackByCard" [ngClass]="'card-' + card.color"
             [routerLink]="card.route" [queryParams]="card.queryParams || {}">
             <div class="card-icon" aria-hidden="true">
               <i [class]="card.icon"></i>

@@ -47,7 +47,7 @@
  <!-- ============================================================
        Read-only lock
   ============================================================ -->
-  <div *ngIf="isReadOnly" class="lock-banner" role="status" aria-live="polite">
+  <div *ngIf="isReadOnly" class="notice notice--warning" role="status" aria-live="polite">
     <i class="fa-solid fa-lock"></i>
     <div class="lock-content">
       <strong>الطلب للعرض فقط</strong>
@@ -90,7 +90,7 @@
       <strong>وضع المعاينة مفعّل</strong>
       <span>{{ previewDescription }}</span>
     </div>
-    <button type="button" class="btn btn-outline btn-sm" (click)="exitPreviewMode()"
+    <button type="button" class="btn btn--view btn--sm" (click)="exitPreviewMode()"
       title="الخروج من وضع المعاينة والرجوع للتحقق الطبيعي">
       <i class="fa-solid fa-arrow-rotate-left"></i>
       رجوع للتعديل
@@ -98,7 +98,7 @@
   </div>
 
   <div class="preview-toggle" *ngIf="!previewMode">
-    <button type="button" class="btn btn-ghost btn-sm" (click)="togglePreviewMode()"
+    <button type="button" class="btn btn--cancel btn--sm" (click)="togglePreviewMode()"
       title="معاينة الطلب بدون تحقق — للتأكد من البيانات قبل التقديم">
       <i class="fa-solid fa-eye"></i>
       معاينة
@@ -124,7 +124,7 @@
       <span>{{ errorMessage }}</span>
         <ul class="missing-list" *ngIf="missingLinks.length">
           <li *ngFor="let item of missingLinks">
-            <button type="button" class="missing-link" (click)="focusField(item.key)">
+            <button type="button" class="btn btn--link" (click)="focusField(item.key)">
               {{ item.text }}
             </button>
           </li>
@@ -132,7 +132,7 @@
     </div>
     <button
       type="button"
-      class="alert-close"
+      class="btn btn--view alert-close"
       aria-label="إغلاق رسالة الخطأ"
       (click)="dismissError()"
     >
@@ -306,7 +306,7 @@
         </div>
         <button
           type="button"
-          class="btn btn-outline btn-sm"
+          class="btn btn--view btn--sm"
           (click)="goSelectAward()"
           title="الانتقال لاختيار الجائزة"
           aria-label="اختر الجائزة"
@@ -329,7 +329,7 @@
           </div>
           <button
             type="button"
-            class="btn btn-outline btn-sm"
+            class="btn btn--view btn--sm"
             (click)="addEntry()"
             [disabled]="isReadOnly || entries.length >= MAX_JOURNAL_ENTRIES"
           >
@@ -382,7 +382,7 @@
             <div class="rc-head-actions">
               <button
                 type="button"
-                class="ds-item-delete"
+                class="btn btn--delete ds-item-delete"
                 (click)="$event.stopPropagation(); removeEntry(i)"
                 [disabled]="isReadOnly || entries.length <= 1"
                 [title]="
@@ -694,7 +694,7 @@
                   <label [for]="'entries-journalRole-' + i">دور الباحث <span class="required">*</span></label>
                   <select
                     formControlName="journalRole"
-                    class="form-control"
+                    class="field field--select"
                     (change)="clearEntryError(i, 'journalRole')"
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-journalRole')
@@ -773,7 +773,7 @@
                     <label [for]="'wosClassification-wosQuartile-' + i">WOS Quartile <span class="required">*</span></label>
                     <select
                       formControlName="wosQuartile"
-                      class="form-control"
+                      class="field field--select"
                       (change)="clearEntryError(i, 'wosQuartile')"
                       [class.is-invalid]="
                         !!errorFor('entry-' + i + '-wosQuartile')
@@ -817,7 +817,7 @@
                     >
                     <select
                       formControlName="scopusQuartile"
-                      class="form-control"
+                      class="field field--select"
                       (change)="clearEntryError(i, 'scopusQuartile')"
                       [class.is-invalid]="
                         !!errorFor('entry-' + i + '-scopusQuartile')
@@ -932,7 +932,7 @@
                   <label [for]="'payment-currency-' + i">العملة <span class="required">*</span></label>
                   <select
                     formControlName="currency"
-                    class="form-control"
+                    class="field field--select"
                     (change)="clearEntryError(i, 'currency')"
                     [class.is-invalid]="!!errorFor('entry-' + i + '-currency')"
                    [id]="'payment-currency-' + i">
@@ -1019,7 +1019,7 @@
                   <label [for]="'payment-method-' + i">طريقة الدفع <span class="required">*</span></label>
                   <select
                     formControlName="method"
-                    class="form-control"
+                    class="field field--select"
                     (change)="clearEntryError(i, 'paymentMethod')"
                     [class.is-invalid]="
                       !!errorFor('entry-' + i + '-paymentMethod')
@@ -1105,7 +1105,7 @@
                       <span>حمّل النموذج، املأه بخط يدك، ثم ارفعه:</span>
                       <button
                         type="button"
-                        class="btn btn-outline btn-sm"
+                        class="btn btn--view btn--sm"
                         [disabled]="isReadOnly"
                         (click)="downloadDeclarationTemplate()"
                       >
@@ -1128,7 +1128,7 @@
 
                       <button
                         type="button"
-                        class="btn-icon-view"
+                        class="btn btn--view btn-icon-view"
                         (click)="viewFinancialFile(i, cat)"
                         title="عرض الملف"
                       >
@@ -1137,7 +1137,7 @@
 
                       <button
                         type="button"
-                        class="btn-icon-danger"
+                        class="btn btn--view btn-icon-danger"
                         [disabled]="isReadOnly"
                         (click)="removeFinancialFile(i, cat)"
                         title="حذف"
@@ -1207,7 +1207,7 @@
           <h3>بيانات المتقدم</h3>
           <button
             type="button"
-            class="btn btn-outline btn-sm"
+            class="btn btn--view btn--sm"
             (click)="goToStep(1)"
           >
             <i class="fa-solid fa-pen"></i>
@@ -1247,7 +1247,7 @@
           <h3>الأبحاث الدولية ({{ entries.length }})</h3>
           <button
             type="button"
-            class="btn btn-outline btn-sm"
+            class="btn btn--view btn--sm"
             (click)="goToStep(2)"
           >
             <i class="fa-solid fa-pen"></i>
@@ -1271,7 +1271,7 @@
             </span>
             <button
               type="button"
-              class="btn btn-outline btn-sm"
+              class="btn btn--view btn--sm"
               (click)="focusEntry(i)"
             >
               <i class="fa-solid fa-arrow-up-right-from-square"></i>
@@ -1382,7 +1382,7 @@
       <!-- زر السابق -->
       <button
         type="button"
-        class="btn btn-secondary"
+        class="btn btn--back btn-secondary"
         (click)="prevStep()"
         *ngIf="currentStep > 1"
         title="الرجوع للخطوة السابقة"
@@ -1395,7 +1395,7 @@
       <!-- زر الإلغاء/رجوع -->
       <button
         type="button"
-        class="btn btn-secondary"
+        class="btn btn--cancel btn-secondary"
         (click)="cancel()"
         [disabled]="saving"
         *ngIf="currentStep === 1"
@@ -1417,7 +1417,7 @@
 
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn--primary"
           (click)="nextStep()"
           *ngIf="currentStep < TOTAL_STEPS"
           title="الانتقال للخطوة التالية"
@@ -1432,7 +1432,7 @@
       <ng-container *ngIf="!isReadOnly">
         <button
           type="button"
-          class="btn btn-outline"
+          class="btn btn--view"
           (click)="saveDraft()"
           [disabled]="saving || submitting"
           [title]="isJudgeExternalEdit
@@ -1453,7 +1453,7 @@
 
         <button
           type="button"
-          class="btn btn-primary"
+          class="btn btn--primary"
           (click)="nextStep()"
           *ngIf="currentStep < TOTAL_STEPS"
           title="الانتقال للخطوة التالية"
@@ -1465,7 +1465,7 @@
 
         <button
           type="submit"
-          class="btn btn-success"
+          class="btn btn--save btn-success"
           *ngIf="currentStep === TOTAL_STEPS && !isJudgeExternalEdit"
           [disabled]="!canSubmitFinal"
           [title]="

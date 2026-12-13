@@ -1,6 +1,6 @@
 <div class="admin-apps ds-ctx-admin" dir="rtl">
   <!-- Header -->
-  <header class="page-header">
+  <header class="hero">
     <div class="header-info">
       <h1>
         <i class="fa-solid" [ngClass]="roleArea === 'judge' ? 'fa-gavel' : 'fa-file-shield'"></i>
@@ -13,7 +13,7 @@
 
     <button
       type="button"
-      class="btn btn-outline"
+      class="btn btn--view"
       *ngIf="roleArea === 'judge'"
       (click)="refresh()"
       [disabled]="loading"
@@ -27,7 +27,7 @@
 
   <!-- Stats -->
   <section class="stats">
-    <div class="stat-card stat-total">
+    <div class="card card--stat stat-total">
       <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
       <div class="stat-body">
         <strong>{{ stats.total }}</strong>
@@ -35,7 +35,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-draft">
+    <div class="card card--stat stat-draft">
       <div class="stat-icon"><i class="fa-solid fa-file"></i></div>
       <div class="stat-body">
         <strong>{{ stats.draft }}</strong>
@@ -43,7 +43,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-pending">
+    <div class="card card--stat stat-pending">
       <div class="stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
       <div class="stat-body">
         <strong>{{ stats.pending }}</strong>
@@ -51,7 +51,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-review">
+    <div class="card card--stat stat-review">
       <div class="stat-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
       <div class="stat-body">
         <strong>{{ stats.underReview }}</strong>
@@ -59,7 +59,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-evaluated">
+    <div class="card card--stat stat-evaluated">
       <div class="stat-icon"><i class="fa-solid fa-clipboard-check"></i></div>
       <div class="stat-body">
         <strong>{{ stats.evaluated }}</strong>
@@ -67,7 +67,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-grievance">
+    <div class="card card--stat stat-grievance">
       <div class="stat-icon"><i class="fa-solid fa-gavel"></i></div>
       <div class="stat-body">
         <strong>{{ stats.grievance }}</strong>
@@ -75,7 +75,7 @@
       </div>
     </div>
 
-    <div class="stat-card stat-finished">
+    <div class="card card--stat stat-finished">
       <div class="stat-icon"><i class="fa-solid fa-circle-check"></i></div>
       <div class="stat-body">
         <strong>{{ stats.finished }}</strong>
@@ -97,7 +97,7 @@
     </div>
 
     <select
-      class="filter-select"
+      class="field field--select"
       aria-label="تصفية بالحالة"
       [(ngModel)]="selectedStatus"
       (ngModelChange)="onStatusChange()"
@@ -109,7 +109,7 @@
 
     <button
       type="button"
-      class="btn btn-ghost"
+      class="btn btn--cancel"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
     >
@@ -137,7 +137,7 @@
   >
     <button
       type="button"
-      class="btn btn-outline"
+      class="btn btn--view"
       *ngIf="hasActiveFilters"
       (click)="clearFilters()"
     >
@@ -146,9 +146,9 @@
   </app-empty-state>
 
   <!-- Cards -->
-  <div class="sup-grid" *ngIf="!loading && filteredApplications.length > 0">
+  <div class="sup-grid card-grid" *ngIf="!loading && filteredApplications.length > 0">
     <article
-      class="sup-card is-clickable"
+      class="card card--entity is-clickable"
       *ngFor="let app of paginatedApplications; trackBy: trackByAppId"
       (click)="viewDetails(app)"
     >
@@ -196,7 +196,7 @@
         <ng-container *ngIf="roleArea === 'judge'; else managerActions">
           <button
             type="button"
-            class="sup-btn sup-btn--primary"
+            class="btn btn--primary"
             [disabled]="updatingStatusId === app._id"
             (click)="judgeApplication(app)"
             title="بدء التحكيم"
@@ -218,7 +218,7 @@
         <ng-template #managerActions>
           <button
             type="button"
-            class="sup-btn sup-btn--primary"
+            class="btn btn--primary"
             (click)="openJudgeModal(app)"
             title="تعيين محكّمين"
             aria-label="تعيين محكّمين"
@@ -229,7 +229,7 @@
 
           <button
             type="button"
-            class="sup-btn sup-btn--outline"
+            class="btn btn--view"
             (click)="viewDetails(app)"
             title="عرض التفاصيل"
             aria-label="عرض التفاصيل"
@@ -265,7 +265,7 @@
         <i class="fa-solid fa-user-tie"></i>
       </div>
       <h3>تعيين المحكّمين</h3>
-      <button type="button" class="icon-btn" (click)="closeJudgeModal()" aria-label="إغلاق">
+      <button type="button" class="btn btn--close btn--icon" (click)="closeJudgeModal()" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
@@ -292,7 +292,7 @@
       <div class="modal-error" *ngIf="!judgesLoading && judgesError">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <span>{{ judgesError }}</span>
-        <button type="button" class="btn btn-ghost sm" (click)="loadJudgesList()" aria-label="إعادة المحاولة">
+        <button type="button" class="btn btn--cancel btn--sm" (click)="loadJudgesList()" aria-label="إعادة المحاولة">
           <i class="fa-solid fa-rotate"></i>
         </button>
       </div>
@@ -322,7 +322,7 @@
         <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
           <button
             type="button"
-            class="judge-dropdown-trigger"
+            class="btn btn--view judge-dropdown-trigger"
             [attr.aria-expanded]="judgeDropdownOpen"
             (click)="toggleJudgeDropdown($event)"
           >
@@ -424,7 +424,7 @@
               </span>
               <button
                 type="button"
-                class="chip-remove"
+                class="btn btn--view chip-remove"
                 (click)="removeJudge(judge._id, $event)"
                 aria-label="إزالة"
               >
@@ -444,7 +444,7 @@
     <div class="modal-footer">
       <button
         type="button"
-        class="btn btn-ghost"
+        class="btn btn--cancel"
         (click)="closeJudgeModal()"
         [disabled]="savingJudges"
       >
@@ -452,7 +452,7 @@
       </button>
       <button
         type="button"
-        class="btn btn-primary"
+        class="btn btn--primary"
         (click)="saveJudges()"
         [disabled]="savingJudges || !isJudgeCountValid"
       >

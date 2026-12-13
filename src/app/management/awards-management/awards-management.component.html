@@ -1,7 +1,7 @@
 <div class="awards-page ds-ctx-admin" dir="rtl">
 
   <!-- ==================== Header — البانر الجديد ==================== -->
-  <header class="page-header hero">
+  <header class="hero">
     <span class="hero__dots" aria-hidden="true"></span>
     <span class="hero__rings" aria-hidden="true"></span>
     <span class="hero__icon" aria-hidden="true"><i class="fa-solid fa-award"></i></span>
@@ -18,7 +18,7 @@
       </p>
     </div>
 
-    <button class="btn btn-hero-add"
+    <button class="btn btn--create btn-hero-add"
             (click)="openAddModal()"
             [disabled]="!fixedPrize">
       <i class="fa-solid fa-plus"></i>
@@ -102,7 +102,7 @@
     <div class="filter-group">
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-flag input-icon"></i>
-        <select class="form-control"
+        <select class="field field--select"
                 [value]="selectedStatus"
                 (change)="onStatusFilterChange($any($event.target).value)">
           <option value="">جميع الحالات</option>
@@ -111,7 +111,7 @@
       </div>
     </div>
 
-    <button class="btn btn-clear" *ngIf="hasActiveFilters" (click)="clearFilters()">
+    <button class="btn btn--filter" *ngIf="hasActiveFilters" (click)="clearFilters()">
       <i class="fa-solid fa-filter-circle-xmark"></i>
       <span>مسح الفلاتر</span>
     </button>
@@ -204,17 +204,17 @@
 
           <td class="cell-actions">
             <div class="row-actions">
-              <button type="button" class="icon-btn icon-btn--view"
+              <button type="button" class="btn btn--close icon-btn--view btn--icon"
                       (click)="openViewModal(award)" title="عرض" aria-label="عرض">
                 <i class="fa-solid fa-eye"></i>
                 <span class="icon-btn__text">عرض</span>
               </button>
-              <button type="button" class="icon-btn icon-btn--edit"
+              <button type="button" class="btn btn--close icon-btn--edit btn--icon"
                       (click)="openEditModal(award)" title="تعديل" aria-label="تعديل">
                 <i class="fa-solid fa-pen-to-square"></i>
                 <span class="icon-btn__text">تعديل</span>
               </button>
-              <button type="button" class="icon-btn icon-btn--delete"
+              <button type="button" class="btn btn--close icon-btn--delete btn--icon"
                       (click)="confirmDelete(award)" title="حذف" aria-label="حذف">
                 <i class="fa-solid fa-trash-can"></i>
                 <span class="icon-btn__text">حذف</span>
@@ -291,7 +291,7 @@
 
       <!-- أزرار الرأس (في وضع العرض فقط) -->
       <div class="view-header-actions">
-        <button type="button" class="btn btn-outline btn-sm"
+        <button type="button" class="btn btn--view btn--sm"
                 (click)="closeModal()" title="إغلاق">
           <i class="fa-solid fa-xmark"></i>
         </button>
@@ -343,7 +343,7 @@
               </label>
               <div class="input-icon-wrapper">
                 <i class="fa-solid fa-folder-open input-icon"></i>
-                <select class="form-control"
+                <select class="field field--select"
                         formControlName="category"
                         [class.is-invalid]="hasFieldError('category')"
                         (change)="onFieldInput('category')">
@@ -560,11 +560,11 @@
 
         <!-- وضع العرض: أزرار الإغلاق والتعديل -->
         <ng-container *ngIf="modalMode === 'view'">
-          <button type="button" class="btn btn-outline" (click)="closeModal()">
+          <button type="button" class="btn btn--view" (click)="closeModal()">
             <i class="fa-solid fa-xmark"></i>
             <span>إغلاق</span>
           </button>
-          <button type="button" class="btn btn-primary" (click)="switchToEditMode()">
+          <button type="button" class="btn btn--primary" (click)="switchToEditMode()">
             <i class="fa-solid fa-pen-to-square"></i>
             <span>تعديل الجائزة الفرعية</span>
           </button>
@@ -572,13 +572,13 @@
 
         <!-- وضع الإضافة/التعديل -->
         <ng-container *ngIf="modalMode !== 'view'">
-          <button type="button" class="btn btn-outline"
+          <button type="button" class="btn btn--view"
                   (click)="closeModal()" [disabled]="isSaving">
             <i class="fa-solid fa-xmark"></i>
             <span>إلغاء</span>
           </button>
 
-          <button type="submit" class="btn btn-gold"
+          <button type="submit" class="btn btn--create"
                   [disabled]="isSaving || awardForm.invalid">
             <i class="fa-solid"
                [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>

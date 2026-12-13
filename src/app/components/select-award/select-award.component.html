@@ -30,7 +30,7 @@
 
   </header>
 
-  <div class="statrow" style="--cards:4" *ngIf="!isLoading && !error && awards.length > 0" aria-label="ملخص الجوائز الفرعية">
+  <div class="statrow card-row" style="--cards:4" *ngIf="!isLoading && !error && awards.length > 0" aria-label="ملخص الجوائز الفرعية">
     <div class="scard">
       <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
       <span class="scard-num ltr-num">{{ totalAwardsCount }}</span>
@@ -66,7 +66,7 @@
     <div class="seg-chips" role="group" aria-label="حالة الجوائز">
       <button
         type="button"
-        class="seg-chip"
+        class="btn btn--view seg-chip"
         *ngFor="let chip of awardChips; trackBy: trackByChipValue"
         [class.active]="isChipActive(chip.value)"
         [attr.aria-pressed]="isChipActive(chip.value)"
@@ -78,7 +78,7 @@
 
     <span class="shown-rows">الصفوف المعروضة <span class="ltr-num">{{ filteredAwards.length }}</span> من <span class="ltr-num">{{ awards.length }}</span></span>
 
-    <button type="button" class="seg-chip btn-clear-all" (click)="clearAwardFilters()">
+    <button type="button" class="btn btn--filter seg-chip btn-clear-all" (click)="clearAwardFilters()">
       <i class="fa-solid fa-filter-circle-xmark"></i>
       <span>مسح الكل</span>
     </button>
@@ -111,7 +111,7 @@
     <h3>تعذر تحميل الجوائز الفرعية</h3>
     <p>{{ error }}</p>
 
-    <button type="button" class="state-btn error-btn" (click)="retry()">
+    <button type="button" class="btn btn--retry state-btn error-btn" (click)="retry()">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
@@ -263,7 +263,7 @@
 
         <button
           type="button"
-          class="enter-btn"
+          class="btn btn--view enter-btn"
           [disabled]="!canEnterAward(award) || isEligibilityBlocked(award)"
           (click)="enterAward(award._id)"
         >

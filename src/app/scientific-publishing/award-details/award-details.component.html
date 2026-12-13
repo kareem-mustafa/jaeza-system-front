@@ -2,7 +2,7 @@
 <div class="award-selection-page ds-ctx-scientific" dir="rtl">
 
   <!-- ════════════════ Hero Header الموحّد ════════════════ -->
-  <header class="award-hero" *ngIf="!isLoading && !error && award">
+  <header class="hero" *ngIf="!isLoading && !error && award">
     <div class="hero-bg" aria-hidden="true"></div>
 
     <div class="hero-content">
@@ -60,7 +60,7 @@
 
       <!-- زر "تغيير جائزة" -->
       <div class="hero-actions">
-        <button class="btn-hero" (click)="goBack()">
+        <button class="btn btn--primary" (click)="goBack()">
           <i class="fa-solid fa-rotate"></i>
           <span>تغيير جائزة</span>
         </button>
@@ -75,7 +75,7 @@
   <div *ngIf="!isLoading && error" class="error-state">
     <i class="fa-solid fa-circle-exclamation"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn-primary" (click)="retry()" title="إعادة تحميل بيانات الجائزة">
+    <button class="btn btn--primary" (click)="retry()" title="إعادة تحميل بيانات الجائزة">
       <i class="fa-solid fa-rotate-right"></i>
       إعادة المحاولة
     </button>
@@ -119,14 +119,14 @@
               أو البدء من جديد.
             </p>
 
-            <button *ngIf="isHumanAward" type="button" class="btn btn-primary btn-block btn-human"
+            <button *ngIf="isHumanAward" type="button" class="btn btn--primary btn-human"
               (click)="startHumanAwardApplication()"
               title="استكمال مسودة جائزة التفوق — قطاع العلوم الإنسانية">
               <i class="fa-solid fa-people-group"></i>
               استكمال مسودة قطاع العلوم الإنسانية
             </button>
 
-            <button *ngIf="!isHumanAward" type="button" class="btn btn-primary btn-block"
+            <button *ngIf="!isHumanAward" type="button" class="btn btn--primary"
               (click)="startNewApplication()" title="بدء أو استكمال طلب التقديم على هذه الجائزة">
               <i class="fa-solid fa-arrow-left"></i>
               استكمال / بدء طلب
@@ -162,7 +162,7 @@
               </div>
             </div>
 
-            <button *ngIf="isHumanAward" type="button" class="btn btn-primary btn-block btn-human"
+            <button *ngIf="isHumanAward" type="button" class="btn btn--primary btn-human"
               [disabled]="isEligibilityBlocked"
               (click)="startHumanAwardApplication()"
               title="تقديم طلب جديد على جائزة التفوق — قطاع العلوم الإنسانية">
@@ -170,14 +170,14 @@
               تقديم طلب جديد — قطاع العلوم الإنسانية
             </button>
 
-            <button *ngIf="!isHumanAward" type="button" class="btn btn-primary btn-block"
+            <button *ngIf="!isHumanAward" type="button" class="btn btn--primary"
               [disabled]="isEligibilityBlocked"
               (click)="startNewApplication()" title="بدء طلب جديد على هذه الجائزة">
               <i class="fa-solid fa-plus"></i>
               تقديم طلب جديد
             </button>
 
-            <button type="button" class="btn btn-outline btn-block" (click)="navigateTo(myApplicationsRoute)"
+            <button type="button" class="btn btn--view" (click)="navigateTo(myApplicationsRoute)"
               title="الانتقال إلى صفحة طلباتي">
               <i class="fa-solid fa-list-check"></i>
               متابعة طلباتي
@@ -213,14 +213,14 @@
               </div>
             </div>
 
-            <button *ngIf="isHumanAward" type="button" class="btn btn-primary btn-block btn-human"
+            <button *ngIf="isHumanAward" type="button" class="btn btn--primary btn-human"
               [disabled]="isEligibilityBlocked"
               (click)="startHumanAwardApplication()" title="بدء طلب على جائزة التفوق — قطاع العلوم الإنسانية">
               <i class="fa-solid fa-people-group"></i>
               بدء طلبك — قطاع العلوم الإنسانية
             </button>
 
-            <button *ngIf="!isHumanAward" type="button" class="btn btn-primary btn-block"
+            <button *ngIf="!isHumanAward" type="button" class="btn btn--primary"
               [disabled]="isEligibilityBlocked"
               (click)="startNewApplication()" title="بدء طلبك جديد">
               <i class="fa-solid fa-plus"></i>
@@ -263,7 +263,7 @@
               هذه الجائزة غير متاحة في الوقت الحالي.
             </p>
 
-            <button type="button" class="btn btn-outline btn-block" (click)="goToSelectAward()"
+            <button type="button" class="btn btn--view" (click)="goToSelectAward()"
               title="العودة لاختيار الجائزة">
               <i class="fa-solid fa-trophy"></i>
               تصفح الجوائز الفرعية الأخرى
@@ -284,7 +284,7 @@
             <span class="badge-count">{{ awards.length }}</span>
           </div>
 
-          <button class="link-btn" (click)="toggleShowAll()">
+          <button class="btn btn--link" (click)="toggleShowAll()">
             {{ showAllAwards ? 'إخفاء الكل' : 'عرض الكل' }}
             <i class="fa-solid" [ngClass]="showAllAwards ? 'fa-chevron-up' : 'fa-chevron-left'"></i>
           </button>
@@ -319,7 +319,7 @@
                 {{ getAwardItemStatus(item) }}
               </span>
 
-              <button type="button" class="btn-outline-sm" (click)="openAward(item)"
+              <button type="button" class="btn btn--view btn-outline-sm" (click)="openAward(item)"
                 [disabled]="item.availability !== 'open'" [title]="
                   item.availability === 'open'
                     ? (item.hasApplied ? 'عرض / تقديم جديد' : 'فتح ' + item.title)
