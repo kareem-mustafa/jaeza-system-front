@@ -36,11 +36,14 @@ describe('SearchableSelectComponent selection', () => {
     return component;
   }
 
-  it('يعرض أول قيمة و+N عند التعدد، وكل الجوائز عند الفراغ', () => {
+  it('الحقل المقفول: فاضي = العنصر النائب بس، وواحد = قيمته، ومتعدد = N محدَّد', () => {
     const component = create();
-    expect(component.displayText).toBe('كل الجوائز');
+    expect(component.displayText).toBe('');
+    expect(component.inputValue).toBe('');
+    component.selectedValues = ['a'];
+    expect(component.displayText).toBe('جائزة أ');
     component.selectedValues = ['a', 'b', 'c'];
-    expect(component.displayText).toBe('جائزة أ +2');
+    expect(component.displayText).toBe('3 محدَّد');
   });
 
   it('التبديل متعدد ويُصدر القيم الجديدة', () => {

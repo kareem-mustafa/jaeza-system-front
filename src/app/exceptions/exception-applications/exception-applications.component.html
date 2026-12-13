@@ -1,13 +1,14 @@
 <div class="applications-page exc-page" dir="rtl">
 
+  <!-- الشكل المعتمد (قسم 5.5): هيرو + 4 إحصاءات + 4 فلاتر + جدول + ترقيم -->
   <header class="hero">
     <span class="hero-rings" aria-hidden="true"></span>
     <div class="hero-row">
-      <div class="medal"><i class="fa-solid fa-file-lines"></i><span class="live"></span></div>
+      <div class="medal"><i class="fa-solid fa-clock-rotate-left"></i><span class="live"></span></div>
       <div class="hero-text">
         <h1 class="hero-title">سجل تعديلات الطلبات</h1>
         <span class="hairline"></span>
-        <p class="hero-sub">سجل تعديلات بيانات كل طلب: من عدّل، ومتى، والحقل والقيمة قبل التعديل وبعده</p>
+        <p class="hero-sub">سجل تعديلات بيانات الطلبات: من عدّل، ومتى، والحقل والقيمة قبل التعديل وبعده.</p>
       </div>
     </div>
   </header>
@@ -15,45 +16,50 @@
   <app-exc-stat-cards [cards]="countsCards" ariaLabel="ملخص الطلبات"></app-exc-stat-cards>
 
   <div class="exc-filter-bar">
-    <app-searchable-select label="المتقدم" allLabel="كل المتقدمين" [options]="applicantOptions"
-      [(selected)]="applicantFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
-
-    <app-searchable-select label="الجائزة" allLabel="كل الجوائز" [options]="prizeOptions"
+    <app-searchable-select label="الجائزة الفرعية" allLabel="كل الجوائز الفرعية" [options]="prizeOptions"
       [selected]="prizeFilters" (selectedChange)="onPrizeSelectionChange($event)"></app-searchable-select>
 
     <app-searchable-select label="القطاع" allLabel="كل القطاعات" [options]="sectorOptions"
       [(selected)]="sectorFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
 
+    <app-searchable-select label="حالة الطلب" allLabel="كل الحالات" [options]="statusOptions"
+      [(selected)]="statusFilters" (selectedChange)="onFilterChange()"></app-searchable-select>
+
     <app-searchable-select label="الفرز" allLabel="الأحدث أولًا" [options]="sortSelectOptions"
       [selected]="sortFilter ? [sortFilter] : []" (selectedChange)="onSortChange($event)"></app-searchable-select>
 
-    <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
-      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
-      <span>مسح الفلاتر</span>
-    </button>
+    <div class="exc-filters-foot">
+      <span class="exc-filters-range">المدى المطبق: {{ appliedRangeLabel }}</span>
+      <span class="exc-filters-shown">الصفوف المعروضة <span class="ltr-num">{{ applications.length }}</span> من <span class="ltr-num">{{ total }}</span></span>
+      <button class="exc-btn-secondary exc-filter-clear" type="button" (click)="clearFilters()">
+        <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
+        <span>مسح الكل</span>
+      </button>
+    </div>
   </div>
 
-  <div class="exc-table-wrap">
-    <div class="exc-table-head">
-      <span class="exc-table-title">الطلبات</span>
-    </div>
-
+  <div class="exc-table-wrap exc-table-wrap--gold">
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
 
     <table class="exc-table" *ngIf="!isLoading">
+      <colgroup>
+        <col style="width: 25%" />
+        <col style="width: 13%" />
+        <col style="width: 30%" />
+        <col style="width: 16%" />
+        <col style="width: 16%" />
+      </colgroup>
       <thead>
         <tr>
           <th>المتقدم</th>
           <th>كود الطلب</th>
-          <th>الجائزة</th>
-          <th>القطاع</th>
-          <th>الحالة</th>
-          <th>تاريخ التقديم</th>
-          <th>الإجراءات</th>
+          <th>الجائزة · القطاع</th>
+          <th>حالة الطلب</th>
+          <th>إجراء</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let item of applications; trackBy: trackByApplicationId" (click)="openHistory(item, $event)">
+        <tr *ngFor="let item of applications; trackBy: trackByApplicationId">
           <td>
             <span class="exc-cell-person">
               <span class="exc-avatar" aria-hidden="true">{{ applicantInitial(item) }}</span>
@@ -64,12 +70,15 @@
             </span>
           </td>
           <td><span class="ltr-num">{{ item.referenceCode || '—' }}</span></td>
-          <td>{{ item.prize?.title || '—' }}</td>
-          <td>{{ item.sector?.title || '—' }}</td>
+          <td>
+            <span class="exc-cell-person-text">
+              <span class="exc-cell-name">{{ item.prize?.title || '—' }}</span>
+              <span class="exc-cell-sub">{{ item.sector?.title || '—' }}</span>
+            </span>
+          </td>
           <td><span [class]="statusChipClass(item.status)">{{ statusLabel(item.status) }}</span></td>
-          <td><span class="ltr-num">{{ formatDate(item.createdAt) }}</span></td>
           <td class="cell-actions">
-            <button class="exc-row-btn" type="button" (click)="openHistory(item)" title="السجل">
+            <button class="exc-row-btn exc-row-btn--history" type="button" (click)="openHistory(item)" title="السجل">
               <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
               <span>السجل</span>
             </button>
@@ -77,7 +86,7 @@
         </tr>
 
         <tr *ngIf="applications.length === 0">
-          <td colspan="7" class="exc-empty-cell">
+          <td colspan="5" class="exc-empty-cell">
             {{ hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد طلبات مسجلة حتى الآن' }}
           </td>
         </tr>
@@ -92,16 +101,4 @@
     [total]="total"
     (pageChange)="onPageChange($event)"
   ></app-pagination>
-
-  <app-exc-history-drawer
-    [visible]="drawerVisible"
-    [title]="drawerTitle"
-    [subtitle]="drawerSubtitle"
-    [meta]="drawerMeta"
-    [movements]="drawerMovements"
-    [loading]="drawerLoading"
-    [showRestore]="false"
-    (close)="closeDrawer()"
-    (restoreRequested)="onRestoreRequested($event)"
-  ></app-exc-history-drawer>
 </div>

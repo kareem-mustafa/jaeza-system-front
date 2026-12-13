@@ -2,13 +2,13 @@
   <table class="history-table">
     <thead>
       <tr>
-        <th><i class="fa-solid fa-user"></i> من قام بالتعديل</th>
-        <th><i class="fa-solid fa-user-shield"></i> الدور</th>
-        <th><i class="fa-solid fa-clock"></i> الوقت</th>
-        <th><i class="fa-solid fa-list-check"></i> الحقل</th>
-        <th><i class="fa-solid fa-arrow-right-arrow-left"></i> قبل ← بعد</th>
-        <th><i class="fa-solid fa-comment"></i> السبب</th>
-        <th *ngIf="showRestore"><i class="fa-solid fa-gears"></i> إجراء</th>
+        <th>من قام بالتعديل</th>
+        <th>الدور</th>
+        <th>الوقت</th>
+        <th>الحقل</th>
+        <th>قبل ← بعد</th>
+        <th>السبب</th>
+        <th *ngIf="showRestore">إجراء</th>
       </tr>
     </thead>
     <tbody>
@@ -36,10 +36,7 @@
         </td>
       </tr>
       <tr *ngIf="rows.length === 0">
-        <td colspan="7" class="empty-state">
-          <i class="fa-solid fa-clock-rotate-left empty-icon"></i>
-          <p class="empty-title">لا توجد تعديلات مسجلة بعد</p>
-        </td>
+        <td colspan="7" class="empty-state">مفيش تعديلات مسجلة</td>
       </tr>
     </tbody>
   </table>

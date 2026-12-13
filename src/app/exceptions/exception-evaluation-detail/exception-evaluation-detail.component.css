@@ -172,3 +172,13 @@ textarea.form-control { resize: vertical; }
 }
 
 .summary-sub{font-size:11.5px;color:#c3d2e6;font-weight:700;}.judging-row{grid-template-columns:repeat(3,minmax(0,1fr));}.group-footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-top:1px solid #eef2f7;padding-top:12px;font-weight:800;color:#0f172a;font-size:13px;}.group-footer .score-progress{flex:1 1 160px;margin-top:0;}.final-breakdown{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;}.final-breakdown li{display:flex;justify-content:space-between;gap:12px;color:#475569;font-weight:700;font-size:13px;}.server-note{margin:0 0 14px;color:#64748b;font-size:12.5px;}.history-filters .filters-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:transparent;border:none;box-shadow:none;padding:0;margin:0;}.history-filters .filter-group.search-group{flex:1 1 220px;min-inline-size:190px;}.history-filters .input-icon-wrapper{position:relative;display:flex;align-items:center;width:100%;}.history-filters .input-icon{position:absolute;inset-inline-start:14px;color:#94a3b8;font-size:13px;pointer-events:none;}.history-filters .form-control{padding-inline-start:40px;}
+/* الهيرو المعتمد + شريط ملخص فاتح تحته (تفاصيل التحكيم) */
+.detail-page .summary-strip {
+  background: #fff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  margin-block-end: 16px;
+}
+.detail-page .summary-label { color: #5a6a85; }
+.detail-page .summary-value { color: #1f2e4a; }
+.detail-page .summary-sub { color: #8a97ac; }

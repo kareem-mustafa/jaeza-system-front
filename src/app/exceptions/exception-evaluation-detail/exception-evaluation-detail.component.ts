@@ -47,8 +47,8 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
     { value: 'مستبدل', label: 'مستبدل' }
   ];
 
-  drawerVisible = false;
-  drawerMovements: AuditMovement[] = [];
+  historyVisible = false;
+  historyMovements: AuditMovement[] = [];
 
   finishVisible = false;
   finishLines: ExcFinishLine[] = [];
@@ -110,8 +110,8 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
 
   private applyDetail(detail: ExceptionEvaluationDetail): void {
     this.detail = detail;
-    if (this.drawerVisible) {
-      this.drawerMovements = groupAuditRows(detail.history || []);
+    if (this.historyVisible) {
+      this.historyMovements = groupAuditRows(detail.history || []);
     }
     this.judgingStatus = detail.judgingStatus || 'not_started';
     this.verdictStatus = detail.statusOfJudgment || '';
@@ -241,22 +241,22 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
     this.verdictStatus = values[values.length - 1] || '';
   }
 
-  get drawerMetaText(): string {
+  get historyMetaText(): string {
     if (!this.detail) return '';
     return [this.detail.prize?.title, this.detail.sector?.title, this.detail.judge?.fullName]
       .filter(Boolean)
       .join(' · ');
   }
 
-  /* -------------------------------- Drawer --------------------------------- */
+  /* -------------------------------- HistoryModal --------------------------------- */
 
-  openHistoryDrawer(): void {
-    this.drawerMovements = groupAuditRows(this.detail?.history || []);
-    this.drawerVisible = true;
+  openHistoryModal(): void {
+    this.historyMovements = groupAuditRows(this.detail?.history || []);
+    this.historyVisible = true;
   }
 
-  closeDrawer(): void {
-    this.drawerVisible = false;
+  closeHistory(): void {
+    this.historyVisible = false;
   }
 
   /* ----------------------------- Finish modal ------------------------------ */

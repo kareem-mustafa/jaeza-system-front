@@ -4,73 +4,153 @@
 
 .exc-stat-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(var(--exc-stat-count, 3), var(--exc-stat-card-width, 1fr));
+  gap: 16px;
 }
 
 .exc-stat-card {
-  inline-size: 100%;
-  min-inline-size: 0;
   block-size: 126px;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px 20px;
-  border: 1px solid #e9eef6;
-  border-radius: 16px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
   background: #fff;
   box-sizing: border-box;
+}
+
+/* كارت الإجمالي: navy/دهبي على نفس شبكة الكروت البيض بالحرف (قسم 4.6) */
+.exc-stat-card--total {
+  border-color: #16294d;
+  border-block-start: 4px solid #e3b44b;
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+  color: #fff;
+}
+
+.exc-stat-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 16px 8px;
+  min-block-size: 0;
+}
+
+.exc-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  block-size: 36px;
+  flex: 0 0 36px;
+}
+
+.exc-stat-label {
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #46536b;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exc-stat-card--total .exc-stat-label {
+  color: rgba(255, 255, 255, 0.85);
 }
 
 .exc-stat-icon {
-  flex: 0 0 44px;
-  inline-size: 44px;
-  block-size: 44px;
+  flex: 0 0 36px;
+  inline-size: 36px;
+  block-size: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 12px;
-  background: #f8fafd;
-  border: 1px solid #e9eef6;
+  border-radius: 11px;
+  background: #eef3fb;
   color: #1b2f5c;
-  font-size: 17px;
+  font-size: 15px;
 }
 
-.exc-stat-main {
-  flex: 1 1 auto;
-  min-inline-size: 0;
+.exc-stat-card--total .exc-stat-icon {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  color: #0f1e3d;
+}
+
+.exc-stat-numrow {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  gap: 6px;
+  margin-block-start: auto;
+  min-inline-size: 0;
 }
 
 .exc-stat-num {
-  font-size: 30px;
-  font-weight: 800;
+  font-size: 27px;
+  font-weight: 900;
+  font-style: normal;
   line-height: 1.15;
   color: #0f1e3d;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.exc-stat-label {
-  font-size: 12px;
+.exc-stat-card--total .exc-stat-num {
+  color: #fff;
+}
+
+.exc-stat-unit {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #8a97ac;
+  white-space: nowrap;
+}
+
+.exc-stat-card--total .exc-stat-unit {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* فوتر مثبت 36px: تعليق يمين + شريط تقدّم 3px على نفس محور الكروت البيض */
+.exc-stat-foot {
+  flex: 0 0 36px;
+  block-size: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  background: #f8fafd;
+  border-block-start: 1px solid #edf1f8;
+  box-sizing: border-box;
+}
+
+.exc-stat-card--total .exc-stat-foot {
+  background: rgba(255, 255, 255, 0.045);
+  border-block-start-color: rgba(255, 255, 255, 0.12);
+}
+
+.exc-stat-foot-text {
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.4;
-  color: #64748b;
+  color: #5a6a85;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.exc-stat-card--total .exc-stat-foot-text {
+  color: rgba(255, 255, 255, 0.75);
 }
 
 .exc-stat-bar {
+  flex: 1 1 auto;
   display: block;
-  block-size: 5px;
-  margin-block-start: 8px;
+  block-size: 3px;
   border-radius: 99px;
-  background: #eef2f8;
+  background: #edf1f8;
   overflow: hidden;
+}
+
+.exc-stat-card--total .exc-stat-bar {
+  background: rgba(255, 255, 255, 0.18);
 }
 
 .exc-stat-bar-fill {

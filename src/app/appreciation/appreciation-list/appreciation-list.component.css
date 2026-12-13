@@ -1334,3 +1334,83 @@
   background: linear-gradient(145deg, #fdf6e3, #fbeed0);
   border-color: #ead88f;
 }
+
+/* ═══ كروت الإحصاء بنفس شبكة 4.6: 256×126، جسم 10/16/8، فوتر 36، شريط 3px ═══ */
+.superiority-list .sup-stats { grid-template-columns: repeat(5, 256px); }
+.superiority-list .sup-stat {
+  display: flex; flex-direction: column;
+  block-size: 126px; min-block-size: 126px;
+  padding: 0; overflow: hidden; border-radius: 20px;
+}
+.superiority-list .sup-stat + .sup-stat { border-inline-start: 1px solid #e6ecf4; }
+.superiority-list .sup-stat__body {
+  flex: 1 1 auto; display: flex; flex-direction: column;
+  padding: 10px 16px 8px; min-block-size: 0; gap: 0;
+}
+.superiority-list .sup-stat__head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; block-size: 36px; flex: 0 0 36px;
+}
+.superiority-list .sup-stat__label {
+  font-size: 12px; font-weight: 800; line-height: 1.4; color: #46536b;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.superiority-list .sup-stat__icon {
+  flex: 0 0 36px; inline-size: 36px; block-size: 36px;
+  border-radius: 11px; font-size: 15px;
+}
+.superiority-list .sup-stat__icon--total {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e); color: #0f1e3d;
+}
+.superiority-list .sup-stat__numrow {
+  display: flex; align-items: baseline; gap: 6px;
+  margin-block-start: auto; min-inline-size: 0;
+}
+.superiority-list .sup-stat__body strong {
+  font-size: 27px; font-weight: 900; font-style: normal; line-height: 1.15;
+  color: #0f1e3d; font-variant-numeric: tabular-nums;
+}
+.superiority-list .sup-stat__unit {
+  font-size: 11px; font-weight: 700; line-height: 1.15; color: #8a97ac;
+  white-space: nowrap;
+}
+.superiority-list .sup-stat__foot {
+  flex: 0 0 36px; block-size: 36px;
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 16px; box-sizing: border-box;
+  background: #f8fafd; border-block-start: 1px solid #edf1f8;
+  font-size: 11px; font-weight: 700; color: #5a6a85; white-space: nowrap;
+}
+.superiority-list .sup-stat__bar {
+  flex: 1 1 auto; display: block; block-size: 3px;
+  border-radius: 99px; background: #edf1f8; overflow: hidden;
+}
+.superiority-list .sup-stat__bar-fill {
+  display: block; block-size: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, #e3b44b, #f2d27e);
+}
+/* كارت الإجمالي navy/دهبي على نفس الشبكة بالحرف */
+.superiority-list .sup-stat--gold {
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+  border: 1px solid #16294d; border-block-start: 4px solid #e3b44b;
+  color: #fff;
+}
+.superiority-list .sup-stat--gold .sup-stat__label { color: rgba(255,255,255,.85); }
+.superiority-list .sup-stat--gold .sup-stat__body strong { color: #fff; }
+.superiority-list .sup-stat--gold .sup-stat__unit { color: rgba(255,255,255,.7); }
+.superiority-list .sup-stat--gold .sup-stat__foot {
+  background: rgba(255,255,255,.045); border-block-start-color: rgba(255,255,255,.12);
+  color: rgba(255,255,255,.75);
+}
+.superiority-list .sup-stat--gold .sup-stat__bar { background: rgba(255,255,255,.18); }
+/* سطر «ملاحظة»: بلوك 30px ثابت، نص سطرين كحد أقصى بـclamp (قسم 4.4 بند 4) */
+.superiority-list .sup-note { padding: 2px 10px; line-height: 13px; }
+.superiority-list .sup-note span {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; text-overflow: ellipsis; white-space: normal;
+  line-height: 13px; font-size: 11px;
+}
+/* صف الأكشنز: الأساسي من اليمين وهو وحده الممتد (قسم 4.4 بند 5) */
+.superiority-list .sup-actions { justify-content: flex-start; }
+.superiority-list .sup-actions__main { flex: 1 1 auto; min-width: 0; justify-content: center; }
+.superiority-list .sup-actions__side { flex: 0 0 auto; }

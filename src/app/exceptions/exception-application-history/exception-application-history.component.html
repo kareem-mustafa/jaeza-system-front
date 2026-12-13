@@ -6,31 +6,24 @@
     <span>العودة إلى قائمة الطلبات</span>
   </a>
 
-  <header class="detail-header">
-    <div class="detail-title">
-      <div class="detail-avatar" aria-hidden="true">
-        <i class="fa-solid fa-file-lines"></i>
-      </div>
-      <div>
-        <h1>{{ applicantName || 'سجل تعديلات الطلب' }}</h1>
-        <p class="detail-sub">
-          <span *ngIf="referenceCode">كود الطلب: <span class="ltr-num">{{ referenceCode }}</span></span>
-          <span *ngIf="!referenceCode">معرّف الطلب: {{ applicationId }}</span>
-        </p>
+  <header class="hero">
+    <span class="hero-rings" aria-hidden="true"></span>
+    <div class="hero-row">
+      <div class="medal"><i class="fa-solid fa-clock-rotate-left"></i><span class="live"></span></div>
+      <div class="hero-text">
+        <h1 class="hero-title">{{ applicantName || 'سجل تعديلات الطلب' }}</h1>
+        <span class="hairline"></span>
+        <p class="hero-sub" *ngIf="referenceCode">كود الطلب: <span class="ltr-num">{{ referenceCode }}</span></p>
+        <p class="hero-sub" *ngIf="!referenceCode">سجل تعديلات بيانات الطلب: من عدّل، ومتى، والحقل والقيمة قبل التعديل وبعده.</p>
       </div>
     </div>
   </header>
 
   <section class="history-section">
-    <h2 class="section-title">
-      <i class="fa-solid fa-clock-rotate-left"></i>
-      سجل تعديلات هذا الطلب
-    </h2>
     <app-exception-history-table *ngIf="!isLoading && rows.length > 0" [rows]="rows"
       [showRestore]="false"></app-exception-history-table>
     <div class="empty-state" *ngIf="!isLoading && rows.length === 0">
-      <i class="fa-solid fa-clock-rotate-left empty-icon"></i>
-      <p class="empty-title">مفيش تعديلات مسجلة على الطلب ده.</p>
+      <p class="empty-title">مفيش تعديلات مسجلة</p>
     </div>
   </section>
 </div>

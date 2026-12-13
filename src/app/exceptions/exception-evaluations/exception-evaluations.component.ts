@@ -66,13 +66,13 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
     { value: 'مستبدل', label: 'مستبدل' }
   ];
 
-  drawerVisible = false;
-  drawerLoading = false;
-  drawerTitle = '';
-  drawerSubtitle = '';
-  drawerMeta = '';
-  drawerMovements: AuditMovement[] = [];
-  drawerEvaluationId = '';
+  historyVisible = false;
+  historyLoading = false;
+  historyTitle = '';
+  historySubtitle = '';
+  historyMeta = '';
+  historyMovements: AuditMovement[] = [];
+  historyEvaluationId = '';
 
   finishVisible = false;
   finishBusy = false;
@@ -299,35 +299,35 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
     this.router.navigate([`${this.basePath}/evaluations/${item.evaluationId}`]);
   }
 
-  /* --------------------------------- Drawer --------------------------------- */
+  /* --------------------------------- HistoryModal --------------------------------- */
 
   openHistory(item: ExceptionEvaluationListItem): void {
-    this.drawerEvaluationId = item.evaluationId;
-    this.drawerTitle = item.applicant?.fullName || 'تحكيم';
-    this.drawerSubtitle = item.referenceCode || '';
-    this.drawerMeta = [item.prize?.title, item.sector?.title, item.judge?.fullName].filter(Boolean).join(' · ');
-    this.drawerMovements = [];
-    this.drawerVisible = true;
-    this.drawerLoading = true;
+    this.historyEvaluationId = item.evaluationId;
+    this.historyTitle = item.applicant?.fullName || 'تحكيم';
+    this.historySubtitle = item.referenceCode || '';
+    this.historyMeta = [item.prize?.title, item.sector?.title, item.judge?.fullName].filter(Boolean).join(' · ');
+    this.historyMovements = [];
+    this.historyVisible = true;
+    this.historyLoading = true;
     this.exceptionsService
       .getHistory('evaluation', item.evaluationId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          this.drawerLoading = false;
-          this.drawerMovements = (res.movements?.length
+          this.historyLoading = false;
+          this.historyMovements = (res.movements?.length
             ? (res.movements as unknown as AuditMovement[])
             : groupAuditRows(res.data || []));
         },
         error: (err) => {
-          this.drawerLoading = false;
+          this.historyLoading = false;
           this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل سجل التحكيم'));
         },
       });
   }
 
-  closeDrawer(): void {
-    this.drawerVisible = false;
+  closeHistory(): void {
+    this.historyVisible = false;
   }
 
   /* ------------------------------ Finish modal ------------------------------ */
@@ -439,7 +439,7 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
           this.cancelRestore();
           this.notificationService.showSuccess('تم استرجاع القيمة السابقة');
           this.loadEvaluations();
-          const item = this.evaluations.find((e) => e.evaluationId === this.drawerEvaluationId);
+          const item = this.evaluations.find((e) => e.evaluationId === this.historyEvaluationId);
           if (item) this.openHistory(item);
         },
         error: (err) => {

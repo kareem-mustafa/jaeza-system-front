@@ -171,6 +171,32 @@ textarea.form-control { resize: vertical; }
   .panel-body { padding: 14px 16px; }
 }
 
+/* صفحة السجل: هيرو معتمد + جدول — نفس شبكة باقي صفحات الاستثناءات (قسم 5.2.1) */
+.detail-page {
+  padding: 24px 24px 32px;
+  background: #f5f7fb;
+  gap: 16px;
+  min-height: 0;
+}
+
+.detail-page .hero { margin-block-end: 0; }
+
+.history-section { gap: 0; }
+
+.history-section .empty-state {
+  background: #fff;
+  border: 1px solid #e6ecf4;
+  border-radius: 20px;
+  padding: 28px 20px;
+}
+
+.history-section .empty-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+  margin: 0;
+}
+
 /* الحالة الفاضية — منسوخة من exception-evaluations.component.css */
 .empty-state { text-align: center; padding: 60px 20px; color: var(--gray-400); }
 .empty-state .empty-icon { font-size: 48px; color: var(--primary-soft-2); margin-bottom: 16px; display: block; }

@@ -7,25 +7,24 @@
       <span>العودة إلى قائمة التحكيمات</span>
     </a>
 
-    <!-- الترويسة -->
-    <header class="detail-header">
-      <div class="detail-title">
-        <div class="detail-avatar" aria-hidden="true">
-          <i class="fa-solid fa-gavel"></i>
-        </div>
-        <div>
-          <h1>{{ detail.applicant?.fullName || 'تحكيم' }}</h1>
-          <p class="detail-sub">
+    <!-- الترويسة: الهيرو المعتمد -->
+    <header class="hero">
+      <span class="hero-rings" aria-hidden="true"></span>
+      <div class="hero-row">
+        <div class="medal"><i class="fa-solid fa-gavel"></i><span class="live"></span></div>
+        <div class="hero-text">
+          <h1 class="hero-title">{{ detail.applicant?.fullName || 'تحكيم' }}</h1>
+          <span class="hairline"></span>
+          <p class="hero-sub">
             <span *ngIf="detail.applicant?.email">{{ detail.applicant?.email }}</span>
             <span class="dot-sep" *ngIf="detail.referenceCode">•</span>
             <span *ngIf="detail.referenceCode">كود الطلب: {{ detail.referenceCode }}</span>
-          </p>
-          <p class="detail-sub">
-            <span class="chip" *ngIf="detail.prize?.title">{{ detail.prize?.title }}</span>
-            <span class="chip" *ngIf="detail.sector?.title">{{ detail.sector?.title }}</span>
+            <span *ngIf="detail.prize?.title">• {{ detail.prize?.title }}</span>
+            <span *ngIf="detail.sector?.title">• {{ detail.sector?.title }}</span>
           </p>
         </div>
       </div>
+    </header>
 
       <div class="summary-strip" aria-label="بطاقة التحكيم">
         <div class="summary-item">
@@ -52,7 +51,6 @@
           <span class="summary-value"><span class="ltr-num">{{ detail.finalScore ?? '—' }}</span></span>
         </div>
       </div>
-    </header>
 
     <!-- حالة التحكيم والحكم -->
     <section class="panel">
@@ -188,7 +186,7 @@
           <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
           <span>إرجاع للتحكيم</span>
         </button>
-        <button type="button" class="exc-btn-secondary" (click)="openHistoryDrawer()">
+        <button type="button" class="exc-btn-secondary" (click)="openHistoryModal()">
           <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
           <span>السجل</span>
         </button>
@@ -204,16 +202,16 @@
       </div>
     </section>
 
-    <app-exc-history-drawer
-      [visible]="drawerVisible"
+    <app-exc-history-modal
+      [visible]="historyVisible"
       [title]="detail.applicant?.fullName || 'تحكيم'"
       [subtitle]="detail.referenceCode || ''"
-      [meta]="drawerMetaText"
-      [movements]="drawerMovements"
+      [meta]="historyMetaText"
+      [movements]="historyMovements"
       [busyRestoreId]="busyRestoreId"
-      (close)="closeDrawer()"
+      (close)="closeHistory()"
       (restoreRequested)="onRestoreRequested($event)"
-    ></app-exc-history-drawer>
+    ></app-exc-history-modal>
 
     <app-exc-finish-modal
       [visible]="finishVisible"

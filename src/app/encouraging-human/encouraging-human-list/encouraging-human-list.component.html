@@ -17,39 +17,54 @@
   <!-- ═════════ الإحصاءات ═════════ -->
   <section class="sup-stats" aria-label="إحصاءات الطلبات">
     <div class="sup-stat sup-stat--gold">
-      <span class="sup-stat__icon sup-stat__icon--total"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
       <div class="sup-stat__body">
-        <strong>{{ stats.total }}</strong>
-        <span>إجمالي الطلبات</span>
+        <div class="sup-stat__head">
+          <span class="sup-stat__label">إجمالي الطلبات</span>
+          <span class="sup-stat__icon sup-stat__icon--total"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
+        </div>
+        <div class="sup-stat__numrow"><strong>{{ stats.total }}</strong><span class="sup-stat__unit">طلبًا</span></div>
       </div>
+      <div class="sup-stat__foot"><span>كل الطلبات — 100%</span><span class="sup-stat__bar"><span class="sup-stat__bar-fill" style="inline-size:100%"></span></span></div>
     </div>
     <div class="sup-stat">
-      <span class="sup-stat__icon sup-stat__icon--draft"><i class="fa-solid fa-file" aria-hidden="true"></i></span>
       <div class="sup-stat__body">
-        <strong>{{ stats.draft }}</strong>
-        <span>مسودة</span>
+        <div class="sup-stat__head">
+          <span class="sup-stat__label">مسودة</span>
+          <span class="sup-stat__icon sup-stat__icon--draft"><i class="fa-solid fa-file" aria-hidden="true"></i></span>
+        </div>
+        <div class="sup-stat__numrow"><strong>{{ stats.draft }}</strong><span class="sup-stat__unit">من {{ stats.total }}</span></div>
       </div>
+      <div class="sup-stat__foot"><span>مسودة — {{ statPercent(stats.draft) }}%</span><span class="sup-stat__bar"><span class="sup-stat__bar-fill" [style.inlineSize.%]="statPercent(stats.draft)"></span></span></div>
     </div>
     <div class="sup-stat">
-      <span class="sup-stat__icon sup-stat__icon--pending"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
       <div class="sup-stat__body">
-        <strong>{{ stats.pending }}</strong>
-        <span>معلّق</span>
+        <div class="sup-stat__head">
+          <span class="sup-stat__label">معلّق</span>
+          <span class="sup-stat__icon sup-stat__icon--pending"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+        </div>
+        <div class="sup-stat__numrow"><strong>{{ stats.pending }}</strong><span class="sup-stat__unit">من {{ stats.total }}</span></div>
       </div>
+      <div class="sup-stat__foot"><span>معلّق — {{ statPercent(stats.pending) }}%</span><span class="sup-stat__bar"><span class="sup-stat__bar-fill" [style.inlineSize.%]="statPercent(stats.pending)"></span></span></div>
     </div>
     <div class="sup-stat">
-      <span class="sup-stat__icon sup-stat__icon--review"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
       <div class="sup-stat__body">
-        <strong>{{ stats.underReview }}</strong>
-        <span>قيد المراجعة</span>
+        <div class="sup-stat__head">
+          <span class="sup-stat__label">قيد المراجعة</span>
+          <span class="sup-stat__icon sup-stat__icon--review"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+        </div>
+        <div class="sup-stat__numrow"><strong>{{ stats.underReview }}</strong><span class="sup-stat__unit">من {{ stats.total }}</span></div>
       </div>
+      <div class="sup-stat__foot"><span>قيد المراجعة — {{ statPercent(stats.underReview) }}%</span><span class="sup-stat__bar"><span class="sup-stat__bar-fill" [style.inlineSize.%]="statPercent(stats.underReview)"></span></span></div>
     </div>
     <div class="sup-stat">
-      <span class="sup-stat__icon sup-stat__icon--evaluated"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
       <div class="sup-stat__body">
-        <strong>{{ stats.evaluated }}</strong>
-        <span>تم التقييم</span>
+        <div class="sup-stat__head">
+          <span class="sup-stat__label">تم التقييم</span>
+          <span class="sup-stat__icon sup-stat__icon--evaluated"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
+        </div>
+        <div class="sup-stat__numrow"><strong>{{ stats.evaluated }}</strong><span class="sup-stat__unit">من {{ stats.total }}</span></div>
       </div>
+      <div class="sup-stat__foot"><span>تم التقييم — {{ statPercent(stats.evaluated) }}%</span><span class="sup-stat__bar"><span class="sup-stat__bar-fill" [style.inlineSize.%]="statPercent(stats.evaluated)"></span></span></div>
     </div>
   </section>
 

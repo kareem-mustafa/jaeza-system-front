@@ -5,79 +5,15 @@
   <app-exc-header
     icon="fa-gavel"
     title="طلبات النشر العلمي المسندة إليّ"
+    description="الطلبات المسندة إليك كمحكّم لمتابعتها وتقييمها"
   ></app-exc-header>
 
   <!-- Stats -->
-  <section class="statrow" style="--cards:7" aria-label="ملخص الطلبات المسندة">
-    <div class="scard stat-card stat-total">
-      <div class="scard-icon stat-icon"><i class="fa-solid fa-layer-group"></i></div>
-      <div class="stat-body">
-        <strong class="scard-num ltr-num">{{ stats.total }}</strong>
-        <span class="scard-label">الإجمالي</span>
-      </div>
-    </div>
-
-    <div class="scard stat-card stat-pending">
-      <div class="scard-icon stat-icon"><i class="fa-solid fa-hourglass-half"></i></div>
-      <div class="stat-body">
-        <strong class="scard-num ltr-num">{{ stats.pending }}</strong>
-        <span class="scard-label">معلّق</span>
-      </div>
-    </div>
-
-    <div class="scard stat-card stat-review">
-      <div class="scard-icon stat-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
-      <div class="stat-body">
-        <strong class="scard-num ltr-num">{{ stats.underReview }}</strong>
-        <span class="scard-label">قيد المراجعة</span>
-      </div>
-    </div>
-
-    <div class="scard stat-card stat-evaluated">
-      <div class="scard-icon stat-icon"><i class="fa-solid fa-clipboard-check"></i></div>
-      <div class="stat-body">
-        <strong class="scard-num ltr-num">{{ stats.evaluated }}</strong>
-        <span class="scard-label">تم التقييم</span>
-      </div>
-    </div>
-
-    <div class="scard stat-card stat-finished">
-      <div class="scard-icon stat-icon"><i class="fa-solid fa-check-double"></i></div>
-      <div class="stat-body">
-        <strong class="scard-num ltr-num">{{ stats.finished }}</strong>
-        <span class="scard-label">مُنجز</span>
-      </div>
-    </div>
-
-    <div class="scard stat-card stat-grievance">
-      <div class="scard-icon stat-icon"><i class="fa-solid fa-scale-balanced"></i></div>
-      <div class="stat-body">
-        <strong class="scard-num ltr-num">{{ stats.grievance }}</strong>
-        <span class="scard-label">قيد تظلم</span>
-      </div>
-    </div>
-
-    <div class="scard stat-card stat-grievance-editing">
-      <div class="scard-icon stat-icon"><i class="fa-solid fa-pen-to-square"></i></div>
-      <div class="stat-body">
-        <strong class="scard-num ltr-num">{{ stats.grievanceEditing }}</strong>
-        <span class="scard-label">قيد تعديل الطلب بعد التظلم</span>
-      </div>
-    </div>
-  </section>
+  <app-exc-stat-cards [cards]="statCards" ariaLabel="إحصاءات الطلبات المسندة"></app-exc-stat-cards>
 
   <!-- Filters: بحث + حالة + جائزة في سطر واحد -->
   <section class="filters exc-filter-row">
-    <div class="filter-field">
-      <label for="assigned-search">البحث</label>
-      <input
-        id="assigned-search"
-        type="text"
-        class="filter-search"
-        aria-label="البحث"
-        [formControl]="searchControl"
-      />
-    </div>
+
 
     <app-searchable-select
       label="الحالة"

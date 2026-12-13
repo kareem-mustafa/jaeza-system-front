@@ -5,56 +5,14 @@
     <app-exc-header
       icon="fa-gavel"
       title="طلبات التفوق المسندة إليّ"
+      description="الطلبات المسندة إليك كمحكّم لمتابعتها وتقييمها"
     ></app-exc-header>
 
     <!-- ═════════ الإحصاءات ═════════ -->
-    <section class="stats" aria-label="إحصاءات الطلبات">
-      <div class="stat">
-        <span class="stat__icon stat__icon--gold"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span>
-        <div class="stat__body">
-          <strong class="stat__num">{{ stats.total }}</strong>
-          <span class="stat__label">الإجمالي</span>
-        </div>
-      </div>
-
-      <div class="stat">
-        <span class="stat__icon stat__icon--amber"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
-        <div class="stat__body">
-          <strong class="stat__num">{{ stats.pending }}</strong>
-          <span class="stat__label">معلّق</span>
-        </div>
-      </div>
-
-      <div class="stat">
-        <span class="stat__icon stat__icon--sky"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-        <div class="stat__body">
-          <strong class="stat__num">{{ stats.underReview }}</strong>
-          <span class="stat__label">قيد المراجعة</span>
-        </div>
-      </div>
-
-      <div class="stat">
-        <span class="stat__icon stat__icon--purple"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i></span>
-        <div class="stat__body">
-          <strong class="stat__num">{{ stats.evaluated }}</strong>
-          <span class="stat__label">تم التقييم</span>
-        </div>
-      </div>
-    </section>
+    <app-exc-stat-cards [cards]="statCards" ariaLabel="إحصاءات الطلبات المسندة"></app-exc-stat-cards>
 
     <section class="filters exc-filter-bar">
-      <div class="exc-filter-field" style="flex:1 1 220px">
-        <label class="exc-filter-label" for="sup-judge-search">البحث</label>
-        <input
-          id="sup-judge-search"
-          type="text"
-          class="exc-filter-input"
-          aria-label="بحث في الطلبات"
-          [formControl]="searchControl"
-        />
-      </div>
-
-      <app-searchable-select
+<app-searchable-select
         label="الحالة"
         allLabel="كل الحالات"
         [options]="statusSelectOptions"

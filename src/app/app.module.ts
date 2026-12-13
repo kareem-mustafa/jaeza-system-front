@@ -79,7 +79,7 @@ import { SearchableSelectComponent } from './shared/ui/searchable-select/searcha
 import { ExcHeaderComponent } from './exceptions/shared/exc-header.component';
 import { ExcStatCardsComponent } from './exceptions/shared/exc-stat-cards.component';
 import { ExcSearchComponent } from './exceptions/shared/exc-search.component';
-import { ExcHistoryDrawerComponent } from './exceptions/shared/exc-history-drawer.component';
+import { ExcHistoryModalComponent } from './exceptions/shared/exc-history-modal.component';
 import { ExcFinishModalComponent } from './exceptions/shared/exc-finish-modal.component';
 
 // Superiority feature (isolated)
@@ -258,7 +258,7 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     ExcHeaderComponent,
     ExcStatCardsComponent,
     ExcSearchComponent,
-    ExcHistoryDrawerComponent,
+    ExcHistoryModalComponent,
     ExcFinishModalComponent,
   ],
   imports: [

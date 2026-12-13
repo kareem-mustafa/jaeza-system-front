@@ -283,12 +283,6 @@
   transform: translateY(0);
 }
 
-.ss-footer-done {
-  background: #0f1e3d;
-  border-color: #0f1e3d;
-  color: #fff;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ss-menu,
   .ss-menu-closing {

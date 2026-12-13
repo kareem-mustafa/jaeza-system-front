@@ -1,3 +1,44 @@
 :host { display: block; }
 
 .applications-page { padding: 24px 24px 32px; }
+
+/* جدول سجل الطلبات: كارت أبيض radius 20 بشريط دهبي 4px فوق (قسم 5.5) */
+.applications-page .exc-table-wrap--gold {
+  border-block-start: 4px solid #e3b44b;
+}
+
+/* أفاتار حرف واحد 32 في عمود المتقدم */
+.applications-page .exc-avatar {
+  flex-basis: 32px;
+  inline-size: 32px;
+  block-size: 32px;
+  font-size: 13px;
+}
+
+/* زر «السجل» بارتفاع 30px */
+.applications-page .exc-row-btn--history {
+  block-size: 30px;
+}
+
+/* فوتر الفلاتر: المدى المطبق يمين + الصفوف المعروضة + مسح الكل شمال */
+.exc-filters-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  inline-size: 100%;
+  padding-block-start: 12px;
+  margin-block-start: 2px;
+  border-block-start: 1px solid #f1f4f9;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5a6a85;
+}
+
+.exc-filters-range {
+  color: #46536b;
+}
+
+.exc-filters-shown {
+  font-variant-numeric: tabular-nums;
+}

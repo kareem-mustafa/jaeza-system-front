@@ -93,17 +93,21 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
     if (!this.open || this.closing) return;
     const target = event.target as HTMLElement | null;
     if (!target) return;
-    // الضغط على خيار بيقفل القائمة فورًا من toggleOption نفسه.
     if (target.closest('.ss-menu')) return;
     if (this.host.nativeElement.contains(target)) return;
     this.closeMenu();
   }
 
+  /**
+   * الحقل المقفول يعرض حاجة واحدة بس (قاعدة v7):
+   * فاضي = العنصر النائب فقط (القيمة فارغة)، اختيار واحد = قيمته،
+   * أكتر من اختيار = «N محدَّد» — من غير أي «تم» أو عدّاد حالة.
+   */
   get displayText(): string {
-    if (!this.selectedValues.length) return this.allLabel;
+    if (!this.selectedValues.length) return '';
     const labels = this.selectedLabels();
-    if (labels.length <= 1) return labels[0] || this.allLabel;
-    return `${labels[0]} +${labels.length - 1}`;
+    if (labels.length <= 1) return labels[0] || '';
+    return `${this.selectedValues.length} محدَّد`;
   }
 
   get inputValue(): string {
@@ -219,18 +223,13 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
       ? this.selectedValues.filter((value) => value !== option.value)
       : [...this.selectedValues, option.value];
     this.emitSelection(next);
-    // القائمة تفضل مفتوحة لاختيار أكتر من قيمة — الإغلاق بزر «تم» في الفوتر.
+    // الاختيار بيتطبق فورًا والقائمة تفضل مفتوحة — بتقفل بالضغط بره أو Esc (مفيش «تم»).
   }
 
   clearFromMenu(event?: Event): void {
     if (event) event.stopPropagation();
     if (this.disabled) return;
     this.emitSelection([]);
-  }
-
-  doneSelection(event?: Event): void {
-    if (event) event.stopPropagation();
-    this.closeMenu();
   }
 
   clearSelection(event?: Event): void {

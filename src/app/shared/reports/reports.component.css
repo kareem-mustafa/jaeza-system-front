@@ -673,7 +673,7 @@
 
 .admin-reports .stats-bar {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, 324px);
   gap: 16px;
   margin: 0 0 16px;
   padding: 0;

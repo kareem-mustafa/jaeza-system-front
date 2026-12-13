@@ -56,13 +56,13 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
   editingLock: ExceptionLock | null = null;
   lockForm!: FormGroup;
 
-  drawerVisible = false;
-  drawerLoading = false;
-  drawerTitle = '';
-  drawerSubtitle = '';
-  drawerMeta = '';
-  drawerMovements: AuditMovement[] = [];
-  drawerLockId = '';
+  historyVisible = false;
+  historyLoading = false;
+  historyTitle = '';
+  historySubtitle = '';
+  historyMeta = '';
+  historyMovements: AuditMovement[] = [];
+  historyLockId = '';
 
   restoreChange: AuditMovementChange | null = null;
   showRestoreConfirm = false;
@@ -367,35 +367,35 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
     this.reloadFromFirstPage();
   }
 
-  /* --------------------------------- Drawer --------------------------------- */
+  /* --------------------------------- HistoryModal --------------------------------- */
 
   openHistory(lock: ExceptionLock): void {
-    this.drawerLockId = lock._id;
-    this.drawerTitle = lock.applicant?.fullName || 'قفل استثنائي';
-    this.drawerSubtitle = lock.applicant?.email || '';
-    this.drawerMeta = [lock.prize?.title, lock.sector?.title].filter(Boolean).join(' · ');
-    this.drawerMovements = [];
-    this.drawerVisible = true;
-    this.drawerLoading = true;
+    this.historyLockId = lock._id;
+    this.historyTitle = lock.applicant?.fullName || 'قفل استثنائي';
+    this.historySubtitle = lock.applicant?.email || '';
+    this.historyMeta = [lock.prize?.title, lock.sector?.title].filter(Boolean).join(' · ');
+    this.historyMovements = [];
+    this.historyVisible = true;
+    this.historyLoading = true;
     this.exceptionsService
       .getHistory('lock', lock._id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          this.drawerLoading = false;
-          this.drawerMovements = (res.movements?.length
+          this.historyLoading = false;
+          this.historyMovements = (res.movements?.length
             ? (res.movements as unknown as AuditMovement[])
             : groupAuditRows(res.data || []));
         },
         error: (err) => {
-          this.drawerLoading = false;
+          this.historyLoading = false;
           this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل سجل القفل'));
         },
       });
   }
 
-  closeDrawer(): void {
-    this.drawerVisible = false;
+  closeHistory(): void {
+    this.historyVisible = false;
   }
 
   /* --------------------------------- Modal --------------------------------- */
@@ -504,8 +504,8 @@ export class ExceptionLocksComponent implements OnInit, OnDestroy {
           this.cancelRestore();
           this.notificationService.showSuccess('تم استرجاع القيمة السابقة');
           this.loadLocks();
-          if (this.drawerLockId) {
-            const lock = this.locks.find((l) => l._id === this.drawerLockId);
+          if (this.historyLockId) {
+            const lock = this.locks.find((l) => l._id === this.historyLockId);
             if (lock) this.openHistory(lock);
           }
         },

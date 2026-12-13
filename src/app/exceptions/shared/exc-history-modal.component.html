@@ -1,0 +1,84 @@
+<div class="exc-history-backdrop" *ngIf="visible" (click)="close.emit()">
+  <section
+    class="exc-history-modal"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title || 'سجل التعديلات'"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="exc-history-head">
+      <span class="exc-history-medal" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
+      <div class="exc-history-head-text">
+        <h2>{{ title || 'سجل التعديلات' }}</h2>
+        <p class="exc-history-sub" *ngIf="subtitle">{{ subtitle }}</p>
+        <p class="exc-history-meta" *ngIf="meta">{{ meta }}</p>
+      </div>
+      <button type="button" class="exc-history-close" (click)="close.emit()" aria-label="إغلاق" title="إغلاق">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="exc-history-body">
+      <div class="exc-history-spinner" *ngIf="loading">
+        <i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+        <span>جارٍ تحميل السجل...</span>
+      </div>
+
+      <ng-container *ngIf="!loading">
+        <p class="exc-history-empty" *ngIf="movements.length === 0">مفيش تعديلات مسجلة</p>
+
+        <div class="exc-history-table-wrap" *ngIf="movements.length > 0">
+          <table class="exc-history-table">
+            <thead>
+              <tr>
+                <th>من قام بالتعديل</th>
+                <th>الدور</th>
+                <th>الوقت</th>
+                <th>الحقل</th>
+                <th>قبل ← بعد</th>
+                <th>السبب</th>
+                <th *ngIf="showRestore">إجراء</th>
+              </tr>
+            </thead>
+            <tbody>
+              <ng-container *ngFor="let movement of movements; trackBy: trackByMovement">
+                <tr *ngFor="let change of movement.changes; let firstChange = first; trackBy: trackByChange">
+                  <td>
+                    <span class="exc-history-actor">
+                      <span class="exc-history-actor-name">{{ actorName(movement) }}</span>
+                      <span class="exc-history-actor-email" *ngIf="firstChange && actorEmail(movement)">{{ actorEmail(movement) }}</span>
+                    </span>
+                  </td>
+                  <td><span class="exc-history-role" *ngIf="firstChange">{{ roleLabel(movement) }}</span></td>
+                  <td><span class="ltr-num" *ngIf="firstChange">{{ whenLabel(movement) }}</span></td>
+                  <td class="exc-history-field">{{ changeLabel(change) }}</td>
+                  <td>{{ changeText(change) }}</td>
+                  <td>{{ firstChange && movement.reason ? movement.reason : '—' }}</td>
+                  <td *ngIf="showRestore">
+                    <button
+                      type="button"
+                      class="exc-change-restore"
+                      *ngIf="canRestore(change)"
+                      [disabled]="busyRestoreId === change._id"
+                      (click)="onRestore(change)"
+                      title="استرجاع القيمة السابقة لهذا الحقل"
+                    >
+                      <i class="fa-solid" [ngClass]="busyRestoreId === change._id ? 'fa-spinner fa-spin' : 'fa-rotate-left'" aria-hidden="true"></i>
+                      <span>استرجاع</span>
+                    </button>
+                  </td>
+                </tr>
+              </ng-container>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </div>
+
+    <footer class="exc-history-foot">
+      <button type="button" class="exc-btn-secondary exc-history-close-btn" (click)="close.emit()">
+        <span>إغلاق</span>
+      </button>
+    </footer>
+  </section>
+</div>

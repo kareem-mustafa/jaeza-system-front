@@ -22,7 +22,7 @@
 
 .exc-page app-searchable-select :focus-visible,
 .exc-page app-exc-search :focus-visible,
-.exc-page app-exc-history-drawer :focus-visible,
+.exc-page app-exc-history-modal :focus-visible,
 .exc-page app-exc-finish-modal :focus-visible {
   outline: 3px solid rgba(227, 180, 75, 0.35) !important;
   outline-offset: 2px;
@@ -180,7 +180,9 @@
   vertical-align: middle;
 }
 
-.exc-table tbody tr { height: 60px; }
+.exc-table thead tr { height: 44px; }
+
+.exc-table tbody tr { height: 67px; }
 
 .exc-table th:first-child,
 .exc-table td:first-child { padding-inline-start: 20px; }

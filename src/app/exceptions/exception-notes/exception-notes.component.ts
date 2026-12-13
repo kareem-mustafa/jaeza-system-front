@@ -76,13 +76,13 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
   editingNote: ApplicationNoteItem | null = null;
   noteForm!: FormGroup;
 
-  drawerVisible = false;
-  drawerLoading = false;
-  drawerTitle = '';
-  drawerSubtitle = '';
-  drawerMeta = '';
-  drawerMovements: AuditMovement[] = [];
-  drawerNoteId = '';
+  historyVisible = false;
+  historyLoading = false;
+  historyTitle = '';
+  historySubtitle = '';
+  historyMeta = '';
+  historyMovements: AuditMovement[] = [];
+  historyNoteId = '';
 
   restoreChange: AuditMovementChange | null = null;
   showRestoreConfirm = false;
@@ -464,35 +464,35 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
       });
   }
 
-  /* --------------------------------- Drawer --------------------------------- */
+  /* --------------------------------- HistoryModal --------------------------------- */
 
   openHistory(note: ApplicationNoteItem): void {
-    this.drawerNoteId = note._id;
-    this.drawerTitle = note.targetLabel || this.targetTypeLabel(note.targetType);
-    this.drawerSubtitle = this.targetTypeLabel(note.targetType);
-    this.drawerMeta = note.body || '';
-    this.drawerMovements = [];
-    this.drawerVisible = true;
-    this.drawerLoading = true;
+    this.historyNoteId = note._id;
+    this.historyTitle = note.targetLabel || this.targetTypeLabel(note.targetType);
+    this.historySubtitle = this.targetTypeLabel(note.targetType);
+    this.historyMeta = note.body || '';
+    this.historyMovements = [];
+    this.historyVisible = true;
+    this.historyLoading = true;
     this.exceptionsService
       .getHistory('note', note._id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (res) => {
-          this.drawerLoading = false;
-          this.drawerMovements = (res.movements?.length
+          this.historyLoading = false;
+          this.historyMovements = (res.movements?.length
             ? (res.movements as unknown as AuditMovement[])
             : groupAuditRows(res.data || []));
         },
         error: (err) => {
-          this.drawerLoading = false;
+          this.historyLoading = false;
           this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل سجل الملاحظة'));
         },
       });
   }
 
-  closeDrawer(): void {
-    this.drawerVisible = false;
+  closeHistory(): void {
+    this.historyVisible = false;
   }
 
   /* -------------------------------- Restore -------------------------------- */
@@ -519,7 +519,7 @@ export class ExceptionNotesComponent implements OnInit, OnDestroy {
           this.cancelRestore();
           this.notificationService.showSuccess('تم استرجاع القيمة السابقة');
           this.loadNotes();
-          const note = this.notes.find((n) => n._id === this.drawerNoteId);
+          const note = this.notes.find((n) => n._id === this.historyNoteId);
           if (note) this.openHistory(note);
         },
         error: (err) => {

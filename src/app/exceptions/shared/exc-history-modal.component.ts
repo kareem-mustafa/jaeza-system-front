@@ -15,15 +15,16 @@ import {
 } from './audit-field-labels';
 
 /**
- * دروّار سجل التعديلات: 600px من ناحية النهاية، تايم لاين حقل حقل.
- * الإغلاق: X دائرة 36px + زر «إغلاق» 40px + Esc + الضغط على الخلفية.
+ * مودال سجل التعديلات الكامل (قسم 5.2.1): بعرض ~1200 في نص الشاشة،
+ * هيدر فيه اسم صاحب السجل وكوده وزر إغلاق، وجواه جدول حقيقي.
+ * ممنوع أي درج جانبي — المودال المتمركز هو البديل الوحيد جنب صفحة السجل.
  */
 @Component({
-  selector: 'app-exc-history-drawer',
-  templateUrl: './exc-history-drawer.component.html',
-  styleUrls: ['./exc-history-drawer.component.css'],
+  selector: 'app-exc-history-modal',
+  templateUrl: './exc-history-modal.component.html',
+  styleUrls: ['./exc-history-modal.component.css'],
 })
-export class ExcHistoryDrawerComponent {
+export class ExcHistoryModalComponent {
   @Input() visible = false;
   @Input() title = '';
   @Input() subtitle = '';
@@ -43,6 +44,10 @@ export class ExcHistoryDrawerComponent {
 
   actorName(movement: AuditMovement): string {
     return movement.actor?.fullName || movement.actor?.email || '—';
+  }
+
+  actorEmail(movement: AuditMovement): string {
+    return movement.actor?.email || '';
   }
 
   roleLabel(movement: AuditMovement): string {

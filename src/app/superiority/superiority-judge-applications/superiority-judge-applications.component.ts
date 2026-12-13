@@ -6,6 +6,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
+import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
 import { Router } from '@angular/router';
 import { FormControl } from '@angular/forms';
 import {
@@ -418,6 +419,18 @@ export class SuperiorityJudgeApplicationsComponent implements OnInit, OnDestroy 
       underReview: count('under_review'),
       evaluated: count('evaluated'),
     };
+  }
+  /** كروت الإحصاء بنفس ترتيب وشكل قسم 4.6 (الإجمالي أولًا يمين ثم الحالات بالدورة). */
+  get statCards(): ExcStatCard[] {
+    const s = this.stats;
+    const cards: ExcStatCard[] = [
+      { label: 'إجمالي الطلبات', value: s.total, icon: 'fa-layer-group', percent: 100, unit: 'طلبًا', foot: 'كل الطلبات — 100%' },
+    ];
+    cards.push({ label: 'مسودة', value: s.draft, icon: 'fa-file', unit: `من ${s.total}` });
+    cards.push({ label: 'معلّق', value: s.pending, icon: 'fa-hourglass-half', unit: `من ${s.total}` });
+    cards.push({ label: 'قيد المراجعة', value: s.underReview, icon: 'fa-magnifying-glass', unit: `من ${s.total}` });
+    cards.push({ label: 'تم التقييم', value: s.evaluated, icon: 'fa-clipboard-check', unit: `من ${s.total}` });
+    return cards;
   }
 
   // ─────────────────────── Sector helpers ───────────────────────

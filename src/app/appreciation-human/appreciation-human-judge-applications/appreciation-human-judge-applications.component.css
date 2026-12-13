@@ -727,3 +727,19 @@
 .btn--primary { background: var(--tm-navy, #0f1e3d); border: 1.5px solid var(--tm-gold, #e3b44b); color: #fff; }
 .btn--primary:hover:not(:disabled) { background: var(--tm-navy-2, #1b2f5c); }
 .btn--primary:disabled { background: var(--surface-sunken); border-color: var(--border-light); color: var(--muted); box-shadow: none; }
+
+/* ═══ شبكة قسم 4.6 + 4.7: هيرو معتمد، إحصاءات، فلاتر منسدلة، كروت بفجوة 16 ═══ */
+app-exc-stat-cards { display: block; margin-block-end: 16px; }
+.filters {
+  display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px;
+  background: #fff; border: 1px solid #e6ecf4; border-radius: 20px;
+  padding: 15px 20px 16px; margin-block-end: 16px;
+}
+.filters app-searchable-select { flex: 1 1 0; min-inline-size: 160px; }
+.filters__clear { flex: 0 0 auto; }
+.cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.app-card { border-radius: 18px; border-top: 4px solid #e3b44b; padding: 16px 18px 14px; gap: 14px; }
+.app-card__actions { justify-content: flex-start; margin-top: auto; }
+.app-card__actions .action-btn:first-of-type { flex: 1 1 auto; min-width: 0; justify-content: center; }
+.app-card__actions .action-btn:not(:first-of-type),
+.app-card__actions .app-card__upload-wrapper { flex: 0 0 auto; }

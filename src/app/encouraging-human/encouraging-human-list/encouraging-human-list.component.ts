@@ -198,6 +198,12 @@ export class HumanEncouragingListComponent implements OnInit, OnDestroy {
     };
   }
 
+  /** نسبة كارت الحالة من الإجمالي لشريط التقدّم (قسم 4.6). */
+  statPercent(value: number): number {
+    const total = this.stats.total;
+    return total > 0 ? Math.round((value / total) * 100) : 0;
+  }
+
   applyFilters(): void {
     const selectedPrizeId = this.prizeControl.value;
 
@@ -283,14 +289,14 @@ export class HumanEncouragingListComponent implements OnInit, OnDestroy {
         const texts = raw
           .map((n: any) => String(n?.text || '').trim())
           .filter(Boolean);
-        if (texts.length) return texts[texts.length - 1];
+        if (texts.length) return texts[texts.length - 1].replace(/\s+/g, ' ').trim();
         continue;
       }
       if (raw && typeof raw === 'object') {
         const texts = Object.values(raw)
           .map((v) => (typeof v === 'string' ? v.trim() : ''))
           .filter(Boolean);
-        if (texts.length) return texts[texts.length - 1];
+        if (texts.length) return texts[texts.length - 1].replace(/\s+/g, ' ').trim();
       }
     }
     return '';

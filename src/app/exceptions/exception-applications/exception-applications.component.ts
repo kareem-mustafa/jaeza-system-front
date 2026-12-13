@@ -3,10 +3,7 @@ import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { ExceptionsService } from '../../core/services/exceptions.service';
 import { NotificationService } from '../../core/services/notification.service';
-import {
-  AuditMovement,
-  ExceptionApplicationOption,
-} from '../../core/models/exceptions';
+import { ExceptionApplicationOption } from '../../core/models/exceptions';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { PrizeService } from '../../core/services/prize.service';
 import { CategoryService } from '../../core/services/category.service';
@@ -18,11 +15,7 @@ import {
   ApplicationStatus,
 } from '../../core/models/scientificPublishingFiles';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
-import { formatDdMmYyyy } from '../../core/utils/date-input';
-import { AuthService } from '../../core/services/auth.service';
-import { User } from '../../core/models/auth';
 import { ExcStatCard } from '../shared/exc-stat-cards.component';
-import { AuditMovementChange, groupAuditRows } from '../shared/audit-field-labels';
 
 @Component({
   selector: 'app-exception-applications',
@@ -40,10 +33,9 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
   total = 0;
   pages = 1;
 
-  applicants: User[] = [];
-  applicantFilters: string[] = [];
   prizeFilters: string[] = [];
   sectorFilters: string[] = [];
+  statusFilters: string[] = [];
   sortFilter: '' | 'oldest' = '';
 
   countsCards: ExcStatCard[] = [];
@@ -52,13 +44,9 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     { value: 'oldest', label: 'الأقدم أولًا' },
   ];
 
-  drawerVisible = false;
-  drawerLoading = false;
-  drawerTitle = '';
-  drawerSubtitle = '';
-  drawerMeta = '';
-  drawerMovements: AuditMovement[] = [];
-  drawerApplicationId = '';
+  readonly statusOptions: SearchableSelectOption[] = (
+    Object.entries(APPLICATION_STATUS_LABELS) as Array<[string, string]>
+  ).map(([value, label]) => ({ value, label }));
 
   basePath = '/admin/exceptions';
   private readonly notificationService = inject(NotificationService);
@@ -69,7 +57,6 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     private exceptionsService: ExceptionsService,
     private prizeService: PrizeService,
     private categoryService: CategoryService,
-    private authService: AuthService,
   ) {}
 
   ngOnInit(): void {
@@ -78,7 +65,6 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
       : '/admin/exceptions';
     this.loadPrizes();
     this.loadCategories();
-    this.loadApplicants();
     this.loadCounts();
     this.loadApplications();
   }
@@ -90,11 +76,37 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
 
   get hasFilters(): boolean {
     return (
-      this.applicantFilters.length > 0 ||
       this.prizeFilters.length > 0 ||
       this.sectorFilters.length > 0 ||
+      this.statusFilters.length > 0 ||
       this.sortFilter === 'oldest'
     );
+  }
+
+  /** ملخص المدى المطبق في فوتر الفلاتر (قسم 5.5). */
+  get appliedRangeLabel(): string {
+    const parts: string[] = [];
+    if (this.prizeFilters.length) {
+      parts.push(
+        ...this.prizeFilters.map(
+          (id) => this.prizes.find((p) => p._id === id)?.title || id,
+        ),
+      );
+    }
+    if (this.sectorFilters.length) {
+      parts.push(
+        ...this.sectorFilters.map(
+          (id) => this.categories.find((c) => c._id === id)?.title || id,
+        ),
+      );
+    }
+    if (this.statusFilters.length) {
+      parts.push(
+        ...this.statusFilters.map((s) => this.statusLabel(s)),
+      );
+    }
+    if (this.sortFilter === 'oldest') parts.push('الأقدم أولًا');
+    return parts.length ? parts.join(' · ') : 'كل الطلبات';
   }
 
   get filterSectors(): Category[] {
@@ -114,37 +126,9 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     return this.filterSectors.map((sector) => ({ value: sector._id, label: sector.title }));
   }
 
-  /** قيم فلتر «المتقدم» — من المتقدمين المحمّلين للشاشة */
-  get applicantOptions(): SearchableSelectOption[] {
-    return this.applicants.map((user) => ({
-      value: user.id,
-      label: [user.fullName, user.email].filter(Boolean).join(' — '),
-    }));
-  }
-
   onSortChange(values: string[]): void {
     this.sortFilter = values.includes('oldest') ? 'oldest' : '';
     this.reloadFromFirstPage();
-  }
-
-  private loadApplicants(): void {
-    const loadPage = (page: number, collected: User[]): void => {
-      this.authService
-        .getAllUsers(page, 100, 'applicant')
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (res) => {
-            const users = res.users || [];
-            collected.push(...users);
-            this.applicants = collected;
-            if (users.length === 100 && page < 10 && page < (res.pages || 1)) {
-              loadPage(page + 1, collected);
-            }
-          },
-          error: () => {},
-        });
-    };
-    loadPage(1, []);
   }
 
   onPrizeSelectionChange(values: string[]): void {
@@ -168,12 +152,12 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     return (item.applicant?.fullName || '؟').trim().charAt(0) || '؟';
   }
 
-  formatDate(value: string | null | undefined): string {
-    return formatDdMmYyyy(value);
-  }
-
   /* --------------------------------- Data --------------------------------- */
 
+  /**
+   * 4 كروت إحصاء من اليمين للشمال (قسم 5.5): إجمالي الطلبات →
+   * معلّق → قيد المراجعة → تم التقييم — كارت الحالة بيظهر بس لو عدّه أكبر من صفر.
+   */
   private loadCounts(): void {
     this.exceptionsService
       .getCounts()
@@ -182,13 +166,28 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
         next: (res) => {
           const byState = res.data?.byState?.applications;
           const total = byState?.total ?? res.data?.applications ?? 0;
-          const evaluated = (byState?.['evaluated'] ?? 0) + (byState?.['finished'] ?? 0);
-          const pending = Math.max(0, total - evaluated);
-          this.countsCards = [
-            { label: 'إجمالي الطلبات', value: total, icon: 'fa-file-lines', percent: 100 },
-            { label: 'تم تقييمها أو مُنجزة', value: evaluated, icon: 'fa-clipboard-check' },
-            { label: 'معلقة أو قيد المراجعة', value: pending, icon: 'fa-hourglass-half' },
+          const pending = byState?.['pending'] ?? 0;
+          const underReview = byState?.['under_review'] ?? 0;
+          const evaluated = byState?.['evaluated'] ?? 0;
+          const cards: ExcStatCard[] = [
+            {
+              label: 'إجمالي الطلبات',
+              value: total,
+              icon: 'fa-file-lines',
+              percent: 100,
+              unit: 'طلبًا',
+              foot: 'كل الطلبات — 100%',
+            },
           ];
+          const statusCard = (label: string, value: number, icon: string): void => {
+            if (value > 0) {
+              cards.push({ label, value, icon, unit: `من ${total}` });
+            }
+          };
+          statusCard('معلّق', pending, 'fa-hourglass-half');
+          statusCard('قيد المراجعة', underReview, 'fa-magnifying-glass');
+          statusCard('تم التقييم', evaluated, 'fa-clipboard-check');
+          this.countsCards = cards;
         },
         error: () => {},
       });
@@ -213,9 +212,9 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
       page: this.page,
       limit: this.pageSize,
     };
-    if (this.applicantFilters.length) params['applicant'] = this.applicantFilters.join(',');
     if (this.prizeFilters.length) params['prize'] = this.prizeFilters.join(',');
     if (this.sectorFilters.length) params['sector'] = this.sectorFilters.join(',');
+    if (this.statusFilters.length) params['status'] = this.statusFilters.join(',');
     if (this.sortFilter === 'oldest') params['sort'] = 'oldest';
     return params;
   }
@@ -255,47 +254,16 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
   }
 
   clearFilters(): void {
-    this.applicantFilters = [];
     this.prizeFilters = [];
     this.sectorFilters = [];
+    this.statusFilters = [];
     this.sortFilter = '';
     this.reloadFromFirstPage();
   }
 
-  /* --------------------------------- Drawer --------------------------------- */
-
-  openHistory(item: ExceptionApplicationOption, event?: MouseEvent): void {
-    if (event && (event.target as HTMLElement).closest('button')) return;
-    this.drawerApplicationId = item.applicationId;
-    this.drawerTitle = item.applicant?.fullName || 'طلب';
-    this.drawerSubtitle = item.referenceCode || '';
-    this.drawerMeta = [item.prize?.title, item.sector?.title].filter(Boolean).join(' · ');
-    this.drawerMovements = [];
-    this.drawerVisible = true;
-    this.drawerLoading = true;
-    this.exceptionsService
-      .getHistory('application', item.applicationId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          this.drawerLoading = false;
-          this.drawerMovements = (res.movements?.length
-            ? (res.movements as unknown as AuditMovement[])
-            : groupAuditRows(res.data || []));
-        },
-        error: (err) => {
-          this.drawerLoading = false;
-          this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل سجل الطلب'));
-        },
-      });
-  }
-
-  closeDrawer(): void {
-    this.drawerVisible = false;
-  }
-
-  onRestoreRequested(_change: AuditMovementChange): void {
-    // سجلات الطلبات للعرض فقط — لا استرجاع مباشر من الدروّار.
+  /* السجل صفحة لوحده براوت (قسم 5.2.1 + 5.5) — مفيش درج ولا مودال هنا. */
+  openHistory(item: ExceptionApplicationOption): void {
+    this.router.navigate([`${this.basePath}/applications`, item.applicationId]);
   }
 
   trackByApplicationId(_index: number, item: ExceptionApplicationOption): string {

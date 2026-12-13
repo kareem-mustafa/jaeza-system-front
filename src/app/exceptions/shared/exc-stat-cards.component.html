@@ -1,10 +1,22 @@
 <div class="exc-stat-cards" [attr.aria-label]="ariaLabel || null">
-  <div class="exc-stat-card" *ngFor="let card of cards; trackBy: trackByLabel">
-    <span class="exc-stat-icon" *ngIf="card.icon" aria-hidden="true"><i class="fa-solid" [ngClass]="card.icon"></i></span>
-    <span class="exc-stat-main">
-      <span class="exc-stat-num ltr-num">{{ card.value }}</span>
-      <span class="exc-stat-label">{{ card.label }}</span>
+  <div
+    class="exc-stat-card"
+    [class.exc-stat-card--total]="i === 0"
+    *ngFor="let card of cards; let i = index; trackBy: trackByLabel"
+  >
+    <div class="exc-stat-body">
+      <div class="exc-stat-head">
+        <span class="exc-stat-label">{{ card.label }}</span>
+        <span class="exc-stat-icon" *ngIf="card.icon" aria-hidden="true"><i class="fa-solid" [ngClass]="card.icon"></i></span>
+      </div>
+      <div class="exc-stat-numrow">
+        <strong class="exc-stat-num">{{ card.value }}</strong>
+        <span class="exc-stat-unit" *ngIf="unitText(card, i)">{{ unitText(card, i) }}</span>
+      </div>
+    </div>
+    <div class="exc-stat-foot">
+      <span class="exc-stat-foot-text">{{ footText(card, i) }}</span>
       <span class="exc-stat-bar" aria-hidden="true"><span class="exc-stat-bar-fill" [style.inlineSize.%]="barPercent(card)"></span></span>
-    </span>
+    </div>
   </div>
 </div>

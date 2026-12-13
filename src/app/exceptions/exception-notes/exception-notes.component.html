@@ -96,17 +96,17 @@
     (pageChange)="onPageChange($event)"
   ></app-pagination>
 
-  <app-exc-history-drawer
-    [visible]="drawerVisible"
-    [title]="drawerTitle"
-    [subtitle]="drawerSubtitle"
-    [meta]="drawerMeta"
-    [movements]="drawerMovements"
-    [loading]="drawerLoading"
+  <app-exc-history-modal
+    [visible]="historyVisible"
+    [title]="historyTitle"
+    [subtitle]="historySubtitle"
+    [meta]="historyMeta"
+    [movements]="historyMovements"
+    [loading]="historyLoading"
     [busyRestoreId]="busyRestoreId"
-    (close)="closeDrawer()"
+    (close)="closeHistory()"
     (restoreRequested)="onRestoreRequested($event)"
-  ></app-exc-history-drawer>
+  ></app-exc-history-modal>
 
   <app-modal [visible]="showNoteModal" [title]="noteMode === 'add' ? 'ملاحظة جديدة' : 'تعديل ملاحظة'"
     icon="fa-pen-to-square" cssClass="exc-modal" (close)="closeNoteModal()">
