@@ -4,13 +4,13 @@
 
 .exc-stat-cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 437px));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
 
 .exc-stat-card {
   inline-size: 100%;
-  max-inline-size: 437px;
+  min-inline-size: 0;
   block-size: 126px;
   display: flex;
   align-items: center;
@@ -84,9 +84,5 @@
 @media (max-width: 900px) {
   .exc-stat-cards {
     grid-template-columns: 1fr;
-  }
-
-  .exc-stat-card {
-    max-inline-size: none;
   }
 }

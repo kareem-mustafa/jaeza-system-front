@@ -39,7 +39,8 @@
   align-items: flex-start;
   gap: 12px;
   padding: 18px 20px;
-  border-block-end: 1px solid #e9eef6;
+  background: linear-gradient(135deg, #0f1e3d 0%, #1b2f5c 100%);
+  color: #fff;
 }
 
 .exc-drawer-head-text {
@@ -49,10 +50,10 @@
 
 .exc-drawer-head h2 {
   margin: 0;
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 800;
-  line-height: 1.4;
-  color: #0f1e3d;
+  line-height: 1.3;
+  color: #fff;
   overflow-wrap: anywhere;
 }
 
@@ -60,15 +61,15 @@
   margin: 2px 0 0;
   font-size: 12px;
   font-weight: 600;
-  color: #475569;
+  color: rgba(255, 255, 255, 0.82);
   overflow-wrap: anywhere;
 }
 
 .exc-drawer-meta {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.68);
   overflow-wrap: anywhere;
 }
 
@@ -80,17 +81,17 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid #e3eaf3;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 50%;
-  background: #fff;
-  color: #475569;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
   font-size: 14px;
   cursor: pointer;
 }
 
 .exc-drawer-close:hover {
-  background: #f8fafd;
-  color: #0f1e3d;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
 }
 
 .exc-drawer-body {

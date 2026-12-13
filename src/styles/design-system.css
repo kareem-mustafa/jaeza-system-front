@@ -905,7 +905,9 @@ body app-modal.exc-modal :focus-visible{outline:2px solid #94a3b8!important;outl
 .exc-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+  padding: 16px;
+  box-sizing: border-box;
 }
 
 .exc-page :focus-visible {
@@ -973,29 +975,45 @@ body app-modal.exc-modal :focus-visible{outline:2px solid #94a3b8!important;outl
   cursor: not-allowed;
 }
 
-/* شريط فلاتر: صف واحد، كل خانة 40px، ليبل فوق كل خانة */
+/* شريط فلاتر: كل خانة 40px وليبل فوقها — بيلف على سطور مرتبة من غير سكرول أفقي */
 .exc-filter-bar {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 2px;
+  gap: 12px;
+}
+
+.exc-filter-bar app-exc-search {
+  flex: 1 1 240px;
 }
 
 .exc-filter-bar app-searchable-select {
-  flex: 0 0 170px;
+  flex: 1 1 170px;
+  max-inline-size: 280px;
 }
 
 .exc-filter-field {
-  flex: 0 0 150px;
+  flex: 1 1 160px;
+  max-inline-size: 220px;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
 .exc-filter-field-date {
-  flex-basis: 150px;
+  flex-basis: 160px;
+}
+
+.exc-filter-bar .exc-filter-clear {
+  margin-inline-start: auto;
+}
+
+/* شريط فلاتر الطلبات المسندة (النشر العلمي) — يلف بنظام من غير سكرول أفقي */
+body .exc-filter-row {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  align-items: flex-end;
+  gap: 12px;
 }
 
 .exc-filter-label {
