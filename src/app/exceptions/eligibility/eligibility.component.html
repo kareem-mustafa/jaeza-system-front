@@ -1,0 +1,389 @@
+<div class="eligibility-page exc-page" dir="rtl">
+
+  <header class="hero">
+    <span class="hero-rings" aria-hidden="true"></span>
+    <div class="hero-row">
+      <div class="medal"><i class="fa-solid fa-lock"></i></div>
+      <div class="hero-text">
+        <h1 class="hero-title">أهلية التقديم — تقييد الخمس سنين</h1>
+        <span class="hairline"></span>
+        <p class="hero-sub">تقييد تقديم لكل متقدم على جائزة في قطاع — لحد سنة الإفراج. رفع التقييد بيرجّع المتقدم يقدّم عادي والسجل بيفضل.</p>
+      </div>
+      <button type="button" class="btn btn--create btn--lg hero-act" (click)="openAddModal()"><i class="fa-solid fa-plus"></i>إضافة تقييد</button>
+    </div>
+  </header>
+
+  <app-exc-stat-cards [cards]="countsCards" [variant]="'eligibility'" ariaLabel="ملخص مستندات الأهلية"></app-exc-stat-cards>
+
+  <div class="exc-filter-bar">
+    <app-searchable-select [closeOnSelect]="true" label="المتقدم" allLabel="المتقدم" [options]="applicantOptions"
+      [selected]="applicantFilters" (selectedChange)="onApplicantFilterChange($event)"></app-searchable-select>
+
+    <app-searchable-select [closeOnSelect]="true" label="الجائزة" allLabel="الجائزة" [options]="prizeOptions"
+      [selected]="prizeFilters" (selectedChange)="onPrizeFilterChange($event)"></app-searchable-select>
+
+    <app-searchable-select [closeOnSelect]="true" label="القطاع" allLabel="القطاع" [options]="sectorOptions"
+      [selected]="sectorFilters" (selectedChange)="onSectorFilterChange($event)"></app-searchable-select>
+
+    <app-searchable-select [closeOnSelect]="true" label="الحالة" allLabel="الحالة" [options]="activeSelectOptions"
+      [selected]="activeFilters" (selectedChange)="onActiveFilterChange($event)"></app-searchable-select>
+
+    <app-searchable-select [closeOnSelect]="true" label="سنة آخر مشاركة" allLabel="سنة آخر مشاركة" [options]="lastYearOptions"
+      [selected]="lastYearFilters" (selectedChange)="onLastYearFilterChange($event)"></app-searchable-select>
+
+    <app-searchable-select [closeOnSelect]="true" label="سنة الإفراج" allLabel="سنة الإفراج" [options]="yearOptions"
+      [selected]="yearFilters" (selectedChange)="onYearFilterChange($event)"></app-searchable-select>
+
+    <button class="btn btn--cancel exc-filter-clear" type="button" (click)="clearFilters()">
+      <i class="fa-solid fa-filter-subtract" aria-hidden="true"></i>
+      <span>مسح الفلاتر</span>
+    </button>
+  </div>
+
+  <div class="exc-table-wrap">
+    <div class="exc-table-head">
+      <span class="exc-table-title">مستندات الأهلية</span>
+      <span class="exc-table-range ltr-num">{{ rangeLabel }}</span>
+    </div>
+
+    <div class="elig-error-banner" *ngIf="loadError && !isLoading" role="alert">
+      <span>تعذّر تحميل مستندات الأهلية. حاول مرة أخرى.</span>
+      <button type="button" class="btn btn--cancel" (click)="retryLoad()">
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+        <span>إعادة المحاولة</span>
+      </button>
+    </div>
+
+    <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل مستندات الأهلية..."></app-page-spinner>
+
+    <table class="exc-table elig-table" *ngIf="!isLoading && !loadError">
+      <colgroup>
+        <col style="width:21%" />
+        <col style="width:15%" />
+        <col style="width:17%" />
+        <col style="width:9%" />
+        <col style="width:10%" />
+        <col style="width:12%" />
+        <col style="width:16%" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>المتقدم</th>
+          <th>الجائزة</th>
+          <th>القطاع</th>
+          <th>سنة الإفراج</th>
+          <th>الحالة</th>
+          <th>التعديل</th>
+          <th>الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let record of records; trackBy: trackByRecordId"
+          [class.elig-row-inactive]="!record.active"
+          (click)="onRowClick(record, $event)"
+        >
+          <td>
+            <span class="exc-cell-person">
+              <span class="exc-avatar" aria-hidden="true">{{ applicantInitial(record) }}</span>
+              <span class="exc-cell-person-text">
+                <span class="exc-cell-name">{{ record.userId?.fullName || '—' }}</span>
+                <span class="exc-cell-sub" *ngIf="record.userId?.email">{{ record.userId?.email }}</span>
+              </span>
+            </span>
+          </td>
+          <td class="elig-prize-cell">{{ record.prizeId?.title || '—' }}</td>
+          <td><span class="elig-sector-chip">{{ record.sectorId?.title || '—' }}</span></td>
+          <td><span class="ltr-num elig-year-num elig-year-num--release">{{ record.nextEligibleYear }}</span></td>
+          <td>
+            <span class="elig-status-chip elig-status-chip--active" *ngIf="record.active">
+              <i class="fa-solid fa-lock" aria-hidden="true"></i>نشط
+            </span>
+            <span class="elig-status-chip elig-status-chip--inactive" *ngIf="!record.active">
+              غير نشط
+            </span>
+            <span class="elig-inactive-note ltr-num" *ngIf="!record.active && record.deactivatedAt">
+              اترفع تقييده {{ formatDate(record.deactivatedAt) }}
+            </span>
+          </td>
+          <td>
+            <span class="elig-edit-chip" *ngIf="record.hasEdits">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>تم التعديل
+            </span>
+            <span class="elig-edit-none" *ngIf="!record.hasEdits">—</span>
+          </td>
+          <td class="cell-actions">
+            <button class="btn btn--view elig-btn-nav" type="button" (click)="openEditModal(record)" title="تعديل">
+              <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+              <span>تعديل</span>
+            </button>
+            <button class="btn btn--view" type="button" (click)="openHistory(record)" title="السجل">
+              <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+              <span>السجل</span>
+            </button>
+            <button
+              class="btn elig-btn-gold-outline"
+              type="button"
+              *ngIf="record.active"
+              (click)="openDeactivateModal(record)"
+              title="رفع التقييد"
+            >
+              <i class="fa-solid fa-lock-open" aria-hidden="true"></i>
+              <span>رفع التقييد</span>
+            </button>
+            <button
+              class="btn elig-btn-gold-outline"
+              type="button"
+              *ngIf="!record.active"
+              (click)="openReactivateConfirm(record)"
+              title="إعادة التقييد"
+            >
+              <i class="fa-solid fa-lock" aria-hidden="true"></i>
+              <span>إعادة التقييد</span>
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="records.length === 0">
+          <td colspan="7" class="exc-empty-cell">
+            <ng-container *ngIf="hasFilters">لا توجد نتائج مطابقة للفلاتر المختارة</ng-container>
+            <ng-container *ngIf="!hasFilters">
+              <span class="elig-empty-title">مفيش مستندات أهلية لحد الآن</span>
+              <span class="elig-empty-sub">أول ما تضيف تقييد هيظهر هنا</span>
+            </ng-container>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <app-pagination
+    [page]="page"
+    [pages]="pages"
+    [pageSize]="pageSize"
+    [total]="total"
+    (pageChange)="onPageChange($event)"
+  ></app-pagination>
+
+  <app-exc-history-modal
+    [visible]="historyVisible"
+    [title]="historyTitle"
+    [meta]="historyMeta"
+    [badge]="historyBadge"
+    [details]="historyDetails"
+    [variant]="'timeline'"
+    [movements]="historyMovements"
+    [loading]="historyLoading"
+    [busyRestoreId]="busyRestoreId"
+    (close)="closeHistory()"
+    (restoreRequested)="onRestoreRequested($event)"
+  ></app-exc-history-modal>
+
+  <!-- مودال إضافة / تعديل تقييد -->
+  <app-modal
+    [visible]="showModal && modalMode !== 'deactivate'"
+    [title]="modalMode === 'add' ? 'إضافة تقييد أهلية' : 'تعديل التقييد — ' + (editingRecord?.userId?.fullName || '')"
+    [icon]="modalMode === 'add' ? 'fa-plus' : 'fa-pen-to-square'"
+    [editIcon]="modalMode === 'edit'"
+    cssClass="elig-modal"
+    (close)="closeModal()"
+  >
+    <form [formGroup]="eligibilityForm" (ngSubmit)="saveRecord()">
+      <div class="modal-body exc-modal-body">
+        <p class="elig-modal-sub" *ngIf="modalMode === 'add'">التقييد بيتحدد بالجائزة والقطاع — وبيمنع التقديم لحد سنة الإفراج.</p>
+        <p class="elig-modal-sub" *ngIf="modalMode === 'edit'">
+          {{ editingRecord?.prizeId?.title }} · {{ editingRecord?.sectorId?.title }}
+        </p>
+
+        <ng-container *ngIf="modalMode === 'add'">
+          <div class="exc-form-group">
+            <app-searchable-select [closeOnSelect]="true"
+              label="المتقدم *"
+              allLabel="— اختر المتقدم —"
+              [options]="formApplicantOptions"
+              [selected]="applicantSelected"
+              (selectedChange)="onApplicantChange($event)"
+            ></app-searchable-select>
+            <p class="exc-field-error" *ngIf="eligibilityForm.get('applicant')?.touched && eligibilityForm.get('applicant')?.hasError('required')" role="alert">
+              اختر المتقدم
+            </p>
+          </div>
+
+          <div class="exc-form-row-2">
+            <div class="exc-form-group">
+              <app-searchable-select [closeOnSelect]="true"
+                label="الجائزة *"
+                allLabel="— اختر الجائزة —"
+                [options]="formPrizeOptions"
+                [selected]="prizeSelected"
+                (selectedChange)="onPrizeChange($event)"
+              ></app-searchable-select>
+              <p class="exc-field-error" *ngIf="eligibilityForm.get('prize')?.touched && eligibilityForm.get('prize')?.hasError('required')" role="alert">
+                اختر الجائزة
+              </p>
+            </div>
+
+            <div class="exc-form-group">
+              <app-searchable-select [closeOnSelect]="true"
+                label="القطاع *"
+                allLabel="— اختر القطاع —"
+                [options]="formSectorOptions"
+                [selected]="sectorSelected"
+                [disabled]="!eligibilityForm.get('prize')?.value"
+                (selectedChange)="onSectorChange($event)"
+              ></app-searchable-select>
+              <p class="exc-field-error" *ngIf="eligibilityForm.get('sector')?.touched && eligibilityForm.get('sector')?.hasError('required')" role="alert">
+                اختر القطاع
+              </p>
+            </div>
+          </div>
+        </ng-container>
+
+        <div class="elig-static-scope" *ngIf="modalMode === 'edit' && editingRecord">
+          <div class="elig-static-row">
+            <span class="elig-static-label">المتقدم</span>
+            <span class="elig-static-value">{{ editingRecord.userId?.fullName || '—' }}</span>
+          </div>
+        </div>
+
+        <div class="exc-form-row-2" *ngIf="modalMode === 'edit'">
+          <div class="exc-form-group">
+            <app-searchable-select [closeOnSelect]="true"
+              label="الجائزة *"
+              allLabel="— اختر الجائزة —"
+              [options]="formPrizeOptions"
+              [selected]="prizeSelected"
+              (selectedChange)="onPrizeChange($event)"
+            ></app-searchable-select>
+          </div>
+
+          <div class="exc-form-group">
+            <app-searchable-select [closeOnSelect]="true"
+              label="القطاع *"
+              allLabel="— اختر القطاع —"
+              [options]="formSectorOptions"
+              [selected]="sectorSelected"
+              [disabled]="!eligibilityForm.get('prize')?.value"
+              (selectedChange)="onSectorChange($event)"
+            ></app-searchable-select>
+          </div>
+        </div>
+
+        <div class="exc-form-row-2">
+          <div class="exc-form-group">
+            <label for="elig-last-year">سنة آخر مشاركة</label>
+            <input
+              id="elig-last-year"
+              type="number"
+              inputmode="numeric"
+              min="1900"
+              max="2200"
+              class="field exc-form-control ltr-num"
+              formControlName="lastParticipationYear"
+            />
+          </div>
+
+          <div class="exc-form-group">
+            <label for="elig-next-year">سنة الإفراج *</label>
+            <input
+              id="elig-next-year"
+              type="number"
+              inputmode="numeric"
+              min="1900"
+              max="2200"
+              class="field exc-form-control ltr-num"
+              formControlName="nextEligibleYear"
+            />
+          </div>
+        </div>
+
+        <p class="exc-field-error" *ngIf="eligibilityForm.get('nextEligibleYear')?.touched && eligibilityForm.get('nextEligibleYear')?.hasError('required')" role="alert">
+          سنة الإفراج مطلوبة
+        </p>
+        <p class="exc-field-error" *ngIf="
+          (eligibilityForm.get('nextEligibleYear')?.touched && eligibilityForm.get('nextEligibleYear')?.hasError('min')) ||
+          (eligibilityForm.get('nextEligibleYear')?.touched && eligibilityForm.get('nextEligibleYear')?.hasError('max')) ||
+          (eligibilityForm.get('lastParticipationYear')?.touched && eligibilityForm.get('lastParticipationYear')?.hasError('min')) ||
+          (eligibilityForm.get('lastParticipationYear')?.touched && eligibilityForm.get('lastParticipationYear')?.hasError('max'))
+        " role="alert">
+          السنة يجب أن تكون بين 1900 و2200
+        </p>
+
+        <div class="exc-form-group">
+          <label for="elig-reason">سبب التقييد (اختياري)</label>
+          <textarea id="elig-reason" class="field exc-form-control" rows="2" maxlength="500" formControlName="reason"></textarea>
+          <span class="elig-char-count ltr-num">{{ reasonLength }}/500</span>
+        </div>
+
+        <p class="elig-scope-hint" *ngIf="scopeHint">{{ scopeHint }}</p>
+        <p class="elig-scope-hint" *ngIf="modalMode === 'edit'">السنتين قابلتين لأي قيمة، والتعديل بيتسجل في سجل الحركات.</p>
+      </div>
+
+      <div class="exc-modal-foot">
+        <button type="button" class="btn btn--cancel" (click)="closeModal()" [disabled]="isSaving">
+          <span>إلغاء</span>
+        </button>
+        <button type="submit" class="btn btn--save" [disabled]="isSaving || eligibilityForm.invalid">
+          <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'" aria-hidden="true"></i>
+          <span *ngIf="!isSaving">{{ modalMode === 'add' ? 'حفظ التقييد' : 'حفظ التعديلات' }}</span>
+          <span *ngIf="isSaving">جارٍ الحفظ...</span>
+        </button>
+      </div>
+    </form>
+  </app-modal>
+
+  <!-- مودال رفع التقييد -->
+  <app-modal
+    [visible]="showModal && modalMode === 'deactivate'"
+    title="رفع التقييد؟"
+    icon="fa-lock-open"
+    cssClass="elig-modal elig-modal--deactivate"
+    (close)="closeModal()"
+  >
+    <div class="modal-body exc-modal-body">
+      <p class="elig-modal-sub" *ngIf="editingRecord">
+        {{ editingRecord.userId?.fullName }} — {{ editingRecord.prizeId?.title }} · {{ editingRecord.sectorId?.title }}
+      </p>
+
+      <div class="elig-warn-banner" role="note">
+        التقييد بيتوقف، والمتقدم يقدر يقدّم على الجائزة دي في القطاع ده عادي. المستند والسجل بيفضلوا في النظام، وتقدر ترجّع التقييد في أي وقت.
+      </div>
+
+      <div class="exc-form-group">
+        <label for="elig-deactivate-reason">سبب رفع التقييد (اختياري)</label>
+        <input
+          id="elig-deactivate-reason"
+          type="text"
+          class="field exc-form-control"
+          maxlength="500"
+          [formControl]="deactivateReasonControl"
+        />
+      </div>
+    </div>
+
+    <div class="exc-modal-foot">
+      <button type="button" class="btn btn--cancel" (click)="closeModal()" [disabled]="isSaving">
+        <span>رجوع</span>
+      </button>
+      <button type="button" class="btn elig-btn-gold-outline" (click)="confirmDeactivate()" [disabled]="isSaving">
+        <i class="fa-solid" [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-lock-open'" aria-hidden="true"></i>
+        <span *ngIf="!isSaving">رفع التقييد</span>
+        <span *ngIf="isSaving">جارٍ الإلغاء...</span>
+      </button>
+    </div>
+  </app-modal>
+
+  <app-confirm-dialog
+    [visible]="showReactivateConfirm"
+    message="سيُعاد تقييد المتقدم على هذه الجائزة في هذا القطاع مرة أخرى، ويُسجَّل ذلك في سجل الحركات"
+    [targetName]="reactivatingRecord?.userId?.fullName || ''"
+    [busy]="busyReactivate"
+    (confirm)="confirmReactivate()"
+    (cancel)="cancelReactivate()"
+  ></app-confirm-dialog>
+
+  <app-confirm-dialog [visible]="showRestoreConfirm" message="سيتم استرجاع القيمة السابقة لهذا الحقل، وتُسجَّل عملية الاسترجاع نفسها في السجل"
+    [targetName]="restoreChange ? restoreChange.field : ''" [busy]="busyRestoreId !== null"
+    (confirm)="confirmRestore()" (cancel)="cancelRestore()">
+  </app-confirm-dialog>
+</div>

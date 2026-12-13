@@ -7,12 +7,13 @@ import {
   ApplicationNoteItem,
   ApplicationNotePayload,
   AuditLogRow,
+  EligibilityCandidate,
+  EligibilityPayload,
+  EligibilityRecord,
   ExceptionEntityType,
   ExceptionEvaluationDetail,
   ExceptionEvaluationListItem,
   ExceptionApplicationOption,
-  ExceptionLock,
-  ExceptionLockPayload,
   ExceptionsCounts,
   ExceptionsListResponse,
 } from '../models/exceptions';
@@ -31,25 +32,49 @@ export class ExceptionsService {
     return this.http.get<{ success: boolean; data: ExceptionsCounts }>(`${this.apiUrl}/counts`);
   }
 
-  /* ------------------------------ Locks ------------------------------ */
+  /* ------------------------------ Eligibility ------------------------------ */
 
-  getLocks(params: Record<string, string | number | undefined> = {}): Observable<ExceptionsListResponse<ExceptionLock>> {
-    return this.http.get<ExceptionsListResponse<ExceptionLock>>(`${this.apiUrl}/locks`, {
+  listEligibility(params: Record<string, string | number | undefined> = {}): Observable<ExceptionsListResponse<EligibilityRecord>> {
+    return this.http.get<ExceptionsListResponse<EligibilityRecord>>(`${this.apiUrl}/eligibility`, {
       params: this.toParams(params),
     });
   }
 
-  createLock(body: ExceptionLockPayload): Observable<{ success: boolean; data: ExceptionLock }> {
-    return this.http.post<{ success: boolean; data: ExceptionLock }>(`${this.apiUrl}/locks`, body);
+  getEligibility(id: string): Observable<{ success: boolean; data: EligibilityRecord }> {
+    return this.http.get<{ success: boolean; data: EligibilityRecord }>(`${this.apiUrl}/eligibility/${id}`);
   }
 
-  updateLock(id: string, body: Partial<ExceptionLockPayload>): Observable<{ success: boolean; data: ExceptionLock }> {
-    return this.http.put<{ success: boolean; data: ExceptionLock }>(`${this.apiUrl}/locks/${id}`, body);
+  createEligibility(body: EligibilityPayload): Observable<{ success: boolean; data: EligibilityRecord }> {
+    return this.http.post<{ success: boolean; data: EligibilityRecord }>(`${this.apiUrl}/eligibility`, body);
   }
 
-  deleteLock(id: string, reason?: string | null): Observable<{ success: boolean; data: ExceptionLock }> {
-    return this.http.delete<{ success: boolean; data: ExceptionLock }>(`${this.apiUrl}/locks/${id}`, {
-      body: { reason: reason || null },
+  updateEligibility(
+    id: string,
+    body: Partial<EligibilityPayload> & { active?: boolean; reason?: string | null },
+  ): Observable<{ success: boolean; data: EligibilityRecord; changes?: number }> {
+    return this.http.put<{ success: boolean; data: EligibilityRecord; changes?: number }>(
+      `${this.apiUrl}/eligibility/${id}`,
+      body,
+    );
+  }
+
+  /** تفعيل/رفع التقييد — لا حذف نهائي: PUT بـ active + سبب اختياري. */
+  setEligibilityActive(
+    id: string,
+    active: boolean,
+    reason?: string | null,
+  ): Observable<{ success: boolean; data: EligibilityRecord }> {
+    return this.http.put<{ success: boolean; data: EligibilityRecord }>(`${this.apiUrl}/eligibility/${id}`, {
+      active,
+      reason: reason || null,
+    });
+  }
+
+  listEligibilityCandidates(
+    params: Record<string, string | number | undefined> = {},
+  ): Observable<ExceptionsListResponse<EligibilityCandidate>> {
+    return this.http.get<ExceptionsListResponse<EligibilityCandidate>>(`${this.apiUrl}/eligibility/candidates`, {
+      params: this.toParams(params),
     });
   }
 

@@ -11,7 +11,7 @@ import { getComponentErrorMessage } from '../../core/utils/error-presentation';
   styleUrls: ['./exceptions-landing.component.css'],
 })
 export class ExceptionsLandingComponent implements OnInit, OnDestroy {
-  counts: ExceptionsCounts = { locks: 0, evaluations: 0, notes: 0, applications: 0 };
+  counts: ExceptionsCounts = { eligibility: 0, evaluations: 0, notes: 0, applications: 0 };
   isLoading = false;
   basePath = '/admin/exceptions';
 

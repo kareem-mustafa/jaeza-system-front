@@ -85,7 +85,7 @@ import { UsersManagementComponent } from './management/users-management/users-ma
 
 // Exceptions (admin + supervisor — نفس المكونات، المسار يحدد البادئة)
 import { ExceptionsLandingComponent } from './exceptions/exceptions-landing/exceptions-landing.component';
-import { ExceptionLocksComponent } from './exceptions/exception-locks/exception-locks.component';
+import { EligibilityComponent } from './exceptions/eligibility/eligibility.component';
 import { ExceptionEvaluationsComponent } from './exceptions/exception-evaluations/exception-evaluations.component';
 import { ExceptionEvaluationDetailComponent } from './exceptions/exception-evaluation-detail/exception-evaluation-detail.component';
 import { ExceptionNotesComponent } from './exceptions/exception-notes/exception-notes.component';
@@ -137,7 +137,8 @@ const AWARD_ROUTES: Routes = [
 /** تعديلات استثنائية — مشتركة بين admin وsupervisor بحقوق متطابقة */
 const EXCEPTION_ROUTES: Routes = [
   { path: '', component: ExceptionsLandingComponent },
-  { path: 'locks', component: ExceptionLocksComponent },
+  { path: 'eligibility', component: EligibilityComponent, title: 'أهلية التقديم — تقييد الخمس سنين' },
+  { path: 'locks', redirectTo: 'eligibility', pathMatch: 'full' },
   { path: 'evaluations', component: ExceptionEvaluationsComponent },
   { path: 'evaluations/:id', component: ExceptionEvaluationDetailComponent },
   { path: 'notes', component: ExceptionNotesComponent },

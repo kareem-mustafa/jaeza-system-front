@@ -33,6 +33,12 @@ export class ExcHistoryModalComponent {
   @Input() loading = false;
   @Input() showRestore = true;
   @Input() busyRestoreId: string | null = null;
+  /** 'timeline': خط زمني ملوّن بعناوين أفعال ماضية (شاشة أهلية التقديم) بدل الجدول. */
+  @Input() variant: 'table' | 'timeline' = 'table';
+  /** شيب بجوار العنوان مثل «4 حركات». */
+  @Input() badge = '';
+  /** قسم «التفاصيل» أعلى نسخة الـtimeline (قيم ثابتة من المستند نفسه). */
+  @Input() details: { label: string; value: string }[] = [];
 
   @Output() close = new EventEmitter<void>();
   @Output() restoreRequested = new EventEmitter<AuditMovementChange>();
@@ -91,6 +97,43 @@ export class ExcHistoryModalComponent {
 
   isCreated(change: AuditMovementChange): boolean {
     return change.field === 'created';
+  }
+
+  movementKind(movement: AuditMovement): 'created' | 'deactivated' | 'edited' {
+    if (movement.changes.some((c) => c.field === 'created')) return 'created';
+    if (
+      movement.changes.some(
+        (c) => c.field === 'active' && (c.to ?? c.after) === false,
+      )
+    ) {
+      return 'deactivated';
+    }
+    return 'edited';
+  }
+
+  movementTitle(movement: AuditMovement): string {
+    const kind = this.movementKind(movement);
+    if (kind === 'created') return 'تم الإنشاء';
+    if (kind === 'deactivated') return 'تم رفع التقييد';
+    return 'تم التعديل';
+  }
+
+  movementIcon(movement: AuditMovement): string {
+    const kind = this.movementKind(movement);
+    if (kind === 'created') return 'fa-plus';
+    if (kind === 'deactivated') return 'fa-lock-open';
+    return 'fa-pen';
+  }
+
+  rangeText(change: AuditMovementChange): string {
+    const from = formatAuditValue(change.field, change.from ?? change.before ?? null);
+    const to = formatAuditValue(change.field, change.to ?? change.after ?? null);
+    return `من ${from} إلى ${to}`;
+  }
+
+  actorInitial(movement: AuditMovement): string {
+    const name = this.actorName(movement);
+    return (name || '؟').trim().charAt(0) || '؟';
   }
 
   canRestore(change: AuditMovementChange): boolean {

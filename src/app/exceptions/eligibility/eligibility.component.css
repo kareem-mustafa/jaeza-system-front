@@ -1,0 +1,684 @@
+/* شاشة أهلية التقديم — تقييد التقديم: تفاصيل الهيرو والجدول والمودالات فوق exceptions-shared.css */
+
+.eligibility-page {
+  padding: 24px 24px 32px;
+  max-inline-size: 1440px;
+  margin-inline: auto;
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
+/* الهيرو: 109px — الخط الذهبي والنقش من الستايل العام */
+.eligibility-page .hero {
+  block-size: 109px;
+  border-radius: var(--r-hero, 16px);
+  padding: 13px 20px;
+  box-sizing: border-box;
+}
+
+.eligibility-page .medal {
+  inline-size: 44px;
+  block-size: 44px;
+  flex: 0 0 44px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  border: 1px solid rgba(227, 180, 75, 0.65);
+  box-shadow: 0 0 0 4px rgba(227, 180, 75, 0.14);
+}
+
+.eligibility-page .medal i {
+  color: #3b2a05;
+}
+
+.eligibility-page .hero-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.eligibility-page .hero-sub {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* زر الإضافة الذهبي */
+.eligibility-page .btn--create.btn--lg {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  color: #2a1e04;
+  border-radius: var(--r-btn, 12px);
+  block-size: 40px;
+  box-shadow: 0 4px 14px rgba(227, 180, 75, 0.35);
+}
+
+/* شريط الفلاتر: الحقول تبدأ باسم الفلتر نفسه */
+.eligibility-page .exc-filter-bar {
+  border-radius: 20px;
+}
+
+.eligibility-page .exc-filter-clear {
+  margin-inline-start: auto;
+}
+
+/* الجدول: عرض كامل بلا سكرول أفقي — الأعمدة نسبية من colgroup */
+.eligibility-page .exc-table-wrap {
+  overflow-x: visible;
+}
+
+.eligibility-page .exc-table .cell-actions {
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+.eligibility-page .elig-table thead th {
+  padding: 14px 12px;
+}
+
+.eligibility-page .elig-table tbody td {
+  padding: 14px 12px;
+}
+
+.eligibility-page .elig-table th:first-child,
+.eligibility-page .elig-table td:first-child {
+  padding-inline-start: 20px;
+}
+
+.eligibility-page .elig-table th:last-child,
+.eligibility-page .elig-table td:last-child {
+  padding-inline-end: 16px;
+}
+
+.eligibility-page .elig-table tbody tr {
+  block-size: 72px;
+}
+
+.eligibility-page .elig-table .exc-cell-person {
+  gap: 12px;
+}
+
+.eligibility-page .elig-table .exc-cell-name,
+.eligibility-page .elig-table .exc-cell-sub {
+  overflow-wrap: break-word;
+}
+
+.eligibility-page .elig-table .cell-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.eligibility-page .elig-table .cell-actions .btn {
+  min-inline-size: 0;
+  block-size: 28px;
+  padding-inline: 6px;
+  font-size: 10.5px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.eligibility-page .elig-table .cell-actions .btn i {
+  font-size: 10px;
+}
+
+.eligibility-page .elig-table .cell-actions .elig-btn-gold-outline {
+  block-size: 28px;
+}
+
+.eligibility-page .elig-table td:last-child {
+  padding-inline-end: 10px;
+}
+
+/* على الشاشات الضيقة الأزرار أيقونات بس — لا التفاف ولا سكرول */
+@media (max-width: 1024px) {
+  .eligibility-page .elig-table .cell-actions .btn span {
+    display: none;
+  }
+
+  .eligibility-page .elig-table .cell-actions .btn {
+    padding-inline: 8px;
+  }
+}
+
+.eligibility-page .elig-table {
+  table-layout: fixed;
+  inline-size: 100%;
+}
+
+.eligibility-page .elig-table tbody tr {
+  block-size: 64px;
+  cursor: pointer;
+}
+
+.eligibility-page .elig-table tbody tr:nth-child(even) {
+  background: #fbfcfe;
+}
+
+.eligibility-page .elig-table tbody tr:hover {
+  background: #f2f6ff;
+}
+
+.eligibility-page .elig-table tbody td:first-child {
+  border-inline-start: 3px solid transparent;
+}
+
+.eligibility-page .elig-table tbody tr:hover td:first-child {
+  border-inline-start-color: var(--gold-1, #e3b44b);
+}
+
+/* أفاتار المتقدم بألوان الموقع (navy × ذهبي) */
+.eligibility-page .exc-avatar {
+  background: linear-gradient(145deg, #1b2f5c, #0f1e3d);
+  border-color: rgba(227, 180, 75, 0.55);
+  color: #f2d27e;
+}
+
+/* حقل البحث في شريط الفلاتر */
+.eligibility-page .elig-search-field {
+  flex: 1 1 180px;
+  min-inline-size: 160px;
+}
+
+.eligibility-page .elig-row-inactive {
+  opacity: 0.55;
+}
+
+.eligibility-page .elig-prize-cell {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--navy-2, #1b2f5c);
+  overflow-wrap: break-word;
+}
+
+.eligibility-page .elig-sector-chip {
+  display: inline-block;
+  padding: 4px 11px;
+  border: 1px solid var(--blue-line, #cfe0f5);
+  border-radius: 8px;
+  background: var(--blue-bg, #eef4fc);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--blue, #24548c);
+  overflow-wrap: break-word;
+}
+
+.eligibility-page .elig-year-num {
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2, #5a6a85);
+}
+
+.eligibility-page .elig-year-num--release {
+  display: inline-block;
+  padding: 2px 9px;
+  border: 1px solid var(--warn-line, #efdfb8);
+  border-radius: 8px;
+  background: var(--warn-bg, #fdf7e7);
+  color: var(--warn, #7a560f);
+}
+
+.eligibility-page .elig-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-chip, 999px);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.eligibility-page .elig-status-chip i {
+  font-size: 9px;
+}
+
+.eligibility-page .elig-status-chip--active {
+  background: var(--warn-bg, #fdf7e7);
+  border: 1px solid var(--warn-line, #efdfb8);
+  color: var(--warn, #7a560f);
+}
+
+.eligibility-page .elig-status-chip--inactive {
+  background: #f4f7fc;
+  border: 1px solid #e1e8f2;
+  color: var(--ink-2, #5a6a85);
+}
+
+.eligibility-page .elig-inactive-note {
+  display: block;
+  margin-block-start: 3px;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--ink-3, #8a97ac);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eligibility-page .elig-edit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-chip, 999px);
+  background: var(--blue-bg, #eef4fc);
+  border: 1px solid var(--blue-line, #cfe0f5);
+  color: var(--blue, #24548c);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.eligibility-page .elig-edit-chip i {
+  font-size: 9px;
+}
+
+.eligibility-page .elig-edit-none {
+  color: var(--ink-3, #8a97ac);
+  font-weight: 700;
+}
+
+.eligibility-page .elig-remaining {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--blue, #24548c);
+  white-space: nowrap;
+}
+
+.eligibility-page .elig-char-count {
+  align-self: flex-end;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--ink-3, #8a97ac);
+  font-variant-numeric: tabular-nums;
+}
+
+.eligibility-page .elig-remaining--done {
+  color: var(--ink-3, #8a97ac);
+}
+
+/* أزرار إجراءات الصف */
+.eligibility-page .elig-btn-nav {
+  border-color: var(--navy-2, #1b2f5c);
+  color: var(--navy-2, #1b2f5c);
+}
+
+.eligibility-page .elig-btn-nav:hover:not(:disabled) {
+  background: var(--navy-2, #1b2f5c);
+  color: #fff;
+}
+
+.eligibility-page .elig-btn-gold-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--gold-1, #e3b44b);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--warn, #7a560f);
+  font: 800 12px/1.4 inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.eligibility-page .elig-btn-gold-outline:hover:not(:disabled) {
+  background: var(--warn-bg, #fdf7e7);
+}
+
+.eligibility-page .elig-btn-gold-outline:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.eligibility-page .exc-modal-foot .elig-btn-gold-outline {
+  block-size: 40px;
+  padding: 0 16px;
+}
+
+/* الحالة الفارغة */
+.eligibility-page .elig-empty-title,
+.eligibility-page .elig-empty-sub {
+  display: block;
+}
+
+.eligibility-page .elig-empty-sub {
+  margin-block-start: 4px;
+  font-size: 11px;
+  color: var(--ink-3, #8a97ac);
+}
+
+/* بانر الخطأ */
+.eligibility-page .elig-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 20px;
+  padding: 10px 14px;
+  border: 1px solid #f3c6c0;
+  border-radius: 11px;
+  background: #fdf1f0;
+  color: var(--danger, #b42318);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* المودالات */
+app-modal.elig-modal {
+  --app-modal-max-width: 660px;
+}
+
+app-modal.elig-modal--deactivate {
+  --app-modal-max-width: 620px;
+}
+
+.eligibility-page .modal-body.exc-modal-body {
+  padding: 18px 20px 4px;
+}
+
+.eligibility-page .exc-modal-body app-searchable-select .ss-label {
+  display: none;
+}
+
+.eligibility-page .elig-modal-sub {
+  margin: 0 0 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-2, #5a6a85);
+}
+
+.eligibility-page .elig-scope-hint {
+  margin: 2px 0 12px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-3, #8a97ac);
+}
+
+.eligibility-page .elig-static-scope {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-end: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line, #e6ecf4);
+  border-radius: 11px;
+  background: #f7f9fd;
+}
+
+.eligibility-page .elig-static-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eligibility-page .elig-static-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-3, #8a97ac);
+}
+
+.eligibility-page .elig-static-value {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink, #1f2e4a);
+  text-align: end;
+}
+
+.eligibility-page .elig-warn-banner {
+  margin-block-end: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--warn-line, #efdfb8);
+  border-radius: 11px;
+  background: var(--warn-bg, #fdf7e7);
+  color: var(--warn, #7a560f);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.8;
+}
+
+/* تحسين شكل الأزرار: موحّدة الارتفاع والزوايا بألوان الموقع + hover/ضغطة ناعمة */
+.eligibility-page .btn {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.1s ease;
+}
+
+.eligibility-page .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.eligibility-page .btn--create.btn--lg {
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+  padding-inline: 18px;
+  border: 1px solid #c79a2e;
+}
+
+.eligibility-page .btn--create.btn--lg:hover:not(:disabled) {
+  filter: brightness(1.05);
+  box-shadow: 0 6px 18px rgba(227, 180, 75, 0.45);
+}
+
+/* أزرار إجراءات الصف: تعديل كحلي · السجل رمادي · رفع/إعادة التقييد ذهبي */
+.eligibility-page .elig-table .cell-actions .btn {
+  block-size: 32px;
+  border-radius: 9px;
+  font-weight: 800;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+}
+
+.eligibility-page .elig-table .cell-actions .btn--view:not(.elig-btn-nav) {
+  border-color: #dbe4f0;
+  color: #475569;
+  background: #fff;
+}
+
+.eligibility-page .elig-table .cell-actions .btn--view:not(.elig-btn-nav):hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #c3d2e4;
+  color: #0f1e3d;
+}
+
+.eligibility-page .elig-btn-gold-outline:hover:not(:disabled) {
+  border-color: #c79a2e;
+  background: #fdf3da;
+  color: #6b4d0a;
+}
+
+.eligibility-page .elig-btn-gold-outline:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* فوتر المودالات: أزرار 40px بعرض أدنى مريح */
+.eligibility-page .exc-modal-foot .btn {
+  block-size: 40px;
+  min-inline-size: 108px;
+  padding-inline: 16px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.eligibility-page .exc-modal-foot .btn--save {
+  background: linear-gradient(145deg, #1b2f5c, #16294d);
+  border: 1px solid #16294d;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(27, 47, 92, 0.28);
+}
+
+.eligibility-page .exc-modal-foot .btn--save:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.eligibility-page .exc-modal-foot .btn--cancel {
+  border: 1px solid var(--line-2, #dde5f0);
+  background: #fff;
+  color: var(--ink-2, #5a6a85);
+}
+
+.eligibility-page .exc-modal-foot .btn--cancel:hover:not(:disabled) {
+  background: #f4f7fc;
+  color: var(--ink, #1f2e4a);
+}
+
+/* زر مسح الفلاتر */
+.eligibility-page .exc-filter-clear {
+  border-radius: 11px;
+  font-weight: 700;
+  color: var(--ink-2, #5a6a85);
+}
+
+.eligibility-page .exc-filter-clear:hover:not(:disabled) {
+  border-color: var(--warn-line, #efdfb8);
+  background: var(--warn-bg, #fdf7e7);
+  color: var(--warn, #7a560f);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eligibility-page .btn {
+    transition: none;
+  }
+
+  .eligibility-page .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* لمسة أخيرة للزراير: خلفيات ملوّنة خفيفة + لمعة على الزرار الأساسي */
+.eligibility-page .elig-table .cell-actions .elig-btn-nav {
+  background: #eef4fc;
+  border-color: #cfe0f5;
+  color: #1b2f5c;
+}
+
+.eligibility-page .elig-table .cell-actions .elig-btn-nav:hover:not(:disabled) {
+  background: #1b2f5c;
+  border-color: #1b2f5c;
+  color: #fff;
+}
+
+.eligibility-page .elig-btn-gold-outline {
+  background: #fdf3da;
+  border-color: #e8cf8f;
+  color: #7a560f;
+}
+
+.eligibility-page .elig-btn-gold-outline:hover:not(:disabled) {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  border-color: #c79a2e;
+  color: #2a1e04;
+}
+
+.eligibility-page .exc-modal-foot .elig-btn-gold-outline {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  border-color: #c79a2e;
+  color: #2a1e04;
+  box-shadow: 0 3px 10px rgba(227, 180, 75, 0.35);
+}
+
+.eligibility-page .exc-modal-foot .elig-btn-gold-outline:hover:not(:disabled) {
+  filter: brightness(1.05);
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  color: #2a1e04;
+}
+
+.eligibility-page .btn--create.btn--lg {
+  position: relative;
+  overflow: hidden;
+}
+
+.eligibility-page .btn--create.btn--lg::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inline-size: 40%;
+  inset-inline-start: -60%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: skewX(-18deg);
+  transition: inset-inline-start 0.45s ease;
+  pointer-events: none;
+}
+
+.eligibility-page .btn--create.btn--lg:hover:not(:disabled)::after {
+  inset-inline-start: 130%;
+}
+
+.eligibility-page .exc-filter-clear {
+  background: #fff;
+  border: 1px solid var(--line-2, #dde5f0);
+}
+
+/* جدول موحّد الارتفاع: كل الصفوف 80px مهما طال المحتوى (قصّ بنقط ...) */
+.eligibility-page .elig-table tbody td {
+  height: 80px;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.eligibility-page .elig-table .exc-cell-person-text {
+  min-inline-size: 0;
+}
+
+.eligibility-page .elig-table .exc-cell-name,
+.eligibility-page .elig-table .exc-cell-sub {
+  display: block;
+  min-inline-size: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eligibility-page .elig-prize-cell {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eligibility-page .elig-sector-chip {
+  max-inline-size: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+/* الاستجابة */
+@media (max-width: 1023px) {
+  .eligibility-page .exc-filter-bar app-searchable-select {
+    flex-basis: calc(50% - 10px);
+  }
+}
+
+@media (max-width: 767px) {
+  .eligibility-page {
+    padding: 16px 12px 24px;
+  }
+
+  .eligibility-page .hero {
+    block-size: auto;
+    min-block-size: 109px;
+  }
+
+  .eligibility-page .exc-filter-bar app-searchable-select {
+    flex-basis: 100%;
+  }
+
+  .eligibility-page .exc-filter-clear {
+    margin-inline-start: 0;
+  }
+
+  app-modal.elig-modal,
+  app-modal.elig-modal--deactivate {
+    --app-modal-max-width: 100%;
+  }
+}

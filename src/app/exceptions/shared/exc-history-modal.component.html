@@ -1,6 +1,7 @@
 <div class="exc-history-backdrop" *ngIf="visible" (click)="close.emit()">
   <section
     class="exc-history-modal"
+    [class.exc-history-modal--timeline]="variant === 'timeline'"
     role="dialog"
     aria-modal="true"
     [attr.aria-label]="title || 'سجل التعديلات'"
@@ -9,7 +10,7 @@
     <header class="exc-history-head">
       <span class="exc-history-medal" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
       <div class="exc-history-head-text">
-        <h2>{{ title || 'سجل التعديلات' }}</h2>
+        <h2>{{ title || 'سجل التعديلات' }} <span class="exc-history-badge" *ngIf="badge">{{ badge }}</span></h2>
         <p class="exc-history-sub" *ngIf="subtitle">{{ subtitle }}</p>
         <p class="exc-history-meta" *ngIf="meta">{{ meta }}</p>
       </div>
@@ -27,7 +28,57 @@
       <ng-container *ngIf="!loading">
         <p class="exc-history-empty" *ngIf="movements.length === 0">مفيش تعديلات مسجلة</p>
 
-        <div class="exc-history-table-wrap" *ngIf="movements.length > 0">
+        <!-- التفاصيل أولًا ثم السجل -->
+        <div class="exc-details" *ngIf="variant === 'timeline' && details.length > 0">
+          <h3 class="exc-details-title">التفاصيل</h3>
+          <div class="exc-details-grid">
+            <div class="exc-detail-item" *ngFor="let item of details">
+              <span class="exc-detail-label">{{ item.label }}</span>
+              <span class="exc-detail-value">{{ item.value }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- خط زمني (أهلية التقديم): أيقونة ملوّنة حسب نوع الحركة + اسم الحقل + شيب من/إلى -->
+        <div class="exc-timeline" *ngIf="variant === 'timeline' && movements.length > 0">
+          <div
+            class="exc-tl-item"
+            [ngClass]="'exc-tl-item--' + movementKind(movement)"
+            *ngFor="let movement of movements; trackBy: trackByMovement"
+          >
+            <span class="exc-tl-rail" aria-hidden="true"></span>
+            <span class="exc-tl-icon" aria-hidden="true"><i class="fa-solid" [ngClass]="movementIcon(movement)"></i></span>
+            <div class="exc-tl-main">
+              <div class="exc-tl-top">
+                <strong class="exc-tl-title">{{ movementTitle(movement) }}</strong>
+                <span class="exc-tl-time ltr-num">{{ whenLabel(movement) }}</span>
+              </div>
+              <div class="exc-tl-change" *ngFor="let change of movement.changes; trackBy: trackByChange">
+                <span class="exc-tl-field">{{ changeLabel(change) }}</span>
+                <span class="exc-tl-range ltr-num" *ngIf="change.field !== 'created'">{{ rangeText(change) }}</span>
+                <button
+                  type="button"
+                  class="btn btn--view exc-change-restore"
+                  *ngIf="canRestore(change)"
+                  [disabled]="busyRestoreId === change._id"
+                  (click)="onRestore(change)"
+                  title="استرجاع القيمة السابقة لهذا الحقل"
+                >
+                  <i class="fa-solid" [ngClass]="busyRestoreId === change._id ? 'fa-spinner fa-spin' : 'fa-rotate-left'" aria-hidden="true"></i>
+                  <span>استرجاع</span>
+                </button>
+              </div>
+              <p class="exc-tl-reason" *ngIf="movement.reason">{{ movement.reason }}</p>
+              <div class="exc-tl-actor">
+                <span class="exc-tl-avatar" aria-hidden="true">{{ actorInitial(movement) }}</span>
+                <span class="exc-tl-actor-name">{{ actorName(movement) }}</span>
+                <span class="exc-history-role">{{ roleLabel(movement) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="exc-history-table-wrap" *ngIf="variant === 'table' && movements.length > 0">
           <table class="exc-history-table">
             <thead>
               <tr>

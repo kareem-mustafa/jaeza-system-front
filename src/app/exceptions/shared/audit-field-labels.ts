@@ -6,16 +6,19 @@ import { AuditLogRow } from '../../core/models/exceptions';
  * وهذه الخريطة احتياطي للحقول المعروفة وبنود الدرجة الأكثر شيوعًا.
  */
 export const AUDIT_FIELD_LABELS: Record<string, string> = {
-  created: 'إنشاء السجل',
+  created: 'إنشاء المستند',
   status: 'الحالة',
   applicant: 'المتقدم',
   prize: 'الجائزة',
+  prizeId: 'الجائزة',
   sector: 'القطاع',
-  startYear: 'سنة بداية القفل',
-  releaseYear: 'سنة إفراج القفل',
+  sectorId: 'القطاع',
+  nextEligibleYear: 'سنة الإفراج',
+  lastParticipationYear: 'سنة آخر مشاركة',
+  reason: 'السبب',
   active: 'الحالة',
   judgingStatus: 'حالة التحكيم',
-  lockedByJudgeAt: 'تاريخ قفل التحكيم',
+  lockedByJudgeAt: 'تاريخ إغلاق التحكيم',
   statusOfJudgment: 'حكم التحكيم',
   verdict: 'حكم التحكيم',
   body: 'نص الملاحظة',
@@ -173,5 +176,5 @@ export function groupAuditRows(rows: AuditLogRow[]): AuditMovement[] {
 /** هل يمكن استرجاع هذا الصف عبر restoreHistory؟ */
 export function canRestoreAuditRow(row: AuditLogRow): boolean {
   if (row.field === 'created' || row.field === 'note') return false;
-  return row.entityType === 'lock' || row.entityType === 'evaluation' || row.entityType === 'note';
+  return row.entityType === 'eligibility' || row.entityType === 'evaluation' || row.entityType === 'note';
 }

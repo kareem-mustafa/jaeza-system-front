@@ -12,32 +12,52 @@ export interface ExceptionTitleRef {
   title?: string | null;
 }
 
-export interface ExceptionLock {
+export interface EligibilityRecord {
   _id: string;
-  applicant: ExceptionUserRef | null;
-  prize: ExceptionTitleRef | null;
-  sector: ExceptionTitleRef | null;
-  startYear: number;
-  releaseYear: number;
-  openedEarlyFrom?: string | null;
+  userId: { _id: string; fullName: string; email?: string } | null;
+  prizeId: { _id: string; title: string } | null;
+  sectorId: { _id: string; title: string } | null;
+  nextEligibleYear: number;
+  lastParticipationYear: number | null;
+  origin: 'submission' | 'exception';
+  reason: string | null;
   active: boolean;
-  createdBy?: ExceptionUserRef | null;
-  updatedBy?: ExceptionUserRef | null;
-  createdAt?: string | null;
-  updatedAt?: string | null;
+  hasEdits: boolean;
+  deactivatedAt?: string | null;
+  createdBy: ExceptionUserRef | null;
+  updatedBy: ExceptionUserRef | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+  lastChangeReason?: string | null;
+  lastChangedAt?: string | null;
 }
 
-export interface ExceptionLockPayload {
-  applicant: string;
-  prize: string;
-  sector: string;
-  startYear: number;
-  releaseYear: number;
-  openedEarlyFrom?: string | null;
+export interface EligibilityPayload {
+  userId: string;
+  prizeId: string;
+  sectorId: string;
+  nextEligibleYear: number;
+  lastParticipationYear?: number | null;
   reason?: string | null;
 }
 
-export type ExceptionEntityType = 'lock' | 'evaluation' | 'note' | 'application';
+export interface EligibilityCandidate {
+  _id: string;
+  applicantId: string;
+  applicant: ExceptionUserRef | null;
+  fullName?: string | null;
+  email?: string | null;
+  prizeId: string;
+  prize: ExceptionTitleRef | null;
+  sectorId: string;
+  sector: ExceptionTitleRef | null;
+  nextEligibleYear: number | null;
+  lastParticipationYear: number | null;
+  firstParticipationYear?: number | null;
+  lastParticipationAt?: string | null;
+}
+
+export type ExceptionEntityType = 'eligibility' | 'evaluation' | 'note' | 'application';
 
 export interface AuditLogRow {
   _id: string;
@@ -194,14 +214,14 @@ export interface ApplicationNotePayload {
 }
 
 export interface ExceptionsCountsByState {
-  locks: { total: number; active: number; inactive: number };
+  eligibility: { total: number; active: number; inactive: number };
   evaluations: { total: number; not_started: number; started: number; finished: number; pending: number };
   notes: { total: number; visible: number; hidden: number };
   applications: { total: number } & Record<string, number>;
 }
 
 export interface ExceptionsCounts {
-  locks: number;
+  eligibility: number;
   evaluations: number;
   notes: number;
   applications: number;

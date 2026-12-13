@@ -46,6 +46,8 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
   @Input() options: SearchableSelectOption[] = [];
   @Input() selected: string[] = [];
   @Input() disabled = false;
+  /** عند الاختيار تُقفل القائمة فورًا بدل البقاء مفتوحة (افتراضيًا مفتوحة للاختيار المتعدد). */
+  @Input() closeOnSelect = false;
 
   @Output() selectedChange = new EventEmitter<string[]>();
 
@@ -223,6 +225,10 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
       ? this.selectedValues.filter((value) => value !== option.value)
       : [...this.selectedValues, option.value];
     this.emitSelection(next);
+    if (this.closeOnSelect) {
+      this.closeMenu();
+      return;
+    }
     // الاختيار بيتطبق فورًا والقائمة تفضل مفتوحة — بتقفل بالضغط بره أو Esc (مفيش «تم»).
   }
 

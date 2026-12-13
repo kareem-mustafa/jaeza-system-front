@@ -1,4 +1,4 @@
-<div class="exc-stat-cards" [attr.aria-label]="ariaLabel || null">
+<div class="exc-stat-cards" [class.exc-stat-cards--eligibility]="variant === 'eligibility'" [attr.aria-label]="ariaLabel || null">
   <div
     class="exc-stat-card"
     [class.exc-stat-card--total]="i === 0"

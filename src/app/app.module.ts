@@ -32,7 +32,7 @@ import { CategoriesManagementComponent } from './management/categories-managemen
 import { CollegeDepartmentManagementComponent } from './management/college-department-management/college-department-management.component';
 import { AwardsManagementComponent } from './management/awards-management/awards-management.component';
 import { ExceptionsLandingComponent } from './exceptions/exceptions-landing/exceptions-landing.component';
-import { ExceptionLocksComponent } from './exceptions/exception-locks/exception-locks.component';
+import { EligibilityComponent } from './exceptions/eligibility/eligibility.component';
 import { ExceptionEvaluationsComponent } from './exceptions/exception-evaluations/exception-evaluations.component';
 import { ExceptionEvaluationDetailComponent } from './exceptions/exception-evaluation-detail/exception-evaluation-detail.component';
 import { ExceptionNotesComponent } from './exceptions/exception-notes/exception-notes.component';
@@ -248,7 +248,7 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
 
     // ✅ التعديلات الاستثنائية (admin/supervisor)
     ExceptionsLandingComponent,
-    ExceptionLocksComponent,
+    EligibilityComponent,
     ExceptionEvaluationsComponent,
     ExceptionEvaluationDetailComponent,
     ExceptionNotesComponent,

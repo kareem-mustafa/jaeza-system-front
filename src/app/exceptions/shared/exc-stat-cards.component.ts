@@ -26,6 +26,8 @@ export interface ExcStatCard {
 export class ExcStatCardsComponent {
   @Input() cards: ExcStatCard[] = [];
   @Input() ariaLabel = '';
+  /** 'eligibility': كروت بيضاء بشريط ذهبي فوق وتدرّج ذهبي خفيف للأول (شاشة أهلية التقديم). */
+  @Input() variant: 'default' | 'eligibility' = 'default';
 
   @HostBinding('style.--exc-stat-count')
   get countVar(): string {

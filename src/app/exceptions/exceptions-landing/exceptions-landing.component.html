@@ -7,24 +7,24 @@
       <div class="hero-text">
         <h1 class="hero-title">تعديلات استثنائية</h1>
         <span class="hairline"></span>
-        <p class="hero-sub">تعديلات مقيدة بالإدارة واللجنة على القفل الاستثنائي ودرجات التحكيم والملاحظات، مع سجل كامل لكل تغيير وإمكانية استرجاعه</p>
+        <p class="hero-sub">تعديلات مقيدة بالإدارة واللجنة على تقييد الأهلية الاستثنائي ودرجات التحكيم والملاحظات، مع سجل كامل لكل تغيير وإمكانية استرجاعه</p>
       </div>
     </div>
   </header>
 
   <div class="cards-row">
-    <!-- قفل الخمس سنين -->
+    <!-- أهلية التقديم — تقييد الخمس سنين -->
     <article class="exception-card">
       <div class="card-top">
         <div class="card-icon"><i class="fa-solid fa-lock"></i></div>
-        <span class="count-chip" [title]="'أقفال نشطة'">{{ counts.locks }}</span>
+        <span class="count-chip" [title]="'مستندات أهلية'">{{ counts.eligibility }}</span>
       </div>
-      <h2>قفل الخمس سنين</h2>
-      <p>إضافة وتحرير أقفال استثنائية تمنع أو تسمح بالتقديم على جائزة فرعية محددة لمتقدم محدد.</p>
+      <h2>أهلية التقديم — تقييد الخمس سنين</h2>
+      <p>تقييد تقديم لكل متقدم على جائزة في قطاع — لحد سنة الإفراج. رفع التقييد بيرجّع المتقدم يقدّم عادي والسجل بيفضل.</p>
       <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
         <span>المتقدم</span><span>الجائزة</span><span>القطاع</span><span>سنة الإفراج</span>
       </div>
-      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/locks']">
+      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/eligibility']">
         <span>تعديل الأهلية</span>
         <i class="fa-solid fa-arrow-left"></i>
       </a>
