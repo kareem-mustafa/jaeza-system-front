@@ -1,184 +1,435 @@
 :host {
   display: block;
-  --primary: #1f4168;
-  --primary-dark: #163350;
-  --primary-darker: #142f4c;
-  --primary-light: #2a527f;
-  --primary-soft: rgba(31, 65, 104, 0.08);
-  --primary-soft-2: rgba(31, 65, 104, 0.15);
-  --gold: #e0b64a;
-  --gold-deep: #b98a1e;
-  --gray-50: #f8fafc;
-  --gray-100: #f1f5f9;
-  --gray-200: #e2e8f0;
-  --gray-300: #cbd5e1;
-  --gray-400: #94a3b8;
-  --gray-500: #64748b;
-  --gray-600: #475569;
-  --gray-700: #334155;
-  --gray-800: #1e293b;
-  --danger: #dc2626;
-  --radius: 14px;
-  --radius-sm: 10px;
-  --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --ease: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* صفحة التفاصيل داخل التعديلات الاستثنائية: نفس ديزاين استمارة تحكيم المحكّم
+   العادي بالظبط (غلاف .he-page وإيقاعه من evaluation-form.css العام)،
+   والتعديلات الخاصة بالاستثناءات أسفل (كتلة الحالة، صفوف الأبحاث، ملاحظة القسم).
+   التوكنز هنا على غلاف الصفحة فقط — نفس قيم صفحة التحكيم الأصلية. */
 .detail-page {
-  padding: 28px;
+  --primary: #1f4168;
+  --primary-strong: #163350;
+  --primary-light: #2a527f;
+  --primary-lighter: #3b6491;
+  --primary-soft: rgba(31, 65, 104, 0.08);
+  --primary-tint: #e8eef7;
+  --on-primary: #ffffff;
+  --ring: rgba(31, 65, 104, 0.22);
+  --sc: var(--primary);
+  --sc-soft: var(--primary-tint);
+  --gold: #b98a1e;
+  --gold-bright: #e0b64a;
+  --gold-soft: #fdf6e3;
+  --gold-line: #ecd9a0;
+  --gold-text: #8a5a00;
+  --surface: #ffffff;
+  --surface-sunken: #f1f5f9;
+  --canvas: #f8fafc;
+  --page-bg: #f3f5f9;
+  --border: #d7dee8;
+  --border-light: #e5e7eb;
+  --border-strong: #c5d0e0;
+  --ink: #111827;
+  --ink-soft: #374151;
+  --muted: #6b7280;
+  --muted-2: #9ca3af;
+  --success-soft: #f0fdf4;
+  --success-line: #86efac;
+  --success-text: #166534;
+  --warning-soft: #fffbeb;
+  --warning-line: #fde68a;
+  --warning-text: #92400e;
+  --danger-soft: #fef2f2;
+  --danger-line: #fecaca;
+  --danger-text: #b91c1c;
+  --info-soft: #eff6ff;
+  --info-line: #bfdbfe;
+  --info-text: #1e40af;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --control-h: 48px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 28px -18px rgba(15, 23, 42, 0.25);
+  --shadow-md: 0 2px 8px rgba(15, 23, 42, 0.06), 0 18px 34px -20px rgba(15, 23, 42, 0.3);
+  --shadow-float: 0 14px 34px -14px rgba(15, 23, 42, 0.3);
+
   font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-  background: linear-gradient(180deg, #f9fbfd 0%, #eef3f9 100%);
-  min-height: 100vh;
-  direction: rtl;
-  box-sizing: border-box;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* كتلة حالة التحكيم والحكم داخل السايدبار */
+.exc-status-block {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 12px;
+  inline-size: 100%;
+  padding-block-start: 18px;
+  border-block-start: 1px dashed var(--gold-line);
+  box-sizing: border-box;
 }
 
-.back-link {
-  display: inline-flex; align-items: center; gap: 8px;
-  color: var(--primary); font-weight: 800; font-size: 13.5px; text-decoration: none;
-}
-.back-link:hover { color: var(--primary-darker); }
-.back-link i { font-size: 12px; }
-
-.detail-header {
-  background: linear-gradient(120deg, #0f2740, var(--primary) 55%, var(--primary-light));
-  color: #fff; border-radius: 24px; padding: 26px 30px;
-  box-shadow: 0 24px 48px -26px rgba(22, 51, 80, 0.65);
-  display: flex; flex-direction: column; gap: 18px;
-}
-.detail-title { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.detail-avatar {
-  width: 58px; height: 58px; border-radius: 16px; flex-shrink: 0;
-  background: var(--primary-dark); border: 1px solid rgba(255, 255, 255, 0.25);
-  display: flex; align-items: center; justify-content: center; font-size: 24px;
-}
-.detail-title h1 { margin: 0 0 4px; font-size: clamp(19px, 3vw, 25px); font-weight: 800; }
-.detail-sub { margin: 2px 0; color: #dbe5f2; font-size: 13px; }
-.dot-sep { margin: 0 4px; }
-
-.summary-strip {
-  display: flex; gap: 12px; flex-wrap: wrap;
-  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: var(--radius); padding: 14px 18px;
-}
-.summary-item { display: flex; flex-direction: column; gap: 3px; min-width: 130px; flex: 1; }
-.summary-label { font-size: 11.5px; color: #c3d2e6; font-weight: 700; }
-.summary-label i { margin-left: 4px; font-size: 10px; }
-.summary-value { font-size: 14.5px; font-weight: 800; }
-.summary-total .summary-value { font-size: 18px; }
-
-.panel {
-  background: #fff; border: 1px solid var(--gray-200); border-radius: var(--radius);
-  box-shadow: var(--shadow-sm); overflow: hidden;
-}
-.panel-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  padding: 16px 20px; background: linear-gradient(135deg, var(--primary-soft) 0%, var(--primary-soft-2) 100%);
-  border-bottom: 1px solid var(--primary-soft-2);
-}
-.panel-head h2 { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--primary-darker); display: flex; align-items: center; gap: 8px; }
-.panel-head h2 i { color: var(--primary); font-size: 13px; }
-.group-total { font-size: 13px; font-weight: 800; color: var(--primary-darker); white-space: nowrap; }
-.panel-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
-
-.judging-row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 16px; }
-.form-group { display: flex; flex-direction: column; gap: 8px; }
-.form-group label { font-size: 13.5px; font-weight: 700; color: var(--gray-700); display: flex; align-items: center; gap: 6px; }
-.form-group label i { color: var(--primary); font-size: 12px; }
-.field-hint { margin: 0; font-size: 12px; color: var(--gray-400); }
-.field-error { color: var(--danger); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
-
-.form-control {
-  width: 100%; padding: 10px 14px; border: 1.5px solid var(--gray-200);
-  border-radius: var(--radius-sm); font-size: 13.5px; background: var(--gray-50);
-  transition: all var(--ease); font-family: inherit; color: var(--gray-700);
-  box-sizing: border-box; outline: none;
-}
-.form-control:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 4px rgba(31, 65, 104, 0.1); }
-select.form-control {
-  appearance: none; -webkit-appearance: none; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: left 14px center; background-size: 16px; padding-left: 40px;
-}
-textarea.form-control { resize: vertical; }
-
-.score-row {
-  display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: center;
-  padding: 10px 0; border-bottom: 1px dashed var(--gray-100);
-}
-.score-row:last-child { border-bottom: none; }
-.score-label { display: flex; flex-direction: column; gap: 3px; font-weight: 700; color: var(--gray-800); font-size: 13.5px; }
-.score-label small { font-weight: 400; color: var(--gray-400); font-size: 11.5px; line-height: 1.7; }
-.score-input-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.score-input { width: 110px; text-align: center; font-weight: 800; }
-.score-max { font-size: 12px; color: var(--gray-400); white-space: nowrap; }
-
-.rows-empty { margin: 0; color: var(--gray-400); font-size: 13px; }
-.research-rows-head, .research-row {
-  display: grid; grid-template-columns: 1.4fr 1fr 1fr 0.7fr; gap: 12px; align-items: center;
-}
-.research-rows-head { font-size: 12px; font-weight: 800; color: var(--primary-darker); padding-bottom: 6px; border-bottom: 1px solid var(--gray-100); }
-.research-row { padding: 8px 0; border-bottom: 1px dashed var(--gray-100); }
-.research-row:last-child { border-bottom: none; }
-.research-id { font-size: 12.5px; color: var(--gray-500); direction: ltr; text-align: right; }
-.row-total { font-weight: 800; color: var(--primary-darker); text-align: center; }
-
-.actions-panel { padding: 18px 20px; }
-.grand-total {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-  font-size: 14px; font-weight: 700; color: var(--gray-700);
-  padding-bottom: 14px; border-bottom: 1px solid var(--gray-100); margin-bottom: 14px;
-}
-.grand-total strong { font-size: 22px; color: var(--primary-darker); }
-.actions-row { display: flex; justify-content: flex-start; gap: 10px; flex-wrap: wrap; }
-
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  padding: 11px 20px; border-radius: var(--radius-sm); border: none;
-  font-size: 13.5px; font-weight: 700; cursor: pointer; transition: all var(--ease);
-  font-family: inherit; white-space: nowrap;
-}
-.btn i { font-size: 13px; }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none !important; }
-.btn.btn-gold { background: linear-gradient(145deg, var(--gold), var(--gold-deep)); color: var(--primary-darker); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 10px 20px -10px rgba(185, 138, 30, 0.75); }
-.btn.btn-gold:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
-.btn.btn-outline { background: #fff; color: var(--gray-700); border: 1px solid var(--gray-200); }
-.btn.btn-outline:hover:not(:disabled) { background: var(--primary-soft); border-color: var(--primary-soft-2); color: var(--primary); transform: translateY(-1px); }
-
-.section-title { font-size: 17px; font-weight: 800; color: var(--primary-darker); margin: 4px 0 0; display: flex; align-items: center; gap: 8px; }
-.section-title i { color: var(--primary); font-size: 15px; }
-.history-section { display: flex; flex-direction: column; gap: 12px; }
-
-@media (max-width: 992px) {
-  .detail-page { padding: 22px 18px; }
-  .judging-row { grid-template-columns: 1fr; }
-  .score-row { grid-template-columns: 1fr; gap: 8px; }
+.exc-status-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
 }
 
-@media (max-width: 768px) {
-  .detail-page { padding: 16px 14px; }
-  .detail-header { padding: 20px; border-radius: 20px; }
-  .research-rows-head { display: none; }
-  .research-row { grid-template-columns: 1fr 1fr; }
-  .actions-row .btn { flex: 1; }
+.exc-status-title i {
+  color: var(--gold-text);
+  font-size: 12px;
 }
 
-@media (max-width: 480px) {
-  .detail-page { padding: 12px 10px; }
-  .panel-body { padding: 14px 16px; }
+.exc-status-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.summary-sub{font-size:11.5px;color:#c3d2e6;font-weight:700;}.judging-row{grid-template-columns:repeat(3,minmax(0,1fr));}.group-footer{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-top:1px solid #eef2f7;padding-top:12px;font-weight:800;color:#0f172a;font-size:13px;}.group-footer .score-progress{flex:1 1 160px;margin-top:0;}.final-breakdown{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:8px;}.final-breakdown li{display:flex;justify-content:space-between;gap:12px;color:#475569;font-weight:700;font-size:13px;}.server-note{margin:0 0 14px;color:#64748b;font-size:12.5px;}.history-filters .filters-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:transparent;border:none;box-shadow:none;padding:0;margin:0;}.history-filters .filter-group.search-group{flex:1 1 220px;min-inline-size:190px;}.history-filters .input-icon-wrapper{position:relative;display:flex;align-items:center;width:100%;}.history-filters .input-icon{position:absolute;inset-inline-start:14px;color:#94a3b8;font-size:13px;pointer-events:none;}.history-filters .form-control{padding-inline-start:40px;}
-/* الهيرو المعتمد + شريط ملخص فاتح تحته (تفاصيل التحكيم) */
-.detail-page .summary-strip {
-  background: #fff;
-  border: 1px solid #e6ecf4;
-  border-radius: 20px;
-  margin-block-end: 16px;
+.exc-status-field label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
 }
-.detail-page .summary-label { color: #5a6a85; }
-.detail-page .summary-value { color: #1f2e4a; }
-.detail-page .summary-sub { color: #8a97ac; }
+
+/* دروب داون الحالة والحكم بعرض السايدبار الكامل، والسايدبار نفسه فوق الشريط السفلي
+   أثناء فتح القائمة (القائمة portal فعليًا، ودي شبكة أمان لأول إطار) */
+.detail-page .he-sidebar {
+  position: relative;
+  overflow: visible;
+}
+
+.detail-page .he-sidebar:has(app-searchable-select .ss-menu) {
+  z-index: 60;
+}
+
+.detail-page .exc-status-block app-searchable-select {
+  inline-size: 100%;
+}
+
+.exc-reason-input {
+  inline-size: 100%;
+  min-block-size: 64px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  box-sizing: border-box;
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.exc-reason-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--ring);
+}
+
+.exc-reason-input::placeholder {
+  color: var(--muted-2);
+  font-weight: 600;
+}
+
+.exc-reason-input:disabled {
+  background: var(--surface-sunken);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.exc-reason-star {
+  color: #b42318;
+  font-weight: 800;
+}
+
+.exc-reason-required {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: #b42318;
+}
+
+.exc-status-note {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* اختلافات نسخة CSS المحكّم عن evaluation-form.css العام — تُطابَق هنا
+   (بنطاق هذه الصفحة فقط) حتى تتطابق استمارة الاستثناءات مع استمارة المحكّم
+   في كل قاعدة مشتركة، بما فيها وسما نوع البحث اللذان لا يوجدَان في العام */
+.detail-page :is(button, input, select, textarea):focus-visible,
+.detail-page .he-btn:focus-visible {
+  outline-color: var(--primary);
+}
+
+.detail-page .he-btn--primary {
+  background: var(--primary);
+  border-color: transparent;
+  border-width: 1px;
+  color: var(--on-primary);
+  box-shadow: 0 8px 18px -8px rgba(31, 65, 104, 0.6);
+}
+
+.detail-page .he-btn--primary:hover:not(:disabled) {
+  background: var(--primary-strong);
+}
+
+.detail-page .he-criterion-hint {
+  white-space: normal;
+  overflow-wrap: normal;
+}
+
+.detail-page .item-tag--council {
+  background: var(--success-soft);
+  border-color: var(--success-line);
+  color: var(--success-text);
+}
+
+.detail-page .item-tag--international {
+  background: var(--info-soft);
+  border-color: var(--info-line);
+  color: var(--info-text);
+}
+
+/* ترويسة تعريف المتقدم: أفاتار بحرف الاسم + سطر تعريفي ذهبي فوق الاسم */
+.detail-page .exc-hero-avatar {
+  flex: 0 0 72px;
+  inline-size: 72px;
+  block-size: 72px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--gold-bright), var(--gold));
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 0 0 5px rgba(224, 182, 74, 0.22), 0 16px 30px -12px rgba(185, 138, 30, 0.75);
+  color: #fff;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.detail-page .exc-hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--gold-bright);
+}
+
+.detail-page .exc-hero-kicker i {
+  font-size: 11px;
+}
+
+@media (max-width: 960px) {
+  .detail-page .exc-hero-avatar {
+    flex-basis: 56px;
+    inline-size: 56px;
+    block-size: 56px;
+    font-size: 23px;
+  }
+}
+
+
+
+/* قسم صفوف أبحاث يُحرَّر داخل قسمه المشتق — لا يُعرض مستقلًا مكررًا */
+.exc-research-consumed {
+  display: none;
+}
+
+/* جدول البيانات التعريفية: أربع خانات في صف، صف عنوان ملوّن وصف قيمة تحته،
+   وفاصل عمودي بين الخانات. على الشاشات الضيقة الجدول بيمرّر جوه البطاقة
+   بدل ما الأعمدة تتزنق (min-inline-size على الجدول واللف على الغلاف). */
+.detail-page .exc-info-table-wrap {
+  overflow-x: auto;
+}
+
+.detail-page .exc-info-table {
+  inline-size: 100%;
+  min-inline-size: 680px;
+  border-collapse: collapse;
+}
+
+.detail-page .exc-info-table th,
+.detail-page .exc-info-table td {
+  padding: 10px 16px;
+  text-align: start;
+  vertical-align: middle;
+  border-block-end: 1px solid var(--border-light);
+}
+
+.detail-page .exc-info-table th {
+  background: var(--primary-tint);
+}
+
+.detail-page .exc-info-table th:not(:first-child),
+.detail-page .exc-info-table td:not(:first-child) {
+  border-inline-start: 1px solid var(--border-light);
+}
+
+.detail-page .exc-info-table td {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.detail-page .exc-info-table tbody tr:last-child td {
+  border-block-end: none;
+}
+
+/* صف بيانات الهوية في الترويسة: حبّات الجائزة/القطاع/رقم الطلب/المحكّم
+   في إيقاع واحد يبدأ من حافة البداية (يمين في RTL) ويلتف بانتظام */
+.detail-page .exc-hero-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 14px;
+}
+
+.detail-page .exc-hero-meta__code {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+/* بنل «حالة التحكيم والحكم» المكرر من الشريط الجانبي داخل الترويسة:
+   سطر كامل بعرض الترويسة بخلفية بيضاء واضحة فوق الداكن، والدروب داونز
+   فيه بنفس ربط السايدبار فالتعديل متزامن بين النسختين */
+.detail-page .exc-hero-status {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 18px;
+  box-shadow: 0 18px 36px -18px rgba(4, 18, 36, 0.55);
+  color: var(--ink);
+}
+
+.detail-page .exc-hero-status__head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 0 1 230px;
+  min-inline-size: 0;
+  padding-block-end: 2px;
+}
+
+.detail-page .exc-hero-status__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.detail-page .exc-hero-status__title i {
+  color: var(--gold-text);
+  font-size: 13px;
+}
+
+.detail-page .exc-hero-status__hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.detail-page .exc-hero-status__field {
+  flex: 1 1 210px;
+  min-inline-size: 0;
+}
+
+.detail-page .exc-hero-status__field app-searchable-select {
+  inline-size: 100%;
+}
+
+.detail-page .exc-hero-score {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 18px 8px;
+  border: 1px solid var(--gold-line);
+  border-radius: 14px;
+  background: var(--gold-soft);
+}
+
+.detail-page .exc-hero-score__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gold-text);
+  white-space: nowrap;
+}
+
+.detail-page .exc-hero-score__label i {
+  font-size: 10px;
+}
+
+.detail-page .exc-hero-score__value {
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-page .exc-hero-status__note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .detail-page .exc-hero-status__head,
+  .detail-page .exc-hero-status__field,
+  .detail-page .exc-hero-score {
+    flex-basis: 100%;
+  }
+}
+
+/* ترويسة أضيق: مسافة سفلية أقل وتداخل أخف لبطاقة البيانات */
+.detail-page .he-hero {
+  padding-block-end: 64px;
+}
+
+.detail-page .he-info-card {
+  margin-block-start: -48px;
+}
+
+/* زر الإجراء الأساسي (إنهاء/إرجاع) مميَّز بالذهبي عن زر الرجوع الأبيض */
+.detail-page .he-hero__actions .he-btn--primary {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  border-color: #c79a2e;
+  color: #2a1e04;
+}
+
+.detail-page .he-hero__actions .he-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  filter: brightness(1.05);
+  color: #2a1e04;
+}

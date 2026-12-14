@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { setGlobalErrorMessages } from '../utils/global-error-messages';
 import { getRetryAfterSeconds, isRateLimitedError } from '../utils/error-message';
+import { unwrap } from '../utils/api-response';
 
 export type FormKey =
   | 'scientificPublishing'
@@ -578,9 +579,9 @@ export class FormRulesService {
       const attempt = (retried: boolean): Promise<FormRules> =>
         firstValueFrom(this.http.get<ApiResponse<FormRules>>(this.URL))
           .then((res) => {
-            this.data = res.data;
+            this.data = unwrap(res, 'قواعد الفورمات');
             // ✅ رسائل الأخطاء العامة (403/404/500/شبكة) من الباك
-            setGlobalErrorMessages(res.data?.globalErrors);
+            setGlobalErrorMessages(this.data?.globalErrors);
             this.loading = null;
             return this.data;
           })

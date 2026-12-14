@@ -1,23 +1,24 @@
 :host { display: block; }
 
-.applications-page { padding: 24px 24px 32px; }
-
-/* جدول سجل الطلبات: كارت أبيض radius 20 بشريط دهبي 4px فوق (قسم 5.5) */
-.applications-page .exc-table-wrap--gold {
-  border-block-start: 4px solid #e3b44b;
+/* عرض ومسافات موحّدة مع باقي صفحات الاستثناءات وصفحات المحكّم (1360 · ‏32/40) */
+.applications-page {
+  padding: 32px 40px 48px;
+  max-inline-size: 1360px;
+  margin-inline: auto;
 }
 
-/* أفاتار حرف واحد 32 في عمود المتقدم */
-.applications-page .exc-avatar {
-  flex-basis: 32px;
-  inline-size: 32px;
-  block-size: 32px;
-  font-size: 13px;
+.exc-award-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #16233b;
+  overflow-wrap: anywhere;
 }
 
-/* زر «السجل» بارتفاع 30px */
-.applications-page .exc-row-btn--history {
-  block-size: 30px;
+.exc-award-sector {
+  font-size: 11px;
+  font-weight: 600;
+  color: #93a2b8;
+  overflow-wrap: anywhere;
 }
 
 /* فوتر الفلاتر: المدى المطبق يمين + الصفوف المعروضة + مسح الكل شمال */
@@ -25,11 +26,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   inline-size: 100%;
   padding-block-start: 12px;
   margin-block-start: 2px;
-  border-block-start: 1px solid #f1f4f9;
+  border-block-start: 1px solid #eef2f8;
   font-size: 12px;
   font-weight: 700;
   color: #5a6a85;
@@ -41,4 +43,73 @@
 
 .exc-filters-shown {
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 960px) {
+  .applications-page {
+    padding: 16px 16px 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  .applications-page .exc-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .applications-page .exc-filter-bar app-searchable-select {
+    flex: none;
+    inline-size: 100%;
+  }
+
+  /* الجدول يتحول لبطاقات: كل خلية بسطر وليبل */
+  .applications-page .exc-table-wrap {
+    background: transparent;
+    border: none;
+    overflow: visible;
+  }
+
+  .applications-page .exc-table thead {
+    display: none;
+  }
+
+  .applications-page .exc-table,
+  .applications-page .exc-table tbody {
+    display: block;
+  }
+
+  .applications-page .exc-table tbody tr {
+    display: block;
+    background: #fff;
+    border: 1px solid #e6eaf2;
+    border-radius: 16px;
+    margin-block-end: 12px;
+    padding: 6px 14px;
+  }
+
+  .applications-page .exc-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-block-end: 1px dashed #eef2f8;
+    text-align: start;
+  }
+
+  .applications-page .exc-table tbody td:last-child {
+    border-block-end: none;
+  }
+
+  .applications-page .exc-table tbody td[data-l]::before {
+    content: attr(data-l);
+    font-weight: 800;
+    color: #64748b;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .applications-page .exc-table .cell-actions .btn span {
+    display: none;
+  }
 }

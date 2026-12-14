@@ -1,16 +1,10 @@
-<div class="evaluations-page exc-page" dir="rtl">
+<div class="evaluations-page exc-page">
 
-  <header class="hero">
-    <span class="hero-rings" aria-hidden="true"></span>
-    <div class="hero-row">
-      <div class="medal"><i class="fa-solid fa-gavel"></i><span class="live"></span></div>
-      <div class="hero-text">
-        <h1 class="hero-title">تعديل درجات المحكم وحالة التحكيم</h1>
-        <span class="hairline"></span>
-        <p class="hero-sub">عرض درجات أي تحكيم وتعديلها وإعادة فتحه للتحكيم عند الحاجة</p>
-      </div>
-    </div>
-  </header>
+  <app-exc-header
+    icon="fa-gavel"
+    title="درجات التحكيم وحالة التحكيم"
+    description="تعديل درجات أي تحكيم، وبدء التحكيم أو إنهائه أو إرجاعه للمحكّم، مع احتساب الإجماليات تلقائيًا."
+  ></app-exc-header>
 
   <app-exc-stat-cards [cards]="countsCards" ariaLabel="ملخص التحكيمات"></app-exc-stat-cards>
 
@@ -43,13 +37,29 @@
 
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل التحكيمات..."></app-page-spinner>
 
-    <table class="exc-table" *ngIf="!isLoading">
+    <div class="exc-load-error" *ngIf="!isLoading && loadError" role="alert">
+      <span>{{ loadError }}</span>
+      <button class="btn btn--view" type="button" (click)="loadEvaluations()" title="إعادة المحاولة">
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+        <span>إعادة المحاولة</span>
+      </button>
+    </div>
+
+    <table class="exc-table" *ngIf="!isLoading && !loadError">
+      <colgroup>
+        <col style="width:15%" />
+        <col style="width:9%" />
+        <col class="col-award" style="width:13%" />
+        <col style="width:9%" />
+        <col style="width:10%" />
+        <col style="width:10%" />
+        <col style="width:34%" />
+      </colgroup>
       <thead>
         <tr>
           <th>المتقدم</th>
           <th>المحكم</th>
-          <th>الجائزة</th>
-          <th>القطاع</th>
+          <th class="col-award">الجائزة · القطاع</th>
           <th>الدرجة النهائية</th>
           <th>حالة التحكيم</th>
           <th>حكم التحكيم</th>
@@ -58,30 +68,60 @@
       </thead>
       <tbody>
         <tr *ngFor="let item of evaluations; trackBy: trackByEvaluationId" (click)="openDetail(item, $event)">
-          <td>
+          <td data-l="المتقدم">
             <span class="exc-cell-person">
               <span class="exc-avatar" aria-hidden="true">{{ applicantInitial(item) }}</span>
               <span class="exc-cell-person-text">
-                <span class="exc-cell-name">{{ item.applicant?.fullName || '—' }}</span>
-                <span class="exc-cell-sub" *ngIf="item.referenceCode">{{ item.referenceCode }}</span>
+                <span class="exc-cell-name" [title]="item.applicant?.fullName || ''">{{ item.applicant?.fullName || '—' }}</span>
+                <span class="exc-code-chip" *ngIf="item.referenceCode"><bdi dir="ltr">{{ item.referenceCode }}</bdi></span>
+                <span class="exc-cell-sub exc-cell-email" *ngIf="item.applicant?.email"><bdi dir="ltr">{{ item.applicant?.email }}</bdi></span>
+                <span class="exc-cell-award-mobile" *ngIf="item.prize?.title || item.sector?.title">{{ item.prize?.title || '—' }} · {{ item.sector?.title || '—' }}</span>
               </span>
             </span>
           </td>
-          <td>{{ item.judge?.fullName || '—' }}</td>
-          <td>{{ item.prize?.title || '—' }}</td>
-          <td>{{ item.sector?.title || '—' }}</td>
-          <td><span class="ltr-num">{{ item.finalScore ?? '—' }}</span></td>
-          <td>{{ judgingLabel(item.judgingStatus) }}</td>
-          <td>{{ item.statusOfJudgment || '—' }}</td>
-          <td class="cell-actions">
+          <td data-l="المحكم">
+            <span class="exc-cell-person-text">
+              <span class="exc-judge-name">{{ item.judge?.fullName || '—' }}</span>
+              <span class="exc-cell-sub">محكّم</span>
+            </span>
+          </td>
+          <td class="col-award award-cell" data-l="الجائزة · القطاع">
+            <span class="exc-cell-person-text">
+              <span class="exc-award-name">{{ item.prize?.title || '—' }}</span>
+              <span class="exc-award-sector">{{ item.sector?.title || '—' }}</span>
+            </span>
+          </td>
+          <td data-l="الدرجة النهائية">
+            <span class="exc-final-score" *ngIf="item.finalScore != null">
+              <span class="ltr-num">{{ item.finalScore }}</span><span class="exc-final-score-max">/ 100</span>
+            </span>
+            <span class="exc-score-empty" *ngIf="item.finalScore == null">—</span>
+          </td>
+          <td data-l="حالة التحكيم"><span [class]="judgingChipClass(item.judgingStatus)">{{ judgingLabel(item.judgingStatus) }}</span></td>
+          <td data-l="حكم التحكيم">
+            <span [class]="verdictChipClass(item.statusOfJudgment)" *ngIf="item.statusOfJudgment">{{ item.statusOfJudgment }}</span>
+            <span class="exc-score-empty" *ngIf="!item.statusOfJudgment">—</span>
+          </td>
+          <td class="cell-actions" data-l="الإجراءات">
             <button class="btn btn--view" type="button" (click)="openDetail(item)" title="تعديل التحكيم">
               <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
               <span>تعديل</span>
             </button>
-            <button class="btn btn--view" type="button" (click)="openFinish(item)"
-              [disabled]="item.judgingStatus === 'finished'" title="إنهاء التحكيم">
+            <button class="btn btn--approve exc-act-primary" type="button" (click)="askStart(item)"
+              *ngIf="item.judgingStatus === 'not_started'"
+              [disabled]="startBusyId === item.evaluationId" title="بدء التحكيم">
+              <i class="fa-solid" [ngClass]="startBusyId === item.evaluationId ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
+              <span>{{ startBusyId === item.evaluationId ? 'جارٍ البدء…' : 'بدء التحكيم' }}</span>
+            </button>
+            <button class="btn btn--create exc-act-primary" type="button" (click)="openFinish(item)"
+              *ngIf="item.judgingStatus !== 'finished' && item.judgingStatus !== 'not_started'" title="إنهاء التحكيم">
               <i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>
               <span>إنهاء تحكيم</span>
+            </button>
+            <button class="btn btn--create exc-act-primary" type="button" (click)="askReopen(item)"
+              *ngIf="item.judgingStatus === 'finished'" title="إرجاع للتحكيم">
+              <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+              <span>إرجاع للتحكيم</span>
             </button>
             <button class="btn btn--view" type="button" (click)="openHistory(item)" title="السجل">
               <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
@@ -91,7 +131,7 @@
         </tr>
 
         <tr *ngIf="evaluations.length === 0">
-          <td colspan="8" class="exc-empty-cell">
+          <td colspan="7" class="exc-empty-cell">
             {{ hasFilters ? 'لا توجد نتائج مطابقة' : 'لا توجد تحكيمات مسجلة حتى الآن' }}
           </td>
         </tr>
@@ -100,6 +140,7 @@
   </div>
 
   <app-pagination
+    *ngIf="!loadError"
     [page]="page"
     [pages]="pages"
     [pageSize]="pageSize"
@@ -131,8 +172,20 @@
     (confirmed)="confirmFinish($event)"
   ></app-exc-finish-modal>
 
+  <app-confirm-dialog [visible]="showStartConfirm"
+    message="سيتم بدء التحكيم على هذا الطلب وتسجيل حالة «بدأ التحكيم»، دون تغيير الدرجات الحالية"
+    targetName="" [busy]="startBusyId !== null"
+    (confirm)="confirmStart()" (cancel)="cancelStart()">
+  </app-confirm-dialog>
+
+  <app-confirm-dialog [visible]="showReopenConfirm"
+    message="سيتم إرجاع حالة التحكيم إلى بدأ التحكيم وحفظ الدرجات الحالية كما هي معروضة، فيُعاد فتح التحكيم أمام المحكم"
+    targetName="" [busy]="reopenBusy"
+    (confirm)="confirmReopen()" (cancel)="cancelReopen()">
+  </app-confirm-dialog>
+
   <app-confirm-dialog [visible]="showRestoreConfirm" message="سيتم استرجاع القيمة السابقة لهذا الحقل، وتُسجَّل عملية الاسترجاع نفسها في السجل"
-    [targetName]="restoreChange ? restoreChange.field : ''" [busy]="busyRestoreId !== null"
+    targetName="" [busy]="busyRestoreId !== null"
     (confirm)="confirmRestore()" (cancel)="cancelRestore()">
   </app-confirm-dialog>
 </div>

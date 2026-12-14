@@ -3,61 +3,18 @@
    نظام التصميم المشترك لكل صفحات الـ auth
    (تسجيل الدخول / إنشاء حساب / استعادة كلمة المرور).
 
-   الألوان تطابق src/app/components/sidebar.component.css
-   لتبقى لوحة الجامعة مطابقة لشريط التنقل الجانبي في التطبيق:
-     panel gradient  #1a2c47 -> #0f1e33
-     top accent bar  #1f4168 -> #2a527f -> #3b6491
-     active surface  #1f4168 -> #163350
-     brand icon      #1f4168 -> #142f4c
-     accent          #93b5dd        gold  #fbbf24
+   البانر الجانبي نسخة من السايدبار الحقيقي
+   (src/app/components/sidebar/sidebar.component.css):
+     الخلفية   linear-gradient(180deg, #1a2c47, #0f1e33)
+     الشريط العلوي 3px: #1f4168 -> #2a527f -> #3b6491
+     أيقونة البراند 44px / radius 12 / تدرج #1f4168 -> #142f4c
+     صفوف التنقل: بلاطة أيقونة 34px بلون #93b5dd،
+     والعنصر النشط ببلاطة ذهبية #fbbf24
+   الحقول والأزرار من نظام الموقع العالمي (styles.css):
+     --input-h / --input-radius / فوكس navy بحلقة ذهبية،
+   فالملف ده بيضيف بس تخطيط الصفحة والبانر وشكل الكارت —
+   من غير ما يعارض مقاسات الـinputs والأزرار العالمية.
    ============================================================ */
-
-:host {
-  --navy-top: #0f1e3d;
-  --navy-bottom: #1b2f5c;
-  --navy-deep: #142f4c;
-  --navy-active: #163350;
-  --accent: #93b5dd;
-  --accent-2: #2a527f;
-  --accent-3: #3b6491;
-  --primary: #1f4168;
-  --gold: #e3b44b;
-  --success: #4caf50;
-  --danger: #dc2626;
-
-  --text-on-nav: #e2e8f0;
-  --text-on-nav-soft: #cbd5e1;
-  --text-muted: #94a3b8;
-
-  --line: rgba(255, 255, 255, 0.06);
-  --line-strong: rgba(255, 255, 255, 0.12);
-  --hover: rgba(255, 255, 255, 0.06);
-
-  --shadow-primary: 0 6px 18px rgba(31, 65, 104, 0.5);
-  --shadow-panel: -6px 0 24px rgba(15, 30, 51, 0.18);
-
-  --panel-bg: linear-gradient(180deg, var(--navy-top) 0%, var(--navy-bottom) 100%);
-  --topbar: linear-gradient(90deg, var(--primary), var(--accent-2), var(--accent-3));
-  --active-bg: linear-gradient(135deg, var(--primary), var(--navy-active));
-  --brand-bg: linear-gradient(135deg, var(--primary), var(--navy-deep));
-
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 12px;
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
-
-  --input-h: 48px;
-  --input-radius: 14px;
-  --input-bg: #ffffff;
-  --input-border: #d7dee8;
-  --input-border-hover: #c3cddb;
-  --input-text: var(--navy-bottom);
-  --input-placeholder: var(--text-muted);
-  --input-focus: var(--primary);
-  --input-ring: rgba(31, 65, 104, 0.1);
-  --input-shadow: none;
-  --input-pad-y: 0px;
-}
 
 /* ============================================================
    PAGE LAYOUT
@@ -65,41 +22,29 @@
 .page-container {
   display: flex;
   min-height: 100vh;
-  min-height: 100dvh; /* للـ mobile browsers */
-  background: #f8fafc;
+  min-height: 100dvh;
+  background: var(--bg-page);
   font-family: var(--font-family);
 }
 
 /* ============================================================
-   BRANDING PANEL  (mirrors .sidebar)
+   BRANDING PANEL  (مرآة .sidebar)
    ============================================================ */
 .university-section {
-  width: 46%;
+  width: 42%;
   min-height: 100vh;
   min-height: 100dvh;
-  background: var(--panel-bg);
+  background: linear-gradient(180deg, #1a2c47 0%, #0f1e33 100%);
   position: relative;
   overflow: hidden;
-  color: var(--text-on-nav);
-  padding: 44px 36px;
+  color: #e2e8f0;
+  padding: 30px 36px 22px;
   display: flex;
   flex-direction: column;
-  box-shadow: var(--shadow-panel);
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
 }
 
-/* 3px accent bar — identical to .sidebar::before */
-.university-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 3px;
-  background: var(--topbar);
-  z-index: 6;
-}
-
-/* soft light bloom */
+/* توهّج ذهبي ناعم — إشارة الهوية في ترويسات الموقع */
 .university-glow {
   position: absolute;
   top: -18%;
@@ -107,315 +52,313 @@
   width: 78%;
   height: 62%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(147, 181, 221, 0.16) 0%, rgba(147, 181, 221, 0) 68%);
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.1) 0%, rgba(147, 181, 221, 0.08) 45%, transparent 70%);
   pointer-events: none;
 }
 
-/* subtle dot texture for depth */
+/* شبكة نقاط خفيفة — زي .page-header في الموقع */
 .university-grid {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1.5px);
   background-size: 22px 22px;
-  mask-image: linear-gradient(200deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 62%);
-  -webkit-mask-image: linear-gradient(200deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 62%);
+  mask-image: linear-gradient(to left, transparent 30%, #000 100%);
+  -webkit-mask-image: linear-gradient(to left, transparent 30%, #000 100%);
   pointer-events: none;
 }
 
 .university-content {
   position: relative;
   z-index: 5;
-  max-width: 450px;
+  width: 100%;
+  max-width: 430px;
   margin: 0 auto;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
-/* ---- Brand ---- */
+/* ---- Brand — مطابق .sidebar-brand ---- */
 .university-header {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-bottom: 34px;
+  padding: 2px 0 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 20px;
 }
 
-/* الشعار الموحد — يشتغل مع الصورة أو الأيقونة */
+/* بلاطة الشعار — مطابق .brand-icon في السايدبار */
 .university-logo {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--radius-lg);
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #1f4168, #142f4c);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: none;
-  box-shadow: none;
-  padding: 0;
+  box-shadow: 0 6px 16px rgba(31, 65, 104, 0.5);
 }
 
-/* في حال كان الشعار أيقونة (وليس صورة) */
-.university-logo:has(.logo-icon) {
-  background: var(--brand-bg);
-  box-shadow: var(--shadow-primary);
-}
-
-.logo-icon {
-  font-size: 24px;
-  color: var(--gold);
-}
-
-/* لو الشعار صورة */
 .logo-img {
-  width: 64px;
-  height: 64px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.25));
-  transition: transform 0.3s var(--ease);
-}
-
-.university-header:hover .logo-img {
-  transform: scale(1.05);
 }
 
 .university-title h1 {
   font-size: 16px;
   font-weight: 700;
   color: #ffffff;
-  margin-bottom: 3px;
+  line-height: 1.3;
 }
 
 .university-title p {
   font-size: 10px;
-  color: var(--text-muted);
+  color: #94a3b8;
   letter-spacing: 1.2px;
-  text-transform: uppercase;
+  margin-top: 3px;
 }
 
-/* ---- Eyebrow badge ---- */
-.eyebrow {
-  display: inline-flex;
+/* ---- عنوان قسم البانر — مطابق .nav-section-label / prize label ---- */
+.banner-label {
+  display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  margin-bottom: 16px;
-  border-radius: 999px;
-  background: rgba(147, 181, 221, 0.12);
-  border: 1px solid rgba(147, 181, 221, 0.24);
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 600;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fbbf24;
+  letter-spacing: 0.8px;
+  margin-bottom: 14px;
+}
+
+.banner-label i {
+  font-size: 11px;
+}
+
+.banner-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to left, transparent, rgba(255, 255, 255, 0.12));
 }
 
 /* ---- System description ---- */
 .system-description {
-  margin-bottom: 28px;
-  flex: 0 0 auto;
+  margin-bottom: 20px;
 }
 
 .system-description h2 {
-  font-size: 27px;
+  font-size: 25px;
   font-weight: 800;
   line-height: 1.35;
-  margin-bottom: 14px;
   color: #ffffff;
-  position: relative;
-  padding-inline-start: 14px;
+  margin-bottom: 4px;
 }
 
+/* خط ذهبي فوق العنوان — توقيع ترويسات الموقع */
 .system-description h2::before {
   content: '';
-  position: absolute;
-  top: 6px;
-  bottom: 6px;
-  right: 0;
-  width: 4px;
-  border-radius: 3px;
-  background: var(--accent);
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-bottom: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fbbf24, rgba(251, 191, 36, 0.25));
 }
 
 .system-description p {
   font-size: 13px;
-  color: rgba(226, 232, 240, 0.72);
-  line-height: 2;
-  max-width: 340px;
+  color: #dbe5f2;
+  line-height: 1.9;
+  max-width: 360px;
 }
 
-/* ---- Awards: كروت تعريفية glass بتوزيع 2×2 (مش روابط ولا أزرار) ---- */
+/* ---- Awards: قائمة عمودية ببلاطات السايدبار (تعريفية فقط، مفيش Active) ---- */
 .awards-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  flex: 0 0 auto;
-  margin-bottom: 18px;
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .award-item {
-  position: relative;
-  padding: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.08);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  overflow: hidden;
-  transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #cbd5e1;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .award-item:hover {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
-.award-name {
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 1.6;
-  color: var(--text-on-nav-soft);
-}
-
-/* مربع أيقونة ذهبي */
+/* بلاطة الأيقونة — مطابق .nav-icon */
 .award-icon {
   width: 36px;
   height: 36px;
   border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #93b5dd;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  background: rgba(227, 180, 75, 0.16);
-  border: 1px solid rgba(227, 180, 75, 0.4);
-  color: var(--gold);
   font-size: 15px;
 }
 
-/* شريط مراحل الجائزة (تعريفي فقط — مش stepper إعادة التعيين) */
-.auth-stages {
+.award-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* ---- خطوات الإجراء الحالي: كبسولات صغيرة بأيقونات وعناوين من غير ترقيم ----
+   الكبسولة النشطة بتحضن محتواها بس (مش شريط بعرض البانر كله)،
+   وخط متقطع بيربط مراكز دوائر الخطوات. */
+.banner-steps {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  position: relative;
+}
+
+/* الخط الواصل بين الدوائر (في مركز الدائرة: حشوة يمين 4px + دائرة 24px) */
+.banner-steps::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  right: 16px;
+  width: 0;
+  border-right: 1px dashed rgba(255, 255, 255, 0.18);
+}
+
+.banner-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  /* الحشوة اليمين صغيرة عشان الدائرة تبقى قريبة من حافة البداية
+     ومركزها يعدي على الخط المتقطع (right: 16px) */
+  padding: 4px 4px 4px 14px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12.5px;
+  font-weight: 500;
+  position: relative;
+  z-index: 1;
+}
+
+.banner-step .step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #1a2c47;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #93b5dd;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  font-size: 10.5px;
+}
+
+.banner-step.active {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(251, 191, 36, 0.3);
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.banner-step.active .step-dot {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  border-color: transparent;
+  color: #1a2c47;
+  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.35);
+}
+
+.banner-step.done {
+  color: #93b5dd;
+}
+
+.banner-step.done .step-dot {
+  background: rgba(251, 191, 36, 0.16);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #fbbf24;
+}
+
+/* ---- شريط مراحل الجائزة: أيقونات بس، من غير أرقام ---- */
+.banner-flow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-top: auto;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
   font-weight: 600;
-  color: var(--text-on-nav-soft);
+  color: #cbd5e1;
 }
 
-.auth-stages strong {
-  color: var(--gold);
-  font-weight: 800;
+.banner-flow span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
+.banner-flow i {
+  color: #fbbf24;
+  font-size: 12px;
+}
+
+/* ---- Footer البانر — مطابق .sidebar-footer ---- */
 .university-footer {
-  margin-top: 30px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
   text-align: center;
 }
 
 .university-footer p {
-  font-size: 12px;
-  color: rgba(148, 163, 184, 0.75);
-}
-
-/* ============================================================
-   STEPS INDICATOR  (sign-up / forgot-password)
-   ============================================================ */
-.steps-indicator {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 34px;
-}
-
-.step {
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
   gap: 7px;
-  flex: 1;
-  min-width: 0;
+  font-size: 12px;
+  color: rgba(148, 163, 184, 0.85);
 }
 
-.step-number {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid var(--line-strong);
-  color: rgba(226, 232, 240, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  font-weight: 700;
-  flex-shrink: 0;
-  transition: all 0.3s var(--ease);
-}
-
-.step.active .step-number {
-  background: var(--active-bg);
-  color: #ffffff;
-  border-color: rgba(147, 181, 221, 0.5);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
-  transform: scale(1.06);
-  animation: pulseActive 2s ease-in-out infinite;
-}
-
-.step.completed .step-number {
-  background: var(--success);
-  border-color: transparent;
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
-}
-
-@keyframes pulseActive {
-  0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28); }
-  50%      { box-shadow: 0 4px 20px rgba(147, 181, 221, 0.5); }
-}
-
-.step-label {
+.university-footer i {
+  color: #93b5dd;
   font-size: 11px;
-  color: rgba(226, 232, 240, 0.5);
-  text-align: center;
-  transition: color 0.3s var(--ease);
-}
-
-.step.active .step-label,
-.step.completed .step-label {
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.step-line {
-  flex: 1;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.12);
-  margin: 16px 8px 0;
-  transition: background 0.3s var(--ease);
-}
-
-.step-line.completed {
-  background: var(--success);
 }
 
 /* ============================================================
    FORM PANEL
    ============================================================ */
 .form-section {
-  width: 54%;
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 50px 30px;
+  padding: 48px 30px;
   overflow-y: auto;
   max-height: 100vh;
   max-height: 100dvh;
@@ -433,33 +376,16 @@
 
 .form-container {
   width: 100%;
-  max-width: 436px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  padding: clamp(22px, 4vw, 34px);
-  box-shadow:
-    0 24px 60px rgba(31, 65, 104, 0.1),
-    0 4px 12px rgba(31, 65, 104, 0.04);
+  max-width: 560px;
+  margin: auto 0;
+  background: var(--bg-white);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  padding: clamp(24px, 4vw, 36px);
+  box-shadow: var(--shadow-md);
   position: relative;
   overflow: hidden;
-  transition: box-shadow 0.3s var(--ease);
-  margin: auto 0;
-}
-
-/* accent bar on top of the form card */
-.form-container::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 4px;
-  background: linear-gradient(
-    90deg,
-    var(--primary, #1f4168),
-    var(--accent, #d4a72c)
-  );
+  transition: box-shadow 0.3s ease;
 }
 
 .step-content {
@@ -478,15 +404,15 @@
 }
 
 .form-header h2 {
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 800;
-  color: var(--navy-bottom);
-  margin-bottom: 9px;
+  color: var(--text-dark);
+  margin-bottom: 8px;
 }
 
 .form-header p {
-  font-size: 13.5px;
-  color: #64748b;
+  font-size: 13px;
+  color: var(--text-muted);
   line-height: 1.85;
 }
 
@@ -497,172 +423,55 @@
 }
 
 .form-icon {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: var(--brand-bg);
-  color: var(--accent);
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--brand-100, #eef2f8);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
+  font-size: 22px;
   margin: 0 auto 16px;
-  box-shadow: var(--shadow-primary);
-  border: 1px solid var(--line);
 }
 
-/* ---- Fields ---- */
+/* ============================================================
+   الحقول — المقاسات والألوان والفوكس من نظام الموقع العالمي
+   (styles.css: --input-h / --input-radius / --input-focus)،
+   وهنا بس الإضافات الخاصة بالـauth.
+   ============================================================ */
 .form-group {
   margin-bottom: 16px;
 }
 
 .form-group label {
   display: block;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #1e293b;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
   margin-bottom: 7px;
 }
 
-.form-group label span {
+/* نجمة «مطلوب» بس هي اللي حمرا (آخر span في الليبل) */
+.form-group label span:last-of-type {
   color: var(--danger);
 }
 
-.input-container {
-  position: relative;
-}
-
-.input-container input {
-  height: var(--input-h);
-  line-height: var(--input-h);
-  text-align: right;
-  transition:
-    border-color 0.25s var(--ease),
-    box-shadow 0.25s var(--ease),
-    background 0.25s var(--ease);
-}
-
-/* الحقول القيم فيها لاتينية (البريد / الرقم القومي / رمز التحقق) */
-.input-container input[dir='ltr'] {
-  direction: ltr;
-  text-align: left;
-}
-
-/* selects match the input height */
-.input-container select {
-  height: var(--input-h);
-  line-height: var(--input-h);
-  font-family: inherit;
-  font-size: 14px;
-  cursor: pointer;
-  text-align: right;
-  text-align-last: right;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-  background-repeat: no-repeat;
-  background-position: left 14px center;
-  background-size: 16px;
-  padding-left: 40px;
-  transition:
-    border-color 0.25s var(--ease),
-    box-shadow 0.25s var(--ease),
-    background 0.25s var(--ease);
-}
-
-.input-container select:focus {
-  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f4168' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-}
-
-/* hover effect على الحقول */
-.input-container input:hover:not(:focus):not(.input-error),
-.input-container select:hover:not(:focus):not(.input-error) {
-  border-color: var(--input-border-hover);
-}
-
-.input-container input:focus,
-.input-container select:focus {
-  border-color: var(--input-focus);
-  box-shadow: 0 0 0 3px var(--input-ring);
-  outline: none;
-}
-
-/* الأيقونة جوه الفيلد */
-.input-icon {
-  position: absolute;
-  right: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  font-size: 16px;
-  pointer-events: none;
-  transition: color 0.25s var(--ease);
-}
-
-.input-icon i {
-  color: inherit;
-}
-
-.input-container input:focus ~ .input-icon,
-.input-container:focus-within .input-icon {
-  color: var(--primary);
-}
-
-/* عند وجود خطأ الأيقونة بتتحول للأحمر */
-.input-container input.input-error ~ .input-icon,
-.input-container input.input-error:focus ~ .input-icon {
-  color: var(--danger);
-}
-
-.input-container input.input-error {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
-}
-
-.password-toggle {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: none;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 16px;
-  padding: 5px;
-  border-radius: 6px;
-  transition: color 0.2s var(--ease), background 0.2s var(--ease);
-}
-
-.password-toggle:hover {
-  color: var(--primary);
-  background: var(--hover);
-}
-
-.password-toggle:focus-visible,
-.resend-btn:focus-visible,
-.back-link:focus-visible {
-  outline: 2px solid var(--accent-2);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-/* ---- Validation messages ---- */
+/* رسائل الخطأ أسفل الحقل */
 .validation-message {
   display: flex;
   align-items: flex-start;
   gap: 6px;
   margin-top: 7px;
-  color: var(--danger);
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.6;
-  animation: slideInError 0.3s var(--ease);
+  animation: slideInError 0.3s ease;
 }
 
 @keyframes slideInError {
   from { opacity: 0; transform: translateY(-6px); }
-  to   { opacity: 1; transform: translateY(0); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .validation-message i {
@@ -675,45 +484,85 @@
   display: block;
 }
 
-/* ---- OTP ---- */
-.input-container.otp-container input,
-.input-container .otp-input {
-  min-height: var(--input-h);
+/* أيقونة الحقل بتتلون مع الفوكس/الخطأ */
+.input-container:focus-within .input-icon {
+  color: var(--primary);
+}
+
+.input-container input.input-error ~ .input-icon {
+  color: var(--danger);
+}
+
+.password-toggle:focus-visible,
+.resend-btn:focus-visible,
+.back-link:focus-visible,
+.forgot-link:focus-visible,
+.signup-link:focus-visible {
+  outline: 2px solid var(--amber-border);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---- OTP: 6 خانات — كل خانة رقم واحد ---- */
+.otp-boxes {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  padding: 4px 0 2px;
+}
+
+/* محددية مضاعفة عشان تكسب على قاعدة حقول الموقع العامة (width: 100%) */
+.otp-boxes .otp-box {
+  width: 52px;
+  height: 56px;
+  min-height: 56px;
+  padding: 0;
   text-align: center;
-  text-indent: 12px;
-  letter-spacing: 12px;
-  font-family: 'Courier New', monospace;
-  font-size: 24px;
+  font-family: inherit;
+  font-size: 22px;
   font-weight: 800;
-  --input-pad-right: 20px;
-  --input-pad-left: 52px;
-  transition: letter-spacing 0.25s var(--ease);
+  color: var(--input-text);
+  background: var(--input-bg);
+  border: 1px solid var(--input-border);
+  border-radius: 14px;
+  box-shadow: var(--input-shadow);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
-.input-container.otp-container input:focus,
-.input-container .otp-input:focus {
-  letter-spacing: 14px;
+.otp-boxes .otp-box:hover:not(:focus) {
+  border-color: var(--input-border-hover);
 }
 
-.input-container.otp-container input::placeholder,
-.input-container .otp-input::placeholder {
-  text-align: center;
-  letter-spacing: 12px;
+.otp-boxes .otp-box:focus {
+  border-color: var(--input-focus);
+  box-shadow: 0 0 0 4px var(--input-ring);
+  outline: none;
 }
 
-.otp-timer {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
+.otp-boxes .otp-box.input-error {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.otp-boxes .otp-box.input-error:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.14);
+}
+
+.otp-timer-inline {
+  margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: #64748b;
+  color: var(--text-muted);
   font-size: 12.5px;
   font-weight: 600;
   direction: ltr;
-  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  .otp-boxes { gap: 8px; }
+  .otp-boxes .otp-box { width: 46px; height: 52px; min-height: 52px; font-size: 20px; }
 }
 
 .otp-help {
@@ -722,7 +571,7 @@
   gap: 6px;
   margin-top: 9px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .resend-btn {
@@ -735,15 +584,15 @@
   font-size: 13px;
   cursor: pointer;
   text-decoration: underline;
-  transition: color 0.25s var(--ease);
+  transition: color 0.25s ease;
 }
 
 .resend-btn:hover:not(:disabled) {
-  color: var(--navy-deep);
+  color: var(--primary-darker);
 }
 
 .resend-btn:disabled {
-  color: var(--text-muted);
+  color: var(--text-light);
   cursor: not-allowed;
   text-decoration: none;
 }
@@ -754,95 +603,72 @@
   gap: 6px;
   margin-top: 7px;
   font-size: 12.5px;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
-.text-danger { color: var(--danger); }
+.text-danger { color: var(--danger) !important; }
 
 .text-success {
-  color: var(--success);
+  color: var(--success-dark, #388e3c);
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-/* ---- Submit button: صيغة (ج) — navy + حد ذهبي 1.5px من غير أي gradient ذهبي ---- */
-.submit-button {
+/* ---- Submit button: صيغة الموقع (navy + حد ذهبي 1.5px) ---- */
+.form-container .submit-button,
+.form-container .submit-button.success-btn {
   width: 100%;
-  height: 52px;
-  border: 1.5px solid var(--gold);
-  border-radius: 14px;
+  min-height: var(--btn-h);
+  height: var(--btn-h);
+  margin-top: 6px;
+  padding: 8px 22px;
+  border: 1.5px solid var(--gold-bright, #e3b44b);
+  border-radius: var(--radius-btn);
   background: #0f1e3d;
   color: #ffffff;
   font-family: inherit;
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 700;
   cursor: pointer;
-  transition: transform 180ms var(--ease), box-shadow 180ms var(--ease), background-color 180ms var(--ease);
-  box-shadow: var(--shadow-primary);
+  box-shadow: var(--btn-shadow);
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 9px;
-  position: relative;
-  overflow: hidden;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease, transform 0.18s ease;
 }
 
-.submit-button span {
+.form-container .submit-button span {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  position: relative;
-  z-index: 1;
 }
 
-.submit-button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.3) 0%, transparent 70%);
-  opacity: 0;
-  transition: opacity 0.3s var(--ease);
-  pointer-events: none;
-}
-
-.submit-button:hover:not(:disabled) {
+.form-container .submit-button:hover:not(:disabled),
+.form-container .submit-button.success-btn:hover:not(:disabled) {
   background: #1b2f5c;
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(15, 30, 61, 0.55);
+  box-shadow: var(--btn-shadow-hover);
 }
 
-.submit-button:hover:not(:disabled)::after {
+.form-container .submit-button:active:not(:disabled) {
+  transform: translateY(0) scale(0.985);
+}
+
+.form-container .submit-button:focus-visible {
+  outline: 3px solid var(--btn-ring);
+  outline-offset: 2px;
+}
+
+.form-container .submit-button:disabled {
+  background: var(--bg-soft);
+  border-color: var(--border-light);
+  color: var(--text-muted);
   opacity: 1;
-}
-
-.submit-button:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-.submit-button:focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: 3px;
-}
-
-.submit-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
   box-shadow: none;
   transform: none;
-}
-
-.loading-spinner {
-  width: 22px;
-  height: 22px;
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #ffffff;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
+  cursor: not-allowed;
 }
 
 /* ---- Success step ---- */
@@ -860,14 +686,14 @@
   height: 84px;
   margin: 0 auto 20px;
   border-radius: 50%;
-  background: rgba(22, 163, 74, 0.12);
-  border: 1px solid rgba(22, 163, 74, 0.28);
-  color: var(--success);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success-dark, #388e3c);
   font-size: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: popIn 0.4s var(--ease);
+  animation: popIn 0.4s ease;
 }
 
 @keyframes popIn {
@@ -875,24 +701,14 @@
   to { opacity: 1; transform: scale(1); }
 }
 
-.success-btn {
-  background: linear-gradient(135deg, var(--success), #15803d);
-  box-shadow: 0 6px 18px rgba(22, 163, 74, 0.4);
-  margin-top: 24px;
-}
-
-.success-btn:hover:not(:disabled) {
-  box-shadow: 0 10px 24px rgba(22, 163, 74, 0.45);
-}
-
 /* ---- Footer / back link ---- */
 .form-footer {
-  margin-top: 24px;
+  margin-top: 22px;
   padding-top: 18px;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--border-light);
   text-align: center;
   font-size: 13.5px;
-  color: #64748b;
+  color: var(--text-muted);
 }
 
 .back-link {
@@ -908,160 +724,102 @@
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: color 0.25s var(--ease);
+  transition: color 0.25s ease;
 }
 
 .back-link:hover {
-  color: var(--navy-deep);
+  color: var(--primary-darker);
   text-decoration: underline;
 }
 
 /* ============================================================
    RESPONSIVE
    ============================================================ */
+/* شاشات قصيرة: نضغط مسافات البانر تدريجيًا عشان يكفي من غير سكرول */
+@media (max-height: 840px) {
+  .university-section { padding: 24px 32px 18px; }
+  .university-header { margin-bottom: 16px; padding-bottom: 12px; }
+  .banner-steps { margin-bottom: 14px; }
+  .system-description { margin-bottom: 16px; }
+  .system-description p { display: none; }
+  .system-description h2 { font-size: 23px; }
+  .system-description h2::before { margin-bottom: 9px; }
+  .awards-list { margin-bottom: 14px; gap: 7px; }
+  .award-item { padding: 8px 10px; }
+  .award-icon { width: 32px; height: 32px; font-size: 14px; }
+  .award-name { font-size: 12.5px; }
+  .university-footer { margin-top: 10px; padding-top: 10px; }
+}
 
-/* Tablet */
-@media (max-width: 1024px) {
-  .university-section { padding: 36px 28px; }
-  .form-section { padding: 40px 24px; }
+@media (max-height: 680px) {
+  .university-section { padding: 20px 28px 14px; }
+  .university-header { margin-bottom: 12px; padding-bottom: 10px; }
+  .banner-label { margin-bottom: 9px; }
+  .system-description h2 { font-size: 21px; }
+  .banner-step { padding-top: 3px; padding-bottom: 3px; font-size: 12px; }
+  .banner-steps::before { top: 14px; bottom: 14px; }
+  .awards-list { gap: 6px; }
+  .award-item { padding: 7px 9px; }
+  .award-icon { width: 28px; height: 28px; font-size: 12px; }
+  .award-name { font-size: 12px; }
+  .banner-flow { padding: 8px 12px; }
+  .university-footer { display: none; }
+}
+
+@media (max-width: 1200px) {
+  .university-section { padding: 32px 28px 24px; }
   .system-description h2 { font-size: 24px; }
 }
 
-/* Small Tablet */
-@media (max-width: 1000px) {
-  .university-section { width: 40%; }
-  .form-section { width: 60%; }
-}
-
 @media (max-width: 900px) {
-  .award-item { padding: 10px 13px; }
-  .award-name { font-size: 12px; }
-}
+  .page-container { flex-direction: column; }
 
-/* Mobile */
-@media (max-width: 768px) {
-  .page-container {
-    flex-direction: column;
-    min-height: 100dvh;
-  }
-
+  /* بانر موبايل رفيع: البراند بس، زي شريط جانبي مصغر */
   .university-section {
     width: 100%;
-    min-height: auto;
-    padding: 24px 20px 28px;
+    min-height: 0;
+    padding: 18px 20px;
     box-shadow: none;
   }
 
-  .university-content {
-    max-width: none;
-  }
+  .university-content { max-width: none; }
 
   .university-header {
-    margin-bottom: 18px;
-    gap: 12px;
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
   }
 
-  .university-logo,
-  .logo-img {
-    width: 48px;
-    height: 48px;
-  }
-
-  .logo-icon { font-size: 20px; }
-
-  .university-title h1 { font-size: 15px; }
-  .university-title p  { font-size: 9.5px; }
-
-  /* إخفاء الـ steps الكبيرة والاعتماد على card-progress */
-  .steps-indicator { display: none; }
-
-  .eyebrow {
-    font-size: 10.5px;
-    padding: 5px 10px;
-    margin-bottom: 12px;
-  }
-
-  .system-description { margin-bottom: 20px; }
-  .system-description h2 {
-    font-size: 20px;
-    padding-inline-start: 12px;
-  }
-  .system-description h2::before { width: 3px; }
-  .system-description p {
-    font-size: 12.5px;
-    line-height: 1.9;
-  }
-
+  .system-description,
+  .banner-steps,
   .awards-list,
+  .banner-flow,
   .university-footer { display: none; }
 
   .form-section {
     width: 100%;
-    padding: 24px 16px 40px;
+    padding: 24px 16px 36px;
     max-height: none;
     overflow-y: visible;
-    align-items: flex-start;
   }
 
-  .form-container {
-    max-width: 100%;
-    border-radius: 18px;
-    padding: 22px 18px;
-    box-shadow: 0 12px 32px rgba(31, 65, 104, 0.08);
-    margin: 0;
-  }
-
-  .form-header { margin-bottom: 20px; }
-  .form-header h2 { font-size: 21px; }
-  .form-header p  { font-size: 13px; }
+  .form-container { margin: 0 auto; }
 }
 
-/* Small Mobile */
 @media (max-width: 480px) {
-  :host { --input-h: 46px; }
-
-  .university-section { padding: 20px 16px 22px; }
-  .system-description h2 { font-size: 18px; }
-  .system-description p  { font-size: 12px; }
-
-  .form-container { padding: 20px 16px; border-radius: 16px; }
-  .form-header h2 { font-size: 19px; }
-  .form-header p  { font-size: 12.5px; line-height: 1.75; }
-
-  .form-group { margin-bottom: 14px; }
-  .form-group label { font-size: 13px; }
-
-  .input-container input,
-  .input-container select {
-    font-size: 14px;
-  }
-
-  .submit-button {
-    height: 48px;
-    font-size: 14.5px;
-  }
-
-  .otp-input {
-    font-size: 20px;
-    letter-spacing: 8px;
-    text-indent: 8px;
-  }
-
-  .form-footer { margin-top: 20px; padding-top: 14px; }
-}
-
-/* Very Small Mobile */
-@media (max-width: 450px) {
-  :host { --input-h: 44px; }
-
-  .step-label { font-size: 9.5px; }
-  .step-number { width: 28px; height: 28px; font-size: 12px; }
-  .step-line { margin: 14px 4px 0; }
+  .university-section { padding: 14px 16px; }
+  .university-logo { width: 40px; height: 40px; border-radius: 11px; }
+  .logo-img { width: 36px; height: 36px; }
+  .university-title h1 { font-size: 15px; }
+  .form-container { padding: 24px 18px; border-radius: 18px; }
+  .form-header h2 { font-size: 20px; }
+  .form-header p { font-size: 12.5px; }
+  .form-group label { font-size: 12.5px; }
 }
 
 @media (max-width: 360px) {
-  .form-container { padding: 16px 14px; border-radius: 14px; }
-  .form-header h2 { font-size: 17px; }
+  .form-container { padding: 20px 14px; border-radius: 16px; }
+  .form-header h2 { font-size: 18px; }
 }
 
 /* Reduced motion */
@@ -1072,195 +830,4 @@
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-}
-/* ============================================================
-   توحيد صفحات الـauth — navy أساسي ودهبي محدود (HTML + CSS فقط)
-   ============================================================ */
-.page-container { background: #f5f7fb; }
-
-.university-section {
-  width: 44%;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding: 44px 40px 32px;
-  background: linear-gradient(160deg, #0f1e3d 0%, #16294d 55%, #1b2f5c 100%);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 22px;
-  box-shadow: none;
-}
-
-.university-section .eyebrow {
-  color: rgba(255, 255, 255, .82);
-  background: rgba(255, 255, 255, .06);
-  border-color: rgba(255, 255, 255, .18);
-}
-
-.university-logo,
-.university-logo .logo-img {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
-}
-
-.university-title h1 { font-size: 21px; font-weight: 800; }
-.university-title p { font-size: 11.5px; }
-
-.system-description h2 {
-  font-size: 30px;
-  font-weight: 800;
-  line-height: 1.3;
-}
-.system-description h2::before {
-  content: '';
-  display: block;
-  width: 52px;
-  height: 4px;
-  margin-bottom: 10px;
-  border-radius: 999px;
-  background: #e3b44b;
-}
-.system-description p { font-size: 12.5px; line-height: 1.9; max-width: 380px; }
-
-.awards-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  margin: 0;
-}
-.award-item {
-  min-height: 64px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .05);
-  border: 1px solid rgba(255, 255, 255, .12);
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-.award-item:hover { background: rgba(255, 255, 255, .08); }
-.award-icon {
-  width: 26px;
-  height: 26px;
-  border: none;
-  background: transparent;
-  color: #e3b44b;
-  font-size: 13px;
-}
-.award-name { font-size: 11.5px; line-height: 1.5; }
-
-.university-footer { margin-top: auto; }
-
-.form-section { flex: 1 1 auto; }
-.form-container {
-  max-width: 560px;
-  padding: 38px 40px 34px;
-  border-radius: 20px;
-  border: 1px solid #e6ecf4;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 16px 40px -28px rgba(16, 24, 40, .35);
-}
-.form-container::before {
-  height: 4px;
-  background: linear-gradient(90deg, #e3b44b, #f2d27e);
-}
-.form-header h2 { color: #0f1e3d; font-size: 24px; }
-.form-header p { color: #5a6a85; font-size: 12.5px; }
-.form-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: #eef2f8;
-  color: #0f1e3d;
-  border: none;
-  box-shadow: none;
-  font-size: 22px;
-}
-.form-group { margin-bottom: 16px; }
-.form-group label { color: #1f2e4a; font-size: 12.5px; font-weight: 700; }
-.input-container input:not(.otp-input),
-.input-container select,
-.input-container textarea {
-  min-height: 46px;
-  height: 46px;
-  border: 1px solid #e6ecf4;
-  border-radius: 11px;
-  font-size: 13px;
-}
-.input-container input:focus,
-.input-container select:focus,
-.input-container textarea:focus {
-  border-color: #e3b44b;
-  box-shadow: 0 0 0 3px rgba(227, 180, 75, .35);
-}
-.form-container .submit-button,
-.form-container .submit-button.success-btn {
-  height: 44px;
-  margin-top: 6px;
-  border: 1px solid #1b2f5c;
-  border-radius: 12px;
-  background: #1b2f5c;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 800;
-  box-shadow: none;
-}
-.form-container .submit-button.btn--save { background: #1b2f5c; border-color: #1b2f5c; color: #fff; }
-.form-container .submit-button:hover:not(:disabled),
-.form-container .submit-button.success-btn:hover:not(:disabled) {
-  background: #0f1e3d;
-  border-color: #0f1e3d;
-  box-shadow: none;
-  transform: none;
-}
-.form-container .submit-button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(227, 180, 75, .35);
-}
-.form-container .submit-button:disabled { background: #eef2f8; border-color: #e6ecf4; color: #8a97ac; opacity: 1; }
-.form-options { margin-bottom: 22px; }
-.form-footer { margin-top: 22px; }
-
-@media (max-width: 1199px) {
-  .university-section { width: 40%; padding: 36px 28px 26px; }
-}
-@media (max-width: 899px) {
-  .page-container { flex-direction: column; }
-  .university-section {
-    width: 100%;
-    min-height: 128px;
-    height: 128px;
-    padding: 16px 20px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-  }
-  .system-description,
-  .awards-list,
-  .auth-stages,
-  .university-footer { display: none; }
-  .university-header { margin: 0; }
-  .university-title h1 { font-size: 16px; }
-  .university-title p { font-size: 10px; }
-  .form-section { width: 100%; padding: 24px 16px 32px; }
-  .form-container { max-width: 560px; margin: 0 auto; padding: 26px 20px; }
-}
-@media (max-width: 768px) {
-  .university-section { min-height: 108px; height: 108px; }
-}
-@media (max-width: 480px) {
-  .university-section { min-height: 92px; height: 92px; padding: 12px 14px; }
-  .university-logo, .university-logo .logo-img { width: 42px; height: 42px; }
-  .university-title h1 { font-size: 15px; }
-  .form-container { padding: 22px 16px; border-radius: 16px; }
-  .form-container .submit-button { height: 44px; }
-}
-
-/* ارتفاع موحّد لزر الإرسال في الصفحات الثلاث */
-.page-container .form-container .submit-button,
-.page-container .form-container .submit-button.success-btn {
-  height: 44px;
-  min-height: 44px;
 }

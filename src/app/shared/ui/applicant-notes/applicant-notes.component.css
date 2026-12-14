@@ -1,0 +1,107 @@
+:host {
+  display: block;
+}
+
+/* نفس شكل .sup-card-note في كارت المشرف */
+.app-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.app-note__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #fffbeb;
+  border: 1px solid #ecd9a0;
+  border-inline-start: 4px solid #b98a1e;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.app-note__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 8px;
+  background: #0f1e3d;
+  color: #f0d27a;
+  font-size: 13px;
+}
+
+.app-note__body {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: block;
+}
+
+.app-note__label {
+  display: block;
+  margin-block-end: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.2px;
+  color: #8a6212;
+}
+
+.app-note__date,
+.app-note__author {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #8a97ac;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.app-note__date i,
+.app-note__author i {
+  font-size: 9.5px;
+}
+
+.app-note__text {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.85;
+  color: #1f2e4a;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.app-note__more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid #cfdcf5;
+  border-radius: 999px;
+  background: #f4f8ff;
+  color: #2a4a7d;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.app-note__more:hover {
+  background: #e3ecfa;
+  text-decoration: underline;
+}
+
+.app-note__more i {
+  font-size: 10px;
+}

@@ -625,62 +625,6 @@ body :is(a, button, input, select, textarea, [tabindex]):focus-visible {
 }
 
 /* ============================================================================
-   11) أكشنز الهيرو — فاصل رفيع + زر أساسي واحد بصيغة (ج)
-   (مشتركة بين الداشبوردات وصفحات الإدارة اللي بتستخدم welcome-header)
-   ========================================================================== */
-body .welcome-header .welcome-actions {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  width: 100%;
-  margin-block-start: 18px;
-  padding-block-start: 16px;
-  border-block-start: 1px solid rgba(255, 255, 255, 0.18);
-}
-
-/* الزر الأساسي الوحيد في الهيرو بصيغة (ج) */
-body .btn-hero-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 22px;
-  border-radius: 14px;
-  border: 1.5px solid var(--tm-gold);
-  background: var(--tm-navy);
-  color: #ffffff;
-  font-family: inherit;
-  font-size: var(--fs-base);
-  font-weight: var(--fw-bold);
-  line-height: 1.2;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
-}
-
-body .btn-hero-primary:hover:not(:disabled) {
-  background: var(--tm-navy-2);
-  transform: translateY(-1px);
-}
-
-body .btn-hero-primary:focus-visible {
-  outline: 3px solid var(--tm-gold);
-  outline-offset: 2px;
-}
-
-body .btn-hero-primary:disabled {
-  background: var(--bg-soft);
-  border-color: var(--border-light);
-  color: var(--ds-muted);
-  cursor: not-allowed;
-  transform: none;
-}
-
-/* ============================================================================
    12) شريط الفلاتر الموحّد (§1) + أدوات RTL للأرقام المركّبة
    الترتيب من اليمين لليسار في RTL: بحث، فاصل، كل الجوائز، كل القطاعات،
    فلتر الحالة، فلاتر الشاشة، «مسح الفلاتر». تحت الشريط: سطر التاريخ ثم
@@ -756,88 +700,6 @@ body .tm-range-line {
   font-variant-numeric: tabular-nums;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  body .btn-hero-primary { transition: none; }
-}
-
-/* ===== 13) شاشات الاستثناءات — كتلة موحّدة (§8) ===== */
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .welcome-header,body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .detail-header{background:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.5px) 0 0/22px 22px,linear-gradient(120deg,#0f1e3d 0%,#1b2f5c 100%);border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .welcome-avatar{background:linear-gradient(145deg,#f8eac7,#e3b44b);color:#0f1e3d;border:none;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .detail-avatar{background:linear-gradient(145deg,#f8eac7,#e3b44b);color:#0f1e3d;border:none;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .welcome-text h1::after{content:'';display:block;width:56px;height:4px;margin-top:8px;border-radius:999px;background:#e3b44b;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn.btn-gold,body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn.btn-primary{background:#0f1e3d;border:1.5px solid #e3b44b;box-shadow:none;color:#fff;border-radius:14px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn.btn-gold:hover:not(:disabled),body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn.btn-primary:hover:not(:disabled){background:#1b2f5c;border-color:#e3b44b;box-shadow:none;filter:none;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn.btn-gold:disabled,body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn.btn-primary:disabled{background:#f1f5f9;border-color:#e2e8f0;color:#64748b;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn i{inline-size:15px;block-size:15px;flex:0 0 15px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn svg{inline-size:15px;block-size:15px;flex:0 0 15px;stroke:currentColor;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-bar{gap:10px;border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);margin-bottom:0;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-bar .filter-group.search-group{flex:1 1 220px;min-inline-size:190px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-bar .filter-group:first-child{flex:1 1 220px;min-width:190px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-bar .filter-group.select-group{flex:0 0 150px;min-width:0;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-bar .filter-sep{align-self:stretch;inline-size:1px;background:#e2e8f0;margin-block:4px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-bar .form-control{border-radius:14px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn.btn-clear,body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn-soft{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0;border-radius:14px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .btn.btn-clear:hover:not(:disabled){background:#e2e8f0;border-color:#cbd5e1;color:#0f172a;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-filter-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid #eef2f7;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-filter-label{font-weight:800;color:#0f172a;font-size:13px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-field{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#475569;font-weight:700;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-field input[type='date']{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;border:1px solid #e2e8f0;border-radius:14px;padding:8px 10px;font-family:inherit;background:#fff;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-presets{display:inline-flex;flex-wrap:wrap;gap:6px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-presets button{border:1px solid #e2e8f0;background:#fff;color:#475569;border-radius:999px;padding:6px 12px;font:700 12px/1.4 inherit;cursor:pointer;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-presets button.active{background:#0f1e3d;border-color:#e3b44b;color:#fff;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-hint{margin:0;font-size:12px;color:#64748b;flex-basis:100%;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .applied-range-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;color:#64748b;font-size:12.5px;font-weight:700;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-section-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:22px 0 12px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-section-num{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:linear-gradient(145deg,#f8eac7,#e3b44b);color:#0f1e3d;font-weight:800;font-size:14px;font-variant-numeric:tabular-nums;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-section-titlewrap{display:flex;flex-direction:column;gap:2px;min-width:0;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-eyebrow{color:#b98a1e;font-size:12px;font-weight:800;letter-spacing:.2px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-section-title{margin:0;color:#0f172a;font-size:18px;font-weight:800;line-height:1.4;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-section-meta{margin-inline-start:auto;color:#64748b;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-stat-card{position:relative;overflow:hidden;background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);padding:18px 20px;min-block-size:102px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-stat-card::before{content:'';position:absolute;inset-inline:0;top:0;height:4px;background:linear-gradient(90deg,#e3b44b,#f8eac7);}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-stat-num{display:block;color:#0f172a;font-size:28px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-stat-label{display:block;margin-top:4px;color:#64748b;font-size:12px;font-weight:700;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .table-wrapper{border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;background:#fdf8ec;color:#8a6412;border:1px solid rgba(227,180,75,.45);white-space:nowrap;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .avatar-ring{display:inline-grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#0f1e3d;color:#fff;font-weight:800;font-size:14px;border:2px solid #e3b44b;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .applicant-cell{display:flex;align-items:center;gap:10px;min-width:0;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .applicant-cell .applicant-lines{min-width:0;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .editor-block{background:#fdf8ec;border:1px solid rgba(227,180,75,.5);border-inline-start:3px solid #e3b44b;border-radius:12px;padding:8px 12px;min-width:150px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .editor-name{display:block;font-weight:800;color:#0f172a;font-size:13px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .editor-meta{display:block;color:#64748b;font-size:11.5px;margin-top:2px;font-variant-numeric:tabular-nums;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .cell-year{font-variant-numeric:tabular-nums;font-weight:800;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .note-indicator{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;border:1px solid rgba(227,180,75,.55);background:#fdf8ec;color:#8a6412;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;cursor:pointer;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .note-inline-text{margin-top:8px;background:#fdf8ec;border:1px solid rgba(227,180,75,.45);border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.8;color:#475569;white-space:pre-line;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .switch-hint{margin:6px 0 0;font-size:12px;line-height:1.9;color:#64748b;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .add-note-row{display:flex;justify-content:flex-start;margin-top:12px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-with-date{background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px rgba(15,23,42,.06);padding:16px 18px 14px;margin-bottom:18px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-with-date .filters-bar{background:transparent;border:none;box-shadow:none;padding:0;margin:0;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .avg-app-toggle{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;color:#334155;cursor:pointer;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .scale-legend{margin:10px 0 0;font-size:12.5px;color:#64748b;font-weight:700;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .group-score-total .ltr-num{font-weight:800;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .score-progress{height:6px;border-radius:999px;background:#eef2f7;overflow:hidden;margin-top:8px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .score-progress-bar{height:100%;background:linear-gradient(90deg,#0f1e3d,#e3b44b);border-radius:999px;}
-@media (max-width:900px){
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-bar .filter-group.select-group{flex:1 1 100%;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .filters-bar .filter-sep{display:none;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-filter-row{align-items:stretch;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-field{flex:1 1 140px;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .date-field input[type='date']{flex:1;min-width:0;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .applied-range-line{flex-direction:column;align-items:flex-start;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .table-wrapper [class$='-table'] tbody td[data-l]::before{content:attr(data-l);font-weight:800;color:#64748b;font-size:11.5px;white-space:nowrap;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .history-wrap .history-table tbody td[data-l]::before{content:attr(data-l);font-weight:800;color:#64748b;font-size:11.5px;white-space:nowrap;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .welcome-header{width:100%;box-sizing:border-box;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .detail-header{width:100%;box-sizing:border-box;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .header-action-wrap{width:100%;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .header-action-wrap .btn{width:100%;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .add-note-row .btn{width:100%;}
-}
-@media (max-width:640px){
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-stats{grid-template-columns:1fr;}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.detail-page) .exc-section-meta{margin-inline-start:0;}
-}
-
 /* ============================================================================
    14) اتساق الواجهة — صف إحصاءات موحّد، صف فلاتر واحد، حركة 180ms
    ========================================================================== */
@@ -867,8 +729,6 @@ body .seg-chip.active{background:#0f1e3d;border-color:#e3b44b;color:#fff}
 body .seg-chip:disabled{transform:none;box-shadow:none;cursor:not-allowed}
 body .seg-chip:focus-visible{outline:2px solid rgba(227,180,75,.9);outline-offset:2px}
 body .shown-rows{color:#64748b;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
-body .exc-table tbody td{padding:13px 16px}
-body .exc-table thead th{padding:13px 16px}
 body .exc-table .cell-actions{inline-size:200px;min-inline-size:200px}
 body .exc-table .ltr-num,body .exc-table .cell-year,body .exc-table .cell-score{font-variant-numeric:tabular-nums}
 @media (max-width:1100px){
@@ -879,39 +739,281 @@ body .exc-filter-row>app-searchable-select{flex:1 1 180px}
 @media (max-width:700px){
 body .statrow{grid-template-columns:1fr}
 }
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) .btn,body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) .sp-btn,body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) .enter-btn{transition:transform var(--m-180) var(--ease-out-quart),box-shadow var(--m-180) var(--ease-out-quart),border-color var(--m-180) var(--ease-out-quart),background-color var(--m-180) var(--ease-out-quart),color var(--m-180) var(--ease-out-quart)}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):hover:not(:disabled){transform:translateY(-1px)}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):active:not(:disabled){transform:translateY(0)}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):disabled{transform:none;box-shadow:none;cursor:not-allowed}
-body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(button,input,select,[role='combobox'],[role='option']):focus-visible{outline:3px solid rgba(227,180,75,.35);outline-offset:2px}
+body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) .btn,body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) .sp-btn,body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) .enter-btn{transition:transform var(--m-180) var(--ease-out-quart),box-shadow var(--m-180) var(--ease-out-quart),border-color var(--m-180) var(--ease-out-quart),background-color var(--m-180) var(--ease-out-quart),color var(--m-180) var(--ease-out-quart)}
+body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):hover:not(:disabled){transform:translateY(-1px)}
+body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):active:not(:disabled){transform:translateY(0)}
+body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn):disabled{transform:none;box-shadow:none;cursor:not-allowed}
+body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(button,input,select,[role='combobox'],[role='option']):focus-visible{outline:3px solid rgba(227,180,75,.35);outline-offset:2px}
 body :is(.scientific-judge-applications,.page-container) :is(.sp-card,.award-card):not(.is-closed):hover{transform:translateY(-2px)}
 body :is(.scientific-judge-applications,.page-container) :is(.sp-card.is-closed,.award-card.is-closed){transform:none;box-shadow:none;cursor:not-allowed}
 @media (prefers-reduced-motion: reduce){
-body .statrow>.scard,body .seg-chip,body .exc-filter-row>.filter-field .filter-search,body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn,.sp-card,.award-card){transition:none;transform:none}
-body .statrow>.scard:hover,body .seg-chip:hover,body .exc-filter-row>.filter-field .filter-search:hover,body :is(.locks-page,.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn,.sp-card,.award-card):hover{transform:none}
+body .statrow>.scard,body .seg-chip,body .exc-filter-row>.filter-field .filter-search,body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn,.sp-card,.award-card){transition:none;transform:none}
+body .statrow>.scard:hover,body .seg-chip:hover,body .exc-filter-row>.filter-field .filter-search:hover,body :is(.evaluations-page,.notes-page,.applications-page,.scientific-judge-applications,.page-container) :is(.btn,.sp-btn,.enter-btn,.sp-card,.award-card):hover{transform:none}
 }
-/* ── التعديلات الاستثنائية: فوكس رمادي هادئ فقط (ممنوع الدهبي على الفوكس)،
+
+/* ── التعديلات الاستثنائية: فوكس ذهبي هادئ فقط،
    وX دائرة 36px في مودالاتها الموحّدة (.exc-modal). */
 body .exc-page :is(button,input,select,[role='combobox'],[role='option']):focus-visible{outline:3px solid rgba(227,180,75,.35)!important;outline-offset:2px}
 body .exc-page app-pagination :is(button):focus-visible{outline:3px solid rgba(227,180,75,.35)!important;outline-offset:2px}
-/* هيدر مودالات الاستثناءات = نفس بانر الهيدر والدروّار */
-body app-modal.exc-modal .modal-header{background:linear-gradient(135deg,#0f1e3d 0%,#1b2f5c 100%);border-bottom:none}
-body app-modal.exc-modal .modal-header .modal-title-wrapper h2{color:#fff;font-size:20px}
-body app-modal.exc-modal .modal-header .modal-icon{inline-size:44px;block-size:44px;border-radius:12px;background:linear-gradient(135deg,#f2d27e 0%,#e3b44b 100%);color:#3b2a05;box-shadow:none}
-body app-modal.exc-modal .modal-header .modal-icon.icon-edit{background:linear-gradient(135deg,#f2d27e 0%,#e3b44b 100%);box-shadow:none}
-body app-modal.exc-modal .modal-header .close-btn{inline-size:36px;block-size:36px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff}
-body app-modal.exc-modal .modal-header .close-btn:hover{background:rgba(255,255,255,.18);color:#fff;transform:none}
+/* هيدر مودالات الاستثناءات بقى من مكوّن app-modal نفسه (هيرو موحّد) — هنا الفوكس الذهبي فقط */
 body app-modal.exc-modal :focus-visible{outline:3px solid rgba(227,180,75,.35)!important;outline-offset:2px}
 
-/* ===== exceptions shared (screens) ===== */
-/* لغة موحّدة لشاشات التعديلات الاستثنائية الخمس — تُحمّل بعد CSS كل شاشة.
-   الفوكس رمادي هادئ فقط، من غير أي دهبي. */
+/* ============================================================================
+   المودالات الموحّدة: هيدر هيرو + سكرول داخلي + فوتر لازق + فورم موحّد
+   (app-modal المشترك + المودالات المخصصة .modal-card / .hd-modal-card)
+   ========================================================================== */
+
+/* الشيل المشترك: الهيدر ثابت فوق .modal-scroll، والفوتر يلزق تحت أثناء السكرول */
+body app-modal .modal-scroll > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+
+body app-modal .modal-scroll > * {
+  flex-shrink: 0;
+}
+
+body app-modal .modal-scroll > form > *,
+body app-modal .modal-scroll > .modal-body {
+  flex-shrink: 0;
+}
+
+/* جسم الفورم ياخد المساحة الفاضية فيزق الفوتر لتحت لما المحتوى قصير */
+body app-modal .modal-scroll .exc-modal-body-pad,
+body app-modal .modal-scroll > .modal-body,
+body app-modal .modal-scroll > form > .modal-body {
+  flex: 1 0 auto;
+}
+
+body app-modal .modal-scroll .exc-modal-foot,
+body app-modal .modal-scroll .modal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  background: #fff;
+  box-shadow: 0 -8px 18px -14px rgba(15, 30, 61, 0.35);
+}
+
+/* هيدر مخصص جوه app-modal (hideHeader): نفس هیرو الهيدر المشترك + ثابت أثناء السكرول */
+body app-modal .modal-scroll > .modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  border-bottom: none;
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+}
+
+body app-modal .modal-scroll > .modal-header::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+}
+
+body app-modal .modal-scroll > .modal-header::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: 2px;
+  background: linear-gradient(90deg, rgba(227, 180, 75, 0), rgba(227, 180, 75, 0.75), rgba(227, 180, 75, 0));
+}
+
+body app-modal .modal-scroll > .modal-header :is(h2, h3, .modal-title) {
+  color: #fff !important;
+}
+
+body app-modal .modal-scroll > .modal-header .modal-icon {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  color: #3b2a05;
+  box-shadow:
+    0 0 0 1px rgba(227, 180, 75, 0.55),
+    0 0 0 7px rgba(227, 180, 75, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+body app-modal .modal-scroll > .modal-header :is(.close-btn, .icon-btn, .btn--close) {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+body app-modal .modal-scroll > .modal-header :is(.close-btn, .icon-btn, .btn--close):hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+
+/* المودالات المخصصة (قوائم النشر: .modal-card + تفاصيل النشر: .hd-modal-card): نفس الهيرو */
+body .modal-overlay .modal-card .modal-header,
+body .hd-modal-overlay .hd-modal-header {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  border-bottom: none;
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+}
+
+body .modal-overlay .modal-card .modal-header::before,
+body .hd-modal-overlay .hd-modal-header::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+}
+
+body .modal-overlay .modal-card .modal-header::after,
+body .hd-modal-overlay .hd-modal-header::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: 2px;
+  background: linear-gradient(90deg, rgba(227, 180, 75, 0), rgba(227, 180, 75, 0.75), rgba(227, 180, 75, 0));
+}
+
+body .modal-overlay .modal-card .modal-header :is(h2, h3, .modal-title),
+body .hd-modal-overlay .hd-modal-header .hd-modal-title {
+  color: #fff;
+  font-weight: 800;
+}
+
+body .modal-overlay .modal-card .modal-header .modal-icon,
+body .hd-modal-overlay .hd-modal-header .hd-modal-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  color: #3b2a05;
+  font-size: 18px;
+  box-shadow:
+    0 0 0 1px rgba(227, 180, 75, 0.55),
+    0 0 0 7px rgba(227, 180, 75, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.28);
+}
+
+body .hd-modal-overlay .hd-modal-header .hd-modal-icon--danger {
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  color: #3b2a05;
+}
+
+body .modal-overlay .modal-card .modal-header :is(.modal-close, .close-btn, .btn--close),
+body .hd-modal-overlay .hd-modal-header :is(.hd-modal-close, .close-btn, .btn--close) {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  flex: none;
+}
+
+body .modal-overlay .modal-card .modal-header :is(.modal-close, .close-btn, .btn--close):hover,
+body .hd-modal-overlay .hd-modal-header :is(.hd-modal-close, .close-btn, .btn--close):hover {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* فوتر الكروت المخصصة يلزق تحت أثناء سكرول الكارت */
+body .hd-modal-card .hd-modal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+}
+
+body .modal-card {
+  border-radius: 20px;
+}
+
+/* ===== فورم موحّد جوه كل المودالات ===== */
+body .modal .form-group > label,
+body .modal-card .form-group > label,
+body .hd-modal-card .form-group > label,
+body .modal-card .hd-form-label,
+body .hd-modal-card .hd-form-label {
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  color: #0f1e3d;
+}
+
+body .modal .form-control,
+body .modal-card .form-control,
+body .hd-modal-card .form-control,
+body .modal .hd-input,
+body .hd-modal-card .hd-input,
+body .modal .field,
+body .modal-card .field,
+body .hd-modal-card .field {
+  border: 1px solid #dbe4f0;
+  border-radius: 11px;
+  background: #fff;
+}
+
+body .modal .form-control:focus,
+body .modal-card .form-control:focus,
+body .hd-modal-card .form-control:focus,
+body .modal .hd-input:focus,
+body .hd-modal-card .hd-input:focus,
+body .modal .field:focus,
+body .modal-card .field:focus,
+body .hd-modal-card .field:focus {
+  border-color: #e3b44b;
+  box-shadow: 0 0 0 3px rgba(227, 180, 75, 0.35);
+  outline: none;
+}
+
+/* أزرار فوتر المودالات: مقاس موحّد 40px */
+body .modal .modal-footer .btn,
+body .modal-card .modal-footer .btn,
+body .hd-modal-card .hd-modal-footer .btn {
+  min-block-size: 40px;
+  min-inline-size: 104px;
+  border-radius: 11px;
+  font-weight: 800;
+}
+
+/* ===== نظام التعديلات الاستثنائية الموحّد — المصدر الوحيد =====
+   تستخدمه صفحات الاستثناءات (أهلية · تحكيمات · ملاحظات · طلبات · سجل)
+   وصفحات المحكّم المشاركة لكلاسات exc-*.
+   المقاسات الموحّدة: عرض المحتوى 1360 (تضبطه كلاسات الصفحات)،
+   أزرار الفلاتر والمودالات 40px، أزرار صفوف الجدول 32px، الحقول 40px،
+   مسافة بين الأقسام 16px، زوايا الكروت والجداول 20px والفلاتر 20px،
+   فجوات الأزرار: أزرار صفوف الجدول 8px، فوتر المودالات ومجموعات الأزرار 12px. */
+.exc-page {
+  --warn: #7a560f;
+  --warn-bg: #fdf7e7;
+  --warn-line: #efdfb8;
+  --blue: #24548c;
+  --blue-bg: #eef4fc;
+  --blue-line: #cfe0f5;
+}
 
 .exc-page {
   display: flex;
   flex-direction: column;
   gap: 0;
   padding: 24px 24px 32px;
+  max-inline-size: 1440px;
+  margin-inline: auto;
+  inline-size: 100%;
   box-sizing: border-box;
 }
 
@@ -929,13 +1031,13 @@ body app-modal.exc-modal :focus-visible{outline:3px solid rgba(227,180,75,.35)!i
 
 .exc-page app-searchable-select :focus-visible,
 .exc-page app-exc-search :focus-visible,
-.exc-page app-exc-history-drawer :focus-visible,
+.exc-page app-exc-history-modal :focus-visible,
 .exc-page app-exc-finish-modal :focus-visible {
   outline: 3px solid rgba(227, 180, 75, 0.35) !important;
   outline-offset: 2px;
 }
 
-/* أزرار موحّدة 40px */
+/* أزرار موحّدة 40px للاستخدام المباشر في القوالب */
 .exc-btn-gold {
   display: inline-flex;
   align-items: center;
@@ -987,12 +1089,12 @@ body app-modal.exc-modal :focus-visible{outline:3px solid rgba(227,180,75,.35)!i
   cursor: not-allowed;
 }
 
-/* شريط فلاتر: كارت أبيض موحّد، كل حقل 40px وليبل فوقه، فجوة 10px */
+/* شريط فلاتر: كارت أبيض radius 20 وحشو 15/20 وفجوة 12، وكل حقل 40px */
 .exc-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 10px;
+  gap: 12px;
   background: #fff;
   border: 1px solid #e6ecf4;
   border-radius: 20px;
@@ -1018,41 +1120,6 @@ body app-modal.exc-modal :focus-visible{outline:3px solid rgba(227,180,75,.35)!i
   flex-basis: 170px;
 }
 
-.exc-filter-bar .exc-filter-clear {
-  margin-inline-start: auto;
-}
-
-/* شريط فلاتر الطلبات المسندة (النشر العلمي) — يلف بنظام من غير سكرول أفقي */
-body .exc-filter-row {
-  flex-wrap: wrap !important;
-  overflow: visible !important;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-/* هيرو تفاصيل الاستثناءات = نفس بانر الهيدر والدراور (تدرج كحلي واحد) */
-body .detail-page .detail-header {
-  background: linear-gradient(135deg, #0f1e3d 0%, #1b2f5c 100%) !important;
-  color: #fff;
-  border-radius: 16px;
-  border: none;
-}
-body .detail-page .detail-header h1 {
-  color: #fff !important;
-  font-size: 20px;
-}
-body .detail-page .detail-header .detail-sub {
-  color: rgba(255, 255, 255, 0.78) !important;
-  font-size: 11.5px;
-}
-body .detail-page .detail-header .detail-avatar {
-  inline-size: 44px;
-  block-size: 44px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #f2d27e 0%, #e3b44b 100%);
-  color: #3b2a05;
-}
-
 .exc-filter-label {
   font-size: 12px;
   font-weight: 700;
@@ -1073,11 +1140,21 @@ body .detail-page .detail-header .detail-avatar {
   box-sizing: border-box;
 }
 
-.exc-filter-clear {
-  flex: 0 0 auto;
+/* زر مسح الفلاتر بنفس ارتفاع الحقول (40px) وآخر الشريط */
+body .exc-page button.exc-filter-clear {
+  margin-inline-start: auto;
+  block-size: 40px;
 }
 
-/* جدول موحّد */
+/* شريط فلاتر الطلبات المسندة (النشر العلمي) — يلف بنظام من غير سكرول أفقي */
+body .exc-filter-row {
+  flex-wrap: wrap !important;
+  overflow: visible !important;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+/* جدول موحّد: رأس 44px، خلية 13/16، أول عمود 20 يمين وآخر 20 شمال */
 .exc-table-wrap {
   border: 1px solid #e6ecf4;
   border-radius: 20px;
@@ -1100,6 +1177,14 @@ body .detail-page .detail-header .detail-avatar {
   color: #0f1e3d;
 }
 
+.exc-table-range {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8a97ac;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .exc-table {
   inline-size: 100%;
   border-collapse: collapse;
@@ -1119,12 +1204,12 @@ body .detail-page .detail-header .detail-avatar {
 
 .exc-table tbody td {
   padding: 13px 16px;
-  border-block-end: 1px solid #f1f4f9;
+  border-block-end: 1px solid #eef2f8;
   color: #1e293b;
   vertical-align: middle;
 }
 
-.exc-table tbody tr { height: 60px; }
+.exc-table thead tr { height: 44px; }
 
 .exc-table th:first-child,
 .exc-table td:first-child { padding-inline-start: 20px; }
@@ -1133,7 +1218,7 @@ body .detail-page .detail-header .detail-avatar {
 .exc-table td:last-child { padding-inline-end: 20px; }
 
 .exc-table tbody tr:hover {
-  background: #f8fafd;
+  background: #f9fbff;
 }
 
 .exc-table tbody tr:last-child td {
@@ -1145,6 +1230,34 @@ body .detail-page .detail-header .detail-avatar {
   text-align: end;
 }
 
+.exc-table tbody .cell-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* عمود الإجراءات على قد محتواه في صفحات الاستثناءات
+   (يلغي العرض الثابت 200px من قواعد صفحات المحكّم المشتركة أعلاه) */
+body .exc-page .exc-table .cell-actions {
+  inline-size: auto;
+  min-inline-size: 0;
+}
+
+/* أزرار إجراءات الصف: 32px موحّدة في كل جداول الاستثناءات */
+body .exc-page .exc-table .btn {
+  block-size: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+body .exc-page .exc-table .btn i {
+  font-size: 11px;
+}
+
 .exc-avatar {
   flex: 0 0 34px;
   inline-size: 34px;
@@ -1154,9 +1267,9 @@ body .detail-page .detail-header .detail-avatar {
   justify-content: center;
   border-radius: 50%;
   background: #eef2f8;
-  border: 1px solid #e9eef6;
+  border: 1px solid #e6ecf4;
   color: #1b2f5c;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
 }
 
@@ -1175,16 +1288,94 @@ body .detail-page .detail-header .detail-avatar {
 }
 
 .exc-cell-name {
-  font-weight: 700;
-  color: #0f1e3d;
-  overflow-wrap: anywhere;
+  font-weight: 800;
+  font-size: 13px;
+  color: #16233b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-inline-size: 240px;
 }
 
 .exc-cell-sub {
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
-  color: #64748b;
+  color: #93a2b8;
   overflow-wrap: anywhere;
+}
+
+/* شيب كود الطلب أسفل اسم المتقدم */
+.exc-code-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border: 1px solid #e6eaf2;
+  border-radius: 6px;
+  background: #f5f8fc;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #5b6e8c;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* شيب حالة/حكم بنقطة ملوّنة */
+.exc-state-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.exc-state-chip::before {
+  content: '';
+  flex: 0 0 7px;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.exc-state-chip--gray {
+  background: #f1f4f8;
+  border-color: #e2e8f0;
+  color: #8a97ac;
+}
+
+.exc-state-chip--amber {
+  background: #fdf7e7;
+  border-color: #efdfb8;
+  color: #7a560f;
+}
+
+.exc-state-chip--green {
+  background: #eef6f1;
+  border-color: #cfe8d8;
+  color: #2f6b45;
+}
+
+.exc-state-chip--red {
+  background: #fdf0ef;
+  border-color: #f3d2cc;
+  color: #b42318;
+}
+
+/* نص الملاحظة: سطرين كحد أقصى مع العنوان الكامل في title */
+.exc-note-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
 }
 
 .exc-row-btn {
@@ -1219,7 +1410,11 @@ body .detail-page .detail-header .detail-avatar {
   padding-block: 28px !important;
 }
 
-/* حقول المودالات: ليبل واضح فوق كل حقل */
+.exc-score-empty {
+  color: #93a2b8;
+}
+
+/* حقول المودالات والفورم: ليبل واضح فوق كل حقل، الحقل 40px */
 .exc-form-group {
   display: flex;
   flex-direction: column;
@@ -1246,6 +1441,12 @@ body .detail-page .detail-header .detail-avatar {
   box-sizing: border-box;
 }
 
+.exc-form-control:focus {
+  border-color: #e3b44b;
+  box-shadow: 0 0 0 3px rgba(227, 180, 75, 0.35);
+  outline: none;
+}
+
 textarea.exc-form-control {
   block-size: auto;
   min-block-size: 64px;
@@ -1259,18 +1460,25 @@ textarea.exc-form-control {
   gap: 12px;
 }
 
+/* فوتر المودالات: أزرار 40px بعرض أدنى مريح — لكل أنواع الأزرار */
 .exc-modal-foot {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 12px;
   padding: 14px 20px 18px;
   border-block-start: 1px solid #e9eef6;
 }
 
-.exc-modal-foot .exc-btn-gold,
-.exc-modal-foot .exc-btn-secondary {
+body .exc-modal-foot button.btn,
+body .exc-modal-foot .exc-btn-gold,
+body .exc-modal-foot .exc-btn-secondary {
   block-size: 40px;
+  min-inline-size: 108px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 800;
 }
 
 .exc-field-error {
@@ -1284,4 +1492,58 @@ textarea.exc-form-control {
   .exc-form-row-2 {
     grid-template-columns: 1fr;
   }
+
+  .exc-modal-foot {
+    flex-wrap: wrap;
+  }
+
+  .exc-modal-foot .btn,
+  .exc-modal-foot .exc-btn-gold,
+  .exc-modal-foot .exc-btn-secondary {
+    flex: 1 1 140px;
+  }
+}
+
+/* ===== فورمات الاستثناءات: الدروب داون فوق كل حاجة + حالات الحقول =====
+   القائمة المفتوحة من app-searchable-select بتتنقل لـ <body> بموضع محسوب
+   (portal) فمفيش overflow عند أي أب يقدر يقصّها؛ القواعد دي شبكة أمان
+   لأول إطار قبل النقل ولأي قائمة منسدلة لسة في مكانها. */
+.exc-page .exc-filter-bar {
+  position: relative;
+  z-index: 3;
+  overflow: visible;
+}
+
+body .exc-page app-searchable-select:has(.ss-menu),
+body app-modal.exc-modal app-searchable-select:has(.ss-menu) {
+  z-index: 90;
+}
+
+/* حقل فيه خطأ تحقق: حدود حمراء هادية + خلفية خفيفة، والدروب داون بنفس اللون */
+.exc-form-group:has(.exc-field-error) .exc-form-control {
+  border-color: #d92d20;
+  background: #fffafa;
+}
+
+.exc-form-group:has(.exc-field-error) .exc-form-control:focus {
+  border-color: #d92d20;
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.16);
+}
+
+.exc-form-group:has(.exc-field-error) app-searchable-select .ss-control {
+  border-color: #d92d20;
+}
+
+.exc-form-control::placeholder,
+.exc-filter-input::placeholder {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.exc-form-control:disabled,
+.exc-filter-input:disabled {
+  background: #f1f5f9;
+  color: #8a97ac;
+  cursor: not-allowed;
+  opacity: 0.75;
 }

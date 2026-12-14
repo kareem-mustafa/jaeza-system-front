@@ -67,6 +67,24 @@ export function formatDdMmYyyy(value: string | Date | null | undefined): string 
   return `${dd}/${mm}/${yyyy}`;
 }
 
+/**
+ * تاريخ ووقت للعرض بأرقام لاتينية موحّدة: `13/12/2026 9:05 م`.
+ * يُستخدم في كل سجلات التعديلات بدل صيغ `toLocale*` أو أنابيب التاريخ المتعددة.
+ */
+export function formatDdMmYyyyTime(value: string | Date | null | undefined): string {
+  if (!value) return '—';
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const yyyy = date.getFullYear();
+  const hours24 = date.getHours();
+  const hour12 = hours24 % 12 || 12;
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const suffix = hours24 < 12 ? 'ص' : 'م';
+  return `${dd}/${mm}/${yyyy} ${hour12}:${minutes} ${suffix}`;
+}
+
 /** هل يقع التاريخ داخل المدى (شامل الطرفين)؟ التاريخ الغائب/غير الصالح يمرّ. */
 export function dateInRange(
   value: string | Date | null | undefined,

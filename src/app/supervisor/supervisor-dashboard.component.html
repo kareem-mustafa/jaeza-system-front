@@ -9,7 +9,6 @@
 
           <div class="welcome-avatar" aria-hidden="true">
             <span>{{ getUserInitial(currentUser) }}</span>
-            <span class="online-dot"></span>
           </div>
 
           <div class="welcome-text">
@@ -20,32 +19,25 @@
             <p>متابعة المتقدمين والمحكّمين والطلبات</p>
           </div>
 
-          <!-- الجائزة والقطاع على الشمال -->
+          <!-- الهيكل الأكاديمي المختار: الجائزة ← القطاع (على الشمال) -->
           <div class="selected-prize-info" *ngIf="selectedPrize || selectedSector">
             <span class="prize-badge" *ngIf="selectedPrize">
-              <i class="fas fa-award"></i>
+              <i class="fas fa-award" aria-hidden="true"></i>
               {{ selectedPrize.title }}
             </span>
             <span class="prize-badge" *ngIf="selectedSector">
-              <i class="fas fa-layer-group"></i>
+              <i class="fas fa-layer-group" aria-hidden="true"></i>
               {{ selectedSector.title }}
             </span>
           </div>
 
           <div class="selected-prize-info" *ngIf="!selectedPrize && !selectedSector">
             <span class="prize-badge">
-              <i class="fas fa-info-circle"></i>
+              <i class="fas fa-info-circle" aria-hidden="true"></i>
               لم يتم اختيار جائزة
             </span>
           </div>
 
-        </div>
-
-        <div class="welcome-actions">
-          <a class="btn-hero-primary" [routerLink]="getApplicationsRoute()">
-            <i class="fas fa-clipboard-list" aria-hidden="true"></i>
-            الطلبات
-          </a>
         </div>
       </header>
 

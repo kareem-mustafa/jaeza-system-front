@@ -94,6 +94,7 @@ export interface NotificationTypeMeta {
   icon: string;
   color: string;
   bg: string;
+  label: string;
 }
 
 export const NOTIFICATION_TYPE_META: Record<
@@ -104,51 +105,73 @@ export const NOTIFICATION_TYPE_META: Record<
     icon: 'fa-solid fa-file-circle-check',
     color: 'var(--brand-700)',
     bg: 'var(--brand-100)',
+    label: 'طلب جديد',
   },
   APPLICATION_ENTRY_ADDED: {
     icon: 'fa-solid fa-file-circle-plus',
     color: 'var(--brand-700)',
     bg: 'var(--brand-100)',
+    label: 'إضافة جديدة على الطلب',
   },
   APPLICATION_GRIEVANCE_SUBMITTED: {
     icon: 'fa-solid fa-scale-balanced',
     color: 'var(--warning-text)',
     bg: 'var(--warning-bg)',
+    label: 'تظلّم جديد',
   },
   APPLICATION_STATUS_CHANGED: {
     icon: 'fa-solid fa-arrows-rotate',
     color: 'var(--brand-700)',
     bg: 'var(--brand-100)',
+    label: 'تحديث حالة الطلب',
   },
   AWARD_OPEN: {
     icon: 'fa-solid fa-trophy',
     color: 'var(--warning-text)',
     bg: 'var(--warning-bg)',
+    label: 'فتح باب التقديم',
   },
   JOURNAL_ENTRY_STATUS_CHANGED: {
     icon: 'fa-solid fa-book-open',
     color: 'var(--purple)',
     bg: 'var(--purple-light)',
+    label: 'تحديث حالة البحث',
   },
   JUDGES_ASSIGNED: {
     icon: 'fa-solid fa-gavel',
     color: 'var(--purple)',
     bg: 'var(--purple-light)',
+    label: 'تعيين المحكّمين',
   },
   JUDGING_STARTED: {
     icon: 'fa-solid fa-play',
     color: 'var(--brand-700)',
     bg: 'var(--brand-100)',
+    label: 'بدء التحكيم',
   },
   JUDGING_FINISHED: {
     icon: 'fa-solid fa-flag-checkered',
     color: 'var(--success-text, var(--brand-700))',
     bg: 'var(--brand-100)',
+    label: 'انتهاء التحكيم',
+  },
+  application_note: {
+    icon: 'fa-solid fa-note-sticky',
+    color: 'var(--warning-text)',
+    bg: 'var(--warning-bg)',
+    label: 'ملاحظة على طلب',
+  },
+  judge_note: {
+    icon: 'fa-solid fa-gavel',
+    color: 'var(--purple)',
+    bg: 'var(--purple-light)',
+    label: 'ملاحظة تحكيم',
   },
   SYSTEM: {
     icon: 'fa-solid fa-bell',
     color: 'var(--text-muted)',
     bg: 'var(--bg-soft)',
+    label: 'تنبيه عام',
   },
 };
 

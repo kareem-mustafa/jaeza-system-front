@@ -13,8 +13,12 @@ import { Subject, takeUntil } from 'rxjs';
 import { InAppNotificationStore } from '../../core/services/in-app-notification.store';
 import { InAppNotificationService } from '../../core/services/in-app-notification.service';
 import { NotificationNavigationService } from '../../core/services/notification-navigation.service';
-import { Notification } from '../../core/models/notification';
-import { timeAgo } from '../../core/utils/time-ago';
+import {
+  Notification,
+  resolveNotificationMeta,
+  NotificationTypeMeta,
+} from '../../core/models/notification';
+import { timeAgo, formatNotificationDate } from '../../core/utils/time-ago';
 
 @Component({
   selector: 'app-notification',
@@ -129,6 +133,19 @@ export class NotificationComponent implements OnInit, OnDestroy {
 
   timeAgo(value: string | undefined): string {
     return timeAgo(value);
+  }
+
+  fullDate(value: string | undefined): string {
+    return formatNotificationDate(value);
+  }
+
+  meta(n: Notification): NotificationTypeMeta {
+    return resolveNotificationMeta(n.notificationType);
+  }
+
+  bellAriaLabel(): string {
+    if (this.unreadCount <= 0) return 'الإشعارات، لا توجد إشعارات غير مقروءة';
+    return `الإشعارات، لديك ${this.unreadCount} إشعار غير مقروء`;
   }
 
   isUnread(n: Notification): boolean {

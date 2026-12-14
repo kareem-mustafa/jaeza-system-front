@@ -46,12 +46,12 @@ import { ApplicantDashboardComponent } from './applicant/applicant-dashboard.com
 import { NavBarComponent } from './components/nav-bar/nav-bar.component';
 import { ProfilesComponent } from './shared/profiles/profiles.component';
 import { NotificationComponent } from './components/notification/notification.component';
-import { PwaInstallComponent } from './components/pwa-install/pwa-install.component';
+// import { PwaInstallComponent } from './components/pwa-install/pwa-install.component'; // PWA مُعطّل
 import { AttachmentPreviewComponent } from './components/attachment-preview/attachment-preview.component';
 import { ToggleSwitchComponent } from './components/toggle-switch/toggle-switch.component';
 import { NotificationsComponent } from './shared/notifications/notifications.component';
 import { ApplicationListComponent } from './scientific-publishing/application-list/application-list.component';
-import { ServiceWorkerModule } from '@angular/service-worker';
+// import { ServiceWorkerModule } from '@angular/service-worker'; // PWA مُعطّل
 import { ToastrModule } from 'ngx-toastr';
 import { environment } from './environments/environment';
 import { ReportsComponent } from './shared/reports/reports.component';
@@ -76,6 +76,7 @@ import { AwardFormHeaderComponent } from './shared/ui/award-form/award-form-head
 import { AwardFormSectionComponent } from './shared/ui/award-form/award-form-section.component';
 import { FieldScoreHintComponent } from './shared/ui/award-form/field-score-hint.component';
 import { SearchableSelectComponent } from './shared/ui/searchable-select/searchable-select.component';
+import { ApplicantNotesComponent } from './shared/ui/applicant-notes/applicant-notes.component';
 import { ExcHeaderComponent } from './exceptions/shared/exc-header.component';
 import { ExcStatCardsComponent } from './exceptions/shared/exc-stat-cards.component';
 import { ExcSearchComponent } from './exceptions/shared/exc-search.component';
@@ -165,7 +166,7 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     NavBarComponent,
     ProfilesComponent,
     NotificationComponent,
-    PwaInstallComponent,
+    // PwaInstallComponent, // PWA مُعطّل
     AttachmentPreviewComponent,
     ToggleSwitchComponent,
     ApplicationListComponent,
@@ -197,6 +198,7 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     AwardFormSectionComponent,
     FieldScoreHintComponent,
     SearchableSelectComponent,
+    ApplicantNotesComponent,
 
     // Superiority (القطاع العلمي)
     SuperiorityListComponent,
@@ -282,10 +284,10 @@ import { ScientificJudgeApplicationsComponent } from './scientific-publishing/sc
     }),
     FormsModule,
     ReactiveFormsModule,
-    ServiceWorkerModule.register('ngsw-worker.js', {
-      enabled: environment.production,
-      registrationStrategy: 'registerWhenStable:30000',
-    }),
+//     ServiceWorkerModule.register('ngsw-worker.js', {
+//       enabled: environment.production,
+//       registrationStrategy: 'registerWhenStable:30000',
+//     }),
   ],
   providers: [
     AuthService,

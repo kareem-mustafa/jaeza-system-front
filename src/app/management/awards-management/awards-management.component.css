@@ -1222,18 +1222,41 @@ app-modal.view-modal { --app-modal-max-width: 720px; }
 
 /* -------- Header (redesigned) -------- */
 
+/* هيدر الهيرو الموحّد — نفس توكينز .hero */
 .view-modal-header {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  background: linear-gradient(135deg,
-    var(--bg-soft) 0%,
-    var(--bg-soft) 50%,
-    rgba(20, 47, 76, 0.12) 100%);
-  border-bottom: 2px solid var(--bg-soft);
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+  color: #fff;
+  border-bottom: none;
   padding: 18px 24px;
   flex-wrap: wrap;
+}
+
+.view-modal-header::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+}
+
+.view-modal-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  block-size: 2px;
+  background: linear-gradient(90deg, rgba(227, 180, 75, 0), rgba(227, 180, 75, 0.75), rgba(227, 180, 75, 0));
 }
 
 .view-modal-header .modal-title-wrapper {
@@ -1245,17 +1268,20 @@ app-modal.view-modal { --app-modal-max-width: 720px; }
 }
 
 .view-modal-header .view-icon {
-  background: linear-gradient(135deg, var(--primary), var(--primary-darker));
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
   width: 48px;
   height: 48px;
   font-size: 20px;
-  border-radius: var(--radius-md);
-  box-shadow: 0 6px 16px rgba(20, 47, 76, 0.35);
+  border-radius: 13px;
+  box-shadow:
+    0 0 0 1px rgba(227, 180, 75, 0.55),
+    0 0 0 7px rgba(227, 180, 75, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.28);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--bg-white);
+  color: #3b2a05;
 }
 
 .view-modal-header .view-header-text {
@@ -1270,7 +1296,7 @@ app-modal.view-modal { --app-modal-max-width: 720px; }
   margin: 0;
   font-size: 19px;
   font-weight: 800;
-  color: var(--primary-darker);
+  color: #fff;
   line-height: 1.3;
   word-break: break-word;
 }
@@ -1280,18 +1306,18 @@ app-modal.view-modal { --app-modal-max-width: 720px; }
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
-  color: var(--primary);
+  color: rgba(255, 255, 255, 0.8);
   font-weight: 600;
   flex-wrap: wrap;
 }
 
 .view-modal-header .view-header-text .view-sub i {
-  color: var(--primary);
+  color: #e3b44b;
   font-size: 12px;
 }
 
 .view-modal-header .view-header-text .view-sub-sep {
-  color: var(--border);
+  color: rgba(255, 255, 255, 0.4);
   font-size: 10px;
 }
 
@@ -2052,18 +2078,16 @@ table tbody td {
 .awards-page .btn.btn-primary,
 .awards-page .btn.btn-gold,
 .awards-page .btn-hero-add {
-  background: var(--tm-navy, #0f1e3d);
-  background-image: none;
-  color: #ffffff;
-  border: 1.5px solid var(--tm-gold, #e3b44b);
+  background: linear-gradient(145deg, #f0d27a, var(--tm-gold, #e3b44b) 55%, #c99a2e);
+  color: #0f1e3d;
+  border: 1.5px solid #b98d20;
   border-radius: 14px;
-  box-shadow: none;
+  box-shadow: 0 10px 22px -10px rgba(201, 154, 46, 0.55);
 }
 .awards-page .btn.btn-primary:hover:not(:disabled),
 .awards-page .btn.btn-gold:hover:not(:disabled),
 .awards-page .btn-hero-add:hover:not(:disabled) {
-  background: var(--tm-navy-2, #1b2f5c);
-  background-image: none;
+  background: linear-gradient(145deg, #f6dd96, #eec95f 55%, #d4a437);
 }
 .awards-page .btn.btn-primary:disabled,
 .awards-page .btn.btn-gold:disabled,
@@ -2134,4 +2158,224 @@ table tbody td {
 }
 @media (max-width: 480px) {
   .awards-page .stat-value { font-size: 20px; }
+}
+
+/* ============================================================
+   تحسينات الصفحة والأزرار — الهيرو الصف واحد، زر ذهبي مصمت،
+   أزرار صفوف مدمجة، كروت إحصاء قابلة للضغط كفلاتر
+   ============================================================ */
+
+/* الهيرو: أيقونة + نص + زر في صف واحد (كان بيتراكم عمودي لأن
+   كلاسات `.page-header.hero` ماكانتش مطبقة على العنصر) */
+.awards-page .hero.page-header { align-items: center; }
+.awards-page .hero .btn-hero-add { margin-inline-start: auto; }
+
+/* الزر الأساسي الذهبي المصمت (إضافة / حفظ) — فوق الهيرو الكحلي
+   لازم يبان ذهبي كامل، مش حدود ذهبية على خلفية كحلي */
+.awards-page .btn.btn--create {
+  background: linear-gradient(145deg, #f0d27a, var(--tm-gold, #e3b44b) 55%, #c99a2e);
+  color: #0f1e3d;
+  border: 1.5px solid #b98d20;
+  border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 10px 22px -10px rgba(201, 154, 46, 0.6);
+}
+.awards-page .btn.btn--create:hover:not(:disabled) {
+  background: linear-gradient(145deg, #f6dd96, #eec95f 55%, #d4a437);
+  transform: translateY(-1px);
+}
+.awards-page .btn.btn--create:active:not(:disabled) { transform: translateY(0); }
+.awards-page .btn.btn--create:disabled {
+  background: var(--bg-soft);
+  border-color: var(--border-light);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+/* زر الإضافة في الهيرو: أكبر + علامة + داخل دائرة كحلية */
+.awards-page .btn.btn--create.btn-hero-add {
+  height: 48px;
+  min-width: 0;
+  padding: 0 22px;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 800;
+}
+.awards-page .btn.btn--create.btn-hero-add:hover:not(:disabled) { transform: translateY(-2px); }
+.awards-page .btn-hero-add__icon {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #0f1e3d;
+  color: var(--gold-1, #e3b44b);
+  font-size: 12px;
+}
+
+/* أزرار المودال: ارتفاع موحّد، ثانوي أبيض بهوية واضحة */
+.awards-page .modal-footer .btn { height: 42px; min-width: 116px; }
+.awards-page .modal-footer .btn.btn--view {
+  background: #fff;
+  border: 1px solid var(--line-2, #dde5f0);
+  color: var(--ink-2, #5a6a85);
+}
+.awards-page .modal-footer .btn.btn--view:hover:not(:disabled) {
+  background: var(--bg-soft);
+  color: var(--primary-darker);
+  border-color: var(--border);
+}
+.awards-page .modal-footer .btn.btn--primary {
+  background: #0f1e3d;
+  border: 1px solid #0f1e3d;
+  color: #fff;
+  box-shadow: 0 8px 18px -10px rgba(15, 30, 61, 0.55);
+}
+.awards-page .modal-footer .btn.btn--primary:hover:not(:disabled) { background: #1b2f5c; }
+
+/* زر إغلاق هيدر العرض: شفاف فوق الكحلي */
+.awards-page .view-header-actions .btn.view-header-close {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  padding: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.awards-page .view-header-actions .btn.view-header-close:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+  filter: none;
+}
+
+/* كروت الإحصاء: قابلة للضغط كفلاتر حالة */
+.awards-page .stat-item[role='button'] {
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.awards-page .stat-item[role='button']:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 12px 28px rgba(15, 23, 42, 0.1));
+}
+.awards-page .stat-item[role='button']:focus-visible {
+  outline: none;
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+.awards-page .stat-item[role='button'].is-active {
+  border-color: var(--tm-gold, #e3b44b);
+  box-shadow: 0 0 0 3px rgba(227, 180, 75, 0.35), var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
+}
+
+/* الفلاتر: ارتفاع موحّد ونص الحالة مش مزحوم بالأيقونة */
+.awards-page .filters-bar .field--select {
+  height: 46px;
+  padding-inline-start: 44px;
+}
+.awards-page .filters-bar .btn.btn--filter {
+  height: 46px;
+  min-width: 112px;
+  background: #fff;
+  border: 1px solid var(--line-2, #dde5f0);
+  color: var(--ink-2, #5a6a85);
+}
+.awards-page .filters-bar .btn.btn--filter:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+  filter: none;
+}
+
+/* رأس الجدول: عنوان + عدّاد نتائج */
+.awards-page .table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-block-end: 1px solid var(--border-light);
+}
+.awards-page .table-head__title {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--primary-darker);
+}
+.awards-page .table-head__title i { color: #b98d20; font-size: 14px; }
+.awards-page .table-head__count {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-light);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* أزرار الصفوف: أيقونات مدمجة 40px بدل أزرار واسعة فارغة */
+.awards-page .row-actions {
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-light);
+  border-radius: 16px;
+}
+.awards-page .row-actions .btn.btn--icon {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.awards-page .row-actions .row-action-btn__text { display: none; }
+.awards-page .row-actions .row-action-btn--view { color: var(--info-text); }
+.awards-page .row-actions .row-action-btn--edit { color: var(--primary); }
+.awards-page .row-actions .row-action-btn--delete { color: var(--danger); }
+.awards-page .row-actions .row-action-btn--view:hover:not(:disabled) {
+  background: var(--info-bg);
+  border-color: var(--info-border);
+  filter: none;
+}
+.awards-page .row-actions .row-action-btn--edit:hover:not(:disabled) {
+  background: var(--bg-soft);
+  border-color: var(--border-light);
+  color: var(--primary-darker);
+  filter: none;
+}
+.awards-page .row-actions .row-action-btn--delete:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  filter: none;
+}
+.awards-page .row-actions .btn.btn--icon:focus-visible {
+  outline: none;
+  box-shadow: var(--tm-focus-ring, 0 0 0 3px rgba(227, 180, 75, 0.45));
+}
+
+/* زر الإضافة في حالة الفراغ */
+.awards-page .empty-state .empty-cta {
+  margin-top: 16px;
+  height: 42px;
+}
+
+/* الموبايل: أزرار الصفوف بتتمدد وبتظهر النصوص، ورأس الجدول بيصغر */
+@media (max-width: 768px) {
+  .awards-page .row-actions .btn.btn--icon {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: 42px;
+  }
+  .awards-page .row-actions .row-action-btn__text { display: inline; }
+  .awards-page .table-head { padding: 14px 16px; }
+  .awards-page .table-head__title { font-size: 14px; }
+  .awards-page .btn.btn--create.btn-hero-add { width: 100%; }
 }

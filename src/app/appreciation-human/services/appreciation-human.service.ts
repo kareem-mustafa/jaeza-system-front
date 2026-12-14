@@ -1,4 +1,4 @@
-﻿import { Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, throwError, map } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -19,6 +19,7 @@ import {
   HumanEvaluationInput,
   HumanMyEvaluation,
 } from '../models/appreciation-human.models';
+import { unwrap, unwrapList, unwrapProp } from '../../core/utils/api-response';
 
 interface SimpleResponse {
   success: boolean;
@@ -42,7 +43,7 @@ export class HumanAppreciationService {
   createApplication(params: HumanCreateParams): Observable<HumanAppreciationApplication> {
     return this.http
       .post<HumanApiResponse<HumanAppreciationApplication>>(this.BASE, params.formData)
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   updateApplication(params: HumanUpdateParams): Observable<HumanAppreciationApplication> {
@@ -51,7 +52,7 @@ export class HumanAppreciationService {
         `${this.BASE}/${params.id}`,
         params.formData,
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   deleteApplication(id: string): Observable<SimpleResponse> {
@@ -65,13 +66,13 @@ export class HumanAppreciationService {
   getApplication(id: string): Observable<HumanAppreciationApplication> {
     return this.http
       .get<HumanApiResponse<HumanAppreciationApplication>>(`${this.BASE}/${id}`)
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   getAllApplications(): Observable<HumanAppreciationApplication[]> {
     return this.http
       .get<HumanApiResponse<HumanAppreciationApplication[]>>(`${this.BASE}/all`)
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   getApplicationsByUserId(userId: string): Observable<HumanAppreciationApplication[]> {
@@ -79,7 +80,7 @@ export class HumanAppreciationService {
       .get<HumanApiResponse<HumanAppreciationApplication[]>>(
         `${this.BASE}/user/${userId}`,
       )
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   getApplicationsByJudge(): Observable<HumanAppreciationApplication[]> {
@@ -87,7 +88,7 @@ export class HumanAppreciationService {
       .get<HumanApiResponse<HumanAppreciationApplication[]>>(
         `${this.BASE}/judge`,
       )
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   /* ============================================================
@@ -102,7 +103,7 @@ export class HumanAppreciationService {
         `${this.BASE}/${params.applicationId}/status`,
         { status: params.status, reason: params.reason },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   assignJudgers(
@@ -115,7 +116,7 @@ export class HumanAppreciationService {
           judgeIds: params.judgeIds,
         },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /* ============================================================
@@ -145,7 +146,7 @@ export class HumanAppreciationService {
       .pipe(
         map(
           (res) =>
-            res.data || { evaluations: [], summary: {} as HumanEvaluationSummary },
+            unwrap(res, 'بيانات التقييمات'),
         ),
       );
   }
@@ -157,7 +158,7 @@ export class HumanAppreciationService {
       .get<HumanApiResponse<HumanEvaluationSummary>>(
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
-      .pipe(map((res) => res.data as HumanEvaluationSummary));
+      .pipe(map((res) => unwrap(res, 'بيانات التقييم') as HumanEvaluationSummary));
   }
 
   updateEvaluationStatus(
@@ -170,7 +171,7 @@ export class HumanAppreciationService {
         `${this.BASE}/${applicationId}/evaluations/${evaluationId}/status`,
         { statusOfJudgment },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   deleteEvaluation(
@@ -192,7 +193,7 @@ export class HumanAppreciationService {
         `${this.BASE}/${applicationId}/judges/me/start`,
         {},
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   finishJudging(applicationId: string): Observable<HumanAppreciationApplication> {
@@ -201,7 +202,7 @@ export class HumanAppreciationService {
         `${this.BASE}/${applicationId}/judges/me/finish`,
         {},
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /* ============================================================
@@ -233,7 +234,7 @@ export class HumanAppreciationService {
         { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(
-        map((res) => res.data as HumanMyEvaluation),
+        map((res) => unwrap(res, 'بيانات التقييم') as HumanMyEvaluation),
         catchError((err: unknown) => {
           if (this.isNotFound(err)) {
             return of({ evaluation: null } as HumanMyEvaluation);
@@ -260,7 +261,7 @@ export class HumanAppreciationService {
         { evaluation },
         { headers: { 'X-Silent-Error': '1' } },
       )
-      .pipe(map((res) => res.data?.evaluation as HumanEvaluation));
+      .pipe(map((res) => unwrapProp(res, 'evaluation', 'بيانات التقييم') as HumanEvaluation));
   }
 
   updateMyEvaluation(
@@ -274,6 +275,6 @@ export class HumanAppreciationService {
         { evaluation },
         { headers: { 'X-Silent-Error': '1' } },
       )
-      .pipe(map((res) => res.data?.evaluation as HumanEvaluation));
+      .pipe(map((res) => unwrapProp(res, 'evaluation', 'بيانات التقييم') as HumanEvaluation));
   }
 }

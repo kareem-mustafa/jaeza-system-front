@@ -1,17 +1,10 @@
-<div class="applications-page exc-page" dir="rtl">
+<div class="applications-page exc-page">
 
-  <!-- الشكل المعتمد (قسم 5.5): هيرو + 4 إحصاءات + 4 فلاتر + جدول + ترقيم -->
-  <header class="hero">
-    <span class="hero-rings" aria-hidden="true"></span>
-    <div class="hero-row">
-      <div class="medal"><i class="fa-solid fa-clock-rotate-left"></i><span class="live"></span></div>
-      <div class="hero-text">
-        <h1 class="hero-title">سجل تعديلات الطلبات</h1>
-        <span class="hairline"></span>
-        <p class="hero-sub">سجل تعديلات بيانات الطلبات: من عدّل، ومتى، والحقل والقيمة قبل التعديل وبعده.</p>
-      </div>
-    </div>
-  </header>
+  <app-exc-header
+    icon="fa-clock-rotate-left"
+    title="سجل تعديلات الطلبات"
+    description="سجل تعديلات بيانات الطلبات: مَن عدّل، ومتى، وأي حقل تغيّر، وقيمته قبل التعديل وبعده."
+  ></app-exc-header>
 
   <app-exc-stat-cards [cards]="countsCards" ariaLabel="ملخص الطلبات"></app-exc-stat-cards>
 
@@ -38,7 +31,11 @@
     </div>
   </div>
 
-  <div class="exc-table-wrap exc-table-wrap--gold">
+  <div class="exc-table-wrap">
+    <div class="exc-table-head">
+      <span class="exc-table-title">الطلبات</span>
+    </div>
+
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل الطلبات..."></app-page-spinner>
 
     <table class="exc-table" *ngIf="!isLoading">
@@ -60,25 +57,28 @@
       </thead>
       <tbody>
         <tr *ngFor="let item of applications; trackBy: trackByApplicationId">
-          <td>
+          <td data-l="المتقدم">
             <span class="exc-cell-person">
               <span class="exc-avatar" aria-hidden="true">{{ applicantInitial(item) }}</span>
               <span class="exc-cell-person-text">
-                <span class="exc-cell-name">{{ item.applicant?.fullName || '—' }}</span>
-                <span class="exc-cell-sub" *ngIf="item.applicant?.email">{{ item.applicant?.email }}</span>
+                <span class="exc-cell-name" [title]="item.applicant?.fullName || ''">{{ item.applicant?.fullName || '—' }}</span>
+                <span class="exc-cell-sub ltr-num" *ngIf="item.applicant?.email">{{ item.applicant?.email }}</span>
               </span>
             </span>
           </td>
-          <td><span class="ltr-num">{{ item.referenceCode || '—' }}</span></td>
-          <td>
+          <td data-l="كود الطلب">
+            <span class="exc-code-chip" *ngIf="item.referenceCode"><bdi dir="ltr">{{ item.referenceCode }}</bdi></span>
+            <span class="exc-score-empty" *ngIf="!item.referenceCode">—</span>
+          </td>
+          <td class="award-cell" data-l="الجائزة · القطاع">
             <span class="exc-cell-person-text">
-              <span class="exc-cell-name">{{ item.prize?.title || '—' }}</span>
-              <span class="exc-cell-sub">{{ item.sector?.title || '—' }}</span>
+              <span class="exc-award-name">{{ item.prize?.title || '—' }}</span>
+              <span class="exc-award-sector">{{ item.sector?.title || '—' }}</span>
             </span>
           </td>
-          <td><span [class]="statusChipClass(item.status)">{{ statusLabel(item.status) }}</span></td>
-          <td class="cell-actions">
-            <button class="btn btn--view" type="button" (click)="openHistory(item)" title="السجل">
+          <td data-l="حالة الطلب"><span [class]="statusChipClass(item.status)">{{ statusLabel(item.status) }}</span></td>
+          <td class="cell-actions" data-l="إجراء">
+            <button class="btn btn--primary" type="button" (click)="openHistory(item)" title="السجل">
               <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
               <span>السجل</span>
             </button>

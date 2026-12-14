@@ -22,6 +22,7 @@ import { environment } from '../../environments/environment';
 import { DEFAULT_ERROR_MESSAGE } from '../utils/error-message';
 import { getUserErrorMessage } from '../utils/user-error-message';
 import { copyErrorPresentationMetadata } from '../utils/error-presentation';
+import { SessionListCache } from '../utils/session-list-cache';
 
 import {
   User,
@@ -70,7 +71,13 @@ export class AuthService {
   private readonly userKey = 'user_data';
 
   private readonly tempUserIdKey = 'temp_userId';
+  // توكن التحقق من البريد — يُستخدم مرة واحدة فقط في إكمال التسجيل
+  // (الباك بيحمي /register/complete بالـauth، والتوكن ده هو إثبات التحقق)
+  private readonly tempTokenKey = 'temp_token';
   private readonly resetTokenKey = 'resetToken';
+
+  /** صفحات المستخدمين مكاشفة بمفتاح (صفحة/حجم/دور) — تُبطل عند أي إنشاء/تعديل/حذف مستخدم. */
+  private readonly usersListCache = new SessionListCache();
 
   private currentUserSubject =
     new BehaviorSubject<User | null>(null);
@@ -84,11 +91,51 @@ export class AuthService {
   public isAuthenticated$ =
     this.isAuthenticatedSubject.asObservable();
 
+  /** مؤقّت إنهاء الجلسة تلقائيًا لحظة انتهاء التوكن (`exp`). */
+  private expiryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /**
+   * مزامنة الجلسة بين التبويبات: تسجيل الدخول/الخروج في تبويب ينعكس فورًا
+   * على باقي التبويبات (`storage` event بيشتغل على localStorage فقط،
+   * ولهذا الجلسة نفسها عايشة في localStorage المشتركة أصلًا).
+   */
+  private readonly handleStorageEvent = (event: StorageEvent): void => {
+    if (event.key !== this.tokenKey && event.key !== this.userKey) {
+      return;
+    }
+
+    const valid = this.getValidStoredPair();
+
+    if (!valid) {
+      const stored = this.getStoredPair();
+      if (stored) {
+        // كل النسخ المخزنة منتهية — نمسح بالتوكن اللي شفناه ده بس
+        this.clearAuthData(stored.token);
+        return;
+      }
+
+      // التوكن اتمسح من تبويب آخر (تسجيل خروج) — نزامن الحالة المحلية
+      // وننزّل أي نسخة قديمة من sessionStorage بتاعة التاب ده، وإلا
+      // كانت هتبعث الجلسة من جديد أول ما التاب ده يتحمّل تاني.
+      sessionStorage.removeItem(this.tokenKey);
+      sessionStorage.removeItem(this.userKey);
+      this.setLoggedOutState();
+      return;
+    }
+
+    if (!this.adoptStoredPair(valid)) {
+      this.clearAuthData(valid.token);
+    }
+  };
+
   constructor(
     private http: HttpClient,
     private router: Router
   ) {
     this.loadStoredUser();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', this.handleStorageEvent);
+    }
   }
 
   // =========================================================
@@ -97,68 +144,131 @@ export class AuthService {
 
   private loadStoredUser(): void {
 
-    // الزوج (token + user) من نفس وسيلة التخزين — session أولًا لو الاتنين موجودين
-    const pair = this.getStoredPair();
+    const valid = this.getValidStoredPair();
 
-    if (!pair) {
-      this.clearAuthData();
+    if (valid) {
+      if (!this.adoptStoredPair(valid)) {
+        this.clearAuthData(valid.token);
+      }
       return;
     }
 
-    // ✅ التحقق من صلاحية التوكن قبل اعتبار المستخدم مسجّلاً
-    if (this.isTokenExpired(pair.token)) {
-      this.clearAuthData();
-      return;
+    const stored = this.getStoredPair();
+    if (stored) {
+      // فيه زوج مخزن لكنه منتهي (أو الحمل بتاعه تالف) — نمسحه هو بس
+      this.clearAuthData(stored.token);
     }
-
-    try {
-      const user = JSON.parse(pair.userData) as User;
-
-      this.currentUserSubject.next(user);
-      this.isAuthenticatedSubject.next(true);
-    } catch {
-      this.clearAuthData();
-    }
+    // مفيش جلسة خالص: منمسحش التخزين هنا أبدًا. تاب جديد بيتحمّل دلوقتي
+    // ممكن يسبق تاب تاني بيكتب جلسة جديدة، ومسحنا كان هيقتل الجلسة دي
+    // قبل ما صاحبها يكمل كتابتها. الحالة الابتدائية أصلًا «غير مسجل».
   }
 
   /**
-   * ✅ فحص صلاحية JWT بدون الحاجة لمكتبة خارجية
-   * يفك الـ payload و يقارن exp مع الوقت الحالي
+   * فكّ payload الـJWT بدون مكتبة خارجية.
+   * الـbase64url بيكون من غير padding (`=`)، و`atob` بيرمي خطأ على بعض
+   * الأطوال — فنكمل الـpadding يدويًا قبل الفك (ده كان بيعتبر توكنات
+   * صالحة منتهية على إعادة التحميل).
    */
-  private isTokenExpired(token: string): boolean {
-
+  private decodeTokenPayload(token: string): Record<string, any> | null {
     try {
       const payloadPart = token.split('.')[1];
 
       if (!payloadPart) {
-        return true;
+        return null;
       }
 
-      // base64url → base64
+      // base64url → base64 + استكمال الـpadding الناقص
       const base64 = payloadPart
         .replace(/-/g, '+')
         .replace(/_/g, '/');
+      const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
 
-      const payload = JSON.parse(atob(base64));
+      return JSON.parse(atob(padded)) as Record<string, any>;
+    } catch {
+      return null;
+    }
+  }
 
-      if (!payload.exp) {
-        return false;
+  /**
+   * وقت انتهاء التوكن بالمللي ثانية، أو `null` لو التوكن من غير `exp`
+   * (توكن لا ينتهي)، أو `0` لو التوكن غير قابل للفك (منتهي فعليًا).
+   */
+  private tokenExpiryMs(token: string): number | null {
+    const payload = this.decodeTokenPayload(token);
+
+    if (!payload) {
+      return 0;
+    }
+
+    // exp بالثواني، نحولها مللي ثانية
+    return typeof payload['exp'] === 'number' ? payload['exp'] * 1000 : null;
+  }
+
+  private isTokenExpired(token: string): boolean {
+    const expMs = this.tokenExpiryMs(token);
+    return expMs !== null && expMs <= Date.now();
+  }
+
+  private clearExpiryTimer(): void {
+    if (this.expiryTimer !== null) {
+      clearTimeout(this.expiryTimer);
+      this.expiryTimer = null;
+    }
+  }
+
+  /**
+   * يجدول إنهاء الجلسة تلقائيًا لحظة انتهاء التوكن — فالمستخدم يفضل
+   * مسجلًا حتى انتهاء التوكن بالظبط، مش لحد أول تفاعل بعده.
+   */
+  private scheduleTokenExpiry(token: string): void {
+    this.clearExpiryTimer();
+
+    const expMs = this.tokenExpiryMs(token);
+    if (expMs === null) {
+      return;
+    }
+
+    const delay = expMs - Date.now();
+    if (delay <= 0) {
+      this.clearAuthData(token);
+      return;
+    }
+
+    // setTimeout ليه حد أقصى (~24.8 يوم) — أكبر من كده نعيد الجدولة
+    this.expiryTimer = setTimeout(() => {
+      this.expiryTimer = null;
+
+      if (this.getStoredPair()?.token !== token) {
+        // التوكن اتبدّل في جلسة أحدث (دخول/تجديد من تاب تاني) —
+        // نعتمد الجلسة الحالية الصالحة من غير نشر مسح عام
+        // يقتل الجلسة الجديدة.
+        const valid = this.getValidStoredPair();
+        if (valid) {
+          this.adoptStoredPair(valid);
+        }
+        return;
       }
 
-      // exp بالثواني، نحولها مللي ثانية
-      return payload.exp * 1000 <= Date.now();
-    } catch {
-      return true;
-    }
+      if (this.isTokenExpired(token)) {
+        this.clearAuthData(token);
+        if (!this.router.url.startsWith('/sign-in')) {
+          this.router.navigate(['/sign-in'], {
+            queryParams: { reason: 'session_expired' },
+          });
+        }
+      } else {
+        this.scheduleTokenExpiry(token);
+      }
+    }, Math.min(delay, 2147483647));
   }
 
   private updateStoredUser(user: User): void {
 
-    // نفس وسيلة تخزين الجلسة الحالية — جلسة session متتحولش إلى local
-    this.currentAuthStorage().setItem(
-      this.userKey,
-      JSON.stringify(user)
-    );
+    // الجلسة عايشة في localStorage المشتركة — نكتب بيانات المستخدم فيها
+    // وننزّل أي نسخة قديمة من sessionStorage بتاعة التاب ده.
+    localStorage.setItem(this.userKey, JSON.stringify(user));
+    sessionStorage.removeItem(this.tokenKey);
+    sessionStorage.removeItem(this.userKey);
 
     this.currentUserSubject.next(user);
 
@@ -168,84 +278,138 @@ export class AuthService {
     }
   }
 
-  /**
-   * وسيلة تخزين الجلسة حسب اختيار «تذكرني»:
-   * مختار → localStorage (تستمر بعد إعادة الفتح)، غير مختار → sessionStorage (جلسة تبويب).
-   */
-  private authStorage(remember: boolean): Storage {
-    return remember ? localStorage : sessionStorage;
-  }
-
-  /** وسيلة تخزين الجلسة القائمة حاليًا (session تلقائيًا أولًا لو فيها توكن). */
-  private currentAuthStorage(): Storage {
-    return sessionStorage.getItem(this.tokenKey) ? sessionStorage : localStorage;
+  /** الزوج (auth_token + user_data) الكامل من وسيلة تخزين واحدة، أو null. */
+  private readStoredPair(
+    storage: Storage
+  ): { token: string; userData: string } | null {
+    const token = storage.getItem(this.tokenKey);
+    const userData = storage.getItem(this.userKey);
+    return token && userData ? { token, userData } : null;
   }
 
   /**
-   * الزوج (auth_token + user_data) من نفس وسيلة التخزين حصرًا —
-   * session أولًا لو الاتنين موجودين، ومن غير خلط token من مكان وuser من مكان آخر.
-   * يدعم جلسات localStorage القديمة الصالحة كما هي.
+   * الزوج المخزن حاليًا: localStorage أولًا لأنها المشتركة بين كل التابات.
+   * sessionStorage بيُقرأ للترحيل/التنظيف فقط (جلسات قديمة قبل التوحيد)،
+   * ومش من حقه يحجب جلسة local أحدث — ده كان بيخلي تاب قديم بتوكن منتهٍ
+   * يمسح جلسة جديدة سليمة من كل التابات.
    */
   private getStoredPair(): { token: string; userData: string } | null {
-    const sessionToken = sessionStorage.getItem(this.tokenKey);
-    const sessionUser = sessionStorage.getItem(this.userKey);
-    if (sessionToken && sessionUser) {
-      return { token: sessionToken, userData: sessionUser };
+    return (
+      this.readStoredPair(localStorage) ??
+      this.readStoredPair(sessionStorage)
+    );
+  }
+
+  /** أول زوج صالح (مش منتهٍ) — زوج منتهٍ في وسيلة لا يحجب زوجًا صالحًا في التانية. */
+  private getValidStoredPair(): { token: string; userData: string } | null {
+    const local = this.readStoredPair(localStorage);
+    if (local && !this.isTokenExpired(local.token)) {
+      return local;
     }
 
-    const localToken = localStorage.getItem(this.tokenKey);
-    const localUser = localStorage.getItem(this.userKey);
-    if (localToken && localUser) {
-      return { token: localToken, userData: localUser };
+    const session = this.readStoredPair(sessionStorage);
+    if (session && !this.isTokenExpired(session.token)) {
+      return session;
     }
 
     return null;
   }
 
+  /**
+   * اعتماد زوج مخزن كالجلسة الحالية: يُرحَّل إلى localStorage المشتركة
+   * (لو كان جاي من sessionStorage قديمة) وتتمسح نسخة التاب ده منها،
+   * وتتزامن الـsubjects والمؤقّت. بيرجّع false لو بيانات المستخدم تالفة.
+   */
+  private adoptStoredPair(pair: { token: string; userData: string }): boolean {
+    try {
+      const user = JSON.parse(pair.userData) as User;
+      localStorage.setItem(this.tokenKey, pair.token);
+      localStorage.setItem(this.userKey, pair.userData);
+      sessionStorage.removeItem(this.tokenKey);
+      sessionStorage.removeItem(this.userKey);
+      this.currentUserSubject.next(user);
+      this.isAuthenticatedSubject.next(true);
+      this.scheduleTokenExpiry(pair.token);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private setAuthData(
     token: string,
     user: User,
-    remember?: boolean
+    // `_remember` بيُقبل للتوافق مع توقيع login القديم بس — مكان التخزين
+    // مش بيختلف بـ«تذكرني» بعد التوحيد (انظر getStoredPair).
+    _remember?: boolean
   ): void {
 
-    // عند تحديد الاختيار صراحةً (من login): نحفظ في الوسيلة المقابلة
-    // ونمسح الزوج القديم من الوسيلة التانية فقط (مش كل مفاتيحها).
-    // من غير تحديد (استبدال توكن في updateUser): نفس وسيلة الجلسة الحالية.
-    const storage = remember === undefined
-      ? this.currentAuthStorage()
-      : this.authStorage(remember);
-
-    if (remember !== undefined) {
-      const other = remember ? sessionStorage : localStorage;
-      other.removeItem(this.tokenKey);
-      other.removeItem(this.userKey);
-    }
-
-    storage.setItem(this.tokenKey, token);
-
-    storage.setItem(
-      this.userKey,
-      JSON.stringify(user)
-    );
+    // الجلسة دايمًا في localStorage: sessionStorage خاصة بكل تاب لوحدها،
+    // فأي جلسة فيها التاب الجديد يلاقي نفسه بره الحساب من غير سبب،
+    // و«storage event» مبيوصلهاش أصلًا فالتابات مبتتزامنش. عمر الجلسة
+    // بيتحكم فيه انتهاء التوكن نفسه (exp)، مش وسيلة التخزين.
+    localStorage.setItem(this.tokenKey, token);
+    localStorage.setItem(this.userKey, JSON.stringify(user));
+    sessionStorage.removeItem(this.tokenKey);
+    sessionStorage.removeItem(this.userKey);
 
     this.currentUserSubject.next(user);
     this.isAuthenticatedSubject.next(true);
+    this.scheduleTokenExpiry(token);
   }
 
-  clearAuthData(): void {
+  /** حالة محلية «غير مسجل» من غير لمس التخزين (المزامنة مع تاب تاني). */
+  private setLoggedOutState(): void {
+    this.clearExpiryTimer();
+    this.currentUserSubject.next(null);
+    this.isAuthenticatedSubject.next(false);
+  }
+
+  /**
+   * مسح الجلسة — مشروط اختياريًا بالتوكن اللي ثبت إنه ميت:
+   * لو التخزين بقى فيه توكن صالح مختلف (تاب تاني سجّل دخول أو جدّد
+   * الجلسة أثناء ما الطلب ده كان ماشي)، نعتمد الجلسة الجديدة دي
+   * بدل مسحها. من غير باراميتر (تسجيل خروج صريح) المسح غير مشروط.
+   */
+  clearAuthData(expectedToken?: string): void {
+
+    if (expectedToken !== undefined) {
+      const valid = this.getValidStoredPair();
+      if (
+        valid &&
+        valid.token !== expectedToken &&
+        this.adoptStoredPair(valid)
+      ) {
+        return;
+      }
+    }
+
+    this.clearExpiryTimer();
 
     // انتهاء/فساد الجلسة أو logout: مسح مفاتيح المصادقة من الاتنين
+    // (sessionStorage للتنظيف بس — الجلسة الحية في localStorage)
     localStorage.removeItem(this.tokenKey);
     localStorage.removeItem(this.userKey);
     sessionStorage.removeItem(this.tokenKey);
     sessionStorage.removeItem(this.userKey);
 
-    this.currentUserSubject.next(null);
-    this.isAuthenticatedSubject.next(false);
+    this.setLoggedOutState();
   }
 
   getToken(): string | null {
-    return this.getStoredPair()?.token ?? null;
+    const valid = this.getValidStoredPair();
+    if (valid) {
+      return valid.token;
+    }
+
+    // كل النسخ المخزنة منتهية (مثلًا التبويب كان نايم وقت الانتهاء):
+    // نمسحها مشروطًا بتوكنها ولا نرجّع توكن ميت أبدًا
+    const stored = this.getStoredPair();
+    if (stored) {
+      this.clearAuthData(stored.token);
+    }
+
+    return null;
   }
 
   getCurrentUser(): User | null {
@@ -339,6 +503,15 @@ export class AuthService {
               response.userId
             );
           }
+
+          // الباك بيرجّع توكن بعد التحقق — لازم نحفظه ونبعته مع
+          // /register/complete وإلا الباك بيرفض الإكمال (UNAUTHENTICATED)
+          if (response.token) {
+            sessionStorage.setItem(
+              this.tempTokenKey,
+              response.token
+            );
+          }
         }),
         catchError((error) => this.handleError(error))
       );
@@ -355,8 +528,11 @@ export class AuthService {
       )
       .pipe(
         tap(() => {
-          // ✅ لا نحفظ الـ token بعد التسجيل — المستخدم هيسجّل دخوله يدوياً
+          this.usersListCache.invalidate();
+          // ✅ لا نحفظ جلسة بعد التسجيل — المستخدم هيسجّل دخوله يدوياً،
+          // بس نمسح توكن التحقق المؤقت بعد استخدامه مرة واحدة
           sessionStorage.removeItem(this.tempUserIdKey);
+          sessionStorage.removeItem(this.tempTokenKey);
         }),
         catchError((error) => this.handleError(error))
       );
@@ -383,8 +559,10 @@ export class AuthService {
   login(
     email: string,
     password: string,
-    // اختيار داخلي فقط لتحديد مكان تخزين الجلسة — لا يُرسل في جسم الطلب
-    rememberMe: boolean = false
+    // الباراميتر موجود للتوافق مع المُستدعين القدامى فقط — لا يُرسل في
+    // جسم الطلب، ومبيختلفش مكان التخزين بيه: الجلسة دايمًا في
+    // localStorage المشتركة بين كل التابات، وعمرها بيتحكم فيه exp التوكن.
+    rememberMe: boolean = true
   ): Observable<LoginResponse> {
 
     const request: LoginRequest = { email, password };
@@ -526,6 +704,7 @@ export class AuthService {
       )
       .pipe(
         tap((response) => {
+          this.usersListCache.invalidate();
           const currentUserId = this.getUserId();
 
           if (userId === currentUserId) {
@@ -557,6 +736,7 @@ export class AuthService {
         applicantData
       )
       .pipe(
+        tap({ next: () => this.usersListCache.invalidate() }),
         catchError((error) => this.handleError(error))
       );
   }
@@ -575,6 +755,7 @@ export class AuthService {
         data
       )
       .pipe(
+        tap({ next: () => this.usersListCache.invalidate() }),
         catchError((error) => this.handleError(error))
       );
   }
@@ -593,6 +774,7 @@ export class AuthService {
         data
       )
       .pipe(
+        tap({ next: () => this.usersListCache.invalidate() }),
         catchError((error) => this.handleError(error))
       );
   }
@@ -611,6 +793,7 @@ export class AuthService {
         data
       )
       .pipe(
+        tap({ next: () => this.usersListCache.invalidate() }),
         catchError((error) => this.handleError(error))
       );
   }
@@ -628,6 +811,7 @@ export class AuthService {
         `${this.apiUrl}/users/${userId}`
       )
       .pipe(
+        tap({ next: () => this.usersListCache.invalidate() }),
         catchError((error) => this.handleError(error))
       );
   }
@@ -649,11 +833,11 @@ export class AuthService {
       url += `&role=${encodeURIComponent(role)}`;
     }
 
-    return this.http
-      .get<GetAllUsersResponse>(url)
-      .pipe(
-        catchError((error) => this.handleError(error))
-      );
+    return this.usersListCache.get(`users:${page}:${limit}:${role || 'all'}`, () =>
+      this.http.get<GetAllUsersResponse>(url).pipe(
+        catchError((error) => this.handleError(error)),
+      ),
+    );
   }
 
   // =========================================================
@@ -663,14 +847,12 @@ export class AuthService {
   getUserById(
     userId: string
   ): Observable<GetUserByIdResponse> {
-
-    return this.http
-      .get<GetUserByIdResponse>(
-        `${this.apiUrl}/users/${userId}`
-      )
-      .pipe(
-        catchError((error) => this.handleError(error))
-      );
+    // نفس كاش قوائم المستخدمين: أي إنشاء/تعديل/حذف يُبطل الكل معًا
+    return this.usersListCache.get(`user:${userId}`, () =>
+      this.http
+        .get<GetUserByIdResponse>(`${this.apiUrl}/users/${userId}`)
+        .pipe(catchError((error) => this.handleError(error))),
+    );
   }
 
   // =========================================================
@@ -678,14 +860,11 @@ export class AuthService {
   // =========================================================
 
   getUserStats(): Observable<UserStatsResponse> {
-
-    return this.http
-      .get<UserStatsResponse>(
-        `${this.apiUrl}/stats`
-      )
-      .pipe(
-        catchError((error) => this.handleError(error))
-      );
+    return this.usersListCache.get('user-stats', () =>
+      this.http
+        .get<UserStatsResponse>(`${this.apiUrl}/stats`)
+        .pipe(catchError((error) => this.handleError(error))),
+    );
   }
 
   // =========================================================
@@ -718,7 +897,28 @@ export class AuthService {
    * ملاحظة: استخدم `isAuthenticated$` للـ reactive contexts
    */
   isLoggedIn(): boolean {
-    return this.isAuthenticatedSubject.value;
+    if (!this.isAuthenticatedSubject.value) {
+      return false;
+    }
+
+    // فحص حي لانتهاء التوكن: التبويب ممكن يفضل مفتوح بعد انتهاء الجلسة،
+    // فالحالة المخزنة في الـsubject لوحدها مش كفاية للـguards.
+    // بنبص على أي زوج صالح مخزن، مش نسخة واحدة ممكن تكون منتهية
+    // في تاب قديم بينما جلسة أحدث صالحة موجودة في التخزين المشترك.
+    if (!this.getValidStoredPair()) {
+      const stored = this.getStoredPair();
+      if (stored) {
+        this.clearAuthData(stored.token);
+      } else {
+        // التخزين فاضي رغم إن الـsubject بيقول «مسجل» (تاب تاني أنهى
+        // الجلسة): نزامن الحالة المحلية بس ومنمسحش التخزين، لأن تاب
+        // تاني ممكن يكون بيكتب جلسة جديدة في اللحظة دي بالظبط.
+        this.setLoggedOutState();
+      }
+      return false;
+    }
+
+    return true;
   }
 
   // =========================================================
@@ -739,6 +939,11 @@ export class AuthService {
 
   getResetToken(): string | null {
     return sessionStorage.getItem(this.resetTokenKey);
+  }
+
+  /** توكن التحقق المؤقت — بيتبعت بس مع /register/complete (مرة واحدة). */
+  getTempToken(): string | null {
+    return sessionStorage.getItem(this.tempTokenKey);
   }
 
 }

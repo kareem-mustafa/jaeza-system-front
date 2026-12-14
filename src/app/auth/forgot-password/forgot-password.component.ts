@@ -1,6 +1,13 @@
 ﻿// auth/forgot-password/forgot-password.component.ts
 
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  QueryList,
+  ViewChildren,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import {
   AbstractControl,
@@ -44,7 +51,23 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   userId = '';
   resetToken = '';
 
-  otp = '';
+  /**
+   * رمز التحقق في 6 خانات — كل خانة رقم واحد، والقيمة المجمعة في `otp`
+   * (الـsetter بيزامن الخانات مع أي تعيين خارجي للرمز زي تصفير الخطوة).
+   */
+  otpDigits: string[] = ['', '', '', '', '', ''];
+  readonly otpBoxIndexes = [0, 1, 2, 3, 4, 5];
+
+  @ViewChildren('otpBox') otpBoxes!: QueryList<ElementRef<HTMLInputElement>>;
+
+  private _otp = '';
+  get otp(): string { return this._otp; }
+  set otp(value: string) {
+    this._otp = value ?? '';
+    const digits = this._otp.split('');
+    this.otpDigits = this.otpBoxIndexes.map((i) => digits[i] ?? '');
+  }
+
   otpError = '';
   newPassword = '';
   confirmPassword = '';
@@ -167,6 +190,54 @@ export class ForgotPasswordComponent implements OnInit, OnDestroy {
   clearOtpError(): void {
     this.otpError = '';
     this.clearFieldError('otp');
+  }
+
+  /** كتابة رقم في خانة: يوزع الأرقام (لصق/كتابة سريعة) وينقل للي بعدها. */
+  onOtpDigit(value: string, index: number): void {
+    this.clearOtpError();
+    const digits = (value ?? '').replace(/\D/g, '');
+
+    if (!digits) {
+      this.otpDigits[index] = '';
+      this.otp = this.otpDigits.join('');
+      return;
+    }
+
+    let pos = index;
+    for (const digit of digits) {
+      if (pos > 5) break;
+      this.otpDigits[pos++] = digit;
+    }
+    this.otp = this.otpDigits.join('');
+    this.focusOtpBox(Math.min(pos, 5));
+  }
+
+  /** Backspace على خانة فاضية يرجع للخانة اللي قبلها ويمسحها. */
+  onOtpKeydown(event: KeyboardEvent, index: number): void {
+    if (event.key === 'Backspace' && !this.otpDigits[index] && index > 0) {
+      event.preventDefault();
+      this.clearOtpError();
+      this.otpDigits[index - 1] = '';
+      this.otp = this.otpDigits.join('');
+      this.focusOtpBox(index - 1);
+    }
+  }
+
+  /** لصق الرمز كاملًا بيتوزع على الخانات من الخانة الحالية. */
+  onOtpPaste(event: ClipboardEvent, index: number): void {
+    const text = event.clipboardData?.getData('text') ?? '';
+    if (!/\d/.test(text)) return;
+    event.preventDefault();
+    this.onOtpDigit(text, index);
+  }
+
+  private focusOtpBox(index: number): void {
+    this.otpBoxes?.get(index)?.nativeElement.focus();
+    this.otpBoxes?.get(index)?.nativeElement.select();
+  }
+
+  trackByOtpBox(index: number): number {
+    return index;
   }
 
   /** أول ما المستخدم يعدّل كلمة المرور، الخطأ القديم بتاعها يروح فورًا. */

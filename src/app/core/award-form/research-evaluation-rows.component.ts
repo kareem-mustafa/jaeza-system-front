@@ -119,6 +119,7 @@ export type ResearchEvaluationMode = 'international' | 'council' | 'scopus';
       .re-row { display: grid; grid-template-columns: 2fr 1fr 1fr 0.6fr 0.7fr 2fr; gap: 8px; align-items: center; padding: 8px 10px; border-top: 1px solid #eef2f7; }
       .re-head { background: #f8fafc; font-weight: 600; border-top: 0; }
       .re-row input, .re-row select { width: 100%; padding: 5px 6px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+      .re-row select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-inline-end: 28px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%231b2f5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: left 9px center; background-size: 11px; }
       .re-title { font-weight: 500; }
       .re-specialized { display: flex; justify-content: center; }
       .re-total { margin: 8px 10px; font-weight: 600; }

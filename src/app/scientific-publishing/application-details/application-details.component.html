@@ -5,11 +5,11 @@
   <app-page-spinner *ngIf="loading" text="جارٍ تحميل تفاصيل الطلب..."></app-page-spinner>
 
   <!-- ============ Error ============ -->
-  <div class="alert-error" *ngIf="!loading && error">
-    <i class="fa-solid fa-triangle-exclamation"></i>
+  <div class="alert-error" *ngIf="!loading && error" role="alert">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
     <span>{{ error }}</span>
-    <button class="btn btn--cancel" (click)="refresh()" title="إعادة تحميل تفاصيل الطلب">
-      <i class="fa-solid fa-rotate"></i> إعادة المحاولة
+    <button class="btn btn-ghost" (click)="refresh()" title="إعادة تحميل تفاصيل الطلب">
+      <i class="fa-solid fa-rotate" aria-hidden="true"></i> إعادة المحاولة
     </button>
   </div>
 
@@ -18,32 +18,38 @@
 
     <!-- لافتة العرض فقط عند إغلاق الجائزة أو بعد التقديم -->
     <div
-      class="notice notice--info"
+      class="award-readonly-banner"
       *ngIf="isApplicantMode && isReadOnlyView"
-      dir="rtl"
-    >
-      <i class="fa-solid fa-lock"></i>
+      dir="rtl" role="status">
+      <i class="fa-solid fa-lock" aria-hidden="true"></i>
       <span>{{ readOnlyBanner }}</span>
     </div>
 
     <!-- ============ Header ============ -->
-    <header class="hero">
+    <header class="page-header">
       <div class="header-left">
-
+        <button
+          class="btn btn-ghost btn-icon"
+          (click)="goBack()"
+          aria-label="رجوع"
+          title="الرجوع للصفحة السابقة"
+        >
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
 
         <div class="header-info">
           <div class="header-title">
             <h1>
-              <i class="fa-solid fa-file-shield"></i>
+              <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
               <span>تفاصيل الطلب</span>
             </h1>
 
             <span class="reviewer-mode-badge" *ngIf="isReviewerMode">
-              <i class="fa-solid fa-gavel"></i>
+              <i class="fa-solid fa-gavel" aria-hidden="true"></i>
               وضع التحكيم
             </span>
 
-            <span class="ref-code">{{ application.referenceCode || "—" }}</span>
+            <span class="ref-code" dir="ltr">{{ application.referenceCode || "—" }}</span>
 
             <span class="status-badge" [ngClass]="'status-' + application.status">
               {{ getStatusLabel(application.status) }}
@@ -56,92 +62,81 @@
         </div>
       </div>
 
-      <div class="header-actions hd-actions">
-      <div class="hd-actions__main" role="group" aria-label="إجراءات الطلب">
+      <div class="header-actions">
         <button
-            class="btn btn--primary"
-            *ngIf="canChangeApplicationStatus"
-            (click)="openStatusModal()"
-            title="تغيير حالة الطلب"
-          >
-            <i class="fa-solid fa-arrows-rotate"></i>
-            <span>تغيير الحالة</span>
-          </button>
-        <button
-            class="btn btn--view btn-report-view"
-            *ngIf="canManageApplication"
-            (click)="viewReport()"
-            [disabled]="reportViewLoading"
-            title="عرض تقرير PDF للطلب في تبويب جديد"
-          >
-            <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'"></i>
-            <span>{{ reportViewLoading ? "جارٍ التحميل..." : "عرض التقرير" }}</span>
-          </button>
+          class="btn btn-outline btn-report-view"
+          *ngIf="canManageApplication"
+          (click)="viewReport()"
+          [disabled]="reportViewLoading"
+          title="عرض تقرير PDF للطلب في تبويب جديد"
+        >
+          <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
+          <span>{{ reportViewLoading ? "جارٍ التحميل..." : "عرض التقرير" }}</span>
+        </button>
+
         <app-upload-signed-report
-            *ngIf="canManageApplication"
-            variant="button"
-            [applicationId]="application._id"
-          ></app-upload-signed-report>
+          *ngIf="canManageApplication"
+          variant="button"
+          [applicationId]="application._id"
+        ></app-upload-signed-report>
+
         <button
-            class="btn btn--view btn-report-pdf"
-            *ngIf="canManageApplication"
-            (click)="downloadReport()"
-            [disabled]="reportLoading"
-            title="إنشاء تقرير PDF للطلب"
-          >
-            <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
-            <span>{{ reportLoading ? "جارٍ الإنشاء..." : "تقرير PDF" }}</span>
-          </button>
+          class="btn btn-outline btn-report-pdf"
+          *ngIf="canManageApplication"
+          (click)="downloadReport()"
+          [disabled]="reportLoading"
+          title="إنشاء تقرير PDF للطلب"
+        >
+          <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'" aria-hidden="true"></i>
+          <span>{{ reportLoading ? "جارٍ الإنشاء..." : "تقرير PDF" }}</span>
+        </button>
+
         <button
-            class="btn btn--view"
-            *ngIf="canManageReviewers"
-            (click)="openJudgeModal()"
-          >
-            <i class="fa-solid fa-user-tie"></i>
-            <span>المحكّمون ({{ getJudgesCount() }})</span>
-          </button>
+          class="btn btn-outline"
+          *ngIf="canManageReviewers"
+          (click)="openJudgeModal()"
+        >
+          <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
+          <span>المحكّمون ({{ getJudgesCount() }})</span>
+        </button>
+
         <button
-            class="btn btn--edit" [class.btn-primary]="!canChangeApplicationStatus" [class.btn-outline]="canChangeApplicationStatus"
-            *ngIf="canEditApplication"
-            (click)="editApplication()"
-            [title]="isReviewerMode ? 'تعديل بيانات الأبحاث والمجلات' : 'تعديل الطلب والأبحاث'"
-          >
-            <i class="fa-solid fa-pen"></i>
-            <span>{{ isReviewerMode ? "تعديل الأبحاث والمجلات" : "تعديل" }}</span>
-          </button>
+          class="btn btn-outline"
+          *ngIf="canChangeApplicationStatus"
+          (click)="openStatusModal()"
+          title="تغيير حالة الطلب"
+        >
+          <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+          <span>تغيير الحالة</span>
+        </button>
+
+        <button
+          class="btn btn-primary"
+          *ngIf="canEditApplication"
+          (click)="editApplication()"
+          [title]="isReviewerMode ? 'تعديل بيانات الأبحاث والمجلات' : 'تعديل الطلب والأبحاث'"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          <span>{{ isReviewerMode ? "تعديل الأبحاث والمجلات" : "تعديل" }}</span>
+        </button>
+
+        <button
+          class="btn btn-danger-ghost"
+          *ngIf="canDeleteApplication"
+          (click)="openDeleteConfirm()"
+          aria-label="حذف الطلب"
+          title="حذف الطلب نهائيًا — لن يمكن التراجع"
+        >
+          <i class="fa-solid fa-trash" aria-hidden="true"></i>
+        </button>
       </div>
-      <div class="hd-actions__rail" role="group" aria-label="أدوات الصفحة">
-        <span class="hd-actions__divider" aria-hidden="true"
-          *ngIf="canManageApplication || canManageReviewers || canChangeApplicationStatus || canEditApplication"></span>
-        <button
-            class="btn btn--cancel btn--icon"
-            (click)="goBack()"
-            aria-label="رجوع"
-            title="الرجوع للصفحة السابقة"
-          >
-            <i class="fa-solid fa-arrow-right"></i>
-          </button>
-        <ng-container *ngIf="canDeleteApplication">
-          <span class="hd-actions__divider" aria-hidden="true"></span>
-          <button
-              class="btn btn--view btn-danger-ghost"
-              *ngIf="canDeleteApplication"
-              (click)="openDeleteConfirm()"
-              aria-label="حذف الطلب"
-              title="حذف الطلب نهائيًا — لن يمكن التراجع"
-            >
-              <i class="fa-solid fa-trash"></i>
-            </button>
-        </ng-container>
-      </div>
-    </div>
     </header>
 
     <!-- ============ Quick Stats ============ -->
     <section class="quick-stats">
       <div class="quick-stat">
         <div class="qs-icon qs-icon-blue">
-          <i class="fa-solid fa-book-open"></i>
+          <i class="fa-solid fa-book-open" aria-hidden="true"></i>
         </div>
         <div class="qs-body">
           <strong>{{ getJournalsCount() }}</strong>
@@ -151,7 +146,7 @@
 
       <div class="quick-stat" *ngIf="canManageReviewers">
         <div class="qs-icon qs-icon-purple">
-          <i class="fa-solid fa-user-tie"></i>
+          <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
         </div>
         <div class="qs-body">
           <strong>{{ getJudgesCount() }}</strong>
@@ -161,7 +156,7 @@
 
       <div class="quick-stat">
         <div class="qs-icon qs-icon-green">
-          <i class="fa-solid fa-paperclip"></i>
+          <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
         </div>
         <div class="qs-body">
           <strong>{{ getAttachmentsCount() }}</strong>
@@ -171,7 +166,7 @@
 
       <div class="quick-stat">
         <div class="qs-icon qs-icon-yellow">
-          <i class="fa-solid fa-calendar"></i>
+          <i class="fa-solid fa-calendar" aria-hidden="true"></i>
         </div>
         <div class="qs-body">
           <strong class="qs-small">{{ formatDate(application.createdAt) }}</strong>
@@ -181,7 +176,7 @@
 
       <div class="quick-stat">
         <div class="qs-icon qs-icon-blue">
-          <i class="fa-solid fa-trophy"></i>
+          <i class="fa-solid fa-trophy" aria-hidden="true"></i>
         </div>
         <div class="qs-body">
           <strong class="qs-small">{{ getAwardTitle() }}</strong>
@@ -191,7 +186,7 @@
 
       <div class="quick-stat">
         <div class="qs-icon qs-icon-green">
-          <i class="fa-solid fa-user"></i>
+          <i class="fa-solid fa-user" aria-hidden="true"></i>
         </div>
         <div class="qs-body">
           <strong class="qs-small">{{ getApplicantName() }}</strong>
@@ -204,13 +199,13 @@
     <nav class="tabs" role="tablist" aria-label="أقسام تفاصيل الطلب">
       <button
         *ngFor="let tab of tabs"
-        class="btn btn--view tab-btn"
+        class="tab-btn"
         role="tab"
         [attr.aria-selected]="activeTab === tab.key"
         [class.active]="activeTab === tab.key"
         (click)="setTab(tab.key)"
       >
-        <i [ngClass]="tab.icon"></i>
+        <i [ngClass]="tab.icon" aria-hidden="true"></i>
         <span>{{ tab.label }}</span>
       </button>
     </nav>
@@ -219,16 +214,16 @@
     <div class="tab-content">
 
       <!-- ============ Overview Tab ============ -->
-      <div *ngIf="activeTab === 'overview'" class="tab-panel">
+      <div *ngIf="activeTab === 'overview'" class="tab-panel" role="tabpanel">
         <div class="info-grid">
 
           <!-- Applicant Card -->
           <div class="info-card">
             <div class="card-header">
-              <i class="fa-solid fa-user"></i>
+              <i class="fa-solid fa-user" aria-hidden="true"></i>
               <h3>معلومات المتقدم</h3>
               <span class="loading-inline" *ngIf="applicantLoading">
-                <i class="fa-solid fa-spinner fa-spin"></i>
+                <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
               </span>
             </div>
             <div class="card-body">
@@ -264,7 +259,7 @@
           <!-- Award Card -->
           <div class="info-card">
             <div class="card-header">
-              <i class="fa-solid fa-trophy"></i>
+              <i class="fa-solid fa-trophy" aria-hidden="true"></i>
               <h3>الجائزة</h3>
             </div>
             <div class="card-body">
@@ -289,12 +284,12 @@
           <!-- Status Card -->
           <div class="info-card">
             <div class="card-header">
-              <i class="fa-solid fa-circle-info"></i>
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
               <h3>حالة الطلب</h3>
             </div>
             <div class="card-body">
               <div class="status-hero" [ngClass]="'status-hero-' + application.status">
-                <i class="fa-solid fa-circle-check status-hero-icon"></i>
+                <i class="fa-solid fa-circle-check status-hero-icon" aria-hidden="true"></i>
                 <strong>{{ getStatusLabel(application.status) }}</strong>
               </div>
 
@@ -324,24 +319,24 @@
       </div>
 
       <!-- ============ Personal Tab ============ -->
-      <div *ngIf="activeTab === 'personal'" class="tab-panel">
+      <div *ngIf="activeTab === 'personal'" class="tab-panel" role="tabpanel">
         <div class="section-card personal-card">
           <div class="card-header">
-            <i class="fa-solid fa-id-card"></i>
+            <i class="fa-solid fa-id-card" aria-hidden="true"></i>
             <h3>البيانات الشخصية</h3>
             <span class="view-only-chip">
-              <i class="fa-solid fa-eye"></i>
+              <i class="fa-solid fa-eye" aria-hidden="true"></i>
               عرض فقط
             </span>
             <span class="loading-inline" *ngIf="applicantLoading">
-              <i class="fa-solid fa-spinner fa-spin"></i>
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
             </span>
           </div>
           <div class="card-body">
             <div class="data-grid personal-grid">
               <div class="data-item">
                 <span class="data-label">
-                  <i class="fa-solid fa-user"></i>
+                  <i class="fa-solid fa-user" aria-hidden="true"></i>
                   الاسم الكامل
                   <span style="font-size: 0.78em; font-weight: 400; opacity: 0.75; white-space: nowrap;">(رباعي باللغة العربية)</span>
                 </span>
@@ -349,49 +344,49 @@
               </div>
               <div class="data-item">
                 <span class="data-label">
-                  <i class="fa-solid fa-envelope"></i>
+                  <i class="fa-solid fa-envelope" aria-hidden="true"></i>
                   البريد الإلكتروني
                 </span>
                 <span class="data-value" dir="ltr">{{ getApplicantEmail() }}</span>
               </div>
               <div class="data-item">
                 <span class="data-label">
-                  <i class="fa-solid fa-id-badge"></i>
+                  <i class="fa-solid fa-id-badge" aria-hidden="true"></i>
                   الرقم القومي
                 </span>
                 <span class="data-value" dir="ltr">{{ getApplicantNationalId() }}</span>
               </div>
               <div class="data-item">
                 <span class="data-label">
-                  <i class="fa-solid fa-phone"></i>
+                  <i class="fa-solid fa-phone" aria-hidden="true"></i>
                   رقم الهاتف
                 </span>
                 <span class="data-value" dir="ltr">{{ getApplicantPhone() }}</span>
               </div>
               <div class="data-item">
                 <span class="data-label">
-                  <i class="fa-solid fa-building-columns"></i>
+                  <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
                   الكلية
                 </span>
                 <span class="data-value">{{ getApplicantCollege() }}</span>
               </div>
               <div class="data-item">
                 <span class="data-label">
-                  <i class="fa-solid fa-layer-group"></i>
+                  <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
                   القسم
                 </span>
                 <span class="data-value">{{ getApplicantDepartment() }}</span>
               </div>
               <div class="data-item">
                 <span class="data-label">
-                  <i class="fa-solid fa-graduation-cap"></i>
+                  <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
                   الدرجة العلمية
                 </span>
                 <span class="data-value">{{ getApplicantAcademicRank() }}</span>
               </div>
               <div class="data-item">
                 <span class="data-label">
-                  <i class="fa-solid fa-lightbulb"></i>
+                  <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
                   التخصص
                 </span>
                 <span class="data-value">{{ getApplicantSpecialization() }}</span>
@@ -402,24 +397,24 @@
       </div>
 
       <!-- ============ Journals Tab ============ -->
-      <div *ngIf="activeTab === 'journals'" class="tab-panel journals-panel">
+      <div *ngIf="activeTab === 'journals'" class="tab-panel journals-panel" role="tabpanel">
 
         <div class="journals-intro">
           <div class="journals-intro-icon">
-            <i class="fa-solid fa-book-open"></i>
+            <i class="fa-solid fa-book-open" aria-hidden="true"></i>
           </div>
           <div class="journals-intro-copy">
             <h2>الأبحاث والمجلات</h2>
             <p>كل بحث يظهر في بطاقة مستقلة مع بياناته ومعلومات المجلة المرتبطة به.</p>
           </div>
           <span class="journals-count">
-            <i class="fa-solid fa-layer-group"></i>
+            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
             {{ getJournalsCount() }} بحث مسجل
           </span>
         </div>
 
         <div class="empty-small" *ngIf="getJournals().length === 0">
-          <i class="fa-solid fa-inbox"></i>
+          <i class="fa-solid fa-inbox" aria-hidden="true"></i>
           <p>لا توجد أبحاث مرتبطة بهذا الطلب</p>
         </div>
 
@@ -433,7 +428,7 @@
             <div class="research-header-main">
               <div class="research-number">
                 <span class="research-num">{{ i + 1 }}</span>
-                <i class="fa-solid fa-file-lines"></i>
+                <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
                 <span>البحث رقم {{ i + 1 }}</span>
               </div>
 
@@ -443,7 +438,7 @@
                     {{ journal.researchTitle || "بدون عنوان" }}
                   </h3>
                   <span class="journal-role" *ngIf="journal.journalRole">
-                    <i class="fa-solid fa-user-tag"></i>
+                    <i class="fa-solid fa-user-tag" aria-hidden="true"></i>
                     {{ journal.journalRole }}
                   </span>
                 </div>
@@ -455,8 +450,7 @@
                       'fa-clock': getJournalStatusColor(journal) === 'pending',
                       'fa-circle-check': getJournalStatusColor(journal) === 'approved',
                       'fa-circle-xmark': getJournalStatusColor(journal) === 'rejected'
-                    }"
-                  ></i>
+                    }" aria-hidden="true"></i>
                   {{ getJournalStatusLabel(journal) }}
                 </span>
               </div>
@@ -464,31 +458,29 @@
 
             <div class="journal-header-actions">
               <button
-                class="btn btn--view journal-status-btn journal-status-btn-reviewer btn--sm"
+                class="btn btn-sm journal-status-btn journal-status-btn-reviewer"
                 *ngIf="isReviewerMode"
                 (click)="openJournalStatusModal(journal)"
                 title="تغيير حالة البحث (معلّق / مقبول / مرفوض)"
               >
-                <i class="fa-solid fa-arrows-rotate"></i>
+                <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
                 <span>تحكيم البحث</span>
               </button>
 
               <button
-                class="btn btn--view btn-icon-action"
+                class="btn-icon-action"
                 *ngIf="!isReviewerMode"
                 (click)="openJournalStatusModal(journal)"
-                title="تغيير حالة البحث"
-              >
-                <i class="fa-solid fa-arrows-rotate"></i>
+                title="تغيير حالة البحث" aria-label="تغيير حالة البحث">
+                <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
               </button>
 
               <button
-                class="btn btn--view btn-icon-action btn-icon-danger"
+                class="btn-icon-action btn-icon-danger"
                 *ngIf="canDeleteJournal"
                 (click)="openDeleteJournalConfirm(journal)"
-                title="حذف البحث"
-              >
-                <i class="fa-solid fa-trash"></i>
+                title="حذف البحث" aria-label="حذف البحث">
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
               </button>
             </div>
           </header>
@@ -500,7 +492,7 @@
             <section class="cat-block cat-block-1">
               <h4 class="cat-head">
                 <span class="cat-num">1</span>
-                <i class="fa-solid fa-file-lines"></i>
+                <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
                 بيانات البحث الأساسية
               </h4>
 
@@ -547,7 +539,7 @@
             <section class="cat-block cat-block-2">
               <h4 class="cat-head">
                 <span class="cat-num">2</span>
-                <i class="fa-solid fa-book"></i>
+                <i class="fa-solid fa-book" aria-hidden="true"></i>
                 بيانات المجلة العلمية
               </h4>
 
@@ -582,26 +574,26 @@
 
               <div class="classifications">
                 <div class="classification-chip" [class.active]="journal.wosClassification.active">
-                  <i class="fa-solid fa-award"></i>
+                  <i class="fa-solid fa-award" aria-hidden="true"></i>
                   <span>WOS</span>
                   <strong *ngIf="journal.wosClassification?.wosQuartile">
                     {{ journal.wosClassification.wosQuartile | uppercase }}
                   </strong>
                 </div>
                 <div class="classification-chip" [class.active]="journal.scopusClassification.active">
-                  <i class="fa-solid fa-award"></i>
+                  <i class="fa-solid fa-award" aria-hidden="true"></i>
                   <span>Scopus</span>
                   <strong *ngIf="journal.scopusClassification?.scopusQuartile">
                     {{ journal.scopusClassification.scopusQuartile | uppercase }}
                   </strong>
                 </div>
                 <div class="classification-chip" *ngIf="journal.impactFactor">
-                  <i class="fa-solid fa-chart-line"></i>
+                  <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
                   <span>معامل التأثير</span>
                   <strong>{{ journal.impactFactor }}</strong>
                 </div>
                 <div class="classification-chip" *ngIf="journal.isDrafted">
-                  <i class="fa-solid fa-circle-check"></i>
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                   <span>مصنفة</span>
                 </div>
               </div>
@@ -611,7 +603,7 @@
             <section class="cat-block cat-block-3">
               <h4 class="cat-head">
                 <span class="cat-num">3</span>
-                <i class="fa-solid fa-sack-dollar"></i>
+                <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i>
                 بيانات الدعم المالى المطلوب
               </h4>
 
@@ -619,8 +611,7 @@
                 <div class="paid-chip" [class.paid]="journal.financialDetails.isPaidByApplicant">
                   <i
                     class="fa-solid"
-                    [ngClass]="journal.financialDetails.isPaidByApplicant ? 'fa-circle-check' : 'fa-circle-info'"
-                  ></i>
+                    [ngClass]="journal.financialDetails.isPaidByApplicant ? 'fa-circle-check' : 'fa-circle-info'" aria-hidden="true"></i>
                   {{
                     journal.financialDetails.isPaidByApplicant
                       ? "تم الدفع بواسطة مقدم الطلب"
@@ -669,7 +660,7 @@
                 </div>
 
                 <div class="empty-financial" *ngIf="!hasFinancialDetails(journal)">
-                  <i class="fa-solid fa-info-circle"></i>
+                  <i class="fa-solid fa-info-circle" aria-hidden="true"></i>
                   <span>لا توجد تفاصيل دفع مسجّلة لهذا البحث.</span>
                 </div>
               </ng-container>
@@ -679,7 +670,7 @@
             <section class="cat-block cat-block-4">
               <h4 class="cat-head">
                 <span class="cat-num">4</span>
-                <i class="fa-solid fa-paperclip"></i>
+                <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
                 المرفقات
                 <span class="count-badge">
                   {{ getAttachmentsForEntry(i).length || getEntryAttachments(journal).length }}
@@ -699,7 +690,7 @@
                       'file-other': !isPdf(att.mimeType) && !isImage(att.mimeType)
                     }"
                   >
-                    <i [ngClass]="getFileIcon(att.mimeType)"></i>
+                    <i [ngClass]="getFileIcon(att.mimeType)" aria-hidden="true"></i>
                   </div>
 
                   <div class="attachment-info">
@@ -711,27 +702,25 @@
 
                   <div class="attachment-actions">
                     <button
-                      class="btn btn--view btn-attach-action"
+                      class="btn-attach-action"
                       (click)="viewAttachment(att)"
                       [disabled]="isAttachmentLoading(att)"
                       title="عرض"
                     >
                       <i
                         class="fa-solid"
-                        [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-eye'"
-                      ></i>
+                        [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
                     </button>
 
                     <button
-                      class="btn btn--view btn-attach-action btn-attach-download"
+                      class="btn-attach-action btn-attach-download"
                       (click)="downloadAttachment(att)"
                       [disabled]="isAttachmentLoading(att)"
                       title="تحميل"
                     >
                       <i
                         class="fa-solid"
-                        [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-download'"
-                      ></i>
+                        [ngClass]="isAttachmentLoading(att) ? 'fa-spinner fa-spin' : 'fa-download'" aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
@@ -746,7 +735,7 @@
                   class="attachment-card"
                 >
                   <div class="attachment-icon file-other">
-                    <i class="fa-solid fa-file"></i>
+                    <i class="fa-solid fa-file" aria-hidden="true"></i>
                   </div>
 
                   <div class="attachment-info">
@@ -756,27 +745,25 @@
 
                   <div class="attachment-actions">
                     <button
-                      class="btn btn--view btn-attach-action"
+                      class="btn-attach-action"
                       (click)="viewAttachment({ url: att.url })"
                       [disabled]="isAttachmentLoading({ url: att.url })"
                       title="عرض"
                     >
                       <i
                         class="fa-solid"
-                        [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-eye'"
-                      ></i>
+                        [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-eye'" aria-hidden="true"></i>
                     </button>
 
                     <button
-                      class="btn btn--view btn-attach-action btn-attach-download"
+                      class="btn-attach-action btn-attach-download"
                       (click)="downloadAttachment({ url: att.url, category: att.category })"
                       [disabled]="isAttachmentLoading({ url: att.url })"
                       title="تحميل"
                     >
                       <i
                         class="fa-solid"
-                        [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-download'"
-                      ></i>
+                        [ngClass]="isAttachmentLoading({ url: att.url }) ? 'fa-spinner fa-spin' : 'fa-download'" aria-hidden="true"></i>
                     </button>
                   </div>
                 </div>
@@ -786,7 +773,7 @@
                 class="empty-financial"
                 *ngIf="getAttachmentsForEntry(i).length === 0 && getEntryAttachments(journal).length === 0"
               >
-                <i class="fa-solid fa-circle-info"></i>
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                 <span>لا توجد مرفقات مسجّلة لهذا البحث.</span>
               </div>
             </section>
@@ -807,11 +794,11 @@
   >
     <div class="modal-header">
       <div class="modal-icon modal-icon-purple">
-        <i class="fa-solid fa-user-tie"></i>
+        <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
       </div>
       <h3>تعيين المحكّمين</h3>
-      <button class="btn btn--close btn--icon" (click)="closeJudgeModal()" aria-label="إغلاق">
-        <i class="fa-solid fa-xmark"></i>
+      <button class="icon-btn" (click)="closeJudgeModal()" aria-label="إغلاق">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
 
@@ -821,22 +808,22 @@
         <p>جارٍ تحميل قائمة المحكّمين...</p>
       </div>
 
-      <div class="alert-error small" *ngIf="!judgesLoading && judgesError">
-        <i class="fa-solid fa-triangle-exclamation"></i>
+      <div class="alert-error small" *ngIf="!judgesLoading && judgesError" role="alert">
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
         <span>{{ judgesError }}</span>
-        <button class="btn btn--cancel btn--sm" (click)="loadJudgesList()">
-          <i class="fa-solid fa-rotate"></i>
+        <button class="btn btn-ghost sm" (click)="loadJudgesList()">
+          <i class="fa-solid fa-rotate" aria-hidden="true"></i>
         </button>
       </div>
 
       <div class="empty-small" *ngIf="!judgesLoading && !judgesError && judgesList.length === 0">
-        <i class="fa-solid fa-inbox"></i>
+        <i class="fa-solid fa-inbox" aria-hidden="true"></i>
         <p>لا يوجد محكّمون مسجّلون في النظام</p>
       </div>
 
       <ng-container *ngIf="!judgesLoading && !judgesError && judgesList.length > 0">
         <div class="alert-warning" *ngIf="hasUnknownJudges">
-          <i class="fa-solid fa-triangle-exclamation"></i>
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
           <div>
             <strong>يوجد {{ unknownJudgesCount }} محكّم غير معروف</strong>
             <p>
@@ -851,22 +838,22 @@
         <div class="judge-dropdown" [class.open]="judgeDropdownOpen">
           <button
             type="button"
-            class="btn btn--view judge-dropdown-trigger"
+            class="judge-dropdown-trigger"
             (click)="toggleJudgeDropdown($event)"
           >
             <span class="trigger-text">
-              <i class="fa-solid fa-user-plus"></i>
+              <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
               <span *ngIf="selectedJudgeIds.length === 0">اختر المحكّمين...</span>
               <span *ngIf="selectedJudgeIds.length > 0">
                 تم اختيار {{ selectedJudgeIds.length }}
               </span>
             </span>
-            <i class="fa-solid fa-chevron-down trigger-arrow"></i>
+            <i class="fa-solid fa-chevron-down trigger-arrow" aria-hidden="true"></i>
           </button>
 
           <div class="judge-dropdown-menu" *ngIf="judgeDropdownOpen">
             <div class="dropdown-search">
-              <i class="fa-solid fa-search"></i>
+              <i class="fa-solid fa-search" aria-hidden="true"></i>
               <input
                 type="text"
                 placeholder="ابحث بالاسم أو البريد أو الكلية..."
@@ -887,8 +874,7 @@
                 <div class="option-check">
                   <i
                     class="fa-solid"
-                    [ngClass]="isJudgeSelected(judge._id) ? 'fa-square-check' : 'fa-square'"
-                  ></i>
+                    [ngClass]="isJudgeSelected(judge._id) ? 'fa-square-check' : 'fa-square'" aria-hidden="true"></i>
                 </div>
 
                 <div class="option-info">
@@ -906,7 +892,7 @@
               </div>
 
               <div class="dropdown-empty" *ngIf="filteredJudges.length === 0">
-                <i class="fa-solid fa-magnifying-glass"></i>
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
                 <span>لا نتائج مطابقة للبحث</span>
               </div>
             </div>
@@ -915,7 +901,7 @@
 
         <div class="judge-selected-block" *ngIf="selectedJudges.length > 0">
           <div class="block-label">
-            <i class="fa-solid fa-users"></i>
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
             <span>{{ selectedJudgesTitle }}</span>
             <span
               class="judge-count"
@@ -923,12 +909,12 @@
               [class.is-below]="judgeCountState === 'below'"
               [class.is-over]="judgeCountState === 'over'"
             >
-              <bdi dir="ltr">{{ selectedJudgeIds.length }} / {{ judgeCountRange }}</bdi>
+              {{ selectedJudgeIds.length }} / {{ judgeCountRange }}
             </span>
           </div>
 
           <p class="judge-count-note" *ngIf="isBelowRecommendedCount">
-            <i class="fa-solid fa-circle-info"></i>
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             <span>
               أقل من العدد الموصى به ({{ judgeRules.recommended }}) — مسموح، لكن
               سيُبنى التقييم على عدد محكّمين أقل.
@@ -948,34 +934,34 @@
               </span>
               <button
                 type="button"
-                class="btn btn--view chip-remove"
+                class="chip-remove"
                 (click)="removeJudge(judge._id, $event)"
                 aria-label="إزالة"
               >
-                <i class="fa-solid fa-xmark"></i>
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </span>
           </div>
         </div>
 
         <div class="judge-empty-hint" *ngIf="selectedJudges.length === 0">
-          <i class="fa-solid fa-circle-info"></i>
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
           <span>{{ judgeCountHint }}</span>
         </div>
       </ng-container>
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn--cancel" (click)="closeJudgeModal()" [disabled]="savingJudges">
+      <button class="btn btn-ghost" (click)="closeJudgeModal()" [disabled]="savingJudges">
         إلغاء
       </button>
       <button
-        class="btn btn--primary"
+        class="btn btn-primary"
         (click)="saveJudges()"
         [disabled]="savingJudges || !isJudgeCountValid"
       >
-        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges"></i>
-        <i class="fa-solid fa-check" *ngIf="!savingJudges"></i>
+        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJudges" aria-hidden="true"></i>
+        <i class="fa-solid fa-check" *ngIf="!savingJudges" aria-hidden="true"></i>
         <span>{{
           savingJudges
             ? "جارٍ الحفظ..."
@@ -996,19 +982,19 @@
   >
     <div class="modal-header">
       <div class="modal-icon modal-icon-blue">
-        <i class="fa-solid fa-arrows-rotate"></i>
+        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
       </div>
       <h3>{{ isReviewerMode ? "تحديث حالة التحكيم" : "تغيير حالة الطلب" }}</h3>
     </div>
 
     <div class="modal-body">
       <div class="alert-info small">
-        <i class="fa-solid fa-circle-info"></i>
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
         <span>الحالات المتاحة للنقل إليها: {{ availableStatusLabelsText }}.</span>
       </div>
 
       <label class="form-label">الحالة الجديدة</label>
-      <select class="field field--select form-input" [(ngModel)]="newStatus">
+      <select class="form-input" [(ngModel)]="newStatus">
         <option
           *ngFor="let opt of statusModalOptions"
           [ngValue]="opt.value"
@@ -1028,16 +1014,16 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn--cancel" (click)="closeStatusModal()" [disabled]="savingStatus">
+      <button class="btn btn-ghost" (click)="closeStatusModal()" [disabled]="savingStatus">
         إلغاء
       </button>
       <button
-        class="btn btn--primary"
+        class="btn btn-primary"
         (click)="saveStatus()"
         [disabled]="savingStatus || !isStatusChangeAllowed(newStatus)"
       >
-        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingStatus"></i>
-        <i class="fa-solid fa-check" *ngIf="!savingStatus"></i>
+        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingStatus" aria-hidden="true"></i>
+        <i class="fa-solid fa-check" *ngIf="!savingStatus" aria-hidden="true"></i>
         <span>{{ savingStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
       </button>
     </div>
@@ -1054,11 +1040,11 @@
   >
     <div class="modal-header">
       <div class="modal-icon modal-icon-blue">
-        <i class="fa-solid fa-arrows-rotate"></i>
+        <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
       </div>
       <h3>تغيير حالة البحث</h3>
-      <button class="btn btn--close btn--icon" (click)="closeJournalStatusModal()" aria-label="إغلاق">
-        <i class="fa-solid fa-xmark"></i>
+      <button class="icon-btn" (click)="closeJournalStatusModal()" aria-label="إغلاق">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
 
@@ -1071,7 +1057,7 @@
       </div>
 
       <label class="form-label">الحالة الجديدة</label>
-      <select class="field field--select form-input" [(ngModel)]="journalNewStatus">
+      <select class="form-input" [(ngModel)]="journalNewStatus">
         <option *ngFor="let opt of journalStatusOptions" [ngValue]="opt.value">
           {{ opt.label }}
         </option>
@@ -1095,12 +1081,12 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn--cancel" (click)="closeJournalStatusModal()" [disabled]="savingJournalStatus">
+      <button class="btn btn-ghost" (click)="closeJournalStatusModal()" [disabled]="savingJournalStatus">
         إلغاء
       </button>
-      <button class="btn btn--primary" (click)="saveJournalStatus()" [disabled]="savingJournalStatus">
-        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJournalStatus"></i>
-        <i class="fa-solid fa-check" *ngIf="!savingJournalStatus"></i>
+      <button class="btn btn-primary" (click)="saveJournalStatus()" [disabled]="savingJournalStatus">
+        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingJournalStatus" aria-hidden="true"></i>
+        <i class="fa-solid fa-check" *ngIf="!savingJournalStatus" aria-hidden="true"></i>
         <span>{{ savingJournalStatus ? "جارٍ الحفظ..." : "حفظ" }}</span>
       </button>
     </div>
@@ -1117,7 +1103,7 @@
   >
     <div class="modal-header">
       <div class="modal-icon modal-icon-danger">
-        <i class="fa-solid fa-triangle-exclamation"></i>
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
       </div>
       <h3>تأكيد حذف البحث</h3>
     </div>
@@ -1131,12 +1117,12 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn--cancel" (click)="cancelDeleteJournal()" [disabled]="deletingJournal">
+      <button class="btn btn-ghost" (click)="cancelDeleteJournal()" [disabled]="deletingJournal">
         إلغاء
       </button>
-      <button class="btn btn--delete" (click)="executeDeleteJournal()" [disabled]="deletingJournal">
-        <i class="fa-solid fa-trash" *ngIf="!deletingJournal"></i>
-        <i class="fa-solid fa-spinner fa-spin" *ngIf="deletingJournal"></i>
+      <button class="btn btn-danger" (click)="executeDeleteJournal()" [disabled]="deletingJournal">
+        <i class="fa-solid fa-trash" *ngIf="!deletingJournal" aria-hidden="true"></i>
+        <i class="fa-solid fa-spinner fa-spin" *ngIf="deletingJournal" aria-hidden="true"></i>
         <span>{{ deletingJournal ? "جارٍ الحذف..." : "حذف" }}</span>
       </button>
     </div>
@@ -1153,7 +1139,7 @@
   >
     <div class="modal-header">
       <div class="modal-icon modal-icon-danger">
-        <i class="fa-solid fa-triangle-exclamation"></i>
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
       </div>
       <h3>تأكيد الحذف</h3>
     </div>
@@ -1167,12 +1153,12 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn--cancel" (click)="cancelDelete()" [disabled]="deleting">
+      <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="deleting">
         إلغاء
       </button>
-      <button class="btn btn--delete" (click)="executeDelete()" [disabled]="deleting">
-        <i class="fa-solid fa-trash" *ngIf="!deleting"></i>
-        <i class="fa-solid fa-spinner fa-spin" *ngIf="deleting"></i>
+      <button class="btn btn-danger" (click)="executeDelete()" [disabled]="deleting">
+        <i class="fa-solid fa-trash" *ngIf="!deleting" aria-hidden="true"></i>
+        <i class="fa-solid fa-spinner fa-spin" *ngIf="deleting" aria-hidden="true"></i>
         <span>{{ deleting ? "جارٍ الحذف..." : "حذف" }}</span>
       </button>
     </div>
@@ -1189,13 +1175,13 @@
   >
     <div class="modal-header">
       <div class="modal-icon modal-icon-blue">
-        <i class="fa-solid fa-pen"></i>
+        <i class="fa-solid fa-pen" aria-hidden="true"></i>
       </div>
       <h3>
         {{ isReviewerMode ? "تحكيم الأبحاث والمجلات" : "تعديل الطلب والأبحاث" }}
       </h3>
-      <button class="btn btn--close btn--icon" (click)="closeEditModal()" aria-label="إغلاق">
-        <i class="fa-solid fa-xmark"></i>
+      <button class="icon-btn" (click)="closeEditModal()" aria-label="إغلاق">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
 
@@ -1204,7 +1190,7 @@
       <!-- ============ Section 1: بيانات الطلب (للقراءة فقط) ============ -->
       <div class="edit-section" *ngIf="!isReviewerMode">
         <h4 class="edit-section-title">
-          <i class="fa-solid fa-file-shield"></i>
+          <i class="fa-solid fa-file-shield" aria-hidden="true"></i>
           بيانات الطلب
         </h4>
 
@@ -1216,7 +1202,7 @@
 
           <div class="form-col">
             <label class="form-label">حالة الطلب</label>
-            <select class="field field--select" formControlName="status">
+            <select class="form-select" formControlName="status">
               <option *ngFor="let opt of editStatusOptions" [value]="opt.value">
                 {{ opt.label }}
               </option>
@@ -1238,12 +1224,12 @@
       <!-- ============ Section 2: الأبحاث ============ -->
       <div class="edit-section">
         <h4 class="edit-section-title">
-          <i class="fa-solid fa-book-open"></i>
+          <i class="fa-solid fa-book-open" aria-hidden="true"></i>
           الأبحاث ({{ journalsFormArray.length }})
         </h4>
 
         <div class="empty-journals-hint" *ngIf="journalsFormArray.length === 0">
-          <i class="fa-solid fa-inbox"></i>
+          <i class="fa-solid fa-inbox" aria-hidden="true"></i>
           <span>لا توجد أبحاث في هذا الطلب.</span>
         </div>
 
@@ -1267,14 +1253,13 @@
               class="error-badge"
               *ngIf="asFormGroup(jg).invalid && asFormGroup(jg).touched"
             >
-              <i class="fa-solid fa-exclamation-triangle"></i>
+              <i class="fa-solid fa-exclamation-triangle" aria-hidden="true"></i>
               أخطاء
             </span>
 
             <i
               class="fa-solid journal-edit-arrow"
-              [ngClass]="expandedJournalIndex === i ? 'fa-chevron-up' : 'fa-chevron-down'"
-            ></i>
+              [ngClass]="expandedJournalIndex === i ? 'fa-chevron-up' : 'fa-chevron-down'" aria-hidden="true"></i>
           </div>
 
           <div class="journal-edit-body" *ngIf="expandedJournalIndex === i">
@@ -1293,7 +1278,7 @@
                 (input)="onJournalFieldInput(i, 'researchTitle')"
               />
               <div class="field-error" *ngIf="hasJournalFieldError(i, 'researchTitle')">
-                <i class="fa-solid fa-circle-exclamation"></i>
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                 <span>{{ journalFieldError(i, "researchTitle") }}</span>
               </div>
             </div>
@@ -1301,7 +1286,7 @@
             <!-- دور الباحث -->
             <div class="form-col mt-12">
               <label class="form-label">دور الباحث في المجلة</label>
-              <select class="field field--select form-input" formControlName="journalRole">
+              <select class="form-input" formControlName="journalRole">
                 <option [ngValue]="''">— اختر —</option>
                 <option *ngFor="let r of journalRoleOptions" [ngValue]="r">
                   {{ r }}
@@ -1328,7 +1313,7 @@
                   (input)="onJournalFieldInput(i, 'journalTitle')"
                 />
                 <div class="field-error" *ngIf="hasJournalFieldError(i, 'journalTitle')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
+                  <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                   <span>{{ journalFieldError(i, "journalTitle") }}</span>
                 </div>
               </div>
@@ -1357,7 +1342,7 @@
                   (input)="onJournalFieldInput(i, 'journalUrl')"
                 />
                 <div class="field-error" *ngIf="hasJournalFieldError(i, 'journalUrl')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
+                  <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                   <span>{{ journalFieldError(i, "journalUrl") }}</span>
                 </div>
               </div>
@@ -1373,7 +1358,7 @@
                   (input)="onJournalFieldInput(i, 'researchUrl')"
                 />
                 <div class="field-error" *ngIf="hasJournalFieldError(i, 'researchUrl')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
+                  <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                   <span>{{ journalFieldError(i, "researchUrl") }}</span>
                 </div>
               </div>
@@ -1410,7 +1395,7 @@
                   (input)="onJournalFieldInput(i, 'impactFactor')"
                 />
                 <div class="field-error" *ngIf="hasJournalFieldError(i, 'impactFactor')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
+                  <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                   <span>{{ journalFieldError(i, "impactFactor") }}</span>
                 </div>
               </div>
@@ -1449,7 +1434,7 @@
             </div>
 
             <div class="field-error" *ngIf="hasPageRangeError(i)">
-              <i class="fa-solid fa-circle-exclamation"></i>
+              <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
               <span>{{ pageRangeErrorMessage(i) }}</span>
             </div>
 
@@ -1465,7 +1450,7 @@
                 </div>
                 <select
                   *ngIf="asFormGroup(jg).get('wosActive')?.value"
-                  class="field field--select form-input form-input-inline"
+                  class="form-input form-input-inline"
                   [class.is-invalid]="hasJournalFieldError(i, 'wosQuartile')"
                   formControlName="wosQuartile"
                   (change)="onJournalFieldInput(i, 'wosQuartile')"
@@ -1478,7 +1463,7 @@
               </div>
 
               <div class="field-error" *ngIf="hasJournalFieldError(i, 'wosQuartile')">
-                <i class="fa-solid fa-circle-exclamation"></i>
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                 <span>{{ journalFieldError(i, "wosQuartile") }}</span>
               </div>
 
@@ -1489,7 +1474,7 @@
                 </div>
                 <select
                   *ngIf="asFormGroup(jg).get('scopusActive')?.value"
-                  class="field field--select form-input form-input-inline"
+                  class="form-input form-input-inline"
                   [class.is-invalid]="hasJournalFieldError(i, 'scopusQuartile')"
                   formControlName="scopusQuartile"
                   (change)="onJournalFieldInput(i, 'scopusQuartile')"
@@ -1502,7 +1487,7 @@
               </div>
 
               <div class="field-error" *ngIf="hasJournalFieldError(i, 'scopusQuartile')">
-                <i class="fa-solid fa-circle-exclamation"></i>
+                <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                 <span>{{ journalFieldError(i, "scopusQuartile") }}</span>
               </div>
             </div>
@@ -1510,12 +1495,12 @@
             <!-- حالة البحث -->
             <div class="edit-section-inner mt-16">
               <h5 class="edit-subsection-title">
-                <i class="fa-solid fa-flag"></i>
+                <i class="fa-solid fa-flag" aria-hidden="true"></i>
                 حالة البحث
               </h5>
               <div class="form-col mt-8">
                 <label class="form-label">حالة البحث</label>
-                <select class="field field--select" formControlName="journalStatus">
+                <select class="form-select" formControlName="journalStatus">
                   <option value="pending">معلّق</option>
                   <option value="approved">مقبول</option>
                   <option value="rejected">مرفوض</option>
@@ -1538,7 +1523,7 @@
                   (input)="onJournalFieldInput(i, 'journalRejectionReason')"
                 ></textarea>
                 <div class="field-error" *ngIf="hasJournalFieldError(i, 'journalRejectionReason')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
+                  <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                   <span>{{ journalFieldError(i, "journalRejectionReason") }}</span>
                 </div>
               </div>
@@ -1547,7 +1532,7 @@
             <!-- التفاصيل المالية -->
             <div class="edit-section-inner mt-16">
               <h5 class="edit-subsection-title">
-                <i class="fa-solid fa-coins"></i>
+                <i class="fa-solid fa-coins" aria-hidden="true"></i>
                 التفاصيل المالية
               </h5>
 
@@ -1579,13 +1564,13 @@
                     (input)="onJournalFieldInput(i, 'paymentValueNumber')"
                   />
                   <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentValueNumber')">
-                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                     <span>{{ journalFieldError(i, "paymentValueNumber") }}</span>
                   </div>
                 </div>
                 <div class="form-col">
                   <label class="form-label">العملة</label>
-                  <select class="field field--select form-input" formControlName="paymentCurrency">
+                  <select class="form-input" formControlName="paymentCurrency">
                     <option value="EGP">جنيه مصري</option>
                     <option value="USD">دولار أمريكي</option>
                     <option value="EUR">يورو</option>
@@ -1610,7 +1595,7 @@
                   (input)="onJournalFieldInput(i, 'paymentValueWords')"
                 />
                 <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentValueWords')">
-                  <i class="fa-solid fa-circle-exclamation"></i>
+                  <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                   <span>{{ journalFieldError(i, "paymentValueWords") }}</span>
                 </div>
               </div>
@@ -1622,7 +1607,7 @@
                 </div>
                 <div class="form-col">
                   <label class="form-label">طريقة الدفع</label>
-                  <select class="field field--select form-input" formControlName="paymentMethod">
+                  <select class="form-input" formControlName="paymentMethod">
                     <option [ngValue]="''">— اختر —</option>
                     <option *ngFor="let m of paymentMethods" [ngValue]="m">
                       {{ m }}
@@ -1649,7 +1634,7 @@
                     (input)="onJournalFieldInput(i, 'paymentReceiptNumber')"
                   />
                   <div class="field-error" *ngIf="hasJournalFieldError(i, 'paymentReceiptNumber')">
-                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
                     <span>{{ journalFieldError(i, "paymentReceiptNumber") }}</span>
                   </div>
                 </div>
@@ -1664,7 +1649,7 @@
             <div class="edit-section-inner edit-attachments-section mt-16">
               <div class="edit-attachments-heading">
                 <h5 class="edit-subsection-title">
-                  <i class="fa-solid fa-paperclip"></i>
+                  <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
                   الملفات والمرفقات
                 </h5>
                 <span class="edit-attachments-hint">PDF، JPG، PNG — حتى 10MB</span>
@@ -1682,7 +1667,7 @@
                 >
                   <div class="edit-attachment-item-header">
                     <span class="edit-attachment-label">
-                      <i [ngClass]="getEditAttachmentIcon(category)"></i>
+                      <i [ngClass]="getEditAttachmentIcon(category)" aria-hidden="true"></i>
                       {{ getCategoryLabel(category) }}
                     </span>
                     <span
@@ -1697,7 +1682,7 @@
 
                   <ng-container *ngIf="getEditFilePreview(i, category) as preview; else noEditFile">
                     <div class="edit-file-preview">
-                      <i class="fa-solid fa-file-circle-check"></i>
+                      <i class="fa-solid fa-file-circle-check" aria-hidden="true"></i>
                       <span class="edit-file-name" [title]="preview.name">
                         {{ preview.name }}
                       </span>
@@ -1706,30 +1691,30 @@
                     <div class="edit-file-actions">
                       <button
                         type="button"
-                        class="btn btn--view edit-file-action"
+                        class="edit-file-action"
                         [disabled]="savingEdit"
                         (click)="viewEditFile(i, category)"
                         title="عرض الملف"
                       >
-                        <i class="fa-solid fa-eye"></i>
+                        <i class="fa-solid fa-eye" aria-hidden="true"></i>
                       </button>
                       <button
                         type="button"
-                        class="btn btn--view edit-file-action"
+                        class="edit-file-action"
                         [disabled]="savingEdit"
                         (click)="downloadEditFile(i, category)"
                         title="تحميل الملف"
                       >
-                        <i class="fa-solid fa-download"></i>
+                        <i class="fa-solid fa-download" aria-hidden="true"></i>
                       </button>
                       <button
                         type="button"
-                        class="btn btn--view edit-file-action edit-file-action-danger"
+                        class="edit-file-action edit-file-action-danger"
                         [disabled]="savingEdit"
                         (click)="removeEditFile(i, category)"
                         title="إزالة الملف"
                       >
-                        <i class="fa-solid fa-trash"></i>
+                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
                       </button>
                     </div>
 
@@ -1740,7 +1725,7 @@
                         [disabled]="savingEdit"
                         (change)="onEditFileSelected($event, i, category)"
                       />
-                      <i class="fa-solid fa-arrows-rotate"></i>
+                      <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
                       استبدال الملف
                     </label>
                   </ng-container>
@@ -1753,7 +1738,7 @@
                         [disabled]="savingEdit"
                         (change)="onEditFileSelected($event, i, category)"
                       />
-                      <i class="fa-solid fa-cloud-arrow-up"></i>
+                      <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
                       <span>اختر ملفًا</span>
                     </label>
                   </ng-template>
@@ -1766,16 +1751,16 @@
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn--cancel" (click)="closeEditModal()" [disabled]="savingEdit">
+      <button class="btn btn-ghost" (click)="closeEditModal()" [disabled]="savingEdit">
         إلغاء
       </button>
       <button
-        class="btn btn--primary"
+        class="btn btn-primary"
         (click)="saveEdit()"
         [disabled]="savingEdit"
       >
-        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingEdit"></i>
-        <i class="fa-solid fa-check" *ngIf="!savingEdit"></i>
+        <i class="fa-solid fa-spinner fa-spin" *ngIf="savingEdit" aria-hidden="true"></i>
+        <i class="fa-solid fa-check" *ngIf="!savingEdit" aria-hidden="true"></i>
         <span>{{
           savingEdit
             ? "جارٍ الحفظ..."

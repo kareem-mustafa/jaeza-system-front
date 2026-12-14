@@ -22,32 +22,35 @@
             "tsConfig": "tsconfig.app.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets",
-              "src/manifest.webmanifest",
-              "src/custom-sw.js",
-              "src/firebase-messaging-sw.js"
+              "src/assets"
             ],
             "styles": [
               "node_modules/ngx-toastr/toastr.css",
               "src/styles.css",
+              "src/styles/evaluation-form.css",
               "src/styles/design-system.css",
               "src/styles/_ui.css"
             ],
             "scripts": [],
-            "serviceWorker": true,
+            "serviceWorker": false,
             "ngswConfigPath": "ngsw-config.json"
           },
           "configurations": {
             "production": {
+              "optimization": {
+                "scripts": true,
+                "styles": true,
+                "fonts": { "inline": false }
+              },
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "5.5mb",
-                  "maximumError": "7mb"
+                  "maximumWarning": "7.5mb",
+                  "maximumError": "8mb"
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "56kb",
+                  "maximumWarning": "72kb",
                   "maximumError": "80kb"
                 }
               ],
@@ -92,10 +95,7 @@
             "tsConfig": "tsconfig.spec.json",
             "assets": [
               "src/favicon.ico",
-              "src/assets",
-              "src/manifest.webmanifest",
-              "src/custom-sw.js",
-              "src/firebase-messaging-sw.js"
+              "src/assets"
             ],
             "styles": [
               "node_modules/ngx-toastr/toastr.css",

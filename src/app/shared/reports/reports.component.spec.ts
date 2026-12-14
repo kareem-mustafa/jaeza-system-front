@@ -148,14 +148,14 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
     expect(component.canSeeOriginals).toBeTrue();
     expect(component.canDeleteReports).toBeTrue();
     expect(component.canUploadSigned).toBeTrue();
-    // التصميم المقفول: pageSize = 4 — الصفحة الأولى تعرض 4 من أصل 5
-    expect(component.reports.length).toBe(4);
+    // الحد الأدنى لعدد صفوف الصفحة 10 — الخمسة كلهم في الصفحة الأولى
+    expect(component.reports.length).toBe(5);
     expect(component.total).toBe(5);
     expect(reportsService.getAllReports).toHaveBeenCalled();
 
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelectorAll('.reports-table tbody tr').length).toBe(4);
+    expect(el.querySelectorAll('.reports-table tbody tr').length).toBe(5);
     expect(el.textContent).toContain('مولّد آليًا');
     expect(el.textContent).toContain('موقّع مرفوع');
     expect(el.querySelector('.action-delete')).toBeTruthy();
@@ -172,12 +172,12 @@ describe('ReportsComponent — صلاحيات الأدوار', () => {
 
     expect(component.canSeeOriginals).toBeTrue();
     expect(component.canDeleteReports).toBeTrue();
-    expect(component.reports.length).toBe(4);
+    expect(component.reports.length).toBe(5);
     expect(component.total).toBe(5);
 
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelectorAll('.reports-table tbody tr').length).toBe(4);
+    expect(el.querySelectorAll('.reports-table tbody tr').length).toBe(5);
     expect(el.textContent).toContain('مولّد آليًا');
     expect(el.querySelector('.action-delete')).toBeTruthy();
   });

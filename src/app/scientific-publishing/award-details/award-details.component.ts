@@ -10,8 +10,9 @@ import {
   inject,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, filter, take, of } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { Observable, Subject, takeUntil, filter, take, of, forkJoin, finalize } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
+import { settled } from '../../core/utils/load-all-users';
 
 import { AwardService } from '../../core/services/award.service';
 import { Award } from '../../core/models/award';
@@ -219,10 +220,7 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
       .subscribe((user: any) => {
         this.currentUserId = String(user?.id || user?._id || '');
         this.fullName = user?.fullName || 'مرحباً بك';
-
-        if (this.currentUserId) {
-          this.loadUserApplications();
-        }
+        // طلبات المستخدم تُجلب ضمن كتلة loadAward (لا تحميل مستقل هنا)
       });
 
     this.route.queryParams
@@ -314,27 +312,32 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
    * نسأل الباك عن الأهلية لجائزة فرعية واحدة محددة — نفس فحوص الـgate
    * وقت الإرسال. الفشل أو النشر العلمي (`null`) لا يمنعان شيئًا.
    */
+  /** أهلية جائزة محددة كسلسلة مستقلة — تُستخدم في كتلة التحميل الأولي. */
+  private fetchEligibilityFor(
+    award: Award,
+    sectorName: string | null,
+  ): Observable<AwardEligibility | null> {
+    return this.eligibilityService.getEligibilityForAward(award, sectorName).pipe(
+      switchMap((direct) => {
+        if (direct) return of(direct);
+        // نوع الجائزة غير واضح من الـaward نفسه: نُلحِقه عبر الـresolver.
+        return this.prizeKindResolver.awardKind$(award._id).pipe(
+          switchMap((kind) => {
+            const basePath = this.eligibilityBaseForKind(kind);
+            if (!basePath) return of(null);
+            return this.eligibilityService.getEligibility(basePath, award._id);
+          }),
+        );
+      }),
+      // فشل الأهلية لا يمنع شيئًا (fail-open) — والباك يفرضها وقت الإرسال
+      catchError(() => of(null)),
+    );
+  }
+
   private loadEligibility(): void {
     if (!this.award || !this.awardId) return;
-    const award = this.award;
-    const awardId = this.awardId;
-
-    this.eligibilityService
-      .getEligibilityForAward(award, this.currentSectorName || null)
-      .pipe(
-        takeUntil(this.destroy$),
-        switchMap((direct) => {
-          if (direct) return of(direct);
-          // نوع الجائزة غير واضح من الـaward نفسه: نُلحِقه عبر الـresolver.
-          return this.prizeKindResolver.awardKind$(awardId).pipe(
-            switchMap((kind) => {
-              const basePath = this.eligibilityBaseForKind(kind);
-              if (!basePath) return of(null);
-              return this.eligibilityService.getEligibility(basePath, awardId);
-            }),
-          );
-        }),
-      )
+    this.fetchEligibilityFor(this.award, this.currentSectorName || null)
+      .pipe(takeUntil(this.destroy$))
       .subscribe((result) => {
         this.eligibility = result;
         this.cdr.markForCheck();
@@ -580,40 +583,132 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   /* ============================================================
      Load Award
   ============================================================ */
+  /**
+   * طلبات المستخدم الحالي كسلسلة: من المستخدم المخزّن فورًا إن وُجد،
+   * وإلا انتظار أول انبعاث من currentUser$.
+   */
+  private fetchUserApplications(): Observable<Application[]> {
+    const applyUser = (user: any): string => {
+      this.currentUserId = String(user?.id || user?._id || '');
+      this.fullName = user?.fullName || 'مرحباً بك';
+      return this.currentUserId;
+    };
+    const fetchFor = (userId: string): Observable<Application[]> =>
+      userId
+        ? this.spService
+            .getApplicationsByUserId(userId)
+            .pipe(catchError(() => of([] as Application[])))
+        : of([] as Application[]);
+
+    const stored = this.authService.getCurrentUser() as any;
+    if (stored) return fetchFor(applyUser(stored));
+
+    return this.authService.currentUser$.pipe(
+      filter((u) => !!u),
+      take(1),
+      switchMap((user) => fetchFor(applyUser(user))),
+    );
+  }
+
+  /** اسم القطاع: من الـcategory المعبّأ في الجائزة، وإلا جلبُه بالمعرّف. */
+  private sectorNameFromAward(award: Award): Observable<string> {
+    const a: any = award as any;
+    if (typeof a?.category === 'object' && a.category !== null) {
+      const cat: any = a.category;
+      const name =
+        cat.title ??
+        cat.sectorName ??
+        (typeof cat.sector === 'object' && cat.sector !== null
+          ? cat.sector.name || cat.sector.code || cat.sector.title
+          : cat.sector);
+      if (name) return of(String(name));
+    }
+    if (!this.categoryId) return of('');
+    return this.categoryService.getCategoryById(this.categoryId).pipe(
+      map((res) => {
+        const cat: any = (res as any)?.data ?? res;
+        if (!cat) return '';
+        const name =
+          cat.title ??
+          cat.sectorName ??
+          (typeof cat.sector === 'object' && cat.sector !== null
+            ? cat.sector.name || cat.sector.code || cat.sector.title
+            : cat.sector);
+        return name ? String(name) : '';
+      }),
+      catchError(() => of('')),
+    );
+  }
+
+  /**
+   * التحميل كتلة واحدة: الجائزة + طلبات المستخدم + كل الجوائز بالتوازي،
+   * ثم القطاع والأهلية (تعتمد على الجائزة) — لا فورم ولا كروت قبل اكتمالها
+   * (كانت الأهلية وحالة «سبق التقديم» تصلان بعد رسم الصفحة).
+   */
   loadAward(): void {
     this.isLoading = true;
     this.error = '';
     this.isDescExpanded = false;
     this.isDescOverflowing = false;
 
-    this.awardService
-      .getAwardById(this.awardId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response) => {
-          this.isLoading = false;
+    forkJoin({
+      awardRes: this.awardService.getAwardById(this.awardId),
+      userApps: this.fetchUserApplications(),
+      allAwardsRes: settled(this.awardService.getAwards(), null),
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap(({ awardRes, userApps, allAwardsRes }) => {
+          this.userApplications = userApps || [];
 
-          if (response.success && response.data?.award) {
-            this.award = response.data.award;
-
-            this.awardAvailability = this.computeAvailability(this.award!);
-
-            this.deriveContextFromAward();
-            this.resolveSectorFromCategory();
-            this.loadEligibility();
-            this.loadAwards();
-            this.measureDescOverflowSoon();
-          } else {
-            this.error = response.message || 'تعذر تحميل بيانات الجائزة';
+          if (!awardRes.success || !awardRes.data?.award) {
+            this.error = awardRes.message || 'تعذر تحميل بيانات الجائزة';
+            return of({ ok: false as const });
           }
+
+          this.award = awardRes.data.award;
+          this.awardAvailability = this.computeAvailability(this.award);
+          this.deriveContextFromAward();
+
+          return this.sectorNameFromAward(this.award).pipe(
+            switchMap((sectorName) => {
+              this.currentSectorName = sectorName;
+              return this.fetchEligibilityFor(this.award!, sectorName || null).pipe(
+                map((eligibility) => ({
+                  ok: true as const,
+                  eligibility,
+                  allAwardsRes,
+                })),
+              );
+            }),
+          );
+        }),
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: (result) => {
+          if (!result.ok) {
+            this.cdr.markForCheck();
+            return;
+          }
+          this.eligibility = result.eligibility;
+          this.awards =
+            result.allAwardsRes?.success && result.allAwardsRes.data
+              ? this.buildAwardsList(result.allAwardsRes.data)
+              : [];
+          this.updateApplicationState();
+          this.measureDescOverflowSoon();
           this.cdr.markForCheck();
         },
         error: (err) => {
-          this.isLoading = false;
           this.error = getComponentErrorMessage(
             err,
             'حدث خطأ أثناء تحميل بيانات الجائزة',
           );
+          this.cdr.markForCheck();
         },
       });
   }
@@ -722,21 +817,11 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   /* ============================================================
      Load Awards
   ============================================================ */
-  loadAwards(): void {
-    this.awardService
-      .getAwards()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response) => {
-          if (!response.success) {
-            this.awards = [];
-            return;
-          }
+  /** بناء كروت الجوائز الفرعية من القائمة الكاملة في سياق الجائزة الحالي. */
+  private buildAwardsList(all: Award[]): any[] {
+    const filtered = all.filter((a) => this.matchesCurrentContext(a));
 
-          const all = response.data || [];
-          const filtered = all.filter((a) => this.matchesCurrentContext(a));
-
-          this.awards = filtered.map((a) => {
+    return filtered.map((a) => {
             const availability = this.computeAvailability(a);
 
             const submitted = this.userApplications.some((app) => {
@@ -776,8 +861,17 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
                   ? 'draft'
                   : undefined,
             };
-          });
+    });
+  }
 
+  loadAwards(): void {
+    this.awardService
+      .getAwards()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          this.awards =
+            response.success && response.data ? this.buildAwardsList(response.data) : [];
           this.cdr.markForCheck();
         },
         error: () => {
@@ -1216,9 +1310,8 @@ export class PrizeAwardDetailsComponent implements OnInit, OnDestroy {
   }
 
   retry(): void {
+    // الكتلة الواحدة في loadAward تشمل الطلبات والجوائز أصلًا
     this.loadAward();
-    this.loadUserApplications();
-    this.loadAwards();
   }
 
   /* ============================================================

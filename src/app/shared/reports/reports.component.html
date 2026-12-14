@@ -14,7 +14,7 @@
   <header class="hero">
     <span class="hero-rings" aria-hidden="true"></span>
     <div class="hero-row">
-      <div class="medal"><i class="fa-solid fa-file-lines"></i><span class="live"></span></div>
+      <div class="medal"><i class="fa-solid fa-file-lines"></i></div>
       <div class="hero-text">
         <h1 class="hero-title"><span *ngIf="myReports">تقاريري</span><span *ngIf="!myReports && roleArea === 'applicant'">تقاريري</span><span *ngIf="!myReports && roleArea === 'judge'">تقارير الطلبات المسندة إليّ</span><span *ngIf="roleArea === 'admin' || roleArea === 'supervisor'">إدارة التقارير</span></h1>
         <span class="hairline"></span>

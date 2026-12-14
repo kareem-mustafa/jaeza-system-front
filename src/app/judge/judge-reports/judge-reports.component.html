@@ -64,7 +64,7 @@
           <button
             type="button"
             class="btn btn--view combo-toggle"
-            (click)="awardDropdownOpen = !awardDropdownOpen"
+            (click)="toggleAwardDropdown()"
             [disabled]="awardsLoading"
             aria-haspopup="listbox"
             [attr.aria-expanded]="awardDropdownOpen"
@@ -73,7 +73,7 @@
             <i class="fa-solid fa-chevron-down combo-arrow" [class.open]="awardDropdownOpen"></i>
           </button>
 
-          <div class="combo-panel" *ngIf="awardDropdownOpen" role="listbox">
+          <div class="combo-panel" *ngIf="awardDropdownOpen" role="listbox" (click)="$event.stopPropagation()">
             <div class="combo-search">
               <i class="fa-solid fa-magnifying-glass"></i>
               <input

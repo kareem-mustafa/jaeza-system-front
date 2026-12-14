@@ -13,10 +13,11 @@ import {
   auditRoleLabel,
   formatAuditValue,
 } from './audit-field-labels';
+import { formatDdMmYyyyTime } from '../../core/utils/date-input';
 
 /**
- * مودال سجل التعديلات الكامل (قسم 5.2.1): بعرض ~1200 في نص الشاشة،
- * هيدر فيه اسم صاحب السجل وكوده وزر إغلاق، وجواه جدول حقيقي.
+ * مودال سجل التعديلات الكامل (قسم 5.2.1): مودال متمركز بعرض 920 (760 للـtimeline)،
+ * هيدر هيرو مضغوط فيه اسم صاحب السجل وكوده، وجواه كروت حركات (من/متى/الدور + قبل ← بعد).
  * ممنوع أي درج جانبي — المودال المتمركز هو البديل الوحيد جنب صفحة السجل.
  */
 @Component({
@@ -61,17 +62,7 @@ export class ExcHistoryModalComponent {
   }
 
   whenLabel(movement: AuditMovement): string {
-    const at = movement.createdAt || movement.at;
-    if (!at) return '—';
-    const date = new Date(at);
-    if (Number.isNaN(date.getTime())) return '—';
-    return date.toLocaleString('ar-EG', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatDdMmYyyyTime(movement.createdAt || movement.at);
   }
 
   changeLabel(change: AuditMovementChange): string {
@@ -93,6 +84,20 @@ export class ExcHistoryModalComponent {
     const to = formatAuditValue(change.field, change.to ?? change.after ?? null);
     if (change.field === 'created') return 'تم إنشاء السجل';
     return `${from} ← ${to}`;
+  }
+
+  changeFrom(change: AuditMovementChange): string {
+    return formatAuditValue(change.field, change.from ?? change.before ?? null);
+  }
+
+  changeTo(change: AuditMovementChange): string {
+    return formatAuditValue(change.field, change.to ?? change.after ?? null);
+  }
+
+  /** ملخص الفوتر: عدد الحركات والتغييرات. */
+  get movementsSummary(): string {
+    const changes = this.movements.reduce((sum, movement) => sum + (movement.changes?.length || 0), 0);
+    return `${this.movements.length} حركة · ${changes} تغيير`;
   }
 
   isCreated(change: AuditMovementChange): boolean {

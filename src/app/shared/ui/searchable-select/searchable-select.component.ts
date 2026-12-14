@@ -10,10 +10,13 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
+import { applicationStatusDotColor } from '../../../core/utils/status-tone';
 
 export interface SearchableSelectOption {
   value: string;
   label: string;
+  /** لون نقطة الخيار في القايمة — اختياري؛ وبدونه تُلوَّن خيارات حالات الطلب تلقائيًا. */
+  color?: string;
 }
 
 /** تطبيع البحث العربي: أ/إ/آ→ا، ى→ي، ة→ه، حذف التشكيل والتطويل، وتجاهل الحالة والمسافات الزائدة. */
@@ -46,12 +49,13 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
   @Input() options: SearchableSelectOption[] = [];
   @Input() selected: string[] = [];
   @Input() disabled = false;
-  /** عند الاختيار تُقفل القائمة فورًا بدل البقاء مفتوحة (افتراضيًا مفتوحة للاختيار المتعدد). */
-  @Input() closeOnSelect = false;
+  /** القائمة تختفي عند تحديد أي اختيار (افتراضيًا). مرّري false فقط للاختيار المتعدد المفتوح. */
+  @Input() closeOnSelect = true;
 
   @Output() selectedChange = new EventEmitter<string[]>();
 
   readonly inputId = `searchable-select-${++searchableSelectId}`;
+  readonly menuId = `${this.inputId}-menu`;
 
   open = false;
   closing = false;
@@ -62,6 +66,12 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
   private rawInput = '';
   private openedDisplay = '';
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
+  /* القائمة المفتوحة تُنقل لـ <body> (portal) بعرض/ارتفاع محسوبين من الحقل:
+     كده مفيش overflow ولا transform عند أي أب يقدر يقصّها أو يدفنها تحت عناصر تانية. */
+  private portalMenuEl: HTMLElement | null = null;
+  private portalAnchorEl: HTMLElement | null = null;
+  private portalFrame: number | null = null;
+  private readonly onViewportChange = (): void => this.positionPortalMenu();
 
   constructor(private readonly host: ElementRef<HTMLElement>) {}
 
@@ -77,17 +87,25 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
       1,
       ...this.options.map((o) => (o.label || '').length),
     );
-    return Math.min(340, Math.max(200, Math.round(widest * 7.5) + 56));
+    return Math.min(420, Math.max(220, Math.round(widest * 8) + 56));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['selected']) {
       this.selectedValues = [...(this.selected || [])];
     }
+    if (changes['disabled'] && this.disabled && this.open) {
+      this.closeMenu();
+    }
+    if (changes['options'] && this.open) {
+      this.schedulePortal();
+    }
   }
 
   ngOnDestroy(): void {
     if (this.closeTimer) clearTimeout(this.closeTimer);
+    if (this.portalFrame !== null) cancelAnimationFrame(this.portalFrame);
+    this.detachPortalMenu();
   }
 
   @HostListener('document:click', ['$event'])
@@ -150,6 +168,7 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
     this.open = true;
     this.closing = false;
     this.activeIndex = 0;
+    this.schedulePortal();
   }
 
   onKeydown(event: KeyboardEvent): void {
@@ -162,6 +181,7 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
         return;
       }
       if (list.length) this.activeIndex = (this.activeIndex + 1) % list.length;
+      this.scrollActiveIntoView();
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       if (!this.open) {
@@ -171,6 +191,7 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
       if (list.length) {
         this.activeIndex = (this.activeIndex - 1 + list.length) % list.length;
       }
+      this.scrollActiveIntoView();
     } else if (event.key === 'Enter') {
       if (this.open && list[this.activeIndex]) {
         event.preventDefault();
@@ -203,6 +224,7 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
     this.activeIndex = firstSelected >= 0 ? firstSelected : 0;
     this.open = true;
     this.closing = false;
+    this.schedulePortal();
   }
 
   closeMenu(): void {
@@ -210,12 +232,108 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
     this.closing = true;
     if (this.closeTimer) clearTimeout(this.closeTimer);
     this.closeTimer = setTimeout(() => {
+      /* رجوع القائمة لمكانها الأصلي قبل ما Angular يشيلها من الشجرة نهائيًا. */
+      this.detachPortalMenu();
       this.open = false;
       this.closing = false;
       this.query = '';
       this.rawInput = this.displayText;
       this.closeTimer = null;
     }, 120);
+  }
+
+  /** نقل القائمة المفتوحة لـ <body> بعد رسمها، ثم تثبيتها فوق الحقل بموضع محسوب. */
+  private schedulePortal(): void {
+    if (typeof document === 'undefined' || this.portalFrame !== null) return;
+    this.portalFrame = requestAnimationFrame(() => {
+      this.portalFrame = null;
+      if (!this.open && !this.closing) return;
+      this.attachPortalMenu();
+    });
+  }
+
+  private attachPortalMenu(): void {
+    const menu = this.host.nativeElement.querySelector('.ss-menu') as HTMLElement | null;
+    if (!menu) return;
+    if (!this.portalMenuEl && menu.parentElement !== document.body) {
+      this.portalMenuEl = menu;
+      this.portalAnchorEl = menu.parentElement;
+      menu.classList.add('ss-menu--portal');
+      document.body.appendChild(menu);
+      window.addEventListener('scroll', this.onViewportChange, true);
+      window.addEventListener('resize', this.onViewportChange);
+    }
+    this.positionPortalMenu();
+  }
+
+  private detachPortalMenu(): void {
+    window.removeEventListener('scroll', this.onViewportChange, true);
+    window.removeEventListener('resize', this.onViewportChange);
+    const menu = this.portalMenuEl;
+    const anchor = this.portalAnchorEl;
+    this.portalMenuEl = null;
+    this.portalAnchorEl = null;
+    if (!menu) return;
+    menu.classList.remove('ss-menu--portal');
+    menu.style.removeProperty('top');
+    menu.style.removeProperty('bottom');
+    menu.style.removeProperty('left');
+    menu.style.removeProperty('right');
+    menu.style.removeProperty('inline-size');
+    menu.style.removeProperty('max-block-size');
+    /* إعادة العقدة لأبّيها الأصلي عشان إزالة Angular من الشجرة تتم من غير خطأ. */
+    if (anchor && menu.parentElement === document.body) {
+      anchor.appendChild(menu);
+    } else if (menu.parentElement === document.body) {
+      menu.remove();
+    }
+  }
+
+  private positionPortalMenu(): void {
+    const menu = this.portalMenuEl;
+    if (!menu || (!this.open && !this.closing)) return;
+    const anchor = this.portalAnchorEl;
+    if (!anchor || !anchor.isConnected) return;
+    const rect = anchor.getBoundingClientRect();
+    if (!rect.width && !rect.height) return;
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const margin = 12;
+    const gap = 6;
+    const rtl = getComputedStyle(this.host.nativeElement).direction === 'rtl';
+    const width = Math.min(
+      Math.max(rect.width, this.menuWidthPx),
+      viewportW - margin * 2,
+      420,
+    );
+    let left = rtl ? rect.right - width : rect.left;
+    left = Math.min(Math.max(left, margin), Math.max(margin, viewportW - width - margin));
+    // القائمة دايمًا تحت الحقل مباشرة — مفيش انقلاب لفوق أبدًا؛
+    // والارتفاع يُقصّ على المساحة المتاحة تحت الحقل (بحد أدنى 140px مع سكرول داخلي).
+    const top = rect.bottom + gap;
+    const below = viewportH - top - margin;
+    menu.style.inlineSize = `${Math.round(width)}px`;
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.removeProperty('bottom');
+    menu.style.maxBlockSize = `${Math.min(330, Math.max(140, Math.floor(below)))}px`;
+    menu.style.right = 'auto';
+  }
+
+  /** إبقاء الخيار النشط بالكيبورد داخل نافذة القائمة المرئية. */
+  private scrollActiveIntoView(): void {
+    requestAnimationFrame(() => {
+      const menu = this.portalMenuEl || this.host.nativeElement.querySelector('.ss-menu');
+      const active = menu?.querySelector('.ss-option-active') as HTMLElement | null;
+      if (!menu || !active) return;
+      const top = active.offsetTop;
+      const bottom = top + active.offsetHeight;
+      if (top < menu.scrollTop) {
+        menu.scrollTop = Math.max(0, top - 6);
+      } else if (bottom > menu.scrollTop + menu.clientHeight) {
+        menu.scrollTop = bottom - menu.clientHeight + 6;
+      }
+    });
   }
 
   toggleOption(option: SearchableSelectOption, event?: Event): void {
@@ -226,10 +344,27 @@ export class SearchableSelectComponent implements OnChanges, OnDestroy {
       : [...this.selectedValues, option.value];
     this.emitSelection(next);
     if (this.closeOnSelect) {
+      // تختفي القايمة فور تحديد أي اختيار — واختيار «الكل» بيُفرّغ الاختيارات ويقفل كذلك.
       this.closeMenu();
       return;
     }
-    // الاختيار بيتطبق فورًا والقائمة تفضل مفتوحة — بتقفل بالضغط بره أو Esc (مفيش «تم»).
+    // الاختيار المتعدد المفتوح (closeOnSelect=false) يطبّق فورًا والقايمة تفضل مفتوحة.
+  }
+
+  /** لون نقطة الخيار: لونه الصريح ثم لون حالة الطلب التلقائي ثم رمادي هادئ. */
+  optionDotColor(option: SearchableSelectOption): string {
+    return option.color || applicationStatusDotColor(option.value) || '#8fa3bd';
+  }
+
+  /** الضغط على السهم يبدّل القايمة: مفتوحة تُقفل، ومقفلة تُفتح بتركيز الحقل. */
+  onChevronClick(event: Event): void {
+    event.stopPropagation();
+    if (this.disabled) return;
+    if (this.open) {
+      this.closeMenu();
+      return;
+    }
+    this.host.nativeElement.querySelector('input')?.focus();
   }
 
   clearFromMenu(event?: Event): void {

@@ -173,6 +173,11 @@ export class AwardsManagementComponent implements OnInit, OnDestroy {
     return AWARD_STATUS_LIST.filter((s) => s.value !== 'grievance');
   }
 
+  /** كارت «قيد تظلم» بيظهر بس للنشر العلمي — نفس قاعدة قائمة الحالات فوق. */
+  get showGrievanceStat(): boolean {
+    return this.prizeType === DEFAULT_PRIZE_TYPE;
+  }
+
   private destroy$ = new Subject<void>();
 
   /** ملخص الأخطاء (للـapp-error-summary). */

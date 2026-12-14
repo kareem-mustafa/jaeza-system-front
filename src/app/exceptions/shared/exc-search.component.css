@@ -5,6 +5,11 @@
   min-inline-size: 180px;
 }
 
+/* قايمة الاقتراحات المفتوحة فوق إخواتها في نفس السطر */
+:host:has(.exc-search-menu) {
+  z-index: 80;
+}
+
 .exc-search {
   position: relative;
   display: flex;
@@ -53,8 +58,8 @@
 
 .exc-search-clear {
   flex: 0 0 auto;
-  inline-size: 24px;
-  block-size: 24px;
+  inline-size: 28px;
+  block-size: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -77,16 +82,28 @@
   inset-inline-start: 0;
   top: calc(100% + 6px);
   z-index: 70;
-  inline-size: 100%;
-  min-inline-size: 220px;
-  max-block-size: 280px;
+  inline-size: max(100%, min(340px, calc(100vw - 24px)));
+  max-inline-size: calc(100vw - 24px);
+  max-block-size: 300px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 6px;
   background: #fff;
   border: 1px solid #e3eaf3;
   border-radius: 11px;
   box-shadow: 0 12px 32px rgba(15, 30, 61, 0.16);
   box-sizing: border-box;
+}
+
+/* بعد النقل لـ <body>: ثابت تحت الحقل بموضع محسوب (DropdownPortal)،
+   فوق المودالات والجداول فلا يُقصّ ولا يُدفن تحت أي عنصر ظاهر */
+.exc-search-menu.dropdown-portal-menu {
+  position: fixed;
+  inset-inline-start: auto;
+  inset-inline-end: auto;
+  top: auto;
+  z-index: 10500;
+  margin: 0;
 }
 
 .exc-search-spinner {

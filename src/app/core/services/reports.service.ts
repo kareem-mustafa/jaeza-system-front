@@ -5,6 +5,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../environments/environment';
+import { SessionListCache } from '../utils/session-list-cache';
 
 import {
   ReportResponse,
@@ -36,7 +37,14 @@ export class ReportsService {
    */
   private readonly baseUrl = `${environment.apiUrl}/reports`;
 
+  /** قوائم/تفاصيل التقارير مكاشفة بمفتاح المسار والباراميترز — تُبطل عند رفع/حذف تقرير. */
+  private readonly reportsCache = new SessionListCache();
+
   constructor() {}
+
+  private cacheKey(method: string, id: string, params?: ReportsQueryParams): string {
+    return `${method}:${id}:${params?.page ?? ''}:${params?.limit ?? ''}`;
+  }
 
   /* ============================================================
      Queries
@@ -49,9 +57,11 @@ export class ReportsService {
   getAllReports(
     params?: ReportsQueryParams
   ): Observable<ReportsResponse> {
-    return this.http.get<ReportsResponse>(this.baseUrl, {
-      params: this.buildParams(params),
-    });
+    return this.reportsCache.get(this.cacheKey('all', '', params), () =>
+      this.http.get<ReportsResponse>(this.baseUrl, {
+        params: this.buildParams(params),
+      }),
+    );
   }
 
   /**
@@ -59,7 +69,9 @@ export class ReportsService {
    * تقرير واحد بالمعرّف
    */
   getReportById(id: string): Observable<ReportResponse> {
-    return this.http.get<ReportResponse>(`${this.baseUrl}/${id}`);
+    return this.reportsCache.get(this.cacheKey('byId', id), () =>
+      this.http.get<ReportResponse>(`${this.baseUrl}/${id}`),
+    );
   }
 
   /**
@@ -70,9 +82,10 @@ export class ReportsService {
     judgeId: string,
     params?: ReportsQueryParams
   ): Observable<ReportsResponse> {
-    return this.http.get<ReportsResponse>(
-      `${this.baseUrl}/judge/${judgeId}`,
-      { params: this.buildParams(params) }
+    return this.reportsCache.get(this.cacheKey('byJudge', judgeId, params), () =>
+      this.http.get<ReportsResponse>(`${this.baseUrl}/judge/${judgeId}`, {
+        params: this.buildParams(params),
+      }),
     );
   }
 
@@ -84,9 +97,10 @@ export class ReportsService {
     userId: string,
     params?: ReportsQueryParams
   ): Observable<ReportsResponse> {
-    return this.http.get<ReportsResponse>(
-      `${this.baseUrl}/user/${userId}`,
-      { params: this.buildParams(params) }
+    return this.reportsCache.get(this.cacheKey('byUser', userId, params), () =>
+      this.http.get<ReportsResponse>(`${this.baseUrl}/user/${userId}`, {
+        params: this.buildParams(params),
+      }),
     );
   }
 
@@ -100,9 +114,10 @@ export class ReportsService {
     applicationId: string,
     params?: ReportsQueryParams
   ): Observable<ReportsResponse> {
-    return this.http.get<ReportsResponse>(
-      `${this.baseUrl}/application/${applicationId}`,
-      { params: this.buildParams(params) }
+    return this.reportsCache.get(this.cacheKey('byApplication', applicationId, params), () =>
+      this.http.get<ReportsResponse>(`${this.baseUrl}/application/${applicationId}`, {
+        params: this.buildParams(params),
+      }),
     );
   }
 
@@ -114,9 +129,10 @@ export class ReportsService {
     awardId: string,
     params?: ReportsQueryParams
   ): Observable<ReportsResponse> {
-    return this.http.get<ReportsResponse>(
-      `${this.baseUrl}/award/${awardId}`,
-      { params: this.buildParams(params) }
+    return this.reportsCache.get(this.cacheKey('byAward', awardId, params), () =>
+      this.http.get<ReportsResponse>(`${this.baseUrl}/award/${awardId}`, {
+        params: this.buildParams(params),
+      }),
     );
   }
 
@@ -143,10 +159,9 @@ export class ReportsService {
     const formData = new FormData();
     formData.append('file', file, file.name);
 
-    return this.http.post<ReportResponse>(
-      `${this.baseUrl}/application/${applicationId}`,
-      formData
-    );
+    return this.http
+      .post<ReportResponse>(`${this.baseUrl}/application/${applicationId}`, formData)
+      .pipe(this.reportsCache.tapInvalidate());
   }
 
   /**
@@ -159,7 +174,9 @@ export class ReportsService {
    *   { success: true, message: "تم حذف التقرير بنجاح", fileDeleted: boolean }
    */
   deleteReportById(id: string): Observable<DeleteReportResponse> {
-    return this.http.delete<DeleteReportResponse>(`${this.baseUrl}/${id}`);
+    return this.http
+      .delete<DeleteReportResponse>(`${this.baseUrl}/${id}`)
+      .pipe(this.reportsCache.tapInvalidate());
   }
 
   /* ============================================================

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { SessionListCache } from '../utils/session-list-cache';
 
 import { environment } from '../../environments/environment';
 import {
@@ -36,6 +37,9 @@ export class CollegeDepartmentService {
   private readonly collegesUrl = `${environment.apiUrl}/colleges`;
   private readonly departmentsUrl = `${environment.apiUrl}/departments`;
 
+  /** قوائم الجامعات/الكليات/الأقسام مكاشفة — تُبطل عند أي كتابة في أيٍّ منها. */
+  private readonly listCache = new SessionListCache();
+
   constructor(private http: HttpClient) {}
 
   /* ----------------------------- Universities ----------------------------- */
@@ -45,7 +49,9 @@ export class CollegeDepartmentService {
    * Response: { success, data: University[] }
    */
   getUniversities(): Observable<UniversitiesResponse> {
-    return this.http.get<UniversitiesResponse>(this.universitiesUrl);
+    return this.listCache.get('universities', () =>
+      this.http.get<UniversitiesResponse>(this.universitiesUrl),
+    );
   }
 
   /**
@@ -53,7 +59,9 @@ export class CollegeDepartmentService {
    * Response: { success, data: UniversityWithColleges[] }  (جامعة → كليات → أقسام)
    */
   getUniversityTree(): Observable<UniversityTreeResponse> {
-    return this.http.get<UniversityTreeResponse>(`${this.universitiesUrl}/tree`);
+    return this.listCache.get('universities:tree', () =>
+      this.http.get<UniversityTreeResponse>(`${this.universitiesUrl}/tree`),
+    );
   }
 
   /**
@@ -62,9 +70,9 @@ export class CollegeDepartmentService {
    * Response: { success, message, data: University }
    */
   addUniversity(title: string): Observable<UniversityResponse> {
-    return this.http.post<UniversityResponse>(this.universitiesUrl, {
-      title,
-    });
+    return this.http
+      .post<UniversityResponse>(this.universitiesUrl, { title })
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /**
@@ -72,16 +80,18 @@ export class CollegeDepartmentService {
    * Body:     { title }
    */
   updateUniversity(id: string, title: string): Observable<UniversityResponse> {
-    return this.http.put<UniversityResponse>(`${this.universitiesUrl}/${id}`, {
-      title,
-    });
+    return this.http
+      .put<UniversityResponse>(`${this.universitiesUrl}/${id}`, { title })
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /**
    * DELETE /universities/:id  (409 إذا كان للجامعة كليات أو مستخدمون)
    */
   deleteUniversity(id: string): Observable<DeleteCollegeDepartmentResponse> {
-    return this.http.delete<DeleteCollegeDepartmentResponse>(`${this.universitiesUrl}/${id}`);
+    return this.http
+      .delete<DeleteCollegeDepartmentResponse>(`${this.universitiesUrl}/${id}`)
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /* ------------------------------ Colleges ------------------------------ */
@@ -92,7 +102,9 @@ export class CollegeDepartmentService {
    * Response: { success, message, data: College }
    */
   addCollege(university: string, title: string): Observable<CollegeResponse> {
-    return this.http.post<CollegeResponse>(this.collegesUrl, { university, title });
+    return this.http
+      .post<CollegeResponse>(this.collegesUrl, { university, title })
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /**
@@ -101,7 +113,9 @@ export class CollegeDepartmentService {
    * Response: { success, message, data: College }
    */
   updateCollege(id: string, university: string, title: string): Observable<CollegeResponse> {
-    return this.http.put<CollegeResponse>(`${this.collegesUrl}/${id}`, { university, title });
+    return this.http
+      .put<CollegeResponse>(`${this.collegesUrl}/${id}`, { university, title })
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /**
@@ -109,7 +123,9 @@ export class CollegeDepartmentService {
    * Response: { success, message }
    */
   deleteCollege(id: string): Observable<DeleteCollegeDepartmentResponse> {
-    return this.http.delete<DeleteCollegeDepartmentResponse>(`${this.collegesUrl}/${id}`);
+    return this.http
+      .delete<DeleteCollegeDepartmentResponse>(`${this.collegesUrl}/${id}`)
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /**
@@ -117,7 +133,9 @@ export class CollegeDepartmentService {
    * Response: { success, data: College[] }
    */
   getColleges(): Observable<CollegesResponse> {
-    return this.http.get<CollegesResponse>(this.collegesUrl);
+    return this.listCache.get('colleges', () =>
+      this.http.get<CollegesResponse>(this.collegesUrl),
+    );
   }
 
   /**
@@ -136,7 +154,9 @@ export class CollegeDepartmentService {
    * ⭐ هذا الـendpoint الذي تحتاجه الـdropdowns (كلية → قسم).
    */
   getCollegeDepartmentTree(): Observable<CollegeTreeResponse> {
-    return this.http.get<CollegeTreeResponse>(`${this.collegesUrl}/with-departments`);
+    return this.listCache.get('colleges:with-departments', () =>
+      this.http.get<CollegeTreeResponse>(`${this.collegesUrl}/with-departments`),
+    );
   }
 
   /**
@@ -144,8 +164,8 @@ export class CollegeDepartmentService {
    * Response: { success, data: Department[] }  (يمتد الباك college هنا)
    */
   getDepartmentsByCollege(collegeId: string): Observable<DepartmentsResponse> {
-    return this.http.get<DepartmentsResponse>(
-      `${this.collegesUrl}/${collegeId}/departments`
+    return this.listCache.get(`departments:college:${collegeId}`, () =>
+      this.http.get<DepartmentsResponse>(`${this.collegesUrl}/${collegeId}/departments`),
     );
   }
 
@@ -157,7 +177,9 @@ export class CollegeDepartmentService {
    * Response: { success, message, data: Department }  (college = { _id, title })
    */
   addDepartment(college: string, title: string): Observable<DepartmentResponse> {
-    return this.http.post<DepartmentResponse>(this.departmentsUrl, { college, title });
+    return this.http
+      .post<DepartmentResponse>(this.departmentsUrl, { college, title })
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /**
@@ -170,10 +192,9 @@ export class CollegeDepartmentService {
     college: string,
     title: string
   ): Observable<DepartmentResponse> {
-    return this.http.put<DepartmentResponse>(`${this.departmentsUrl}/${id}`, {
-      college,
-      title,
-    });
+    return this.http
+      .put<DepartmentResponse>(`${this.departmentsUrl}/${id}`, { college, title })
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /**
@@ -181,7 +202,9 @@ export class CollegeDepartmentService {
    * Response: { success, message }   (409 إذا كان القسم في استعمال مستمر)
    */
   deleteDepartment(id: string): Observable<DeleteCollegeDepartmentResponse> {
-    return this.http.delete<DeleteCollegeDepartmentResponse>(`${this.departmentsUrl}/${id}`);
+    return this.http
+      .delete<DeleteCollegeDepartmentResponse>(`${this.departmentsUrl}/${id}`)
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /**
@@ -189,9 +212,11 @@ export class CollegeDepartmentService {
    * Response: { success, data: Department[] }  (college معبّأ { _id, title })
    */
   getDepartments(collegeId?: string): Observable<DepartmentsResponse> {
-    return this.http.get<DepartmentsResponse>(this.departmentsUrl, {
-      params: collegeId ? { collegeId } : {},
-    });
+    return this.listCache.get(`departments:${collegeId || 'all'}`, () =>
+      this.http.get<DepartmentsResponse>(this.departmentsUrl, {
+        params: collegeId ? { collegeId } : {},
+      }),
+    );
   }
 
   /**

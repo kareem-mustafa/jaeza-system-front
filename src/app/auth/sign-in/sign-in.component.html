@@ -7,63 +7,64 @@
     <div class="university-grid" aria-hidden="true"></div>
 
     <div class="university-content">
-      <!-- Header -->
+      <!-- Header: مطابق .sidebar-brand في شريط الموقع -->
       <div class="university-header">
         <div class="university-logo">
           <img
-            src="assets/icons/icon-192x192.png"
+            src="assets/icons/icon-96x96.png"
             alt="شعار جامعة قنا"
             class="logo-img"
           />
         </div>
         <div class="university-title">
-          <h1>جامعة قنا</h1>
-          <p>نظام إدارة الجوائز</p>
+          <h1>نظام الجوائز</h1>
+          <p>جامعة قنا</p>
         </div>
       </div>
 
       <!-- System Description -->
       <div class="system-description">
-        <span class="eyebrow">
+        <span class="banner-label">
           <i class="fa-solid fa-shield-halved"></i>
           بوابة موحّدة وآمنة
         </span>
         <h2>نظام تميز</h2>
-        <p>
-          لإدارة الجوائز والتقديم الإلكتروني
-        </p>
+        <p>لإدارة الجوائز والتقديم الإلكتروني</p>
       </div>
 
-      <!-- Awards: كروت تعريفية فقط (مش روابط ولا أزرار) -->
-      <div class="awards-list">
-        <div class="award-item">
+      <!-- Awards: صفوف تنقل تعريفية زي السايدبار (مش روابط ولا أزرار) -->
+      <ul class="awards-list">
+        <li class="award-item">
           <span class="award-icon"><i class="fa-solid fa-award"></i></span>
           <span class="award-name">جائزة الجامعة للتفوق</span>
-        </div>
-        <div class="award-item">
+        </li>
+        <li class="award-item">
           <span class="award-icon"><i class="fa-regular fa-star"></i></span>
           <span class="award-name">جائزة الجامعة للتقدير</span>
-        </div>
-        <div class="award-item">
+        </li>
+        <li class="award-item">
           <span class="award-icon"><i class="fa-solid fa-book-open"></i></span>
           <span class="award-name">جائزة الجامعة التشجيعية</span>
-        </div>
-        <div class="award-item">
+        </li>
+        <li class="award-item">
           <span class="award-icon"><i class="fa-solid fa-shield"></i></span>
           <span class="award-name">جائزة النشر العلمي</span>
-        </div>
+        </li>
+      </ul>
+
+      <!-- مراحل الجائزة (تعريفي فقط — أيقونات من غير ترقيم) -->
+      <div class="banner-flow" aria-hidden="true">
+        <span><i class="fa-solid fa-paper-plane"></i> تقديم</span>
+        <span><i class="fa-solid fa-scale-balanced"></i> تحكيم</span>
+        <span><i class="fa-solid fa-trophy"></i> نتائج</span>
       </div>
 
-      <!-- مراحل الجائزة (تعريفي فقط) -->
-      <div class="auth-stages" aria-hidden="true">
-        <span><strong>١</strong> تقديم</span>
-        <span><strong>٢</strong> تحكيم</span>
-        <span><strong>٣</strong> نتائج</span>
-      </div>
-
-      <!-- Footer -->
+      <!-- Footer: مطابق .sidebar-footer -->
       <div class="university-footer">
-        <p>© 2026 جامعة قنا - جميع الحقوق محفوظة</p>
+        <p>
+          <i class="fa-solid fa-lock"></i>
+          © 2026 جامعة قنا - جميع الحقوق محفوظة
+        </p>
       </div>
     </div>
   </section>
@@ -100,6 +101,7 @@
                 id="email"
                 type="email"
                 formControlName="email"
+                autocomplete="email"
                 placeholder="example@university.edu.eg"
                 dir="ltr"
                 [class.input-error]="hasError('email')"
@@ -131,9 +133,13 @@
                 id="password"
                 [type]="showPassword ? 'text' : 'password'"
                 formControlName="password"
+                autocomplete="current-password"
                 placeholder="أدخل كلمة المرور"
                 [class.input-error]="hasError('password')"
               />
+              <span class="input-icon">
+                <i class="fa-solid fa-lock"></i>
+              </span>
               <button
                 type="button"
                 class="password-toggle"

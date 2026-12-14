@@ -16,8 +16,9 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subject, takeUntil, finalize, combineLatest, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { Subject, takeUntil, finalize, combineLatest, of, forkJoin } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
+import { loadAllUsers } from '../../core/utils/load-all-users';
 
 import {
   Application,
@@ -231,12 +232,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
    * "مُنجز" و"قيد تظلم" و"قيد تعديل الطلب بعد التظلم" متاحة لطلبات
    * النشر العلمي فقط — باقي الحالات متاحة دائمًا.
    * و"السماح بالتعديل بعد التظلم" أيضًا يجب أن يكون هناك تظلم مفتوح.
-   * و"مُنجز" لا تظهر للمحكّم أبدًا — الإغلاق بحالة «مُنجز» للإدارة فقط.
    */
   private isStatusAvailable(status: ApplicationStatus): boolean {
-    if (status === APPLICATION_STATUS.FINISHED && this.currentRole === 'judge') {
-      return false;
-    }
     if (
       status !== APPLICATION_STATUS.GRIEVANCE &&
       status !== APPLICATION_STATUS.GRIEVANCE_EDITING &&
@@ -291,9 +288,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   get canEditApplication(): boolean {
     return (
       !this.isApplicantMode &&
-      (this.isReviewerMode ||
-        this.roleArea === 'supervisor' ||
-        this.roleArea === 'admin')
+      (this.isReviewerMode || this.roleArea === 'supervisor')
     );
   }
 
@@ -329,6 +324,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
   enrichedApplicant: EnrichedApplicant | null = null;
   applicantLoading = false;
+  /** معرّف متقدم بانتظار جلبه في كتلة التحميل الأولي (يُستهلك مرة واحدة). */
+  private pendingApplicantFetchId: string | null = null;
 
   // ============ UI State ============
   loading = false;
@@ -497,7 +494,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
 
         if (id && id !== this.applicationId) {
           this.applicationId = id;
-          this.loadApplication();
+          this.loadInitialBundle();
         } else if (!id) {
           this.error = 'معرّف الطلب غير موجود';
         }
@@ -505,10 +502,92 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
         const mode = (query.get('mode') as PageMode) || 'view';
         this.applyMode(mode);
       });
+  }
 
-    if (this.canManageReviewers) {
-      this.loadJudgesList();
-    }
+  /**
+   * التحميل الأولي كتلة واحدة: الطلب + قائمة المحكّمين (عند الصلاحية) ثم
+   * بيانات المتقدم الكاملة (تعتمد على معرّفه من رد الطلب) — لا أقسام ناقصة
+   * ولا محكّمون يُطلبون قبل معرفة الصلاحية/المعرّف.
+   */
+  private loadInitialBundle(): void {
+    if (!this.applicationId) return;
+    const appId = this.applicationId;
+
+    this.loading = true;
+    this.error = null;
+    if (this.canManageReviewers) this.judgesLoading = true;
+    this.cdr.markForCheck();
+
+    forkJoin({
+      app: this.service.getApplication(appId),
+      judges: this.canManageReviewers
+        ? loadAllUsers(this.auth, 'judge').pipe(
+            catchError((err) => {
+              this.judgesError = this.getJudgeAssignmentErrorMessage(err);
+              return of(null);
+            }),
+          )
+        : of(null),
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap((bundle) => {
+          this.application = this.normalizeApplication(bundle.app);
+          this.extractEnrichedApplicant(bundle.app, false);
+
+          if (this.showJudgeModal) {
+            this.selectedJudgeIds = this.extractJudgeIds(bundle.app.judgmentIds);
+            this.reconcileSelectedJudges();
+          }
+          if (this.showStatusModal) {
+            this.newStatus = this.availableStatusOptions[0]?.value ?? 'pending';
+            this.statusReason = bundle.app.statusReason || '';
+          }
+
+          const fetchId = this.pendingApplicantFetchId;
+          this.pendingApplicantFetchId = null;
+          if (fetchId) this.applicantLoading = true;
+          const fullApplicant$ = fetchId
+            ? this.auth.getUserById(fetchId).pipe(catchError(() => of(null)))
+            : of(null);
+
+          return fullApplicant$.pipe(
+            map((full) => ({ bundle, full, fetchId })),
+          );
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.judgesLoading = false;
+          this.applicantLoading = false;
+          if (!this.application && !this.error) {
+            this.error = "لا تملك صلاحية عرض هذا الطلب، أو أنه غير مسند إليك.";
+          }
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: ({ bundle, full, fetchId }) => {
+          if (bundle.judges) this.applyJudges(bundle.judges);
+          if (fetchId && full) this.applyFullApplicant(fetchId, full);
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private applyJudges(users: any[]): void {
+    this.judgesList = users.map((u: any) => ({
+      _id: u.id || u._id,
+      fullName: u.fullName || 'بدون اسم',
+      email: u.email,
+      college: u.college,
+      department: u.department,
+      isUnknown: false,
+    }));
+    this.reconcileSelectedJudges();
   }
 
   ngOnDestroy(): void {
@@ -659,7 +738,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
   /* =========================================================
      Extract Enriched Applicant
   ========================================================= */
-  private extractEnrichedApplicant(app: any): void {
+  private extractEnrichedApplicant(app: any, fetchImmediately = true): void {
     const applicantAny = app?.applicantId;
 
     if (applicantAny && typeof applicantAny === 'object') {
@@ -680,10 +759,12 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       };
 
       if (!this.hasFullApplicantData() && this.enrichedApplicant._id) {
-        this.fetchFullApplicant(this.enrichedApplicant._id);
+        if (fetchImmediately) this.fetchFullApplicant(this.enrichedApplicant._id);
+        else this.pendingApplicantFetchId = this.enrichedApplicant._id;
       }
     } else if (typeof applicantAny === 'string') {
-      this.fetchFullApplicant(applicantAny);
+      if (fetchImmediately) this.fetchFullApplicant(applicantAny);
+      else this.pendingApplicantFetchId = applicantAny;
     }
   }
 
@@ -695,6 +776,31 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       a?.college &&
       a?.department
     );
+  }
+
+  private applyFullApplicant(applicantId: string, res: any): void {
+    const user = res?.user || res?.data || res;
+    if (!user) return;
+
+    this.enrichedApplicant = {
+      _id: user._id || user.id || applicantId,
+      email: user.email || this.enrichedApplicant?.email,
+      fullName: user.fullName || this.enrichedApplicant?.fullName,
+      phoneNumber:
+        user.phoneNumber || this.enrichedApplicant?.phoneNumber,
+      nationalId:
+        user.NID ||
+        user.nationalId ||
+        user.nationalID ||
+        user.nid ||
+        this.enrichedApplicant?.nationalId,
+      college: user.college || this.enrichedApplicant?.college,
+      department: user.department || this.enrichedApplicant?.department,
+      academicRank:
+        user.academicRank || this.enrichedApplicant?.academicRank,
+      specialization:
+        user.specialization || this.enrichedApplicant?.specialization,
+    };
   }
 
   private fetchFullApplicant(applicantId: string): void {
@@ -712,29 +818,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
       )
       .subscribe({
         next: (res: any) => {
-          const user = res?.user || res?.data || res;
-          if (!user) return;
-
-          this.enrichedApplicant = {
-            _id: user._id || user.id || applicantId,
-            email: user.email || this.enrichedApplicant?.email,
-            fullName: user.fullName || this.enrichedApplicant?.fullName,
-            phoneNumber:
-              user.phoneNumber || this.enrichedApplicant?.phoneNumber,
-            nationalId:
-              user.NID ||
-              user.nationalId ||
-              user.nationalID ||
-              user.nid ||
-              this.enrichedApplicant?.nationalId,
-            college: user.college || this.enrichedApplicant?.college,
-            department: user.department || this.enrichedApplicant?.department,
-            academicRank:
-              user.academicRank || this.enrichedApplicant?.academicRank,
-            specialization:
-              user.specialization || this.enrichedApplicant?.specialization,
-          };
-
+          this.applyFullApplicant(applicantId, res);
           this.cdr.markForCheck();
         },
       });
@@ -757,8 +841,7 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
     this.judgesLoading = true;
     this.judgesError = null;
 
-    this.auth
-      .getAllUsers(1, 100, 'judge' as UserRole)
+    loadAllUsers(this.auth, 'judge')
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -767,17 +850,8 @@ export class PrizeApplicationDetailsComponent implements OnInit, OnDestroy {
         }),
       )
       .subscribe({
-        next: (res: any) => {
-          this.judgesList = (res.users || []).map((u: any) => ({
-            _id: u.id || u._id,
-            fullName: u.fullName || 'بدون اسم',
-            email: u.email,
-            college: u.college,
-            department: u.department,
-            isUnknown: false,
-          }));
-
-          this.reconcileSelectedJudges();
+        next: (users) => {
+          this.applyJudges(users);
         },
         error: (err) => {
           this.judgesError = this.getJudgeAssignmentErrorMessage(err);

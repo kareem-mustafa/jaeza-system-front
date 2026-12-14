@@ -1,7 +1,8 @@
 ﻿import { Component, OnInit, OnDestroy, inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
-import { Subject, takeUntil, forkJoin } from 'rxjs';
+import { Subject, takeUntil, forkJoin, map } from 'rxjs';
+import { settled } from '../../core/utils/load-all-users';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { CollegeDepartmentService } from '../../core/services/college-department.service';
@@ -267,10 +268,80 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
       .subscribe(() => this.applyClientFilters());
 
     this.initUserForm();
-    this.loadColleges();
+    this.loadInitial();
+  }
 
-    this.loadStats();
-    this.loadUsers();
+  /**
+   * التحميل الأولي كتلة واحدة (إحصاء + شجرة كليات + صفحة المستخدمين):
+   * لا كروت بأصفار ولا قوائم ناقصة — كل شيء يُعرض بعد اكتمال الكل.
+   */
+  private loadInitial(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+    forkJoin({
+      stats: settled(this.authService.getUserStats(), null),
+      tree: settled(this.cdService.getCollegeDepartmentTree(), null),
+      page: settled(this.fetchUsersPage(), null),
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (bundle) => {
+          if (bundle.tree) {
+            this.colleges = bundle.tree.data || [];
+            this.universities = bundle.tree.universities || [];
+          }
+          if (bundle.stats) {
+            this.stats = bundle.stats.data;
+            this.updateTabCounts();
+          }
+          if (bundle.page) {
+            this.assignUsersPage(bundle.page);
+          } else {
+            this.errorMessage = getComponentErrorMessage(null, 'فشل تحميل المستخدمين');
+          }
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل المستخدمين');
+          this.isLoading = false;
+        },
+      });
+  }
+
+  /** جلب صفحة المستخدمين الحالية (شامل فرع رئيس اللجنة بلا دور) دون تعيين — للكتلة الأولية. */
+  private fetchUsersPage() {
+    const filterRole = this.filterForm.value.role;
+    if (this.roleArea === 'supervisor' && (!filterRole || !this.isAllowedRole(filterRole))) {
+      return forkJoin({
+        applicants: this.authService.getAllUsers(1, 1000, 'applicant'),
+        judges: this.authService.getAllUsers(1, 1000, 'judge'),
+      }).pipe(
+        map(({ applicants, judges }) => {
+          const merged = [
+            ...(applicants.users || []).filter((u) => this.isAllowedRole(u.role)),
+            ...(judges.users || []).filter((u) => this.isAllowedRole(u.role)),
+          ];
+          return { users: merged, total: merged.length, pages: 1, page: 1 };
+        }),
+      );
+    }
+    const role = filterRole || undefined;
+    return this.authService.getAllUsers(this.page, this.limit, role).pipe(
+      map((response) => ({
+        users: (response.users || []).filter((u) => this.isAllowedRole(u.role)),
+        total: response.total,
+        pages: response.pages,
+        page: this.page,
+      })),
+    );
+  }
+
+  private assignUsersPage(page: { users: User[]; total: number; pages: number; page: number }): void {
+    this.allUsers = page.users;
+    this.total = page.total;
+    this.pages = page.pages;
+    this.page = page.page;
+    this.applyClientFilters();
   }
 
   ngOnDestroy(): void {
@@ -620,29 +691,15 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
   // =========================================================
 
   loadUsers(): void {
-    // رئيس اللجنة عندما يكون فلتر الدور فاضيًا → يحمّل كل الأدوار المسموحة بالتوازي
-    const filterRole = this.filterForm.value.role;
-    if (this.roleArea === 'supervisor' && (!filterRole || !this.isAllowedRole(filterRole))) {
-      this.loadAllAllowedUsers();
-      return;
-    }
-
     this.isLoading = true;
     this.errorMessage = '';
 
-    const role = filterRole || undefined;
-
-    this.authService
-      .getAllUsers(this.page, this.limit, role)
+    this.fetchUsersPage()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (response) => {
-          // حماية إضافية: نستبعد أي مستخدم بدور غير مسموح
-          this.allUsers = (response.users || []).filter((u) => this.isAllowedRole(u.role));
-          this.total = response.total;
-          this.pages = response.pages;
+        next: (page) => {
+          this.assignUsersPage(page);
           this.isLoading = false;
-          this.applyClientFilters();
         },
         error: (err) => {
           this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل المستخدمين');
@@ -656,33 +713,8 @@ export class UsersManagementComponent implements OnInit, OnDestroy {
    * بيستخدم لعرض "الإجمالي" عند رئيس اللجنة.
    */
   private loadAllAllowedUsers(): void {
-    this.isLoading = true;
-    this.errorMessage = '';
-
-    forkJoin({
-      applicants: this.authService.getAllUsers(1, 1000, 'applicant'),
-      judges:     this.authService.getAllUsers(1, 1000, 'judge')
-    })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: ({ applicants, judges }) => {
-          const merged = [
-            ...(applicants.users || []).filter((u) => this.isAllowedRole(u.role)),
-            ...(judges.users || []).filter((u) => this.isAllowedRole(u.role))
-          ];
-
-          this.allUsers = merged;
-          this.total = merged.length;
-          this.pages = 1;
-          this.page = 1;
-          this.isLoading = false;
-          this.applyClientFilters();
-        },
-        error: (err) => {
-          this.errorMessage = getComponentErrorMessage(err, 'فشل تحميل المستخدمين');
-          this.isLoading = false;
-        }
-      });
+    this.page = 1;
+    this.loadUsers();
   }
 
   loadStats(): void {

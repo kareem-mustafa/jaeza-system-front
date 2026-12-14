@@ -231,52 +231,6 @@
   flex-wrap: wrap;
 }
 
-.app-details .hd-actions__main {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-}
-
-.app-details .hd-actions__rail {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-inline-start: auto;
-  min-width: 0;
-}
-
-.app-details .hd-actions__divider {
-  flex: 0 0 auto;
-  width: 1px;
-  height: 24px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.28);
-}
-
-@media (max-width: 900px) {
-  .app-details .hd-actions__rail {
-    flex-basis: 100%;
-    margin-inline-start: 0;
-  }
-
-  .app-details .hd-actions__divider {
-    display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .app-details .hd-actions__main,
-  .app-details .hd-actions__rail {
-    width: 100%;
-  }
-
-  .app-details .hd-actions__divider {
-    display: none;
-  }
-}
-
 /* Quick Stats */
 .app-details .quick-stats {
   display: grid;
@@ -2978,3 +2932,265 @@
 .app-details ::-webkit-scrollbar-thumb:hover {
   background: var(--gray-400);
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   توحيد v3 — النشر العلمي بنفس هوية التقديرية الإنسانية (hd):
+   بانر كحلي/ذهبي · لوحات بيضاء · بلاطات ملخص · تابات ثابتة · KV موحّد
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.app-details {
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 28px 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: #f3f5f9;
+}
+
+/* ── بانر الترويسة = hd-hero--dossier ── */
+.app-details .page-header {
+  position: relative;
+  overflow: hidden;
+  padding: 26px 30px 22px;
+  border-radius: 28px;
+  border: 1px solid rgba(236, 217, 160, 0.24);
+  color: #fff;
+  background:
+    radial-gradient(70% 120% at 100% 0%, rgba(224, 182, 74, 0.26), transparent 58%),
+    radial-gradient(60% 120% at 0% 100%, rgba(59, 100, 145, 0.55), transparent 62%),
+    linear-gradient(128deg, #0e2639, #1f4168 55%, #2a527f);
+  box-shadow: 0 30px 60px -34px rgba(9, 27, 43, 0.85);
+  margin: 0;
+}
+.app-details .header-title h1 { color: #fff; }
+.app-details .header-title h1 i { color: #e0b64a; }
+.app-details .subtitle { color: rgba(255, 255, 255, 0.72); font-size: 12.5px; line-height: 1.75; }
+.app-details .ref-code {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #e0b64a;
+}
+.app-details .reviewer-mode-badge {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #e9d5ff;
+}
+.app-details .header-actions .btn { min-height: 44px; padding-inline: 16px; }
+.app-details .header-actions .btn-outline,
+.app-details .header-actions .btn-report-view {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.app-details .header-actions .btn-outline:hover:not(:disabled),
+.app-details .header-actions .btn-report-view:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.app-details .header-actions .btn-primary {
+  background: #b98a1e;
+  border-color: #b98a1e;
+  color: #1f4168;
+  font-weight: 800;
+  box-shadow: 0 6px 16px -6px rgba(185, 138, 30, 0.65);
+}
+.app-details .header-actions .btn-primary:hover:not(:disabled) { background: #a67a17; border-color: #a67a17; }
+.app-details .header-actions .btn-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+.app-details .header-actions .btn-report-pdf {
+  background: rgba(185, 28, 28, 0.16);
+  border-color: rgba(254, 202, 202, 0.35);
+  color: #fecaca;
+}
+.app-details .header-actions .btn-danger-ghost {
+  color: #fca5a5;
+  border-color: rgba(254, 202, 202, 0.35);
+}
+.app-details .header-actions .btn-danger-ghost:hover:not(:disabled) { background: rgba(185, 28, 28, 0.2); }
+
+/* ── البانرز ── */
+.app-details .award-readonly-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-inline-start: 4px solid #b98a1e;
+  border-radius: 14px;
+  color: #92400e;
+  font-size: 13px;
+  font-weight: 600;
+}
+.app-details .award-readonly-banner > i {
+  flex: none; width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 13px;
+  background: rgba(185, 138, 30, 0.14);
+}
+.app-details .award-readonly-banner span { flex: 1; min-width: 0; }
+.app-details .alert-error { border-inline-start: 4px solid #b91c1c; margin: 0; }
+.app-details .alert-info { border-inline-start: 4px solid #1f4168; }
+.app-details .alert-warning { border-inline-start: 4px solid #b98a1e; }
+
+/* ── إحصائيات سريعة = overview tiles ── */
+.app-details .quick-stats {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  gap: 10px;
+}
+.app-details .quick-stat {
+  background: #f6f8fb;
+  border: 1px solid #e7ecf3;
+  border-radius: 14px;
+  box-shadow: none;
+  transition: border-color 0.15s ease;
+}
+.app-details .quick-stat::before { display: none; }
+.app-details .quick-stat:hover { transform: none; box-shadow: none; border-color: #ecd9a0; }
+.app-details .qs-icon { background: #1f4168; color: #e0b64a; border-radius: 12px; }
+.app-details .quick-stat:hover .qs-icon { transform: none; }
+.app-details .qs-body strong { color: #111827; line-height: 1.4; overflow-wrap: anywhere; }
+.app-details .qs-body span { color: #374151; font-size: 12px; }
+
+/* ── التابات = sidenav ثابت ── */
+.app-details .tabs {
+  position: sticky;
+  top: 76px;
+  z-index: 20;
+  background: #fff;
+  border: 1px solid #e7ecf3;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 39, 64, 0.05), 0 14px 30px -24px rgba(15, 39, 64, 0.38);
+  margin: 0;
+}
+.app-details .tab-btn { color: #374151; min-height: 44px; }
+.app-details .tab-btn.active {
+  background: #1f4168;
+  color: #fff;
+  border-color: #1f4168;
+  box-shadow: none;
+}
+.app-details .tab-btn.active i { color: #e0b64a; }
+
+/* ── الكاردات = hd-panel ── */
+.app-details :is(.info-card, .section-card, .attachment-card) {
+  border: 1px solid #e7ecf3;
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(15, 39, 64, 0.05), 0 14px 30px -24px rgba(15, 39, 64, 0.38);
+}
+.app-details :is(.info-card, .section-card):hover { box-shadow: 0 1px 2px rgba(15, 39, 64, 0.05), 0 14px 30px -24px rgba(15, 39, 64, 0.38); }
+.app-details :is(.info-card, .section-card):focus-within { border-color: #2a527f; }
+.app-details .card-header {
+  background: linear-gradient(180deg, #fbfcfe, #f6f8fb);
+  border-bottom: 1px solid #e7ecf3;
+}
+.app-details .card-header i {
+  background: #1f4168;
+  color: #e0b64a;
+  border-radius: 12px;
+  width: 38px;
+  height: 38px;
+  box-shadow: 0 4px 10px -4px rgba(31, 65, 104, 0.55);
+}
+.app-details .card-header h3 { color: #111827; font-weight: 800; }
+
+/* ── الداتا = hd-kv ── */
+.app-details .data-item {
+  background: #f6f8fb;
+  border: 1px solid #e7ecf3;
+  border-radius: 10px;
+  transition: border-color 0.15s ease;
+}
+.app-details .data-item:hover { border-color: #ecd9a0; }
+.app-details .data-label { color: #374151; font-weight: 600; }
+.app-details .data-label i { color: #b98a1e; }
+.app-details .data-value { color: #111827; font-weight: 700; line-height: 1.65; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.app-details .data-value a { overflow-wrap: anywhere; }
+.app-details .info-label { color: #374151; font-weight: 600; }
+.app-details .info-value { color: #111827; font-weight: 700; line-height: 1.65; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.app-details .info-row { border-bottom-color: #e7ecf3; }
+.app-details .award-title { overflow-wrap: anywhere; }
+.app-details .research-summary-title,
+.app-details .journal-title-block h3 { overflow-wrap: anywhere; }
+.app-details .reason-text { color: #374151; line-height: 1.75; }
+.app-details .reason-label { font-weight: 800; color: #111827; }
+
+/* ── مقدمة الأبحاث وهينتس ── */
+.app-details .journals-intro {
+  background: linear-gradient(180deg, #fbfcfe, #f6f8fb);
+  border: 1px solid #e7ecf3;
+  border-radius: 20px;
+}
+.app-details .journals-intro-icon { background: #1f4168; color: #e0b64a; border-radius: 12px; }
+.app-details .journals-intro-copy h2 { color: #111827; font-weight: 800; }
+.app-details .journals-intro-copy p { color: #374151; font-size: 12.5px; line-height: 1.75; }
+.app-details .journals-count { background: #e8eef7; color: #1f4168; }
+
+/* ── أقسام البحث ── */
+.app-details .cat-block { border-top: 1px dashed #d7dee8; }
+.app-details .cat-head { color: #1f4168; }
+.app-details .cat-num { background: #fdf6e3; border: 1px solid #ecd9a0; color: #8a5a00; }
+.app-details .classification-chip { min-height: 40px; border-color: #e7ecf3; }
+.app-details .classification-chip.active { background: #fdf6e3; border-color: #ecd9a0; color: #8a5a00; }
+
+/* ── الأزرار والوصول ── */
+.app-details .btn { min-height: 44px; border-radius: 10px; }
+.app-details .btn.sm,
+.app-details .btn-sm { min-height: 40px; }
+.app-details .btn-icon { width: 44px; height: 44px; }
+.app-details .btn-icon-action {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.app-details .btn:active:not(:disabled),
+.app-details .btn-icon-action:active:not(:disabled) { transform: translateY(1px); }
+.app-details .btn:disabled { opacity: 0.45; }
+.app-details :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #1f4168;
+  outline-offset: 2px;
+}
+.app-details .page-header :is(button, a):focus-visible { outline-color: #e0b64a; }
+.app-details .form-input,
+.app-details .form-select,
+.app-details .form-textarea { min-height: 44px; }
+
+/* ── المودالات ── */
+.app-details .modal-icon { background: #1f4168; color: #e0b64a; }
+.app-details .modal-header { background: linear-gradient(180deg, #fbfcfe, #f6f8fb); }
+
+/* ── ريسبونسيف ── */
+@media (max-width: 900px) {
+  .app-details { padding: 16px 14px 32px; }
+  .app-details .page-header { padding: 20px; border-radius: 20px; }
+  .app-details .tabs { top: 64px; }
+}
+@media (min-width: 901px) {
+  .app-details .header-title h1 { font-size: 26px; white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  .app-details .quick-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app-details .header-actions { width: 100%; flex-direction: row; flex-wrap: wrap; }
+  .app-details .header-actions .btn { flex: 1 1 calc(50% - 4px); width: auto; justify-content: center; }
+  .app-details .header-actions .btn-danger-ghost { flex-basis: calc(50% - 4px); }
+}
+
+/* ── تقليل الحركة ── */
+@media (prefers-reduced-motion: reduce) {
+  .app-details *,
+  .app-details *::before,
+  .app-details *::after { transition: none !important; }
+  .app-details .btn:active:not(:disabled),
+  .app-details .btn-icon-action:active:not(:disabled) { transform: none; }
+}
+

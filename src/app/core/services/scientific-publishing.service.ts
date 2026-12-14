@@ -10,6 +10,7 @@ import {
   buildApplicationFormData,
   normalizeApplication,
 } from '../models/scientificPublishingFiles';
+import { unwrap, unwrapList } from '../utils/api-response';
 
 /* ---------------------- ApiResponse Wrapper ---------------------- */
 
@@ -69,7 +70,7 @@ export class ScientificPublishingService {
 
     return this.http.post<ApiResponse<any>>(this.BASE, fd).pipe(
       map((res) => ({
-        application: normalizeApplication(res.data),
+        application: normalizeApplication(unwrap(res, 'بيانات الطلب')),
         message: res.message,
       })),
     );
@@ -99,7 +100,7 @@ export class ScientificPublishingService {
       .put<ApiResponse<any>>(`${this.BASE}/${params.id}`, fd)
       .pipe(
         map((res) => ({
-          application: normalizeApplication(res.data),
+          application: normalizeApplication(unwrap(res, 'بيانات الطلب')),
           message: res.message,
         })),
       );
@@ -127,7 +128,7 @@ export class ScientificPublishingService {
       .delete<
         ApiResponse<any>
       >(`${this.BASE}/${params.applicationId}/journals/${params.journal_id}`)
-      .pipe(map((res) => normalizeApplication(res.data)));
+      .pipe(map((res) => normalizeApplication(unwrap(res, 'بيانات الطلب'))));
   }
 
   /* ============================================================
@@ -146,7 +147,7 @@ export class ScientificPublishingService {
   getApplication(id: string): Observable<Application> {
     return this.http
       .get<ApiResponse<any>>(`${this.BASE}/${id}`)
-      .pipe(map((res) => normalizeApplication(res.data)));
+      .pipe(map((res) => normalizeApplication(unwrap(res, 'بيانات الطلب'))));
   }
 
   /**
@@ -158,7 +159,7 @@ export class ScientificPublishingService {
   getAllApplications(): Observable<Application[]> {
     return this.http
       .get<ApiResponse<any[]>>(`${this.BASE}/all`)
-      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات').map(normalizeApplication)));
   }
 
   /**
@@ -170,7 +171,7 @@ export class ScientificPublishingService {
   getJudgeApplications(): Observable<Application[]> {
     return this.http
       .get<ApiResponse<any[]>>(`${this.BASE}/judge`)
-      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات').map(normalizeApplication)));
   }
 
   /**
@@ -186,7 +187,7 @@ export class ScientificPublishingService {
   getApplicationsByUserId(userId: string): Observable<Application[]> {
     return this.http
       .get<ApiResponse<any[]>>(`${this.BASE}/user/${userId}`)
-      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات').map(normalizeApplication)));
   }
 
   /**
@@ -203,7 +204,7 @@ export class ScientificPublishingService {
       .get<ApiResponse<any[]>>(`${this.BASE}/grievance/list`, {
         params: scope ? { scope } : {},
       })
-      .pipe(map((res) => (res.data || []).map(normalizeApplication)));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات').map(normalizeApplication)));
   }
 
   /* ============================================================
@@ -229,7 +230,7 @@ export class ScientificPublishingService {
       >(`${this.BASE}/${params.applicationId}/judges`, { judgeIds: params.judgeIds })
       .pipe(
         map((res) => ({
-          application: normalizeApplication(res.data),
+          application: normalizeApplication(unwrap(res, 'بيانات الطلب')),
           message: res.message,
         })),
       );
@@ -254,7 +255,7 @@ export class ScientificPublishingService {
       .patch<
         ApiResponse<any>
       >(`${this.BASE}/${params.applicationId}/journals/${params.journal_id}/status`, { status: params.status, reason: params.reason })
-      .pipe(map((res) => normalizeApplication(res.data)));
+      .pipe(map((res) => normalizeApplication(unwrap(res, 'بيانات الطلب'))));
   }
 
   /**
@@ -272,7 +273,7 @@ export class ScientificPublishingService {
       .patch<
         ApiResponse<any>
       >(`${this.BASE}/${params.applicationId}/status`, { status: params.status, reason: params.reason })
-      .pipe(map((res) => normalizeApplication(res.data)));
+      .pipe(map((res) => normalizeApplication(unwrap(res, 'بيانات الطلب'))));
   }
 
   /**
@@ -291,7 +292,7 @@ export class ScientificPublishingService {
       .patch<ApiResponse<any>>(`${this.BASE}/${applicationId}/grievance`, {
         reason,
       })
-      .pipe(map((res) => normalizeApplication(res.data)));
+      .pipe(map((res) => normalizeApplication(unwrap(res, 'بيانات الطلب'))));
   }
 
   /* ============================================================

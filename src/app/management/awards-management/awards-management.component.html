@@ -1,7 +1,7 @@
 <div class="awards-page ds-ctx-admin" dir="rtl">
 
   <!-- ==================== Header — البانر الجديد ==================== -->
-  <header class="hero">
+  <header class="hero page-header">
     <span class="hero__dots" aria-hidden="true"></span>
     <span class="hero__rings" aria-hidden="true"></span>
     <span class="hero__icon" aria-hidden="true"><i class="fa-solid fa-award"></i></span>
@@ -18,10 +18,11 @@
       </p>
     </div>
 
-    <button class="btn btn--create btn-hero-add"
+    <button type="button" class="btn btn--create btn-hero-add"
             (click)="openAddModal()"
-            [disabled]="!fixedPrize">
-      <i class="fa-solid fa-plus"></i>
+            [disabled]="!fixedPrize"
+            title="إضافة جائزة فرعية جديدة">
+      <span class="btn-hero-add__icon" aria-hidden="true"><i class="fa-solid fa-plus"></i></span>
       <span>إضافة جائزة فرعية</span>
     </button>
   </header>
@@ -29,8 +30,15 @@
   <!-- ==================== Stats Bar — شريط الإحصائيات العائم ==================== -->
   <div class="stats-bar">
 
-    <!-- Total -->
-    <div class="stat-item">
+    <!-- Total — الضغط عليه بيعرض الكل -->
+    <div class="stat-item" role="button" tabindex="0"
+         [class.is-active]="selectedStatus === ''"
+         [attr.aria-pressed]="selectedStatus === ''"
+         aria-label="عرض كل الجوائز الفرعية"
+         title="عرض كل الجوائز الفرعية"
+         (click)="onStatusFilterChange('')"
+         (keydown.enter)="onStatusFilterChange('')"
+         (keydown.space)="$event.preventDefault(); onStatusFilterChange('')">
       <span class="stat-chip chip-total"><i class="fa-solid fa-trophy"></i></span>
       <div class="stat-text">
         <span class="stat-value">{{ awardsCount }}</span>
@@ -39,7 +47,14 @@
     </div>
 
     <!-- Draft -->
-    <div class="stat-item">
+    <div class="stat-item" role="button" tabindex="0"
+         [class.is-active]="selectedStatus === 'draft'"
+         [attr.aria-pressed]="selectedStatus === 'draft'"
+         aria-label="تصفية المسودات فقط"
+         title="تصفية المسودات فقط"
+         (click)="onStatusFilterChange('draft')"
+         (keydown.enter)="onStatusFilterChange('draft')"
+         (keydown.space)="$event.preventDefault(); onStatusFilterChange('draft')">
       <span class="stat-chip chip-draft"><i class="fa-solid fa-pen"></i></span>
       <div class="stat-text">
         <span class="stat-value">{{ statusCounts.draft }}</span>
@@ -48,7 +63,14 @@
     </div>
 
     <!-- Open -->
-    <div class="stat-item">
+    <div class="stat-item" role="button" tabindex="0"
+         [class.is-active]="selectedStatus === 'open'"
+         [attr.aria-pressed]="selectedStatus === 'open'"
+         aria-label="تصفية المفتوحة فقط"
+         title="تصفية المفتوحة فقط"
+         (click)="onStatusFilterChange('open')"
+         (keydown.enter)="onStatusFilterChange('open')"
+         (keydown.space)="$event.preventDefault(); onStatusFilterChange('open')">
       <span class="stat-chip chip-open"><i class="fa-solid fa-lock-open"></i></span>
       <div class="stat-text">
         <span class="stat-value">{{ statusCounts.open }}</span>
@@ -57,7 +79,14 @@
     </div>
 
     <!-- Closed -->
-    <div class="stat-item">
+    <div class="stat-item" role="button" tabindex="0"
+         [class.is-active]="selectedStatus === 'closed'"
+         [attr.aria-pressed]="selectedStatus === 'closed'"
+         aria-label="تصفية المغلقة فقط"
+         title="تصفية المغلقة فقط"
+         (click)="onStatusFilterChange('closed')"
+         (keydown.enter)="onStatusFilterChange('closed')"
+         (keydown.space)="$event.preventDefault(); onStatusFilterChange('closed')">
       <span class="stat-chip chip-closed"><i class="fa-solid fa-lock"></i></span>
       <div class="stat-text">
         <span class="stat-value">{{ statusCounts.closed }}</span>
@@ -65,8 +94,15 @@
       </div>
     </div>
 
-    <!-- Grievance -->
-    <div class="stat-item">
+    <!-- Grievance (النشر العلمي فقط) -->
+    <div class="stat-item" *ngIf="showGrievanceStat" role="button" tabindex="0"
+         [class.is-active]="selectedStatus === 'grievance'"
+         [attr.aria-pressed]="selectedStatus === 'grievance'"
+         aria-label="تصفية ما هو قيد التظلم فقط"
+         title="تصفية ما هو قيد التظلم فقط"
+         (click)="onStatusFilterChange('grievance')"
+         (keydown.enter)="onStatusFilterChange('grievance')"
+         (keydown.space)="$event.preventDefault(); onStatusFilterChange('grievance')">
       <span class="stat-chip chip-grievance"><i class="fa-solid fa-gavel"></i></span>
       <div class="stat-text">
         <span class="stat-value">{{ statusCounts.grievance }}</span>
@@ -75,7 +111,14 @@
     </div>
 
     <!-- Finished -->
-    <div class="stat-item">
+    <div class="stat-item" role="button" tabindex="0"
+         [class.is-active]="selectedStatus === 'finished'"
+         [attr.aria-pressed]="selectedStatus === 'finished'"
+         aria-label="تصفية المُنجزة فقط"
+         title="تصفية المُنجزة فقط"
+         (click)="onStatusFilterChange('finished')"
+         (keydown.enter)="onStatusFilterChange('finished')"
+         (keydown.space)="$event.preventDefault(); onStatusFilterChange('finished')">
       <span class="stat-chip chip-finished"><i class="fa-solid fa-circle-check"></i></span>
       <div class="stat-text">
         <span class="stat-value">{{ statusCounts.finished }}</span>
@@ -89,9 +132,14 @@
   <div class="filters-bar">
 
     <div class="filter-group search-group">
+      <label for="awards-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        بحث بالعنوان
+      </label>
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-magnifying-glass input-icon"></i>
-        <input type="text"
+        <input type="search"
+               id="awards-search"
                class="form-control"
                placeholder="ابحث بعنوان الجائزة الفرعية..."
                [value]="searchTerm"
@@ -100,10 +148,15 @@
     </div>
 
     <div class="filter-group">
+      <label for="awards-status-filter">
+        <i class="fa-solid fa-circle-half-stroke"></i>
+        الحالة
+      </label>
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-flag input-icon"></i>
-        <select class="field field--select"
+        <select id="awards-status-filter" class="field field--select"
                 [value]="selectedStatus"
+                aria-label="تصفية حسب الحالة"
                 (change)="onStatusFilterChange($any($event.target).value)">
           <option value="">جميع الحالات</option>
           <option *ngFor="let s of statusList" [value]="s.value">{{ s.label }}</option>
@@ -119,6 +172,19 @@
 
   <!-- ==================== Table ==================== -->
   <div class="table-wrapper">
+    <div class="table-head">
+      <h2 class="table-head__title">
+        <i class="fa-solid fa-list-check"></i>
+        قائمة الجوائز الفرعية
+      </h2>
+      <span class="table-head__count" aria-live="polite">
+        <ng-container *ngIf="hasActiveFilters; else totalCount">
+          عرض {{ filteredAwards.length }} من {{ awards.length }}
+        </ng-container>
+        <ng-template #totalCount>{{ awards.length }} جائزة</ng-template>
+      </span>
+    </div>
+
     <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل البيانات..."></app-page-spinner>
 
     <table class="awards-table">
@@ -204,20 +270,20 @@
 
           <td class="cell-actions">
             <div class="row-actions">
-              <button type="button" class="btn btn--close icon-btn--view btn--icon"
+              <button type="button" class="btn btn--icon row-action-btn row-action-btn--view"
                       (click)="openViewModal(award)" title="عرض" aria-label="عرض">
                 <i class="fa-solid fa-eye"></i>
-                <span class="icon-btn__text">عرض</span>
+                <span class="row-action-btn__text">عرض</span>
               </button>
-              <button type="button" class="btn btn--close icon-btn--edit btn--icon"
+              <button type="button" class="btn btn--icon row-action-btn row-action-btn--edit"
                       (click)="openEditModal(award)" title="تعديل" aria-label="تعديل">
                 <i class="fa-solid fa-pen-to-square"></i>
-                <span class="icon-btn__text">تعديل</span>
+                <span class="row-action-btn__text">تعديل</span>
               </button>
-              <button type="button" class="btn btn--close icon-btn--delete btn--icon"
+              <button type="button" class="btn btn--icon row-action-btn row-action-btn--delete"
                       (click)="confirmDelete(award)" title="حذف" aria-label="حذف">
                 <i class="fa-solid fa-trash-can"></i>
-                <span class="icon-btn__text">حذف</span>
+                <span class="row-action-btn__text">حذف</span>
               </button>
             </div>
           </td>
@@ -235,6 +301,11 @@
                 {{ sectorTitle ? 'لا توجد جوائز فرعية في هذا القطاع حتى الآن' : 'لا توجد جوائز فرعية حتى الآن' }}
               </p>
               <p class="empty-subtitle">ابدأ بإضافة جائزة فرعية جديدة</p>
+              <button type="button" class="btn btn--create empty-cta"
+                      (click)="openAddModal()" [disabled]="!fixedPrize">
+                <i class="fa-solid fa-plus"></i>
+                <span>إضافة جائزة فرعية</span>
+              </button>
             </ng-template>
           </td>
         </tr>
@@ -291,8 +362,8 @@
 
       <!-- أزرار الرأس (في وضع العرض فقط) -->
       <div class="view-header-actions">
-        <button type="button" class="btn btn--view btn--sm"
-                (click)="closeModal()" title="إغلاق">
+        <button type="button" class="btn btn--view btn--sm view-header-close"
+                (click)="closeModal()" title="إغلاق" aria-label="إغلاق">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -583,7 +654,7 @@
             <i class="fa-solid"
                [ngClass]="isSaving ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"></i>
             <span *ngIf="!isSaving">
-              {{ modalMode === 'add' ? 'إضافة' : 'حفظ التعديلات' }}
+              {{ modalMode === 'add' ? 'إضافة الجائزة الفرعية' : 'حفظ التعديلات' }}
             </span>
             <span *ngIf="isSaving">جارٍ الحفظ...</span>
           </button>

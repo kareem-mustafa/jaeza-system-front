@@ -1,7 +1,7 @@
 <header class="hero">
   <span class="hero-rings" aria-hidden="true"></span>
   <div class="hero-row">
-    <div class="medal"><i class="fa-solid" [ngClass]="icon"></i><span class="live"></span></div>
+    <div class="medal"><i class="fa-solid" [ngClass]="icon"></i></div>
     <div class="hero-text">
       <h1 class="hero-title">{{ title }}</h1>
       <span class="hairline"></span>
@@ -10,7 +10,7 @@
     <button
       *ngIf="actionLabel"
       type="button"
-      class="btn btn--create hero-act"
+      class="btn btn--create btn--lg hero-act"
       (click)="action.emit()"
     >
       <i class="fa-solid fa-plus" aria-hidden="true"></i>{{ actionLabel }}

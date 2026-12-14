@@ -34,33 +34,66 @@
   max-width: 1000px;
 }
 
-/* header */
+/* header — هيرو موحّد نفس توكينز .hero */
 .modal-header {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 14px;
   padding: 16px 20px;
-  background: #fff;
-  border-bottom: 1px solid var(--gray-100);
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+  color: #fff;
+  border-bottom: none;
   flex-shrink: 0;
 }
 
+.modal-header::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+}
+
+.modal-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  block-size: 2px;
+  background: linear-gradient(90deg, rgba(227, 180, 75, 0), rgba(227, 180, 75, 0.75), rgba(227, 180, 75, 0));
+}
+
 .modal-icon {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: 13px;
   font-size: 1.05rem;
   flex-shrink: 0;
 }
 
 .modal-icon-blue {
-  background: linear-gradient(135deg, var(--primary-soft), var(--primary-soft-2));
-  color: var(--primary);
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  color: #3b2a05;
+  box-shadow:
+    0 0 0 1px rgba(227, 180, 75, 0.55),
+    0 0 0 7px rgba(227, 180, 75, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.28);
 }
 
 .attachment-preview-heading {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0; /* بدونها يزق العنوان الطويل الأزرار خارجًا */
 }
@@ -70,7 +103,7 @@
   font-size: 1rem;
   font-weight: 800;
   line-height: 1.4;
-  color: var(--gray-900);
+  color: #fff;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -80,19 +113,21 @@
   display: block;
   margin-top: 2px;
   font-size: 0.78rem;
-  color: var(--gray-500);
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .attachment-preview-close {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 36px;
   height: 36px;
   padding: 0;
-  border: 0;
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 50%;
-  background: var(--gray-100);
-  color: var(--gray-500);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
   font-size: 15px;
   cursor: pointer;
   flex-shrink: 0;
@@ -101,8 +136,8 @@
 }
 
 .attachment-preview-close:hover {
-  background: var(--danger-bg);
-  color: var(--danger);
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
   transform: rotate(90deg);
 }
 

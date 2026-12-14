@@ -1,9 +1,13 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ExceptionsService } from '../../core/services/exceptions.service';
+import { settled } from '../shared/exc-data-load';
 import { NotificationService } from '../../core/services/notification.service';
-import { ExceptionApplicationOption } from '../../core/models/exceptions';
+import {
+  ExceptionApplicationOption,
+  ExceptionsCounts,
+} from '../../core/models/exceptions';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { PrizeService } from '../../core/services/prize.service';
 import { CategoryService } from '../../core/services/category.service';
@@ -16,6 +20,7 @@ import {
 } from '../../core/models/scientificPublishingFiles';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 import { ExcStatCard } from '../shared/exc-stat-cards.component';
+import { plural } from '../../core/utils/plural';
 
 @Component({
   selector: 'app-exception-applications',
@@ -28,7 +33,7 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
   categories: Category[] = [];
   isLoading = false;
 
-  readonly pageSize = 4;
+  readonly pageSize = 10;
   page = 1;
   total = 0;
   pages = 1;
@@ -63,10 +68,7 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     this.basePath = this.router.url.startsWith('/supervisor')
       ? '/supervisor/exceptions'
       : '/admin/exceptions';
-    this.loadPrizes();
-    this.loadCategories();
-    this.loadCounts();
-    this.loadApplications();
+    this.loadInitial();
   }
 
   ngOnDestroy(): void {
@@ -155,56 +157,68 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
   /* --------------------------------- Data --------------------------------- */
 
   /**
-   * 4 كروت إحصاء من اليمين للشمال (قسم 5.5): إجمالي الطلبات →
-   * معلّق → قيد المراجعة → تم التقييم — كارت الحالة بيظهر بس لو عدّه أكبر من صفر.
+   * التحميل الأولي كتلة واحدة بالتوازي (قائمة + أعداد + جوائز + قطاعات) —
+   * لا عرض إلا بعد اكتمالها كلها.
    */
-  private loadCounts(): void {
-    this.exceptionsService
-      .getCounts()
+  private loadInitial(): void {
+    this.isLoading = true;
+    forkJoin({
+      applications: settled(this.exceptionsService.getApplications(this.buildParams()), null),
+      counts: settled(this.exceptionsService.getCounts(), null),
+      prizes: settled(this.prizeService.getPrizes(), null),
+      categories: settled(this.categoryService.getCategories(), null),
+    })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (res) => {
-          const byState = res.data?.byState?.applications;
-          const total = byState?.total ?? res.data?.applications ?? 0;
-          const pending = byState?.['pending'] ?? 0;
-          const underReview = byState?.['under_review'] ?? 0;
-          const evaluated = byState?.['evaluated'] ?? 0;
-          const cards: ExcStatCard[] = [
-            {
-              label: 'إجمالي الطلبات',
-              value: total,
-              icon: 'fa-file-lines',
-              percent: 100,
-              unit: 'طلبًا',
-              foot: 'كل الطلبات — 100%',
-            },
-          ];
-          const statusCard = (label: string, value: number, icon: string): void => {
-            if (value > 0) {
-              cards.push({ label, value, icon, unit: `من ${total}` });
-            }
-          };
-          statusCard('معلّق', pending, 'fa-hourglass-half');
-          statusCard('قيد المراجعة', underReview, 'fa-magnifying-glass');
-          statusCard('تم التقييم', evaluated, 'fa-clipboard-check');
-          this.countsCards = cards;
+        next: (bundle) => {
+          if (bundle.prizes) this.prizes = bundle.prizes.data || [];
+          if (bundle.categories) this.categories = bundle.categories.data || [];
+          this.applyCounts(bundle.counts?.data);
+          if (bundle.applications) {
+            this.applications = bundle.applications.data || [];
+            this.total = bundle.applications.total ?? this.applications.length;
+            this.pages = bundle.applications.pages ?? 1;
+            this.page = bundle.applications.page ?? this.page;
+          } else {
+            this.notificationService.showError(null, getComponentErrorMessage(null, 'تحميل الطلبات'));
+          }
+          this.isLoading = false;
         },
-        error: () => {},
+        error: (err) => {
+          this.isLoading = false;
+          this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل الطلبات'));
+        },
       });
   }
 
-  private loadPrizes(): void {
-    this.prizeService
-      .getPrizes()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({ next: (res) => (this.prizes = res.data || []), error: () => {} });
-  }
-
-  private loadCategories(): void {
-    this.categoryService
-      .getCategories()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({ next: (res) => (this.categories = res.data || []), error: () => {} });
+  /**
+   * أربع كروت إحصاء ثابتة من اليمين للشمال: إجمالي الطلبات →
+   * معلّق → قيد المراجعة → تم التقييم.
+   */
+  private applyCounts(counts: ExceptionsCounts | null | undefined): void {
+    if (!counts) return;
+    const byState = counts.byState?.applications;
+    const total = byState?.total ?? counts.applications ?? 0;
+    const pending = byState?.['pending'] ?? 0;
+    const underReview = byState?.['under_review'] ?? 0;
+    const evaluated = byState?.['evaluated'] ?? 0;
+    const cards: ExcStatCard[] = [
+      {
+        label: 'إجمالي الطلبات',
+        value: total,
+        icon: 'fa-file-lines',
+        percent: 100,
+        unit: plural(total),
+        foot: 'كل الطلبات · 100%',
+      },
+    ];
+    const statusCard = (label: string, value: number, icon: string): void => {
+      cards.push({ label, value, icon, unit: `من ${total}` });
+    };
+    statusCard('معلّق', pending, 'fa-hourglass-half');
+    statusCard('قيد المراجعة', underReview, 'fa-magnifying-glass');
+    statusCard('تم التقييم', evaluated, 'fa-clipboard-check');
+    this.countsCards = cards;
   }
 
   private buildParams(): Record<string, string | number | undefined> {
@@ -261,7 +275,7 @@ export class ExceptionApplicationsComponent implements OnInit, OnDestroy {
     this.reloadFromFirstPage();
   }
 
-  /* السجل صفحة لوحده براوت (قسم 5.2.1 + 5.5) — مفيش درج ولا مودال هنا. */
+  /* السجل صفحة لوحده براوت — لا يوجد درج ولا مودال هنا. */
   openHistory(item: ExceptionApplicationOption): void {
     this.router.navigate([`${this.basePath}/applications`, item.applicationId]);
   }

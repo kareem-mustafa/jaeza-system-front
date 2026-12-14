@@ -6,6 +6,8 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
+import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
+import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
 import { Subject, takeUntil, finalize, of } from 'rxjs';
@@ -38,7 +40,9 @@ import {
 @Component({
   selector: 'app-encouraging-my-applications',
   templateUrl: './encouraging-my-applications.component.html',
-  styleUrls: ['./encouraging-my-applications.component.css'],
+  styleUrls: ['./encouraging-my-applications.component.css',
+    '../../shared/styles/my-applications-design.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
@@ -83,6 +87,48 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
 
   deletingId: string | null = null;
   actionError: string | null = null;
+
+  /* -------- كارت الدور (المتقدم): ملاحظة بوب-أب + بيانات موسومة -------- */
+
+  /** الطلب المفتوحة ملاحظته حاليًا — ملاحظة واحدة في كل مرة. */
+  openNoteId: string | null = null;
+
+  isNoteOpen(app: any): boolean {
+    return !!app?._id && this.openNoteId === app._id;
+  }
+
+  toggleNote(app: any, event?: Event): void {
+    event?.stopPropagation();
+    this.openNoteId = this.isNoteOpen(app) ? null : app._id || null;
+  }
+
+  /** آخر موعد للتعديل من تاريخ نهاية الجائزة إن كان مضمّنًا في بيانات الطلب. */
+  getEditDeadline(app: any): string {
+    const award: any = (app as any)?.awardId || (app as any)?.award;
+    if (!award || typeof award === 'string') return '';
+    return award.endDate ? this.formatDate(award.endDate) : '';
+  }
+
+  /** الخطوة الجاية للطلب حسب حالته — تُعرض كبيان على الكارت. */
+  getNextStep(app: any): string {
+    switch (app?.status) {
+      case 'draft':
+        return 'استكمال الطلب وتقديمه';
+      case 'pending':
+        return 'انتظار تعيين المحكّمين';
+      case 'under_review':
+        return 'قيد التحكيم';
+      case 'evaluated':
+        return 'بانتظار اعتماد النتيجة';
+      case 'grievance':
+      case 'grievance_editing':
+        return 'قيد نظر التظلم';
+      case 'finished':
+        return 'اكتمل الطلب';
+      default:
+        return this.getStatusLabel(app?.status);
+    }
+  }
 
   getStatusLabel(status: EncouragingStatus): string {
     return ENCOURAGING_STATUS_LABELS[status] ?? status;
@@ -325,8 +371,63 @@ export class EncouragingMyApplicationsComponent implements OnInit, OnDestroy {
       });
   }
 
+  /* ───────── خيارات القوائم المنسدلة وكروت الإحصاء (نفس نمط القوائم المعتمد) ───────── */
+
+  get statusSelectOptions(): SearchableSelectOption[] {
+    return this.statusOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  get sortSelectOptions(): SearchableSelectOption[] {
+    return this.sortOptions.map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  onStatusSelectChange(values: string[]): void {
+    this.selectedStatus = (values[0] || 'all') as typeof this.selectedStatus;
+    this.onStatusChange();
+  }
+
+  onSortSelectChange(values: string[]): void {
+    this.sortBy = (values[0] || 'newest') as typeof this.sortBy;
+    this.onSortChange();
+  }
+
+  get statCards(): ExcStatCard[] {
+    const total = this.applications.length;
+    const card = (
+      label: string,
+      status: 'draft' | 'pending' | 'under_review' | 'evaluated',
+      icon: string,
+    ): ExcStatCard => ({
+      label,
+      value: this.statusCount(status),
+      icon,
+      unit: `من ${total}`,
+    });
+    return [
+      { label: 'إجمالي الطلبات', value: total, icon: 'fa-layer-group', percent: 100, unit: 'طلبًا', foot: 'كل الطلبات — 100%' },
+      card('مسودة', 'draft', 'fa-file'),
+      card('معلّق', 'pending', 'fa-hourglass-half'),
+      card('قيد المراجعة', 'under_review', 'fa-magnifying-glass'),
+      card('تم التقييم', 'evaluated', 'fa-clipboard-check'),
+    ];
+  }
+
   retry(): void {
     this.loadApplications();
+  }
+
+  /** تقدّم التحكيم: عدد المحكّمين اللي أنهوا تقييمهم من الإجمالي. */
+  getJudgingProgress(app: EncouragingApplication): string {
+    const progress = app.judgeProgress || [];
+    if (!progress.length) return '';
+    const finished = progress.filter((p) => p.status === 'finished').length;
+    return `${finished}/${progress.length}`;
+  }
+
+  getWorksCount(app: EncouragingApplication): number {
+    return app.scientificActivity?.publishedWorks?.length || 0;
   }
 
   trackById(_: number, app: EncouragingApplication): string {

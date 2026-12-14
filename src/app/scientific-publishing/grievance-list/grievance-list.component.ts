@@ -61,7 +61,7 @@ export class GrievanceListComponent implements OnInit, OnDestroy {
   ];
 
   currentPage = 1;
-  readonly pageSize = 4;
+  readonly pageSize = 10;
 
   /* ✅ الـ prize الذي يقف عنده المستخدم حاليًا */
   selectedPrize: Prize | null = null;

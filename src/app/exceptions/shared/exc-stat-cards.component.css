@@ -4,34 +4,45 @@
 
 .exc-stat-cards {
   display: grid;
-  grid-template-columns: repeat(var(--exc-stat-count, 3), var(--exc-stat-card-width, 1fr));
+  grid-template-columns: repeat(var(--exc-stat-count, 4), minmax(0, 1fr));
   gap: 16px;
+  inline-size: 100%;
 }
 
 .exc-stat-card {
-  block-size: 126px;
+  min-block-size: 126px;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border: 1px solid #e6ecf4;
-  border-radius: 20px;
+  border-radius: 16px;
   background: #fff;
   box-sizing: border-box;
 }
 
-/* كارت الإجمالي: navy/دهبي على نفس شبكة الكروت البيض بالحرف (قسم 4.6) */
+/* كارت الإجمالي: كحلي متدرج وشريطه الذهبي داخل الكارت */
 .exc-stat-card--total {
+  position: relative;
   border-color: #16294d;
-  border-block-start: 4px solid #e3b44b;
   background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
   color: #fff;
+}
+
+.exc-stat-card--total::before {
+  content: '';
+  position: absolute;
+  inset-inline: 14px;
+  top: 0;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(90deg, #e3b44b, #f2d27e);
 }
 
 .exc-stat-body {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  padding: 10px 16px 8px;
+  padding: 16px 18px 14px;
   min-block-size: 0;
 }
 
@@ -40,8 +51,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  block-size: 36px;
-  flex: 0 0 36px;
+  block-size: 34px;
+  flex: 0 0 34px;
 }
 
 .exc-stat-label {
@@ -59,16 +70,16 @@
 }
 
 .exc-stat-icon {
-  flex: 0 0 36px;
-  inline-size: 36px;
-  block-size: 36px;
+  flex: 0 0 34px;
+  inline-size: 34px;
+  block-size: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 11px;
   background: #eef3fb;
   color: #1b2f5c;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .exc-stat-card--total .exc-stat-icon {
@@ -85,13 +96,15 @@
 }
 
 .exc-stat-num {
-  font-size: 27px;
-  font-weight: 900;
+  font-size: 30px;
+  font-weight: 800;
   font-style: normal;
   line-height: 1.15;
   color: #0f1e3d;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .exc-stat-card--total .exc-stat-num {
@@ -110,30 +123,24 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
-/* فوتر مثبت 36px: تعليق يمين + شريط تقدّم 3px على نفس محور الكروت البيض */
+/* فوتر بلا خلفية ولا حد علوي: نص + شريط تقدّم ذهبي 5px */
 .exc-stat-foot {
-  flex: 0 0 36px;
-  block-size: 36px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 16px;
-  background: #f8fafd;
-  border-block-start: 1px solid #edf1f8;
+  padding: 0 18px 14px;
   box-sizing: border-box;
 }
 
-.exc-stat-card--total .exc-stat-foot {
-  background: rgba(255, 255, 255, 0.045);
-  border-block-start-color: rgba(255, 255, 255, 0.12);
-}
-
 .exc-stat-foot-text {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   line-height: 1.4;
-  color: #5a6a85;
+  color: #8a9ab4;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .exc-stat-card--total .exc-stat-foot-text {
@@ -143,7 +150,7 @@
 .exc-stat-bar {
   flex: 1 1 auto;
   display: block;
-  block-size: 3px;
+  block-size: 5px;
   border-radius: 99px;
   background: #edf1f8;
   overflow: hidden;
@@ -163,317 +170,12 @@
 
 @media (max-width: 900px) {
   .exc-stat-cards {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* نسخة الأهلية: كروت بيضاء بارتفاع 126 تتوزع على عرض الصفحة بالكامل،
-   شريط ذهبي 3px فوق كل كارت، والأول بتدرّج ذهبي خفيف بدل الكارت الـnavy. */
-.exc-stat-cards--eligibility {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.exc-stat-cards--eligibility .exc-stat-card {
-  min-inline-size: 0;
-  border-radius: 18px;
-  border-block-start: 3px solid #e3b44b;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total {
-  border-color: #e6ecf4;
-  border-block-start: 3px solid #e3b44b;
-  background: linear-gradient(rgba(227, 180, 75, 0.06), #fff);
-  color: inherit;
-}
-
-.exc-stat-cards--eligibility .exc-stat-body {
-  padding: 16px 18px 14px;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-label {
-  color: #5a6a85;
-}
-
-.exc-stat-cards--eligibility .exc-stat-icon {
-  flex-basis: 28px;
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: 50%;
-  background: #eef2f8;
-  color: #5a6a85;
-  font-size: 12px;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-icon {
-  background: #eef2f8;
-  color: #5a6a85;
-}
-
-.exc-stat-cards--eligibility .exc-stat-num {
-  font-size: 26px;
-  font-weight: 800;
-  color: #1f2e4a;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-num {
-  color: #1f2e4a;
-}
-
-.exc-stat-cards--eligibility .exc-stat-unit {
-  font-size: 11px;
-  color: #8a97ac;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-unit {
-  color: #8a97ac;
-}
-
-.exc-stat-cards--eligibility .exc-stat-foot {
-  background: #fff;
-  border-block-start: none;
-  padding-inline: 18px;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-foot {
-  background: transparent;
-  border-block-start: none;
-}
-
-.exc-stat-cards--eligibility .exc-stat-foot-text {
-  font-size: 11px;
-  font-weight: 600;
-  color: #8a97ac;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-foot-text {
-  color: #8a97ac;
-}
-
-.exc-stat-cards--eligibility .exc-stat-bar {
-  display: none;
-}
-
-@media (max-width: 1279px) and (min-width: 768px) {
-  .exc-stat-cards--eligibility {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 767px) {
-  .exc-stat-cards--eligibility {
+@media (max-width: 560px) {
+  .exc-stat-cards {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* تحسين نهائي لكروت الأهلية: لون مميز لكل كارت من باليت الموقع + دخول متدرج وhover */
-.exc-stat-cards--eligibility .exc-stat-card {
-  background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
-  animation: exc-card-in 0.35s ease both;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(2) { animation-delay: 0.05s; }
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(3) { animation-delay: 0.1s; }
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(4) { animation-delay: 0.15s; }
-
-@keyframes exc-card-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.08);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total {
-  background:
-    radial-gradient(240px 120px at 100% 0%, rgba(227, 180, 75, 0.18), transparent 65%),
-    linear-gradient(rgba(227, 180, 75, 0.07), #ffffff);
-}
-
-.exc-stat-cards--eligibility .exc-stat-label {
-  color: #1b2f5c;
-  font-size: 12px;
-}
-
-/* أيقونات ملوّنة حسب ترتيب الكارت: إجمالي ذهبي · نشطة كحلي · غير نشطة رمادي · منتهية أخضر */
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(1) .exc-stat-icon {
-  background: #fdf3da;
-  border: 1px solid #efdfb8;
-  color: #7a560f;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(2) .exc-stat-icon {
-  background: #eef4fc;
-  border: 1px solid #cfe0f5;
-  color: #1b2f5c;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(3) .exc-stat-icon {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  color: #64748b;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(4) .exc-stat-icon {
-  background: #eaf6ef;
-  border: 1px solid #cfe8d8;
-  color: #2f6b45;
-}
-
-/* أرقام ملوّنة بنفس هوية كل كارت */
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(1) .exc-stat-num { color: #0f1e3d; }
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(2) .exc-stat-num { color: #7a560f; }
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(3) .exc-stat-num { color: #5a6a85; }
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(4) .exc-stat-num { color: #2f6b45; }
-
-/* نقطة لون في فوتر كل كارت */
-.exc-stat-cards--eligibility .exc-stat-foot-text::before {
-  content: "";
-  display: inline-block;
-  inline-size: 7px;
-  block-size: 7px;
-  border-radius: 50%;
-  margin-inline-end: 6px;
-  vertical-align: 1px;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(1) .exc-stat-foot-text::before { background: #e3b44b; }
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(2) .exc-stat-foot-text::before { background: #1b2f5c; }
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(3) .exc-stat-foot-text::before { background: #94a3b8; }
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(4) .exc-stat-foot-text::before { background: #2f6b45; }
-
-@media (prefers-reduced-motion: reduce) {
-  .exc-stat-cards--eligibility .exc-stat-card {
-    animation: none;
-    transition: none;
-  }
-}
-
-/* لمسة أخيرة: شريط تقدّم ملوّن + نقش نقطي خفيف + أرقام أكبر */
-.exc-stat-cards--eligibility .exc-stat-card {
-  position: relative;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total {
-  border-color: #efdfb8;
-  background:
-    radial-gradient(260px 130px at 100% 0%, rgba(227, 180, 75, 0.22), transparent 65%),
-    linear-gradient(rgba(227, 180, 75, 0.1), #ffffff 70%);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: 0;
-  top: 0;
-  inline-size: 120px;
-  block-size: 70px;
-  background-image: radial-gradient(circle, rgba(27, 47, 92, 0.09) 1px, transparent 1.4px);
-  background-size: 13px 13px;
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.exc-stat-cards--eligibility .exc-stat-body,
-.exc-stat-cards--eligibility .exc-stat-foot {
-  position: relative;
-  z-index: 1;
-}
-
-.exc-stat-cards--eligibility .exc-stat-icon {
-  flex-basis: 36px;
-  inline-size: 36px;
-  block-size: 36px;
-  border-radius: 50%;
-  font-size: 14px;
-}
-
-.exc-stat-cards--eligibility .exc-stat-num {
-  font-size: 30px;
-  font-weight: 900;
-  line-height: 1.1;
-}
-
-.exc-stat-cards--eligibility .exc-stat-foot {
-  border-block-start: 1px solid #edf1f8;
-  background: transparent;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-foot {
-  border-block-start-color: #f3ead2;
-}
-
-.exc-stat-cards--eligibility .exc-stat-bar {
-  display: block;
-  block-size: 4px;
-  background: #edf1f8;
-}
-
-.exc-stat-cards--eligibility .exc-stat-bar-fill {
-  border-radius: 99px;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-bar-fill {
-  background: linear-gradient(90deg, #c79a2e, #e3b44b);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(2) .exc-stat-bar-fill {
-  background: linear-gradient(90deg, #1b2f5c, #24548c);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(3) .exc-stat-bar-fill {
-  background: #94a3b8;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card:nth-child(4) .exc-stat-bar-fill {
-  background: linear-gradient(90deg, #2f6b45, #4c9a68);
-}
-
-/* كارت الإجمالي باللون الـnavy (نفس هيرو الموقع) */
-.exc-stat-cards--eligibility .exc-stat-card--total {
-  border-color: #16294d;
-  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
-  color: #fff;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-label {
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card.exc-stat-card--total .exc-stat-num {
-  color: #fff;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card.exc-stat-card--total .exc-stat-unit {
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card.exc-stat-card--total .exc-stat-label {
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-icon {
-  background: linear-gradient(145deg, #e3b44b, #f2d27e);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #3b2a05;
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-foot {
-  border-block-start-color: rgba(255, 255, 255, 0.14);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-foot-text {
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total .exc-stat-bar {
-  background: rgba(255, 255, 255, 0.18);
-}
-
-.exc-stat-cards--eligibility .exc-stat-card--total::after {
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1.4px);
 }

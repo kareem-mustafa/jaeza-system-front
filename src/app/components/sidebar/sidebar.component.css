@@ -33,7 +33,7 @@
 
   width: var(--sidebar-width, 270px);
 
-  background: linear-gradient(180deg, #0f1e3d 0%, #1b2f5c 100%);
+  background: linear-gradient(180deg, #1a2c47 0%, #0f1e33 100%);
   color: #e2e8f0;
   display: flex;
   flex-direction: column;
@@ -164,7 +164,7 @@
 .toggle-btn:active { transform: translateY(-50%) scale(0.96); }
 
 .toggle-btn:focus-visible {
-  outline: 3px solid #e3b44b;
+  outline: 2px solid #60a5fa;
   outline-offset: 3px;
 }
 
@@ -223,7 +223,7 @@
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: #e3b44b;
+  color: #fbbf24;
   flex-shrink: 0;
   box-shadow: 0 6px 16px rgba(31, 65, 104, 0.5);
 }
@@ -305,7 +305,7 @@
   transform: translateY(-50%);
   width: 3px;
   height: 0;
-  background: #e3b44b;
+  background: #fbbf24;
   border-radius: 3px 0 0 3px;
   transition: height 0.25s ease;
 }
@@ -348,7 +348,7 @@
 }
 
 .nav-link.active .nav-icon {
-  background: linear-gradient(135deg, #e3b44b, #f59e0b);
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color: #1a2c47;
   box-shadow: 0 4px 12px rgba(251, 191, 36, 0.35);
 }
@@ -397,7 +397,7 @@
   gap: 10px;
   padding: 10px 12px 8px;
   margin: 8px 12px 6px !important;
-  color: #e3b44b;
+  color: #fbbf24;
   font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.3px;
@@ -415,7 +415,7 @@
 
 /* الأيقونة الرئيسية (الميدالية) */
 .prize-section-label > i {
-  color: #e3b44b;
+  color: #fbbf24;
   font-size: 14px;
   margin-top: 2px;
   flex-shrink: 0;
@@ -436,7 +436,7 @@
   display: block;
   font-size: 13px;
   font-weight: 800;
-  color: #e3b44b;
+  color: #fbbf24;
   line-height: 1.35;
   white-space: normal;
   word-break: break-word;
@@ -503,7 +503,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #e3b44b;
+  background: #fbbf24;
   box-shadow: 0 0 12px rgba(251, 191, 36, 0.6);
 }
 
@@ -549,12 +549,12 @@
 }
 
 .nav-group-trigger.active {
-  color: #e3b44b;
+  color: #fbbf24;
 }
 
 .nav-group-trigger.active .nav-icon {
   background: rgba(251, 191, 36, 0.16);
-  color: #e3b44b;
+  color: #fbbf24;
 }
 
 .nav-group-trigger .nav-arrow {
@@ -608,7 +608,7 @@
 
 .nav-sub-link.active {
   background: rgba(251, 191, 36, 0.12);
-  color: #e3b44b;
+  color: #fbbf24;
   font-weight: 600;
 }
 
@@ -622,7 +622,7 @@
 }
 
 .nav-sub-link.active .nav-icon {
-  color: #e3b44b;
+  color: #fbbf24;
   background: transparent;
   box-shadow: none;
 }
@@ -746,7 +746,7 @@
 }
 
 .prize-label i {
-  color: #e3b44b;
+  color: #fbbf24;
   font-size: 10px;
 }
 
@@ -795,7 +795,7 @@
   width: 44px;
   height: 44px;
   background: linear-gradient(135deg, var(--primary, #1f4168), #163350);
-  color: #e3b44b;
+  color: #fbbf24;
   border-radius: 12px;
   font-size: 18px;
   cursor: help;
@@ -1034,7 +1034,7 @@
 }
 
 .nav-group-block:nth-of-type(1) .nav-group-label i { color: #60a5fa; }
-.nav-group-block:nth-of-type(2) .nav-group-label i { color: #e3b44b; }
+.nav-group-block:nth-of-type(2) .nav-group-label i { color: #fbbf24; }
 .nav-group-block:nth-of-type(3) .nav-group-label i { color: #34d399; }
 
 @media (min-width: 1025px) {
@@ -1051,10 +1051,4 @@
   .sidebar.collapsed .nav-group-block:first-of-type {
     border-top: none;
   }
-}
-
-/* prompt-11: شاشة الدرج (scrim) فوق المحتوى وتحت الدرج نفسه
-   (.sidebar له z-index: var(--z-sidebar, 1000)) — بدون تغيير ألوان الدرج */
-.sidebar-overlay {
-  z-index: 999;
 }

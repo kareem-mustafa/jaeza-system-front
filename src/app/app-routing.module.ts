@@ -137,8 +137,7 @@ const AWARD_ROUTES: Routes = [
 /** تعديلات استثنائية — مشتركة بين admin وsupervisor بحقوق متطابقة */
 const EXCEPTION_ROUTES: Routes = [
   { path: '', component: ExceptionsLandingComponent },
-  { path: 'eligibility', component: EligibilityComponent, title: 'أهلية التقديم — تقييد الخمس سنين' },
-  { path: 'locks', redirectTo: 'eligibility', pathMatch: 'full' },
+  { path: 'eligibility', component: EligibilityComponent, title: 'تقييد التقديم' },
   { path: 'evaluations', component: ExceptionEvaluationsComponent },
   { path: 'evaluations/:id', component: ExceptionEvaluationDetailComponent },
   { path: 'notes', component: ExceptionNotesComponent },

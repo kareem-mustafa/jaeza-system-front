@@ -130,16 +130,6 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 16px 30px -10px rgba(185, 138, 30, 0.7);
 }
 
-.online-dot {
-  position: absolute;
-  bottom: 2px;
-  inset-inline-start: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--success);
-  border: 2px solid var(--primary);
-}
 
 .welcome-text {
   flex: 1;
@@ -1972,17 +1962,15 @@ table tbody td {
 .users-page .btn { border-radius: 14px; }
 .users-page .btn.btn-primary,
 .users-page .btn-add-user {
-  background: var(--tm-navy, #0f1e3d);
-  background-image: none;
-  color: #ffffff;
-  border: 1.5px solid var(--tm-gold, #e3b44b);
+  background: linear-gradient(145deg, #f0d27a, var(--tm-gold, #e3b44b) 55%, #c99a2e);
+  color: #0f1e3d;
+  border: 1.5px solid #b98d20;
   border-radius: 14px;
-  box-shadow: none;
+  box-shadow: 0 10px 22px -10px rgba(201, 154, 46, 0.55);
 }
 .users-page .btn.btn-primary:hover:not(:disabled),
 .users-page .btn-add-user:hover:not(:disabled) {
-  background: var(--tm-navy-2, #1b2f5c);
-  background-image: none;
+  background: linear-gradient(145deg, #f6dd96, #eec95f 55%, #d4a437);
 }
 .users-page .btn.btn-primary:disabled,
 .users-page .btn-add-user:disabled {
@@ -2069,4 +2057,231 @@ table tbody td {
 }
 @media (max-width: 480px) {
   .users-page .stat-card .stat-info .stat-value { font-size: 16px; }
+}
+
+/* ============================================================
+   إدارة المستخدمين: هيدر مضغوط + زر الإضافة في نفس الصف +
+   كروت إحصاء حيوية في صف واحد (نفس نظام الداشبوردز)
+   الكلاسات الفعلية في الـ HTML: .stats-grid / .card--stat /
+   .stat-icon / .stat-info / .stat-label / .stat-value
+   ============================================================ */
+:host .welcome-header {
+  flex-wrap: nowrap;
+  gap: 16px;
+  padding: 22px 28px;
+  border-radius: 22px;
+  margin-bottom: 18px;
+}
+:host .welcome-header .welcome-content {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+:host .welcome-header .header-action-wrap { flex: 0 0 auto; margin-inline-start: auto; }
+:host .welcome-header .welcome-avatar { width: 52px; height: 52px; font-size: 22px; border-radius: 16px; }
+:host .welcome-header .welcome-text h1::after { margin-top: 6px; }
+:host .btn-add-user {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: 1.5px solid var(--tm-gold, #e3b44b);
+  background: linear-gradient(145deg, #f0d27a, var(--tm-gold, #e3b44b) 55%, #c99a2e);
+  color: var(--tm-navy, #0f1e3d);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -8px rgba(201, 154, 46, 0.55);
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+:host .btn-add-user:hover:not(:disabled) {
+  background: linear-gradient(145deg, #f6dd96, #eec95f 55%, #d4a437);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px -8px rgba(201, 154, 46, 0.65);
+}
+:host .btn-add-user:active { transform: translateY(0); }
+:host .btn-add-user:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+:host .btn-add-user i { font-size: 15px; }
+
+/* ── الكروت: صف واحد دايماً مهما كان العدد (5–7)، وعلى الشاشات الصغيرة
+      تلف أفقي بدل ما تنزل لصف تاني ── */
+:host .stats-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding: 10px 4px 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(15, 23, 42, 0.25) transparent;
+}
+:host .stats-grid::-webkit-scrollbar { height: 6px; }
+:host .stats-grid::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.22); border-radius: 999px; }
+:host .stats-grid > .card--stat { flex: 1 1 0; min-width: 0; }
+
+:host .card--stat {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  height: auto;
+  min-height: 134px;
+  padding: 18px 10px 14px;
+  text-align: center;
+  border-radius: 20px;
+  border: 1px solid #e4eaf2;
+  background: linear-gradient(165deg, #ffffff 0%, #f6f9fc 100%);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 24px -14px rgba(15, 23, 42, 0.18);
+  cursor: pointer;
+  animation: dashCardIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+:host .stats-grid > .card--stat:nth-child(2) { animation-delay: 0.06s; }
+:host .stats-grid > .card--stat:nth-child(3) { animation-delay: 0.12s; }
+:host .stats-grid > .card--stat:nth-child(4) { animation-delay: 0.18s; }
+:host .stats-grid > .card--stat:nth-child(5) { animation-delay: 0.24s; }
+:host .stats-grid > .card--stat:nth-child(6) { animation-delay: 0.30s; }
+:host .stats-grid > .card--stat:nth-child(7) { animation-delay: 0.36s; }
+@keyframes dashCardIn {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+:host .card--stat:hover, :host .card--stat:focus-visible {
+  transform: translateY(-4px);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06), 0 20px 32px -14px rgba(15, 23, 42, 0.30);
+}
+:host .card--stat:focus-visible { outline: 3px solid rgba(227, 180, 75, 0.7); outline-offset: 2px; }
+:host .card--stat.selected {
+  border-color: rgba(201, 154, 46, 0.7);
+  box-shadow: 0 0 0 3px rgba(227, 180, 75, 0.35), 0 16px 28px -14px rgba(15, 23, 42, 0.28);
+  transform: translateY(-2px);
+}
+
+/* شريط علوي ملوّن + توهّج خفيف في الركن */
+:host .card--stat::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #e3b44b, #f8eac7);
+  transition: height 0.25s ease;
+  z-index: 1;
+}
+:host .card--stat:hover::before { height: 7px; }
+:host .card--stat::after {
+  content: '';
+  position: absolute;
+  inset-block-start: -46px;
+  inset-inline-end: -46px;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(227, 180, 75, 0.22), transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+:host .card--stat .stat-info { display: contents; }
+:host .card--stat .stat-icon {
+  position: relative;
+  z-index: 1;
+  order: 1;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  border: none;
+  background: linear-gradient(135deg, #f0d27a, #c99a2e);
+  color: #ffffff;
+  font-size: 20px;
+  margin: 0;
+  box-shadow: 0 12px 20px -8px rgba(15, 23, 42, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+:host .card--stat:hover .stat-icon { transform: translateY(-3px) rotate(-6deg) scale(1.07); }
+
+:host .card--stat .stat-value {
+  position: relative;
+  z-index: 1;
+  order: 2;
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #0f1e3d;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+:host .card--stat .stat-label {
+  position: relative;
+  z-index: 1;
+  order: 3;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #5b6b82;
+  white-space: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* ألوان كل كارت حسب نوعه: شريط + أيقونة متدرجة + توهّج */
+:host .card--stat.stat-applicant::before { background: linear-gradient(90deg, #2563eb, #93c5fd); }
+:host .card--stat.stat-applicant .stat-icon { background: linear-gradient(135deg, #60a5fa, #1e40af); }
+:host .card--stat.stat-applicant::after { background: radial-gradient(circle, rgba(59, 130, 246, 0.20), transparent 70%); }
+
+:host .card--stat.stat-judge::before { background: linear-gradient(90deg, #d97706, #fde68a); }
+:host .card--stat.stat-judge .stat-icon { background: linear-gradient(135deg, #facc15, #a16207); }
+:host .card--stat.stat-judge::after { background: radial-gradient(circle, rgba(234, 179, 8, 0.22), transparent 70%); }
+
+:host .card--stat.stat-supervisor::before { background: linear-gradient(90deg, #7c3aed, #c4b5fd); }
+:host .card--stat.stat-supervisor .stat-icon { background: linear-gradient(135deg, #a78bfa, #5b21b6); }
+:host .card--stat.stat-supervisor::after { background: radial-gradient(circle, rgba(139, 92, 246, 0.18), transparent 70%); }
+
+:host .card--stat.stat-admin::before { background: linear-gradient(90deg, #db2777, #f9a8d4); }
+:host .card--stat.stat-admin .stat-icon { background: linear-gradient(135deg, #f472b6, #9d174d); }
+:host .card--stat.stat-admin::after { background: radial-gradient(circle, rgba(236, 72, 153, 0.18), transparent 70%); }
+
+:host .card--stat.stat-active::before { background: linear-gradient(90deg, #059669, #6ee7b7); }
+:host .card--stat.stat-active .stat-icon { background: linear-gradient(135deg, #34d399, #065f46); }
+:host .card--stat.stat-active::after { background: radial-gradient(circle, rgba(16, 185, 129, 0.18), transparent 70%); }
+
+:host .card--stat.stat-inactive::before { background: linear-gradient(90deg, #64748b, #cbd5e1); }
+:host .card--stat.stat-inactive .stat-icon { background: linear-gradient(135deg, #94a3b8, #475569); }
+:host .card--stat.stat-inactive::after { background: radial-gradient(circle, rgba(100, 116, 139, 0.16), transparent 70%); }
+
+@media (max-width: 768px) {
+  :host .welcome-header { flex-wrap: wrap; padding: 18px 20px; }
+  :host .welcome-header .welcome-content { flex: 1 1 100%; flex-wrap: wrap; }
+  :host .welcome-header .header-action-wrap { margin-inline-start: auto; }
+  /* صف واحد برضه: الكروت تلف أفقياً بعرض ثابت */
+  :host .stats-grid > .card--stat { flex: 0 0 auto; min-width: 138px; }
+}
+@media (max-width: 480px) {
+  :host .welcome-header { padding: 16px; }
+  :host .welcome-header .header-action-wrap { width: 100%; }
+  :host .btn-add-user { width: 100%; }
+  :host .stats-grid > .card--stat { min-width: 122px; min-height: 122px; padding: 14px 8px 12px; }
+  :host .card--stat .stat-icon { width: 40px; height: 40px; font-size: 17px; border-radius: 13px; }
+  :host .card--stat .stat-value { font-size: 23px; }
+  :host .card--stat .stat-label { font-size: 11.5px; }
 }

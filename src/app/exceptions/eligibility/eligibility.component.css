@@ -1,8 +1,9 @@
-/* شاشة أهلية التقديم — تقييد التقديم: تفاصيل الهيرو والجدول والمودالات فوق exceptions-shared.css */
+/* شاشة أهلية التقديم — تقييد التقديم: تفاصيل الهيرو والجدول والمودالات فوق النظام الموحّد في design-system.css */
 
+/* عرض ومسافات موحّدة مع باقي صفحات الاستثناءات وصفحات المحكّم (1360 · ‏32/40) */
 .eligibility-page {
-  padding: 24px 24px 32px;
-  max-inline-size: 1440px;
+  padding: 32px 40px 48px;
+  max-inline-size: 1360px;
   margin-inline: auto;
   inline-size: 100%;
   box-sizing: border-box;
@@ -10,7 +11,7 @@
 
 /* الهيرو: 109px — الخط الذهبي والنقش من الستايل العام */
 .eligibility-page .hero {
-  block-size: 109px;
+  min-block-size: 109px;
   border-radius: var(--r-hero, 16px);
   padding: 13px 20px;
   box-sizing: border-box;
@@ -69,14 +70,7 @@
   min-inline-size: 0;
 }
 
-.eligibility-page .elig-table thead th {
-  padding: 14px 12px;
-}
-
-.eligibility-page .elig-table tbody td {
-  padding: 14px 12px;
-}
-
+/* حشو الخلايا وارتفاع الصفوف من النظام الموحّد (13/16 وأول عمود 20) */
 .eligibility-page .elig-table th:first-child,
 .eligibility-page .elig-table td:first-child {
   padding-inline-start: 20px;
@@ -84,11 +78,7 @@
 
 .eligibility-page .elig-table th:last-child,
 .eligibility-page .elig-table td:last-child {
-  padding-inline-end: 16px;
-}
-
-.eligibility-page .elig-table tbody tr {
-  block-size: 72px;
+  padding-inline-end: 20px;
 }
 
 .eligibility-page .elig-table .exc-cell-person {
@@ -105,34 +95,30 @@
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 7px;
+  gap: 8px;
   white-space: nowrap;
 }
 
 .eligibility-page .elig-table .cell-actions .btn {
   min-inline-size: 0;
-  block-size: 28px;
-  padding-inline: 6px;
-  font-size: 10.5px;
+  block-size: 32px;
+  padding-inline: 10px;
+  font-size: 11.5px;
   white-space: nowrap;
   flex: 0 0 auto;
-  gap: 4px;
+  gap: 5px;
 }
 
 .eligibility-page .elig-table .cell-actions .btn i {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .eligibility-page .elig-table .cell-actions .elig-btn-gold-outline {
-  block-size: 28px;
-}
-
-.eligibility-page .elig-table td:last-child {
-  padding-inline-end: 10px;
+  block-size: 32px;
 }
 
 /* على الشاشات الضيقة الأزرار أيقونات بس — لا التفاف ولا سكرول */
-@media (max-width: 1024px) {
+@media (max-width: 1100px) {
   .eligibility-page .elig-table .cell-actions .btn span {
     display: none;
   }
@@ -148,7 +134,6 @@
 }
 
 .eligibility-page .elig-table tbody tr {
-  block-size: 64px;
   cursor: pointer;
 }
 
@@ -376,6 +361,10 @@ app-modal.elig-modal {
   --app-modal-max-width: 660px;
 }
 
+app-modal.elig-modal--participations {
+  --app-modal-max-width: 760px;
+}
+
 app-modal.elig-modal--deactivate {
   --app-modal-max-width: 620px;
 }
@@ -384,9 +373,7 @@ app-modal.elig-modal--deactivate {
   padding: 18px 20px 4px;
 }
 
-.eligibility-page .exc-modal-body app-searchable-select .ss-label {
-  display: none;
-}
+/* ليبلز الدروب داون ظاهرة زي باقي حقول المودال (المتقدم/الجائزة/القطاع) */
 
 .eligibility-page .elig-modal-sub {
   margin: 0 0 14px;
@@ -618,12 +605,7 @@ app-modal.elig-modal--deactivate {
   border: 1px solid var(--line-2, #dde5f0);
 }
 
-/* جدول موحّد الارتفاع: كل الصفوف 80px مهما طال المحتوى (قصّ بنقط ...) */
-.eligibility-page .elig-table tbody td {
-  height: 80px;
-  vertical-align: middle;
-  box-sizing: border-box;
-}
+/* ارتفاع الصفوف يتبع حشو الخلية المشترك — مثل باقي جداول الاستثناءات (بلا ارتفاع ثابت) */
 
 .eligibility-page .elig-table .exc-cell-person-text {
   min-inline-size: 0;
@@ -659,11 +641,13 @@ app-modal.elig-modal--deactivate {
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 960px) {
   .eligibility-page {
-    padding: 16px 12px 24px;
+    padding: 16px 16px 40px;
   }
+}
 
+@media (max-width: 700px) {
   .eligibility-page .hero {
     block-size: auto;
     min-block-size: 109px;
@@ -680,5 +664,221 @@ app-modal.elig-modal--deactivate {
   app-modal.elig-modal,
   app-modal.elig-modal--deactivate {
     --app-modal-max-width: 100%;
+  }
+
+  /* الجدول يتحول لبطاقات على الموبايل — نفس نمط باقي صفحات الاستثناءات */
+  .eligibility-page .exc-table-wrap {
+    background: transparent;
+    border: none;
+    overflow: visible;
+  }
+
+  .eligibility-page .elig-table {
+    table-layout: auto;
+  }
+
+  .eligibility-page .elig-table thead {
+    display: none;
+  }
+
+  .eligibility-page .elig-table,
+  .eligibility-page .elig-table tbody {
+    display: block;
+  }
+
+  .eligibility-page .elig-table tbody tr {
+    display: block;
+    block-size: auto;
+    background: #fff;
+    border: 1px solid #e6eaf2;
+    border-radius: 16px;
+    margin-block-end: 12px;
+    padding: 6px 14px;
+  }
+
+  .eligibility-page .elig-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: auto;
+    padding: 8px 0;
+    border-block-end: 1px dashed #eef2f8;
+    text-align: start;
+  }
+
+  .eligibility-page .elig-table tbody td:last-child {
+    border-block-end: none;
+  }
+
+  .eligibility-page .elig-table tbody td[data-l]::before {
+    content: attr(data-l);
+    font-weight: 800;
+    color: #64748b;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .eligibility-page .elig-table tbody td:first-child {
+    border-inline-start: none;
+  }
+}
+
+/* ===== مودال مشاركات السجل: كروت موحّدة بنفس حقول/أزرار فورم التقييد ===== */
+.eligibility-page .part-record-scope {
+  margin-block-end: 12px;
+}
+
+/* البيانات الثابتة للمشاركة (متقدم/طلب/جائزة فرعية): عرض بس، من غير تعديل */
+.eligibility-page .part-identity-scope {
+  margin-block-end: 14px;
+}
+
+.eligibility-page .part-record-email {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-3, #8a97ac);
+}
+
+.eligibility-page .part-intro {
+  margin-block-end: 16px;
+}
+
+.eligibility-page .part-empty {
+  padding: 16px 0;
+}
+
+.eligibility-page .part-card {
+  border: 1px solid var(--line, #e6ecf4);
+  border-radius: 14px;
+  background: #fff;
+  padding: 14px 16px 12px;
+  margin-block-end: 14px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+}
+
+.eligibility-page .part-card:last-child {
+  margin-block-end: 2px;
+}
+
+.eligibility-page .part-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-block-end: 12px;
+  margin-block-end: 14px;
+  border-block-end: 1px dashed #eef2f8;
+}
+
+.eligibility-page .part-card-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--navy-2, #1b2f5c);
+}
+
+.eligibility-page .part-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.eligibility-page .part-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-chip, 999px);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.eligibility-page .part-badge i {
+  font-size: 9px;
+}
+
+.eligibility-page .part-badge--year {
+  background: var(--warn-bg, #fdf7e7);
+  border: 1px solid var(--warn-line, #efdfb8);
+  color: var(--warn, #7a560f);
+  font-variant-numeric: tabular-nums;
+}
+
+.eligibility-page .part-badge--status {
+  background: var(--blue-bg, #eef4fc);
+  border: 1px solid var(--blue-line, #cfe0f5);
+  color: var(--blue, #24548c);
+}
+
+.eligibility-page .part-badge--source {
+  background: #f4f7fc;
+  border: 1px solid #e1e8f2;
+  color: var(--ink-2, #5a6a85);
+}
+
+.eligibility-page .part-badge--edited {
+  background: #fef3c7;
+  border: 1px solid #fde68a;
+  color: #92400e;
+}
+
+.eligibility-page .part-reason-group {
+  margin-block-end: 4px;
+}
+
+.eligibility-page .part-error {
+  margin: 2px 0 8px;
+}
+
+.eligibility-page .part-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-block-start: 12px;
+  padding-block-start: 12px;
+  border-block-start: 1px dashed #eef2f8;
+}
+
+.eligibility-page .part-dirty-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--warn, #7a560f);
+}
+
+.eligibility-page .part-save-btn {
+  margin-inline-start: auto;
+  block-size: 38px;
+  min-inline-size: 168px;
+  padding-inline: 16px;
+  border-radius: 11px;
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.eligibility-page .part-save-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .eligibility-page .part-card {
+    padding: 12px 12px 10px;
+  }
+
+  .eligibility-page .part-save-btn {
+    inline-size: 100%;
   }
 }

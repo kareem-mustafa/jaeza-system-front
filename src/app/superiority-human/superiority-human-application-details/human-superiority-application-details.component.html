@@ -8,10 +8,11 @@
             cleanLabel(researchSectionLabel)
           }}</span>
           <strong class="hd-eval-box__value hd-num"
-            ><bdi dir="ltr">{{
+            >{{
               ev.councilApprovedResearchScore +
                 ev.internationalResearchEvaluationScore
-            }} / 55</bdi></strong
+            }}
+            / 55</strong
           >
         </div>
         <div class="hd-eval-box" *ngIf="ev.hasActivity">
@@ -19,13 +20,13 @@
             cleanLabel(scientificActivitySectionLabel)
           }}</span>
           <strong class="hd-eval-box__value hd-num"
-            ><bdi dir="ltr">{{ ev.activity.total }} / 45</bdi></strong
+            >{{ ev.activity.total }} / 45</strong
           >
         </div>
         <div class="hd-eval-box hd-eval-box--final">
           <span class="hd-eval-box__label">الدرجة النهائية لهذا المحكّم</span>
           <strong class="hd-eval-box__value hd-num"
-            ><bdi dir="ltr">{{ ev.finalScore ?? "—" }} / 100</bdi></strong
+            >{{ ev.finalScore ?? "—" }} / 100</strong
           >
         </div>
       </div>
@@ -36,13 +37,13 @@
           <div class="hd-score-row">
             <span>أبحاث المجلس الأعلى للجامعات</span>
             <span class="hd-num"
-              ><bdi dir="ltr">{{ ev.councilApprovedResearchScore }} / 20</bdi></span
+              >{{ ev.councilApprovedResearchScore }} / 20</span
             >
           </div>
           <div class="hd-score-row">
             <span>أبحاث منشورة في مجلات دولية</span>
             <span class="hd-num"
-              ><bdi dir="ltr">{{ ev.internationalResearchEvaluationScore }} / 35</bdi></span
+              >{{ ev.internationalResearchEvaluationScore }} / 35</span
             >
           </div>
         </div>
@@ -52,7 +53,7 @@
           </h5>
           <div class="hd-score-row">
             <span>الجوائز والمنح وبراءات الاختراع</span>
-            <span class="hd-num"><bdi dir="ltr">{{ ev.activity.awardsGrantsPatents }} / 7</bdi></span>
+            <span class="hd-num">{{ ev.activity.awardsGrantsPatents }} / 7</span>
           </div>
           <div class="hd-score-row">
             <span
@@ -60,7 +61,7 @@
               المتخصصة</span
             >
             <span class="hd-num"
-              ><bdi dir="ltr">{{ ev.activity.scientificBodyMembership }} / 7</bdi></span
+              >{{ ev.activity.scientificBodyMembership }} / 7</span
             >
           </div>
           <div class="hd-score-row">
@@ -68,30 +69,30 @@
               >المشاركة في المؤتمرات الدولية وورش العمل والمعارض الفنية</span
             >
             <span class="hd-num"
-              ><bdi dir="ltr">{{ ev.activity.conferenceParticipation }} / 7</bdi></span
+              >{{ ev.activity.conferenceParticipation }} / 7</span
             >
           </div>
           <div class="hd-score-row">
             <span>الإشراف على الرسائل العلمية</span>
-            <span class="hd-num"><bdi dir="ltr">{{ ev.activity.thesisSupervision }} / 7</bdi></span>
+            <span class="hd-num">{{ ev.activity.thesisSupervision }} / 7</span>
           </div>
           <div class="hd-score-row">
             <span>المؤلفات والتحكيم والمشروعات البحثية الممولة</span>
-            <span class="hd-num"><bdi dir="ltr">{{ ev.activity.combinedGroupScore }} / 7</bdi></span>
+            <span class="hd-num">{{ ev.activity.combinedGroupScore }} / 7</span>
           </div>
           <div class="hd-score-row">
             <span
               >البرامج والقوافل والاستشارات والخدمات المجتمعية والجودة والمناصب
               الإدارية</span
             >
-            <span class="hd-num"><bdi dir="ltr">{{ ev.activity.block6Total }} / 10</bdi></span>
+            <span class="hd-num">{{ ev.activity.block6Total }} / 10</span>
           </div>
         </div>
       </div>
 
       <div class="hd-ev-notes" *ngIf="ev.notes?.length">
         <h5 class="hd-ev-notes__title">
-          <i class="fa-solid fa-comment-dots"></i>
+          <i class="fa-solid fa-comment-dots" aria-hidden="true"></i>
           أسباب الدرجات وملاحظات المحكّم
         </h5>
         <ul class="hd-ev-notes__list">
@@ -104,7 +105,7 @@
 
       <div class="hd-judge-foot">
         <span class="hd-judge-dates">
-          <i class="fa-regular fa-clock"></i>
+          <i class="fa-regular fa-clock" aria-hidden="true"></i>
           {{ formatDate(ev.createdAt) }}
           <ng-container *ngIf="ev.updatedAt && ev.updatedAt !== ev.createdAt">
             — آخر تحديث: {{ formatDate(ev.updatedAt) }}
@@ -116,18 +117,18 @@
         >
           <button
             type="button"
-            class="btn btn--view btn--sm"
+            class="hd-btn hd-btn--outline hd-btn--sm"
             (click)="openEvalStatusModal(ev.ref)"
           >
-            <i class="fa-solid fa-arrows-rotate"></i>
+            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
             تغيير الحالة
           </button>
           <button
             type="button"
-            class="btn btn--delete btn--sm"
+            class="hd-btn hd-btn--danger hd-btn--sm"
             (click)="openDeleteEvalConfirm(ev.ref)"
           >
-            <i class="fa-solid fa-trash"></i>
+            <i class="fa-solid fa-trash" aria-hidden="true"></i>
             حذف التقييم
           </button>
         </span>
@@ -136,13 +137,13 @@
   </ng-template>
 
   <!-- ════════════════════ بانر ملف الجائزة ════════════════════ -->
-  <header class="hero hd-hero--dossier">
+  <header class="hd-hero hd-hero--dossier">
     <div class="hd-hero__top">
       <div class="hd-hero__identity">
-        <span class="hd-hero__seal" aria-hidden="true"><i class="fa-solid fa-award"></i></span>
+        <span class="hd-hero__seal" aria-hidden="true"><i class="fa-solid fa-award" aria-hidden="true"></i></span>
         <div class="hd-hero__main">
           <span class="hd-hero__eyebrow">
-            <i class="fa-solid fa-star"></i>
+            <i class="fa-solid fa-star" aria-hidden="true"></i>
             جائزة الجامعة للتفوق · القطاع الإنساني
           </span>
           <h1 class="hd-hero__title">ملف الطلب والتقييم</h1>
@@ -155,9 +156,9 @@
             <span class="hd-badge" [ngClass]="getStatusBadgeClass(application.status)">
               {{ getStatusLabel(application.status) }}
             </span>
-            <span class="hd-meta-item"><i class="fa-solid fa-trophy"></i> {{ getAwardTitle() }}</span>
+            <span class="hd-meta-item"><i class="fa-solid fa-trophy" aria-hidden="true"></i> {{ getAwardTitle() }}</span>
             <span class="hd-meta-item" *ngIf="canViewJudgeSections">
-              <i class="fa-solid fa-user-tie"></i> المحكّمون: {{ getJudgesCount() }}
+              <i class="fa-solid fa-user-tie" aria-hidden="true"></i> المحكّمون: {{ getJudgesCount() }}
             </span>
           </div>
         </div>
@@ -166,7 +167,7 @@
       <div class="hd-result-medal" *ngIf="application" [class.hd-result-medal--pending]="!hasFinalScore">
         <div class="hd-result-medal__ring" [style.--score]="finalScorePercent" role="img"
           [attr.aria-label]="'الدرجة النهائية ' + getFinalScore() + ' من 100'">
-          <span class="hd-result-medal__score" dir="ltr">
+          <span class="hd-result-medal__score">
             <strong class="hd-num">{{ getFinalScore() }}</strong>
             <span>/100</span>
           </span>
@@ -180,79 +181,88 @@
     </div>
 
     <div class="hd-hero__actions">
-      <div class="hd-actions__main" role="group" aria-label="إجراءات الطلب">
-        <button *ngIf="canEvaluate" type="button" class="btn btn--primary" (click)="openEvaluation()"
-          [title]="myJudgeProgress === 'finished' ? 'عرض تقييمي' : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب'">
-          <i class="fa-solid" [ngClass]="myJudgeProgress === 'finished' ? 'fa-eye' : 'fa-clipboard-check'"></i>
-          {{ myJudgeProgress === 'finished' ? 'عرض تقييمي' : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب' }}
-        </button>
-        <button *ngIf="canEvaluate" type="button" class="btn btn--view" (click)="startJudging()"
-          [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed"
-          [title]="allowedActions.canStartJudging.allowed ? 'بدء التحكيم على الطلب' : allowedActions.canStartJudging.reason">
-          <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'"></i>
-          بدء التحكيم
-        </button>
-        <button *ngIf="canEvaluate" type="button" class="btn btn--view" (click)="finishJudging()"
-          [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed"
-          [title]="allowedActions.canFinishJudging.allowed ? 'إنهاء التحكيم على الطلب' : allowedActions.canFinishJudging.reason">
-          <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'"></i>
-          إنهاء التحكيم
-        </button>
-        <button *ngIf="canManageStatus" type="button" class="btn btn--primary" (click)="openStatusModal()"
-          title="تغيير حالة الطلب">
-          <i class="fa-solid fa-arrows-rotate"></i>
-          تغيير حالة الطلب
-        </button>
-        <ng-container *ngIf="canGenerateReport">
-          <button type="button" class="btn btn--view" (click)="downloadEvaluationReport()"
+      <div class="hd-action-groups">
+        <div class="hd-action-group">
+          <span class="hd-action-group__label"><i class="fa-solid fa-compass" aria-hidden="true"></i> التنقل</span>
+          <button type="button" class="hd-btn hd-btn--outline" (click)="goBack()" title="الرجوع إلى القائمة">
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            رجوع
+          </button>
+          <button type="button" class="hd-btn hd-btn--outline" (click)="refresh()" title="تحديث بيانات الطلب">
+            <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+            تحديث
+          </button>
+        </div>
+
+        <div class="hd-action-group" *ngIf="canEvaluate">
+          <span class="hd-action-group__label"><i class="fa-solid fa-gavel" aria-hidden="true"></i> التحكيم</span>
+          <button type="button" class="hd-btn hd-btn--primary" (click)="openEvaluation()"
+            [title]="myJudgeProgress === 'finished' ? 'عرض تقييمي' : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب'">
+            <i class="fa-solid" [ngClass]="myJudgeProgress === 'finished' ? 'fa-eye' : 'fa-clipboard-check'" aria-hidden="true"></i>
+            {{ myJudgeProgress === 'finished' ? 'عرض تقييمي' : hasMyEvaluation ? 'تعديل تقييمي' : 'تقييم الطلب' }}
+          </button>
+          <button type="button" class="hd-btn hd-btn--outline" (click)="startJudging()"
+            [disabled]="judgingBusy || !allowedActions.canStartJudging.allowed"
+            [title]="allowedActions.canStartJudging.allowed ? 'بدء التحكيم على الطلب' : allowedActions.canStartJudging.reason">
+            <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
+            بدء التحكيم
+          </button>
+          <button type="button" class="hd-btn hd-btn--outline" (click)="finishJudging()"
+            [disabled]="judgingBusy || !allowedActions.canFinishJudging.allowed"
+            [title]="allowedActions.canFinishJudging.allowed ? 'إنهاء التحكيم على الطلب' : allowedActions.canFinishJudging.reason">
+            <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
+            إنهاء التحكيم
+          </button>
+        </div>
+
+        <div class="hd-action-group" *ngIf="canGenerateReport">
+          <span class="hd-action-group__label"><i class="fa-solid fa-file-lines" aria-hidden="true"></i> التقارير</span>
+          <button type="button" class="hd-btn hd-btn--outline" (click)="downloadEvaluationReport()"
             [disabled]="reportLoading" title="إنشاء التقرير">
-            <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-arrow-down'"></i>
+            <i class="fa-solid" [ngClass]="reportLoading ? 'fa-spinner fa-spin' : 'fa-file-arrow-down'" aria-hidden="true"></i>
             إنشاء التقرير
           </button>
-          <button type="button" class="btn btn--view" (click)="viewEvaluationReport()"
+          <button type="button" class="hd-btn hd-btn--outline" (click)="viewEvaluationReport()"
             [disabled]="reportViewLoading" title="عرض التقرير (PDF)">
-            <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'"></i>
+            <i class="fa-solid" [ngClass]="reportViewLoading ? 'fa-spinner fa-spin' : 'fa-file-pdf'" aria-hidden="true"></i>
             عرض التقرير
           </button>
-        </ng-container>
-        <button *ngIf="canAssignJudges" type="button" class="btn btn--view" (click)="openJudgeModal()"
-          [disabled]="!isAwardClosed" [title]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
-          <i class="fa-solid fa-users-gear"></i>
-          إدارة المحكّمين
-        </button>
-        <button *ngIf="canAssignJudges" type="button" class="btn btn--view" (click)="openFourthPanel()"
-          title="حالة المحكّم الرابع وتعيينه">
-          <i class="fa-solid fa-user-shield"></i>
-          المحكّم الرابع
-        </button>
-        <button *ngIf="canEditApplication" type="button" class="btn btn--view" (click)="editApplication()"
-          title="تعديل بيانات الطلب">
-          <i class="fa-solid fa-pen"></i>
-          تعديل البيانات
-        </button>
-      </div>
-      <div class="hd-actions__rail" role="group" aria-label="أدوات الصفحة">
-        <span class="hd-actions__divider" aria-hidden="true"
-          *ngIf="canEvaluate || canGenerateReport || canManageStatus || canAssignJudges || canEditApplication"></span>
-        <button type="button" class="btn btn--view" (click)="goBack()" title="الرجوع إلى القائمة">
-          <i class="fa-solid fa-arrow-right"></i>
-          رجوع
-        </button>
-        <button type="button" class="btn btn--view" (click)="refresh()" title="تحديث بيانات الطلب">
-          <i class="fa-solid fa-rotate"></i>
-          تحديث
-        </button>
-        <ng-container *ngIf="canDeleteApplication && application?.status === 'draft'">
-          <span class="hd-actions__divider" aria-hidden="true"></span>
+        </div>
+
+        <div class="hd-action-group" *ngIf="canManageStatus || canAssignJudges">
+          <span class="hd-action-group__label"><i class="fa-solid fa-sliders" aria-hidden="true"></i> الإدارة</span>
+          <button *ngIf="canManageStatus" type="button" class="hd-btn hd-btn--outline" (click)="openStatusModal()"
+            title="تغيير حالة الطلب">
+            <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+            تغيير حالة الطلب
+          </button>
+          <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openJudgeModal()"
+            [disabled]="!isAwardClosed" [title]="isAwardClosed ? 'إدارة المحكّمين' : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'">
+            <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
+            إدارة المحكّمين
+          </button>
+          <button *ngIf="canAssignJudges" type="button" class="hd-btn hd-btn--outline" (click)="openFourthPanel()"
+            title="حالة المحكّم الرابع وتعيينه">
+            <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+            المحكّم الرابع
+          </button>
+        </div>
+
+        <div class="hd-action-group hd-action-group--end">
+          <button *ngIf="canEditApplication" type="button" class="hd-btn hd-btn--outline" (click)="editApplication()"
+            title="تعديل بيانات الطلب">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i>
+            تعديل البيانات
+          </button>
           <button *ngIf="canDeleteApplication && application?.status === 'draft'" type="button"
-            class="btn btn--view" (click)="openDeleteConfirm()" title="حذف الطلب">
-            <i class="fa-solid fa-trash"></i>
+            class="hd-btn hd-btn--outline hd-btn-delete" (click)="openDeleteConfirm()" title="حذف الطلب">
+            <i class="fa-solid fa-trash" aria-hidden="true"></i>
             حذف الطلب
           </button>
-        </ng-container>
+        </div>
       </div>
     </div>
-</header>
+  </header>
 
   <!-- ════════ التحميل / الخطأ / العرض فقط ════════ -->
   <app-page-spinner
@@ -270,15 +280,14 @@
       isReadOnlyView &&
       !canEditApplication
     "
-    dir="rtl"
-  >
-    <i class="fa-solid fa-lock"></i>
+    dir="rtl" role="status">
+    <i class="fa-solid fa-lock" aria-hidden="true"></i>
     <span>{{ readOnlyBanner }}</span>
   </div>
 
-  <div class="hd-progress-strip" *ngIf="!loading && !error && canEvaluate">
+  <div class="hd-progress-strip" *ngIf="!loading && !error && canEvaluate" role="status">
     <span class="hd-progress-strip__label">
-      <i class="fa-solid fa-gauge"></i>
+      <i class="fa-solid fa-gauge" aria-hidden="true"></i>
       حالة تحكيمي:
     </span>
     <span
@@ -291,7 +300,7 @@
             : 'hd-badge--muted'
       "
     >
-      <i class="fa-solid fa-gauge"></i>
+      <i class="fa-solid fa-gauge" aria-hidden="true"></i>
       {{ judgeProgressLabel }}
     </span>
     <span class="hd-progress-strip__hint" *ngIf="judgeProgressDescription">
@@ -300,19 +309,19 @@
   </div>
 
   <div *ngIf="!loading && error" class="hd-error-state hd-empty" dir="rtl">
-    <i class="fa-solid fa-circle-exclamation"></i>
+    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
     <h3>{{ error }}</h3>
-    <button class="btn btn--primary" (click)="loadApplication()">
-      <i class="fa-solid fa-rotate-right"></i>
+    <button class="hd-btn hd-btn--primary" (click)="loadApplication()">
+      <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
       إعادة المحاولة
     </button>
   </div>
 
     <!-- تنبيه أخطاء المرفقات (كان يُحفظ في TS دون عرض) -->
-  <div class="notice notice--error hd-banner--error" *ngIf="attachmentError" dir="rtl" role="alert">
-    <i class="fa-solid fa-paperclip"></i>
+  <div class="hd-banner hd-banner--error" *ngIf="attachmentError" dir="rtl" role="alert">
+    <i class="fa-solid fa-paperclip" aria-hidden="true"></i>
     <span>{{ attachmentError }}</span>
-    <button type="button" class="btn btn--view hd-banner-action btn--sm" (click)="clearAttachmentError()">
+    <button type="button" class="hd-btn hd-btn--outline hd-btn--sm hd-banner-action" (click)="clearAttachmentError()">
       إخفاء
     </button>
   </div>
@@ -323,47 +332,47 @@
 <p class="hd-sidenav__title">أقسام الصفحة</p>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-overview'"
         (click)="scrollToSection('sec-overview')"
       >
-        <i class="fa-solid fa-medal"></i>
+        <i class="fa-solid fa-medal" aria-hidden="true"></i>
         لوحة النتيجة
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-applicant'"
         (click)="scrollToSection('sec-applicant')"
       >
-        <i class="fa-solid fa-user"></i>
+        <i class="fa-solid fa-user" aria-hidden="true"></i>
         البيانات الشخصية والأكاديمية
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-judges'"
         *ngIf="canViewJudgeSections"
         (click)="scrollToSection('sec-judges')"
       >
-        <i class="fa-solid fa-user-tie"></i>
+        <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
         {{ currentRole === 'judge' ? 'تقييمي' : 'المحكّمون والتقييمات' }}
         <span class="hd-count">{{ visibleJudges.length }}</span>
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-reports'"
         *ngIf="canViewReportsSection"
         (click)="scrollToSection('sec-reports')"
       >
-        <i class="fa-solid fa-file-lines"></i>
+        <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
         التقارير والمستندات
         <span class="hd-count">{{ applicationReports.length }}</span>
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-method'"
         *ngIf="
           canViewEvaluations ||
@@ -372,16 +381,16 @@
         "
         (click)="scrollToSection('sec-method')"
       >
-        <i class="fa-solid fa-chart-pie"></i>
+        <i class="fa-solid fa-chart-pie" aria-hidden="true"></i>
         طريقة احتساب الدرجات
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-research'"
         (click)="scrollToSection('sec-research')"
       >
-        <i class="fa-solid fa-book-open"></i>
+        <i class="fa-solid fa-book-open" aria-hidden="true"></i>
         البحوث والنشر العلمي
         <span class="hd-count">{{
           getCouncilResearch().length + getJournals().length
@@ -389,12 +398,12 @@
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-activity'"
         *ngIf="activityGroups.length > 0 || getPublishedWorks().length > 0"
         (click)="scrollToSection('sec-activity')"
       >
-        <i class="fa-solid fa-flask"></i>
+        <i class="fa-solid fa-flask" aria-hidden="true"></i>
         النشاط العلمي
         <span class="hd-count">{{
           activeActivityItemsCount
@@ -402,44 +411,44 @@
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-community'"
         *ngIf="getCommunityActivities().length > 0"
         (click)="scrollToSection('sec-community')"
       >
-        <i class="fa-solid fa-people-group"></i>
+        <i class="fa-solid fa-people-group" aria-hidden="true"></i>
         الأنشطة المجتمعية
         <span class="hd-count">{{ getCommunityActivities().length }}</span>
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-positions'"
         *ngIf="getAdministrativePositions().length > 0"
         (click)="scrollToSection('sec-positions')"
       >
-        <i class="fa-solid fa-briefcase"></i>
+        <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
         المناصب الإدارية
         <span class="hd-count">{{ getAdministrativePositions().length }}</span>
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-summary'"
         *ngIf="canViewEvaluations"
         (click)="scrollToSection('sec-summary')"
       >
-        <i class="fa-solid fa-scale-balanced"></i>
+        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
         ملخص الدرجات والنتيجة
       </button>
       <button
         type="button"
-        class="btn btn--view hd-sidenav__link"
+        class="hd-sidenav__link"
         [class.is-active]="activeSection === 'sec-history'"
         *ngIf="getStatusHistory().length > 0"
         (click)="scrollToSection('sec-history')"
       >
-        <i class="fa-solid fa-timeline"></i>
+        <i class="fa-solid fa-timeline" aria-hidden="true"></i>
         سجل الحالات
       </button>
     </nav>
@@ -449,32 +458,32 @@
       <!-- ── لوحة النتيجة والملخص ── -->
       <section class="hd-panel hd-overview-panel" id="sec-overview">
         <div class="hd-sec-head">
-          <span class="hd-sec-head__icon"><i class="fa-solid fa-medal"></i></span>
+          <span class="hd-sec-head__icon"><i class="fa-solid fa-medal" aria-hidden="true"></i></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">لوحة النتيجة وملخص الطلب</h2>
             <p class="hd-sec-head__hint">الدرجة النهائية وحالة التحكيم وأهم بيانات الطلب في شاشة واحدة</p>
           </div>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-overview')" [attr.aria-expanded]="!isCollapsed('sec-overview')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-overview') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-overview')" [attr.aria-expanded]="!isCollapsed('sec-overview')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-overview') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-overview')">
-          <div class="notice notice--info hd-banner--info" *ngIf="getStatusReason()">
-            <i class="fa-solid fa-circle-info"></i>
+          <div class="hd-banner hd-banner--info" *ngIf="getStatusReason()" role="status">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             <span><b>سبب الحالة الحالية:</b> {{ getStatusReason() }}</span>
           </div>
 
-          <div class="hero">
+          <div class="hd-overview-hero">
             <div class="hd-final-card">
-              <span class="hd-final-card__label"><i class="fa-solid fa-star"></i> {{ getFinalScoreLabel() }}</span>
-              <div class="hd-final-card__value" dir="ltr">
+              <span class="hd-final-card__label"><i class="fa-solid fa-star" aria-hidden="true"></i> {{ getFinalScoreLabel() }}</span>
+              <div class="hd-final-card__value">
                 <strong class="hd-num">{{ getFinalScore() }}</strong>
                 <span>/ 100</span>
               </div>
               <span class="hd-final-card__grade">
-                <i class="fa-solid fa-medal"></i>
+                <i class="fa-solid fa-medal" aria-hidden="true"></i>
                 {{ getFinalScoreGrade() }}
               </span>
               <p class="hd-final-card__hint">{{ getFinalScoreHint() }}</p>
@@ -490,10 +499,10 @@
             </div>
 
             <div class="hd-overview-grid">
-              <div class="card card--stat" *ngFor="let s of overviewStats; trackBy: trackByIndex"
+              <div class="hd-overview-tile" *ngFor="let s of overviewStats; trackBy: trackByIndex"
                 [class.hd-overview-tile--gold]="s.tone === 'gold'">
                 <span class="hd-overview-tile__head">
-                  <i class="fa-solid" [ngClass]="s.icon"></i>
+                  <i class="fa-solid" [ngClass]="s.icon" aria-hidden="true"></i>
                   {{ s.label }}
                 </span>
                 <strong class="hd-overview-tile__value" [title]="s.value">{{ s.value }}</strong>
@@ -503,13 +512,13 @@
 
           <div class="hd-judge-results" *ngIf="canViewEvaluations && judgeResultRows.length > 0">
             <div class="hd-judge-results__head">
-              <i class="fa-solid fa-user-tie"></i>
+              <i class="fa-solid fa-user-tie" aria-hidden="true"></i>
               نتيجة كل محكّم
               <span class="hd-count hd-num">{{ judgeResultRows.length }}</span>
             </div>
             <div class="hd-judge-results__grid">
               <article class="hd-judge-result" *ngFor="let row of judgeResultRows; trackBy: trackByIdFn">
-                <span class="hd-judge-result__avatar"><i class="fa-solid fa-user-tie"></i></span>
+                <span class="hd-judge-result__avatar"><i class="fa-solid fa-user-tie" aria-hidden="true"></i></span>
                 <div class="hd-judge-result__body">
                   <span class="hd-judge-result__name" [title]="row.name">{{ row.name }}</span>
                   <span class="hd-judge-result__meta">
@@ -527,9 +536,9 @@
                   <span [style.width.%]="row.finalScore"></span>
                 </div>
                 <div class="hd-judge-result__action" *ngIf="canManageEvaluations && row.evaluation">
-                  <button type="button" class="btn btn--view btn--sm"
+                  <button type="button" class="hd-btn hd-btn--outline hd-btn--sm"
                     (click)="openEvalStatusModal(row.evaluation)">
-                    <i class="fa-solid fa-arrows-rotate"></i>
+                    <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
                     تغيير حالة التحكيم
                   </button>
                 </div>
@@ -537,8 +546,8 @@
             </div>
           </div>
 
-          <div class="notice notice--info hd-banner--info" *ngIf="isJudgeNotApplicant">
-            <i class="fa-solid fa-circle-info"></i>
+          <div class="hd-banner hd-banner--info" *ngIf="isJudgeNotApplicant" role="status">
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             <span>تعرض هذه اللوحة تقييمك ومتوسط الطلب فقط، ولا تُظهر تقييمات باقي المحكّمين.</span>
           </div>
         </div>
@@ -547,7 +556,7 @@
       <section class="hd-panel" id="sec-applicant">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-id-card"></i
+            ><i class="fa-solid fa-id-card" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">البيانات الشخصية والأكاديمية</h2>
@@ -555,8 +564,8 @@
           </div>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-applicant')" [attr.aria-expanded]="!isCollapsed('sec-applicant')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-applicant') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-applicant')" [attr.aria-expanded]="!isCollapsed('sec-applicant')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-applicant') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-applicant')">
@@ -568,20 +577,20 @@
                 class="hd-badge hd-badge--gold"
                 *ngIf="getApplicantDegree() !== '—'"
               >
-                <i class="fa-solid fa-graduation-cap"></i>
+                <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
                 {{ getApplicantDegree() }}
               </span>
             </aside>
             <div class="hd-applicant-body">
               <div>
                 <h3 class="hd-sub-head">
-                  <i class="fa-solid fa-id-card"></i>
+                  <i class="fa-solid fa-id-card" aria-hidden="true"></i>
                   البيانات الشخصية
                 </h3>
                 <div class="hd-kv-grid">
                   <div class="hd-kv" *ngIf="getApplicantPhone() !== '—'">
                     <span class="hd-kv__label"
-                      ><i class="fa-solid fa-phone"></i> رقم الهاتف</span
+                      ><i class="fa-solid fa-phone" aria-hidden="true"></i> رقم الهاتف</span
                     >
                     <span class="hd-kv__value" dir="ltr">{{
                       getApplicantPhone()
@@ -589,7 +598,7 @@
                   </div>
                   <div class="hd-kv" *ngIf="getApplicantNationalId() !== '—'">
                     <span class="hd-kv__label"
-                      ><i class="fa-solid fa-fingerprint"></i> الرقم القومي</span
+                      ><i class="fa-solid fa-fingerprint" aria-hidden="true"></i> الرقم القومي</span
                     >
                     <span class="hd-kv__value" dir="ltr">{{
                       getApplicantNationalId()
@@ -597,7 +606,7 @@
                   </div>
                   <div class="hd-kv" *ngIf="getApplicantEmail() !== '—'">
                     <span class="hd-kv__label"
-                      ><i class="fa-regular fa-envelope"></i> البريد
+                      ><i class="fa-regular fa-envelope" aria-hidden="true"></i> البريد
                       الإلكتروني</span
                     >
                     <span class="hd-kv__value" dir="ltr">{{
@@ -608,13 +617,13 @@
               </div>
               <div>
                 <h3 class="hd-sub-head">
-                  <i class="fa-solid fa-building-columns"></i>
+                  <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
                   البيانات الأكاديمية
                 </h3>
                 <div class="hd-kv-grid">
                   <div class="hd-kv" *ngIf="getApplicantUniversity() !== '—'">
                     <span class="hd-kv__label"
-                      ><i class="fa-solid fa-university"></i> الجامعة</span
+                      ><i class="fa-solid fa-university" aria-hidden="true"></i> الجامعة</span
                     >
                     <span class="hd-kv__value">{{
                       getApplicantUniversity()
@@ -622,7 +631,7 @@
                   </div>
                   <div class="hd-kv" *ngIf="getApplicantCollege() !== '—'">
                     <span class="hd-kv__label"
-                      ><i class="fa-solid fa-school"></i> الكلية</span
+                      ><i class="fa-solid fa-school" aria-hidden="true"></i> الكلية</span
                     >
                     <span class="hd-kv__value">{{
                       getApplicantCollege()
@@ -630,7 +639,7 @@
                   </div>
                   <div class="hd-kv" *ngIf="getApplicantDepartment() !== '—'">
                     <span class="hd-kv__label"
-                      ><i class="fa-solid fa-diagram-project"></i> القسم</span
+                      ><i class="fa-solid fa-diagram-project" aria-hidden="true"></i> القسم</span
                     >
                     <span class="hd-kv__value">{{
                       getApplicantDepartment()
@@ -653,7 +662,7 @@
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-user-tie"></i
+            ><i class="fa-solid fa-user-tie" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">
@@ -663,7 +672,7 @@
           </div>
           <span class="hd-sec-head__count">{{ visibleJudges.length }}</span>
           <span class="hd-sec-head__extra">
-            <button class="btn btn--cancel"
+            <button
               *ngIf="canAssignJudges && getJudges().length > 0"
               type="button"
               class="hd-btn hd-btn--outline hd-btn--sm"
@@ -675,31 +684,30 @@
                   : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
               "
             >
-              <i class="fa-solid fa-user-gear"></i>
+              <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
               إدارة المحكّمين
             </button>
           </span>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-judges')" [attr.aria-expanded]="!isCollapsed('sec-judges')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-judges') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-judges')" [attr.aria-expanded]="!isCollapsed('sec-judges')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-judges') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-judges')">
           <ng-container *ngIf="canViewEvaluations">
             <div *ngIf="evaluationsLoading" class="hd-inline-state">
-              <i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> جارٍ تحميل
               التقييمات...
             </div>
             <div
               *ngIf="!evaluationsLoading && evaluationsError"
-              class="notice notice--error hd-banner--error"
-            >
-              <i class="fa-solid fa-triangle-exclamation"></i>
+              class="hd-banner hd-banner--error" role="alert">
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
               <span>{{ evaluationsError }}</span>
               <button
                 type="button"
-                class="btn btn--view hd-banner-action btn--sm"
+                class="hd-btn hd-btn--outline hd-btn--sm hd-banner-action"
                 (click)="loadEvaluations()"
               >
                 إعادة المحاولة
@@ -708,12 +716,12 @@
           </ng-container>
 
           <div *ngIf="visibleJudges.length === 0" class="hd-empty">
-            <i class="fa-solid fa-user-slash"></i>
+            <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
             <p>لا يوجد محكّمون معيّنون.</p>
             <button
               *ngIf="canAssignJudges"
               type="button"
-              class="btn btn--primary"
+              class="hd-btn hd-btn--primary"
               (click)="openJudgeModal()"
               [disabled]="!isAwardClosed"
               [title]="
@@ -722,7 +730,7 @@
                   : 'يُتاح تعيين المحكمين بعد إغلاق الجائزة'
               "
             >
-              <i class="fa-solid fa-user-plus"></i>
+              <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
               إدارة المحكّمين
             </button>
           </div>
@@ -730,7 +738,7 @@
           <div *ngIf="visibleJudges.length > 0" class="hd-judges-stack">
             <article
               *ngFor="let judge of visibleJudges; trackBy: trackByIdFn"
-              class="card card--entity"
+              class="hd-judge-card"
             >
               <ng-container
                 *ngIf="{
@@ -749,17 +757,17 @@
                       canViewEvaluations && !ctx.ev
                     "
                   >
-                    <i class="fa-solid fa-user"></i>
+                    <i class="fa-solid fa-user" aria-hidden="true"></i>
                   </span>
                   <div class="hd-judge-id">
                     <span class="hd-judge-name">{{ judge.name }}</span>
                     <span class="hd-judge-meta">
                       <span *ngIf="judge.scientificDegree"
-                        ><i class="fa-solid fa-graduation-cap"></i>
+                        ><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
                         {{ judge.scientificDegree }}</span
                       >
                       <span *ngIf="judge.college || judge.department">
-                        <i class="fa-solid fa-building-columns"></i>
+                        <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
                         <ng-container *ngIf="judge.college">{{
                           judge.college
                         }}</ng-container>
@@ -782,7 +790,7 @@
                         !(ctx.ev?.status || getJudgeEvaluationStatus(judge.id))
                       "
                     >
-                      <i class="fa-solid fa-clipboard-check"></i>
+                      <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
                       <ng-container
                         *ngIf="
                           ctx.ev?.status || getJudgeEvaluationStatus(judge.id);
@@ -821,7 +829,7 @@
                     !ctx.ev
                   "
                 >
-                  <i class="fa-solid fa-circle-info"></i>
+                  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
                   <span>لا يوجد تقييم لهذا المحكّم.</span>
                 </div>
               </ng-container>
@@ -830,11 +838,11 @@
             <!-- تقييمات لمحكّمين غير معيّنين حاليًا (مثلًا بعد الاستبدال) -->
             <article
               *ngFor="let ev of getUnmatchedEvaluations(); trackBy: trackByIdFn"
-              class="card card--entity hd-judge-card--other"
+              class="hd-judge-card hd-judge-card--other"
             >
               <header class="hd-judge-head">
                 <span class="hd-judge-avatar"
-                  ><i class="fa-solid fa-user"></i
+                  ><i class="fa-solid fa-user" aria-hidden="true"></i
                 ></span>
                 <div class="hd-judge-id">
                   <span class="hd-judge-name">{{ ev.judgeName }}</span>
@@ -865,7 +873,7 @@
       <section class="hd-panel" id="sec-reports" *ngIf="canViewReportsSection">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-file-lines"></i
+            ><i class="fa-solid fa-file-lines" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">التقارير والمستندات</h2>
@@ -876,21 +884,20 @@
           }}</span>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-reports')" [attr.aria-expanded]="!isCollapsed('sec-reports')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-reports') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-reports')" [attr.aria-expanded]="!isCollapsed('sec-reports')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-reports') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-reports')">
           <div *ngIf="reportsLoading" class="hd-empty">
-            <i class="fa-solid fa-spinner fa-spin"></i>
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
             <p>جارٍ تحميل التقارير...</p>
           </div>
 
           <div
             *ngIf="!reportsLoading && reportsError"
-            class="notice notice--error hd-banner--error"
-          >
-            <i class="fa-solid fa-circle-exclamation"></i> {{ reportsError }}
+            class="hd-banner hd-banner--error" role="alert">
+            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> {{ reportsError }}
           </div>
 
           <div
@@ -901,7 +908,7 @@
             "
             class="hd-empty"
           >
-            <i class="fa-solid fa-file-circle-xmark"></i>
+            <i class="fa-solid fa-file-circle-xmark" aria-hidden="true"></i>
             <p>لا توجد تقارير أو مستندات لهذا الطلب.</p>
           </div>
 
@@ -917,7 +924,7 @@
               "
             >
               <span class="hd-report-row__icon"
-                ><i class="fa-solid fa-file-pdf"></i
+                ><i class="fa-solid fa-file-pdf" aria-hidden="true"></i
               ></span>
               <div class="hd-report-row__body">
                 <strong
@@ -946,18 +953,18 @@
               <div class="hd-report-row__actions">
                 <button
                   type="button"
-                  class="btn btn--view btn--sm"
+                  class="hd-btn hd-btn--outline hd-btn--sm"
                   title="عرض التقرير"
                   (click)="viewStoredReport(report)"
                   [disabled]="!report.filename"
                 >
-                  <i class="fa-solid fa-eye"></i>
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i>
                   <span>عرض</span>
                 </button>
                 <button
                   *ngIf="allowedActions.canDeleteReports.allowed"
                   type="button"
-                  class="btn btn--delete btn--sm"
+                  class="hd-btn hd-btn--danger hd-btn--sm"
                   title="حذف التقرير"
                   (click)="deleteStoredReport(report)"
                   [disabled]="deletingReportId === report._id"
@@ -968,8 +975,7 @@
                       deletingReportId === report._id
                         ? 'fa-spinner fa-spin'
                         : 'fa-trash'
-                    "
-                  ></i>
+                    " aria-hidden="true"></i>
                   <span>حذف</span>
                 </button>
               </div>
@@ -989,7 +995,7 @@
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-chart-pie"></i
+            ><i class="fa-solid fa-chart-pie" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">طريقة احتساب الدرجات</h2>
@@ -998,8 +1004,8 @@
             </p>
           </div>
 
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-method')" [attr.aria-expanded]="!isCollapsed('sec-method')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-method') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-method')" [attr.aria-expanded]="!isCollapsed('sec-method')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-method') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
         </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-method')">
@@ -1042,7 +1048,7 @@
             </table>
           </div>
           <div *ngIf="!summaryRows.length" class="hd-empty">
-            <i class="fa-solid fa-chart-simple"></i>
+            <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
             <p>لا توجد بنود تقييم متاحة.</p>
           </div>
         </div>
@@ -1051,7 +1057,7 @@
       <section class="hd-panel" id="sec-research">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-book-open"></i
+            ><i class="fa-solid fa-book-open" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">البحوث والنشر العلمي</h2>
@@ -1064,22 +1070,22 @@
           }}</span>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-research')" [attr.aria-expanded]="!isCollapsed('sec-research')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-research') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-research')" [attr.aria-expanded]="!isCollapsed('sec-research')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-research') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-research')">
           <!-- أبحاث المجلس الأعلى -->
           <div>
             <h3 class="hd-sub-head">
-              <i class="fa-solid fa-book-bookmark"></i>
+              <i class="fa-solid fa-book-bookmark" aria-hidden="true"></i>
               {{ councilResearchSectionTitle }}
               <span class="hd-sub-head__count">{{
                 getCouncilResearch().length
               }}</span>
             </h3>
             <div *ngIf="getCouncilResearch().length === 0" class="hd-empty">
-              <i class="fa-solid fa-inbox"></i>
+              <i class="fa-solid fa-inbox" aria-hidden="true"></i>
               <p>لا توجد أبحاث معتمدة من المجلس.</p>
             </div>
             <div
@@ -1087,7 +1093,7 @@
               *ngIf="getCouncilResearch().length > 0"
             >
               <article
-                class="card card--entity"
+                class="hd-item-card"
                 *ngFor="
                   let entry of getCouncilResearch();
                   let i = index;
@@ -1102,11 +1108,11 @@
                     </h4>
                     <div class="hd-item-card__meta">
                       <span *ngIf="entry.journalTitle"
-                        ><i class="fa-solid fa-book"></i>
+                        ><i class="fa-solid fa-book" aria-hidden="true"></i>
                         {{ entry.journalTitle }}</span
                       >
                       <span *ngIf="yearOf(entry.publishDate)"
-                        ><i class="fa-regular fa-calendar"></i>
+                        ><i class="fa-regular fa-calendar" aria-hidden="true"></i>
                         {{ yearOf(entry.publishDate) }}</span
                       >
                     </div>
@@ -1143,7 +1149,7 @@
                   <div class="hd-rb-grid">
                     <div class="hd-rb-block">
                       <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-file-lines"></i> بيانات البحث
+                        <i class="fa-solid fa-file-lines" aria-hidden="true"></i> بيانات البحث
                       </h5>
                       <dl class="hd-rb-list">
                         <div class="hd-rb-row" *ngIf="entry.publishDate">
@@ -1170,8 +1176,7 @@
                               rel="noopener noreferrer"
                               [title]="entry.researchUrl"
                               ><i
-                                class="fa-solid fa-arrow-up-right-from-square"
-                              ></i>
+                                class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                               فتح الرابط</a
                             >
                           </dd>
@@ -1180,7 +1185,7 @@
                     </div>
                     <div class="hd-rb-block">
                       <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-book-open"></i> بيانات المجلة
+                        <i class="fa-solid fa-book-open" aria-hidden="true"></i> بيانات المجلة
                       </h5>
                       <dl class="hd-rb-list">
                         <div class="hd-rb-row" *ngIf="entry.journal_ISSN">
@@ -1201,8 +1206,7 @@
                               rel="noopener noreferrer"
                               [title]="entry.journalUrl"
                               ><i
-                                class="fa-solid fa-arrow-up-right-from-square"
-                              ></i>
+                                class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                               فتح الرابط</a
                             >
                           </dd>
@@ -1228,7 +1232,7 @@
                     >
                       <button
                         type="button"
-                        class="btn btn--view hd-inline-file__main"
+                        class="hd-inline-file__main"
                         [disabled]="isFileLoading(file.url)"
                         (click)="viewFile(file.url, file.name)"
                         [title]="'عرض الإثبات: ' + file.name"
@@ -1239,30 +1243,29 @@
                             isImageFile(file.url)
                               ? 'fa-file-image'
                               : 'fa-file-pdf'
-                          "
-                        ></i>
+                          " aria-hidden="true"></i>
                         <span class="hd-inline-file__name">{{
                           file.name
                         }}</span>
                       </button>
                       <button
                         type="button"
-                        class="btn btn--view hd-inline-file__dl"
+                        class="hd-inline-file__dl"
                         [disabled]="isFileLoading(file.url)"
                         (click)="downloadFile(file.url, file.name)"
                         title="تنزيل الإثبات"
                       >
-                        <i class="fa-solid fa-download"></i>
+                        <i class="fa-solid fa-download" aria-hidden="true"></i>
                       </button>
                     </span>
                   </span>
                   <button
                     *ngIf="canDeleteResearch"
                     type="button"
-                    class="btn btn--view btn--sm"
+                    class="hd-btn hd-btn--outline hd-btn--sm hd-btn-delete"
                     (click)="openDeleteResearchConfirm(i, entry._id || '')"
                   >
-                    <i class="fa-solid fa-trash"></i> حذف البحث
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i> حذف البحث
                   </button>
                 </div>
               </article>
@@ -1272,19 +1275,19 @@
           <!-- الأبحاث الدولية -->
           <div>
             <h3 class="hd-sub-head">
-              <i class="fa-solid fa-globe"></i>
+              <i class="fa-solid fa-globe" aria-hidden="true"></i>
               {{ internationalResearchSectionTitle }}
               <span class="hd-sub-head__count">{{
                 getJournals().length
               }}</span>
             </h3>
             <div *ngIf="getJournals().length === 0" class="hd-empty">
-              <i class="fa-solid fa-inbox"></i>
+              <i class="fa-solid fa-inbox" aria-hidden="true"></i>
               <p>لا توجد أبحاث دولية.</p>
             </div>
             <div class="hd-items-stack" *ngIf="getJournals().length > 0">
               <article
-                class="card card--entity"
+                class="hd-item-card"
                 *ngFor="
                   let journal of getJournals();
                   let i = index;
@@ -1299,11 +1302,11 @@
                     </h4>
                     <div class="hd-item-card__meta">
                       <span *ngIf="journal.journalTitle"
-                        ><i class="fa-solid fa-book"></i>
+                        ><i class="fa-solid fa-book" aria-hidden="true"></i>
                         {{ journal.journalTitle }}</span
                       >
                       <span *ngIf="yearOf(journal.publishDate)"
-                        ><i class="fa-regular fa-calendar"></i>
+                        ><i class="fa-regular fa-calendar" aria-hidden="true"></i>
                         {{ yearOf(journal.publishDate) }}</span
                       >
                     </div>
@@ -1335,7 +1338,7 @@
                   <div class="hd-rb-grid">
                     <div class="hd-rb-block">
                       <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-file-lines"></i> بيانات البحث
+                        <i class="fa-solid fa-file-lines" aria-hidden="true"></i> بيانات البحث
                       </h5>
                       <dl class="hd-rb-list">
                         <div class="hd-rb-row" *ngIf="journal.publishDate">
@@ -1362,8 +1365,7 @@
                               rel="noopener noreferrer"
                               [title]="journal.researchUrl"
                               ><i
-                                class="fa-solid fa-arrow-up-right-from-square"
-                              ></i>
+                                class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                               فتح الرابط</a
                             >
                           </dd>
@@ -1372,7 +1374,7 @@
                     </div>
                     <div class="hd-rb-block">
                       <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-book-open"></i> بيانات المجلة
+                        <i class="fa-solid fa-book-open" aria-hidden="true"></i> بيانات المجلة
                       </h5>
                       <dl class="hd-rb-list">
                         <div class="hd-rb-row" *ngIf="journal.journal_ISSN">
@@ -1393,8 +1395,7 @@
                               rel="noopener noreferrer"
                               [title]="journal.journalUrl"
                               ><i
-                                class="fa-solid fa-arrow-up-right-from-square"
-                              ></i>
+                                class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                               فتح الرابط</a
                             >
                           </dd>
@@ -1406,7 +1407,7 @@
                       *ngIf="journal.researcherRole || journal.journalRole"
                     >
                       <h5 class="hd-rb-title">
-                        <i class="fa-solid fa-ranking-star"></i> دور الباحث
+                        <i class="fa-solid fa-ranking-star" aria-hidden="true"></i> دور الباحث
                       </h5>
                       <dl class="hd-rb-list">
                         <div class="hd-rb-row">
@@ -1440,7 +1441,7 @@
                     >
                       <button
                         type="button"
-                        class="btn btn--view hd-inline-file__main"
+                        class="hd-inline-file__main"
                         [disabled]="isFileLoading(file.url)"
                         (click)="viewFile(file.url, file.name)"
                         [title]="'عرض الإثبات: ' + file.name"
@@ -1451,30 +1452,29 @@
                             isImageFile(file.url)
                               ? 'fa-file-image'
                               : 'fa-file-pdf'
-                          "
-                        ></i>
+                          " aria-hidden="true"></i>
                         <span class="hd-inline-file__name">{{
                           file.name
                         }}</span>
                       </button>
                       <button
                         type="button"
-                        class="btn btn--view hd-inline-file__dl"
+                        class="hd-inline-file__dl"
                         [disabled]="isFileLoading(file.url)"
                         (click)="downloadFile(file.url, file.name)"
                         title="تنزيل الإثبات"
                       >
-                        <i class="fa-solid fa-download"></i>
+                        <i class="fa-solid fa-download" aria-hidden="true"></i>
                       </button>
                     </span>
                   </span>
                   <button
                     *ngIf="canDeleteResearch"
                     type="button"
-                    class="btn btn--view btn--sm"
+                    class="hd-btn hd-btn--outline hd-btn--sm hd-btn-delete"
                     (click)="openDeleteResearchConfirm(i, journal._id || '')"
                   >
-                    <i class="fa-solid fa-trash"></i> حذف البحث
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i> حذف البحث
                   </button>
                 </div>
               </article>
@@ -1490,7 +1490,7 @@
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-flask"></i
+            ><i class="fa-solid fa-flask" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">النشاط العلمي</h2>
@@ -1501,15 +1501,15 @@
           <span class="hd-sec-head__count">{{ activitySectionCount }}</span>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-activity')" [attr.aria-expanded]="!isCollapsed('sec-activity')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-activity') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-activity')" [attr.aria-expanded]="!isCollapsed('sec-activity')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-activity') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-activity')">
           <div class="hd-activity-toolbar">
             <div class="hd-activity-stats">
               <span class="hd-badge hd-badge--success"
-                ><i class="fa-solid fa-circle-check"></i>
+                ><i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                 {{ activitySectionCount }} بنود مفعّلة</span
               >
             </div>
@@ -1533,7 +1533,7 @@
             >
               <div class="hd-cat-head">
                 <span class="hd-cat-head__icon"
-                  ><i class="fa-solid" [ngClass]="groupIcon(group)"></i
+                  ><i class="fa-solid" [ngClass]="groupIcon(group)" aria-hidden="true"></i
                 ></span>
                 <h3 class="hd-cat-head__title">
                   {{ cleanAwardSectionTitle(group.title) }}
@@ -1598,7 +1598,7 @@
                         >
                           <button
                             type="button"
-                            class="btn btn--view hd-inline-file__main"
+                            class="hd-inline-file__main"
                             [disabled]="isFileLoading(file.url)"
                             (click)="viewFile(file.url, file.name)"
                             [title]="'عرض الإثبات: ' + file.name"
@@ -1609,20 +1609,19 @@
                                 isImageFile(file.url)
                                   ? 'fa-file-image'
                                   : 'fa-file-pdf'
-                              "
-                            ></i>
+                              " aria-hidden="true"></i>
                             <span class="hd-inline-file__name">{{
                               file.name
                             }}</span>
                           </button>
                           <button
                             type="button"
-                            class="btn btn--view hd-inline-file__dl"
+                            class="hd-inline-file__dl"
                             [disabled]="isFileLoading(file.url)"
                             (click)="downloadFile(file.url, file.name)"
                             title="تنزيل الإثبات"
                           >
-                            <i class="fa-solid fa-download"></i>
+                            <i class="fa-solid fa-download" aria-hidden="true"></i>
                           </button>
                         </span>
                       </span>
@@ -1639,7 +1638,7 @@
             <div class="hd-cat-card" *ngIf="getPublishedWorks().length > 0">
               <div class="hd-cat-head">
                 <span class="hd-cat-head__icon"
-                  ><i class="fa-solid fa-book-open"></i
+                  ><i class="fa-solid fa-book-open" aria-hidden="true"></i
                 ></span>
                 <h3 class="hd-cat-head__title">المؤلفات العلمية المنشورة</h3>
                 <span class="hd-cat-head__count hd-num">{{
@@ -1697,7 +1696,7 @@
                       rel="noopener noreferrer"
                       [title]="work.link || work.url"
                     >
-                      <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                      <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                       فتح الرابط
                     </a>
                     <span
@@ -1710,7 +1709,7 @@
                       >
                         <button
                           type="button"
-                          class="btn btn--view hd-inline-file__main"
+                          class="hd-inline-file__main"
                           [disabled]="isFileLoading(file.url)"
                           (click)="viewFile(file.url, file.name)"
                           [title]="'عرض إثبات النشر: ' + file.name"
@@ -1721,20 +1720,19 @@
                               isImageFile(file.url)
                                 ? 'fa-file-image'
                                 : 'fa-file-pdf'
-                            "
-                          ></i>
+                            " aria-hidden="true"></i>
                           <span class="hd-inline-file__name">{{
                             file.name
                           }}</span>
                         </button>
                         <button
                           type="button"
-                          class="btn btn--view hd-inline-file__dl"
+                          class="hd-inline-file__dl"
                           [disabled]="isFileLoading(file.url)"
                           (click)="downloadFile(file.url, file.name)"
                           title="تنزيل الإثبات"
                         >
-                          <i class="fa-solid fa-download"></i>
+                          <i class="fa-solid fa-download" aria-hidden="true"></i>
                         </button>
                       </span>
                     </span>
@@ -1754,7 +1752,7 @@
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-people-group"></i
+            ><i class="fa-solid fa-people-group" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">الأنشطة المجتمعية</h2>
@@ -1765,8 +1763,8 @@
           }}</span>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-community')" [attr.aria-expanded]="!isCollapsed('sec-community')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-community') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-community')" [attr.aria-expanded]="!isCollapsed('sec-community')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-community') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-community')">
@@ -1808,7 +1806,7 @@
                   >
                     <button
                       type="button"
-                      class="btn btn--view hd-inline-file__main"
+                      class="hd-inline-file__main"
                       [disabled]="isFileLoading(file.url)"
                       (click)="viewFile(file.url, file.name)"
                       [title]="'عرض الإثبات: ' + file.name"
@@ -1819,18 +1817,17 @@
                           isImageFile(file.url)
                             ? 'fa-file-image'
                             : 'fa-file-pdf'
-                        "
-                      ></i>
+                        " aria-hidden="true"></i>
                       <span class="hd-inline-file__name">{{ file.name }}</span>
                     </button>
                     <button
                       type="button"
-                      class="btn btn--view hd-inline-file__dl"
+                      class="hd-inline-file__dl"
                       [disabled]="isFileLoading(file.url)"
                       (click)="downloadFile(file.url, file.name)"
                       title="تنزيل الإثبات"
                     >
-                      <i class="fa-solid fa-download"></i>
+                      <i class="fa-solid fa-download" aria-hidden="true"></i>
                     </button>
                   </span>
                 </span>
@@ -1848,7 +1845,7 @@
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-briefcase"></i
+            ><i class="fa-solid fa-briefcase" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">المناصب الإدارية</h2>
@@ -1859,8 +1856,8 @@
           }}</span>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-positions')" [attr.aria-expanded]="!isCollapsed('sec-positions')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-positions') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-positions')" [attr.aria-expanded]="!isCollapsed('sec-positions')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-positions') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-positions')">
@@ -1892,7 +1889,7 @@
                   >
                     <button
                       type="button"
-                      class="btn btn--view hd-inline-file__main"
+                      class="hd-inline-file__main"
                       [disabled]="isFileLoading(file.url)"
                       (click)="viewFile(file.url, file.name)"
                       [title]="'عرض الإثبات: ' + file.name"
@@ -1903,18 +1900,17 @@
                           isImageFile(file.url)
                             ? 'fa-file-image'
                             : 'fa-file-pdf'
-                        "
-                      ></i>
+                        " aria-hidden="true"></i>
                       <span class="hd-inline-file__name">{{ file.name }}</span>
                     </button>
                     <button
                       type="button"
-                      class="btn btn--view hd-inline-file__dl"
+                      class="hd-inline-file__dl"
                       [disabled]="isFileLoading(file.url)"
                       (click)="downloadFile(file.url, file.name)"
                       title="تنزيل الإثبات"
                     >
-                      <i class="fa-solid fa-download"></i>
+                      <i class="fa-solid fa-download" aria-hidden="true"></i>
                     </button>
                   </span>
                 </span>
@@ -1927,7 +1923,7 @@
       <section class="hd-panel" id="sec-summary" *ngIf="canViewEvaluations">
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-scale-balanced"></i
+            ><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">ملخص الدرجات والنتيجة</h2>
@@ -1935,24 +1931,24 @@
           </div>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-summary')" [attr.aria-expanded]="!isCollapsed('sec-summary')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-summary') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-summary')" [attr.aria-expanded]="!isCollapsed('sec-summary')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-summary') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-summary')">
           <div *ngIf="summaryLoading" class="hd-empty">
-            <i class="fa-solid fa-spinner fa-spin"></i>
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
             <p>جارٍ تحميل ملخص التقييمات...</p>
           </div>
           <div
             *ngIf="!summaryLoading && summaryError"
             class="hd-empty hd-error-state"
           >
-            <i class="fa-solid fa-triangle-exclamation"></i>
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
             <p>{{ summaryError }}</p>
             <button
               type="button"
-              class="btn btn--view"
+              class="hd-btn hd-btn--outline"
               (click)="loadEvaluationSummary()"
             >
               إعادة المحاولة
@@ -1996,7 +1992,7 @@
       >
         <div class="hd-sec-head">
           <span class="hd-sec-head__icon"
-            ><i class="fa-solid fa-timeline"></i
+            ><i class="fa-solid fa-timeline" aria-hidden="true"></i
           ></span>
           <div class="hd-sec-head__text">
             <h2 class="hd-sec-head__title">سجل الحالات</h2>
@@ -2004,8 +2000,8 @@
           </div>
         
         
-          <button type="button" class="btn btn--view hd-collapse" (click)="toggleSection('sec-history')" [attr.aria-expanded]="!isCollapsed('sec-history')" title="طيّ / فتح القسم">
-            <i class="fa-solid" [ngClass]="isCollapsed('sec-history') ? 'fa-chevron-down' : 'fa-chevron-up'"></i>
+          <button type="button" class="hd-collapse" (click)="toggleSection('sec-history')" [attr.aria-expanded]="!isCollapsed('sec-history')" title="طيّ / فتح القسم" aria-label="طيّ / فتح القسم">
+            <i class="fa-solid" [ngClass]="isCollapsed('sec-history') ? 'fa-chevron-down' : 'fa-chevron-up'" aria-hidden="true"></i>
           </button>
 </div>
         <div class="hd-sec-body" *ngIf="!isCollapsed('sec-history')">
@@ -2019,7 +2015,7 @@
                 <span class="hd-timeline-title">
                   <ng-container *ngIf="item.from">
                     {{ getStatusHistoryLabel(item.from) }}
-                    <i class="fa-solid fa-arrow-left-long hd-arrow"></i>
+                    <i class="fa-solid fa-arrow-left-long hd-arrow" aria-hidden="true"></i>
                   </ng-container>
                   <strong>{{ getStatusHistoryLabel(item.to) }}</strong>
                 </span>
@@ -2052,17 +2048,17 @@
       <div class="hd-modal-header">
         <h3 class="hd-modal-title">تغيير حالة الطلب</h3>
         <button
-          class="btn btn--close btn--icon"
+          class="hd-modal-close"
           (click)="closeStatusModal()"
           aria-label="إغلاق"
         >
-          <i class="fa-solid fa-xmark"></i>
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
       <div class="hd-modal-body">
         <div class="hd-current-status-box">
           <span class="hd-current-status-label">
-            <i class="fa-solid fa-circle-info"></i>
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             الحالة الحالية
           </span>
           <span
@@ -2075,7 +2071,7 @@
         <div class="hd-form-group">
           <label class="hd-form-label">الحالة الجديدة</label>
           <div class="hd-select-wrapper">
-            <select class="field field--select" [(ngModel)]="newStatus">
+            <select class="hd-select" [(ngModel)]="newStatus">
               <option
                 *ngFor="let opt of availableStatusOptions"
                 [value]="opt.value"
@@ -2085,7 +2081,7 @@
                 }}{{ opt.value === application!.status ? " (الحالية)" : "" }}
               </option>
             </select>
-            <i class="fa-solid fa-chevron-down hd-select-arrow"></i>
+            <i class="fa-solid fa-chevron-down hd-select-arrow" aria-hidden="true"></i>
           </div>
         </div>
         <div class="hd-form-group">
@@ -2100,25 +2096,25 @@
             rows="3"
           ></textarea>
           <div class="hd-form-counter">
-            <bdi dir="ltr">{{ (statusReason || "").length }} / 1000</bdi>
+            {{ (statusReason || "").length }} / 1000
           </div>
         </div>
-        <div *ngIf="error" class="notice notice--error hd-banner--error">
-          <i class="fa-solid fa-circle-exclamation"></i>
+        <div *ngIf="error" class="hd-banner hd-banner--error" role="alert">
+          <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
           {{ error }}
         </div>
       </div>
       <div class="hd-modal-footer">
-        <button class="btn btn--view" (click)="closeStatusModal()">
-          <i class="fa-solid fa-xmark"></i> إلغاء
+        <button class="hd-btn hd-btn--outline" (click)="closeStatusModal()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i> إلغاء
         </button>
         <button
-          class="btn btn--primary"
+          class="hd-btn hd-btn--primary"
           (click)="saveStatus()"
           [disabled]="savingStatus"
         >
-          <i *ngIf="savingStatus" class="fa-solid fa-circle-notch fa-spin"></i>
-          <i *ngIf="!savingStatus" class="fa-solid fa-check"></i>
+          <i *ngIf="savingStatus" class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+          <i *ngIf="!savingStatus" class="fa-solid fa-check" aria-hidden="true"></i>
           حفظ التغيير
         </button>
       </div>
@@ -2139,15 +2135,15 @@
       (click)="$event.stopPropagation()"
     >
       <div class="hd-modal-header">
-        <span class="hd-modal-icon"><i class="fa-solid fa-user-shield"></i></span>
+        <span class="hd-modal-icon"><i class="fa-solid fa-user-shield" aria-hidden="true"></i></span>
         <h3 class="hd-modal-title">المحكّم الرابع</h3>
         <button
           type="button"
-          class="btn btn--close btn--icon"
+          class="hd-modal-close"
           (click)="closeFourthPanel()"
           aria-label="إغلاق"
         >
-          <i class="fa-solid fa-xmark"></i>
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
       <div class="hd-modal-body hd-fourth-panel-body">
@@ -2181,25 +2177,24 @@
       <div class="hd-modal-header">
         <h3 class="hd-modal-title">إدارة المحكّمين</h3>
         <button
-          class="btn btn--close btn--icon"
+          class="hd-modal-close"
           (click)="closeJudgeModal()"
           aria-label="إغلاق"
         >
-          <i class="fa-solid fa-xmark"></i>
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
       <div class="hd-modal-body">
         <p class="hd-modal-hint">{{ judgeCountHint }}</p>
         <div
           *ngIf="judgeAssignmentError"
-          class="notice notice--error hd-banner--error"
-        >
-          <i class="fa-solid fa-circle-exclamation"></i>
+          class="hd-banner hd-banner--error" role="alert">
+          <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
           {{ judgeAssignmentError }}
         </div>
 
         <div class="hd-judge-search">
-          <i class="fa-solid fa-magnifying-glass"></i>
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
           <input
             type="text"
             [(ngModel)]="judgeSearch"
@@ -2216,11 +2211,11 @@
             {{ getJudgeOptionName(id) }}
             <button
               type="button"
-              class="btn btn--view hd-judge-chip-remove"
+              class="hd-judge-chip-remove"
               (click)="toggleJudge(id)"
               [attr.aria-label]="'إزالة ' + getJudgeOptionName(id)"
             >
-              <i class="fa-solid fa-xmark"></i>
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </span>
         </div>
@@ -2250,7 +2245,7 @@
           class="hd-empty"
           *ngIf="!judgesLoading && filteredJudges().length === 0"
         >
-          <i class="fa-solid fa-user-slash"></i>
+          <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
           <p>لا يوجد محكّمون مطابقون للبحث.</p>
         </div>
         <div
@@ -2263,7 +2258,7 @@
         </div>
 
         <p class="hd-judge-count-note" *ngIf="isBelowRecommendedCount">
-          <i class="fa-solid fa-circle-info"></i>
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
           <span>
             العدد أقل من الموصى به ({{ judgeRules.recommended }})؛ مسموح،
             والاعتماد يكون على عدد أقل من المحكّمين.
@@ -2271,16 +2266,16 @@
         </p>
       </div>
       <div class="hd-modal-footer">
-        <button class="btn btn--view" (click)="closeJudgeModal()">
-          <i class="fa-solid fa-xmark"></i> إلغاء
+        <button class="hd-btn hd-btn--outline" (click)="closeJudgeModal()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i> إلغاء
         </button>
         <button
-          class="btn btn--primary"
+          class="hd-btn hd-btn--primary"
           (click)="saveJudges()"
           [disabled]="savingJudges || !isJudgeCountValid"
         >
-          <i *ngIf="savingJudges" class="fa-solid fa-circle-notch fa-spin"></i>
-          <i *ngIf="!savingJudges" class="fa-solid fa-check"></i>
+          <i *ngIf="savingJudges" class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+          <i *ngIf="!savingJudges" class="fa-solid fa-check" aria-hidden="true"></i>
           تأكيد التعيين
         </button>
       </div>
@@ -2301,14 +2296,14 @@
       (click)="$event.stopPropagation()"
     >
       <div class="hd-modal-header">
-        <i class="fa-solid fa-trash hd-modal-icon hd-modal-icon--danger"></i>
+        <i class="fa-solid fa-trash hd-modal-icon hd-modal-icon--danger" aria-hidden="true"></i>
         <h3 class="hd-modal-title">حذف طلب التفوق</h3>
         <button
-          class="btn btn--close btn--icon"
+          class="hd-modal-close"
           (click)="cancelDelete()"
           aria-label="إغلاق"
         >
-          <i class="fa-solid fa-xmark"></i>
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
       <div class="hd-modal-body">
@@ -2317,16 +2312,16 @@
         </p>
       </div>
       <div class="hd-modal-footer">
-        <button class="btn btn--view" (click)="cancelDelete()">
-          <i class="fa-solid fa-xmark"></i> إلغاء
+        <button class="hd-btn hd-btn--outline" (click)="cancelDelete()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i> إلغاء
         </button>
         <button
-          class="btn btn--delete"
+          class="hd-btn hd-btn--danger"
           (click)="executeDelete()"
           [disabled]="deleting"
         >
-          <i *ngIf="deleting" class="fa-solid fa-circle-notch fa-spin"></i>
-          <i *ngIf="!deleting" class="fa-solid fa-trash"></i>
+          <i *ngIf="deleting" class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+          <i *ngIf="!deleting" class="fa-solid fa-trash" aria-hidden="true"></i>
           نعم، احذف الطلب
         </button>
       </div>
@@ -2349,30 +2344,29 @@
       <div class="hd-modal-header">
         <h3 class="hd-modal-title">حذف البحث</h3>
         <button
-          class="btn btn--close btn--icon"
+          class="hd-modal-close"
           (click)="cancelDeleteResearch()"
           aria-label="إغلاق"
         >
-          <i class="fa-solid fa-xmark"></i>
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
       <div class="hd-modal-body">
         <p>سيتم حذف هذا البحث ومرفقاته نهائيًا، ولا يمكن التراجع.</p>
       </div>
       <div class="hd-modal-footer">
-        <button class="btn btn--view" (click)="cancelDeleteResearch()">
-          <i class="fa-solid fa-xmark"></i> إلغاء
+        <button class="hd-btn hd-btn--outline" (click)="cancelDeleteResearch()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i> إلغاء
         </button>
         <button
-          class="btn btn--delete"
+          class="hd-btn hd-btn--danger"
           (click)="executeDeleteResearch()"
           [disabled]="deletingResearch"
         >
           <i
             *ngIf="deletingResearch"
-            class="fa-solid fa-circle-notch fa-spin"
-          ></i>
-          <i *ngIf="!deletingResearch" class="fa-solid fa-trash"></i>
+            class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+          <i *ngIf="!deletingResearch" class="fa-solid fa-trash" aria-hidden="true"></i>
           نعم، احذف البحث
         </button>
       </div>
@@ -2395,17 +2389,17 @@
       <div class="hd-modal-header">
         <h3 class="hd-modal-title">تغيير حالة التقييم</h3>
         <button
-          class="btn btn--close btn--icon"
+          class="hd-modal-close"
           (click)="closeEvalStatusModal()"
           aria-label="إغلاق"
         >
-          <i class="fa-solid fa-xmark"></i>
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
       <div class="hd-modal-body">
         <div class="hd-current-status-box">
           <span class="hd-current-status-label">
-            <i class="fa-solid fa-circle-info"></i>
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
             الحالة الحالية
           </span>
           <span class="hd-badge hd-badge--info">
@@ -2416,7 +2410,7 @@
           <label class="hd-form-label">الحالة الجديدة</label>
           <div class="hd-select-wrapper">
             <select
-              class="field field--select"
+              class="hd-select"
               [(ngModel)]="newEvalStatus"
               name="newEvalStatus"
             >
@@ -2424,7 +2418,7 @@
                 {{ s }}
               </option>
             </select>
-            <i class="fa-solid fa-chevron-down hd-select-arrow"></i>
+            <i class="fa-solid fa-chevron-down hd-select-arrow" aria-hidden="true"></i>
           </div>
         </div>
         <p class="hd-modal-hint">
@@ -2433,19 +2427,18 @@
         </p>
       </div>
       <div class="hd-modal-footer">
-        <button class="btn btn--view" (click)="closeEvalStatusModal()">
-          <i class="fa-solid fa-xmark"></i> إلغاء
+        <button class="hd-btn hd-btn--outline" (click)="closeEvalStatusModal()">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i> إلغاء
         </button>
         <button
-          class="btn btn--primary"
+          class="hd-btn hd-btn--primary"
           (click)="saveEvalStatus()"
           [disabled]="savingEvalStatus"
         >
           <i
             *ngIf="savingEvalStatus"
-            class="fa-solid fa-circle-notch fa-spin"
-          ></i>
-          <i *ngIf="!savingEvalStatus" class="fa-solid fa-check"></i>
+            class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>
+          <i *ngIf="!savingEvalStatus" class="fa-solid fa-check" aria-hidden="true"></i>
           حفظ
         </button>
       </div>

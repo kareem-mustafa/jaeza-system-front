@@ -8,7 +8,7 @@
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, forkJoin, of, combineLatest } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, distinctUntilChanged } from 'rxjs/operators';
 
 import { AuthService } from '../core/services/auth.service';
 import { AwardService } from '../core/services/award.service';
@@ -105,7 +105,16 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       this.selectedPrizeService.selectedPrize$,
       this.selectedPrizeService.selectedSector$,
     ])
-      .pipe(takeUntil(this.destroy$))
+      .pipe(
+        // بلا هذا كانت اللوحة تُعاد بالكامل عند كل انبعاث (حتى بلا تغيير فعلي بالنطاق)
+        distinctUntilChanged(
+          ([prevUser, prevPrize, prevSector], [user, prize, sector]) =>
+            String(prevUser?.id ?? '') === String(user?.id ?? '') &&
+            String(prevPrize?._id ?? '') === String(prize?._id ?? '') &&
+            String(prevSector?._id ?? '') === String(sector?._id ?? ''),
+        ),
+        takeUntil(this.destroy$),
+      )
       .subscribe(([user, prize, sector]) => {
         this.currentUser = user;
         this.selectedPrize = prize;

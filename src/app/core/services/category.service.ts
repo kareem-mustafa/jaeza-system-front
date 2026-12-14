@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { shareReplay, tap } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
+import { SessionListCache } from '../utils/session-list-cache';
 import {
   CategoryResponse,
   CategoriesResponse,
@@ -22,7 +24,18 @@ export class CategoryService {
 
   private readonly apiUrl = `${environment.apiUrl}/categories`;
 
+  /** قائمة القطاعات مكاشفة للجلسة (تُطلب في شاشات كثيرة) وتُبطل عند أي كتابة. */
+  private categoriesCache$: Observable<CategoriesResponse> | null = null;
+
+  /** قطاعات حسب الجائزة — مكاشفة بمفتاح typeId وتُبطل مع القائمة العامة عند أي كتابة. */
+  private readonly categoriesByTypeCache = new SessionListCache();
+
   constructor(private http: HttpClient) {}
+
+  private invalidateCategories(): void {
+    this.categoriesCache$ = null;
+    this.categoriesByTypeCache.invalidate();
+  }
 
   /* ------------------------------ Create ------------------------------ */
 
@@ -39,7 +52,9 @@ export class CategoryService {
 
     const body = { title, type };
 
-    return this.http.post<CategoryResponse>(this.apiUrl, body);
+    return this.http
+      .post<CategoryResponse>(this.apiUrl, body)
+      .pipe(tap({ next: () => this.invalidateCategories() }));
   }
 
   /* ------------------------------ Update ------------------------------ */
@@ -61,10 +76,9 @@ export class CategoryService {
 
     const body = { title, type };
 
-    return this.http.put<CategoryResponse>(
-      `${this.apiUrl}/${id}`,
-      body
-    );
+    return this.http
+      .put<CategoryResponse>(`${this.apiUrl}/${id}`, body)
+      .pipe(tap({ next: () => this.invalidateCategories() }));
   }
 
   /* ------------------------------ Delete ------------------------------ */
@@ -75,9 +89,9 @@ export class CategoryService {
    * Auth:     admin | supervisor
    */
   deleteCategory(id: string): Observable<DeleteCategoryResponse> {
-    return this.http.delete<DeleteCategoryResponse>(
-      `${this.apiUrl}/${id}`
-    );
+    return this.http
+      .delete<DeleteCategoryResponse>(`${this.apiUrl}/${id}`)
+      .pipe(tap({ next: () => this.invalidateCategories() }));
   }
 
   /* ------------------------------- Read ------------------------------- */
@@ -90,7 +104,17 @@ export class CategoryService {
    * ملاحظة: يعيد كل عنصر مع type populated (العنوان فقط)
    */
   getCategories(): Observable<CategoriesResponse> {
-    return this.http.get<CategoriesResponse>(this.apiUrl);
+    if (!this.categoriesCache$) {
+      this.categoriesCache$ = this.http.get<CategoriesResponse>(this.apiUrl).pipe(
+        shareReplay({ bufferSize: 1, refCount: true }),
+        tap({
+          error: () => {
+            this.categoriesCache$ = null;
+          },
+        }),
+      );
+    }
+    return this.categoriesCache$;
   }
 
   /**
@@ -115,8 +139,8 @@ export class CategoryService {
   getCategoriesByTypeId(
     typeId: string
   ): Observable<CategoriesResponse> {
-    return this.http.get<CategoriesResponse>(
-      `${this.apiUrl}/type/${typeId}`
+    return this.categoriesByTypeCache.get(`categories:type:${typeId}`, () =>
+      this.http.get<CategoriesResponse>(`${this.apiUrl}/type/${typeId}`),
     );
   }
 }

@@ -1,1040 +1,683 @@
 /* =========================================================
-   Profile Page — Modern Sections Layout
-   جامعة قنا — نظام إدارة الجوائز
+   Profile Page — كل المحددات تحت .profile-page عشان
+   تتفوق على ستايلات الجلوبال (body .card / .form-section ...)
    ========================================================= */
 
 :host {
-  --primary: #1f4168;
-  --primary-dark: #163350;
-  --primary-darker: #142f4c;
-  --primary-light: #2a527f;
-  --primary-soft: rgba(31, 65, 104, 0.08);
-  --primary-soft-2: rgba(31, 65, 104, 0.15);
+  display: block;
+  background: var(--bg, #f5f7fb);
+}
 
-  --gold: #d4a72c;
-  --gold-bright: #e0b64a;
-  --gold-soft: rgba(212, 167, 44, 0.12);
-
-  --cyan: #0891b2;
-  --cyan-soft: #e0f2fe;
-
-  --teal: #0d9488;
-  --teal-soft: #ccfbf1;
-
-  --navy-900: #0f172a;
-  --navy-800: #1e293b;
-  --navy-700: #334155;
-
-  --gray-50: #f8fafc;
-  --gray-100: #f1f5f9;
-  --gray-200: #e2e8f0;
-  --gray-300: #cbd5e1;
-  --gray-400: #94a3b8;
-  --gray-500: #64748b;
-  --gray-600: #475569;
-
-  --success: #4caf50;
-  --success-dark: #388e3c;
-  --success-bg: #f0fdf4;
-
-  --warning: #f59e0b;
-  --warning-bg: #fef3c7;
-
-  --danger: #dc2626;
-  --danger-bg: #fee2e2;
-
-  --shadow-sm: 0 1px 3px rgba(31, 65, 104, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 12px rgba(31, 65, 104, 0.08), 0 2px 4px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 12px 32px rgba(31, 65, 104, 0.12), 0 4px 8px rgba(15, 23, 42, 0.04);
-
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-
-  --transition-fast: 0.15s ease;
-  --transition-base: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+.profile-page,
+.profile-page *,
+.profile-page *::before,
+.profile-page *::after {
+  box-sizing: border-box;
 }
 
 /* =========================================================
-   Page
+   Page & Layout
    ========================================================= */
 .profile-page {
-  min-height: 100vh;
-  padding: 24px 24px 50px;
-  font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, sans-serif;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(31, 65, 104, 0.04) 0%, transparent 45%),
-    radial-gradient(circle at 0% 100%, rgba(31, 65, 104, 0.03) 0%, transparent 45%),
-    var(--gray-50);
-  color: var(--navy-900);
+  width: 100%;
+  max-inline-size: 1320px;
+  margin-inline: auto;
+  padding: clamp(18px, 2.5vw, 30px) clamp(14px, 2.5vw, 30px) 48px;
+  color: var(--ink, #1f2e4a);
+  font-variant-numeric: tabular-nums;
 }
 
-/* =========================================================
-   Main Body
-   ========================================================= */
-.profile-body {
+.profile-page .profile-body {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 330px);
+  gap: 22px;
   align-items: start;
 }
 
-.side-cards {
+.profile-page .side-cards {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
+}
+
+@media (min-width: 1025px) {
+  .profile-page .side-cards {
+    position: sticky;
+    top: 22px;
+  }
 }
 
 /* =========================================================
-   Card
+   Card — تصفير بادينج/مارجن الجلوبال من styles.css
    ========================================================= */
-.card {
-  background: #fff;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-lg);
+.profile-page .card {
+  position: relative;
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow var(--transition-base), border-color var(--transition-base);
-}
-
-.card:hover {
-  box-shadow: var(--shadow-md);
-  border-color: rgba(212, 167, 44, 0.35);
-}
-
-.card-header {
-  min-height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  padding: 17px 22px;
-  border-bottom: 1px solid var(--gray-100);
-  background: linear-gradient(180deg, #fff 0%, var(--gray-50) 100%);
-}
-
-.card-title-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.card-icon {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  border-radius: var(--radius-sm);
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 15px;
-}
-
-.card-header h2 {
   margin: 0;
-  color: var(--navy-800);
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.card-subtitle {
-  margin: 3px 0 0;
-  color: var(--gray-500);
-  font-size: 11.5px;
-  font-weight: 500;
-}
-
-.edit-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 7px;
-  background: var(--gold-soft);
-  color: #92400e;
-  font-size: 11px;
-  font-weight: 700;
-  border: 1px solid rgba(212, 167, 44, 0.4);
-}
-
-.card-body {
-  padding: 24px;
-}
-
-/* =========================================================
-   Form Section
-   ========================================================= */
-.form-section {
-  background: var(--gray-50);
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-md);
-  padding: 20px 22px;
-  margin-bottom: 16px;
-  position: relative;
-}
-
-/* الخط الذهبي في أعلى كل Section */
-.form-section::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  width: 4px;
-  height: 100%;
-  background: linear-gradient(180deg, var(--gold), rgba(212, 167, 44, 0.15));
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
-}
-
-.form-section:last-of-type {
-  margin-bottom: 0;
-}
-
-.form-section-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--gray-200);
-}
-
-.section-badge {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
-  color: var(--gold-bright);
-  font-size: 14px;
-  flex-shrink: 0;
-  box-shadow: 0 4px 10px rgba(31, 65, 104, 0.22);
-}
-
-.section-titles h3 {
-  margin: 0;
-  font-size: 14.5px;
-  font-weight: 800;
-  color: var(--navy-800);
-  line-height: 1.3;
-}
-
-.section-titles p {
-  margin: 2px 0 0;
-  font-size: 11.5px;
-  color: var(--gray-500);
-  font-weight: 500;
-}
-
-.section-body {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* =========================================================
-   Form Row & Group
-   ========================================================= */
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px;
-}
-
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-
-.form-group label {
-  color: var(--navy-700);
-  font-size: 12.5px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.label-hint {
-  font-size: 0.78em;
-  font-weight: 400;
-  opacity: 0.75;
-  white-space: nowrap;
-}
-
-.required {
-  color: var(--danger);
-}
-
-/* =========================================================
-   Input
-   ========================================================= */
-.input-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.input-icon {
-  position: absolute;
-  right: 13px;
-  width: 22px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--gray-400);
-  font-size: 14px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.form-control {
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 42px 10px 14px;
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-sm);
-  outline: none;
+  padding: 0;
   background: #fff;
-  color: var(--navy-900);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  border: 1px solid var(--line, #e6ecf4);
+  border-radius: var(--r-card, 18px);
+  box-shadow: var(--shadow-card, 0 1px 2px rgba(16, 24, 40, 0.04));
 }
 
-.form-control::placeholder {
-  color: var(--gray-400);
-}
-
-.form-control:focus {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-soft);
-  background: #fff;
-}
-
-.input-wrapper:focus-within .input-icon {
-  color: var(--primary);
-}
-
-.form-control.readonly,
-.form-control[readonly] {
-  background: var(--gray-100);
-  color: var(--gray-600);
-  cursor: default;
-  border-color: var(--gray-200);
-}
-
-.form-control.ltr-input,
-.form-control[dir="ltr"] {
-  text-align: left;
-  direction: ltr;
-  font-family: inherit;
-  letter-spacing: 0.5px;
-}
-
-.form-control.ltr-input::placeholder,
-.form-control[dir="ltr"]::placeholder {
-  direction: ltr;
-  text-align: left;
-}
-
-/* =========================================================
-   Field Hint & Error
-   ========================================================= */
-.field-hint {
-  color: var(--gray-400);
-  font-size: 11px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 2px;
-}
-
-.field-hint i { font-size: 10px; }
-
-.field-error {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--danger);
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.field-error i { font-size: 10px; }
-
-.form-control.input-error {
-  border-color: var(--danger);
-  background-color: rgba(220, 53, 69, 0.04);
-}
-
-.form-control.input-error:focus {
-  box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.15);
-}
-
-/* =========================================================
-   Password Field
-   ========================================================= */
-.toggle-password {
-  position: absolute;
-  left: 12px;
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: var(--gray-400);
-  border-radius: 6px;
-  font-size: 13px;
-  transition: all var(--transition-fast);
-  z-index: 3;
-}
-
-.toggle-password:hover {
-  color: var(--primary);
-  background: var(--primary-soft);
-}
-
-.toggle-password:focus {
-  outline: none;
-  color: var(--primary);
-}
-
-.input-wrapper:has(.toggle-password) .form-control {
-  padding-left: 46px;
-}
-
-/* =========================================================
-   Form Actions
-   ========================================================= */
-.form-actions {
-  display: flex;
-  justify-content: flex-start;
-  gap: 10px;
-  margin-top: 22px;
-  padding-top: 22px;
-  border-top: 1px solid var(--gray-100);
-}
-
-/* =========================================================
-   Buttons
-   ========================================================= */
-.btn {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 9px 20px;
-  border-radius: var(--radius-sm);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all var(--transition-fast);
-  border: 1px solid transparent;
-}
-
-.btn:active:not(:disabled) { transform: translateY(1px); }
-.btn:disabled { opacity: 0.55; cursor: not-allowed; }
-
-.btn-primary {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: #fff;
-  border-color: var(--primary);
-  box-shadow: 0 3px 12px rgba(31, 65, 104, 0.25);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, var(--primary-dark), var(--primary-darker));
-  border-color: var(--primary-dark);
-  box-shadow: 0 6px 18px rgba(31, 65, 104, 0.35);
-  transform: translateY(-1px);
-}
-
-.btn-outline,
-.btn-cancel {
-  background: #fff;
-  color: var(--gray-600);
-  border: 1px solid var(--gray-200);
-}
-
-.btn-outline:hover:not(:disabled),
-.btn-cancel:hover:not(:disabled) {
-  background: var(--gray-50);
-  border-color: var(--primary-soft-2);
-  color: var(--primary);
-}
-
-/* =========================================================
-   Sidebar — Status
-   ========================================================= */
-.status-body {
-  padding-top: 10px;
-  padding-bottom: 10px;
-}
-
-.info-row {
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid var(--gray-100);
-}
-
-.info-row:last-child { border-bottom: none; }
-
-.info-label-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.small-info-icon {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: var(--gray-50);
-  color: var(--gray-500);
-  font-size: 12px;
-}
-
-.info-label {
-  color: var(--gray-600);
-  font-size: 12.5px;
-  font-weight: 600;
-}
-
-/* =========================================================
-   Status Pill
-   ========================================================= */
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 7px;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.status-pill.active {
-  background: var(--success-bg);
-  color: #065f46;
-}
-
-.status-pill.active .status-dot { background: var(--success); }
-
-.status-pill.inactive {
-  background: var(--gray-100);
-  color: var(--gray-600);
-}
-
-.status-pill.inactive .status-dot { background: var(--gray-400); }
-
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-/* =========================================================
-   Role Badge (sidebar)
-   ========================================================= */
-.role-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 7px;
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-soft-2);
-  color: var(--primary);
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.role-badge i { font-size: 11px; }
-
-/* =========================================================
-   iOS Install Guide
-   ========================================================= */
-.ios-guide {
-  margin-top: 14px;
-  padding: 14px;
-  border-radius: 10px;
-  background: #fff7e6;
-  border: 1px solid #f5c453;
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-}
-
-.ios-guide-icon {
-  color: #b7791f;
-  margin-top: 2px;
-  font-size: 14px;
-}
-
-.ios-guide-title {
-  margin: 0 0 8px 0;
-  font-weight: 700;
-  color: #7a5a12;
-  font-size: 13px;
-}
-
-.ios-guide-text {
-  margin: 0 0 10px 0;
-  font-size: 12.5px;
-  color: #7a5a12;
-  line-height: 1.7;
-}
-
-/* =========================================================
-   Select Fields
-   ========================================================= */
-.input-wrapper select.form-control {
-  cursor: pointer;
-  padding-left: 40px;
-  appearance: none;
-  -webkit-appearance: none;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: left 14px center;
-}
-
-.input-wrapper select.form-control:focus {
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%231f4168' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: left 14px center;
-}
-
-.input-wrapper select.form-control:disabled {
-  cursor: not-allowed;
-  background-color: var(--gray-50);
-}
-
-/* =========================================================
-   Responsive
-   ========================================================= */
-@media (max-width: 1100px) {
-  .profile-body {
-    grid-template-columns: 1fr;
-  }
-
-  .side-cards {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-@media (max-width: 768px) {
-  .profile-page {
-    padding: 16px 14px 35px;
-  }
-
-  .cover-gradient {
-    height: 150px;
-  }
-
-  .profile-identity {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 0 18px 22px;
-    margin-top: -60px;
-  }
-
-  .avatar-large {
-    width: 106px;
-    height: 106px;
-    font-size: 38px;
-  }
-
-  .identity-info {
-    min-width: 0;
-    width: 100%;
-    padding-top: 0;
-  }
-
-  .identity-name {
-    max-width: 100%;
-    font-size: 22px;
-  }
-
-  .identity-name::after {
-    margin-inline: auto;
-  }
-
-  .identity-meta {
-    justify-content: center;
-  }
-
-  .edit-top-btn {
-    position: static;
-    width: 100%;
-    margin-top: 14px;
-    background: var(--primary);
-    color: #fff;
-    border-color: var(--primary);
-    box-shadow: 0 3px 10px rgba(31, 65, 104, 0.2);
-  }
-
-  .form-row {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-
-  .side-cards {
-    grid-template-columns: 1fr;
-  }
-
-  .form-section {
-    padding: 16px 18px;
-  }
-
-  .form-section::before {
-    width: 3px;
-  }
-
-  .section-badge {
-    width: 34px;
-    height: 34px;
-    font-size: 13px;
-    border-radius: 9px;
-  }
-
-  .section-titles h3 { font-size: 13.5px; }
-  .section-titles p { font-size: 11px; }
-}
-
-@media (max-width: 600px) {
-  .profile-page {
-    padding: 14px 12px 30px;
-  }
-
-  .cover-gradient {
-    height: 130px;
-  }
-
-  .avatar-large {
-    width: 96px;
-    height: 96px;
-    font-size: 34px;
-    border-width: 4px;
-  }
-
-  .identity-name {
-    font-size: 20px;
-  }
-
-  .identity-name::after {
-    width: 44px;
-    height: 2.5px;
-    margin-top: 6px;
-  }
-}
-
-@media (max-width: 480px) {
-  .profile-page {
-    padding-inline: 10px;
-  }
-
-  .profile-header {
-    border-radius: var(--radius-md);
-  }
-
-  .avatar-large {
-    width: 88px;
-    height: 88px;
-    font-size: 30px;
-  }
-
-  .identity-name {
-    font-size: 18px;
-  }
-
-  .card-header {
-    padding: 15px;
-  }
-
-  .card-body {
-    padding: 16px;
-  }
-
-  .card-icon {
-    width: 36px;
-    height: 36px;
-  }
-
-  .card-header h2 {
-    font-size: 14px;
-  }
-
-  .card-subtitle {
-    font-size: 10px;
-  }
-
-  .form-section {
-    padding: 14px;
-  }
-
-  .form-actions {
-    flex-direction: column;
-  }
-
-  .form-actions .btn {
-    width: 100%;
-  }
-
-  .info-row {
-    min-height: 52px;
-  }
-}
-
-/* =========================================================
-   Reduced Motion
-   ========================================================= */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* =========================================================
-   Role accent
-   ========================================================= */
-.role-admin {
-  --role-accent: var(--cyan);
-  --role-accent-dark: #0e7490;
-  --role-accent-soft: var(--cyan-soft);
-}
-
-.role-applicant {
-  --role-accent: var(--primary-light);
-  --role-accent-dark: var(--primary-darker);
-  --role-accent-soft: var(--primary-soft);
-}
-
-.role-judge {
-  --role-accent: var(--gold);
-  --role-accent-dark: #b45309;
-  --role-accent-soft: var(--gold-soft);
-}
-
-.role-supervisor {
-  --role-accent: var(--teal);
-  --role-accent-dark: #0f766e;
-  --role-accent-soft: var(--teal-soft);
-}
-
-/* =========================================================
-   Final design (§4): cover, avatar 92px, gold edit button, tokens
-   ========================================================= */
-.profile-page {
-  background: #f5f7fb;
-  font-family: 'Cairo', 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
-}
-
-.card {
-  border: 1px solid #e2e8f0;
-  border-radius: 20px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
-}
-
-.form-control {
-  border-radius: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-.form-control:focus {
-  border-color: #e3b44b;
-  box-shadow: 0 0 0 3px rgba(227, 180, 75, 0.35);
-}
-
-.btn { border-radius: 14px; }
-
-.btn-primary {
-  background: #0f1e3d;
-  border: 1.5px solid #e3b44b;
-  box-shadow: none;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: #1b2f5c;
-  border-color: #e3b44b;
-  box-shadow: none;
-}
-
-.btn-primary:disabled {
-  background: #f1f5f9;
-  border-color: #e2e8f0;
-  color: #64748b;
-}
-
-.btn:focus-visible,
-.toggle-password:focus-visible {
-  outline: 3px solid rgba(227, 180, 75, 0.7);
-  outline-offset: 2px;
-}
-
-@media (max-width: 768px) {
-  .profile-identity {
-    align-items: stretch;
-    margin-top: -46px;
-  }
-
-  .identity-info { padding-top: 0; }
-
-  .edit-top-btn {
-    width: 100%;
-    margin-top: 16px;
-    margin-inline-start: 0;
-  }
-
-  .avatar-large { width: 92px; height: 92px; }
-}
-
-@media (max-width: 480px) {
-  .avatar-large { width: 92px; height: 92px; font-size: 34px; }
-}
-
-/* =========================================================
-   §4.1locked: عمودان 892/430، بوكسات حقول، شريط دهبي، فوكس حلقة فقط
-   ========================================================= */
-.profile-page {
-  font-variant-numeric: tabular-nums;
-}
-
-.profile-body {
-  grid-template-columns: minmax(0, 892px) minmax(0, 430px);
-  column-gap: 22px;
-  row-gap: 20px;
-}
-
-.side-cards { gap: 20px; }
-
-.card {
-  position: relative;
-}
-
-.card::before {
+.profile-page .card::before {
   content: '';
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
   block-size: 3px;
-  background: linear-gradient(90deg, #e3b44b, #f2d27e);
+  background: linear-gradient(90deg, var(--gold-1, #e3b44b), var(--gold-2, #f2d27e));
   z-index: 1;
+  pointer-events: none;
 }
 
-.avatar-initial {
-  flex: 0 0 40px;
-  inline-size: 40px;
-  block-size: 40px;
+.profile-page .card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 18px 22px;
+  background: #fbfcfe;
+  border-bottom: 1px solid var(--line, #e6ecf4);
+  color: inherit;
+  font-size: inherit;
+}
+
+.profile-page .card-title-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.profile-page .card-icon,
+.profile-page .avatar-initial {
+  flex: 0 0 42px;
+  inline-size: 42px;
+  block-size: 42px;
   display: grid;
   place-items: center;
+}
+
+.profile-page .card-icon {
+  border-radius: 12px;
+  background: #fdf8ec;
+  border: 1px solid rgba(227, 180, 75, 0.45);
+  color: var(--navy-1, #0f1e3d);
+  font-size: 16px;
+}
+
+.profile-page .avatar-initial {
   border-radius: 50%;
-  background: linear-gradient(145deg, #1b2f5c, #0f1e3d);
+  background: linear-gradient(145deg, var(--navy-2, #1b2f5c), var(--navy-1, #0f1e3d));
   color: #fff;
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px rgba(227, 180, 75, 0.85);
+}
+
+.profile-page .card-header h2 {
+  margin: 0;
+  color: var(--navy-1, #0f1e3d);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.profile-page .card-subtitle {
+  margin: 3px 0 0;
+  color: var(--ink-3, #8a97ac);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.profile-page .edit-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #fdf3d7;
+  border: 1px solid rgba(200, 154, 51, 0.5);
+  color: #7a5a12;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.profile-page .edit-indicator i {
+  font-size: 10px;
+}
+
+.profile-page .card-body {
+  padding: 24px;
+}
+
+/* =========================================================
+   Form Sections — تصفير بوكس الجلوبال (body .form-section)
+   ========================================================= */
+.profile-page .profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+/* العنصر المضيف لملخص الأخطاء فاضي وهو مخفي — من غير
+   display:contents كان بياكل gap من الـ flex */
+.profile-page .profile-form > app-error-summary {
+  display: contents;
+}
+
+.profile-page .form-section {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.profile-page .form-section-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 0;
+  background: transparent;
+  border-bottom: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.profile-page .form-section-header::after {
+  content: '';
+  flex: 1;
+  min-inline-size: 24px;
+  block-size: 1px;
+  background: var(--line, #e6ecf4);
+}
+
+.profile-page .section-badge {
+  flex: 0 0 32px;
+  inline-size: 32px;
+  block-size: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--navy-1, #0f1e3d);
+  color: var(--gold-2, #f2d27e);
+  font-size: 13px;
+}
+
+.profile-page .section-titles {
+  min-inline-size: 0;
+}
+
+.profile-page .section-titles h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink, #1f2e4a);
+  line-height: 1.45;
+}
+
+.profile-page .section-titles p {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-3, #8a97ac);
+  line-height: 1.5;
+}
+
+.profile-page .section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.profile-page .form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* فيلد وحيد في القسم (الاسم الكامل لغير المتقدم) —
+   بعرض كامل كان متمدد زيادة، فله سقف عرض متناسب */
+.profile-page .span-all {
+  grid-column: 1 / -1;
+  inline-size: min(560px, 100%);
+  justify-self: start;
+}
+
+/* =========================================================
+   Form Group & Inputs — تصفير margin الجلوبال
+   ========================================================= */
+.profile-page .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.profile-page .form-group label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-2, #5a6a85);
+  line-height: 1.5;
+}
+
+.profile-page .required {
+  color: var(--danger, #b42318);
+}
+
+.profile-page .input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.profile-page .input-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  inline-size: 20px;
+  display: grid;
+  place-items: center;
+  color: var(--ink-3, #8a97ac);
+  font-size: 14px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.profile-page .input-wrapper:focus-within .input-icon {
+  color: var(--navy-1, #0f1e3d);
+}
+
+.profile-page .form-control {
+  inline-size: 100%;
+  block-size: 46px;
+  min-block-size: 46px;
+  padding-block: 0;
+  padding-inline-start: 38px;
+  padding-inline-end: 14px;
+  border: 1px solid var(--line-2, #dde5f0);
+  border-radius: var(--r-field, 11px);
+  background: #fff;
+  color: var(--ink, #1f2e4a);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: none;
+  outline: none;
+  transition: border-color 160ms, box-shadow 160ms, background-color 160ms;
+}
+
+.profile-page .form-control::placeholder {
+  color: var(--ink-3, #8a97ac);
+  font-weight: 500;
+}
+
+.profile-page .form-control:hover:not(:focus) {
+  border-color: #c6d3e6;
+}
+
+.profile-page .form-control:focus {
+  border-color: var(--gold-1, #e3b44b);
+  box-shadow: var(--focus, 0 0 0 3px rgba(227, 180, 75, 0.35));
+}
+
+.profile-page .form-control.readonly,
+.profile-page .form-control[readonly] {
+  background: #f8fafc;
+  border-color: var(--line, #e6ecf4);
+  color: var(--ink, #1f2e4a);
+  cursor: default;
+}
+
+.profile-page .form-control.ltr-input,
+.profile-page .form-control[dir='ltr'] {
+  direction: ltr;
+  text-align: left;
+  letter-spacing: 0.4px;
+  padding-inline-start: 14px;
+  padding-inline-end: 38px;
+}
+
+/* القوائم المنسدلة — نفس سهم _ui.css */
+.profile-page .input-wrapper select.form-control {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-inline-end: 38px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2f5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+  background-size: 16px;
+}
+
+/* =========================================================
+   Password Toggle
+   ========================================================= */
+.profile-page .toggle-password {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  inline-size: 38px;
+  block-size: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-3, #8a97ac);
+  font-size: 14px;
+  cursor: pointer;
+  z-index: 3;
+  transition: background-color 160ms, color 160ms;
+}
+
+.profile-page .toggle-password:hover {
+  background: rgba(31, 65, 104, 0.08);
+  color: var(--navy-1, #0f1e3d);
+}
+
+.profile-page .toggle-password:focus-visible {
+  outline: none;
+  box-shadow: var(--focus, 0 0 0 3px rgba(227, 180, 75, 0.35));
+}
+
+.profile-page .input-wrapper:has(.toggle-password) .form-control {
+  padding-inline-end: 48px;
+}
+
+/* =========================================================
+   Errors — الأيقونة من body .field-error::before في _ui.css
+   ========================================================= */
+.profile-page .field-error {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--danger, #b42318);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.profile-page .form-control.input-error {
+  border-color: #e7a9a2;
+  background-color: #fef6f5;
+}
+
+.profile-page .form-control.input-error:focus {
+  border-color: var(--danger, #b42318);
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.14);
+}
+
+/* =========================================================
+   Form Actions
+   ========================================================= */
+.profile-page .form-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line, #e6ecf4);
+}
+
+.profile-page .form-actions .btn {
+  min-block-size: 44px;
+}
+
+.profile-page .form-actions .btn--primary {
+  box-shadow: 0 6px 16px -8px rgba(15, 30, 61, 0.5);
+}
+
+/* =========================================================
+   Summary Card
+   ========================================================= */
+.profile-page .summary-card {
+  padding: 24px 22px;
+}
+
+.profile-page .summary-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line, #e6ecf4);
+}
+
+.profile-page .summary-card .summary-avatar {
+  flex: 0 0 68px;
+  inline-size: 68px;
+  block-size: 68px;
+  font-size: 26px;
+}
+
+.profile-page .summary-name {
+  margin: 2px 0 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--navy-1, #0f1e3d);
   font-size: 16px;
   font-weight: 800;
+  line-height: 1.45;
 }
 
-.form-section {
-  background: transparent;
-  border: none;
-  padding: 0;
-  margin-bottom: 20px;
+.profile-page .summary-section {
+  margin-top: 18px;
 }
 
-.form-section::before { display: none; }
-
-.form-section-header {
-  margin-bottom: 12px;
-  padding-bottom: 10px;
+.profile-page .summary-section + .summary-section {
+  padding-top: 18px;
+  border-top: 1px solid var(--line, #e6ecf4);
 }
 
-.section-body { gap: 12px; }
-
-.form-row { gap: 12px; }
-
-.form-group {
-  border: 1px solid #dfe8f4;
-  border-radius: 14px;
-  padding: 16px 18px;
-  background: #fff;
-  margin-bottom: 0;
-}
-
-.form-group:focus-within {
-  box-shadow: 0 0 0 3px rgba(227, 180, 75, 0.35);
-}
-
-.form-group label {
+.profile-page .summary-heading {
+  margin: 0 0 6px;
+  color: var(--ink-3, #8a97ac);
   font-size: 12px;
-  color: #5a6a85;
+  font-weight: 800;
+  line-height: 1.5;
 }
 
-.form-control {
-  min-height: 0;
-  padding: 0 42px 0 14px;
-  border: none;
-  background: transparent;
-  font-size: 15px;
-  font-weight: 500;
-  color: #1f2e4a;
-  box-shadow: none;
+.profile-page .info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 50px;
+  padding-block: 6px;
 }
 
-.form-control.readonly,
-.form-control[readonly] {
-  background: transparent;
-  border: none;
+.profile-page .info-row + .info-row {
+  border-top: 1px solid #eff3f9;
 }
 
-.form-control:focus {
-  border: none;
-  box-shadow: none;
-  background: transparent;
+.profile-page .info-label-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
 }
 
-.input-wrapper select.form-control {
-  padding-left: 40px;
+.profile-page .small-info-icon {
+  flex: 0 0 32px;
+  inline-size: 32px;
+  block-size: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #f4f7fc;
+  border: 1px solid var(--line, #e6ecf4);
+  color: var(--ink-2, #5a6a85);
+  font-size: 12px;
 }
 
-.notify-btn {
-  width: 100%;
-  justify-content: center;
-  text-align: center;
-  margin-top: 12px;
+.profile-page .info-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-2, #5a6a85);
+  line-height: 1.5;
 }
 
-.btn:focus-visible,
-.toggle-password:focus-visible,
-.form-control:focus-visible {
-  outline: 3px solid rgba(227, 180, 75, 0.35);
-  outline-offset: 2px;
+.profile-page .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
 }
 
-@media (max-width: 1100px) {
-  .profile-body { grid-template-columns: 1fr; }
+.profile-page .status-pill.active {
+  background: #eaf6ef;
+  border-color: #cbe8d6;
+  color: #2f6b45;
+}
+
+.profile-page .status-pill.inactive {
+  background: #f1f5f9;
+  border-color: var(--line, #e6ecf4);
+  color: var(--ink-2, #5a6a85);
+}
+
+.profile-page .status-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.profile-page .role-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid var(--line-2, #dde5f0);
+  border-radius: 999px;
+  background: #eef3fa;
+  color: var(--navy-1, #0f1e3d);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.profile-page .role-badge i {
+  font-size: 11px;
+}
+
+.profile-page .summary-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 8px;
+}
+
+.profile-page .summary-row + .summary-row {
+  border-top: 1px solid #eff3f9;
+}
+
+.profile-page .summary-label {
+  flex-shrink: 0;
+  color: var(--ink-2, #5a6a85);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.profile-page .summary-value {
+  min-inline-size: 0;
+  text-align: end;
+  color: var(--ink, #1f2e4a);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+/* =========================================================
+   Responsive
+   ========================================================= */
+@media (max-width: 1024px) {
+  .profile-page .profile-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .profile-page .hero-row {
+    flex-wrap: wrap;
+  }
+
+  .profile-page .hero-title {
+    font-size: 19px;
+  }
+
+  .profile-page .hero-act {
+    inline-size: 100%;
+    min-block-size: 44px;
+    justify-content: center;
+    margin-inline-start: 0;
+  }
+
+  .profile-page .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-page .card-header {
+    padding: 15px 18px;
+  }
+
+  .profile-page .card-body {
+    padding: 18px;
+  }
+
+  .profile-page .summary-card {
+    padding: 20px 18px;
+  }
+
+  .profile-page .form-actions {
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .profile-page .form-actions .btn {
+    inline-size: 100%;
+    flex: none;
+  }
+
+  .profile-page .form-actions .save-btn {
+    order: -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-page *,
+  .profile-page *::before,
+  .profile-page *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

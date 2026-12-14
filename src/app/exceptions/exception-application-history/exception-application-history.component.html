@@ -1,4 +1,4 @@
-<div class="detail-page" dir="rtl">
+<div class="detail-page exc-page">
   <app-page-spinner *ngIf="isLoading" text="جارٍ تحميل سجل تعديلات الطلب..."></app-page-spinner>
 
   <a class="back-link" [routerLink]="[basePath + '/applications']">
@@ -9,21 +9,51 @@
   <header class="hero">
     <span class="hero-rings" aria-hidden="true"></span>
     <div class="hero-row">
-      <div class="medal"><i class="fa-solid fa-clock-rotate-left"></i><span class="live"></span></div>
+      <div class="medal"><i class="fa-solid fa-clock-rotate-left"></i></div>
       <div class="hero-text">
         <h1 class="hero-title">{{ applicantName || 'سجل تعديلات الطلب' }}</h1>
         <span class="hairline"></span>
-        <p class="hero-sub" *ngIf="referenceCode">كود الطلب: <span class="ltr-num">{{ referenceCode }}</span></p>
-        <p class="hero-sub" *ngIf="!referenceCode">سجل تعديلات بيانات الطلب: من عدّل، ومتى، والحقل والقيمة قبل التعديل وبعده.</p>
+        <p class="hero-sub">
+          <span *ngIf="referenceCode">كود الطلب: <span class="ltr-num">{{ referenceCode }}</span></span>
+          <span *ngIf="prizeTitle">• {{ prizeTitle }}</span>
+          <span *ngIf="sectorTitle">• {{ sectorTitle }}</span>
+          <span *ngIf="!referenceCode && !prizeTitle && !sectorTitle">سجل تعديلات بيانات الطلب: من عدّل، ومتى، والحقل والقيمة قبل التعديل وبعده.</span>
+        </p>
       </div>
     </div>
   </header>
+
+  <section class="history-summary" *ngIf="!isLoading && rows.length > 0" aria-label="ملخص السجل">
+    <div class="history-summary-item">
+      <span class="history-summary-icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left"></i></span>
+      <span class="history-summary-text">
+        <span class="history-summary-label">عدد التعديلات</span>
+        <strong class="history-summary-value ltr-num">{{ rows.length }}</strong>
+      </span>
+    </div>
+    <div class="history-summary-item">
+      <span class="history-summary-icon" aria-hidden="true"><i class="fa-regular fa-clock"></i></span>
+      <span class="history-summary-text">
+        <span class="history-summary-label">آخر تعديل</span>
+        <strong class="history-summary-value ltr-num">{{ lastChangeLabel }}</strong>
+      </span>
+    </div>
+    <div class="history-summary-item">
+      <span class="history-summary-icon" aria-hidden="true"><i class="fa-solid fa-user-pen"></i></span>
+      <span class="history-summary-text">
+        <span class="history-summary-label">آخر من عدّل</span>
+        <strong class="history-summary-value" dir="auto">{{ lastActorName }}</strong>
+      </span>
+    </div>
+  </section>
 
   <section class="history-section">
     <app-exception-history-table *ngIf="!isLoading && rows.length > 0" [rows]="rows"
       [showRestore]="false"></app-exception-history-table>
     <div class="empty-state" *ngIf="!isLoading && rows.length === 0">
-      <p class="empty-title">مفيش تعديلات مسجلة</p>
+      <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox"></i></span>
+      <p class="empty-title">لا توجد تعديلات مسجلة</p>
+      <p class="empty-sub">لسه ما فيش أي تعديل متسجل على هذا الطلب.</p>
     </div>
   </section>
 </div>

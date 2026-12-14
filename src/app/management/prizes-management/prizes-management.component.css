@@ -116,16 +116,6 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 16px 30px -10px rgba(185, 138, 30, 0.7);
 }
 
-.online-dot {
-  position: absolute;
-  bottom: 2px;
-  inset-inline-start: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--success);
-  border: 2px solid var(--primary);
-}
 
 .welcome-text {
   flex: 1;
@@ -1014,17 +1004,15 @@ table tbody td {
 .prizes-page .btn { border-radius: 14px; }
 .prizes-page .btn.btn-primary,
 .prizes-page .btn-add-user {
-  background: var(--tm-navy, #0f1e3d);
-  background-image: none;
-  color: #ffffff;
-  border: 1.5px solid var(--tm-gold, #e3b44b);
+  background: linear-gradient(145deg, #f0d27a, var(--tm-gold, #e3b44b) 55%, #c99a2e);
+  color: #0f1e3d;
+  border: 1.5px solid #b98d20;
   border-radius: 14px;
-  box-shadow: none;
+  box-shadow: 0 10px 22px -10px rgba(201, 154, 46, 0.55);
 }
 .prizes-page .btn.btn-primary:hover:not(:disabled),
 .prizes-page .btn-add-user:hover:not(:disabled) {
-  background: var(--tm-navy-2, #1b2f5c);
-  background-image: none;
+  background: linear-gradient(145deg, #f6dd96, #eec95f 55%, #d4a437);
 }
 .prizes-page .btn.btn-primary:disabled,
 .prizes-page .btn-add-user:disabled {

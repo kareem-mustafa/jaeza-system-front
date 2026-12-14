@@ -242,6 +242,12 @@
   transform: rotate(180deg);
 }
 
+/* بعد النقل لـ <body> (DropdownPortal): الموضع والطبقة من الـportal —
+   ثابت تحت الزر مباشرة وفوق الجداول والبانر فلا يُدفن تحت أي عنصر ظاهر */
+.admin-reports .combo-panel.dropdown-portal-menu {
+  margin: 0;
+}
+
 .admin-reports .combo-panel {
   position: absolute;
   z-index: 30;

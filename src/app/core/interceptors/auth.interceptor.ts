@@ -57,7 +57,12 @@ export class AuthInterceptor implements HttpInterceptor {
     let authReq = req;
 
     if (!shouldSkipAuth || isRegisterComplete) {
-      const token = this.authService.getToken();
+      // /register/complete محمي بالـauth في الباك: المستخدم الجديد لسه
+      // معندوش جلسة، فبنبعت توكن التحقق المؤقت اللي رجّعه /register/verify
+      // (من غيره الباك بيرفض الإكمال بـUNAUTHENTICATED: «غير مسجّلين في النظام»)
+      const token =
+        this.authService.getToken() ??
+        (isRegisterComplete ? this.authService.getTempToken() : null);
       if (token) {
         authReq = req.clone({
           setHeaders: {
@@ -71,6 +76,13 @@ export class AuthInterceptor implements HttpInterceptor {
       catchError((error: HttpErrorResponse) => {
         const code = getErrorCode(error);
 
+        // التوكن اللي الطلب ده اتبعت بيه فعلًا — بنقارنه بالمتخزن
+        // دلوقتي عشان تاب تاني بدّل الجلسة (دخول/تجديد) أثناء الطلب
+        // ميتمسحش توكّنه الجديد بخطأ طلب قديم.
+        const sentToken =
+          authReq.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ??
+          null;
+
         if (error.status === 401) {
           const isSessionEnded =
             code === 'SESSION_EXPIRED' ||
@@ -79,11 +91,34 @@ export class AuthInterceptor implements HttpInterceptor {
 
           this.applyArabicMessage(error, 401, code);
 
-          if (isSessionEnded) {
-            this.authService.clearAuthData();
-            this.router.navigate(['/sign-in'], {
-              queryParams: { reason: 'session_expired' },
-            });
+          // أي 401 على طلب كان مرفقًا بتوكن يعني الجلسة انتهت/اترفضت —
+          // نمسحها ونطلّع المستخدم من غير انتظار كود خطأ معين من الباك،
+          // وإلا يفضل الواجهة فاكرة إنه مسجل بتوكن ميت. (طلبات الدخول
+          // نفسها مستثناة بـshouldSkipAuth فلا تتأثر محاولات الدخول.)
+          const hadAuthToken =
+            !shouldSkipAuth && authReq.headers.has('Authorization');
+
+          // لو التوكن المتخزن دلوقتي مختلف عن اللي اتبعت بيه الطلب،
+          // يبقى تاب تاني جدّد الجلسة أثناء الطلب — الطلب ده فشل
+          // بتوكنه القديم بس، والجلسة الحالية سليمة فمنمسحهاش
+          // ومنحوّلش لصفحة الدخول. (المسح نفسه مشروط بالتوكن
+          // المرفوض كطبقة حماية تانية في AuthService.)
+          const currentToken = this.authService.getToken();
+          const tokenRotated = !!currentToken && currentToken !== sentToken;
+
+          // إكمال التسجيل مستثنى: لو توكن التحقق اترفض، الخطأ يظهر في
+          // صفحة التسجيل نفسها — مش تحويل لصفحة الدخول في نص التسجيل
+          if (
+            !isRegisterComplete &&
+            !tokenRotated &&
+            (isSessionEnded || hadAuthToken)
+          ) {
+            this.authService.clearAuthData(sentToken ?? undefined);
+            if (!this.router.url.startsWith('/sign-in')) {
+              this.router.navigate(['/sign-in'], {
+                queryParams: { reason: 'session_expired' },
+              });
+            }
           }
         }
 
@@ -113,17 +148,16 @@ export class AuthInterceptor implements HttpInterceptor {
             lowerMsg.includes('غير مسموح لك بالوصول إلى هذا الحساب');
 
           if (isAccountNotAllowed) {
-            this.authService.clearAuthData();
+            this.authService.clearAuthData(sentToken ?? undefined);
             this.router.navigate(['/sign-in'], {
               queryParams: {
                 reason: 'account_not_allowed'
               },
             });
-          } else {
-            this.router.navigate(['/sign-in'], {
-              queryParams: { reason: 'forbidden' },
-            });
           }
+          // أي 403 تاني معناه «صلاحية ناقصة على المورد ده» بس —
+          // الجلسة نفسها صالحة، فمنحوّلش المستخدم لصفحة الدخول:
+          // الخطأ بيترمي تحت والصفحة الحالية تعرض رسالته العربية.
         }
 
         // 409 (تعارض) و 429 (طلبات كتير): رسالة عربية واضحة

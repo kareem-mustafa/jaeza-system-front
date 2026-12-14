@@ -40,11 +40,12 @@
         role="option"
         [class.exc-search-option-active]="i === activeIndex"
         [attr.aria-selected]="i === activeIndex"
+        [attr.title]="suggestion.label"
         (click)="selectSuggestion(suggestion)"
         (mouseenter)="onSuggestionEnter(i)"
       >
         <span class="exc-search-option-label">{{ suggestion.label }}</span>
-        <span class="exc-search-option-sub ltr-num" *ngIf="suggestion.sub">{{ suggestion.sub }}</span>
+        <span class="exc-search-option-sub ltr-num" *ngIf="suggestion.sub" [attr.title]="suggestion.sub">{{ suggestion.sub }}</span>
       </div>
     </ng-container>
   </div>

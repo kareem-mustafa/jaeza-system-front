@@ -145,51 +145,93 @@
     </button>
   </app-empty-state>
 
-  <!-- Cards -->
+  <!-- Cards — كارت الدور: تسمية فوق الكارت + شريط علوي ملوّن حسب الدور -->
   <div class="sup-grid card-grid" *ngIf="!loading && filteredApplications.length > 0">
+   <div class="sup-role-wrap" *ngFor="let app of paginatedApplications; trackBy: trackByAppId">
+    <strong class="sup-role-label">{{ roleArea === 'judge' ? 'المحكّم' : 'الإدارة' }}</strong>
     <article
-      class="card card--entity is-clickable"
-      *ngFor="let app of paginatedApplications; trackBy: trackByAppId"
+      class="card card--entity sup-card is-clickable"
+      [class.role--judge]="roleArea === 'judge'"
+      [class.role--admin]="roleArea !== 'judge'"
       (click)="viewDetails(app)"
     >
-      <!-- المتقدم + الحالة -->
+      <!-- الحالة + زر الملاحظة | المتقدم -->
       <div class="sup-top">
-        <div class="sup-owner">
-          <div class="sup-avatar" aria-hidden="true">{{ getApplicantInitial(app) }}</div>
-          <div class="sup-owner-info">
-            <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
-            <span class="sup-owner-email" [title]="getApplicantEmail(app)">{{ getApplicantEmail(app) }}</span>
-          </div>
+        <div class="sup-top__start">
+          <app-status-badge
+            [tone]="statusTone(getStatusColor(app.status))"
+            icon="circle"
+            [label]="getStatusLabel(app.status)"
+          ></app-status-badge>
+          <button
+            type="button"
+            class="sup-note-toggle"
+            *ngIf="hasCardNote(app)"
+            [attr.aria-expanded]="isNoteOpen(app)"
+            title="ملاحظة على هذا الطلب"
+            (click)="toggleNote(app, $event)"
+          >
+            <i class="fa-solid fa-note-sticky" aria-hidden="true"></i>
+            <span>يرجى فتح الملاحظة</span>
+          </button>
         </div>
-        <app-status-badge
-          [tone]="statusTone(getStatusColor(app.status))"
-          icon="circle"
-          [label]="getStatusLabel(app.status)"
-        ></app-status-badge>
+        <div class="sup-owner-info">
+          <span class="sup-owner-name">{{ getApplicantName(app) }}</span>
+          <span class="sup-owner-email" [title]="getApplicantEmail(app)">{{ getApplicantEmail(app) }}</span>
+        </div>
+      </div>
+
+      <!-- ملاحظة على الطلب — تفتح من زرار «يرجى فتح الملاحظة» زي التصميم -->
+      <div class="sup-note-pop" *ngIf="isNoteOpen(app)" (click)="$event.stopPropagation()">
+        <strong class="sup-note-pop__title">ملاحظة الإدارة</strong>
+        <div class="sup-note-pop__meta" *ngIf="getCardNoteAuthor(app) || getCardNote(app)?.createdAt">
+          <span *ngIf="getCardNoteAuthor(app)">{{ getCardNoteAuthor(app) }}</span>
+          <span *ngIf="getCardNote(app)?.createdAt as noteDate">— {{ formatDateTime(noteDate) }}</span>
+        </div>
+        <p class="sup-note-pop__text">{{ getCardNote(app)?.body || getLatestNote(app) }}</p>
       </div>
 
       <!-- الجائزة -->
       <p class="sup-award">
-        <i class="fa-solid fa-trophy"></i>
+        <i class="fa-solid fa-trophy" aria-hidden="true"></i>
         <span>{{ getAwardTitle(app) }}</span>
       </p>
 
-      <!-- الكود + التاريخ + الأبحاث + المحكّمون -->
+      <!-- البيانات — بنفس ترتيب شرايح التصميم -->
       <div class="sup-meta">
-        <span class="sup-ref">{{ app.referenceCode || '—' }}</span>
+        <span class="sup-chip sup-ref">
+          رقم الطلب: <strong dir="ltr">{{ app.referenceCode || '—' }}</strong>
+        </span>
+        <span class="sup-chip" *ngIf="getApplicantAffiliation(app)" [title]="getApplicantAffiliation(app)">
+          الكلية والدرجة: <strong>{{ getApplicantAffiliation(app) }}</strong>
+        </span>
         <span class="sup-chip">
-          <i class="fa-regular fa-calendar"></i>
-          {{ formatDate(app.createdAt) }}
+          تاريخ التقديم: <strong>{{ formatDateTime(app.createdAt) }}</strong>
+        </span>
+        <span class="sup-chip">
+          الأبحاث: <strong>{{ getJournalsCount(app) }}</strong>
         </span>
         <span
           class="sup-chip"
           *ngIf="roleArea !== 'judge'"
           [class.sup-chip--warn]="getJudgesCount(app) === 0"
+          [title]="getJudgesCount(app) === 0 ? 'لم يُعيَّن محكّم بعد' : ''"
         >
-          <i class="fa-solid fa-user-tie"></i>
-          المحكّمون: <strong>{{ getJudgesCount(app) }}</strong>
+          المحكّمون: <strong>{{ getJudgesProgress(app) }}</strong>
+        </span>
+        <span class="sup-chip" *ngIf="getEligibilityLabel(app)" [class.sup-chip--warn]="getEligibilityLabel(app) === 'ممنوع'">
+          أهلية التقديم: <strong>{{ getEligibilityLabel(app) }}</strong>
+        </span>
+        <span class="sup-chip" *ngIf="app.updatedAt">
+          آخر تحديث: <strong>{{ formatDate(app.updatedAt) }}</strong>
+        </span>
+        <span class="sup-chip">
+          الخطوة الجاية: <strong>{{ getNextStep(app) }}</strong>
         </span>
       </div>
+
+      <!-- ملاحظات المحكّم في وضع المحكّم -->
+      <app-applicant-notes *ngIf="roleArea === 'judge' && app._id" [applicationId]="app._id"></app-applicant-notes>
 
       <!-- الأزرار -->
       <div class="sup-actions" (click)="$event.stopPropagation()">
@@ -224,7 +266,7 @@
             aria-label="تعيين محكّمين"
           >
             <i class="fa-solid fa-user-tie"></i>
-            تعيين محكّم
+            تعيين محكّمين
           </button>
 
           <button
@@ -240,6 +282,7 @@
         </ng-template>
       </div>
     </article>
+   </div>
   </div>
 
   <app-pagination
@@ -336,7 +379,7 @@
             <i class="fa-solid fa-chevron-down trigger-arrow"></i>
           </button>
 
-          <div class="judge-dropdown-menu" *ngIf="judgeDropdownOpen">
+          <div class="judge-dropdown-menu" *ngIf="judgeDropdownOpen" role="listbox" aria-label="المحكّمون">
             <div class="dropdown-search">
               <i class="fa-solid fa-search"></i>
               <input

@@ -3,159 +3,17 @@
    Only sign-in specific rules live here. */
 @import '../auth-shared.css';
 
-/* ---- Form options (forgot password link) ---- */
+/* ---- Form options (remember-me + forgot password link) ---- */
 .form-options {
   display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  margin-bottom: 22px;
-}
-
-.forgot-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
-  font-size: 13.5px;
-  color: var(--primary);
-  cursor: pointer;
-  font-weight: 600;
-  transition: color 0.25s var(--ease);
-}
-
-.forgot-link:hover {
-  color: var(--navy-deep);
-  text-decoration: underline;
-}
-
-.forgot-link:focus-visible,
-.signup-link:focus-visible {
-  outline: 2px solid var(--accent-2);
-  outline-offset: 3px;
-  border-radius: 4px;
-}
-
-/* ---- Divider ---- */
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  margin: 24px 0 18px;
-}
-
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border-light);
-}
-
-.divider span {
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-/* ---- Sign up link ---- */
-.signup-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
-  font-size: 13.5px;
-  color: var(--primary);
-  font-weight: 700;
-  cursor: pointer;
-  text-decoration: none;
-  transition: color 0.25s var(--ease);
-}
-
-.signup-link:hover {
-  color: var(--navy-deep);
-  text-decoration: underline;
-}
-
-/* ============================================================
-   توحيد بصري — prompt-20 (٤.١): الكارت والبانل والحقول والزرار الذهبي
-   auth-shared.css خارج النطاق — التجاوزات هنا تتغلب عليه حسب ترتيب الاستيراد.
-   ============================================================ */
-:host {
-  --input-bg: var(--bg-white);
-  --input-border: var(--border);
-  --input-border-hover: var(--border);
-  --input-text: var(--text-dark);
-  --input-placeholder: var(--text-light);
-  --input-focus: var(--amber-border);
-  --input-ring: rgba(224, 182, 74, 0.18);
-}
-.page-container { background: var(--bg-page); }
-.university-section { background: linear-gradient(135deg, var(--primary), var(--primary-darker)); }
-.logo-icon, .award-icon { color: var(--amber); }
-.eyebrow {
-  color: var(--amber);
-  border-color: rgba(242, 193, 78, 0.4);
-  background: rgba(242, 193, 78, 0.1);
-}
-.form-container {
-  background: var(--bg-white);
-  border: 1px solid var(--border-light);
-  border-radius: 20px;
-  box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06));
-}
-.form-container::before { background: linear-gradient(90deg, var(--primary), var(--amber-border)); }
-.input-container input:not(.otp-input),
-.input-container select {
-  background: var(--bg-white);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding-block: 12px;
-  padding-inline: 14px;
-}
-.input-container input::placeholder,
-.input-container select::placeholder { color: var(--text-light); }
-.input-container input:focus,
-.input-container select:focus {
-  border-color: var(--amber-border);
-  box-shadow: 0 0 0 3px rgba(224, 182, 74, 0.18);
-}
-.validation-message { color: var(--danger-text); }
-/* صيغة (ج) — نفس auth-shared.css: navy + حد ذهبي، من غير gold gradient */
-.submit-button,
-.submit-button.success-btn {
-  background: #0f1e3d;
-  color: #ffffff;
-  border: 1.5px solid #e3b44b;
-}
-.submit-button:hover:not(:disabled),
-.submit-button.success-btn:hover:not(:disabled) {
-  background: #1b2f5c;
-}
-.submit-button:disabled {
-  background: var(--bg-soft);
-  border-color: var(--border-light);
-  color: var(--text-muted);
-}
-.submit-button:disabled { opacity: 0.55; }
-.divider span { color: var(--text-muted); }
-.form-footer { color: var(--text-muted); }
-.signup-link { color: var(--primary); }
-
-/* ---- تذكرني: native checkbox مخصص (الـlabel كله قابل للضغط) ---- */
-.form-options {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  margin-bottom: 22px;
 }
 
+/* ---- تذكّرني: checkbox مخصص بألوان الموقع (الـlabel كله قابل للضغط) ---- */
 .remember-me {
   display: inline-flex;
   align-items: center;
@@ -163,7 +21,7 @@
   margin: 0;
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--text-body, #374151);
+  color: var(--text-body);
   cursor: pointer;
   user-select: none;
 }
@@ -191,6 +49,110 @@
 }
 
 .remember-me input[type='checkbox']:focus-visible {
-  outline: 3px solid #e3b44b;
+  outline: 3px solid var(--btn-ring);
   outline-offset: 2px;
+}
+
+.forgot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--primary);
+  cursor: pointer;
+  font-weight: 600;
+  transition: color 0.25s ease;
+}
+
+.forgot-link:hover {
+  color: var(--primary-darker);
+  text-decoration: underline;
+}
+
+/* ---- Divider ---- */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin: 24px 0 18px;
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-light);
+}
+
+.divider span {
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   صفحة تسجيل الدخول: من غير أي سكرول خالص — الصفحة بقفل ارتفاع
+   الشاشة والمحتوى بيتكفي جواه (الكارت في المنتصف رأسيًا).
+   الاستثناء الوحيد: الشاشات القصيرة جدًا (أقل من 480px ارتفاع)
+   بيرجع السكرول الطبيعي عشان المحتوى ميُقصش أبدًا.
+   ============================================================ */
+.page-container {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.form-section {
+  max-height: none;
+  overflow: visible;
+  align-items: center;
+  padding: 28px 30px;
+}
+
+.form-container {
+  margin: 0;
+}
+
+@media (max-height: 760px) {
+  .form-section { padding: 20px 24px; }
+  .form-header { margin-bottom: 18px; }
+  .form-icon { width: 48px; height: 48px; margin-bottom: 12px; font-size: 19px; }
+  .form-group { margin-bottom: 13px; }
+  .divider { margin: 18px 0 14px; }
+}
+
+@media (max-width: 900px) {
+  .form-section { align-items: flex-start; padding: 22px 16px 28px; }
+}
+
+@media (max-height: 480px) {
+  .page-container { height: auto; min-height: 100dvh; overflow: visible; }
+  .form-section { overflow: visible; }
+}
+
+/* ---- Sign up link ---- */
+.signup-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: 13.5px;
+  color: var(--primary);
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.signup-link:hover {
+  color: var(--primary-darker);
+  text-decoration: underline;
 }

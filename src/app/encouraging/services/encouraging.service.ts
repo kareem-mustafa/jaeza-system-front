@@ -19,6 +19,7 @@ import {
   EncouragingEvaluationInput,
   EncouragingMyEvaluation,
 } from '../models/encouraging.models';
+import { unwrap, unwrapList, unwrapProp } from '../../core/utils/api-response';
 
 interface SimpleResponse {
   success: boolean;
@@ -38,7 +39,7 @@ export class EncouragingService {
   createApplication(params: EncouragingCreateParams): Observable<EncouragingApplication> {
     return this.http
       .post<EncouragingApiResponse<EncouragingApplication>>(this.BASE, params.formData)
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   updateApplication(params: EncouragingUpdateParams): Observable<EncouragingApplication> {
@@ -47,7 +48,7 @@ export class EncouragingService {
         `${this.BASE}/${params.id}`,
         params.formData,
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   deleteApplication(id: string): Observable<SimpleResponse> {
@@ -61,13 +62,13 @@ export class EncouragingService {
   getApplication(id: string): Observable<EncouragingApplication> {
     return this.http
       .get<EncouragingApiResponse<EncouragingApplication>>(`${this.BASE}/${id}`)
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   getAllApplications(): Observable<EncouragingApplication[]> {
     return this.http
       .get<EncouragingApiResponse<EncouragingApplication[]>>(`${this.BASE}/all`)
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   getApplicationsByUserId(userId: string): Observable<EncouragingApplication[]> {
@@ -75,7 +76,7 @@ export class EncouragingService {
       .get<EncouragingApiResponse<EncouragingApplication[]>>(
         `${this.BASE}/user/${userId}`,
       )
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   getApplicationsByJudge(): Observable<EncouragingApplication[]> {
@@ -83,7 +84,7 @@ export class EncouragingService {
       .get<EncouragingApiResponse<EncouragingApplication[]>>(
         `${this.BASE}/judge`,
       )
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   /* ============================================================
@@ -98,7 +99,7 @@ export class EncouragingService {
         `${this.BASE}/${params.applicationId}/status`,
         { status: params.status, reason: params.reason },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   assignJudgers(
@@ -111,7 +112,7 @@ export class EncouragingService {
           judgeIds: params.judgeIds,
         },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /* ============================================================
@@ -141,7 +142,7 @@ export class EncouragingService {
       .pipe(
         map(
           (res) =>
-            res.data || { evaluations: [], summary: {} as EncouragingEvaluationSummary },
+            unwrap(res, 'بيانات التقييمات'),
         ),
       );
   }
@@ -153,7 +154,7 @@ export class EncouragingService {
       .get<EncouragingApiResponse<EncouragingEvaluationSummary>>(
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
-      .pipe(map((res) => res.data as EncouragingEvaluationSummary));
+      .pipe(map((res) => unwrap(res, 'بيانات التقييم') as EncouragingEvaluationSummary));
   }
 
   updateEvaluationStatus(
@@ -166,7 +167,7 @@ export class EncouragingService {
         `${this.BASE}/${applicationId}/evaluations/${evaluationId}/status`,
         { statusOfJudgment },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   deleteEvaluation(
@@ -189,7 +190,7 @@ export class EncouragingService {
         `${this.BASE}/${applicationId}/judges/me/start`,
         {},
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /** إنهاء التحكيم (PATCH /:id/judges/me/finish) */
@@ -199,7 +200,7 @@ export class EncouragingService {
         `${this.BASE}/${applicationId}/judges/me/finish`,
         {},
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /* ============================================================
@@ -234,7 +235,7 @@ export class EncouragingService {
         { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(
-        map((res) => res.data as EncouragingMyEvaluation),
+        map((res) => unwrap(res, 'بيانات التقييم') as EncouragingMyEvaluation),
         catchError((err: unknown) => {
           if (this.isNotFound(err)) {
             return of({ evaluation: null } as EncouragingMyEvaluation);
@@ -261,7 +262,7 @@ export class EncouragingService {
         { evaluation },
         { headers: { 'X-Silent-Error': '1' } },
       )
-      .pipe(map((res) => res.data?.evaluation as EncouragingEvaluation));
+      .pipe(map((res) => unwrapProp(res, 'evaluation', 'بيانات التقييم') as EncouragingEvaluation));
   }
 
   updateMyEvaluation(
@@ -275,6 +276,6 @@ export class EncouragingService {
         { evaluation },
         { headers: { 'X-Silent-Error': '1' } },
       )
-      .pipe(map((res) => res.data?.evaluation as EncouragingEvaluation));
+      .pipe(map((res) => unwrapProp(res, 'evaluation', 'بيانات التقييم') as EncouragingEvaluation));
   }
 }

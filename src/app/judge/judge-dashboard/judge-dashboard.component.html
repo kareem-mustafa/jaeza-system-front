@@ -7,9 +7,8 @@
       <header class="welcome-header">
         <div class="welcome-content">
 
-          <div class="welcome-avatar">
+          <div class="welcome-avatar" aria-hidden="true">
             <span>{{ getUserInitial(currentUser) }}</span>
-            <span class="online-dot"></span>
           </div>
 
           <div class="welcome-text">
@@ -17,35 +16,29 @@
               {{ greeting }}،
               <span class="user-name">{{ getUserDisplayName(currentUser) }}</span>
             </h1>
+            <p>تابع الطلبات المسندة إليك وتقارير التحكيم</p>
           </div>
 
-          <!-- الجائزة والقطاع على الشمال -->
-          <div class="selected-prize-info" *ngIf="selectedPrize">
-            <span class="prize-badge">
-              <i class="fas fa-award"></i>
+          <!-- الهيكل الأكاديمي المختار: الجائزة ← القطاع (على الشمال) -->
+          <div class="selected-prize-info" *ngIf="selectedPrize || selectedSector">
+            <span class="prize-badge" *ngIf="selectedPrize">
+              <i class="fas fa-award" aria-hidden="true"></i>
               {{ selectedPrize?.title || 'الجائزة المختارة' }}
             </span>
 
             <span class="prize-badge" *ngIf="selectedSector">
-              <i class="fas fa-layer-group"></i>
+              <i class="fas fa-layer-group" aria-hidden="true"></i>
               {{ selectedSector?.title || 'القطاع المختار' }}
             </span>
           </div>
 
-          <div class="selected-prize-info" *ngIf="!selectedPrize">
+          <div class="selected-prize-info" *ngIf="!selectedPrize && !selectedSector">
             <span class="prize-badge">
-              <i class="fas fa-info-circle"></i>
+              <i class="fas fa-info-circle" aria-hidden="true"></i>
               لم يتم اختيار جائزة
             </span>
           </div>
 
-        </div>
-
-        <div class="welcome-actions">
-          <button type="button" class="btn btn--view btn-hero-primary" (click)="goTo(getBaseRoute())">
-            <i class="fas fa-clipboard-list" aria-hidden="true"></i>
-            الطلبات المسندة إليّ
-          </button>
         </div>
       </header>
 
@@ -100,7 +93,7 @@
               <div class="quick-actions-grid">
 
                 <!-- Assigned Applications -->
-                <button class="btn btn--view" type="button" (click)="goTo(getBaseRoute())">
+                <button class="quick-action btn-soft" type="button" (click)="goTo(getBaseRoute())">
 
                   <i class="fas fa-clipboard-list"></i>
                   <span>الطلبات المسندة إليّ</span>
@@ -108,7 +101,7 @@
                 </button>
 
                 <!-- My Applications -->
-                <button class="btn btn--view" type="button" (click)="goTo(getMyApplicationsRoute())">
+                <button class="quick-action btn-soft" type="button" (click)="goTo(getMyApplicationsRoute())">
 
                   <i class="fas fa-file-circle-check"></i>
                   <span>طلباتي</span>
@@ -116,7 +109,7 @@
                 </button>
 
                 <!-- My Reports -->
-                <button class="btn btn--view" type="button" (click)="goTo('/judge/reports')">
+                <button class="quick-action btn-soft" type="button" (click)="goTo('/judge/reports')">
 
                   <i class="fas fa-file-pdf"></i>
                   <span>تقارير المحكّم</span>
@@ -124,7 +117,7 @@
                 </button>
 
                 <!-- Grievances: Scientific Publishing Only -->
-                <button class="btn btn--view" type="button" *ngIf="showGrievancesAction"
+                <button class="quick-action btn-soft" type="button" *ngIf="showGrievancesAction"
                   (click)="goTo('/judge/grievances')">
 
                   <i class="fas fa-scale-balanced"></i>
@@ -133,7 +126,7 @@
                 </button>
 
                 <!-- Profile -->
-                <button class="btn btn--view" type="button" (click)="goTo('/judge/profile')">
+                <button class="quick-action btn-soft" type="button" (click)="goTo('/judge/profile')">
 
                   <i class="fas fa-user-circle"></i>
                   <span>الملف الشخصي</span>

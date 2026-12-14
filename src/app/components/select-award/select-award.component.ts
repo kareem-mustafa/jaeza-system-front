@@ -1,7 +1,7 @@
 ﻿import { Component, OnInit, OnDestroy } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, forkJoin, of } from 'rxjs';
-import { catchError, takeUntil } from 'rxjs/operators';
+import { catchError, map, switchMap, takeUntil } from 'rxjs/operators';
 
 import { AwardService } from '../../core/services/award.service';
 import {
@@ -10,16 +10,13 @@ import {
 } from '../../core/services/eligibility.service';
 import { PrizeService } from '../../core/services/prize.service';
 import { SelectedPrizeService } from '../../core/services/selected-prize.service';
-import {
-  Award,
-  AWARD_STATUS_LABELS,
-  getAwardStatusColor,
-} from '../../core/models/award';
+import { Award, AWARD_STATUS_LABELS } from '../../core/models/award';
 import {
   getEffectiveAwardStatus,
 } from '../../core/utils/award-status';
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { finalize } from 'rxjs/operators';
 import {
   awardCategoryIdOf,
   awardCategoryTitleOf,
@@ -27,6 +24,7 @@ import {
   matchesAwardScope,
 } from '../../core/utils/award-scope';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
+import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
 
 @Component({
   selector: 'app-select-award',
@@ -52,14 +50,10 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   sectorFilters: string[] = [];
   statusFilters: string[] = [];
 
-  readonly statusSelectOptions: SearchableSelectOption[] = [
-    { value: 'open', label: 'مفتوحة' },
-    { value: 'closed', label: 'مغلقة' },
-    { value: 'closing', label: 'تنتهي قريبًا' },
-  ];
+  readonly currentYear = new Date().getFullYear();
 
   readonly awardChips: Array<{ value: string; label: string }> = [
-    { value: 'all', label: 'كل الجوائز' },
+    { value: 'all', label: 'الكل' },
     { value: 'open', label: 'مفتوحة' },
     { value: 'closed', label: 'مغلقة' },
     { value: 'closing', label: 'تنتهي قريبًا' },
@@ -92,7 +86,7 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.loadPrizeThenAwards();
+    this.loadAwards();
   }
 
   ngOnDestroy(): void {
@@ -103,15 +97,26 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   /* ============================================================
      Header — ديناميكي حسب الجائزة
   ============================================================ */
-  get pageTitle(): string {
-    return this.prize?.title || 'اختر الجائزة الفرعية';
+  get prizeTitle(): string {
+    return this.prize?.title || '';
+  }
+
+  /** عنوان الجائزة غالبًا بيبدأ بكلمة «جائزة» — نتجنّب تكرارها في الجملة. */
+  private get prizeLabel(): string {
+    const title = this.prizeTitle;
+    return title.startsWith('جائزة') ? title : `جائزة ${title}`;
   }
 
   get pageSubtitle(): string {
-    if (this.prize?.title) {
-      return `اختر الجائزة الفرعية التي ترغب في التقديم عليها ضمن جائزة ${this.prize.title}`;
+    if (this.prizeTitle) {
+      return `اختر الجائزة الفرعية التي ترغب في التقديم عليها ضمن ${this.prizeLabel}`;
     }
     return 'اختر الجائزة الفرعية التي ترغب في التقديم عليها';
+  }
+
+  get emptySubtitle(): string {
+    const context = this.prizeTitle ? ` ضمن ${this.prizeLabel}` : '';
+    return `لا توجد جوائز فرعية متاحة حاليًا${context}. تابعنا للحصول على آخر التحديثات.`;
   }
 
   private get basePath(): string {
@@ -119,71 +124,97 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   }
 
   /* ============================================================
-     تحميل الجائزة ثم الجوائز الفرعية
-  ============================================================ */
-  private loadPrizeThenAwards(): void {
-    const cached = this.selectedPrizeService.getSelectedPrize();
-
-    if (cached && String(cached._id) === String(this.prizeId)) {
-      this.prize = cached;
-      this.loadAwards();
-      return;
-    }
-
-    this.prizeService
-      .getPrizes()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          const prizes: Prize[] = res?.data || [];
-          this.prize =
-            prizes.find((p) => String(p._id) === String(this.prizeId)) || null;
-          this.loadAwards();
-        },
-        error: () => {
-          // نكمل تحميل الجوائز حتى لو فشل جلب الجائزة
-          this.loadAwards();
-        },
-      });
-  }
-
-  /* ============================================================
-     تحميل الجوائز الفرعية
+     تحميل الجوائز الفرعية كتلة واحدة
+     (جائزة + جوائز فرعية + أهلية الكروت) — لا عرض كروت قبل اكتمال الكل،
+     ولا سلسلة متداخلة (كانت: جوائز ← أوسمة ← أهلية).
   ============================================================ */
   loadAwards(): void {
     this.isLoading = true;
     this.error = '';
+    this.eligibilityByAwardId = {};
+
+    const cachedPrize = this.selectedPrizeService.getSelectedPrize();
+    const matchingCached =
+      cachedPrize && String(cachedPrize._id) === String(this.prizeId) ? cachedPrize : null;
+
+    const prizes$ = matchingCached
+      ? of({ data: [matchingCached] })
+      : this.prizeService
+          .getPrizes()
+          .pipe(catchError(() => of(null)));
 
     const request$ = this.categoryId
       ? this.awardService.getAwardsByCategoryId(this.categoryId)
       : this.awardService.getAwardsByTypeId(this.prizeId);
 
-    request$.pipe(takeUntil(this.destroy$)).subscribe({
-      next: (response) => {
-        this.isLoading = false;
+    let awardsError: unknown = null;
 
-        if (response.success) {
-          this.awards = (response.data || []).filter((award) =>
+    forkJoin({
+      prizesRes: prizes$,
+      awardsRes: request$.pipe(
+        catchError((err) => {
+          awardsError = err;
+          return of(null);
+        }),
+      ),
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap(({ prizesRes, awardsRes }) => {
+          const prizes: Prize[] = prizesRes?.data || [];
+          this.prize =
+            prizes.find((p) => String(p._id) === String(this.prizeId)) ||
+            matchingCached ||
+            this.prize;
+
+          if (awardsError) {
+            this.awards = [];
+            this.error =
+              getComponentErrorMessage(awardsError, 'حدث خطأ أثناء تحميل الجوائز الفرعية') ||
+              'تعذر تحميل الجوائز الفرعية. حاول مرة أخرى.';
+            return of([] as Array<AwardEligibility | null>);
+          }
+
+          if (!awardsRes?.success) {
+            this.awards = [];
+            this.error = awardsRes?.message || 'تعذر تحميل الجوائز الفرعية';
+            return of([] as Array<AwardEligibility | null>);
+          }
+
+          this.awards = (awardsRes.data || []).filter((award) =>
             matchesAwardScope(award, {
               prizeId: this.prizeId,
               categoryId: this.categoryId || undefined,
-            })
+            }),
           );
-          this.loadEligibility();
-        } else {
+
+          if (!this.awards.length) return of([] as Array<AwardEligibility | null>);
+
+          const requests = this.awards.map((award) =>
+            this.eligibilityService
+              .getEligibilityForAward(award, this.sectorTitle, this.prize?.title)
+              .pipe(catchError(() => of(null))),
+          );
+          return forkJoin(requests);
+        }),
+        finalize(() => {
+          this.isLoading = false;
+        }),
+      )
+      .subscribe({
+        next: (results) => {
+          const byId: Record<string, AwardEligibility | null> = {};
+          this.awards.forEach((award, index) => {
+            byId[award._id] = results[index] ?? null;
+          });
+          this.eligibilityByAwardId = byId;
+        },
+        error: () => {
+          // أخطاء المصادر الفردية مُمسوكة أعلاه — هذا احتياطي أخير فقط
           this.awards = [];
-          this.error = response.message || 'تعذر تحميل الجوائز الفرعية';
-        }
-      },
-      error: (err) => {
-        this.isLoading = false;
-        this.awards = [];
-        this.error = getComponentErrorMessage(
-          err,
-          'حدث خطأ أثناء تحميل الجوائز الفرعية'
-        );
-      },
-    });
+          this.error = 'تعذر تحميل الجوائز الفرعية. حاول مرة أخرى.';
+        },
+      });
   }
 
   get subAwardOptions(): SearchableSelectOption[] {
@@ -280,31 +311,6 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   /* ============================================================
      Actions
   ============================================================ */
-  /**
-   * أهلية التقديم لكل جائزة فرعية على الكروت — طلب صامت لكل كارت،
-   * وفشله لا يمنع شيئًا (fail-open). النشر العلمي لا يُسأل أصلًا.
-   */
-  private loadEligibility(): void {
-    this.eligibilityByAwardId = {};
-    if (!this.awards.length) return;
-
-    const requests = this.awards.map((award) =>
-      this.eligibilityService
-        .getEligibilityForAward(award, this.sectorTitle, this.prize?.title)
-        .pipe(catchError(() => of(null))),
-    );
-
-    forkJoin(requests)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((results) => {
-        const byId: Record<string, AwardEligibility | null> = {};
-        this.awards.forEach((award, index) => {
-          byId[award._id] = results[index] ?? null;
-        });
-        this.eligibilityByAwardId = byId;
-      });
-  }
-
   eligibilityOf(award: Award): AwardEligibility | null {
     return this.eligibilityByAwardId[award?._id] ?? null;
   }
@@ -319,15 +325,7 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     if (!awardId) return;
 
     const award = this.awards.find((item) => item._id === awardId) || null;
-    if (!this.canEnterAward(award)) {
-      this.error = award
-        ? `التقديم على هذه الجائزة الفرعية ${this.getStatusLabel(award)}`
-        : '';
-      return;
-    }
-
-    if (award && this.isEligibilityBlocked(award)) {
-      this.error = this.eligibilityOf(award)?.message || '';
+    if (!this.canEnterAward(award) || (award && this.isEligibilityBlocked(award))) {
       return;
     }
 
@@ -338,11 +336,16 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     });
   }
 
-  viewResults(awardId: string): void {
-    if (!awardId) return;
-    this.router.navigate([`${this.basePath}/results`], {
-      queryParams: { awardId },
-    });
+  /** نص زر الدخول — يفرّق بين المغلقة زمنيًا والممنوعة بسبب الأهلية. */
+  enterAwardLabel(award: Award): string {
+    if (this.isEligibilityBlocked(award)) return 'غير مؤهل للتقديم';
+    return this.canEnterAward(award) ? 'الدخول إلى الجائزة' : 'التقديم مغلق';
+  }
+
+  enterAwardIcon(award: Award): string {
+    return this.canEnterAward(award) && !this.isEligibilityBlocked(award)
+      ? 'fa-arrow-left'
+      : 'fa-lock';
   }
 
   /** ✅ لا يُسمح بالدخول إلا إذا كانت الجائزة مفتوحة فعليًا (تواريخ + حالة). */
@@ -372,6 +375,39 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
     return this.awards.filter((a) => this.isClosingSoon(a)).length;
   }
 
+  /** كروت الملخص الموحّدة (نفس كروت «طلباتي») — شريط التقدّم بيتحسب من الكل تلقائيًا. */
+  get statCards(): ExcStatCard[] {
+    const total = this.totalAwardsCount;
+    return [
+      {
+        label: 'كل الجوائز الفرعية',
+        value: total,
+        icon: 'fa-layer-group',
+        percent: 100,
+        unit: 'جائزة',
+        foot: 'كل الجوائز الفرعية — 100%',
+      },
+      {
+        label: 'المفتوحة',
+        value: this.openAwardsCount,
+        icon: 'fa-circle-check',
+        unit: `من ${total}`,
+      },
+      {
+        label: 'المغلقة',
+        value: this.closedAwardsCount,
+        icon: 'fa-circle-xmark',
+        unit: `من ${total}`,
+      },
+      {
+        label: 'تنتهي قريبًا',
+        value: this.closingSoonCount,
+        icon: 'fa-hourglass-half',
+        unit: `من ${total}`,
+      },
+    ];
+  }
+
   /* ============================================================
      Status helpers
   ============================================================ */
@@ -383,10 +419,6 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   getStatusClass(award: Award): string {
     const status = getEffectiveAwardStatus(award);
     return `status-${status}`;
-  }
-
-  getStatusColor(award: Award): string {
-    return getAwardStatusColor(getEffectiveAwardStatus(award));
   }
 
   /* ============================================================
@@ -403,20 +435,21 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   }
 
   formatDate(date: string): string {
-    if (!date) return '';
+    if (!date) return '—';
     try {
-      return new Intl.DateTimeFormat('ar-EG', {
+      // أرقام لاتينية زي باقي الصفحات (ltr-num) بدل الأرقام العربية-الهندية
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
       }).format(new Date(date));
     } catch {
-      return '';
+      return '—';
     }
   }
 
   retry(): void {
-    this.loadPrizeThenAwards();
+    this.loadAwards();
   }
 
   trackByAwardId(_: number, award: Award): string {
@@ -430,12 +463,15 @@ export class SelectAwardComponent implements OnInit, OnDestroy {
   getDaysRemaining(award: Award): number | null {
     if (!award?.endDate) return null;
 
-    const end = new Date(award.endDate).getTime();
-    if (isNaN(end)) return null;
+    const end = new Date(award.endDate);
+    if (isNaN(end.getTime())) return null;
 
-    const diff = end - Date.now();
-    if (diff < 0) return null;
+    // فرق بأيام التقويم: آخر يوم = 0 (مش Math.ceil اللي بيرجّع 1 لآخر يوم)
+    const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate()).getTime();
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
-    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    const diff = Math.round((endDay - today) / 86400000);
+    return diff < 0 ? null : diff;
   }
 }

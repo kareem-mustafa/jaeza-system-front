@@ -2,6 +2,11 @@
   display: block;
 }
 
+/* عرض أوسع قليلاً لأسطر الدرجات الطويلة */
+:host app-modal.exc-modal {
+  --app-modal-max-width: 560px;
+}
+
 .exc-finish-body {
   display: flex;
   flex-direction: column;
@@ -49,9 +54,15 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  padding-block: 5px;
+  border-block-end: 1px dashed #e9eef6;
   font-size: 12.5px;
   color: #334155;
   line-height: 1.6;
+}
+
+.exc-finish-lines li:last-child {
+  border-block-end: none;
 }
 
 .exc-finish-lines strong {
@@ -65,7 +76,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  align-items: baseline;
+  align-items: center;
   font-size: 13px;
   font-weight: 700;
   color: #334155;
@@ -74,4 +85,41 @@
 .exc-finish-status-label {
   font-weight: 800;
   color: #0f1e3d;
+}
+
+.exc-finish-status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.exc-finish-status-chip--before {
+  background: #f1f4f8;
+  border-color: #e2e8f0;
+  color: #5a6a85;
+}
+
+.exc-finish-status-chip--after {
+  background: #eef6f1;
+  border-color: #cfe8d8;
+  color: #2f6b45;
+}
+
+.exc-finish-status-arrow {
+  font-size: 11px;
+  color: #1f4168;
+}
+
+.exc-finish-reason-hint {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: #8a97ac;
 }

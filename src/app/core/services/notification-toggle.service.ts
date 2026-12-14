@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 
-import { FirebaseMessagingService } from './firebase-messaging.service';
+// import { FirebaseMessagingService } from './firebase-messaging.service'; // Firebase مُعطّل
 
 /**
  * مصدر واحد لحالة تفعيل/إيقاف الإشعارات — مشترك بين
@@ -26,7 +26,8 @@ export class NotificationToggleService {
   /** هل توجد عملية تفعيل/إيقاف جارية؟ */
   readonly isToggling$ = this.togglingSubject.asObservable();
 
-  constructor(private firebaseMessaging: FirebaseMessagingService) {}
+  // Firebase مُعطّل: لا injection لخدمة Firebase
+  constructor() {}
 
   get notificationsSupported(): boolean {
     return typeof Notification !== 'undefined';
@@ -59,11 +60,13 @@ export class NotificationToggleService {
     try {
       if (this.enabledSubject.value) {
         // ===== إيقاف =====
-        success = await this.firebaseMessaging.disableNotifications();
+        // success = await this.firebaseMessaging.disableNotifications(); // Firebase مُعطّل
+        success = false;
         if (success) this.saveState(false);
       } else {
         // ===== تفعيل =====
-        success = await this.firebaseMessaging.requestPermission();
+        // success = await this.firebaseMessaging.requestPermission(); // Firebase مُعطّل
+        success = false;
         if (success) this.saveState(true);
       }
     } finally {

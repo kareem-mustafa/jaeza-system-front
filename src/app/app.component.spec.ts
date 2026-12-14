@@ -1,11 +1,11 @@
-﻿import { TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingModule } from '@angular/router/testing';
 import { BehaviorSubject } from 'rxjs';
 
 import { AppComponent } from './app.component';
 import { AuthService } from './core/services/auth.service';
-import { FirebaseMessagingService } from './core/services/firebase-messaging.service';
+// import { FirebaseMessagingService } from './core/services/firebase-messaging.service'; // Firebase مُعطّل
 
 describe('AppComponent', () => {
   let authState: BehaviorSubject<boolean>;
@@ -27,16 +27,13 @@ describe('AppComponent', () => {
       configurable: true,
     });
 
-    const messaging = jasmine.createSpyObj<FirebaseMessagingService>(
-      'FirebaseMessagingService',
-      ['requestPermission']
-    );
+    // const messaging = jasmine.createSpyObj<FirebaseMessagingService>('FirebaseMessagingService', ['requestPermission']);
 
     TestBed.configureTestingModule({
       imports: [RouterTestingModule],
       providers: [
         { provide: AuthService, useValue: authService },
-        { provide: FirebaseMessagingService, useValue: messaging },
+        // { provide: FirebaseMessagingService, useValue: messaging },
       ],
     });
   });

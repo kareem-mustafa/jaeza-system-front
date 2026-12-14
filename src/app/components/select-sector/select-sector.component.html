@@ -17,25 +17,25 @@
   <ng-container *ngIf="!isLoading && !error && sectors.length > 0">
 
     <!-- ═══════════ الهيرو ═══════════ -->
-    <div class="hero">
-      <span class="hero-shape hero-shape-1" aria-hidden="true"></span>
-      <span class="hero-shape hero-shape-2" aria-hidden="true"></span>
-
+    <header class="hero select-hero">
       <nav class="hero-breadcrumb" aria-label="مسار التنقل">
         <a routerLink="/select-prize">الجوائز</a>
         <span class="crumb-sep" aria-hidden="true">›</span>
         <span class="crumb-current" aria-current="page">القطاعات</span>
       </nav>
 
-      <div class="hero-icon" aria-hidden="true">
-        <i class="fa-solid fa-layer-group"></i>
-      </div>
+      <div class="hero-row">
+        <div class="medal" aria-hidden="true">
+          <i class="fa-solid fa-layer-group"></i>
+        </div>
 
-      <div class="hero-text">
-        <h1 class="hero-prize">القطاعات</h1>
-        <p class="hero-subtitle">الجائزة المختارة: {{ prizeTitle || 'جائزة غير محددة' }}</p>
+        <div class="hero-text">
+          <h1 class="hero-title">القطاعات</h1>
+          <span class="hairline" aria-hidden="true"></span>
+          <p class="hero-sub">الجائزة المختارة: {{ prizeTitle || 'جائزة غير محددة' }}</p>
+        </div>
       </div>
-    </div>
+    </header>
 
     <!-- ═══════════ عنوان القسم ═══════════ -->
     <h2 class="section-title">القطاعات الأكاديمية</h2>
@@ -51,7 +51,6 @@
 
         <h3 class="card-title">{{ getSectorTitle(sector) }}</h3>
         <p class="sector-for">للحصول على {{ getSectorTitle(sector) }}</p>
-        <p class="card-desc">{{ getSectorDescription(sector) }}</p>
 
         <button type="button" class="btn btn--view btn-select">
           <span>الدخول للقطاع</span>

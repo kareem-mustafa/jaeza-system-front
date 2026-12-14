@@ -20,6 +20,8 @@ import { timeAgo, formatNotificationDate } from '../../core/utils/time-ago';
  *
  * ⚠️ لا يوجد `window.location` — الـnavigation كله عن طريق Angular Router.
  */
+export type NotificationFilter = 'all' | 'unread' | 'read';
+
 @Component({
   selector: 'app-notifications',
   templateUrl: './notifications.component.html',
@@ -31,6 +33,9 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   unreadCount = 0;
   loading = true;
   loadingMore = false;
+
+  /** ✅ فلتر العرض — client-side على الإشعارات المحمّلة */
+  filter: NotificationFilter = 'all';
 
   /** ✅ Pagination state (من الـstore) */
   total = 0;
@@ -108,6 +113,34 @@ export class NotificationsComponent implements OnInit, OnDestroy {
 
     this.store.loadMore({ limit: this.pageSize });
     this.store.refreshUnreadCount();
+  }
+
+  /* ------------------------------ Filter ------------------------------ */
+
+  setFilter(filter: NotificationFilter): void {
+    if (this.filter === filter) return;
+    this.filter = filter;
+    this.cdr.markForCheck();
+  }
+
+  /** عدد غير المقروءة ضمن المحمّلة حاليًا */
+  get unreadInList(): number {
+    return this.notifications.filter((n) => n.seen === false).length;
+  }
+
+  get readInList(): number {
+    return this.notifications.length - this.unreadInList;
+  }
+
+  /** ✅ القائمة بعد تطبيق الفلتر المختار */
+  get filteredNotifications(): Notification[] {
+    if (this.filter === 'unread') {
+      return this.notifications.filter((n) => n.seen === false);
+    }
+    if (this.filter === 'read') {
+      return this.notifications.filter((n) => n.seen !== false);
+    }
+    return this.notifications;
   }
 
   /* ------------------------------ Actions ----------------------------- */

@@ -1,43 +1,58 @@
-<div class="history-wrap">
-  <table class="history-table">
-    <thead>
-      <tr>
-        <th>من قام بالتعديل</th>
-        <th>الدور</th>
-        <th>الوقت</th>
-        <th>الحقل</th>
-        <th>قبل ← بعد</th>
-        <th>السبب</th>
-        <th *ngIf="showRestore">إجراء</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let row of rows; trackBy: trackByRow">
-        <td class="cell-actor" data-l="من قام بالتعديل">
-          <span class="actor-name">{{ row.actor?.fullName || '—' }}</span>
-          <span class="actor-email" *ngIf="row.actor?.email">{{ row.actor?.email }}</span>
-        </td>
-        <td data-l="الدور"><span class="role-chip">{{ roleLabel(row) }}</span></td>
-        <td class="cell-when" data-l="الوقت"><span class="ltr-num">{{ (row.at | date: 'yyyy/MM/dd hh:mm a') || '—' }}</span></td>
-        <td class="cell-field" data-l="الحقل">{{ fieldLabel(row) }}</td>
-        <td class="cell-change" data-l="قبل ← بعد">
-          <span class="change-value change-before">{{ formatValue(row, row.before) }}</span>
-          <i class="fa-solid fa-arrow-left change-arrow"></i>
-          <span class="change-value change-after">{{ formatValue(row, row.after) }}</span>
-        </td>
-        <td class="cell-reason" data-l="السبب">{{ row.reason || '—' }}</td>
-        <td class="cell-actions" *ngIf="showRestore" data-l="إجراء">
-          <button type="button" class="btn btn--view btn--sm" (click)="onRestore(row)"
-            [disabled]="!canRestore(row) || busyId === row._id"
-            [title]="canRestore(row) ? 'استرجاع القيمة السابقة لهذا الحقل' : 'لا يمكن استرجاع هذا السجل'">
-            <i class="fa-solid" [ngClass]="busyId === row._id ? 'fa-spinner fa-spin' : 'fa-rotate-left'"></i>
-            <span>استرجاع</span>
-          </button>
-        </td>
-      </tr>
-      <tr *ngIf="rows.length === 0">
-        <td colspan="7" class="empty-state">مفيش تعديلات مسجلة</td>
-      </tr>
-    </tbody>
-  </table>
+<div class="history-cards">
+  <article class="history-card" *ngFor="let row of rows; trackBy: trackByRow">
+    <div class="history-card-head">
+      <span class="history-avatar" aria-hidden="true">{{ actorInitial(row) }}</span>
+      <div class="history-head-text">
+        <span class="history-actor-line">
+          <strong class="actor-name" dir="auto">{{ row.actor?.fullName || '—' }}</strong>
+          <span class="role-chip">{{ roleLabel(row) }}</span>
+        </span>
+        <bdi class="actor-email" *ngIf="row.actor?.email">{{ row.actor?.email || '—' }}</bdi>
+      </div>
+      <span class="history-when ltr-num">
+        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+        {{ formatTime(row.at) }}
+      </span>
+    </div>
+
+    <div class="history-change">
+      <span class="change-field" *ngIf="!isCreated(row)">{{ fieldLabel(row) }}</span>
+      <span class="change-created" *ngIf="isCreated(row)">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> تم إنشاء السجل
+      </span>
+      <span class="change-values" *ngIf="!isCreated(row)">
+        <span class="value-chip value-chip--from">
+          <span class="value-tag">قبل</span>
+          <bdi dir="auto">{{ formatValue(row, row.before) }}</bdi>
+        </span>
+        <i class="fa-solid fa-arrow-left change-arrow" aria-hidden="true"></i>
+        <span class="value-chip value-chip--to">
+          <span class="value-tag">بعد</span>
+          <bdi dir="auto">{{ formatValue(row, row.after) }}</bdi>
+        </span>
+      </span>
+      <button
+        type="button"
+        class="btn btn--view history-restore"
+        *ngIf="showRestore"
+        (click)="onRestore(row)"
+        [disabled]="!canRestore(row) || busyId === row._id"
+        [title]="canRestore(row) ? 'استرجاع القيمة السابقة لهذا الحقل' : 'لا يمكن استرجاع هذا السجل'"
+      >
+        <i class="fa-solid" [ngClass]="busyId === row._id ? 'fa-spinner fa-spin' : 'fa-rotate-left'" aria-hidden="true"></i>
+        <span>استرجاع</span>
+      </button>
+    </div>
+
+    <p class="history-reason" *ngIf="row.reason?.trim()">
+      <i class="fa-solid fa-quote-right" aria-hidden="true"></i>
+      <span dir="auto">{{ row.reason }}</span>
+    </p>
+  </article>
+
+  <div class="history-empty" *ngIf="rows.length === 0">
+    <span class="history-empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox"></i></span>
+    <strong>لا توجد تعديلات مسجلة</strong>
+    <span>لسه ما فيش أي حركة متسجلة على هذا العنصر.</span>
+  </div>
 </div>

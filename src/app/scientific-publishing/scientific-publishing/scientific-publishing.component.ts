@@ -9,7 +9,8 @@ import {
   ValidatorFn,
 } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { Subject, takeUntil, finalize, filter, take } from 'rxjs';
+import { Subject, takeUntil, finalize, filter, take, forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { AwardService } from '../../core/services/award.service';
@@ -332,22 +333,17 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
   // ============================================================
   ngOnInit(): void {
     this.buildForm();
-    this.loadAward();
-    this.prefillUserData();
 
     this.route.paramMap.pipe(takeUntil(this.destroy$)).subscribe((params) => {
       const id = params.get('id');
       if (id) {
         this.applicationId = id;
         this.isEditMode = true;
-        this.loadApplication(id);
       } else {
         this.applicationId = null;
         this.isEditMode = false;
-        const awardIdFromQuery =
-          this.route.snapshot.queryParamMap.get('awardId');
-        if (awardIdFromQuery) this.applyAwardId(awardIdFromQuery);
       }
+      this.loadInitialBundle(id);
     });
 
     this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe((qp) => {
@@ -356,31 +352,142 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * التحميل الأولي كتلة واحدة: الجوائز + بيانات المستخدم + طلب التعديل (إن وُجد)
+   * — الفورم لا يُعرض بلا جائزة محددة ولا طلب محمّل (كانا يصلان متفرقين).
+   */
+  private loadInitialBundle(editId: string | null): void {
+    this.loading = true;
+    const queryAwardId = !editId
+      ? this.route.snapshot.queryParamMap.get('awardId')
+      : null;
+
+    let awardsError: unknown = null;
+    let appError: unknown = null;
+
+    forkJoin({
+      awardsRes: this.awardService.getAwards().pipe(
+        catchError((err) => {
+          awardsError = err;
+          return of(null);
+        }),
+      ),
+      user: this.authService.currentUser$.pipe(
+        filter((u) => !!u),
+        take(1),
+        catchError(() => of(null)),
+      ),
+      app: editId
+        ? this.service.getApplication(editId).pipe(
+            catchError((err) => {
+              appError = err;
+              return of(null);
+            }),
+          )
+        : of(null),
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        finalize(() => (this.loading = false)),
+      )
+      .subscribe({
+        next: ({ awardsRes, user, app }) => {
+          if (awardsError) {
+            this.awardsLoaded = true;
+            this.errorMessage = getComponentErrorMessage(
+              awardsError,
+              'فشل تحميل بيانات الجائزة.',
+            );
+          } else if (awardsRes) {
+            this.applyAwards(awardsRes);
+          }
+
+          if (user) this.applyUserPrefill(user);
+
+          if (appError && editId) {
+            this.errorMessage = getComponentErrorMessage(appError, 'فشل تحميل الطلب');
+          } else if (app) {
+            this.patchApplication(app);
+          }
+
+          if (queryAwardId && !this.isEditMode) {
+            this.form.patchValue({ awardId: queryAwardId }, { emitEvent: false });
+            this.pendingAwardId = null;
+          }
+        },
+      });
+  }
+
+  private applyUserPrefill(user: any): void {
+    this.personalDataGroup.patchValue(
+      {
+        fullName: user.fullName || '',
+        email: user.email || '',
+        NID: user.NID || '',
+        phoneNumber: user.phoneNumber || '',
+        college: academicTitle(user.college),
+        department: academicTitle(user.department),
+      },
+      { emitEvent: false },
+    );
+  }
+
+  /** اختيار جائزة النشر العلمي النشطة من القائمة (نفس منطق loadAward السابق). */
+  private applyAwards(res: any): void {
+    const list =
+      res?.data?.awards || res?.data || res?.awards || (Array.isArray(res) ? res : []);
+
+    const sameType = list.filter((a: any) => {
+      return isScientificPublishingTitle(a?.title || a?.name);
+    });
+
+    const activeOnes = sameType.filter((a: any) => {
+      const status = (a.status || '').toLowerCase();
+      return (
+        a.isActive !== false && status !== 'closed' && status !== 'finished'
+      );
+    });
+
+    const pool = activeOnes.length > 0 ? activeOnes : sameType;
+
+    const sorted = [...pool].sort((a: any, b: any) => {
+      const da = new Date(a.createdAt || 0).getTime();
+      const db = new Date(b.createdAt || 0).getTime();
+      return db - da;
+    });
+
+    const matched = sorted[0];
+
+    if (matched) {
+      this.currentAward = {
+        _id: matched._id,
+        title:
+          matched.title || matched.name || 'جائزة مساهمة تكليف النشر العلمى',
+      };
+
+      if (!this.isEditMode) {
+        this.form.patchValue({ awardId: matched._id }, { emitEvent: false });
+      }
+
+      if (this.pendingAwardId) {
+        this.form.patchValue(
+          { awardId: this.pendingAwardId },
+          { emitEvent: false },
+        );
+        this.pendingAwardId = null;
+      }
+    } else {
+      this.errorMessage =
+        'لم يتم العثور على جائزة مساهمة تكليف النشر العلمى. تواصل مع الإدارة.';
+    }
+
+    this.awardsLoaded = true;
+  }
+
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
     this.revokeAllPreviews();
-  }
-
-  // ============================================================
-  // Prefill
-  // ============================================================
-  private prefillUserData(): void {
-    this.authService.currentUser$
-      .pipe(filter((u) => !!u), take(1), takeUntil(this.destroy$))
-      .subscribe((user: any) => {
-        this.personalDataGroup.patchValue(
-          {
-            fullName: user.fullName || '',
-            email: user.email || '',
-            NID: user.NID || '',
-            phoneNumber: user.phoneNumber || '',
-            college: academicTitle(user.college),
-            department: academicTitle(user.department),
-          },
-          { emitEvent: false },
-        );
-      });
   }
 
   // ============================================================
@@ -1262,84 +1369,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
       .length;
   }
 
-  // ============================================================
-  // Load Award
-  // ============================================================
-  private loadAward(): void {
-    this.awardService
-      .getAwards()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res: any) => {
-          const list =
-            res?.data?.awards ||
-            res?.data ||
-            res?.awards ||
-            (Array.isArray(res) ? res : []);
-
-          const sameType = list.filter((a: any) => {
-            return isScientificPublishingTitle(a?.title || a?.name);
-          });
-
-          const activeOnes = sameType.filter((a: any) => {
-            const status = (a.status || '').toLowerCase();
-            return (
-              a.isActive !== false &&
-              status !== 'closed' &&
-              status !== 'finished'
-            );
-          });
-
-          const pool = activeOnes.length > 0 ? activeOnes : sameType;
-
-          const sorted = [...pool].sort((a: any, b: any) => {
-            const da = new Date(a.createdAt || 0).getTime();
-            const db = new Date(b.createdAt || 0).getTime();
-            return db - da;
-          });
-
-          const matched = sorted[0];
-
-          if (matched) {
-            this.currentAward = {
-              _id: matched._id,
-              title:
-                matched.title ||
-                matched.name ||
-                'جائزة مساهمة تكليف النشر العلمى',
-            };
-
-            if (!this.isEditMode) {
-              this.form.patchValue(
-                { awardId: matched._id },
-                { emitEvent: false },
-              );
-            }
-
-            if (this.pendingAwardId) {
-              this.form.patchValue(
-                { awardId: this.pendingAwardId },
-                { emitEvent: false },
-              );
-              this.pendingAwardId = null;
-            }
-          } else {
-            this.errorMessage =
-              'لم يتم العثور على جائزة مساهمة تكليف النشر العلمى. تواصل مع الإدارة.';
-          }
-
-          this.awardsLoaded = true;
-        },
-        error: (err) => {
-          this.awardsLoaded = true;
-          this.errorMessage = getComponentErrorMessage(
-            err,
-            'فشل تحميل بيانات الجائزة.',
-          );
-        },
-      });
-  }
-
   private applyAwardId(awardId: string): void {
     if (this.awardsLoaded) {
       this.form.patchValue({ awardId }, { emitEvent: false });
@@ -1347,24 +1376,6 @@ export class PrizeScientificPublishingComponent implements OnInit, OnDestroy {
       this.pendingAwardId = awardId;
     }
     this.clearFieldError('awardId');
-  }
-
-  private loadApplication(id: string): void {
-    this.loading = true;
-    this.service
-      .getApplication(id)
-      .pipe(
-        takeUntil(this.destroy$),
-        finalize(() => (this.loading = false)),
-      )
-      .subscribe({
-        next: (app) => this.patchApplication(app),
-        error: (err) =>
-          (this.errorMessage = getComponentErrorMessage(
-            err,
-            'فشل تحميل الطلب',
-          )),
-      });
   }
 
   private patchApplication(app: Application): void {

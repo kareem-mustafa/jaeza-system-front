@@ -5,6 +5,7 @@ import { ExceptionsService } from '../../core/services/exceptions.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AuditLogRow } from '../../core/models/exceptions';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
+import { formatDdMmYyyyTime } from '../../core/utils/date-input';
 
 @Component({
   selector: 'app-exception-application-history',
@@ -17,6 +18,8 @@ export class ExceptionApplicationHistoryComponent implements OnInit, OnDestroy {
   applicationId = '';
   applicantName = '';
   referenceCode = '';
+  prizeTitle = '';
+  sectorTitle = '';
 
   basePath = '/admin/exceptions';
   private readonly notificationService = inject(NotificationService);
@@ -44,6 +47,24 @@ export class ExceptionApplicationHistoryComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  /** أحدث تعديل زمنيًا من الصفوف (التسلسل الراجع من الباك مش مضمون الاتجاه). */
+  get latestRow(): AuditLogRow | null {
+    if (!this.rows.length) return null;
+    return [...this.rows].sort((a, b) =>
+      String(b.at || b.createdAt || '').localeCompare(String(a.at || a.createdAt || '')),
+    )[0];
+  }
+
+  get lastChangeLabel(): string {
+    const row = this.latestRow;
+    return row ? formatDdMmYyyyTime(row.at || row.createdAt) : '—';
+  }
+
+  get lastActorName(): string {
+    const row = this.latestRow;
+    return row?.actor?.fullName || row?.actor?.email || '—';
+  }
+
   /** اسم المتقدم وكود الطلب من قائمة الطلبات الموجودة (نفس خدمة الاستثناءات). */
   private loadApplicationMeta(): void {
     this.exceptionsService
@@ -55,6 +76,8 @@ export class ExceptionApplicationHistoryComponent implements OnInit, OnDestroy {
           if (item) {
             this.applicantName = item.applicant?.fullName || '';
             this.referenceCode = item.referenceCode || '';
+            this.prizeTitle = item.prize?.title || '';
+            this.sectorTitle = item.sector?.title || '';
           }
         },
         error: () => {},

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize, forkJoin, of, combineLatest, Observable } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, distinctUntilChanged } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
@@ -116,7 +116,15 @@ export class JudgeDashboardComponent implements OnInit, OnDestroy {
       this.selectedPrizeService.selectedPrize$,
       this.selectedPrizeService.selectedSector$,
     ])
-      .pipe(takeUntil(this.destroy$))
+      .pipe(
+        distinctUntilChanged(
+          ([prevUser, prevPrize, prevSector], [user, prize, sector]: [User | null, any, any]) =>
+            String(prevUser?.id ?? '') === String(user?.id ?? '') &&
+            String(prevPrize?._id ?? '') === String(prize?._id ?? '') &&
+            String(prevSector?._id ?? '') === String(sector?._id ?? ''),
+        ),
+        takeUntil(this.destroy$),
+      )
       .subscribe(([user, prize, sector]: [User | null, any, any]) => {
         this.currentUser = user;
         this.selectedPrize = prize;

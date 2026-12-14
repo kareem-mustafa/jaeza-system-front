@@ -16,6 +16,8 @@ import {
   catchError,
   of,
 } from 'rxjs';
+import { loadAllUsers } from '../../core/utils/load-all-users';
+import { forkJoin, map } from 'rxjs';
 
 import { EncouragingService } from '../services/encouraging.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -337,20 +339,152 @@ export class EncouragingApplicationDetailsComponent
       }
       if (id !== this.applicationId) {
         this.applicationId = id;
-        this.loadApplication();
+        this.loadInitialBundle();
       }
     });
 
-    if (this.canAssignJudges) {
-      this.loadJudgesList();
-      this.loadEvaluations();
-    }
-    if (this.canViewEvaluationSummary) {
-      this.loadEvaluationSummary();
-    }
-    this.loadMyEvaluation();
   }
 
+  /**
+   * التحميل الأولي كتلة واحدة: الطلب + (المحكّمون/التقييمات/الملخص حسب الصلاحية)
+   * ثم — بعد معرفة الطلب وقواعد الصلاحية المعتمدة عليه — تقييمي وتقارير الطلب.
+   * لا عرض أي قسم قبل اكتمال كتلته، ولا طلب مكرر لتقييمي (كان يُطلب في البداية
+   * ثم مجددًا داخل رد الطلب). مسارات التحديث بعد الإجراءات تبقى كما هي.
+   */
+  private loadInitialBundle(): void {
+    if (!this.applicationId) return;
+    const appId = this.applicationId;
+
+    this.loading = true;
+    this.error = null;
+    this.evaluations = [];
+    this.evaluationViews = [];
+    this.evaluationSummary = null;
+    this.defaultJudges = [];
+    this.applicationReports = [];
+    this.myEvaluationId = null;
+    if ('myEvaluationView' in this) (this as any).myEvaluationView = null;
+    if (this.canAssignJudges) this.judgesLoading = true;
+    if (this.canViewEvaluations) this.evaluationsLoading = true;
+    if (this.canViewEvaluationSummary) this.summaryLoading = true;
+    this.cdr.markForCheck();
+
+    forkJoin({
+      app: this.service.getApplication(appId),
+      judges: this.canAssignJudges
+        ? loadAllUsers(this.authService, 'judge').pipe(catchError(() => of([] as any[])))
+        : of(null),
+      evaluations: this.canViewEvaluations
+        ? this.service.getEvaluations(appId).pipe(
+            catchError((err) => {
+              if (!isErrorPresentedGlobally(err)) {
+                this.evaluationsError = getComponentErrorMessage(err, 'تعذر تحميل التقييمات');
+              }
+              return of(null);
+            }),
+          )
+        : of(null),
+      summary: this.canViewEvaluationSummary
+        ? this.service.getEvaluationSummary(appId).pipe(
+            catchError((err) => {
+              if (!isErrorPresentedGlobally(err)) {
+                this.summaryError = getComponentErrorMessage(err, 'تعذر تحميل ملخص التقييمات');
+              }
+              return of(null);
+            }),
+          )
+        : of(null),
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap((bundle) => {
+          this.application = bundle.app;
+          this.activityGroups = this.buildActivityGroups();
+
+          const mine$ = this.canEvaluate
+            ? this.service.getMyEvaluation(appId).pipe(catchError(() => of(null)))
+            : of(null);
+          const wantsReports =
+            this.allowedActions.canViewReports.allowed && !this.isJudgeOwner;
+          if (wantsReports) this.reportsLoading = true;
+          const reports$ = wantsReports
+            ? this.reportsService.getReportsByApplication(appId).pipe(
+                catchError((err) => {
+                  this.reportsError = getComponentErrorMessage(err, 'فشل تحميل تقارير الطلب');
+                  return of(null);
+                }),
+              )
+            : of(null);
+
+          return forkJoin({ mine: mine$, reports: reports$ }).pipe(
+            map((extra) => ({ bundle, extra })),
+          );
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.judgesLoading = false;
+          this.evaluationsLoading = false;
+          this.summaryLoading = false;
+          this.reportsLoading = false;
+          if (!this.application && !this.error) {
+            this.error = 'لا تملك صلاحية عرض هذا الطلب، أو أنه غير مسند إليك.';
+          }
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: ({ bundle, extra }) => {
+          if (bundle.judges) this.applyJudges(bundle.judges);
+          if (bundle.evaluations) {
+            this.evaluations = bundle.evaluations?.evaluations || [];
+            this.evaluationViews = this.buildEvaluationViews(this.evaluations);
+            if (bundle.evaluations?.summary) {
+              this.evaluationSummary = bundle.evaluations.summary;
+            }
+          }
+          if (bundle.summary) {
+            this.evaluationSummary = bundle.summary;
+          }
+          this.applyMyEvaluation(extra.mine);
+          if (extra.reports) {
+            this.applicationReports = (extra.reports as any)?.data || [];
+          }
+          this.cdr.markForCheck();
+          setTimeout(() => this.setupScrollSpy(), 0);
+        },
+        error: (err) => {
+          this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private applyJudges(users: any[]): void {
+    this.defaultJudges = users
+                .map((u: any): EncouragingJudgeOption | null => {
+                  const id = u?.id || u?._id;
+                  if (!id) return null;
+                  return {
+                    id: String(id),
+                    fullName: u.fullName || 'بدون اسم',
+                    email: u.email || '',
+                    scientificDegree: u.scientificDegree || null,
+                    college: u.college?.title || u.college || null,
+                    department: u.department?.title || u.department || null,
+                  };
+                })
+                .filter((j): j is EncouragingJudgeOption => !!j);
+  }
+
+  private applyMyEvaluation(payload: any): void {
+    const evaluation = payload?.evaluation ?? null;
+    this.myEvaluationId = evaluation?._id ?? null;
+    if ('myEvaluationView' in this) {
+      (this as any).myEvaluationView = evaluation
+        ? (this.buildEvaluationViews([evaluation])[0] ?? null)
+        : null;
+    }
+  }
   ngOnDestroy(): void {
     this.spy?.disconnect();
     this.spy = null;
@@ -507,7 +641,7 @@ export class EncouragingApplicationDetailsComponent
       return true;
     }
 
-    if (this.currentRole === 'supervisor') {
+    if (this.currentRole === 'admin' || this.currentRole === 'supervisor') {
       return this.allowedActions.canEdit.allowed;
     }
 
@@ -684,8 +818,7 @@ export class EncouragingApplicationDetailsComponent
 
   loadJudgesList(): void {
     this.judgesLoading = true;
-    this.authService
-      .getAllUsers(1, 100, 'judge' as UserRole)
+    loadAllUsers(this.authService, 'judge')
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -694,8 +827,7 @@ export class EncouragingApplicationDetailsComponent
         }),
       )
       .subscribe({
-        next: (res: any) => {
-          const users: any[] = res?.users || [];
+        next: (users: any[]) => {
           this.defaultJudges = users
             .map((u: any): EncouragingJudgeOption | null => {
               const id = u?.id || u?._id;
@@ -1781,7 +1913,6 @@ export class EncouragingApplicationDetailsComponent
       { value: 'pending', label: ENCOURAGING_STATUS_LABELS.pending },
       { value: 'under_review', label: ENCOURAGING_STATUS_LABELS.under_review },
       { value: 'evaluated', label: ENCOURAGING_STATUS_LABELS.evaluated },
-      { value: 'finished', label: ENCOURAGING_STATUS_LABELS.finished },
     ];
 
   getStatusLabel(status: EncouragingStatus): string {
@@ -1795,7 +1926,6 @@ export class EncouragingApplicationDetailsComponent
       pending: 'warning',
       under_review: 'info',
       evaluated: 'success',
-      finished: 'success',
     };
     const byColor: Record<string, string> = {
       green: 'success',

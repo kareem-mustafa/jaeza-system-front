@@ -1,7 +1,7 @@
 <div class="he-page" dir="rtl">
 
   <!-- ═════════ الترويسة ═════════ -->
-  <header class="hero">
+  <header class="he-hero">
     <div class="he-hero__main">
       <span class="he-hero__icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></span>
       <div class="he-hero__text">
@@ -16,16 +16,16 @@
     </div>
 
     <div class="he-hero__actions">
-      <button type="button" class="btn btn--view" (click)="goBack()" title="الرجوع إلى الطلب">
+      <button type="button" class="he-btn he-btn--outline" (click)="goBack()" title="الرجوع إلى الطلب">
         <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
         <span>رجوع إلى الطلب</span>
       </button>
-      <button type="button" class="btn btn--primary" *ngIf="application && myJudgeProgress === 'not_started'"
+      <button type="button" class="he-btn he-btn--primary" *ngIf="application && myJudgeProgress === 'not_started'"
         (click)="startJudging()" [disabled]="judgingBusy" title="بدء التحكيم على هذا الطلب">
         <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-play'" aria-hidden="true"></i>
         <span>{{ judgingBusy ? 'جارٍ البدء…' : 'بدء التحكيم' }}</span>
       </button>
-      <button type="button" class="btn btn--primary" *ngIf="application && myJudgeProgress === 'started'"
+      <button type="button" class="he-btn he-btn--primary" *ngIf="application && myJudgeProgress === 'started'"
         (click)="finishJudging()" [disabled]="judgingBusy || saving" title="إنهاء التحكيم وقفل التقييم">
         <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
         <span>{{ judgingBusy ? 'جارٍ الإنهاء…' : 'إنهاء التحكيم' }}</span>
@@ -63,22 +63,22 @@
   <div class="he-state-card he-state-card--error" *ngIf="!loading && error" role="alert">
     <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
     <span>{{ error }}</span>
-    <button type="button" class="btn btn--view btn--sm" (click)="reload()" title="إعادة المحاولة">إعادة المحاولة</button>
+    <button type="button" class="he-btn he-btn--outline he-btn--sm" (click)="reload()" title="إعادة المحاولة">إعادة المحاولة</button>
   </div>
 
   <main class="he-page-body" *ngIf="!loading && !error && application && form">
-    <div class="notice notice--info he-notice--locked" *ngIf="lockedMessage" role="status">
+    <div class="he-notice he-notice--locked" *ngIf="lockedMessage" role="status">
       <i class="fa-solid fa-lock" aria-hidden="true"></i>
       <span>{{ lockedMessage }}</span>
     </div>
 
-    <div class="notice notice--info he-notice--action" *ngIf="actionBanner" role="status">
+    <div class="he-notice he-notice--action" *ngIf="actionBanner" role="status">
       <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
       <div>
         <strong>{{ actionBanner.title }}</strong>
         <p>{{ actionBanner.message }}</p>
       </div>
-      <button type="button" class="btn btn--cancel btn--sm" (click)="dismissBanner()">إغلاق</button>
+      <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="dismissBanner()">إغلاق</button>
     </div>
 
     <div class="he-content-grid">
@@ -100,7 +100,7 @@
               <span class="he-score-label">الدرجة</span>
               <div class="he-stepper-line">
                 <div class="he-stepper">
-                  <button type="button" class="btn btn--next" [disabled]="!canEdit || saving"
+                  <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
                     [attr.aria-label]="'إنقاص درجة ' + criterion.label"
                     (click)="stepScore(g.key, criterion.path, -0.5)">
                     <i class="fa-solid fa-minus" aria-hidden="true"></i>
@@ -113,7 +113,7 @@
                     (input)="onScoreInput(g.key, criterion.path, $event)"
                     (blur)="onScoreBlur(g.key, criterion.path, $event)"
                     (keydown.enter)="onScoreBlur(g.key, criterion.path, $event)" />
-                  <button type="button" class="btn btn--next" [disabled]="!canEdit || saving"
+                  <button type="button" class="he-step-btn" [disabled]="!canEdit || saving"
                     [attr.aria-label]="'زيادة درجة ' + criterion.label"
                     (click)="stepScore(g.key, criterion.path, 0.5)">
                     <i class="fa-solid fa-plus" aria-hidden="true"></i>
@@ -168,7 +168,7 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num"><bdi dir="ltr">{{ sectionATotal }} <small>/ {{ aGroup.maxTotal }}</small></bdi></strong>
+              <strong class="he-ratio he-num">{{ sectionATotal }} <small>/ {{ aGroup.maxTotal }}</small></strong>
               <div class="he-section-track" aria-hidden="true">
                 <span [style.width.%]="sectionATotal / (aGroup.maxTotal || 1) * 100"></span>
               </div>
@@ -188,7 +188,7 @@
 
           <div class="he-section-foot">
             <span>إجمالي القسم أ</span>
-            <strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / {{ aGroup.maxTotal }}</bdi></strong>
+            <strong class="he-num">{{ sectionATotal }} / {{ aGroup.maxTotal }}</strong>
           </div>
         </section>
 
@@ -205,7 +205,7 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num"><bdi dir="ltr">{{ sectionBTotal }} <small>/ {{ bGroup.maxTotal }}</small></bdi></strong>
+              <strong class="he-ratio he-num">{{ sectionBTotal }} <small>/ {{ bGroup.maxTotal }}</small></strong>
               <div class="he-section-track" aria-hidden="true">
                 <span [style.width.%]="sectionBTotal / (bGroup.maxTotal || 1) * 100"></span>
               </div>
@@ -242,7 +242,7 @@
 
           <div class="he-section-foot">
             <span>إجمالي القسم ب</span>
-            <strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</bdi></strong>
+            <strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal }}</strong>
           </div>
         </section>
 
@@ -259,7 +259,7 @@
               </div>
             </div>
             <div class="he-section-head__score">
-              <strong class="he-ratio he-num"><bdi dir="ltr">{{ sectionCTotal }} <small>/ {{ cGroup.maxTotal }}</small></bdi></strong>
+              <strong class="he-ratio he-num">{{ sectionCTotal }} <small>/ {{ cGroup.maxTotal }}</small></strong>
               <div class="he-section-track" aria-hidden="true">
                 <span [style.width.%]="sectionCTotal / (cGroup.maxTotal || 1) * 100"></span>
               </div>
@@ -279,7 +279,7 @@
 
           <div class="he-section-foot">
             <span>إجمالي القسم ج</span>
-            <strong class="he-num"><bdi dir="ltr">{{ sectionCTotal }} / {{ cGroup.maxTotal }}</bdi></strong>
+            <strong class="he-num">{{ sectionCTotal }} / {{ cGroup.maxTotal }}</strong>
           </div>
         </section>
       </form>
@@ -307,19 +307,19 @@
 
         <div class="he-sidebar__rows">
           <div class="he-sidebar-row he-sidebar-row--a">
-            <div><span>القسم أ</span><strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / {{ aGroup.maxTotal || 35 }}</bdi></strong></div>
+            <div><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / {{ aGroup.maxTotal || 35 }}</strong></div>
             <div class="he-section-track" aria-hidden="true">
               <span [style.width.%]="sectionATotal / (aGroup.maxTotal || 1) * 100"></span>
             </div>
           </div>
           <div class="he-sidebar-row he-sidebar-row--b">
-            <div><span>القسم ب</span><strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / {{ bGroup.maxTotal || 30 }}</bdi></strong></div>
+            <div><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal || 30 }}</strong></div>
             <div class="he-section-track" aria-hidden="true">
               <span [style.width.%]="sectionBTotal / (bGroup.maxTotal || 1) * 100"></span>
             </div>
           </div>
           <div class="he-sidebar-row he-sidebar-row--c">
-            <div><span>القسم ج</span><strong class="he-num"><bdi dir="ltr">{{ sectionCTotal }} / {{ cGroup.maxTotal || 35 }}</bdi></strong></div>
+            <div><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / {{ cGroup.maxTotal || 35 }}</strong></div>
             <div class="he-section-track" aria-hidden="true">
               <span [style.width.%]="sectionCTotal / (cGroup.maxTotal || 1) * 100"></span>
             </div>
@@ -334,7 +334,7 @@
               <i class="fa-solid fa-paperclip" aria-hidden="true"></i> مرفقات الطلب
               <span class="he-attach-count">{{ judgeAttachments.length }}</span>
             </span>
-            <button type="button" class="btn btn--cancel btn--sm" (click)="toggleAttachments()"
+            <button type="button" class="he-btn he-btn--ghost he-btn--sm" (click)="toggleAttachments()"
               [attr.aria-expanded]="attachmentsOpen">
               {{ attachmentsOpen ? 'إخفاء' : 'إظهار' }}
             </button>
@@ -347,7 +347,7 @@
                 <strong>{{ attachmentPrimary(f) }}</strong>
                 <small>{{ attachmentSecondary(f) }}</small>
               </div>
-              <button type="button" class="btn btn--view btn--sm"
+              <button type="button" class="he-btn he-btn--outline he-btn--sm"
                 (click)="viewFile(f.url, attachmentPrimary(f))"
                 [disabled]="isFileLoading(f.url)" [title]="'عرض الملف: ' + attachmentPrimary(f)">
                 <i class="fa-solid" [ngClass]="isFileLoading(f.url) ? 'fa-spinner fa-spin' : 'fa-eye'"
@@ -370,7 +370,7 @@
                 <strong>{{ a.title }}</strong>
                 <small>نشاط مجتمعي<span *ngIf="a.count !== null"> × {{ a.count }}</span></small>
               </div>
-              <button type="button" class="btn btn--view btn--sm" *ngIf="a.file"
+              <button type="button" class="he-btn he-btn--outline he-btn--sm" *ngIf="a.file"
                 (click)="viewFile(a.file, a.title)" title="عرض الملف">
                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
               </button>
@@ -381,7 +381,7 @@
                 <strong>{{ p.title }}</strong>
                 <small>منصب إداري</small>
               </div>
-              <button type="button" class="btn btn--view btn--sm" *ngIf="p.file"
+              <button type="button" class="he-btn he-btn--outline he-btn--sm" *ngIf="p.file"
                 (click)="viewFile(p.file, p.title)" title="عرض الملف">
                 <i class="fa-solid fa-eye" aria-hidden="true"></i>
               </button>
@@ -396,21 +396,21 @@
   <div class="he-bottom-bar" *ngIf="!loading && !error && application && form">
     <div class="he-bottom-bar__inner">
       <div class="he-total-chips">
-        <div class="he-total-chip he-total-chip--a"><span>القسم أ</span><strong class="he-num"><bdi dir="ltr">{{ sectionATotal }} / {{ aGroup.maxTotal || 35 }}</bdi></strong></div>
-        <div class="he-total-chip he-total-chip--b"><span>القسم ب</span><strong class="he-num"><bdi dir="ltr">{{ sectionBTotal }} / {{ bGroup.maxTotal || 30 }}</bdi></strong></div>
-        <div class="he-total-chip he-total-chip--c"><span>القسم ج</span><strong class="he-num"><bdi dir="ltr">{{ sectionCTotal }} / {{ cGroup.maxTotal || 35 }}</bdi></strong></div>
-        <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num"><bdi dir="ltr">{{ draftTotal }} / 100</bdi></strong></div>
+        <div class="he-total-chip he-total-chip--a"><span>القسم أ</span><strong class="he-num">{{ sectionATotal }} / {{ aGroup.maxTotal || 35 }}</strong></div>
+        <div class="he-total-chip he-total-chip--b"><span>القسم ب</span><strong class="he-num">{{ sectionBTotal }} / {{ bGroup.maxTotal || 30 }}</strong></div>
+        <div class="he-total-chip he-total-chip--c"><span>القسم ج</span><strong class="he-num">{{ sectionCTotal }} / {{ cGroup.maxTotal || 35 }}</strong></div>
+        <div class="he-grand-total"><span>الإجمالي</span><strong class="he-num">{{ draftTotal }} / 100</strong></div>
       </div>
       <div class="he-bottom-actions" *ngIf="canEdit">
-        <button type="button" class="btn btn--view" (click)="save('draft')" [disabled]="saving || confirmingSubmit" title="حفظ المسودة">
+        <button type="button" class="he-btn he-btn--outline" (click)="save('draft')" [disabled]="saving || confirmingSubmit" title="حفظ المسودة">
           <i class="fa-regular fa-floppy-disk" aria-hidden="true"></i>
           <span>حفظ المسودة</span>
         </button>
-        <button type="button" class="btn btn--primary" (click)="submit()" [disabled]="saving || confirmingSubmit" title="تقديم التحكيم">
+        <button type="button" class="he-btn he-btn--primary he-submit-btn" (click)="submit()" [disabled]="saving || confirmingSubmit" title="تقديم التحكيم">
           <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
           <span>{{ saving || confirmingSubmit ? 'جارٍ الحفظ…' : 'تقديم التحكيم' }}</span>
         </button>
-        <button type="button" class="btn btn--view" (click)="finishJudging()" [disabled]="judgingBusy || saving"
+        <button type="button" class="he-btn he-btn--outline" (click)="finishJudging()" [disabled]="judgingBusy || saving"
           title="إنهاء التحكيم وقفل التقييم نهائيًا">
           <i class="fa-solid" [ngClass]="judgingBusy ? 'fa-spinner fa-spin' : 'fa-flag-checkered'" aria-hidden="true"></i>
           <span>{{ judgingBusy ? 'جارٍ الإنهاء…' : 'إنهاء التحكيم' }}</span>

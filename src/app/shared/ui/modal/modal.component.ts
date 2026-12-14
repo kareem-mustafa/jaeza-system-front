@@ -26,6 +26,8 @@ export type ModalSize = 'sm' | 'md' | 'lg';
 export class ModalComponent {
   @Input() visible = false;
   @Input() title = '';
+  /** سطر وصف اختياري تحت العنوان (نفس سطر وصف الهيرو المعتمد). */
+  @Input() subtitle = '';
   @Input() icon = 'fa-plus';
   @Input() size: ModalSize | '' = '';
   @Input() danger = false;

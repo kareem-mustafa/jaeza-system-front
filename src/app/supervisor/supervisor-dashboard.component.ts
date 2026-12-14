@@ -4,7 +4,7 @@ import {
   ChangeDetectorRef, inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil, forkJoin, of, catchError, combineLatest, Observable } from 'rxjs';
+import { Subject, takeUntil, forkJoin, of, catchError, combineLatest, Observable, distinctUntilChanged } from 'rxjs';
 
 import {
   Application, ApplicationStatus,
@@ -98,7 +98,15 @@ export class SupervisorDashboardComponent implements OnInit, OnDestroy {
       this.selectedPrizeService.selectedPrize$,
       this.selectedPrizeService.selectedSector$,
     ])
-      .pipe(takeUntil(this.destroy$))
+      .pipe(
+        distinctUntilChanged(
+          ([prevUser, prevPrize, prevSector], [user, prize, sector]) =>
+            String(prevUser?.id ?? '') === String(user?.id ?? '') &&
+            String(prevPrize?._id ?? '') === String(prize?._id ?? '') &&
+            String(prevSector?._id ?? '') === String(sector?._id ?? ''),
+        ),
+        takeUntil(this.destroy$),
+      )
       .subscribe(([user, prize, sector]) => {
         this.currentUser = user;
         this.selectedPrize = prize;

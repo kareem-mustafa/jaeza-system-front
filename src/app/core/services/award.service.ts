@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of, tap } from 'rxjs';
+import { SessionListCache } from '../utils/session-list-cache';
 
 import { environment } from '../../environments/environment';
 import {
@@ -18,8 +19,21 @@ import {
 export class AwardService {
 
   private readonly apiUrl = `${environment.apiUrl}/awards`;
+  private readonly awardByIdCache = new Map<
+    string,
+    { expiresAt: number; data: AwardByIdResponse }
+  >();
+  private static readonly AWARD_BY_ID_TTL_MS = 60_000;
+
+  /** قوائم الأوسمة مكاشفة للجلسة — تُبطل عند أي كتابة على الأوسمة. */
+  private readonly listCache = new SessionListCache();
 
   constructor(private http: HttpClient) {}
+
+  private invalidateAwardById(id?: string): void {
+    if (id) this.awardByIdCache.delete(id);
+    else this.awardByIdCache.clear();
+  }
 
   /* ------------------------------ Create ------------------------------ */
 
@@ -46,7 +60,9 @@ export class AwardService {
     // (يتجاهلها الباك تلقائيًا إذا كانت الجائزة Scientific Publishing)
     if (category) body['category'] = category;
 
-    return this.http.post<AwardResponse>(this.apiUrl, body);
+    return this.http
+      .post<AwardResponse>(this.apiUrl, body)
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /* ------------------------------ Update ------------------------------ */
@@ -72,10 +88,10 @@ export class AwardService {
 
     if (category) body['category'] = category;
 
-    return this.http.put<AwardResponse>(
-      `${this.apiUrl}/${id}`,
-      body
-    );
+    this.invalidateAwardById(id);
+    return this.http
+      .put<AwardResponse>(`${this.apiUrl}/${id}`, body)
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /* --------------------------- Update Status --------------------------- */
@@ -87,44 +103,60 @@ export class AwardService {
 
     const body: UpdateAwardStatusRequest = { status };
 
-    return this.http.patch<AwardResponse>(
-      `${this.apiUrl}/${id}/status`,
-      body
-    );
+    this.invalidateAwardById(id);
+    return this.http
+      .patch<AwardResponse>(`${this.apiUrl}/${id}/status`, body)
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /* ------------------------------ Delete ------------------------------ */
 
   deleteAward(id: string): Observable<ApiResponse> {
-    return this.http.delete<ApiResponse>(`${this.apiUrl}/${id}`);
+    this.invalidateAwardById(id);
+    return this.http
+      .delete<ApiResponse>(`${this.apiUrl}/${id}`)
+      .pipe(this.listCache.tapInvalidate());
   }
 
   /* ------------------------------- Read ------------------------------- */
 
   getAwards(): Observable<AwardsResponse> {
-    return this.http.get<AwardsResponse>(this.apiUrl);
+    return this.listCache.get('awards', () => this.http.get<AwardsResponse>(this.apiUrl));
   }
 
   getAwardById(id: string): Observable<AwardByIdResponse> {
-    return this.http.get<AwardByIdResponse>(`${this.apiUrl}/${id}`);
+    const cached = this.awardByIdCache.get(id);
+    if (cached && cached.expiresAt > Date.now()) {
+      return of(cached.data);
+    }
+    return this.http.get<AwardByIdResponse>(`${this.apiUrl}/${id}`).pipe(
+      tap((data) =>
+        this.awardByIdCache.set(id, {
+          expiresAt: Date.now() + AwardService.AWARD_BY_ID_TTL_MS,
+          data,
+        }),
+      ),
+    );
   }
 
   getAwardsByCategoryId(categoryId: string): Observable<AwardsResponse> {
-    return this.http.get<AwardsResponse>(
-      `${this.apiUrl}/category/${categoryId}`
+    return this.listCache.get(`awards:category:${categoryId}`, () =>
+      this.http.get<AwardsResponse>(`${this.apiUrl}/category/${categoryId}`),
     );
   }
 
   getAwardsByTypeId(typeId: string): Observable<AwardsResponse> {
-    return this.http.get<AwardsResponse>(
-      `${this.apiUrl}/type/${typeId}`
+    return this.listCache.get(`awards:type:${typeId}`, () =>
+      this.http.get<AwardsResponse>(`${this.apiUrl}/type/${typeId}`),
     );
   }
 
   /* ------------------------------- Stats ------------------------------ */
 
   getStats(): Observable<AwardStatsResponse> {
-    return this.http.get<AwardStatsResponse>(`${this.apiUrl}/stats`);
+    return this.listCache.get('awards:stats', () =>
+      this.http.get<AwardStatsResponse>(`${this.apiUrl}/stats`),
+    );
   }
 
   /* ------------------------------ Helpers ----------------------------- */

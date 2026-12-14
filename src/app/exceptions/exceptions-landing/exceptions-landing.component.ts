@@ -34,6 +34,19 @@ export class ExceptionsLandingComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
+  get eligibilityCount(): number {
+    return this.counts.byState?.eligibility?.total ?? this.counts.eligibility ?? 0;
+  }
+
+  /** كروت الهبوط تعرض الإجمالي الكلي لكل نوع، لا المعدَّل فقط. */
+  get evaluationsCount(): number {
+    return this.counts.byState?.evaluations?.total ?? this.counts.evaluations ?? 0;
+  }
+
+  get applicationsCount(): number {
+    return this.counts.byState?.applications?.total ?? this.counts.applications ?? 0;
+  }
+
   private loadCounts(): void {
     this.isLoading = true;
     this.exceptionsService

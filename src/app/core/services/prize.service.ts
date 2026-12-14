@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { shareReplay, tap } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
 import {
@@ -24,7 +25,14 @@ export class PrizeService {
 
   private readonly apiUrl = `${environment.apiUrl}/prizes`;
 
+  /** قائمة الجوائز مكاشفة للجلسة (تُطلب في شاشات كثيرة) وتُبطل عند أي كتابة. */
+  private prizesCache$: Observable<PrizesResponse> | null = null;
+
   constructor(private http: HttpClient) {}
+
+  private invalidatePrizes(): void {
+    this.prizesCache$ = null;
+  }
 
   /* ------------------------------ Create ------------------------------ */
 
@@ -39,10 +47,9 @@ export class PrizeService {
    *    (لا تحتاج إلى تحقق يدوي من الفرونت)
    */
   addPrize(title: PrizeTitle): Observable<PrizeResponse> {
-    return this.http.post<PrizeResponse>(
-      this.apiUrl,
-      { title }
-    );
+    return this.http
+      .post<PrizeResponse>(this.apiUrl, { title })
+      .pipe(tap({ next: () => this.invalidatePrizes() }));
   }
 
   /* ------------------------------ Update ------------------------------ */
@@ -57,10 +64,9 @@ export class PrizeService {
     id: string,
     title: PrizeTitle
   ): Observable<PrizeResponse> {
-    return this.http.put<PrizeResponse>(
-      `${this.apiUrl}/${id}`,
-      { title }
-    );
+    return this.http
+      .put<PrizeResponse>(`${this.apiUrl}/${id}`, { title })
+      .pipe(tap({ next: () => this.invalidatePrizes() }));
   }
 
   /* ------------------------------ Delete ------------------------------ */
@@ -71,9 +77,9 @@ export class PrizeService {
    * Auth:     admin | supervisor
    */
   deletePrize(id: string): Observable<DeletePrizeResponse> {
-    return this.http.delete<DeletePrizeResponse>(
-      `${this.apiUrl}/${id}`
-    );
+    return this.http
+      .delete<DeletePrizeResponse>(`${this.apiUrl}/${id}`)
+      .pipe(tap({ next: () => this.invalidatePrizes() }));
   }
 
   /* ------------------------------- Read ------------------------------- */
@@ -84,7 +90,17 @@ export class PrizeService {
    * Auth:     أي مستخدم مسجّل
    */
   getPrizes(): Observable<PrizesResponse> {
-    return this.http.get<PrizesResponse>(this.apiUrl);
+    if (!this.prizesCache$) {
+      this.prizesCache$ = this.http.get<PrizesResponse>(this.apiUrl).pipe(
+        shareReplay({ bufferSize: 1, refCount: true }),
+        tap({
+          error: () => {
+            this.prizesCache$ = null;
+          },
+        }),
+      );
+    }
+    return this.prizesCache$;
   }
 
   /**

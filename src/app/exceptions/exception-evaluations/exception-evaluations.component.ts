@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Subject, takeUntil } from 'rxjs';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ExceptionsService } from '../../core/services/exceptions.service';
 import { PrizeService } from '../../core/services/prize.service';
 import { CategoryService } from '../../core/services/category.service';
@@ -11,7 +11,9 @@ import {
   AuditMovement,
   ExceptionEvaluationDetail,
   ExceptionEvaluationListItem,
+  ExceptionsCounts,
 } from '../../core/models/exceptions';
+import { loadAllUsers, settled } from '../shared/exc-data-load';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 import { formatDdMmYyyy } from '../../core/utils/date-input';
@@ -34,8 +36,9 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
   prizes: Prize[] = [];
   categories: Category[] = [];
   isLoading = false;
+  loadError = '';
 
-  readonly pageSize = 4;
+  readonly pageSize = 10;
   page = 1;
   total = 0;
   pages = 1;
@@ -86,6 +89,14 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
   showRestoreConfirm = false;
   busyRestoreId: string | null = null;
 
+  reopenItem: ExceptionEvaluationListItem | null = null;
+  showReopenConfirm = false;
+  reopenBusy = false;
+
+  startItem: ExceptionEvaluationListItem | null = null;
+  showStartConfirm = false;
+  startBusyId: string | null = null;
+
   basePath = '/admin/exceptions';
   private readonly notificationService = inject(NotificationService);
   private destroy$ = new Subject<void>();
@@ -102,11 +113,7 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
     this.basePath = this.router.url.startsWith('/supervisor')
       ? '/supervisor/exceptions'
       : '/admin/exceptions';
-    this.loadPrizes();
-    this.loadCategories();
-    this.loadApplicants();
-    this.loadCounts();
-    this.loadEvaluations();
+    this.loadInitial();
   }
 
   ngOnDestroy(): void {
@@ -144,26 +151,6 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
     this.reloadFromFirstPage();
   }
 
-  private loadApplicants(): void {
-    const loadPage = (page: number, collected: User[]): void => {
-      this.authService
-        .getAllUsers(page, 100, 'applicant')
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (res) => {
-            const users = res.users || [];
-            collected.push(...users);
-            this.applicants = collected;
-            if (users.length === 100 && page < 10 && page < (res.pages || 1)) {
-              loadPage(page + 1, collected);
-            }
-          },
-          error: () => {},
-        });
-    };
-    loadPage(1, []);
-  }
-
   onPrizeSelectionChange(values: string[]): void {
     this.prizeFilters = values;
     const allowed = new Set(this.sectorOptions.map((o) => o.value));
@@ -198,44 +185,115 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
       case 'not_started':
         return 'لم يبدأ التحكيم';
       default:
-        return status || '—';
+        return status ? 'حالة تحكيم غير معروفة' : '—';
+    }
+  }
+
+  judgingChipClass(status?: string | null): string {
+    switch (status) {
+      case 'finished':
+        return 'exc-state-chip exc-state-chip--green';
+      case 'started':
+        return 'exc-state-chip exc-state-chip--amber';
+      default:
+        return 'exc-state-chip exc-state-chip--gray';
+    }
+  }
+
+  verdictChipClass(verdict?: string | null): string {
+    switch (verdict) {
+      case 'مقبول':
+        return 'exc-state-chip exc-state-chip--green';
+      case 'قيد المراجعة':
+        return 'exc-state-chip exc-state-chip--amber';
+      case 'مرفوض':
+        return 'exc-state-chip exc-state-chip--red';
+      default:
+        return 'exc-state-chip exc-state-chip--gray';
     }
   }
 
   /* --------------------------------- Data --------------------------------- */
 
-  private loadCounts(): void {
-    this.exceptionsService
-      .getCounts()
+  /**
+   * التحميل الأولي كتلة واحدة بالتوازي (قائمة + أعداد + جوائز + قطاعات +
+   * متقدمون) — لا عرض ولا إخفاء لمؤشر التحميل إلا بعد اكتمالها كلها.
+   */
+  private loadInitial(): void {
+    this.isLoading = true;
+    this.loadError = '';
+    forkJoin({
+      evaluations: settled(this.exceptionsService.getEvaluations(this.buildParams()), null),
+      counts: settled(this.exceptionsService.getCounts(), null),
+      prizes: settled(this.prizeService.getPrizes(), null),
+      categories: settled(this.categoryService.getCategories(), null),
+      applicants: loadAllUsers(this.authService, 'applicant'),
+    })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (res) => {
-          const byState = res.data?.byState?.evaluations;
-          const total = byState?.total ?? res.data?.evaluations ?? 0;
-          const finished = byState?.finished ?? 0;
-          const pending = byState?.pending ?? Math.max(0, total - finished);
-          this.countsCards = [
-            { label: 'إجمالي التحكيمات', value: total, icon: 'fa-gavel', percent: 100 },
-            { label: 'أنهى التحكيم', value: finished, icon: 'fa-clipboard-check' },
-            { label: 'بدأ أو لم يبدأ', value: pending, icon: 'fa-hourglass-half' },
-          ];
+        next: (bundle) => {
+          if (bundle.prizes) this.prizes = bundle.prizes.data || [];
+          if (bundle.categories) this.categories = bundle.categories.data || [];
+          this.applicants = bundle.applicants || [];
+          this.applyCounts(bundle.counts?.data);
+          if (bundle.evaluations) {
+            this.evaluations = bundle.evaluations.data || [];
+            this.total = bundle.evaluations.total ?? this.evaluations.length;
+            this.pages = bundle.evaluations.pages ?? 1;
+            this.page = bundle.evaluations.page ?? this.page;
+          } else {
+            this.loadError = getComponentErrorMessage(null, 'تحميل التحكيمات');
+            this.notificationService.showError(null, this.loadError);
+          }
+          this.isLoading = false;
         },
-        error: () => {},
+        error: (err) => {
+          this.isLoading = false;
+          this.loadError = getComponentErrorMessage(err, 'تحميل التحكيمات');
+          this.notificationService.showError(err, this.loadError);
+        },
       });
   }
 
-  private loadPrizes(): void {
-    this.prizeService
-      .getPrizes()
+  /** تحديث القائمة + الأعداد معًا بعد أي تعديل — نتيجة كاملة دفعة واحدة. */
+  private reloadData(): void {
+    this.isLoading = true;
+    this.loadError = '';
+    forkJoin({
+      evaluations: this.exceptionsService.getEvaluations(this.buildParams()),
+      counts: settled(this.exceptionsService.getCounts(), null),
+    })
       .pipe(takeUntil(this.destroy$))
-      .subscribe({ next: (res) => (this.prizes = res.data || []), error: () => {} });
+      .subscribe({
+        next: (bundle) => {
+          this.evaluations = bundle.evaluations.data || [];
+          this.total = bundle.evaluations.total ?? this.evaluations.length;
+          this.pages = bundle.evaluations.pages ?? 1;
+          this.page = bundle.evaluations.page ?? this.page;
+          this.applyCounts(bundle.counts?.data);
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.isLoading = false;
+          this.loadError = getComponentErrorMessage(err, 'تحميل التحكيمات');
+          this.notificationService.showError(err, this.loadError);
+        },
+      });
   }
 
-  private loadCategories(): void {
-    this.categoryService
-      .getCategories()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({ next: (res) => (this.categories = res.data || []), error: () => {} });
+  private applyCounts(counts: ExceptionsCounts | null | undefined): void {
+    if (!counts) return;
+    const byState = counts.byState?.evaluations;
+    const total = byState?.total ?? counts.evaluations ?? 0;
+    const finished = byState?.finished ?? 0;
+    const started = byState?.started ?? 0;
+    const notStarted = byState?.not_started ?? 0;
+    this.countsCards = [
+      { label: 'إجمالي التحكيمات', value: total, icon: 'fa-gavel', percent: 100 },
+      { label: 'أنهى التحكيم', value: finished, icon: 'fa-clipboard-check' },
+      { label: 'بدأ التحكيم', value: started, icon: 'fa-hourglass-half' },
+      { label: 'لم يبدأ التحكيم', value: notStarted, icon: 'fa-circle-pause' },
+    ];
   }
 
   private buildParams(): Record<string, string | number | undefined> {
@@ -253,6 +311,7 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
 
   loadEvaluations(): void {
     this.isLoading = true;
+    this.loadError = '';
     this.exceptionsService
       .getEvaluations(this.buildParams())
       .pipe(takeUntil(this.destroy$))
@@ -266,7 +325,8 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isLoading = false;
-          this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل التحكيمات'));
+          this.loadError = getComponentErrorMessage(err, 'تحميل التحكيمات');
+          this.notificationService.showError(err, this.loadError);
         },
       });
   }
@@ -376,8 +436,8 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
       } else if (group.kind === 'researchRows') {
         for (const row of group.rows || []) {
           lines.push({
-            label: `${group.label} — بحث ${String(row.researchId).slice(0, 8)}`,
-            value: `${row.rowTotal ?? '—'}`,
+            label: `${group.label} · بحث ${String(row.researchId).slice(0, 8)}`,
+            value: `بحث ${row.researchScore ?? '—'} + دور الباحث ${row.researcherRoleScore ?? '—'} = ${row.rowTotal ?? '—'}`,
           });
         }
       }
@@ -405,12 +465,114 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
           this.finishBusy = false;
           this.finishVisible = false;
           this.notificationService.showSuccess('تم إنهاء التحكيم بنجاح');
-          this.loadCounts();
-          this.loadEvaluations();
+          this.reloadData();
         },
         error: (err) => {
           this.finishBusy = false;
           this.notificationService.showError(err, getComponentErrorMessage(err, 'إنهاء التحكيم'));
+        },
+      });
+  }
+
+  /* ------------------------------ Reopen (إرجاع للتحكيم) ------------------------------ */
+
+  askReopen(item: ExceptionEvaluationListItem): void {
+    this.reopenItem = item;
+    this.showReopenConfirm = true;
+  }
+
+  cancelReopen(): void {
+    this.showReopenConfirm = false;
+    this.reopenItem = null;
+  }
+
+  confirmReopen(): void {
+    const item = this.reopenItem;
+    if (!item || this.reopenBusy) return;
+    this.reopenBusy = true;
+    this.exceptionsService
+      .getEvaluation(item.evaluationId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.exceptionsService
+            .updateEvaluation(item.evaluationId, {
+              evaluation: res.data.evaluation || {},
+              judgingStatus: 'started',
+              statusOfJudgment: res.data.statusOfJudgment || null,
+              // تغيير الحالة يستلزم سببًا (يُسجَّل في السجل) حتى من القائمة.
+              reason: 'إرجاع للتحكيم من قائمة التحكيمات',
+            })
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+              next: () => {
+                this.reopenBusy = false;
+                this.cancelReopen();
+                this.notificationService.showSuccess('تم إرجاع التحكيم للتحكيم بنجاح');
+                this.reloadData();
+              },
+              error: (err) => {
+                this.reopenBusy = false;
+                this.cancelReopen();
+                this.notificationService.showError(err, getComponentErrorMessage(err, 'إرجاع التحكيم'));
+              },
+            });
+        },
+        error: (err) => {
+          this.reopenBusy = false;
+          this.cancelReopen();
+          this.notificationService.showError(err, getComponentErrorMessage(err, 'إرجاع التحكيم'));
+        },
+      });
+  }
+
+  /* ------------------------------ Start (بدء التحكيم) ------------------------------ */
+
+  askStart(item: ExceptionEvaluationListItem): void {
+    this.startItem = item;
+    this.showStartConfirm = true;
+  }
+
+  cancelStart(): void {
+    this.showStartConfirm = false;
+    this.startItem = null;
+  }
+
+  confirmStart(): void {
+    const item = this.startItem;
+    if (!item || this.startBusyId) return;
+    this.startBusyId = item.evaluationId;
+    this.exceptionsService
+      .getEvaluation(item.evaluationId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.exceptionsService
+            .updateEvaluation(item.evaluationId, {
+              evaluation: res.data.evaluation || {},
+              judgingStatus: 'started',
+              statusOfJudgment: res.data.statusOfJudgment || null,
+              reason: 'بدء التحكيم من قائمة التحكيمات',
+            })
+            .pipe(takeUntil(this.destroy$))
+            .subscribe({
+              next: () => {
+                this.startBusyId = null;
+                this.cancelStart();
+                this.notificationService.showSuccess('تم بدء التحكيم بنجاح');
+                this.reloadData();
+              },
+              error: (err) => {
+                this.startBusyId = null;
+                this.cancelStart();
+                this.notificationService.showError(err, getComponentErrorMessage(err, 'بدء التحكيم'));
+              },
+            });
+        },
+        error: (err) => {
+          this.startBusyId = null;
+          this.cancelStart();
+          this.notificationService.showError(err, getComponentErrorMessage(err, 'بدء التحكيم'));
         },
       });
   }
@@ -438,7 +600,7 @@ export class ExceptionEvaluationsComponent implements OnInit, OnDestroy {
           this.busyRestoreId = null;
           this.cancelRestore();
           this.notificationService.showSuccess('تم استرجاع القيمة السابقة');
-          this.loadEvaluations();
+          this.reloadData();
           const item = this.evaluations.find((e) => e.evaluationId === this.historyEvaluationId);
           if (item) this.openHistory(item);
         },

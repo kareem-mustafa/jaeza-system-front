@@ -1,36 +1,40 @@
 <div class="notifications-page" dir="rtl">
 
   <!-- ============ Page Header ============ -->
-  <header class="hero">
+  <header class="page-header">
     <div class="header-info">
-      <h1>
+      <span class="header-icon" aria-hidden="true">
         <i class="fa-solid fa-bell"></i>
-        الإشعارات
-      </h1>
-      <p class="subtitle">
-        <ng-container *ngIf="unreadCount > 0; else allRead">
-          لديك {{ unreadCount }} إشعار غير مقروء
-        </ng-container>
-        <ng-template #allRead>
-          لا توجد إشعارات غير مقروءة
-        </ng-template>
-      </p>
+      </span>
+      <div class="header-text">
+        <h1>الإشعارات</h1>
+        <p class="subtitle">
+          <ng-container *ngIf="unreadCount > 0; else allRead">
+            لديك {{ unreadCount }} إشعار غير مقروء
+          </ng-container>
+          <ng-template #allRead>
+            لا توجد إشعارات غير مقروءة
+          </ng-template>
+          <span class="subtitle-total" *ngIf="total > 0">
+            · {{ total }} إشعار إجمالًا
+          </span>
+        </p>
+      </div>
     </div>
 
     <div class="header-actions">
-      <!-- ✅ تحديد الكل كمقروء -->
       <button
         type="button"
-        class="btn btn--view"
+        class="btn btn-outline"
         *ngIf="unreadCount > 0"
         (click)="markAllAsSeen()"
       >
-        <i class="fa-solid fa-check-double"></i>
+        <i class="fa-solid fa-check-double" aria-hidden="true"></i>
         تحديد الكل كمقروء
       </button>
 
-      <button type="button" class="btn btn--back btn-secondary" (click)="goBack()">
-        <i class="fa-solid fa-arrow-right"></i>
+      <button type="button" class="btn" (click)="goBack()">
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
         رجوع
       </button>
     </div>
@@ -38,48 +42,93 @@
 
   <!-- ============ Loading ============ -->
   <div class="state-card" *ngIf="loading">
-    <i class="fa-solid fa-spinner fa-spin"></i>
+    <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
     <p>جارٍ تحميل الإشعارات...</p>
   </div>
 
   <!-- ============ Empty ============ -->
   <div class="state-card empty" *ngIf="!loading && notifications.length === 0">
-    <i class="fa-regular fa-bell-slash"></i>
+    <span class="state-icon" aria-hidden="true">
+      <i class="fa-regular fa-bell-slash"></i>
+    </span>
     <h3>لا توجد إشعارات</h3>
-    <p>لا توجد أي إشعارات حتى الآن</p>
+    <p>لا توجد أي إشعارات حتى الآن — هتلاقي هنا كل التنبيهات الجديدة أول ما توصلك</p>
   </div>
 
   <!-- ============ List ============ -->
   <div class="notifications-card" *ngIf="!loading && notifications.length > 0">
 
-    <div class="list-header">
-      <span>
-        {{ notifications.length }} إشعار
+    <div class="list-toolbar">
+      <div class="filter-segments" role="group" aria-label="تصفية الإشعارات">
+        <button
+          type="button"
+          class="filter-btn"
+          [class.active]="filter === 'all'"
+          [attr.aria-pressed]="filter === 'all'"
+          (click)="setFilter('all')"
+        >
+          الكل
+          <span class="filter-count">{{ notifications.length }}</span>
+        </button>
+        <button
+          type="button"
+          class="filter-btn"
+          [class.active]="filter === 'unread'"
+          [attr.aria-pressed]="filter === 'unread'"
+          (click)="setFilter('unread')"
+        >
+          غير المقروءة
+          <span class="filter-count" *ngIf="unreadInList > 0">{{ unreadInList }}</span>
+        </button>
+        <button
+          type="button"
+          class="filter-btn"
+          [class.active]="filter === 'read'"
+          [attr.aria-pressed]="filter === 'read'"
+          (click)="setFilter('read')"
+        >
+          المقروءة
+          <span class="filter-count" *ngIf="readInList > 0">{{ readInList }}</span>
+        </button>
+      </div>
+
+      <span class="toolbar-info">
+        عرض {{ filteredNotifications.length }} من {{ total }}
       </span>
-      <span class="unread-chip" *ngIf="unreadCount > 0">
-        {{ unreadCount }} غير مقروء
-      </span>
+    </div>
+
+    <div class="filtered-empty" *ngIf="filteredNotifications.length === 0">
+      <i class="fa-regular fa-envelope-open" aria-hidden="true"></i>
+      <p *ngIf="filter === 'unread'">لا توجد إشعارات غير مقروءة ضمن المعروض</p>
+      <p *ngIf="filter === 'read'">لا توجد إشعارات مقروءة ضمن المعروض بعد</p>
+      <button type="button" class="btn-filter-reset" (click)="setFilter('all')">
+        عرض كل الإشعارات
+      </button>
     </div>
 
     <button
       type="button"
-      class="btn btn--create notification-row"
-      *ngFor="let n of notifications; trackBy: trackById"
+      class="notification-row"
+      *ngFor="let n of filteredNotifications; trackBy: trackById"
       [class.unread]="isUnread(n)"
+      [attr.aria-label]="n.title + (n.message ? ' - ' + n.message : '')"
       (click)="onNotificationClick(n)"
     >
-      <!-- ✅ أيقونة حسب notificationType -->
       <span
         class="row-icon"
         [style.background]="meta(n).bg"
         [style.color]="meta(n).color"
+        aria-hidden="true"
       >
         <i [ngClass]="meta(n).icon"></i>
       </span>
 
       <span class="row-body">
         <span class="row-top">
-          <span class="row-title">{{ n.title || 'إشعار' }}</span>
+          <span class="row-title">
+            <span class="unread-dot" *ngIf="isUnread(n)" aria-hidden="true"></span>
+            {{ n.title || 'إشعار' }}
+          </span>
           <span class="read-state" [class.read-state-unread]="isUnread(n)">
             {{ isUnread(n) ? 'جديد' : 'مقروء' }}
           </span>
@@ -88,9 +137,18 @@
         <span class="row-message" *ngIf="n.message">{{ n.message }}</span>
 
         <span class="row-meta">
-          <i class="fa-regular fa-clock"></i>
-          <span [title]="fullDate(n.createdAt)">{{ timeAgo(n.createdAt) }}</span>
-          <i class="fa-solid fa-chevron-left row-link" *ngIf="n.link"></i>
+          <span class="meta-time" [title]="fullDate(n.createdAt)">
+            <i class="fa-regular fa-clock" aria-hidden="true"></i>
+            {{ timeAgo(n.createdAt) }}
+          </span>
+          <span
+            class="type-chip"
+            [style.background]="meta(n).bg"
+            [style.color]="meta(n).color"
+          >
+            {{ meta(n).label }}
+          </span>
+          <i class="fa-solid fa-chevron-left row-link" *ngIf="n.link" aria-hidden="true"></i>
         </span>
       </span>
     </button>
@@ -101,12 +159,12 @@
   <div class="load-more-wrap" *ngIf="!loading && notifications.length > 0 && hasMore">
     <button
       type="button"
-      class="btn btn--download btn-load-more"
+      class="btn-load-more"
       (click)="loadMore()"
       [disabled]="loadingMore"
     >
-      <i class="fa-solid fa-spinner fa-spin" *ngIf="loadingMore"></i>
-      <i class="fa-solid fa-chevron-down" *ngIf="!loadingMore"></i>
+      <i class="fa-solid fa-spinner fa-spin" *ngIf="loadingMore" aria-hidden="true"></i>
+      <i class="fa-solid fa-chevron-down" *ngIf="!loadingMore" aria-hidden="true"></i>
       {{ loadingMore ? 'جارٍ التحميل...' : 'تحميل المزيد' }}
     </button>
     <span class="load-more-info">

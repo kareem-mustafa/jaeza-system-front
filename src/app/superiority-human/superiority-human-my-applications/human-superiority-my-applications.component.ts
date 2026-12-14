@@ -6,6 +6,8 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
+import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
+import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
 import {
@@ -15,6 +17,7 @@ import {
   debounceTime,
   distinctUntilChanged,
   of,
+  forkJoin,
 } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
@@ -23,7 +26,7 @@ import { SuperiorityHumanService } from '../services/superiority-human.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
 import { NotificationToggleService } from '../../core/services/notification-toggle.service';
-import { PwaInstallService } from '../../core/services/pwa-install.service';
+// import { PwaInstallService } from '../../core/services/pwa-install.service'; // PWA مُعطّل
 import { AwardService } from '../../core/services/award.service';
 import {
   HumanSuperiorityApplication,
@@ -55,7 +58,9 @@ interface Notice {
 @Component({
   selector: 'app-human-superiority-my-applications',
   templateUrl: './human-superiority-my-applications.component.html',
-  styleUrls: ['./human-superiority-my-applications.component.css'],
+  styleUrls: ['./human-superiority-my-applications.component.css',
+    '../../shared/styles/my-applications-design.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestroy {
@@ -66,7 +71,7 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
   private readonly notificationService = inject(NotificationService);
   private readonly confirmationService = inject(ConfirmationService);
   private readonly notificationToggle = inject(NotificationToggleService);
-  private readonly pwaInstall = inject(PwaInstallService);
+  // private readonly pwaInstall = inject(PwaInstallService); // PWA مُعطّل
   private readonly awardService = inject(AwardService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
@@ -166,17 +171,16 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
       });
     this.notificationsSupported = this.notificationToggle.notificationsSupported;
 
-    this.pwaInstall.available$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((available) => {
-        this.pwaAvailable = available;
-        this.cdr.markForCheck();
-      });
+//     this.pwaInstall.available$
+//       .pipe(takeUntil(this.destroy$))
+//       .subscribe((available) => {
+//         this.pwaAvailable = available;
+//         this.cdr.markForCheck();
+//       });
   }
 
   ngOnInit(): void {
     this.loadApplications();
-    this.loadOpenAwardState();
   }
 
   ngOnDestroy(): void {
@@ -204,17 +208,10 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
   }
 
   async installApp(): Promise<void> {
-    if (this.installing) return;
-    this.installing = true;
-    try {
-      const outcome = await this.pwaInstall.install();
-      if (outcome === 'accepted') {
-        this.notificationService.showSuccess('تم تثبيت التطبيق بنجاح.', 'تم بنجاح');
-      }
-    } finally {
-      this.installing = false;
-      this.cdr.markForCheck();
-    }
+    // PWA مُعطّل: طريقة التثبيت الأصلية محفوظة كتعليقات بالأسفل.
+    // const outcome = await this.pwaInstall.install();
+    // if (outcome === 'accepted') { this.notificationService.showSuccess('تم تثبيت التطبيق بنجاح.', 'تم بنجاح'); }
+    return;
   }
 
   logout(): void {
@@ -250,10 +247,10 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
     this.loading = true;
     this.error = null;
 
-    this.service
-      .getApplicationsByUserId(userId)
-      .pipe(
-        takeUntil(this.destroy$),
+    // الطلبات + حالة باب التقديم كتلة واحدة: زر الإنشاء يعتمد على hasOpenAward
+    // فلا يُرفع التحميل إلا بعد وصول الاثنين (كانا تحميلين منفصلين).
+    forkJoin({
+      apps: this.service.getApplicationsByUserId(userId).pipe(
         catchError((err) => {
           this.error = getComponentErrorMessage(
             err,
@@ -261,35 +258,29 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
           );
           return of([] as HumanSuperiorityApplication[]);
         }),
+      ),
+      awardsRes: this.awardService
+        .getAwards()
+        .pipe(catchError(() => of({ success: true, message: '', data: [] }))),
+    })
+      .pipe(
+        takeUntil(this.destroy$),
         finalize(() => {
           this.loading = false;
           this.cdr.markForCheck();
         }),
       )
-      .subscribe((apps) => {
-        this.applications = filterByKind(apps || [], this.awardKind)
-          .slice()
-          .sort((a, b) => this.toTime(b.createdAt) - this.toTime(a.createdAt));
-        this.applyFilters();
-        this.cdr.markForCheck();
-      });
-  }
-
-  /** هل يوجد باب تقديم مفتوح لهذه الجائزة؟ (يُستخدم لتفعيل زر الإنشاء) */
-  private loadOpenAwardState(): void {
-    this.awardService
-      .getAwards()
-      .pipe(
-        takeUntil(this.destroy$),
-        catchError(() => of({ success: true, message: '', data: [] })),
-      )
-      .subscribe((res) => {
-        const awards = res?.data || [];
+      .subscribe(({ apps, awardsRes }) => {
+        const awards = awardsRes?.data || [];
         this.hasOpenAward = awards.some(
           (award) =>
             awardKindOfApplication({ awardId: award }) === this.awardKind &&
             getEffectiveAwardStatus(award) === 'open',
         );
+        this.applications = filterByKind(apps || [], this.awardKind)
+          .slice()
+          .sort((a, b) => this.toTime(b.createdAt) - this.toTime(a.createdAt));
+        this.applyFilters();
         this.cdr.markForCheck();
       });
   }
@@ -414,6 +405,48 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
   }
 
   /* --------------------------- Status / notices --------------------------- */
+
+  /* -------- كارت الدور (المتقدم): ملاحظة بوب-أب + بيانات موسومة -------- */
+
+  /** الطلب المفتوحة ملاحظته حاليًا — ملاحظة واحدة في كل مرة. */
+  openNoteId: string | null = null;
+
+  isNoteOpen(app: any): boolean {
+    return !!app?._id && this.openNoteId === app._id;
+  }
+
+  toggleNote(app: any, event?: Event): void {
+    event?.stopPropagation();
+    this.openNoteId = this.isNoteOpen(app) ? null : app._id || null;
+  }
+
+  /** آخر موعد للتعديل من تاريخ نهاية الجائزة إن كان مضمّنًا في بيانات الطلب. */
+  getEditDeadline(app: any): string {
+    const award: any = (app as any)?.awardId || (app as any)?.award;
+    if (!award || typeof award === 'string') return '';
+    return award.endDate ? this.formatDate(award.endDate) : '';
+  }
+
+  /** الخطوة الجاية للطلب حسب حالته — تُعرض كبيان على الكارت. */
+  getNextStep(app: any): string {
+    switch (app?.status) {
+      case 'draft':
+        return 'استكمال الطلب وتقديمه';
+      case 'pending':
+        return 'انتظار تعيين المحكّمين';
+      case 'under_review':
+        return 'قيد التحكيم';
+      case 'evaluated':
+        return 'بانتظار اعتماد النتيجة';
+      case 'grievance':
+      case 'grievance_editing':
+        return 'قيد نظر التظلم';
+      case 'finished':
+        return 'اكتمل الطلب';
+      default:
+        return this.getStatusLabel(app?.status);
+    }
+  }
 
   getStatusLabel(status: HumanSuperiorityStatus): string {
     return HUMAN_STATUS_LABELS[status] ?? status;
@@ -579,8 +612,65 @@ export class HumanSuperiorityMyApplicationsComponent implements OnInit, OnDestro
       });
   }
 
+  /* ───────── خيارات القوائم المنسدلة وكروت الإحصاء (نفس نمط القوائم المعتمد) ───────── */
+
+  get statusSelectOptions(): SearchableSelectOption[] {
+    return this.statusOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  get sortSelectOptions(): SearchableSelectOption[] {
+    return this.sortOptions.map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  onStatusSelectChange(values: string[]): void {
+    this.selectedStatus = (values[0] || 'all') as typeof this.selectedStatus;
+    this.onStatusChange();
+  }
+
+  onSortSelectChange(values: string[]): void {
+    this.sortBy = (values[0] || 'newest') as typeof this.sortBy;
+    this.onSortChange();
+  }
+
+  get statCards(): ExcStatCard[] {
+    const total = this.applications.length;
+    const card = (
+      label: string,
+      status: 'draft' | 'pending' | 'under_review' | 'evaluated',
+      icon: string,
+    ): ExcStatCard => ({
+      label,
+      value: this.statusCount(status),
+      icon,
+      unit: `من ${total}`,
+    });
+    return [
+      { label: 'إجمالي الطلبات', value: total, icon: 'fa-layer-group', percent: 100, unit: 'طلبًا', foot: 'كل الطلبات — 100%' },
+      card('مسودة', 'draft', 'fa-file'),
+      card('معلّق', 'pending', 'fa-hourglass-half'),
+      card('قيد المراجعة', 'under_review', 'fa-magnifying-glass'),
+      card('تم التقييم', 'evaluated', 'fa-clipboard-check'),
+    ];
+  }
+
   retry(): void {
     this.loadApplications();
+  }
+
+  /** تقدّم التحكيم: عدد المحكّمين اللي أنهوا تقييمهم من الإجمالي. */
+  getJudgingProgress(app: HumanSuperiorityApplication): string {
+    const progress = app.judgeProgress || [];
+    if (!progress.length) return '';
+    const finished = progress.filter((p) => p.status === 'finished').length;
+    return `${finished}/${progress.length}`;
+  }
+
+  getResearchesCount(app: HumanSuperiorityApplication): number {
+    return Array.isArray(app.internationalResearchEvaluation)
+      ? app.internationalResearchEvaluation.length
+      : 0;
   }
 
   trackById(_: number, app: HumanSuperiorityApplication): string {

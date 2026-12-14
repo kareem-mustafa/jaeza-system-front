@@ -60,6 +60,34 @@ export class EncouragingJudgeApplicationsComponent
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
+  /** الخطوة الجاية للطلب حسب حالته — تُعرض كبيان على الكارت. */
+  getNextStep(app: any): string {
+    switch (app?.status) {
+      case 'draft':
+        return 'استكمال الطلب وتقديمه';
+      case 'pending':
+        return 'بانتظار بدء التحكيم';
+      case 'under_review':
+        return 'قيد التحكيم';
+      case 'evaluated':
+        return 'بانتظار اعتماد النتيجة';
+      case 'grievance':
+      case 'grievance_editing':
+        return 'قيد نظر التظلم';
+      case 'finished':
+        return 'اكتمل الطلب';
+      default:
+        return this.getStatusLabel(app?.status);
+    }
+  }
+
+  /** عدد الأبحاث في الطلب من حقل الأبحاث كما أرسله الباك. */
+  getResearchesCount(app: any): number {
+    const a: any = app as any;
+    const list = a.internationalResearchEvaluation ?? a.internationalPublishing ?? a.researches ?? a.journals;
+    return Array.isArray(list) ? list.length : 0;
+  }
+
   readonly getStatusLabel = (status: EncouragingStatus): string =>
     ENCOURAGING_STATUS_LABELS[status];
 
@@ -93,7 +121,7 @@ export class EncouragingJudgeApplicationsComponent
 
   // Pagination
   currentPage = 1;
-  readonly pageSize = 4;
+  readonly pageSize = 10;
   totalPages = 0;
 
   ngOnInit(): void {
@@ -364,6 +392,21 @@ export class EncouragingJudgeApplicationsComponent
 
   getApplicantEmail(app: EncouragingApplication): string {
     return this.getApplicantObj(app)?.email || '—';
+  }
+
+  /** كلية/قسم المتقدم إن كانا معبّأين في بيانات الطلب. */
+  getApplicantAffiliation(app: EncouragingApplication): string {
+    const applicant: any = this.getApplicantObj(app);
+    const refTitle = (v: any): string =>
+      v && typeof v === 'object' ? String(v.title || '').trim() : '';
+    return [refTitle(applicant?.college), refTitle(applicant?.department)]
+      .filter(Boolean)
+      .join(' — ');
+  }
+
+  getApplicantDegree(app: EncouragingApplication): string {
+    const applicant: any = this.getApplicantObj(app);
+    return String(applicant?.scientificDegree || applicant?.degree || '').trim();
   }
 
   getApplicantInitial(app: EncouragingApplication): string {

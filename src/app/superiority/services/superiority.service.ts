@@ -19,6 +19,7 @@ import {
   SuperiorityEvaluationInput,
   SuperiorityMyEvaluation,
 } from '../models/superiority.models';
+import { unwrap, unwrapList, unwrapProp } from '../../core/utils/api-response';
 
 interface SimpleResponse {
   success: boolean;
@@ -38,7 +39,7 @@ export class SuperiorityService {
   createApplication(params: SuperiorityCreateParams): Observable<SuperiorityApplication> {
     return this.http
       .post<SuperiorityApiResponse<SuperiorityApplication>>(this.BASE, params.formData)
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   updateApplication(params: SuperiorityUpdateParams): Observable<SuperiorityApplication> {
@@ -47,7 +48,7 @@ export class SuperiorityService {
         `${this.BASE}/${params.id}`,
         params.formData,
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   deleteApplication(id: string): Observable<SimpleResponse> {
@@ -61,13 +62,13 @@ export class SuperiorityService {
   getApplication(id: string): Observable<SuperiorityApplication> {
     return this.http
       .get<SuperiorityApiResponse<SuperiorityApplication>>(`${this.BASE}/${id}`)
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   getAllApplications(): Observable<SuperiorityApplication[]> {
     return this.http
       .get<SuperiorityApiResponse<SuperiorityApplication[]>>(`${this.BASE}/all`)
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   getApplicationsByUserId(userId: string): Observable<SuperiorityApplication[]> {
@@ -75,7 +76,7 @@ export class SuperiorityService {
       .get<SuperiorityApiResponse<SuperiorityApplication[]>>(
         `${this.BASE}/user/${userId}`,
       )
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   getApplicationsByJudge(): Observable<SuperiorityApplication[]> {
@@ -83,7 +84,7 @@ export class SuperiorityService {
       .get<SuperiorityApiResponse<SuperiorityApplication[]>>(
         `${this.BASE}/judge`,
       )
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   /* ============================================================
@@ -98,7 +99,7 @@ export class SuperiorityService {
         `${this.BASE}/${params.applicationId}/status`,
         { status: params.status, reason: params.reason },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   assignJudgers(
@@ -111,7 +112,7 @@ export class SuperiorityService {
           judgeIds: params.judgeIds,
         },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /* ============================================================
@@ -141,7 +142,7 @@ export class SuperiorityService {
       .pipe(
         map(
           (res) =>
-            res.data || { evaluations: [], summary: {} as SuperiorityEvaluationSummary },
+            unwrap(res, 'بيانات التقييمات'),
         ),
       );
   }
@@ -153,7 +154,7 @@ export class SuperiorityService {
       .get<SuperiorityApiResponse<SuperiorityEvaluationSummary>>(
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
-      .pipe(map((res) => res.data as SuperiorityEvaluationSummary));
+      .pipe(map((res) => unwrap(res, 'بيانات التقييم') as SuperiorityEvaluationSummary));
   }
 
   updateEvaluationStatus(
@@ -166,7 +167,7 @@ export class SuperiorityService {
         `${this.BASE}/${applicationId}/evaluations/${evaluationId}/status`,
         { statusOfJudgment },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   deleteEvaluation(
@@ -189,7 +190,7 @@ export class SuperiorityService {
         `${this.BASE}/${applicationId}/judges/me/start`,
         {},
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /** إنهاء التحكيم (PATCH /:id/judges/me/finish) */
@@ -199,7 +200,7 @@ export class SuperiorityService {
         `${this.BASE}/${applicationId}/judges/me/finish`,
         {},
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /* ============================================================
@@ -234,7 +235,7 @@ export class SuperiorityService {
         { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(
-        map((res) => res.data as SuperiorityMyEvaluation),
+        map((res) => unwrap(res, 'بيانات التقييم') as SuperiorityMyEvaluation),
         catchError((err: unknown) => {
           if (this.isNotFound(err)) {
             return of({ evaluation: null } as SuperiorityMyEvaluation);
@@ -261,7 +262,7 @@ export class SuperiorityService {
         { evaluation },
         { headers: { 'X-Silent-Error': '1' } },
       )
-      .pipe(map((res) => res.data?.evaluation as SuperiorityEvaluation));
+      .pipe(map((res) => unwrapProp(res, 'evaluation', 'بيانات التقييم') as SuperiorityEvaluation));
   }
 
   updateMyEvaluation(
@@ -275,6 +276,6 @@ export class SuperiorityService {
         { evaluation },
         { headers: { 'X-Silent-Error': '1' } },
       )
-      .pipe(map((res) => res.data?.evaluation as SuperiorityEvaluation));
+      .pipe(map((res) => unwrapProp(res, 'evaluation', 'بيانات التقييم') as SuperiorityEvaluation));
   }
 }

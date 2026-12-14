@@ -1,8 +1,8 @@
-﻿import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { AuthService } from './core/services/auth.service';
-import { FirebaseMessagingService } from './core/services/firebase-messaging.service';
+// import { FirebaseMessagingService } from './core/services/firebase-messaging.service'; // Firebase مُعطّل
 
 @Component({
   selector: 'app-root',
@@ -38,7 +38,7 @@ export class AppComponent implements OnInit, OnDestroy {
   constructor(
     private router: Router,
     private authService: AuthService,
-    private firebaseMessagingService: FirebaseMessagingService
+    // private firebaseMessagingService: FirebaseMessagingService
   ) {}
 
   ngOnInit(): void {
@@ -61,7 +61,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
   
   enableNotifications(): void {
-    this.firebaseMessagingService.requestPermission();
+    // this.firebaseMessagingService.requestPermission(); // Firebase مُعطّل
   }
 
   ngOnDestroy(): void {}

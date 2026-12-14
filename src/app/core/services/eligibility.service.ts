@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
+import { SessionListCache } from '../utils/session-list-cache';
 import { Award } from '../models/award';
 import { awardCategoryTitleOf, awardTypeTitleOf } from '../utils/award-scope';
 import { prizeKindOfTitle } from '../utils/prize-kind';
@@ -15,14 +16,74 @@ import { isHumanitiesSectorTitle, sectorKindOfAward } from '../utils/sector-kind
  * انتظار خمس سنوات بعد آخر مشاركة. الواجهة تسأل قبل التقديم حتى
  * تظهر الرسالة على الكارت ويُعطَّل الزر، بدل خطأ 403 بعد ملء الفورم.
  */
+/** مرجع مُجمّع (populate) لعرض الاسم بدل الـ id الخام — اختياري لأن ردود الأهلية العادية تبعت الـ ids بس. */
+export interface ParticipationUserRef {
+  _id: string;
+  fullName?: string | null;
+  email?: string | null;
+  role?: string | null;
+}
+
+export interface ParticipationTitleRef {
+  _id: string;
+  title?: string | null;
+}
+
+/** مشاركة واحدة كما تُرسل من `applicanteligibilities.participations[]`. */
+export interface ParticipationRecord {
+  _id: string | null;
+  applicationId: string | null;
+  userId: string | null;
+  awardId: string | null;
+  prizeId: string | null;
+  sectorId: string | null;
+  submissionYear: number | null;
+  submittedAt: string | null;
+  applicationStatus: string | null;
+  source: 'submission' | 'backfill' | string;
+  note: string | null;
+  manuallyEditedAt?: string | null;
+  manuallyEditedBy?: string | null;
+  /** نسخ مُجمّعة من الباك في شاشة التعديلات الاستثنائية — للعرض بالاسم بدل الـ id. */
+  user?: ParticipationUserRef | null;
+  prize?: ParticipationTitleRef | null;
+  sector?: ParticipationTitleRef | null;
+  award?: {
+    _id: string;
+    title?: string | null;
+    prize?: ParticipationTitleRef | null;
+    sector?: ParticipationTitleRef | null;
+  } | null;
+  application?: { _id: string; referenceCode?: string | null } | null;
+  manuallyEditedByUser?: ParticipationUserRef | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
 export interface AwardEligibility {
   canApply: boolean;
   code: 'OK' | 'APPLICANT_PARTICIPATION_RESTRICTED' | 'SUB_AWARD_ALREADY_APPLIED' | string;
   message: string;
   hint: string;
+  reason?: string | null;
+  eligibilityId?: string | null;
+  origin?: 'submission' | 'exception' | string | null;
   nextEligibleYear: number | null;
   lastParticipationYear: number | null;
+  lastParticipationId?: string | null;
+  lastParticipation?: {
+    _id: string | null;
+    applicationId?: string | null;
+    submissionYear: number | null;
+    submittedAt?: string | null;
+    applicationStatus?: string | null;
+  } | null;
+  participations?: ParticipationRecord[];
   blockedUntil: string | null;
+  prizeId?: string | null;
+  sectorId?: string | null;
+  prizeTitle?: string | null;
+  sectorTitle?: string | null;
 }
 
 interface EligibilityResponse extends AwardEligibility {
@@ -62,6 +123,14 @@ export const eligibilityBaseForAward = (
 
 @Injectable({ providedIn: 'root' })
 export class EligibilityService {
+  /**
+   * نتائج الأهلية مكاشفة 60 ثانية بمفتاح (وحدة الجائزة + الجائزة الفرعية):
+   * شاشة اختيار الجائزة تسأل عن كل كارت، والتنقل بين الشاشات يعيد نفس الأسئلة.
+   * والباك يفرض القاعدة وقت الإرسال أصلًا فلا خطر من قدمٍ لدقيقة.
+   */
+  private readonly eligibilityCache = new SessionListCache();
+  private static readonly ELIGIBILITY_TTL_MS = 60_000;
+
   constructor(private http: HttpClient) {}
 
   /**
@@ -76,18 +145,23 @@ export class EligibilityService {
   ): Observable<AwardEligibility | null> {
     if (!basePath || !awardId) return of(null);
 
-    return this.http
-      .get<EligibilityResponse>(
-        `${environment.apiUrl}/${basePath}/applications/eligibility`,
-        {
-          params: { awardId },
-          headers: { 'X-Silent-Error': 'true' },
-        },
-      )
-      .pipe(
-        map((res) => (res ? res : null)),
-        catchError(() => of(null)),
-      );
+    return this.eligibilityCache.get(
+      `${basePath}:${awardId}`,
+      () =>
+        this.http
+          .get<EligibilityResponse>(
+            `${environment.apiUrl}/${basePath}/applications/eligibility`,
+            {
+              params: { awardId },
+              headers: { 'X-Silent-Error': 'true' },
+            },
+          )
+          .pipe(
+            map((res) => (res ? res : null)),
+            catchError(() => of(null)),
+          ),
+      EligibilityService.ELIGIBILITY_TTL_MS,
+    );
   }
 
   /** أهلية جائزة من كائن الـAward مباشرة — `null` لجوائز النشر العلمي. */

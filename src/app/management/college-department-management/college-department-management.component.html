@@ -7,36 +7,25 @@
       <!-- الأيقونة الذهبية -->
       <div class="welcome-avatar" aria-hidden="true">
         <span><i class="fa-solid fa-sitemap"></i></span>
-        <span class="online-dot"></span>
       </div>
 
       <!-- النص -->
       <div class="welcome-text">
         <h1>الهيكل الأكاديمي</h1>
-        <p>
-          <i class="fa-solid fa-circle-info"></i>
-          <strong>{{ universitiesCount }}</strong> جامعة
-          &nbsp;•&nbsp;
-          <strong>{{ collegesCount }}</strong> كلية
-          &nbsp;•&nbsp;
-          <strong>{{ departmentsCount }}</strong> قسم
+        <p class="cdm-stats">
+          <span class="cdm-stat">
+            <i class="fa-solid fa-landmark" aria-hidden="true"></i>
+            <strong>{{ universitiesCount }}</strong> جامعة
+          </span>
+          <span class="cdm-stat">
+            <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+            <strong>{{ collegesCount }}</strong> كلية
+          </span>
+          <span class="cdm-stat">
+            <i class="fa-solid fa-sitemap" aria-hidden="true"></i>
+            <strong>{{ departmentsCount }}</strong> قسم
+          </span>
         </p>
-      </div>
-
-      <!-- الأزرار: إضافة جامعة أساسي أولاً، والكلية والقسم ثانوي -->
-      <div class="header-action-wrap">
-        <button class="btn btn--create btn-add-user" (click)="openAddUniversityModal()">
-          <i class="fa-solid fa-plus"></i>
-          <span>إضافة جامعة</span>
-        </button>
-        <button class="btn btn--create btn-add-user btn-hero-outline" (click)="openAddCollegeModal()">
-          <i class="fa-solid fa-building-columns"></i>
-          <span>إضافة كلية</span>
-        </button>
-        <button class="btn btn--create btn-add-user btn-hero-outline" (click)="openAddDepartmentModal()">
-          <i class="fa-solid fa-sitemap"></i>
-          <span>إضافة قسم</span>
-        </button>
       </div>
 
     </div>
@@ -48,14 +37,19 @@
       <div class="input-icon-wrapper">
         <i class="fa-solid fa-magnifying-glass input-icon"></i>
         <input type="text" class="form-control" placeholder="ابحث باسم الجامعة أو الكلية أو القسم..."
-          [value]="searchTerm" (input)="onSearchInput($event)" />
+          aria-label="ابحث باسم الجامعة أو الكلية أو القسم" [value]="searchTerm" (input)="onSearchInput($event)" />
       </div>
     </div>
 
-    <button class="btn btn--view" *ngIf="searchTerm" (click)="clearSearch()">
-      <i class="fa-solid fa-filter-circle-xmark"></i>
+    <button type="button" class="btn btn--view" *ngIf="searchTerm" (click)="clearSearch()">
+      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
       <span>مسح البحث</span>
     </button>
+
+    <span class="search-hint" *ngIf="hasSearchTerm">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      نتائج البحث عن «{{ searchTerm }}» — تُفتح الكليات تلقائيًا لعرض الأقسام المطابقة فقط
+    </span>
   </div>
 
   <!-- ════════════════ Master-Detail Layout ════════════════ -->
@@ -69,15 +63,24 @@
           <i class="fa-solid fa-landmark"></i>
           الجامعات
         </h3>
-        <span class="count-badge">
-          <i class="fa-solid fa-hashtag"></i>
-          {{ filteredUniversities.length }}
+        <span class="universities-panel-tools">
+          <span class="count-badge">
+            <i class="fa-solid fa-hashtag"></i>
+            {{ filteredUniversities.length }}
+          </span>
+          <button type="button" class="btn btn--primary btn--sm" (click)="openAddUniversityModal()">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            <span>إضافة جامعة</span>
+          </button>
         </span>
       </div>
 
       <ul class="universities-list" *ngIf="filteredUniversities.length > 0">
         <li class="university-item" *ngFor="let u of filteredUniversities; trackBy: trackByUniversityId"
-          [class.active]="selectedUniversityId === u._id" (click)="selectUniversity(u._id)">
+          [class.active]="selectedUniversityId === u._id" [attr.aria-current]="selectedUniversityId === u._id || null"
+          tabindex="0" role="button" (click)="selectUniversity(u._id)"
+          (keydown.enter)="selectUniversity(u._id)"
+          (keydown.space)="selectUniversity(u._id); $event.preventDefault()">
           <div class="university-avatar">
             <i class="fa-solid fa-landmark"></i>
           </div>
@@ -111,52 +114,38 @@
       <ng-container *ngIf="selectedUniversity as uni; else noSelection">
 
         <!-- Breadcrumb -->
-        <div class="breadcrumb">
+        <nav class="breadcrumb" aria-label="مسار التنقل">
           <span class="crumb">
-            <i class="fa-solid fa-landmark"></i>
+            <i class="fa-solid fa-landmark" aria-hidden="true"></i>
             الجامعات
           </span>
-          <i class="fa-solid fa-chevron-left"></i>
-          <span class="crumb current">
-            <i class="fa-solid fa-building-columns"></i>
+          <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+          <span class="crumb current" aria-current="page">
+            <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
             {{ uni.title }}
           </span>
-        </div>
+        </nav>
 
-        <!-- University Hero Card -->
+        <!-- University Hero (الهيرو الموحّد) -->
         <div class="hero">
-          <div class="hero-top">
-            <div class="hero-icon">
-              <i class="fa-solid fa-landmark"></i>
+          <span class="hero-rings" aria-hidden="true"></span>
+          <div class="hero-row">
+            <div class="medal" aria-hidden="true"><i class="fa-solid fa-landmark"></i></div>
+            <div class="hero-text">
+              <h2 class="hero-title">{{ uni.title }}</h2>
+              <span class="hairline"></span>
+              <p class="hero-sub">{{ uni.colleges.length || 0 }} كلية • {{ getDepartmentsCount(uni) }} قسم</p>
             </div>
-            <div class="hero-info">
-              <h2>{{ uni.title }}</h2>
-              <div class="hero-stats">
-                <span class="hero-stat">
-                  <i class="fa-solid fa-building-columns"></i>
-                  {{ uni.colleges.length || 0 }} كلية
-                </span>
-                <span class="hero-stat">
-                  <i class="fa-solid fa-sitemap"></i>
-                  {{ getDepartmentsCount(uni) }} قسم
-                </span>
-              </div>
+            <div class="uni-hero-actions">
+              <button type="button" class="btn btn--edit btn--sm" (click)="openEditUniversityModal(uni)" title="تعديل الجامعة">
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                <span>تعديل</span>
+              </button>
+              <button type="button" class="btn btn--delete btn--sm" (click)="confirmDeleteUniversity(uni)" title="حذف الجامعة">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                <span>حذف</span>
+              </button>
             </div>
-          </div>
-
-          <div class="hero-actions">
-            <button class="btn btn--create btn--sm" (click)="openAddCollegeModal(uni)" title="إضافة كلية لهذه الجامعة">
-              <i class="fa-solid fa-plus"></i>
-              <span>كلية جديدة</span>
-            </button>
-            <button class="btn btn--edit btn--sm" (click)="openEditUniversityModal(uni)" title="تعديل">
-              <i class="fa-solid fa-pen-to-square"></i>
-              <span>تعديل</span>
-            </button>
-            <button class="btn btn--delete btn--sm" (click)="confirmDeleteUniversity(uni)" title="حذف">
-              <i class="fa-solid fa-trash-can"></i>
-              <span>حذف</span>
-            </button>
           </div>
         </div>
 
@@ -168,8 +157,8 @@
               الكليات
               <span class="count-chip">{{ uni.colleges.length || 0 }}</span>
             </div>
-            <button class="btn btn--primary btn--sm" (click)="openAddCollegeModal(uni)">
-              <i class="fa-solid fa-plus"></i>
+            <button type="button" class="btn btn--primary btn--sm" (click)="openAddCollegeModal(uni)">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
               <span>إضافة كلية</span>
             </button>
           </div>
@@ -190,13 +179,13 @@
                   </div>
                 </div>
                 <div class="college-actions">
-                  <button class="btn btn--edit btn-icon-sm btn--sm" (click)="openEditCollegeModal(uni, college)"
-                    title="تعديل الكلية">
-                    <i class="fa-solid fa-pen-to-square"></i>
+                  <button type="button" class="btn btn--edit btn--icon btn--sm" (click)="openEditCollegeModal(uni, college)"
+                    title="تعديل الكلية" aria-label="تعديل الكلية">
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
                   </button>
-                  <button class="btn btn--delete btn-icon-sm btn--sm" (click)="confirmDeleteCollege(uni, college)"
-                    title="حذف الكلية">
-                    <i class="fa-solid fa-trash-can"></i>
+                  <button type="button" class="btn btn--delete btn--icon btn--sm" (click)="confirmDeleteCollege(uni, college)"
+                    title="حذف الكلية" aria-label="حذف الكلية">
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                   </button>
                 </div>
               </div>
@@ -223,8 +212,8 @@
                   <div class="dept-empty" *ngIf="!college.departments.length">
                     <i class="fa-solid fa-circle-info"></i>
                     <span>لا توجد أقسام بعد</span>
-                    <button class="btn btn--primary btn--sm" (click)="openAddDepartmentModal(uni, college)">
-                      <i class="fa-solid fa-plus"></i>
+                    <button type="button" class="btn btn--primary btn--sm" (click)="openAddDepartmentModal(uni, college)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
                       <span>إضافة قسم</span>
                     </button>
                   </div>
@@ -235,18 +224,18 @@
                     </span>
                     <span class="dept-row-name">{{ dept.title }}</span>
                     <span class="dept-row-actions">
-                      <button class="btn btn--edit btn--icon btn--sm" (click)="openEditDepartmentModal(uni, college, dept)"
-                        title="تعديل">
-                        <i class="fa-solid fa-pen"></i>
+                      <button type="button" class="btn btn--edit btn--icon btn--sm" (click)="openEditDepartmentModal(uni, college, dept)"
+                        title="تعديل القسم" aria-label="تعديل القسم">
+                        <i class="fa-solid fa-pen" aria-hidden="true"></i>
                       </button>
-                      <button class="btn btn--delete btn--icon btn--sm" (click)="confirmDeleteDepartment(dept)"
-                        title="حذف">
-                        <i class="fa-solid fa-xmark"></i>
+                      <button type="button" class="btn btn--delete btn--icon btn--sm" (click)="confirmDeleteDepartment(dept)"
+                        title="حذف القسم" aria-label="حذف القسم">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                       </button>
                     </span>
                   </div>
 
-                  <button class="btn btn--create dept-row dept-add" (click)="openAddDepartmentModal(uni, college)">
+                  <button *ngIf="college.departments.length" type="button" class="btn btn--create dept-row dept-add" (click)="openAddDepartmentModal(uni, college)">
                     <span class="dept-row-icon">
                       <i class="fa-solid fa-plus"></i>
                     </span>
@@ -262,8 +251,8 @@
             <i class="fa-solid fa-building-columns empty-icon"></i>
             <p class="empty-title">لا توجد كليات بعد</p>
             <p class="empty-subtitle">ابدأ بإضافة كلية جديدة لهذه الجامعة</p>
-            <button class="btn btn--primary btn--sm" (click)="openAddCollegeModal(uni)">
-              <i class="fa-solid fa-plus"></i>
+            <button type="button" class="btn btn--primary btn--sm" (click)="openAddCollegeModal(uni)">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
               <span>إضافة كلية</span>
             </button>
           </div>

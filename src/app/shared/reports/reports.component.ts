@@ -8,7 +8,7 @@
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, takeUntil, finalize, forkJoin, of, combineLatest } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, distinctUntilChanged, map } from 'rxjs/operators';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReportsService } from '../../core/services/reports.service';
@@ -115,7 +115,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
   originalsCount = 0;
   signedCount = 0;
   applicantsCount = 0;
-  readonly limit = 4;
+  readonly limit = 10;
 
   // ============ Current Filter ============
   currentFilter: ReportsFilter = { kind: 'all' };
@@ -306,7 +306,14 @@ export class ReportsComponent implements OnInit, OnDestroy {
     const user$ = this.needsUser ? this.authService.currentUser$ : of(null);
 
     combineLatest([user$, this.selectedPrizeService.selectedPrize$])
-      .pipe(takeUntil(this.destroy$))
+      .pipe(
+        distinctUntilChanged(
+          ([prevUser, prevPrize], [user, prize]) =>
+            String(prevUser?.id ?? '') === String(user?.id ?? '') &&
+            String(prevPrize?._id ?? '') === String(prize?._id ?? ''),
+        ),
+        takeUntil(this.destroy$),
+      )
       .subscribe(([user, prize]) => {
         this.currentUser = user;
         this.selectedPrize = prize;

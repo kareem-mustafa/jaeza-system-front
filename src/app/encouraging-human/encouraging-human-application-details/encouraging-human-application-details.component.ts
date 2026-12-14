@@ -8,6 +8,8 @@
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subject, takeUntil, finalize } from 'rxjs';
+import { loadAllUsers } from '../../core/utils/load-all-users';
+import { forkJoin, map, switchMap, catchError, of } from 'rxjs';
 
 import { HumanEncouragingService } from '../services/encouraging-human.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -246,20 +248,151 @@ export class HumanEncouragingApplicationDetailsComponent
       }
       if (id !== this.applicationId) {
         this.applicationId = id;
-        this.loadApplication();
+        this.loadInitialBundle();
       }
     });
 
-    if (this.canAssignJudges) {
-      this.loadJudgesList();
-      this.loadEvaluations();
-    }
-    if (this.canViewEvaluationSummary) {
-      this.loadEvaluationSummary();
-    }
-    this.loadMyEvaluation();
   }
 
+  /**
+   * التحميل الأولي كتلة واحدة: الطلب + (المحكّمون/التقييمات/الملخص حسب الصلاحية)
+   * ثم — بعد معرفة الطلب وقواعد الصلاحية المعتمدة عليه — تقييمي وتقارير الطلب.
+   * لا عرض أي قسم قبل اكتمال كتلته، ولا طلب مكرر لتقييمي (كان يُطلب في البداية
+   * ثم مجددًا داخل رد الطلب). مسارات التحديث بعد الإجراءات تبقى كما هي.
+   */
+  private loadInitialBundle(): void {
+    if (!this.applicationId) return;
+    const appId = this.applicationId;
+
+    this.loading = true;
+    this.error = null;
+    this.evaluations = [];
+    this.evaluationViews = [];
+    this.evaluationSummary = null;
+    this.defaultJudges = [];
+    this.applicationReports = [];
+    this.myEvaluationId = null;
+    if ('myEvaluationView' in this) (this as any).myEvaluationView = null;
+    if (this.canAssignJudges) this.judgesLoading = true;
+    if (this.canViewEvaluations) this.evaluationsLoading = true;
+    if (this.canViewEvaluationSummary) this.summaryLoading = true;
+    this.cdr.markForCheck();
+
+    forkJoin({
+      app: this.service.getApplication(appId),
+      judges: this.canAssignJudges
+        ? loadAllUsers(this.authService, 'judge').pipe(catchError(() => of([] as any[])))
+        : of(null),
+      evaluations: this.canViewEvaluations
+        ? this.service.getEvaluations(appId).pipe(
+            catchError((err) => {
+              if (!isErrorPresentedGlobally(err)) {
+                this.evaluationsError = getComponentErrorMessage(err, 'تعذّر تحميل التقييمات');
+              }
+              return of(null);
+            }),
+          )
+        : of(null),
+      summary: this.canViewEvaluationSummary
+        ? this.service.getEvaluationSummary(appId).pipe(
+            catchError((err) => {
+              if (!isErrorPresentedGlobally(err)) {
+                this.summaryError = getComponentErrorMessage(err, 'تعذّر تحميل ملخص التقييمات');
+              }
+              return of(null);
+            }),
+          )
+        : of(null),
+    })
+      .pipe(
+        takeUntil(this.destroy$),
+        switchMap((bundle) => {
+          this.application = bundle.app;
+          this.activityGroups = this.buildActivityGroups();
+
+          const mine$ = this.canEvaluate
+            ? this.service.getMyEvaluation(appId).pipe(catchError(() => of(null)))
+            : of(null);
+          const wantsReports =
+            this.allowedActions.canViewReports.allowed && !this.isJudgeOwner;
+          if (wantsReports) this.reportsLoading = true;
+          const reports$ = wantsReports
+            ? this.reportsService.getReportsByApplication(appId).pipe(
+                catchError((err) => {
+                  this.reportsError = getComponentErrorMessage(err, 'فشل تحميل تقارير الطلب');
+                  return of(null);
+                }),
+              )
+            : of(null);
+
+          return forkJoin({ mine: mine$, reports: reports$ }).pipe(
+            map((extra) => ({ bundle, extra })),
+          );
+        }),
+        finalize(() => {
+          this.loading = false;
+          this.judgesLoading = false;
+          this.evaluationsLoading = false;
+          this.summaryLoading = false;
+          this.reportsLoading = false;
+          if (!this.application && !this.error) {
+            this.error = 'لا تملك صلاحية عرض هذا الطلب، أو أنه غير مسند إليك.';
+          }
+          this.cdr.markForCheck();
+        }),
+      )
+      .subscribe({
+        next: ({ bundle, extra }) => {
+          if (bundle.judges) this.applyJudges(bundle.judges);
+          if (bundle.evaluations) {
+            this.evaluations = bundle.evaluations?.evaluations || [];
+            this.evaluationViews = this.buildEvaluationViews(this.evaluations);
+            if (bundle.evaluations?.summary) {
+              this.evaluationSummary = bundle.evaluations.summary;
+            }
+          }
+          if (bundle.summary) {
+            this.evaluationSummary = bundle.summary;
+          }
+          this.applyMyEvaluation(extra.mine);
+          if (extra.reports) {
+            this.applicationReports = (extra.reports as any)?.data || [];
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.error = getComponentErrorMessage(err, 'فشل تحميل تفاصيل الطلب');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  private applyJudges(users: any[]): void {
+    this.defaultJudges = users
+                .map((u: any): HumanJudgeOption | null => {
+                  const id = u?.id || u?._id;
+                  if (!id) return null;
+                  return {
+                    id: String(id),
+                    fullName: u.fullName || 'بدون اسم',
+                    email: u.email || '',
+                    scientificDegree: u.scientificDegree || null,
+                    college: u.college?.title || u.college || null,
+                    department: u.department?.title || u.department || null,
+                  };
+                })
+                .filter((j): j is HumanJudgeOption => !!j);
+  }
+
+  private applyMyEvaluation(payload: any): void {
+    const evaluation = payload?.evaluation ?? null;
+    this.myEvaluationId = evaluation?._id ?? null;
+    if ('myEvaluationView' in this) {
+      (this as any).myEvaluationView = evaluation
+        ? (this.buildEvaluationViews([evaluation])[0] ?? null)
+        : null;
+    }
+  }
   ngOnDestroy(): void {
     this.sectionObserver?.disconnect();
     this.destroy$.next();
@@ -299,7 +432,7 @@ export class HumanEncouragingApplicationDetailsComponent
     return this.currentRole === 'judge' && !this.isOwner;
   }
 
-  /** زرّا "إنشاء التقرير / عرض التقرير": لرئيس اللجنة والأدمن وللمحكّم (وليس مقدم الطلب). */
+  /** زرّا "إنشاء التقرير / عرض التقرير": لرئيس اللجنة وللمحكّم (وليس مقدم الطلب). */
   get canGenerateReport(): boolean {
     return (
       (this.currentRole === 'supervisor' || this.isJudgeNotApplicant) &&
@@ -576,8 +709,7 @@ export class HumanEncouragingApplicationDetailsComponent
 
   loadJudgesList(): void {
     this.judgesLoading = true;
-    this.authService
-      .getAllUsers(1, 100, 'judge' as UserRole)
+    loadAllUsers(this.authService, 'judge')
       .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
@@ -586,8 +718,7 @@ export class HumanEncouragingApplicationDetailsComponent
         }),
       )
       .subscribe({
-        next: (res: any) => {
-          const users: any[] = res?.users || [];
+        next: (users: any[]) => {
           this.defaultJudges = users
             .map((u: any): HumanJudgeOption | null => {
               const id = u?.id || u?._id;
@@ -707,10 +838,6 @@ export class HumanEncouragingApplicationDetailsComponent
     }
     const currentIds = this.getJudges().map((j) => String(j.id));
     if (currentIds.includes(fourthId)) return;
-    if (currentIds.length >= this.requiredJudgesCount) {
-      this.notificationService.showError(this.judgeCountError);
-      return;
-    }
 
     this.savingJudges = true;
     this.service
@@ -814,7 +941,7 @@ export class HumanEncouragingApplicationDetailsComponent
   }
 
   get judgeRules(): JudgeAssignmentRules {
-    return this.formRules.judgeAssignmentRules('encouraging');
+    return this.formRules.judgeAssignmentRules('appreciation');
   }
 
   /** معرّف مقدّم الطلب — لا يُعيَّن محكّمًا على طلبه أبدًا. */
@@ -899,12 +1026,6 @@ export class HumanEncouragingApplicationDetailsComponent
 
     if (this.applicantIdValue && this.selectedJudgeIds.some((id) => String(id) === this.applicantIdValue)) {
       this.judgeAssignmentError = 'لا يمكن تعيين مقدّم الطلب محكّمًا على طلبه';
-      this.cdr.markForCheck();
-      return;
-    }
-    const normalizedIds = this.selectedJudgeIds.map((id) => String(id).trim().toLowerCase());
-    if (new Set(normalizedIds).size !== normalizedIds.length) {
-      this.judgeAssignmentError = 'يُرجى عدم اختيار المحكّم نفسه أكثر من مرة.';
       this.cdr.markForCheck();
       return;
     }
@@ -1399,9 +1520,9 @@ export class HumanEncouragingApplicationDetailsComponent
     });
   }
 
-  /** رئيس اللجنة والأدمن يجلبان تقرير اللجنة، والمحكّم يجلب تقرير تحكيمه. */
+  /** رئيس اللجنة يجلب تقريره الخاص، والمحكّم يجلب تقرير تحكيمه. */
   private getEvaluationPdf(): Observable<Blob> {
-    return this.currentRole === 'supervisor' || this.currentRole === 'admin'
+    return this.currentRole === 'supervisor'
       ? this.service.getSupervisorEvaluationPdf(this.applicationId!)
       : this.service.getJudgeEvaluationPdf(this.applicationId!);
   }
@@ -1420,7 +1541,7 @@ export class HumanEncouragingApplicationDetailsComponent
       return 'لم تقم بإدخال تقييم لهذا الطلب بعد، لذا لا يوجد تقرير لعرضه. أكمل التقييم أولًا ثم أعد المحاولة.';
     }
     if (
-      (this.currentRole === 'supervisor' || this.currentRole === 'admin') &&
+      this.currentRole === 'supervisor' &&
       this.evaluationSummary &&
       !this.evaluationSummary.evaluationsCount
     ) {
@@ -1737,7 +1858,6 @@ export class HumanEncouragingApplicationDetailsComponent
     { value: 'pending', label: HUMAN_STATUS_LABELS.pending },
     { value: 'under_review', label: HUMAN_STATUS_LABELS.under_review },
     { value: 'evaluated', label: HUMAN_STATUS_LABELS.evaluated },
-    { value: 'finished', label: HUMAN_STATUS_LABELS.finished },
   ];
 
   getStatusLabel(status: HumanEncouragingStatus): string {

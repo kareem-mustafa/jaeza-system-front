@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
+import { forkJoin, Subject, takeUntil } from 'rxjs';
 import { ExceptionsService } from '../../core/services/exceptions.service';
 import { AuthService } from '../../core/services/auth.service';
 import { PrizeService } from '../../core/services/prize.service';
@@ -9,21 +9,43 @@ import { NotificationService } from '../../core/services/notification.service';
 import { Prize, isScientificPublishingPrize } from '../../core/models/prize';
 import { Category } from '../../core/models/category';
 import { User } from '../../core/models/auth';
+import { ParticipationRecord } from '../../core/services/eligibility.service';
+import {
+  APPLICATION_STATUS_LABELS,
+  ApplicationStatus,
+} from '../../core/models/scientificPublishingFiles';
 import {
   AuditMovement,
   EligibilityPayload,
   EligibilityRecord,
+  ExceptionsCounts,
 } from '../../core/models/exceptions';
+import { loadAllUsers, settled } from '../shared/exc-data-load';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
 import { formatDdMmYyyy } from '../../core/utils/date-input';
 import { ExcStatCard } from '../shared/exc-stat-cards.component';
 import { AuditMovementChange, groupAuditRows } from '../shared/audit-field-labels';
 
+/**
+ * قيم تعديل مشاركة واحدة داخل مودال المشاركات — الحقول القابلة للتعديل الاستثنائي بس.
+ * البيانات المرجعية الثابتة (المتقدم/الطلب/الجائزة الفرعية) مش هنا: عرض مُجمّع بس.
+ */
+export interface ParticipationEdit {
+  prizeId: string;
+  sectorId: string;
+  submissionYear: string;
+  submittedAt: string;
+  applicationStatus: string;
+  source: string;
+  note: string;
+  reason: string;
+}
+
 @Component({
   selector: 'app-eligibility',
   templateUrl: './eligibility.component.html',
-  styleUrls: ['./eligibility.component.css', '../shared/exceptions-shared.css'],
+  styleUrls: ['./eligibility.component.css'],
 })
 export class EligibilityComponent implements OnInit, OnDestroy {
   records: EligibilityRecord[] = [];
@@ -35,7 +57,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
   isSaving = false;
   loadError = false;
 
-  readonly pageSize = 4;
+  readonly pageSize = 10;
   page = 1;
   total = 0;
   pages = 1;
@@ -48,7 +70,9 @@ export class EligibilityComponent implements OnInit, OnDestroy {
   lastYearFilters: string[] = [];
 
   countsCards: ExcStatCard[] = [];
-  private statsAll: EligibilityRecord[] = [];
+  /** سنوات متميزة من رد الأعداد — خيارات فلاتر السنة دون جلب كل القائمة. */
+  nextEligibleYears: number[] = [];
+  lastParticipationYears: number[] = [];
 
   readonly activeSelectOptions: SearchableSelectOption[] = [
     { value: 'true', label: 'نشط' },
@@ -78,6 +102,20 @@ export class EligibilityComponent implements OnInit, OnDestroy {
   reactivatingRecord: EligibilityRecord | null = null;
   busyReactivate = false;
 
+  // مشاركات سجل الأهلية (عرض/تعديل يدوي)
+  participationsVisible = false;
+  participationsRecord: EligibilityRecord | null = null;
+  participationEdits: Record<string, ParticipationEdit> = {};
+  /** لقطة القيم الأصلية لكل مشاركة — لحساب «فيه تعديلات؟» قبل الحفظ. */
+  participationOriginals: Record<string, ParticipationEdit> = {};
+  savingParticipationId: string | null = null;
+
+  readonly participationSourceOptions: SearchableSelectOption[] = [
+    { value: 'submission', label: 'تقديم مباشر' },
+    { value: 'backfill', label: 'ترحيل بيانات قديمة' },
+  ];
+
+
   private readonly notificationService = inject(NotificationService);
   private destroy$ = new Subject<void>();
 
@@ -91,11 +129,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.initForm();
-    this.loadPrizes();
-    this.loadCategories();
-    this.loadApplicants();
-    this.loadRecords();
-    this.loadStats();
+    this.loadInitial();
   }
 
   ngOnDestroy(): void {
@@ -110,6 +144,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
       sector: ['', [Validators.required]],
       nextEligibleYear: [null, [Validators.required, Validators.min(1900), Validators.max(2200)]],
       lastParticipationYear: [null, [Validators.min(1900), Validators.max(2200)]],
+      active: ['true'],
       reason: [''],
     });
   }
@@ -134,21 +169,15 @@ export class EligibilityComponent implements OnInit, OnDestroy {
   }
 
   get yearOptions(): SearchableSelectOption[] {
-    const years = [...new Set(this.statsAll.map((r) => r.nextEligibleYear).filter(Boolean))].sort(
-      (a, b) => a - b,
-    );
-    return years.map((year) => ({ value: String(year), label: String(year) }));
+    return [...this.nextEligibleYears]
+      .sort((a, b) => a - b)
+      .map((year) => ({ value: String(year), label: String(year) }));
   }
 
   get lastYearOptions(): SearchableSelectOption[] {
-    const years = [
-      ...new Set(
-        this.statsAll
-          .map((r) => r.lastParticipationYear)
-          .filter((y): y is number => y !== null && y !== undefined),
-      ),
-    ].sort((a, b) => a - b);
-    return years.map((year) => ({ value: String(year), label: String(year) }));
+    return [...this.lastParticipationYears]
+      .sort((a, b) => a - b)
+      .map((year) => ({ value: String(year), label: String(year) }));
   }
 
   typeIdOf(category: Category): string {
@@ -221,6 +250,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
   get applicantSelected(): string[] { return this.singleValue('applicant'); }
   get prizeSelected(): string[] { return this.singleValue('prize'); }
   get sectorSelected(): string[] { return this.singleValue('sector'); }
+  get activeSelected(): string[] { return this.singleValue('active'); }
 
   onApplicantChange(values: string[]): void {
     this.eligibilityForm.get('applicant')?.setValue(values[values.length - 1] || '');
@@ -233,6 +263,10 @@ export class EligibilityComponent implements OnInit, OnDestroy {
 
   onSectorChange(values: string[]): void {
     this.eligibilityForm.get('sector')?.setValue(values[values.length - 1] || '');
+  }
+
+  onActiveChange(values: string[]): void {
+    this.eligibilityForm.get('active')?.setValue(values[values.length - 1] || 'true');
   }
 
   /* ------------------------------ Row helpers ------------------------------ */
@@ -292,77 +326,92 @@ export class EligibilityComponent implements OnInit, OnDestroy {
 
   /* --------------------------------- Data --------------------------------- */
 
-  private loadPrizes(): void {
-    this.prizeService
-      .getPrizes()
+  /**
+   * التحميل الأولي كتلة واحدة: القائمة + الأعداد + الجوائز + القطاعات + المتقدمون
+   * بالتوازي، ولا يُرفع مؤشر التحميل ولا تُعرض أي بيانات إلا بعد اكتمالها كلها —
+   * فلا جدول بلا عناوين ولا كروت أصفار. (كانت خمسة اشتراكات منفصلة، والإحصاء
+   * يجلب القائمة كاملة limit=1000، والمتقدمون متسلسلين صفحةً صفحة.)
+   */
+  private loadInitial(): void {
+    this.isLoading = true;
+    this.loadError = false;
+    forkJoin({
+      records: settled(this.exceptionsService.listEligibility(this.buildParams()), null),
+      counts: settled(this.exceptionsService.getCounts(), null),
+      prizes: settled(this.prizeService.getPrizes(), null),
+      categories: settled(this.categoryService.getCategories(), null),
+      applicants: loadAllUsers(this.authService, 'applicant'),
+    })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (res) => (this.prizes = res.data || []),
-        error: (err) =>
-          this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل الجوائز')),
-      });
-  }
-
-  private loadCategories(): void {
-    this.categoryService
-      .getCategories()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => (this.categories = res.data || []),
-        error: (err) =>
-          this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل القطاعات')),
-      });
-  }
-
-  private loadApplicants(): void {
-    const loadPage = (page: number, collected: User[]): void => {
-      this.authService
-        .getAllUsers(page, 100, 'applicant')
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: (res) => {
-            const users = res.users || [];
-            collected.push(...users);
-            this.applicants = collected;
-            if (users.length === 100 && page < 10 && page < (res.pages || 1)) {
-              loadPage(page + 1, collected);
-            }
-          },
-          error: (err) =>
-            this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل المتقدمين')),
-        });
-    };
-    loadPage(1, []);
-  }
-
-  /** كروت الإحصاء الأربعة من نفس قائمة المستندات (active=all) — أرقام حقيقية. */
-  private loadStats(): void {
-    this.exceptionsService
-      .listEligibility({ active: 'all', page: 1, limit: 1000 })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          this.statsAll = res.data || [];
-          this.buildCountsCards();
+        next: (bundle) => {
+          if (bundle.prizes) this.prizes = bundle.prizes.data || [];
+          if (bundle.categories) this.categories = bundle.categories.data || [];
+          this.applicants = bundle.applicants || [];
+          this.applyCounts(bundle.counts?.data);
+          if (bundle.records) {
+            this.records = bundle.records.data || [];
+            this.total = bundle.records.total ?? this.records.length;
+            this.pages = bundle.records.pages ?? 1;
+            this.page = bundle.records.page ?? this.page;
+          } else {
+            this.loadError = true;
+            this.notificationService.showError(null, 'تحميل مستندات الأهلية');
+          }
+          this.isLoading = false;
         },
-        error: () => {},
+        error: (err) => {
+          this.isLoading = false;
+          this.loadError = true;
+          this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل مستندات الأهلية'));
+        },
       });
   }
 
-  private buildCountsCards(): void {
-    const currentYear = new Date().getFullYear();
-    const total = this.statsAll.length;
-    const active = this.statsAll.filter((r) => r.active).length;
-    const inactive = total - active;
-    const expired = this.statsAll.filter(
-      (r) => r.active && r.nextEligibleYear <= currentYear,
-    ).length;
+  /** تحديث القائمة + الأعداد معًا بعد أي تعديل — تُعرض النتيجة كاملة دفعة واحدة. */
+  private reloadData(): void {
+    this.isLoading = true;
+    this.loadError = false;
+    forkJoin({
+      records: this.exceptionsService.listEligibility(this.buildParams()),
+      counts: settled(this.exceptionsService.getCounts(), null),
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (bundle) => {
+          this.records = bundle.records.data || [];
+          this.total = bundle.records.total ?? this.records.length;
+          this.pages = bundle.records.pages ?? 1;
+          this.page = bundle.records.page ?? this.page;
+          this.applyCounts(bundle.counts?.data);
+          this.isLoading = false;
+        },
+        error: (err) => {
+          this.isLoading = false;
+          this.loadError = true;
+          this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل مستندات الأهلية'));
+        },
+      });
+  }
+
+  /** كروت الإحصاء الأربعة وسنوات الفلاتر من رد الأعداد (بلا جلب قائمة إضافي). */
+  private applyCounts(counts: ExceptionsCounts | null | undefined): void {
+    if (!counts) return;
+    const eligibility = counts.byState?.eligibility;
+    const total = eligibility?.total ?? counts.eligibility ?? 0;
+    const active = eligibility?.active ?? 0;
+    const inactive = eligibility?.inactive ?? Math.max(0, total - active);
+    const expired = eligibility?.expired ?? 0;
     this.countsCards = [
       { label: 'إجمالي المستندات', value: total, icon: 'fa-clipboard-list', unit: 'مستند', foot: 'تقييد مسجّل' },
       { label: 'نشطة', value: active, icon: 'fa-lock', unit: 'مستند', foot: 'يقيّد التقديم' },
       { label: 'غير نشطة', value: inactive, icon: 'fa-lock-open', unit: 'مستند', foot: 'مفيش تقييد' },
       { label: 'منتهية', value: expired, icon: 'fa-hourglass-end', unit: 'مستند', foot: 'عدّت سنتها' },
     ];
+    if (counts.eligibilityYears) {
+      this.nextEligibleYears = counts.eligibilityYears.nextEligibleYears || [];
+      this.lastParticipationYears = counts.eligibilityYears.lastParticipationYears || [];
+    }
   }
 
   private buildParams(): Record<string, string | number | undefined> {
@@ -402,8 +451,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
   }
 
   retryLoad(): void {
-    this.loadRecords();
-    this.loadStats();
+    this.reloadData();
   }
 
   reloadFromFirstPage(): void {
@@ -462,6 +510,218 @@ export class EligibilityComponent implements OnInit, OnDestroy {
     this.reloadFromFirstPage();
   }
 
+  /* --------------------------------- Participations --------------------------------- */
+
+  private buildParticipationEdit(p: ParticipationRecord, reason = ''): ParticipationEdit {
+    return {
+      prizeId: p.prizeId ? String(p.prizeId) : '',
+      sectorId: p.sectorId ? String(p.sectorId) : '',
+      submissionYear: p.submissionYear != null ? String(p.submissionYear) : '',
+      submittedAt: this.toDateTimeLocal(p.submittedAt),
+      applicationStatus: p.applicationStatus || '',
+      source: p.source || 'submission',
+      note: p.note || '',
+      reason,
+    };
+  }
+
+  private resetParticipationEdits(record: EligibilityRecord, keepReasons = false): void {
+    const prevEdits = this.participationEdits;
+    this.participationEdits = {};
+    this.participationOriginals = {};
+    for (const p of record.participations || []) {
+      const id = String(p._id || '');
+      if (!id) continue;
+      const reason = keepReasons ? prevEdits[id]?.reason || '' : '';
+      const edit = this.buildParticipationEdit(p, reason);
+      this.participationEdits[id] = edit;
+      this.participationOriginals[id] = { ...edit, reason: '' };
+    }
+  }
+
+  openParticipations(record: EligibilityRecord): void {
+    this.participationsRecord = record;
+    this.participationsVisible = true;
+    this.resetParticipationEdits(record);
+  }
+
+  closeParticipations(): void {
+    this.participationsVisible = false;
+    this.participationsRecord = null;
+    this.participationEdits = {};
+    this.participationOriginals = {};
+    this.savingParticipationId = null;
+  }
+
+  participationEdit(id: string | null | undefined): ParticipationEdit | undefined {
+    return this.participationEdits[String(id || '')];
+  }
+
+  /** هل اتعدّل حاجة في المشاركة دي عمّا اتفتحت بيه؟ (سبب التعديل وحده لا يُحسب تعديلًا) */
+  participationDirty(id: string | null | undefined): boolean {
+    const key = String(id || '');
+    const edit = this.participationEdits[key];
+    const original = this.participationOriginals[key];
+    if (!edit || !original) return false;
+    return (
+      edit.prizeId !== original.prizeId ||
+      edit.sectorId !== original.sectorId ||
+      edit.submissionYear !== original.submissionYear ||
+      edit.submittedAt !== original.submittedAt ||
+      edit.applicationStatus !== original.applicationStatus ||
+      edit.source !== original.source ||
+      edit.note !== original.note
+    );
+  }
+
+  /** أول خطأ تحقق في المشاركة — null لو سليمة. بيظهر تحت الفورم وبيمنع الحفظ. */
+  participationError(edit: ParticipationEdit | undefined): string | null {
+    if (!edit) return null;
+    const year = Number(edit.submissionYear);
+    if (!edit.submissionYear || !Number.isInteger(year) || year < 1900 || year > 3000) {
+      return 'سنة التقديم يجب أن تكون بين 1900 و3000';
+    }
+    if (!edit.submittedAt || Number.isNaN(new Date(edit.submittedAt).getTime())) {
+      return 'تاريخ التقديم مطلوب وسليم';
+    }
+    if (!String(edit.applicationStatus || '').trim()) return 'حالة الطلب مطلوبة';
+    if (!edit.source) return 'مصدر المشاركة مطلوب';
+    return null;
+  }
+
+  participationStatusLabel(status: string | null | undefined): string {
+    if (!status) return '—';
+    return APPLICATION_STATUS_LABELS[status as ApplicationStatus] || status;
+  }
+
+  participationSourceLabel(source: string | null | undefined): string {
+    return this.participationSourceOptions.find((o) => o.value === source)?.label || source || '—';
+  }
+
+  /* -------- خيارات الدروب داون الموحّدة للمشاركات (بالاسم المُجمّع بدل الـ id) -------- */
+
+  private ensureOption(
+    options: SearchableSelectOption[],
+    value: string,
+    label: string,
+  ): SearchableSelectOption[] {
+    if (!value || options.some((o) => o.value === value)) return options;
+    return [{ value, label: label || 'محذوف / غير موجود في القائمة' }, ...options];
+  }
+
+  /** ليبل الجائزة الفرعية الثابتة للمشاركة من نسختها المُجمّعة (جائزة · قطاع · عنوان). */
+  participationAwardLabel(p: ParticipationRecord): string {
+    const label = [p.award?.prize?.title, p.award?.sector?.title, p.award?.title]
+      .filter(Boolean)
+      .join(' · ');
+    return label || '—';
+  }
+
+  participationPrizeOptions(p: ParticipationRecord, pe: ParticipationEdit): SearchableSelectOption[] {
+    const options = this.prizes.map((prize) => ({ value: prize._id, label: prize.title }));
+    return this.ensureOption(options, pe.prizeId, p.prize?.title || '');
+  }
+
+  participationSectorOptions(p: ParticipationRecord, pe: ParticipationEdit): SearchableSelectOption[] {
+    const filtered = pe.prizeId
+      ? this.categories.filter((c) => this.typeIdOf(c) === pe.prizeId)
+      : this.categories;
+    const options = filtered.map((sector) => ({ value: sector._id, label: sector.title }));
+    return this.ensureOption(options, pe.sectorId, p.sector?.title || '');
+  }
+
+  /** اقتراحات حالة الطلب: القيم المعتمدة معروضة بالعربي، والكتابة الحرة مفتوحة لأي قيمة تانية. */
+  readonly participationStatusSuggestions: SearchableSelectOption[] = (
+    Object.keys(APPLICATION_STATUS_LABELS) as ApplicationStatus[]
+  ).map((key) => ({ value: key, label: APPLICATION_STATUS_LABELS[key] }));
+
+  /* -------- تغييرات مفردة الاختيار (نفس نمط فورم التقييد الأساسي) -------- */
+
+  private singleValueOf(pe: ParticipationEdit, key: keyof ParticipationEdit): string[] {
+    const value = pe[key];
+    return value ? [String(value)] : [];
+  }
+
+  participationSelected(pe: ParticipationEdit, key: keyof ParticipationEdit): string[] {
+    return this.singleValueOf(pe, key);
+  }
+
+  onParticipationChange(pe: ParticipationEdit, key: keyof ParticipationEdit, values: string[]): void {
+    pe[key] = values[values.length - 1] || '';
+  }
+
+  onParticipationPrizeChange(pe: ParticipationEdit, values: string[]): void {
+    pe.prizeId = values[values.length - 1] || '';
+    if (
+      pe.sectorId &&
+      pe.prizeId &&
+      this.typeIdOfSector(pe.sectorId) !== pe.prizeId
+    ) {
+      pe.sectorId = '';
+    }
+  }
+
+  private typeIdOfSector(sectorId: string): string {
+    const sector = this.categories.find((c) => c._id === sectorId);
+    return sector ? this.typeIdOf(sector) : '';
+  }
+
+  private toDateTimeLocal(value: string | null | undefined): string {
+    if (!value) return '';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  saveParticipation(p: ParticipationRecord): void {
+    if (!this.participationsRecord?._id || !p?._id) return;
+    const id = String(p._id);
+    const edit = this.participationEdits[id];
+    if (!edit) return;
+    const error = this.participationError(edit);
+    if (error) {
+      if (this.participationDirty(id)) this.notificationService.showError(null, error);
+      return;
+    }
+    this.savingParticipationId = id;
+    this.exceptionsService
+      .updateEligibilityParticipation(this.participationsRecord._id, id, {
+        prizeId: edit.prizeId || null,
+        sectorId: edit.sectorId || null,
+        submissionYear: Number(edit.submissionYear),
+        submittedAt: new Date(edit.submittedAt).toISOString(),
+        applicationStatus: String(edit.applicationStatus).trim(),
+        source: edit.source,
+        note: edit.note?.trim() ? edit.note.trim() : null,
+        reason: edit.reason?.trim() ? edit.reason.trim() : null,
+      })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          this.savingParticipationId = null;
+          const updated = res.data;
+          if (updated) {
+            this.participationsRecord = updated;
+            this.records = this.records.map((r) => (r._id === updated._id ? updated : r));
+            this.resetParticipationEdits(updated, true);
+          }
+          this.notificationService.showSuccess(res.changes ? 'تم حفظ تعديل المشاركة' : 'لا توجد تغييرات');
+          this.reloadData();
+        },
+        error: (err) => {
+          this.savingParticipationId = null;
+          this.notificationService.showError(err, getComponentErrorMessage(err, 'فشل حفظ تعديل المشاركة'));
+        },
+      });
+  }
+
+  participationPrizeTitle(id: string | null | undefined): string {
+    if (!id) return '—';
+    const p = this.prizes.find((x) => x._id === String(id));
+    return p?.title || String(id);
+  }
+
   /* --------------------------------- History --------------------------------- */
 
   openHistory(record: EligibilityRecord): void {
@@ -482,6 +742,13 @@ export class EligibilityComponent implements OnInit, OnDestroy {
         value: record.lastParticipationYear != null ? String(record.lastParticipationYear) : '—',
       },
       { label: 'سنة الإفراج', value: String(record.nextEligibleYear) },
+      {
+        label: 'المشاركات',
+        value: (record.participations || [])
+          .map((p) => p.submissionYear)
+          .filter((year) => year != null)
+          .join('، ') || '—',
+      },
       {
         label: 'المتبقي',
         value: this.untilLabel(record)
@@ -527,6 +794,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
       sector: '',
       nextEligibleYear: null,
       lastParticipationYear: null,
+      active: 'true',
       reason: '',
     });
     this.showModal = true;
@@ -541,6 +809,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
       sector: record.sectorId?._id || '',
       nextEligibleYear: record.nextEligibleYear,
       lastParticipationYear: record.lastParticipationYear,
+      active: record.active === false ? 'false' : 'true',
       reason: record.reason || '',
     });
     this.showModal = true;
@@ -603,8 +872,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
             this.isSaving = false;
             this.closeModal();
             this.notificationService.showSuccess('تم حفظ التقييد بنجاح');
-            this.loadStats();
-            this.loadRecords();
+            this.reloadData();
           },
           error: (err) => {
             this.isSaving = false;
@@ -622,6 +890,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
       .updateEligibility(this.editingRecord._id, {
         prizeId: value.prize,
         sectorId: value.sector,
+        active: value.active === true || value.active === 'true',
         nextEligibleYear: Number(value.nextEligibleYear),
         lastParticipationYear:
           value.lastParticipationYear === null || value.lastParticipationYear === undefined
@@ -635,8 +904,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
           this.isSaving = false;
           this.closeModal();
           this.notificationService.showSuccess('تم حفظ التعديلات بنجاح');
-          this.loadStats();
-          this.loadRecords();
+          this.reloadData();
         },
         error: (err) => {
           this.isSaving = false;
@@ -658,8 +926,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
           this.isSaving = false;
           this.closeModal();
           this.notificationService.showSuccess('تم رفع التقييد');
-          this.loadStats();
-          this.loadRecords();
+          this.reloadData();
         },
         error: (err) => {
           this.isSaving = false;
@@ -690,8 +957,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
           this.busyReactivate = false;
           this.cancelReactivate();
           this.notificationService.showSuccess('تمت إعادة التقييد');
-          this.loadStats();
-          this.loadRecords();
+          this.reloadData();
         },
         error: (err) => {
           this.busyReactivate = false;
@@ -724,8 +990,7 @@ export class EligibilityComponent implements OnInit, OnDestroy {
           this.busyRestoreId = null;
           this.cancelRestore();
           this.notificationService.showSuccess('تم استرجاع القيمة السابقة');
-          this.loadStats();
-          this.loadRecords();
+          this.reloadData();
           if (this.historyRecordId) {
             const record = this.records.find((r) => r._id === this.historyRecordId);
             if (record) this.openHistory(record);
@@ -741,5 +1006,9 @@ export class EligibilityComponent implements OnInit, OnDestroy {
 
   trackByRecordId(_index: number, record: EligibilityRecord): string {
     return record._id;
+  }
+
+  trackByParticipationId(_index: number, p: ParticipationRecord): string {
+    return String(p._id || _index);
   }
 }

@@ -1,30 +1,23 @@
 <div class="select-prize-page" dir="rtl">
 
-  <section class="hero">
-    <div class="hero-bg" aria-hidden="true">
-      <div class="hero-shape hero-shape-1"></div>
-      <div class="hero-shape hero-shape-2"></div>
-      <div class="hero-grid-pattern"></div>
-    </div>
+  <header class="hero select-hero">
+    <div class="hero-row">
+      <div class="medal" aria-hidden="true">
+        <i class="fa-solid fa-trophy"></i>
+      </div>
 
-    <div class="hero-content">
-      <div class="hero-main-row">
-        <div class="brand-icon hero-medal" aria-hidden="true">
-          <i class="fa-solid fa-trophy"></i>
-        </div>
+      <div class="hero-text">
+        <h1 class="hero-title">الجوائز الجامعية</h1>
+        <span class="hairline" aria-hidden="true"></span>
+        <p class="hero-sub">نظام إدارة الجوائز الجامعية</p>
+      </div>
 
-        <div class="hero-text-block">
-          <h1 class="main-title">الجوائز الجامعية</h1>
-          <p class="sub-title">نظام إدارة الجوائز الجامعية</p>
-        </div>
-
-        <div class="hero-badge" *ngIf="!loading && prizes.length">
-          <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
-          <span class="ltr-num">{{ prizes.length }}</span> أنظمة متاحة
-        </div>
+      <div class="hero-act hero-act--pill" *ngIf="!loading && prizes.length">
+        <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+        <span class="ltr-num">{{ prizes.length }}</span> أنظمة متاحة
       </div>
     </div>
-  </section>
+  </header>
 
   <section class="prizes-section">
 

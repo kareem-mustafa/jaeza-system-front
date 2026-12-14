@@ -13,13 +13,19 @@
         >
           <i class="fa-solid" [ngClass]="icon"></i>
         </div>
-        <h2>{{ title }}</h2>
+        <div class="modal-title-text">
+          <h2>{{ title }}</h2>
+          <span class="modal-hairline" aria-hidden="true"></span>
+          <p class="modal-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
+        </div>
       </div>
-      <button type="button" class="btn btn--view close-btn" (click)="close.emit()" title="إغلاق">
+      <button type="button" class="btn btn--view close-btn" (click)="close.emit()" title="إغلاق" aria-label="إغلاق">
         <i class="fa-solid fa-xmark"></i>
       </button>
     </div>
 
-    <ng-content></ng-content>
+    <div class="modal-scroll">
+      <ng-content></ng-content>
+    </div>
   </div>
 </div>

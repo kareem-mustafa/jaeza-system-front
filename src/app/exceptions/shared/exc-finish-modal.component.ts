@@ -13,7 +13,7 @@ export interface ExcFinishConfirm {
 
 /**
  * مودال «إنهاء تحكيم»: ملخص الدرجة النهائية وبنودها + حالة التحكيم (بدأ ← أنهى)
- * + حكم التحكيم + سبب/ملاحظة + «تأكيد الإنهاء» ذهبي.
+ * + حكم التحكيم + سبب/ملاحظة + «تأكيد الإنهاء» (save).
  */
 @Component({
   selector: 'app-exc-finish-modal',
@@ -52,7 +52,7 @@ export class ExcFinishModalComponent implements OnChanges {
   }
 
   confirm(): void {
-    if (this.busy) return;
+    if (this.busy || !this.verdict || !this.reason.trim()) return;
     this.confirmed.emit({
       verdict: this.verdict,
       reason: this.reason.trim() ? this.reason.trim() : null,

@@ -1,5 +1,7 @@
 // my-applications.component.ts — مشترك بين Applicant و Judge (roleArea من route data)
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
+import { SearchableSelectOption } from '../../shared/ui/searchable-select/searchable-select.component';
+import { ExcStatCard } from '../../exceptions/shared/exc-stat-cards.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, FormControl } from '@angular/forms';
 import { Subject, of, forkJoin } from 'rxjs';
@@ -15,6 +17,7 @@ import {
 } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
+import { settled } from '../../core/utils/load-all-users';
 import { ScientificPublishingService } from '../../core/services/scientific-publishing.service';
 import { CategoryService } from '../../core/services/category.service';
 import { PrizeService } from '../../core/services/prize.service';
@@ -75,7 +78,9 @@ interface Notice {
 @Component({
   selector: 'app-prize-my-applications',
   templateUrl: './my-applications.component.html',
-  styleUrls: ['./my-applications.component.css'],
+  styleUrls: ['./my-applications.component.css',
+    '../../shared/styles/my-applications-design.css',
+  ],
 })
 export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
@@ -152,7 +157,7 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
   ];
 
   currentPage = 1;
-  readonly pageSize = 9;
+  readonly pageSize = 10;
   totalPages = 0;
 
   /**
@@ -178,6 +183,48 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
 
+  /* -------- كارت الدور (المتقدم): ملاحظة بوب-أب + بيانات موسومة -------- */
+
+  /** الطلب المفتوحة ملاحظته حاليًا — ملاحظة واحدة في كل مرة. */
+  openNoteId: string | null = null;
+
+  isNoteOpen(app: any): boolean {
+    return !!app?._id && this.openNoteId === app._id;
+  }
+
+  toggleNote(app: any, event?: Event): void {
+    event?.stopPropagation();
+    this.openNoteId = this.isNoteOpen(app) ? null : app._id || null;
+  }
+
+  /** آخر موعد للتعديل من تاريخ نهاية الجائزة إن كان مضمّنًا في بيانات الطلب. */
+  getEditDeadline(app: any): string {
+    const award: any = (app as any)?.awardId || (app as any)?.award;
+    if (!award || typeof award === 'string') return '';
+    return award.endDate ? this.formatDate(award.endDate) : '';
+  }
+
+  /** الخطوة الجاية للطلب حسب حالته — تُعرض كبيان على الكارت. */
+  getNextStep(app: any): string {
+    switch (app?.status) {
+      case 'draft':
+        return 'استكمال الطلب وتقديمه';
+      case 'pending':
+        return 'انتظار تعيين المحكّمين';
+      case 'under_review':
+        return 'قيد التحكيم';
+      case 'evaluated':
+        return 'بانتظار اعتماد النتيجة';
+      case 'grievance':
+      case 'grievance_editing':
+        return 'قيد نظر التظلم';
+      case 'finished':
+        return 'اكتمل الطلب';
+      default:
+        return this.getStatusLabel(app?.status);
+    }
+  }
+
   readonly getStatusLabel = getStatusLabel;
   readonly getStatusColor = getStatusColor;
   readonly statusTone = statusTone;
@@ -197,25 +244,6 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
       });
 
     this.loadApplications();
-    this.loadRefTitles();
-  }
-
-  private loadRefTitles(): void {
-    forkJoin({
-      prizes: this.prizeService.getPrizes().pipe(
-        catchError(() => of({ success: false, data: [] as Prize[] }))
-      ),
-      categories: this.categoryService.getCategories().pipe(
-        catchError(() => of({ success: false, data: [] as Category[] }))
-      ),
-    })
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(({ prizes, categories }) => {
-        this.prizeTitleById = buildRefTitleMap(prizes?.data || []);
-        this.categoryTitleById = buildRefTitleMap(categories?.data || []);
-        this.buildFilterOptions();
-        this.cdr.markForCheck();
-      });
   }
 
   ngOnDestroy(): void {
@@ -250,34 +278,46 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
     this.isLoading = true;
     this.error = '';
 
-    this.authService.currentUser$
-      .pipe(
-        filter((user) => !!user),
-        take(1),
-        switchMap((user) => {
-          this.userId = String((user as any).id || (user as any)._id || '');
+    // الطلبات + عناوين الجوائز/القطاعات كتلة واحدة — بطاقات الطلبات تعرض
+    // العناوين من الخريطتين فلا تظهر بمعرّفات خام ثم تقفز (كانتا تحميلين منفصلين)
+    const apps$ = this.authService.currentUser$.pipe(
+      filter((user) => !!user),
+      take(1),
+      switchMap((user) => {
+        this.userId = String((user as any).id || (user as any)._id || '');
 
-          if (!this.userId) {
-            this.error = 'لم يتم التعرف على المستخدم';
-            return of([] as Application[]);
-          }
-
-          return this.spService.getApplicationsByUserId(this.userId);
-        }),
-        catchError((err) => {
-          this.error = getComponentErrorMessage(
-            err,
-            'حدث خطأ أثناء تحميل الطلبات'
-          );
+        if (!this.userId) {
+          this.error = 'لم يتم التعرف على المستخدم';
           return of([] as Application[]);
-        }),
+        }
+
+        return this.spService.getApplicationsByUserId(this.userId);
+      }),
+      catchError((err) => {
+        this.error = getComponentErrorMessage(
+          err,
+          'حدث خطأ أثناء تحميل الطلبات'
+        );
+        return of([] as Application[]);
+      }),
+    );
+
+    forkJoin({
+      apps: apps$,
+      prizes: settled(this.prizeService.getPrizes(), null),
+      categories: settled(this.categoryService.getCategories(), null),
+    })
+      .pipe(
         takeUntil(this.destroy$),
         finalize(() => {
           this.isLoading = false;
           this.cdr.markForCheck();
         })
       )
-      .subscribe((apps: Application[]) => {
+      .subscribe(({ apps, prizes, categories }) => {
+        this.prizeTitleById = buildRefTitleMap(prizes?.data || []);
+        this.categoryTitleById = buildRefTitleMap(categories?.data || []);
+
         const allApps = apps || [];
 
         this.applications =
@@ -635,6 +675,71 @@ export class PrizeMyApplicationsComponent implements OnInit, OnDestroy {
       };
     }
     return null;
+  }
+
+  /* ───────── خيارات القوائم المنسدلة وكروت الإحصاء (نفس نمط القوائم المعتمد) ───────── */
+
+  get categorySelectOptions(): SearchableSelectOption[] {
+    return this.categoryOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  get awardSelectOptions(): SearchableSelectOption[] {
+    return this.awardOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  onCategorySelectChange(values: string[]): void {
+    this.selectedCategory = values[0] || 'all';
+    this.onFilterChange();
+  }
+
+  onAwardSelectChange(values: string[]): void {
+    this.selectedAward = values[0] || 'all';
+    this.onFilterChange();
+  }
+
+  get statusSelectOptions(): SearchableSelectOption[] {
+    return this.statusOptions
+      .filter((o) => o.value !== 'all')
+      .map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  get sortSelectOptions(): SearchableSelectOption[] {
+    return this.sortOptions.map((o) => ({ value: String(o.value), label: o.label }));
+  }
+
+  onStatusSelectChange(values: string[]): void {
+    this.selectedStatus = (values[0] || 'all') as typeof this.selectedStatus;
+    this.onStatusChange();
+  }
+
+  onSortSelectChange(values: string[]): void {
+    this.sortBy = (values[0] || 'newest') as typeof this.sortBy;
+    this.onSortChange();
+  }
+
+  get statCards(): ExcStatCard[] {
+    const total = this.applications.length;
+    const card = (
+      label: string,
+      status: 'draft' | 'pending' | 'under_review' | 'evaluated',
+      icon: string,
+    ): ExcStatCard => ({
+      label,
+      value: this.statusCount(status),
+      icon,
+      unit: `من ${total}`,
+    });
+    return [
+      { label: 'إجمالي الطلبات', value: total, icon: 'fa-layer-group', percent: 100, unit: 'طلبًا', foot: 'كل الطلبات — 100%' },
+      card('مسودة', 'draft', 'fa-file'),
+      card('معلّق', 'pending', 'fa-hourglass-half'),
+      card('قيد المراجعة', 'under_review', 'fa-magnifying-glass'),
+      card('تم التقييم', 'evaluated', 'fa-clipboard-check'),
+    ];
   }
 
   retry(): void {

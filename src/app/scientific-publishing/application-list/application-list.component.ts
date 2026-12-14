@@ -4,6 +4,8 @@
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  ElementRef,
+  HostListener,
   inject,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -15,8 +17,10 @@ import {
   debounceTime,
   distinctUntilChanged,
   combineLatest,
+  forkJoin,
   of,
 } from 'rxjs';
+import { loadAllUsers } from '../../core/utils/load-all-users';
 import { catchError, map } from 'rxjs/operators';
 
 import {
@@ -34,12 +38,15 @@ import { FormRulesService } from '../../core/services/form-rules.service';
 import { JudgeAssignmentRules } from '../../core/services/form-rules.service';
 import { SelectedPrizeService, SelectedSector } from '../../core/services/selected-prize.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { ExceptionsService } from '../../core/services/exceptions.service';
+import { ApplicationNoteItem } from '../../core/models/exceptions';
 import { UserRole } from '../../core/models/auth';
 import { Prize } from '../../core/models/prize';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { matchesApplicationScope } from '../../core/utils/award-scope';
 import { isScientificPublishingTitle } from '../../core/utils/prize-kind';
 import { statusTone } from '../../core/utils/status-tone';
+import { DropdownPortal } from '../../core/utils/dropdown-portal';
 import {
   AcademicRefLike,
   academicTitle,
@@ -69,9 +76,11 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   private readonly formRules = inject(FormRulesService);
   private readonly selectedPrizeService = inject(SelectedPrizeService);
   private readonly notificationService = inject(NotificationService);
+  private readonly exceptionsService = inject(ExceptionsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly hostEl = inject(ElementRef<HTMLElement>);
 
   readonly academicTitle = academicTitle;
   readonly getStatusLabel = getStatusLabel;
@@ -179,6 +188,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this._judgeMenuPortal?.destroy();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -332,6 +342,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
       start,
       start + this.pageSize
     );
+    this.loadCardNotesForVisible();
   }
 
   goToPage(page: number): void {
@@ -424,6 +435,183 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     }
   }
 
+  formatDateTime(date?: string | null): string {
+    if (!date) return '-';
+    try {
+      return new Intl.DateTimeFormat('ar-EG', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(date));
+    } catch {
+      return '—';
+    }
+  }
+
+  /** كلية/قسم المتقدم كما وردا في ملفه — يُعرض كبيان إضافي على الكارت. */
+  getApplicantAffiliation(app: Application): string {
+    const applicant = this.getApplicantObj(app);
+    const college = academicTitle(applicant?.college);
+    const department = academicTitle(applicant?.department);
+    return [college, department].filter(Boolean).join(' — ');
+  }
+
+  /** تقدّم تعيين المحكّمين بصيغة «المُعيَّن من المطلوب» — مثل «0 من 3». */
+  getJudgesProgress(app: Application): string {
+    return `${this.getJudgesCount(app)} من ${this.requiredJudgesCount}`;
+  }
+
+  /** الخطوة الجاية للطلب حسب حالته — تُعرض كبيان على الكارت. */
+  getNextStep(app: Application): string {
+    switch (app.status) {
+      case 'draft':
+        return 'استكمال الطلب وتقديمه';
+      case 'pending':
+        return this.getJudgesCount(app) === 0 ? 'انتظار تعيين المحكّمين' : 'في انتظار بدء التحكيم';
+      case 'under_review':
+        return 'قيد التحكيم';
+      case 'evaluated':
+        return 'بانتظار اعتماد النتيجة';
+      case 'grievance':
+      case 'grievance_editing':
+        return 'قيد نظر التظلم';
+      case 'finished':
+        return 'اكتمل الطلب';
+      default:
+        return this.getStatusLabel(app.status);
+    }
+  }
+
+  /* -------- ملاحظة الكارت — زرار «يرجى فتح الملاحظة» + بوب-أب -------- */
+
+  /** الطلب المفتوحة ملاحظته حاليًا — ملاحظة واحدة في كل مرة. */
+  openNoteId: string | null = null;
+
+  hasCardNote(app: Application): boolean {
+    return !!(this.getCardNote(app)?.body || this.getLatestNote(app));
+  }
+
+  isNoteOpen(app: Application): boolean {
+    return !!app._id && this.openNoteId === app._id;
+  }
+
+  toggleNote(app: Application, event?: Event): void {
+    event?.stopPropagation();
+    this.openNoteId = this.isNoteOpen(app) ? null : app._id || null;
+  }
+
+  /**
+   * أهلية التقديم من بيانات الطلب إن أرسلها الباك
+   * (`eligibility` / `eligibilityStatus` / `isEligible`) — وإلا '' فلا تظهر الشريحة.
+   */
+  getEligibilityLabel(app: Application): string {
+    const raw: any = app as any;
+    const value = raw.eligibilityStatus ?? raw.eligibility ?? raw.isEligible;
+    if (value === true || value === 'eligible' || value === 'مؤهل' || value === 'active') return 'مؤهل';
+    if (value === false || value === 'ineligible' || value === 'ممنوع' || value === 'inactive' || value === 'expired') return 'ممنوع';
+    return '';
+  }
+
+  /** اسم كاتب ملاحظة الإدارة إن وُجد. */
+  getCardNoteAuthor(app: Application): string {
+    return this.getCardNote(app)?.createdBy?.fullName || '';
+  }
+
+  /* -------- ملاحظة الكارت — مثل صفحات السوبر فايزور لبقية الجوائز -------- */
+
+  private cardNoteByApp = new Map<string, ApplicationNoteItem>();
+  private cardNotesLoadedFor = new Set<string>();
+  private cardNotesLoadingFor = new Set<string>();
+
+  getCardNote(app: Application): ApplicationNoteItem | null {
+    return (app._id ? this.cardNoteByApp.get(app._id) : undefined) || null;
+  }
+
+  /** آخر ملاحظة محكّم من تقييمات الطلب إن كانت مضمّنة في بياناته. */
+  getLatestNote(app: Application): string {
+    return this.extractNoteFromEvaluations((app as any).evaluations);
+  }
+
+  private isNoteForMe(note: ApplicationNoteItem): boolean {
+    const visibility =
+      note.visibility || (note.visibleToApplicant ? 'applicant' : 'internal');
+    const audience =
+      this.roleArea === 'judge'
+        ? ['judge']
+        : ['applicant', 'applicant_and_admin', 'internal', 'admin_only'];
+    return audience.includes(visibility);
+  }
+
+  private loadCardNotesForVisible(): void {
+    // وضع المحكّم يعرض ملاحظاته عبر app-applicant-notes (endpoint المحكّم) بدل
+    // endpoint الإدارة، فلا حاجة لتحميل ملاحظات الكارت هنا.
+    if (this.roleArea === 'judge') return;
+    const missing = this.paginatedApplications.filter(
+      (app) =>
+        !!app._id &&
+        !this.cardNotesLoadedFor.has(app._id) &&
+        !this.cardNotesLoadingFor.has(app._id),
+    );
+    if (!missing.length) return;
+    missing.forEach((app) => this.cardNotesLoadingFor.add(app._id!));
+    forkJoin(
+      missing.map((app) =>
+        this.exceptionsService
+          .getNotes({ application: app._id, limit: 20 })
+          .pipe(catchError(() => of(null))),
+      ),
+    )
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((results) => {
+        missing.forEach((app, index) => {
+          this.cardNotesLoadingFor.delete(app._id!);
+          this.cardNotesLoadedFor.add(app._id!);
+          const res: any = results[index];
+          const notes: ApplicationNoteItem[] = (res?.data || [])
+            .filter(
+              (n: ApplicationNoteItem) =>
+                n && n.status !== 'archived' && (n.body || '').trim() && this.isNoteForMe(n),
+            )
+            .sort(
+              (a: ApplicationNoteItem, b: ApplicationNoteItem) =>
+                new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+            );
+          if (notes.length) {
+            this.cardNoteByApp.set(app._id!, notes[0]);
+          }
+        });
+        this.cdr.markForCheck();
+      });
+  }
+
+  private extractNoteFromEvaluations(evaluations: any): string {
+    if (!Array.isArray(evaluations) || !evaluations.length) return '';
+    const sorted = [...evaluations].sort(
+      (a, b) =>
+        new Date(b?.updatedAt || b?.createdAt || 0).getTime() -
+        new Date(a?.updatedAt || a?.createdAt || 0).getTime(),
+    );
+    for (const ev of sorted) {
+      const raw = ev?.evaluation?.notes ?? ev?.notes ?? null;
+      if (Array.isArray(raw)) {
+        const texts = raw
+          .map((n: any) => String(n?.text || '').trim())
+          .filter(Boolean);
+        if (texts.length) return texts[texts.length - 1].replace(/\s+/g, ' ').trim();
+        continue;
+      }
+      if (raw && typeof raw === 'object') {
+        const texts = Object.values(raw)
+          .map((v) => (typeof v === 'string' ? v.trim() : ''))
+          .filter(Boolean);
+        if (texts.length) return texts[texts.length - 1].replace(/\s+/g, ' ').trim();
+      }
+    }
+    return '';
+  }
+
   trackByAppId(_: number, app: Application): string {
     return app._id || '';
   }
@@ -486,7 +674,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     this.judgeModalApp = app;
     this.selectedJudgeIds = this.extractJudgeIds(app.judgmentIds);
     this.judgeSearchTerm = '';
-    this.judgeDropdownOpen = false;
+    this.closeJudgeDropdown();
     this.showJudgeModal = true;
     this.reconcileSelectedJudges();
     this.cdr.markForCheck();
@@ -497,7 +685,7 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     this.showUnknownConfirm = false;
     this.judgeModalApp = null;
     this.savingJudges = false;
-    this.judgeDropdownOpen = false;
+    this.closeJudgeDropdown();
     this.cdr.markForCheck();
   }
 
@@ -505,21 +693,20 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     this.judgesLoading = true;
     this.judgesError = null;
 
-    this.auth
-      .getAllUsers(1, 100, 'judge' as UserRole)
+    loadAllUsers(this.auth, 'judge')
       .pipe(
         takeUntil(this.destroy$),
         catchError((err) => {
           this.judgesError = getComponentErrorMessage(err, 'حدث خطأ');
-          return of({ users: [] });
+          return of([] as any[]);
         }),
         finalize(() => {
           this.judgesLoading = false;
           this.cdr.markForCheck();
         })
       )
-      .subscribe((res: any) => {
-        this.judgesList = (res?.users || []).map((u: any) => ({
+      .subscribe((users: any[]) => {
+        this.judgesList = users.map((u: any) => ({
           _id: u.id || u._id,
           fullName: u.fullName || 'بدون اسم',
           email: u.email,
@@ -557,16 +744,51 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
       .filter((id): id is string => !!id);
   }
 
+  /* قائمة المحكّمين تُنقل لـ <body> (portal) تحت الزر مباشرة وفوق المودال
+     والفوتر فلا تُقصّ بـ overflow الـmodal-body ولا تُدفن تحت أي عنصر. */
+  private _judgeMenuPortal: DropdownPortal | null = null;
+
+  private get judgeMenuPortal(): DropdownPortal {
+    return (this._judgeMenuPortal ??= new DropdownPortal(
+      this.hostEl.nativeElement,
+      '.judge-dropdown-menu',
+      { ancestorClass: 'admin-apps', maxHeight: 360 },
+    ));
+  }
+
   toggleJudgeDropdown(event?: Event): void {
     event?.stopPropagation();
-    this.judgeDropdownOpen = !this.judgeDropdownOpen;
+    if (this.judgeDropdownOpen) {
+      this.closeJudgeDropdown();
+      return;
+    }
+    this.judgeDropdownOpen = true;
     this.cdr.markForCheck();
+    this.judgeMenuPortal.schedule();
   }
 
   closeJudgeDropdown(): void {
+    this.judgeMenuPortal.detach();
+    if (this.judgeDropdownOpen || this.judgeSearchTerm) {
+      this.judgeDropdownOpen = false;
+      this.judgeSearchTerm = '';
+      this.cdr.markForCheck();
+    }
+  }
+
+  @HostListener('document:click', ['$event'])
+  onJudgeDropdownDocumentClick(event: MouseEvent): void {
     if (!this.judgeDropdownOpen) return;
-    this.judgeDropdownOpen = false;
-    this.cdr.markForCheck();
+    const target = event.target as HTMLElement | null;
+    if (target?.closest('.judge-dropdown-menu')) return;
+    if (this.judgeMenuPortal.containsTarget(target)) return;
+    if (target?.closest('.judge-dropdown')) return;
+    this.closeJudgeDropdown();
+  }
+
+  @HostListener('document:keydown.escape')
+  onJudgeDropdownEscape(): void {
+    if (this.judgeDropdownOpen) this.closeJudgeDropdown();
   }
 
   onJudgeSearchChange(event: Event): void {
@@ -593,7 +815,8 @@ export class ApplicationListComponent implements OnInit, OnDestroy {
     } else {
       this.selectedJudgeIds = [...this.selectedJudgeIds, judge._id];
     }
-    this.cdr.markForCheck();
+    // الاختيار الناجح يُغلق القائمة فورًا — وتُفتح من الزر لإضافة/إزالة اختيارات أخرى
+    this.closeJudgeDropdown();
   }
 
   isJudgeSelected(judgeId: string): boolean {

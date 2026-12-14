@@ -1,72 +1,68 @@
-<div class="page-container" dir="rtl">
+<div class="select-award-page" dir="rtl">
 
   <!-- ===================================================== -->
   <!-- HERO HEADER -->
   <!-- ===================================================== -->
   <header class="hero">
+    <span class="hero-rings" aria-hidden="true"></span>
 
-    <div class="hero-bg">
-      <span class="bg-orb bg-orb-1"></span>
-      <span class="bg-orb bg-orb-2"></span>
-      <span class="bg-grid"></span>
-    </div>
+    <div class="hero-row">
 
-    <div class="hero-content">
-
-      <div class="hero-badge">
+      <div class="medal" aria-hidden="true">
         <i class="fa-solid fa-trophy"></i>
-        <span>{{ pageTitle }}</span>
       </div>
 
-      <h1 class="hero-title">
-        اختر <span class="accent">الجائزة الفرعية</span>
-      </h1>
+      <div class="hero-text">
+        <h1 class="hero-title">اختر الجائزة الفرعية</h1>
+        <span class="hairline" aria-hidden="true"></span>
+        <p class="hero-sub">{{ pageSubtitle }}</p>
+      </div>
 
-      <p class="hero-subtitle">
-        {{ pageSubtitle }}
-      </p>
+      <div class="hero-act hero-act--pill" *ngIf="prizeTitle" [attr.title]="prizeTitle">
+        <i class="fa-solid fa-award" aria-hidden="true"></i>
+        <span class="hero-act-text">{{ prizeTitle }}</span>
+      </div>
 
     </div>
 
   </header>
 
-  <div class="statrow card-row" style="--cards:4" *ngIf="!isLoading && !error && awards.length > 0" aria-label="ملخص الجوائز الفرعية">
-    <div class="scard">
-      <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
-      <span class="scard-num ltr-num">{{ totalAwardsCount }}</span>
-      <span class="scard-label">كل الجوائز الفرعية</span>
-    </div>
-    <div class="scard">
-      <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-      <span class="scard-num ltr-num">{{ openAwardsCount }}</span>
-      <span class="scard-label">المفتوحة</span>
-    </div>
-    <div class="scard">
-      <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-circle-xmark"></i></span>
-      <span class="scard-num ltr-num">{{ closedAwardsCount }}</span>
-      <span class="scard-label">المغلقة</span>
-    </div>
-    <div class="scard">
-      <span class="scard-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half"></i></span>
-      <span class="scard-num ltr-num">{{ closingSoonCount }}</span>
-      <span class="scard-label">تنتهي قريبًا</span>
-    </div>
-  </div>
+  <!-- ===================================================== -->
+  <!-- QUICK SUMMARY -->
+  <!-- ===================================================== -->
+  <app-exc-stat-cards
+    *ngIf="!isLoading && !error && awards.length > 0"
+    [cards]="statCards"
+    ariaLabel="ملخص الجوائز الفرعية"
+  ></app-exc-stat-cards>
 
-  <section class="filters-card exc-filter-row" *ngIf="!isLoading && !error && awards.length > 0" aria-label="فلاتر الجوائز الفرعية">
-    <app-searchable-select label="الجائزة الفرعية" allLabel="كل الجوائز الفرعية" [options]="subAwardOptions"
-      [(selected)]="subAwardFilters"></app-searchable-select>
+  <!-- ===================================================== -->
+  <!-- FILTERS -->
+  <!-- ===================================================== -->
+  <section
+    class="filters-card exc-filter-row"
+    *ngIf="!isLoading && !error && awards.length > 0"
+    aria-label="فلاتر الجوائز الفرعية"
+  >
+    <app-searchable-select
+      label="الجائزة الفرعية"
+      allLabel="كل الجوائز الفرعية"
+      [options]="subAwardOptions"
+      [(selected)]="subAwardFilters"
+    ></app-searchable-select>
 
-    <app-searchable-select label="القطاع" allLabel="كل القطاعات" [options]="sectorOptions"
-      [selected]="sectorFilters" (selectedChange)="onSectorSelectionChange($event)"></app-searchable-select>
-
-    <app-searchable-select label="الحالة" allLabel="كل الحالات" [options]="statusSelectOptions"
-      [(selected)]="statusFilters"></app-searchable-select>
+    <app-searchable-select
+      label="القطاع"
+      allLabel="كل القطاعات"
+      [options]="sectorOptions"
+      [selected]="sectorFilters"
+      (selectedChange)="onSectorSelectionChange($event)"
+    ></app-searchable-select>
 
     <div class="seg-chips" role="group" aria-label="حالة الجوائز">
       <button
         type="button"
-        class="btn btn--view seg-chip"
+        class="seg-chip"
         *ngFor="let chip of awardChips; trackBy: trackByChipValue"
         [class.active]="isChipActive(chip.value)"
         [attr.aria-pressed]="isChipActive(chip.value)"
@@ -76,20 +72,32 @@
       </button>
     </div>
 
-    <span class="shown-rows">الصفوف المعروضة <span class="ltr-num">{{ filteredAwards.length }}</span> من <span class="ltr-num">{{ awards.length }}</span></span>
+    <span class="shown-rows" aria-live="polite">
+      المعروض <span class="ltr-num">{{ filteredAwards.length }}</span>
+      من <span class="ltr-num">{{ awards.length }}</span>
+    </span>
 
-    <button type="button" class="btn btn--filter seg-chip btn-clear-all" (click)="clearAwardFilters()">
-      <i class="fa-solid fa-filter-circle-xmark"></i>
+    <button
+      type="button"
+      class="btn btn--filter btn-clear-all"
+      [disabled]="!hasAwardFilters"
+      (click)="clearAwardFilters()"
+    >
+      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
       <span>مسح الكل</span>
     </button>
   </section>
 
-
   <!-- ===================================================== -->
   <!-- SKELETON LOADING -->
   <!-- ===================================================== -->
-  <div class="skeleton-grid" *ngIf="isLoading">
-    <div class="skeleton-card" *ngFor="let i of [1,2,3,4]">
+  <div
+    class="skeleton-grid"
+    *ngIf="isLoading"
+    role="status"
+    aria-label="جارٍ تحميل الجوائز الفرعية"
+  >
+    <div class="skeleton-card" *ngFor="let i of [1, 2, 3, 4]" aria-hidden="true">
       <div class="skeleton-line skeleton-icon"></div>
       <div class="skeleton-line skeleton-title"></div>
       <div class="skeleton-line skeleton-text"></div>
@@ -98,11 +106,10 @@
     </div>
   </div>
 
-
   <!-- ===================================================== -->
   <!-- ERROR -->
   <!-- ===================================================== -->
-  <div class="state-card error-card" *ngIf="!isLoading && error">
+  <div class="state-card error-card" *ngIf="!isLoading && error" role="alert">
 
     <div class="state-icon error-icon">
       <i class="fa-solid fa-circle-exclamation"></i>
@@ -118,28 +125,15 @@
 
   </div>
 
-
   <!-- ===================================================== -->
   <!-- EMPTY -->
   <!-- ===================================================== -->
-  <div
-    class="state-card empty-card"
+  <app-empty-state
     *ngIf="!isLoading && !error && awards.length === 0"
-  >
-    <div class="state-icon empty-icon">
-      <i class="fa-solid fa-box-open"></i>
-    </div>
-
-    <h3>لا توجد جوائز فرعية حالياً</h3>
-    <p>
-      لا توجد جوائز فرعية متاحة حاليًا
-      <ng-container *ngIf="prize?.title">
-        على جائزة <strong>{{ prize!.title }}</strong>
-      </ng-container>
-      . تابعنا للحصول على آخر التحديثات.
-    </p>
-  </div>
-
+    icon="fa-box-open"
+    title="لا توجد جوائز فرعية حالياً"
+    [subtitle]="emptySubtitle"
+  ></app-empty-state>
 
   <!-- ===================================================== -->
   <!-- AWARDS GRID -->
@@ -147,6 +141,7 @@
   <section
     class="awards-grid"
     *ngIf="!isLoading && !error && awards.length > 0"
+    aria-label="الجوائز الفرعية"
   >
 
     <article
@@ -156,96 +151,75 @@
       [class.is-closed]="!canEnterAward(award) || isEligibilityBlocked(award)"
     >
 
-      <div class="card-border-glow"></div>
+      <!-- الحالة + نوع الجائزة -->
+      <div class="award-top">
 
-      <!-- Top ribbon status -->
-      <div class="card-ribbon" [ngClass]="getStatusClass(award)">
-        <span class="ribbon-dot"></span>
-        <span>{{ getStatusLabel(award) }}</span>
+        <span class="card-ribbon" [ngClass]="getStatusClass(award)">
+          <span class="ribbon-dot" aria-hidden="true"></span>
+          <span>{{ getStatusLabel(award) }}</span>
+        </span>
+
+        <span class="award-type" *ngIf="getTypeTitle(award)">
+          <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+          {{ getTypeTitle(award) }}
+        </span>
+
       </div>
 
       <!-- HEADER -->
-      <header class="card-header">
+      <div class="card-strip">
 
-        <div class="card-icon">
-          <i class="fa-solid fa-award"></i>
-        </div>
+        <i class="fa-solid fa-trophy" aria-hidden="true"></i>
 
-        <div class="card-titles">
+        <div class="card-strip-text">
 
           <h3 class="card-title">{{ award.title }}</h3>
 
-          <div class="card-chips">
-
-            <span class="chip" *ngIf="getTypeTitle(award)">
-              <i class="fa-solid fa-layer-group"></i>
-              {{ getTypeTitle(award) }}
-            </span>
-
-            <span class="chip" *ngIf="getCategoryTitle(award)">
-              <i class="fa-solid fa-folder"></i>
-              {{ getCategoryTitle(award) }}
-            </span>
-
-          </div>
+          <span class="card-sector" *ngIf="getCategoryTitle(award)">
+            {{ getCategoryTitle(award) }}
+          </span>
 
         </div>
 
-      </header>
-
+      </div>
 
       <!-- DESCRIPTION -->
       <p class="card-description" *ngIf="award.description">
         {{ award.description }}
       </p>
 
+      <!-- DATES -->
+      <div class="card-meta">
+
+        <span class="meta-chip">
+          <i class="fa-regular fa-calendar" aria-hidden="true"></i>
+          <span>بداية التقديم</span>
+          <strong>{{ formatDate(award.startDate) }}</strong>
+        </span>
+
+        <span class="meta-chip">
+          <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+          <span>نهاية التقديم</span>
+          <strong>{{ formatDate(award.endDate) }}</strong>
+        </span>
+
+      </div>
 
       <!-- COUNTDOWN -->
       <div
         class="countdown"
-        *ngIf="getDaysRemaining(award) !== null && getDaysRemaining(award)! >= 0 && canEnterAward(award)"
+        *ngIf="getDaysRemaining(award) !== null && canEnterAward(award)"
         [class.warning]="getDaysRemaining(award)! <= 7"
         [class.danger]="getDaysRemaining(award)! <= 3"
       >
-        <i class="fa-solid fa-hourglass-half"></i>
+        <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i>
 
         <ng-container [ngSwitch]="true">
-          <span *ngSwitchCase="getDaysRemaining(award) === 0">
-            آخر يوم للتقديم!
-          </span>
-          <span *ngSwitchCase="getDaysRemaining(award) === 1">
-            يتبقى يوم واحد فقط
-          </span>
-          <span *ngSwitchDefault>
-            يتبقى {{ getDaysRemaining(award) }} يوم للتقديم
-          </span>
+          <span *ngSwitchCase="getDaysRemaining(award) === 0">آخر يوم للتقديم!</span>
+          <span *ngSwitchCase="getDaysRemaining(award) === 1">يتبقى يوم واحد فقط</span>
+          <span *ngSwitchDefault>يتبقى {{ getDaysRemaining(award) }} يوم للتقديم</span>
         </ng-container>
       </div>
-
-
-      <!-- DATES -->
-      <div class="card-dates">
-
-        <div class="date-row">
-          <div class="date-dot start-dot"></div>
-          <div class="date-info">
-            <small>بداية التقديم</small>
-            <span>{{ formatDate(award.startDate) }}</span>
-          </div>
-        </div>
-
-        <div class="date-line"></div>
-
-        <div class="date-row">
-          <div class="date-dot end-dot"></div>
-          <div class="date-info">
-            <small>نهاية التقديم</small>
-            <span>{{ formatDate(award.endDate) }}</span>
-          </div>
-        </div>
-
-      </div>
-
 
       <!-- ELIGIBILITY: سبب المنع على الكارت نفسه -->
       <div class="eligibility-reason" *ngIf="isEligibilityBlocked(award)">
@@ -263,25 +237,12 @@
 
         <button
           type="button"
-          class="btn btn--view enter-btn"
+          class="btn btn--primary enter-btn"
           [disabled]="!canEnterAward(award) || isEligibilityBlocked(award)"
           (click)="enterAward(award._id)"
         >
-
-          <span class="btn-text">
-            <ng-container *ngIf="canEnterAward(award) && !isEligibilityBlocked(award); else closedTpl">
-              الدخول إلى الجائزة
-            </ng-container>
-            <ng-template #closedTpl>التقديم مغلق</ng-template>
-          </span>
-
-          <span class="btn-icon">
-            <i
-              class="fa-solid"
-              [ngClass]="(canEnterAward(award) && !isEligibilityBlocked(award)) ? 'fa-arrow-left' : 'fa-lock'"
-            ></i>
-          </span>
-
+          <i class="fa-solid" [ngClass]="enterAwardIcon(award)" aria-hidden="true"></i>
+          <span>{{ enterAwardLabel(award) }}</span>
         </button>
 
       </footer>
@@ -290,24 +251,38 @@
 
   </section>
 
-  <p class="no-results" role="status" *ngIf="!isLoading && !error && awards.length > 0 && filteredAwards.length === 0">
-    لا توجد نتائج مطابقة
-  </p>
-
-
-  <!-- ===================================================== -->
-  <!-- FOOTER NOTE -->
-  <!-- ===================================================== -->
   <div
-    class="page-footer"
-    *ngIf="!isLoading && !error && awards.length > 0"
+    class="no-results"
+    role="status"
+    *ngIf="!isLoading && !error && awards.length > 0 && filteredAwards.length === 0"
   >
-    <div class="footer-note">
-      <i class="fa-solid fa-circle-info"></i>
-      <span>
-        يمكنك التقديم على أكثر من جائزة فرعية إذا استوفيت شروط كل منها
-      </span>
-    </div>
+    <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+    <p>لا توجد نتائج مطابقة للفلاتر الحالية</p>
+    <button type="button" class="btn btn--filter" (click)="clearAwardFilters()">
+      <i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i>
+      مسح الفلاتر
+    </button>
   </div>
+
+  <!-- ===================================================== -->
+  <!-- FOOTER -->
+  <!-- ===================================================== -->
+  <footer class="page-footer" *ngIf="!isLoading">
+
+    <div class="footer-note" *ngIf="!error && awards.length > 0">
+      <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+      <span>يمكنك التقديم على أكثر من جائزة فرعية إذا استوفيت شروط كل منها</span>
+    </div>
+
+    <div class="footer-line" aria-hidden="true"></div>
+
+    <div class="footer-content">
+      <i class="fa-solid fa-building-columns" aria-hidden="true"></i>
+      <span>نظام إدارة الجوائز الجامعية — جامعة قنا</span>
+      <span class="footer-dot" aria-hidden="true">•</span>
+      <span>جميع الحقوق محفوظة &copy; {{ currentYear }}</span>
+    </div>
+
+  </footer>
 
 </div>

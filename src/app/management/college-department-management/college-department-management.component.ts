@@ -182,18 +182,25 @@ export class CollegeDepartmentManagementComponent implements OnInit, OnDestroy {
   // Selection
   // =========================================================
 
+  /**
+   * الجامعة المعروضة في التفاصيل — من القائمة المفلترة أثناء البحث،
+   * عشان التفاصيل تعكس نتائج البحث (كليات/أقسام مطابقة فقط).
+   */
   get selectedUniversity(): UniversityWithColleges | null {
     if (!this.selectedUniversityId) return null;
-    return this.universities.find(u => u._id === this.selectedUniversityId) || null;
+    return this.filteredUniversities.find(u => u._id === this.selectedUniversityId) || null;
   }
 
   selectUniversity(id: string): void {
     this.selectedUniversityId = id;
   }
 
-  /** يحافظ على اختيار صالح بعد تحميل البيانات */
+  /** يحافظ على اختيار ظاهر في القائمة الحالية (بعد التحميل أو البحث). */
   private ensureSelectedUniversity(): void {
-    if (this.selectedUniversityId && this.selectedUniversity) return;
+    const stillVisible = this.filteredUniversities.some(
+      (u) => u._id === this.selectedUniversityId
+    );
+    if (this.selectedUniversityId && stillVisible) return;
     this.selectedUniversityId = this.filteredUniversities[0]?._id ?? null;
   }
 
@@ -231,6 +238,7 @@ export class CollegeDepartmentManagementComponent implements OnInit, OnDestroy {
         return colleges.length ? { ...university, colleges } : null;
       })
       .filter((university): university is UniversityWithColleges => Boolean(university));
+    this.ensureSelectedUniversity();
   }
 
   clearSearch(): void {

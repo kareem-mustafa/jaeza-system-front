@@ -1,83 +1,89 @@
-<div class="exceptions-page exc-page" dir="rtl">
+<div class="exceptions-page exc-page">
 
-  <header class="hero">
-    <span class="hero-rings" aria-hidden="true"></span>
-    <div class="hero-row">
-      <div class="medal"><i class="fa-solid fa-pen-to-square"></i><span class="live"></span></div>
-      <div class="hero-text">
-        <h1 class="hero-title">تعديلات استثنائية</h1>
-        <span class="hairline"></span>
-        <p class="hero-sub">تعديلات مقيدة بالإدارة واللجنة على تقييد الأهلية الاستثنائي ودرجات التحكيم والملاحظات، مع سجل كامل لكل تغيير وإمكانية استرجاعه</p>
-      </div>
-    </div>
-  </header>
+  <app-exc-header
+    icon="fa-pen-to-square"
+    title="تعديلات استثنائية"
+    description="معالجات خاصة يجريها مدير النظام أو اللجنة على قيود التقديم ودرجات التحكيم والملاحظات، مع سجلّ كامل لكل تعديل وإمكانية استرجاعه."
+  ></app-exc-header>
 
   <div class="cards-row">
-    <!-- أهلية التقديم — تقييد الخمس سنين -->
-    <article class="exception-card">
+    <!-- قيود التقديم -->
+    <article class="exception-card card--eligibility">
       <div class="card-top">
         <div class="card-icon"><i class="fa-solid fa-lock"></i></div>
-        <span class="count-chip" [title]="'مستندات أهلية'">{{ counts.eligibility }}</span>
+        <span class="count-chip" [title]="'عدد قيود التقديم المسجّلة'">
+          <span class="count-label">قيود مسجّلة</span>
+          <span class="ltr-num count-value">{{ isLoading ? '—' : eligibilityCount }}</span>
+        </span>
       </div>
-      <h2>أهلية التقديم — تقييد الخمس سنين</h2>
-      <p>تقييد تقديم لكل متقدم على جائزة في قطاع — لحد سنة الإفراج. رفع التقييد بيرجّع المتقدم يقدّم عادي والسجل بيفضل.</p>
-      <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
-        <span>المتقدم</span><span>الجائزة</span><span>القطاع</span><span>سنة الإفراج</span>
+      <h2>تقييد التقديم</h2>
+      <p class="card-desc">منع متقدّم من التقديم على جائزة في قطاع محدد حتى سنة الإفراج، مع رفع المنع أو إعادة فرضه عند الحاجة.</p>
+      <div class="field-chips" aria-label="ما تتحكم فيه هذه الشاشة">
+        <span>المتقدّم</span><span>الجائزة والقطاع</span><span>سنة الإفراج</span>
       </div>
-      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/eligibility']">
-        <span>تعديل الأهلية</span>
-        <i class="fa-solid fa-arrow-left"></i>
+      <a class="card-cta" [routerLink]="[basePath + '/eligibility']">
+        <span>إدارة قيود التقديم</span>
+        <span class="cta-arrow"><i class="fa-solid fa-arrow-left"></i></span>
       </a>
     </article>
 
-    <!-- درجات المحكم -->
-    <article class="exception-card">
+    <!-- درجات التحكيم -->
+    <article class="exception-card card--evaluations">
       <div class="card-top">
         <div class="card-icon"><i class="fa-solid fa-gavel"></i></div>
-        <span class="count-chip" [title]="'تحكيمات مسجلة'">{{ counts.evaluations }}</span>
+        <span class="count-chip" [title]="'إجمالي التحكيمات'">
+          <span class="count-label">تحكيمات</span>
+          <span class="ltr-num count-value">{{ isLoading ? '—' : evaluationsCount }}</span>
+        </span>
       </div>
-      <h2>تعديل درجات المحكم وحالة التحكيم</h2>
-      <p>تعديل درجات أي تحكيم وحالة بدء أو إنهاء التحكيم، على أن تُعاد حساب كل الإجماليات في الخادم.</p>
-      <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
-        <span>الدرجات</span><span>حالة التحكيم</span><span>الحكم</span>
+      <h2>درجات التحكيم وحالة التحكيم</h2>
+      <p class="card-desc">تعديل درجات أي تحكيم، وبدء التحكيم أو إنهائه أو إرجاعه للمحكّم، مع احتساب الإجماليات تلقائيًا.</p>
+      <div class="field-chips" aria-label="ما تتحكم فيه هذه الشاشة">
+        <span>الدرجات</span><span>الحالة</span><span>إعادة للمحكّم</span>
       </div>
-      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/evaluations']">
-        <span>فتح القائمة</span>
-        <i class="fa-solid fa-arrow-left"></i>
+      <a class="card-cta" [routerLink]="[basePath + '/evaluations']">
+        <span>مراجعة التحكيمات</span>
+        <span class="cta-arrow"><i class="fa-solid fa-arrow-left"></i></span>
       </a>
     </article>
 
     <!-- الملاحظات -->
-    <article class="exception-card">
+    <article class="exception-card card--notes">
       <div class="card-top">
         <div class="card-icon"><i class="fa-solid fa-note-sticky"></i></div>
-        <span class="count-chip" [title]="'ملاحظات مسجلة'">{{ counts.notes }}</span>
+        <span class="count-chip" [title]="'إجمالي الملاحظات المسجّلة'">
+          <span class="count-label">ملاحظات مسجّلة</span>
+          <span class="ltr-num count-value">{{ isLoading ? '—' : counts.notes }}</span>
+        </span>
       </div>
-      <h2>الملاحظات</h2>
-      <p>ملاحظات على المحكم أو التحكيم أو الطلب، مع التحكم في ظهورها للمتقدم وإشعاره وبريده عند الحاجة.</p>
-      <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
-        <span>الهدف</span><span>الظهور للمتقدم</span><span>الإشعار</span>
+      <h2>ملاحظات الطلبات والتحكيم</h2>
+      <p class="card-desc">كتابة ملاحظة على طلب أو تحكيم أو محكّم، مع التحكم في ظهورها لصاحب الطلب وإشعاره بها.</p>
+      <div class="field-chips" aria-label="ما تتحكم فيه هذه الشاشة">
+        <span>الطلب</span><span>التحكيم</span><span>المحكّم</span>
       </div>
-      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/notes']">
-        <span>فتح القائمة</span>
-        <i class="fa-solid fa-arrow-left"></i>
+      <a class="card-cta" [routerLink]="[basePath + '/notes']">
+        <span>عرض الملاحظات</span>
+        <span class="cta-arrow"><i class="fa-solid fa-arrow-left"></i></span>
       </a>
     </article>
 
-    <!-- الطلبات -->
-    <article class="exception-card">
+    <!-- سجل تعديلات الطلبات -->
+    <article class="exception-card card--applications">
       <div class="card-top">
-        <div class="card-icon"><i class="fa-solid fa-file-lines"></i></div>
-        <span class="count-chip" [title]="'طلبات عليها سجل تعديلات'">{{ counts.applications }}</span>
+        <div class="card-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+        <span class="count-chip" [title]="'إجمالي الطلبات'">
+          <span class="count-label">طلبات</span>
+          <span class="ltr-num count-value">{{ isLoading ? '—' : applicationsCount }}</span>
+        </span>
       </div>
       <h2>سجل تعديلات الطلبات</h2>
-      <p>سجل تعديلات بيانات الطلبات: من عدّل، ومتى، وأي حقل تغيّر وقيمته قبل التعديل وبعده.</p>
-      <div class="field-chips" aria-label="الحقول التي تعدّلها هذه الشاشة">
-        <span>الحقل</span><span>قبل ← بعد</span><span>السبب</span>
+      <p class="card-desc">تتبّع أي تعديل على بيانات الطلبات: مَن عدّل ومتى، والحقل المتغيّر وقيمته قبل التعديل وبعده.</p>
+      <div class="field-chips" aria-label="ما يعرضه سجل التعديلات">
+        <span>الحقل المتغيّر</span><span>قبل وبعد</span><span>سبب التعديل</span>
       </div>
-      <a class="card-footer-link card-cta" [routerLink]="[basePath + '/applications']">
-        <span>فتح القائمة</span>
-        <i class="fa-solid fa-arrow-left"></i>
+      <a class="card-cta" [routerLink]="[basePath + '/applications']">
+        <span>عرض سجلّ التعديلات</span>
+        <span class="cta-arrow"><i class="fa-solid fa-arrow-left"></i></span>
       </a>
     </article>
   </div>

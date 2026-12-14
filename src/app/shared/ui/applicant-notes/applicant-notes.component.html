@@ -1,0 +1,34 @@
+<!-- ملاحظات الإدارة — بنفس شكل ملاحظة كارت المشرف -->
+<div class="app-note" *ngIf="notes.length" role="note" aria-label="ملاحظات الإدارة">
+  <div class="app-note__item" *ngFor="let note of visibleNotes; trackBy: trackById">
+    <span class="app-note__icon" aria-hidden="true">
+      <i class="fa-solid fa-note-sticky"></i>
+    </span>
+    <div class="app-note__body">
+      <span class="app-note__label">
+        {{ noteLabel(note) }}
+        <span class="app-note__author" *ngIf="noteAuthor(note) as author">
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          {{ author }}
+        </span>
+        <span class="app-note__date" *ngIf="formatDate(note.createdAt) as date">
+          <i class="fa-regular fa-clock" aria-hidden="true"></i>
+          {{ date }}
+        </span>
+      </span>
+      <p class="app-note__text">{{ note.body }}</p>
+    </div>
+  </div>
+
+  <button
+    type="button"
+    class="app-note__more"
+    *ngIf="hasMore"
+    (click)="toggleExpanded()"
+    [attr.aria-expanded]="expanded"
+  >
+    <i class="fa-solid" [class.fa-chevron-down]="!expanded" [class.fa-chevron-up]="expanded" aria-hidden="true"></i>
+    <span *ngIf="!expanded">عرض كل الملاحظات ({{ notes.length }})</span>
+    <span *ngIf="expanded">إظهار أقل</span>
+  </button>
+</div>

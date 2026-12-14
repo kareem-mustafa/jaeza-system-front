@@ -5,7 +5,8 @@ import {
   FormGroup,
   ValidationErrors
 } from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
+import { combineLatest, filter, Subject, takeUntil } from 'rxjs';
+import { settled } from '../../core/utils/load-all-users';
 import { AuthService } from '../../core/services/auth.service';
 import { CollegeDepartmentService } from '../../core/services/college-department.service';
 import { FormRulesService, FormFieldError } from '../../core/services/form-rules.service';
@@ -20,7 +21,6 @@ import {
 } from '../../core/models/college-department';
 import { ServerFieldErrorState } from '../../core/utils/server-field-error-state';
 import { NotificationService } from '../../core/services/notification.service';
-import { NotificationToggleService } from '../../core/services/notification-toggle.service';
 
 
 @Component({
@@ -32,6 +32,8 @@ export class ProfilesComponent implements OnInit, OnDestroy {
 
   currentUser: User | null = null;
 
+  /** يُرفع فقط بعد وصول المستخدم والشجرة معًا — لا فورم فارغ ثم قفزة. */
+  isLoading = true;
 isSaving = false;
 isEditing = false;
 private _errorMessage = '';
@@ -70,15 +72,6 @@ set successMessage(value: string) {
     this.notificationService.showSuccess(value);
   }
 }
-  notificationsSupported = true;
-  notificationsEnabled = false;
-  isTogglingNotifications = false;
-
-  // ===== iOS install detection =====
-  isIOS = false;                 // الجهاز آيفون/آيباد؟
-  isStandalone = false;          // التطبيق مفتوح من الشاشة الرئيسية (مثبّت)؟
-  showIOSInstallGuide = false;   // هل نعرض رسالة التوجيه الخاصة بآيفون؟
-
   // ===== Password visibility toggles =====
   showPassword = false;
   showConfirmPassword = false;
@@ -101,32 +94,14 @@ set successMessage(value: string) {
     private authService: AuthService,
     private fb: FormBuilder,
     private cdService: CollegeDepartmentService,
-    private notificationToggle: NotificationToggleService,
     private formRules: FormRulesService,
     private formValidation: FormValidationService
   ) {}
 
   ngOnInit(): void {
     this.initForm();
-    this.loadUser();
-    this.loadColleges();
-
-    this.isIOS = this.detectIOS();
-    this.isStandalone = this.detectStandalone();
-    this.checkNotificationStatus();
-
-    // ✅ نفس المصدر الذي يقرأه زر الـnavbar — أي تغيير من أي جهة يظهر هنا فورًا
-    this.notificationToggle.notificationsEnabled$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((enabled) => {
-        this.notificationsEnabled = enabled;
-      });
-
-    this.notificationToggle.isToggling$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe((toggling) => {
-        this.isTogglingNotifications = toggling;
-      });
+    this.setupFormListeners();
+    this.loadInitial();
   }
 
   ngOnDestroy(): void {
@@ -197,47 +172,38 @@ set successMessage(value: string) {
   // Load User
   // =========================================================
 
-  private loadUser(): void {
-    this.authService.currentUser$
+  /**
+   * المستخدم + شجرة الكليات كتلة واحدة: لا يُملأ الفورم (ولا يُشتق حقل الجامعة
+   * من الكلية) إلا بعد وصول الاثنين — كانا سباقين منفصلين أحيانًا ينتجان
+   * فورمًا بلا جامعة. combineLatest يحتفظ بآخر شجرة عند تحديث المستخدم لاحقًا.
+   */
+  private loadInitial(): void {
+    combineLatest([
+      this.authService.currentUser$.pipe(filter((user): user is User => !!user)),
+      settled(this.cdService.getCollegeDepartmentTree(), null),
+    ])
       .pipe(takeUntil(this.destroy$))
-      .subscribe((user) => {
-        this.currentUser = user;
-        if (user) {
-          this.profileForm.patchValue({
-            fullName:    user.fullName    || '',
-            email:       user.email       || '',
-            phoneNumber: user.phoneNumber || '',
-            NID:         user.NID         || '',
-            university:  this.universityIdForUser(user),
-            scientificDegree: user.scientificDegree || '',
-            college:     academicId(user.college)     || '',
-            department:  academicId(user.department)  || ''
-          });
+      .subscribe(([user, tree]) => {
+        if (tree) {
+          this.colleges = tree.data || [];
+          this.universities = tree.universities || [];
         }
+        this.currentUser = user;
+        this.profileForm.patchValue({
+          fullName:    user.fullName    || '',
+          email:       user.email       || '',
+          phoneNumber: user.phoneNumber || '',
+          NID:         user.NID         || '',
+          university:  this.universityIdForUser(user),
+          scientificDegree: user.scientificDegree || '',
+          college:     academicId(user.college)     || '',
+          department:  academicId(user.department)  || ''
+        });
+        this.isLoading = false;
       });
   }
 
-  private loadColleges(): void {
-    this.cdService.getCollegeDepartmentTree()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (res) => {
-          this.colleges = res.data || [];
-          this.universities = res.universities || [];
-
-          // إذا كان المستخدم القديم لا يملك حقل university صريحًا، نستخرجه من كلية
-          // بعد تحميل الشجرة (emitEvent: false كي لا نمسح الكلية المختارة)
-          if (this.currentUser && !this.university?.value) {
-            const derived = this.universityIdForUser(this.currentUser);
-            if (derived) this.university?.setValue(derived, { emitEvent: false });
-          }
-        },
-        error: () => {
-          this.colleges = [];
-          this.universities = [];
-        },
-      });
-
+  private setupFormListeners(): void {
     // تغيير الجامعة يمسح الكلية والقسم (الكليات تختلف من جامعة إلى أخرى)
     this.profileForm.get('university')!.valueChanges
       .pipe(takeUntil(this.destroy$))
@@ -491,70 +457,6 @@ set successMessage(value: string) {
   getUserInitial(): string {
     const name = this.currentUser?.fullName|| '?';
     return name.charAt(0).toUpperCase();
-  }
-
-  // =========================================================
-  // Notifications
-  // =========================================================
-
-  /**
-   * كشف آيفون/آيباد. آيباد من iOS 13+ يرسل User-Agent تابعًا لـMac،
-   * فمحتاجين نتأكد كمان بعدد نقط اللمس.
-   */
-  private detectIOS(): boolean {
-    const ua = window.navigator.userAgent;
-    const isIOSDevice = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
-    const isIPadOS = navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1;
-    return isIOSDevice || isIPadOS;
-  }
-
-  /**
-   * هل يعمل التطبيق بعد فتحه من أيقونة الشاشة الرئيسية (installed)،
-   * أم أنه لا يزال يعمل داخل تبويب متصفح عادي؟
-   */
-  private detectStandalone(): boolean {
-    const iosStandalone = (window.navigator as any).standalone === true;
-    const displayModeStandalone = window.matchMedia('(display-mode: standalone)').matches;
-    return iosStandalone || displayModeStandalone;
-  }
-
-  /**
-   * زر تفعيل/إيقاف الإشعارات — عبر الـservice المشترك مع الـnavbar
-   * (نفس الحالة في الصفحتين). إذا مُنح الإذن نوقفها، وإذا رُفض نفعّلها من جديد.
-   */
-  async toggleNotifications(): Promise<void> {
-    if (this.isTogglingNotifications) return;
-
-    this.errorMessage = '';
-    this.successMessage = '';
-
-    // ===== تفعيل الإشعارات =====
-    // آيفون وغير installed => نظهر له رسالة توجيهية بدل طلب الإذن والفشل بصمت
-    if (!this.notificationsEnabled && this.isIOS && !this.isStandalone) {
-      this.showIOSInstallGuide = true;
-      return;
-    }
-
-    const success = await this.notificationToggle.toggle();
-
-    if (success) {
-      this.successMessage = this.notificationsEnabled
-        ? 'تم تفعيل الإشعارات بنجاح'
-        : 'تم إيقاف الإشعارات';
-      setTimeout(() => (this.successMessage = ''), 3000);
-    } else {
-      this.errorMessage = 'لم يتم منح إذن الإشعارات. تأكد من إعدادات المتصفح.';
-    }
-  }
-
-  private checkNotificationStatus(): void {
-    this.notificationsSupported = this.notificationToggle.notificationsSupported;
-    this.notificationsEnabled = this.notificationToggle.notificationsEnabled;
-    this.notificationToggle.refresh();
-  }
-
-  dismissIOSGuide(): void {
-    this.showIOSInstallGuide = false;
   }
 
   /** CSS modifier class on the root element, drives the per-role accent color. */

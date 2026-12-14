@@ -9,7 +9,6 @@
 
           <div class="welcome-avatar" aria-hidden="true">
             <span>{{ getUserInitial(currentUser) }}</span>
-            <span class="online-dot"></span>
           </div>
 
           <div class="welcome-text">
@@ -20,33 +19,26 @@
             <p>نظرة سريعة على نظام الجوائز والمسابقات</p>
           </div>
 
-          <!-- الجائزة والقطاع على الشمال -->
-          <div class="selected-prize-info" *ngIf="selectedPrize">
-            <span class="prize-badge">
-              <i class="fas fa-award"></i>
+          <!-- الهيكل الأكاديمي المختار: الجائزة ← القطاع (على الشمال) -->
+          <div class="selected-prize-info" *ngIf="selectedPrize || selectedSector">
+            <span class="prize-badge" *ngIf="selectedPrize">
+              <i class="fas fa-award" aria-hidden="true"></i>
               {{ selectedPrize.title || 'الجائزة المختارة' }}
             </span>
 
             <span class="prize-badge" *ngIf="selectedSector">
-              <i class="fas fa-layer-group"></i>
+              <i class="fas fa-layer-group" aria-hidden="true"></i>
               {{ selectedSector.title || 'القطاع المختار' }}
             </span>
           </div>
 
-          <div class="selected-prize-info" *ngIf="!selectedPrize">
+          <div class="selected-prize-info" *ngIf="!selectedPrize && !selectedSector">
             <span class="prize-badge">
-              <i class="fas fa-info-circle"></i>
+              <i class="fas fa-info-circle" aria-hidden="true"></i>
               لم يتم اختيار جائزة
             </span>
           </div>
 
-        </div>
-
-        <div class="welcome-actions">
-          <button type="button" class="btn btn--view btn-hero-primary" (click)="goTo(getAwardsRoute())">
-            <i class="fas fa-medal" aria-hidden="true"></i>
-            إدارة الجوائز الفرعية
-          </button>
         </div>
       </header>
 
@@ -106,19 +98,19 @@
             </div>
             <div class="panel-body">
               <div class="quick-actions-grid">
-                <button type="button" class="btn btn--view" (click)="goTo('/admin/users')">
+                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/users')">
                   <i class="fas fa-user-plus" aria-hidden="true"></i>
                   <span>إدارة المستخدمين</span>
                 </button>
-                <button type="button" class="btn btn--view" (click)="goTo('/admin/profile')">
+                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/profile')">
                   <i class="fas fa-user-circle" aria-hidden="true"></i>
                   <span>الملف الشخصي</span>
                 </button>
-                <button type="button" class="btn btn--view" (click)="goTo('/admin/reports')">
+                <button type="button" class="quick-action btn-soft" (click)="goTo('/admin/reports')">
                   <i class="fas fa-file-lines" aria-hidden="true"></i>
                   <span>إدارة التقارير</span>
                 </button>
-                <button type="button" class="btn btn--view" (click)="goTo(getAwardsRoute())">
+                <button type="button" class="quick-action btn-soft" (click)="goTo(getAwardsRoute())">
                   <i class="fas fa-medal" aria-hidden="true"></i>
                   <span>إدارة الجوائز الفرعية</span>
                 </button>

@@ -135,6 +135,8 @@ export interface Application {
   referenceCode: string | null;
   status: ApplicationStatus;
   statusReason: string | null;
+  /** الدرجة النهائية (متوسط درجات المحكّمين) كما يحسبها الباك — تُعرض إن وُجدت */
+  finalAvgScore?: number | null;
   /** أثناء التظلم: الحالة قبل دخوله (`back-end/models/.../Application.js:63`) */
   statusBeforeGrievance?: ApplicationStatus | null;
   grievanceReason?: string | null;
@@ -194,7 +196,7 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   evaluated: 'تم التقييم',
   grievance: 'قيد تظلم',
   grievance_editing: 'قيد تعديل الطلب بعد التظلم',
-  finished: 'مُنجز',
+  finished: 'مكتمل',
 };
 
 export const APPLICATION_STATUS_COLORS: Record<ApplicationStatus, string> = {
@@ -457,6 +459,7 @@ export const normalizeApplication = (raw: any = {}): Application => ({
   referenceCode: raw.referenceCode || null,
   status: raw.status || APPLICATION_STATUS.DRAFT,
   statusReason: raw.statusReason || null,
+  finalAvgScore: raw.finalAvgScore ?? raw.finalScore ?? null,
   statusBeforeGrievance: raw.statusBeforeGrievance || null,
   grievanceReason: raw.grievanceReason || null,
   grievanceAt: raw.grievanceAt || null,

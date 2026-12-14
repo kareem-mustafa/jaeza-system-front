@@ -6,17 +6,18 @@ export interface ExcStatCard {
   icon?: string;
   /** نسبة مئوية 0-100 لشريط التقدّم الذهبي (تُحسب من الإجمالي إن غابت). */
   percent?: number;
-  /** تعليق بجوار الرقم على نفس الـbaseline (مثل «طلبًا» للإجمالي أو «من 12» للحالات). */
+  /** تعليق بجوار الرقم على نفس الـbaseline (مثل «من 12»). */
   unit?: string;
-  /** نص فوتر الكارت؛ الافتراضي «<الليبل> — <النسبة>%». */
+  /** نص فوتر الكارت؛ الافتراضي «<الليبل> · <النسبة>%». */
   foot?: string;
+  /** الكارت الكحلي؛ الافتراضي أول كارت فقط، ويُضبط صراحة في شاشة التفاصيل (الأخير). */
+  navy?: boolean;
 }
 
 /**
- * كروت إحصاء موحّدة بنفس شبكة كروت الإحصاء البيض في صفحات الجوائز (قسم 4.6):
- * نفس المقاس والارتفاع 126 وحشو الجسم 10px 16px 8px والفوتر المثبت 36px،
- * وكارت الإجمالي (الأول، أقصى اليمين) navy/دهبي على نفس الشبكة بالحرف.
- * العرض ثابت حسب العدد: 5 كروت × 256 أو 4 كروت × 324 (المجموع 1344).
+ * كروت إحصاء موحّدة في صف واحد بعرض المحتوى كاملًا:
+ * الشبكة `repeat(N, minmax(0,1fr))` بفجوة 16، وكل كارت بنفس العرض والارتفاع 126،
+ * وكارت كحلي واحد بالشريط الذهبي الداخلي والباقي أبيض.
  */
 @Component({
   selector: 'app-exc-stat-cards',
@@ -26,19 +27,14 @@ export interface ExcStatCard {
 export class ExcStatCardsComponent {
   @Input() cards: ExcStatCard[] = [];
   @Input() ariaLabel = '';
-  /** 'eligibility': كروت بيضاء بشريط ذهبي فوق وتدرّج ذهبي خفيف للأول (شاشة أهلية التقديم). */
-  @Input() variant: 'default' | 'eligibility' = 'default';
 
   @HostBinding('style.--exc-stat-count')
   get countVar(): string {
     return String(Math.max(this.cards.length, 1));
   }
 
-  @HostBinding('style.--exc-stat-card-width')
-  get widthVar(): string {
-    if (this.cards.length === 5) return '256px';
-    if (this.cards.length === 4) return '324px';
-    return '1fr';
+  isNavy(card: ExcStatCard, index: number): boolean {
+    return card.navy ?? index === 0;
   }
 
   trackByLabel(_index: number, card: ExcStatCard): string {
@@ -56,7 +52,7 @@ export class ExcStatCardsComponent {
   }
 
   unitText(card: ExcStatCard, index: number): string {
-    if (card.unit) return card.unit;
+    if (card.unit !== undefined) return card.unit;
     if (index === 0) return '';
     const total = this.cards[0]?.value;
     return total !== undefined && total !== '' ? `من ${total}` : '';
@@ -65,6 +61,6 @@ export class ExcStatCardsComponent {
   footText(card: ExcStatCard, index: number): string {
     if (card.foot) return card.foot;
     const percent = Math.round(this.barPercent(card));
-    return `${card.label} — ${percent}%`;
+    return `${card.label} · ${percent}%`;
   }
 }

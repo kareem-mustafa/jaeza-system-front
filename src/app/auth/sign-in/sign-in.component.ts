@@ -79,8 +79,8 @@ export class SignInComponent implements OnInit, OnDestroy {
       // ✅ كل القيود من قواعد الباك (GET /api/config/form-rules)
       email: ['', this.formRules.validators('auth', 'email')],
       password: ['', this.formRules.validators('auth', 'password')],
-      // اختيار محلي فقط — لا يُرسل في جسم الطلب، ويحدد مكان تخزين الجلسة
-      rememberMe: [false],
+      // مفيش «تذكرني» بقي: الجلسة موحدة في localStorage لكل التابات
+      // وعمرها بيتحكم فيه انتهاء التوكن نفسه (انظر AuthService).
     });
   }
 
@@ -138,9 +138,9 @@ export class SignInComponent implements OnInit, OnDestroy {
     this.fieldErrors = {};
     this.summaryErrors = [];
 
-    const { email, password, rememberMe } = this.loginForm.value;
+    const { email, password } = this.loginForm.value;
 
-    this.authService.login(email, password, !!rememberMe).subscribe({
+    this.authService.login(email, password).subscribe({
       next: (response) => {
         this.isLoading = false;
         this.success = response?.message || 'تم تسجيل الدخول بنجاح! جاري التحويل...';

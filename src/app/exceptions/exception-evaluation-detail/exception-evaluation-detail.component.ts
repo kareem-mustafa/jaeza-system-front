@@ -14,6 +14,20 @@ import { ExcFinishConfirm, ExcFinishLine } from '../shared/exc-finish-modal.comp
 import { AuditMovementChange, groupAuditRows } from '../shared/audit-field-labels';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { formatDdMmYyyy } from '../../core/utils/date-input';
+import { FileService } from '../../core/services/attachment.service';
+import { AttachmentPreviewService } from '../../core/services/attachment-preview.service';
+import {
+  ReferenceAttachment,
+  ReferenceFact,
+  communityCardData,
+  criterionDetailsFor,
+  detailKind,
+  normalizeAttachments,
+  quantityFor as quantityForReference,
+  researchDetailsFor,
+  researchHintFor,
+  researchTitleFor,
+} from './evaluation-reference';
 
 interface EditableResearchRow {
   groupKey: string;
@@ -32,6 +46,7 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
   detail: ExceptionEvaluationDetail | null = null;
   isLoading = false;
   isSaving = false;
+  loadError = '';
   evaluationId = '';
 
   readonly judgingStatusOptions: SearchableSelectOption[] = [
@@ -55,6 +70,9 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
 
   /** قيم المعايير القابلة للتحرير بمفتاح المسار الكامل (أو مفتاح القيمة المفردة) */
   values: Record<string, number | null> = {};
+  /** ملاحظات الاستمارة بمفتاح مسار البند أو مفتاح القسم */
+  notesMap: Record<string, string> = {};
+  private originalNotes: Record<string, string> = {};
   researchRows: EditableResearchRow[] = [];
   judgingStatus = 'not_started';
   verdictStatus = '';
@@ -64,12 +82,15 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
   fieldErrors: Record<string, string> = {};
 
   showReopenConfirm = false;
+  showStartConfirm = false;
   restoreRow: AuditLogRow | null = null;
   showRestoreConfirm = false;
   busyRestoreId: string | null = null;
 
   basePath = '/admin/exceptions';
   private readonly notificationService = inject(NotificationService);
+  private readonly fileService = inject(FileService);
+  private readonly previewService = inject(AttachmentPreviewService);
   private destroy$ = new Subject<void>();
 
   constructor(
@@ -93,6 +114,7 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
 
   loadDetail(): void {
     this.isLoading = true;
+    this.loadError = '';
     this.exceptionsService
       .getEvaluation(this.evaluationId)
       .pipe(takeUntil(this.destroy$))
@@ -103,7 +125,8 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
         },
         error: (err) => {
           this.isLoading = false;
-          this.notificationService.showError(err, getComponentErrorMessage(err, 'تحميل التحكيم'));
+          this.loadError = getComponentErrorMessage(err, 'تحميل التحكيم');
+          this.notificationService.showError(err, this.loadError);
         },
       });
   }
@@ -118,8 +141,25 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
     this.reason = '';
     this.fieldErrors = {};
     this.values = {};
+    this.notesMap = {};
+    this.originalNotes = {};
+    const rawNotes = (detail.evaluation as { notes?: unknown } | undefined)?.notes;
+    if (rawNotes && typeof rawNotes === 'object' && !Array.isArray(rawNotes)) {
+      for (const [key, value] of Object.entries(rawNotes as Record<string, unknown>)) {
+        if (typeof value === 'string' && value.trim()) {
+          this.notesMap[key] = value;
+          this.originalNotes[key] = value;
+        }
+      }
+    }
     this.researchRows = [];
     for (const group of detail.groups || []) {
+      for (const [key, value] of Object.entries(group.notes || {})) {
+        if (typeof value === 'string' && value.trim()) {
+          this.notesMap[key] = value;
+          this.originalNotes[key] = value;
+        }
+      }
       if (group.kind === 'object') {
         for (const item of group.items || []) {
           this.values[item.path] = item.value;
@@ -145,29 +185,25 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
   groupPreviewTotal(group: ScoreGroup): number {
     let sum = 0;
     if (group.kind === 'scalar') {
-      // عند وجود صفوف أبحاث تُعاد حساب القيمة المفردة منها (كما يفعل الباك)
-      const hasRows = (this.detail?.groups || []).some((g) => g.kind === 'researchRows');
-      if (hasRows) {
-        const hasInternationalScalar = (this.detail?.groups || []).some(
-          (g) => g.key === 'internationalResearchScore',
+      // القيمة المشتقة من صفوف أبحاث: المعاينة من الصفوف المشار إليها في
+      // derivedFrom (قد يجمع مجموعتين بعلامة +) بسقف القيمة المفردة.
+      if (group.derivedFrom) {
+        const sourceKeys = group.derivedFrom
+          .split('+')
+          .map((part) => part.trim())
+          .filter(Boolean);
+        const hasSourceRows = (this.detail?.groups || []).some(
+          (g) => g.kind === 'researchRows' && sourceKeys.includes(g.key),
         );
-        if (group.key === 'internationalResearchScore') {
+        if (hasSourceRows) {
           sum = this.researchRows
-            .filter((r) => r.groupKey === 'researchScores')
+            .filter((r) => sourceKeys.includes(r.groupKey))
             .reduce((acc, r) => acc + this.num(r.researchScore) + this.num(r.researcherRoleScore), 0);
-        } else if (hasInternationalScalar) {
-          sum = this.researchRows
-            .filter((r) => r.groupKey === 'councilApproved')
-            .reduce((acc, r) => acc + this.num(r.researchScore) + this.num(r.researcherRoleScore), 0);
-        } else {
-          sum = this.researchRows.reduce(
-            (acc, r) => acc + this.num(r.researchScore) + this.num(r.researcherRoleScore),
-            0,
-          );
+          return round2(group.max != null ? Math.min(sum, group.max) : sum);
         }
-        return round2(group.max != null ? Math.min(sum, group.max) : sum);
       }
-      return this.num(this.values[group.key]);
+      const value = this.num(this.values[group.key]);
+      return round2(group.max != null ? Math.min(value, group.max) : value);
     }
     if (group.kind === 'researchRows') {
       for (const row of this.researchRows.filter((r) => r.groupKey === group.key)) {
@@ -214,8 +250,238 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
       case 'not_started':
         return 'لم يبدأ التحكيم';
       default:
-        return status || '—';
+        return status ? 'حالة تحكيم غير معروفة' : '—';
     }
+  }
+
+  goBack(): void {
+    this.router.navigate([`${this.basePath}/evaluations`]);
+  }
+
+  /** أيقونة القسم وحرفه (أ/ب/ج) بالترتيب — كما في أقسام استمارة تحكيم المحكّم بالظبط. */
+  sectionIcon(index: number): string {
+    return ['fa-book', 'fa-microscope', 'fa-users'][index % 3];
+  }
+
+  sectionLetter(index: number): string {
+    return ['أ', 'ب', 'ج'][index % 3];
+  }
+
+  /** هل مجموعة الأبحاث دي أبحاث مقيمة من المجلس الأعلى (كما في صفوف تحكيم المحكّم)؟ */
+  isCouncilGroup(group: ScoreGroup): boolean {
+    return group.key === 'councilApproved';
+  }
+
+  /** وسم نوع البحث في صف تحكيم المحكّم — للقطاع الإنساني فقط، وبنفس نصوصه وألوانه. */
+  researchTag(group: ScoreGroup): { label: string; className: string } | null {
+    const entryKey = this.detail?.entryKey;
+    if (
+      entryKey !== 'superiority-human' &&
+      entryKey !== 'encouraging-human' &&
+      entryKey !== 'appreciation-human'
+    ) {
+      return null;
+    }
+    return this.isCouncilGroup(group)
+      ? { label: 'بحث مقيم من المجلس الأعلى', className: 'item-tag--council' }
+      : { label: 'بحث مقيم دوليًا', className: 'item-tag--international' };
+  }
+
+  /** لهجة القسم بالتناوب (أ/ب/ج) كما في صفحة التحكيم الأصلية. */
+  accentClass(index: number): string {
+    return ['a', 'b', 'c'][index % 3];
+  }
+
+  stepScore(path: string, max: number | null | undefined, delta: number): void {
+    if (this.isSaving) return;
+    const next = this.num(this.values[path]) + delta;
+    this.values[path] = round2(Math.min(Math.max(next, 0), max ?? Number.POSITIVE_INFINITY));
+  }
+
+  onScoreBlur(path: string, max: number | null | undefined): void {
+    const raw = this.values[path] as unknown;
+    if (raw === null || raw === undefined || raw === '') {
+      this.values[path] = raw === '' ? null : (raw as null);
+      return;
+    }
+    const cleaned = typeof raw === 'string' ? this.cleanScoreString(raw) : raw;
+    this.values[path] = round2(
+      Math.min(Math.max(this.num(cleaned as number | null), 0), max ?? Number.POSITIVE_INFINITY),
+    );
+  }
+
+  /* ───────── تنقية إدخال الدرجة أثناء الكتابة (نفس سلوك استمارة المحكّم) ───────── */
+
+  private toWesternDigits(value: string): string {
+    return value
+      .replace(/[٠-٩]/g, (d) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+      .replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  }
+
+  private cleanScoreString(value: string): string {
+    // توحيد الفاصلة العشرية (العربية/الفارسية/الفاصلة العادية) إلى نقطة.
+    return this.toWesternDigits(value)
+      .replace(/[٫٬,]/g, '.')
+      .replace(/[^0-9.]/g, '')
+      .slice(0, 6);
+  }
+
+  private cleanScoreInput(input: HTMLInputElement): string {
+    const cleaned = this.cleanScoreString(input.value);
+    if (cleaned !== input.value) input.value = cleaned;
+    return cleaned;
+  }
+
+  onScoreInput(path: string, event: Event): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const cleaned = this.cleanScoreInput(input);
+    if (cleaned === '') {
+      this.values[path] = null;
+      return;
+    }
+    // ننتظر اكتمال الكسر («2.») حتى لا يمسح التحديث النقطة من الحقل.
+    if (cleaned.endsWith('.')) {
+      this.values[path] = cleaned as unknown as number;
+      return;
+    }
+    const value = Number(cleaned);
+    if (Number.isFinite(value)) this.values[path] = value;
+  }
+
+  onResearchScoreInput(
+    row: EditableResearchRow,
+    field: 'researchScore' | 'researcherRoleScore',
+    event: Event,
+  ): void {
+    const input = event.target as HTMLInputElement | null;
+    if (!input) return;
+    const cleaned = this.cleanScoreInput(input);
+    if (cleaned === '') {
+      row[field] = null;
+      this.syncMappedLeaves(row.groupKey);
+      return;
+    }
+    if (cleaned.endsWith('.')) {
+      row[field] = cleaned as unknown as number;
+      return;
+    }
+    const value = Number(cleaned);
+    if (Number.isFinite(value)) {
+      row[field] = value;
+      this.syncMappedLeaves(row.groupKey);
+    }
+  }
+
+  scorePercent(path: string, max: number | null | undefined): number {
+    if (!max) return 0;
+    const pct = (this.num(this.values[path] as number | null) / max) * 100;
+    return Math.max(0, Math.min(100, pct));
+  }
+
+  stepResearch(
+    row: EditableResearchRow,
+    field: 'researchScore' | 'researcherRoleScore',
+    max: number | null | undefined,
+    delta: number,
+  ): void {
+    if (this.isSaving) return;
+    const next = this.num(row[field]) + delta;
+    row[field] = round2(Math.min(Math.max(next, 0), max ?? Number.POSITIVE_INFINITY));
+    this.syncMappedLeaves(row.groupKey);
+  }
+
+  onResearchBlur(
+    row: EditableResearchRow,
+    field: 'researchScore' | 'researcherRoleScore',
+    max: number | null | undefined,
+  ): void {
+    const raw = row[field] as unknown;
+    if (raw === null || raw === undefined || raw === '') {
+      row[field] = raw === '' ? null : (raw as null);
+      return;
+    }
+    const cleaned = typeof raw === 'string' ? this.cleanScoreString(raw) : raw;
+    row[field] = round2(
+      Math.min(Math.max(this.num(cleaned as number | null), 0), max ?? Number.POSITIVE_INFINITY),
+    );
+    this.syncMappedLeaves(row.groupKey);
+  }
+
+  /** حرف المتقدم لأفاتار‏ الترويسة. */
+  applicantInitial(): string {
+    return (this.detail?.applicant?.fullName || '؟').trim().charAt(0) || '؟';
+  }
+
+  /**
+   * للقطاع العام: مجموع درجتي كل بحث يُغذّي بند القسم المجمّع المقابل
+   * (mapsTo من الباك) في المعاينة فور تعديل أي صف — بنفس سقف البند.
+   */
+  private syncMappedLeaves(groupKey: string): void {
+    const group = (this.detail?.groups || []).find((g) => g.key === groupKey);
+    if (!group?.mapsTo) return;
+    const rows = this.researchRows.filter((r) => r.groupKey === groupKey);
+    for (const [field, path] of Object.entries(group.mapsTo)) {
+      const leaf = field as 'researchScore' | 'researcherRoleScore';
+      const sum = rows.reduce((acc, r) => acc + this.num(r[leaf]), 0);
+      const itemMax = this.findItemMax(path);
+      this.values[path] = round2(itemMax != null ? Math.min(sum, itemMax) : sum);
+    }
+  }
+
+  private findItemMax(path: string): number | null {
+    for (const group of this.detail?.groups || []) {
+      for (const item of group.items || []) {
+        if (item.path === path) return item.max ?? null;
+      }
+    }
+    return null;
+  }
+
+  /** بنود مجمّعة تُغذّيها صفوف الأبحاث (تُعرض للقراءة فقط). */
+  get mappedItemPaths(): Set<string> {
+    const paths = new Set<string>();
+    for (const group of this.detail?.groups || []) {
+      if (group.mapsTo) Object.values(group.mapsTo).forEach((p) => paths.add(p));
+    }
+    return paths;
+  }
+
+  isMappedItem(path: string): boolean {
+    return this.mappedItemPaths.has(path);
+  }
+
+  /**
+   * مجموعات صفوف الأبحاث المصدر لقيمة مشتقة (derivedFrom):
+   * تُعرض صفوفها داخل قسمها نفسه فيعُدّل كل بحث درجته في مكانه،
+   * بدل الرقم المجمّع المقروء فقط — والدرجات متفILLة من الباك في researchRows.
+   */
+  derivedSourceGroups(group: ScoreGroup): ScoreGroup[] {
+    if (!group?.derivedFrom) return [];
+    const keys = group.derivedFrom
+      .split('+')
+      .map((part) => part.trim())
+      .filter(Boolean);
+    return (this.detail?.groups || []).filter(
+      (g) => g.kind === 'researchRows' && keys.includes(g.key),
+    );
+  }
+
+  /** قسم صفوف أبحاث يُعرض داخل قسمه المشتق — يُخفى كقسم مستقل حتى لا يتكرر محرّره مرتين. */
+  isConsumedResearchKey(key: string): boolean {
+    return (this.detail?.groups || []).some((g) =>
+      this.derivedSourceGroups(g).some((source) => source.key === key),
+    );
+  }
+
+  researchPercent(
+    row: EditableResearchRow,
+    field: 'researchScore' | 'researcherRoleScore',
+    max: number | null | undefined,
+  ): number {
+    if (!max) return 0;
+    const pct = (this.num(row[field]) / max) * 100;
+    return Math.max(0, Math.min(100, pct));
   }
 
   private num(value: number | null | undefined): number {
@@ -234,7 +500,58 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
   }
 
   onJudgingChange(values: string[]): void {
-    this.judgingStatus = values[values.length - 1] || 'not_started';
+    const next = values[values.length - 1];
+    if (next) this.judgingStatus = next;
+  }
+
+  /** بعد أول بداية لا تظهر «لم يبدأ التحكيم» في قائمة الحالة مجددًا. */
+  get judgingOptions(): SearchableSelectOption[] {
+    const original = this.detail?.judgingStatus;
+    const started =
+      this.judgingStatus !== 'not_started' || (original !== undefined && original !== 'not_started');
+    if (started) {
+      return this.judgingStatusOptions.filter((option) => option.value !== 'not_started');
+    }
+    return this.judgingStatusOptions;
+  }
+
+  get hasChanges(): boolean {
+    if (!this.detail) return false;
+    if (this.judgingStatus !== (this.detail.judgingStatus || 'not_started')) return true;
+    if ((this.verdictStatus || null) !== (this.detail.statusOfJudgment || null)) return true;
+    for (const group of this.detail.groups || []) {
+      if (group.kind === 'object') {
+        for (const item of group.items || []) {
+          if (this.num(this.values[item.path]) !== this.num(item.value)) return true;
+        }
+      } else if (group.kind === 'scalar') {
+        if (!group.derivedFrom && this.num(this.values[group.key]) !== this.num(group.value)) return true;
+      } else if (group.kind === 'researchRows') {
+        for (const row of group.rows || []) {
+          const editable = this.researchRows.find(
+            (r) => r.groupKey === group.key && r.researchId === row.researchId,
+          );
+          if (!editable) continue;
+          if (this.num(editable.researchScore) !== this.num(row.researchScore)) return true;
+          if (this.num(editable.researcherRoleScore) !== this.num(row.researcherRoleScore)) return true;
+          if ((editable.note || '').trim() !== (row.note || '').trim()) return true;
+        }
+      }
+    }
+    const noteKeys = new Set([...Object.keys(this.originalNotes), ...Object.keys(this.notesMap)]);
+    for (const key of noteKeys) {
+      if ((this.notesMap[key] || '').trim() !== (this.originalNotes[key] || '').trim()) return true;
+    }
+    return false;
+  }
+
+  get saveDisabled(): boolean {
+    return this.isSaving || !this.hasChanges;
+  }
+
+  /** حالة التحكيم الأصلية (قبل تعديلات الشاشة) لمصفوفة الأزرار. */
+  get originalJudgingStatus(): string {
+    return this.detail?.judgingStatus || 'not_started';
   }
 
   onVerdictChange(values: string[]): void {
@@ -271,11 +588,14 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
           lines.push({ label: item.label, value: item.max != null ? `${value ?? '—'} / ${item.max}` : `${value ?? '—'}` });
         }
       } else if (group.kind === 'scalar') {
-        const value = this.values[group.key];
-        lines.push({ label: group.label, value: group.max != null ? `${value ?? '—'} / ${group.max}` : `${value ?? '—'}` });
+        const value = this.groupPreviewTotal(group);
+        lines.push({ label: group.label, value: group.max != null ? `${value} / ${group.max}` : `${value}` });
       } else if (group.kind === 'researchRows') {
         for (const row of this.researchRows.filter((r) => r.groupKey === group.key)) {
-          lines.push({ label: `${group.label} — بحث ${row.researchId.slice(0, 8)}`, value: `${this.rowTotal(row)}` });
+          lines.push({
+            label: `${group.label} · بحث ${row.researchId.slice(0, 8)}`,
+            value: `بحث ${row.researchScore ?? '—'} + دور الباحث ${row.researcherRoleScore ?? '—'} = ${this.rowTotal(row)}`,
+          });
         }
       }
     }
@@ -311,6 +631,8 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
         }
         evaluation[group.key] = bucket;
       } else if (group.kind === 'scalar') {
+        // القيم المشتقة تُحسب من صفوف الأبحاث في الباك — لا تُرسل من هنا.
+        if (group.derivedFrom) continue;
         const value = this.values[group.key];
         if (value !== null && value !== undefined) evaluation[group.key] = value;
       } else if (group.kind === 'researchRows') {
@@ -324,11 +646,16 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
           }));
       }
     }
+    const notesPayload: Record<string, string> = {};
+    for (const key of Object.keys(this.notesMap)) {
+      notesPayload[key] = (this.notesMap[key] || '').trim();
+    }
+    if (Object.keys(notesPayload).length > 0) evaluation['notes'] = notesPayload;
     return evaluation;
   }
 
   save(): void {
-    if (!this.detail) return;
+    if (!this.detail || this.saveDisabled) return;
     this.isSaving = true;
     this.fieldErrors = {};
     this.exceptionsService
@@ -367,6 +694,21 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
     this.save();
   }
 
+  askStart(): void {
+    this.showStartConfirm = true;
+  }
+
+  cancelStart(): void {
+    this.showStartConfirm = false;
+  }
+
+  confirmStart(): void {
+    this.showStartConfirm = false;
+    this.judgingStatus = 'started';
+    this.reason = 'بدء التحكيم من صفحة تفاصيل التحكيم';
+    this.save();
+  }
+
   private captureFieldError(err: unknown): void {
     const body = (err as { error?: { field?: string; message?: string } })?.error;
     if (body && body.field) {
@@ -375,7 +717,31 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
   }
 
   fieldError(path: string): string {
-    return this.fieldErrors[path] || '';
+    if (this.fieldErrors[path]) return this.fieldErrors[path];
+
+    // فاليديشن عميل بنفس رسائل استمارة المحكّم (رقمية · غير سالبة · لا تزيد عن العظمى)
+    const researchMatch = path.match(/^evaluation\.(.+)\.([^.]+)\.(researchScore|researcherRoleScore)$/);
+    if (researchMatch) {
+      const row = this.researchRows.find(
+        (r) => r.groupKey === researchMatch[1] && r.researchId === researchMatch[2],
+      );
+      if (!row) return '';
+      const field = researchMatch[3] as 'researchScore' | 'researcherRoleScore';
+      const group = (this.detail?.groups || []).find((g) => g.key === researchMatch[1]);
+      return this.scoreValidationMessage(row[field], group?.rowMaxes?.[field] ?? null);
+    }
+    const scalarGroup = (this.detail?.groups || []).find((g) => g.kind === 'scalar' && g.key === path);
+    const max = this.findItemMax(path) ?? scalarGroup?.max ?? null;
+    return this.scoreValidationMessage(this.values[path], max);
+  }
+
+  private scoreValidationMessage(raw: unknown, max: number | null): string {
+    if (raw === null || raw === undefined || raw === '') return '';
+    const value = Number(typeof raw === 'string' ? this.cleanScoreString(raw) : raw);
+    if (!Number.isFinite(value)) return 'يُرجى إدخال الدرجات بصيغة رقمية صحيحة.';
+    if (value < 0) return 'يُرجى إدخال درجة بقيمة غير سالبة.';
+    if (max != null && value > max) return `يُرجى ألا تزيد هذه الدرجة عن ${max}.`;
+    return '';
   }
 
   /* ------------------------------ Restore ------------------------------- */
@@ -415,6 +781,102 @@ export class ExceptionEvaluationDetailComponent implements OnInit, OnDestroy {
           this.busyRestoreId = null;
           this.cancelRestore();
           this.notificationService.showError(err, getComponentErrorMessage(err, 'استرجاع القيمة'));
+        },
+      });
+  }
+
+  /* ---------- البيانات المرجعية والمرفقات (نفس صفحة تحكيم المحكّم) ---------- */
+
+  attachmentsOpen = false;
+  fileLoadingUrl: string | null = null;
+
+  /** صف البحث الخام من بيانات الطلب المرجعية بمطابقة المعرّف. */
+  private researchRawEntry(researchId: string): Record<string, unknown> | null {
+    const application = this.detail?.application as Record<string, unknown> | null | undefined;
+    if (!application || !researchId) return null;
+    for (const value of Object.values(application)) {
+      if (!Array.isArray(value)) continue;
+      for (const item of value) {
+        if (item && typeof item === 'object') {
+          const rec = item as Record<string, unknown>;
+          const id = String(rec['_id'] ?? rec['researchId'] ?? '');
+          if (id && id === researchId) return rec;
+        }
+      }
+    }
+    return null;
+  }
+
+  researchTitle(row: EditableResearchRow): string {
+    return researchTitleFor(this.researchRawEntry(row.researchId)) || `بحث ${row.researchId.slice(0, 8)}…`;
+  }
+
+  researchHint(row: EditableResearchRow): string {
+    return researchHintFor(this.detail?.entryKey, this.researchRawEntry(row.researchId), row.groupKey);
+  }
+
+  researchFacts(row: EditableResearchRow): ReferenceFact[] {
+    return researchDetailsFor(this.detail?.entryKey, this.researchRawEntry(row.researchId));
+  }
+
+  criterionFacts(groupKey: string, path: string): ReferenceFact[] {
+    return criterionDetailsFor(this.detail?.entryKey, groupKey, path, this.detail?.application);
+  }
+
+  quantityFor(groupKey: string, path: string): number | null {
+    return quantityForReference(this.detail?.entryKey, groupKey, path, this.detail?.application);
+  }
+
+  factKind(label: string, value: string): 'count' | 'name' | 'info' {
+    return detailKind(label, value);
+  }
+
+  attachmentsList(): ReferenceAttachment[] {
+    return normalizeAttachments(this.detail?.entryKey, this.detail?.application);
+  }
+
+  communityActivitiesList(): Array<{ title: string; count: number | null; file: string | null }> {
+    if (this.detail?.entryKey !== 'superiority-general') return [];
+    return communityCardData(this.detail?.application).activities;
+  }
+
+  administrativePositionsList(): Array<{ title: string; file: string | null }> {
+    if (this.detail?.entryKey !== 'superiority-general') return [];
+    return communityCardData(this.detail?.application).positions;
+  }
+
+  toggleAttachments(): void {
+    this.attachmentsOpen = !this.attachmentsOpen;
+  }
+
+  trackByFile(index: number, file: ReferenceAttachment): string {
+    return file.url || String(index);
+  }
+
+  isImageFile(url: string): boolean {
+    return /\.(jpe?g|png|gif|webp)$/i.test(String(url || '').split('?')[0]);
+  }
+
+  isFileLoading(url: string): boolean {
+    return this.fileLoadingUrl === url;
+  }
+
+  /** فتح مرفق محفوظ في نافذة المعاينة المشتركة — كما في صفحات المحكّم. */
+  viewFile(url: string | null | undefined, name: string): void {
+    if (!url || this.fileLoadingUrl) return;
+    this.fileLoadingUrl = url;
+    this.fileService
+      .fetchAttachmentViewBlob({ url })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (blob) => {
+          this.fileLoadingUrl = null;
+          this.previewService.open(blob, name);
+        },
+        error: async (err) => {
+          this.fileLoadingUrl = null;
+          const message = await this.fileService.parseBlobError(err);
+          this.notificationService.showError(message, 'تعذّر فتح المرفق');
         },
       });
   }

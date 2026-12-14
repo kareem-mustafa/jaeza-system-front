@@ -115,6 +115,27 @@ export class HumanSuperiorityJudgeApplicationsComponent implements OnInit, OnDes
     });
   }
 
+  /** الخطوة الجاية للطلب حسب حالته — تُعرض كبيان على الكارت. */
+  getNextStep(app: any): string {
+    switch (app?.status) {
+      case 'draft':
+        return 'استكمال الطلب وتقديمه';
+      case 'pending':
+        return 'بانتظار بدء التحكيم';
+      case 'under_review':
+        return 'قيد التحكيم';
+      case 'evaluated':
+        return 'بانتظار اعتماد النتيجة';
+      case 'grievance':
+      case 'grievance_editing':
+        return 'قيد نظر التظلم';
+      case 'finished':
+        return 'اكتمل الطلب';
+      default:
+        return this.getStatusLabel(app?.status);
+    }
+  }
+
   readonly getStatusLabel = (status: HumanSuperiorityStatus): string =>
     HUMAN_STATUS_LABELS[status];
 
@@ -147,7 +168,7 @@ export class HumanSuperiorityJudgeApplicationsComponent implements OnInit, OnDes
 
   // Pagination
   currentPage = 1;
-  readonly pageSize = 4;
+  readonly pageSize = 10;
   totalPages = 0;
 
   ngOnInit(): void {
@@ -379,6 +400,21 @@ export class HumanSuperiorityJudgeApplicationsComponent implements OnInit, OnDes
 
   getApplicantEmail(app: HumanSuperiorityApplication): string {
     return this.getApplicantObj(app)?.email || '—';
+  }
+
+  /** كلية/قسم المتقدم إن كانا معبّأين في بيانات الطلب. */
+  getApplicantAffiliation(app: HumanSuperiorityApplication): string {
+    const applicant: any = this.getApplicantObj(app);
+    const refTitle = (v: any): string =>
+      v && typeof v === 'object' ? String(v.title || '').trim() : '';
+    return [refTitle(applicant?.college), refTitle(applicant?.department)]
+      .filter(Boolean)
+      .join(' — ');
+  }
+
+  getApplicantDegree(app: HumanSuperiorityApplication): string {
+    const applicant: any = this.getApplicantObj(app);
+    return String(applicant?.scientificDegree || applicant?.degree || '').trim();
   }
 
   getApplicantInitial(app: HumanSuperiorityApplication): string {

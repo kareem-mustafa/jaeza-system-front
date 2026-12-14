@@ -175,26 +175,29 @@ body .btn--tab.active {
   box-shadow: inset 0 -2px 0 var(--gold-1);
 }
 
-/* --- الحالات --- */
-body .btn.btn:hover:not(:disabled) {
+/* --- الحالات ---
+   :where() على الكلاسات عشان specificity القواعد العامة تبقى أقل من
+   قواعد هوفر/ضغط/فوكس أي كومبوننت — فأي زرار مخصص في صفحة بيكسب
+   بهوفره الخاص، والزرار العادي من غير تخصيص بياخد الشكل العام زي ما هو. */
+body :where(.btn.btn):hover:not(:disabled) {
   filter: brightness(.94);
 }
-body .btn--link:hover:not(:disabled),
-body .btn--tab:hover:not(:disabled),
-body .btn--cancel:hover:not(:disabled),
-body .btn--back:hover:not(:disabled),
-body .btn--filter:hover:not(:disabled),
-body .btn--retry:hover:not(:disabled),
-body .btn--prev:hover:not(:disabled),
-body .btn--close:hover:not(:disabled),
-body .btn--view:hover:not(:disabled) {
+body :where(.btn--link):hover:not(:disabled),
+body :where(.btn--tab):hover:not(:disabled),
+body :where(.btn--cancel):hover:not(:disabled),
+body :where(.btn--back):hover:not(:disabled),
+body :where(.btn--filter):hover:not(:disabled),
+body :where(.btn--retry):hover:not(:disabled),
+body :where(.btn--prev):hover:not(:disabled),
+body :where(.btn--close):hover:not(:disabled),
+body :where(.btn--view):hover:not(:disabled) {
   background: #F4F7FC;
   filter: none;
 }
-body .btn.btn:active:not(:disabled) {
+body :where(.btn.btn):active:not(:disabled) {
   transform: translateY(.5px);
 }
-body .btn.btn:focus-visible {
+body :where(.btn.btn):focus-visible {
   outline: none;
   box-shadow: var(--focus);
 }
@@ -244,15 +247,27 @@ body .field.field[readonly] {
   color: var(--ink-3);
   cursor: not-allowed;
 }
-body .field--select {
+/* القوائم المنسدلة المنقولة لـ <body> (DropdownPortal): طبقة واحدة فوق كل
+   المودالات (modal-overlay ‏9999 وapp-modal ‏1000) وتحت حوارات التأكيد (11000)
+   والتوسات (12000) — فالقائمة لا تُدفن تحت أي عنصر ظاهر أبدًا. */
+body .dropdown-portal-menu {
+  position: fixed !important;
+  z-index: 10500 !important;
+}
+
+body .field.field--select,
+body select.field--select {
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
-  padding-inline-start: 34px;
-  padding-inline-end: 12px;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748b' d='M6 8L2 4h8z'/%3E%3C/svg%3E");
+  box-sizing: border-box;
+  border: 2px solid #ccd9ea;
+  border-radius: 11px;
+  padding-inline-end: 38px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231b2f5c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
-  background-position: left 12px center;
+  background-position: left 14px center;
+  background-size: 16px;
 }
 body .field--error,
 body .field.field.is-invalid {
@@ -594,4 +609,14 @@ body .hero .header-actions .btn:not(.btn--create) {
 }
 body .hero .header-actions .btn:not(.btn--create):hover:not(:disabled) {
   background: rgba(255, 255, 255, .2);
+}
+
+/* ===== كروت الطلبات بارتفاعها الطبيعي في كل الصفحات (طلباتي/مسندة/إدارة) =====
+   ملفات المكونات المكررة لسه فيها stretch وmin-height، فالتجاوز العام هنا
+   بيمنع الفراغ الوهمي جوه الكارت الفاضي جنب الكارت اللي فيه نوتة. */
+body .sup-grid.sup-grid {
+  align-items: start;
+}
+body .sup-card.sup-card {
+  min-block-size: 0;
 }

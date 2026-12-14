@@ -1,5 +1,7 @@
 /* تعديلات استثنائية — مطابق لعقود الباك في controller/global/exceptions.js */
 
+import { ParticipationRecord } from '../services/eligibility.service';
+
 export interface ExceptionUserRef {
   _id: string;
   fullName?: string | null;
@@ -19,6 +21,8 @@ export interface EligibilityRecord {
   sectorId: { _id: string; title: string } | null;
   nextEligibleYear: number;
   lastParticipationYear: number | null;
+  /** مشاركات الطلبات داخل مستند الأهلية — بنفس أسماء حقول الباك. */
+  participations: ParticipationRecord[];
   origin: 'submission' | 'exception';
   reason: string | null;
   active: boolean;
@@ -109,6 +113,10 @@ export interface ExceptionEvaluationListItem {
   statusOfJudgment?: string | null;
   judgingStatus?: string | null;
   finalScore?: number | null;
+  /** مجموع درجتي الأبحاث لكل بحث (من صفوف الأبحاث أو بند القسم المجمّع). */
+  researchScoreTotal?: number | null;
+  /** مجموع درجتي دور الباحث لكل بحث (من صفوف الأبحاث أو بند القسم المجمّع). */
+  researcherRoleScoreTotal?: number | null;
   notesCount?: number | null;
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -143,6 +151,15 @@ export interface ScoreGroup {
   items?: ScoreItem[];
   rowMaxes?: Record<string, number>;
   rows?: ResearchScoreRow[];
+  /** ملاحظات الاستمارة لهذه المجموعة (مسار البند أو مفتاح القسم ← النص). */
+  notes?: Record<string, string>;
+  /** مفتاح مجموعة صفوف الأبحاث التي تُشتق منها هذه القيمة (قد يجمع مجموعتين). */
+  derivedFrom?: string;
+  /**
+   * للقطاع العام: مسار البند المجمّع الذي يُغذّيه مجموع كل حقل صف
+   * (مثال: الدرجة researchScore ← البند المجمّع quartileScore).
+   */
+  mapsTo?: Record<string, string>;
 }
 
 export interface ExceptionEvaluationDetail {
@@ -161,6 +178,9 @@ export interface ExceptionEvaluationDetail {
   finalScore?: number | null;
   evaluation: Record<string, unknown>;
   notesCount?: number | null;
+  /** نوع الجائزة (entryKey) وبيانات الطلب المرجعية لعرض تفاصيل التحكيم بنفس صفحة المحكّم. */
+  entryKey?: string | null;
+  application?: Record<string, unknown> | null;
   groups: ScoreGroup[];
   history?: AuditLogRow[];
   createdAt?: string | null;
@@ -214,9 +234,9 @@ export interface ApplicationNotePayload {
 }
 
 export interface ExceptionsCountsByState {
-  eligibility: { total: number; active: number; inactive: number };
-  evaluations: { total: number; not_started: number; started: number; finished: number; pending: number };
-  notes: { total: number; visible: number; hidden: number };
+  eligibility: { total: number; active: number; inactive: number; expired?: number };
+  evaluations: { total: number; not_started: number; started: number; finished: number; pending: number; edited?: number };
+  notes: { total: number; visible: number; hidden: number; judge: number };
   applications: { total: number } & Record<string, number>;
 }
 
@@ -225,7 +245,13 @@ export interface ExceptionsCounts {
   evaluations: number;
   notes: number;
   applications: number;
+  /** عدد التحكيمات التي عليها تعديل فعلي في السجل (لكارت الهبوط). */
+  evaluationsEdited?: number;
+  /** عدد الطلبات التي عليها تعديل فعلي في السجل (لكارت الهبوط). */
+  applicationsEdited?: number;
   byState?: ExceptionsCountsByState;
+  /** سنوات الأهلية المتميزة (إفراج + آخر مشاركة) — لخيارات فلاتر السنة دون جلب القائمة كاملة. */
+  eligibilityYears?: { nextEligibleYears: number[]; lastParticipationYears: number[] };
 }
 
 export interface ExceptionsListResponse<T> {

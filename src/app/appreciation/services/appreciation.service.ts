@@ -18,6 +18,7 @@ import {
   AppreciationEvaluationInput,
   AppreciationMyEvaluation,
 } from '../models/appreciation.models';
+import { unwrap, unwrapList, unwrapProp } from '../../core/utils/api-response';
 
 interface SimpleResponse {
   success: boolean;
@@ -37,7 +38,7 @@ export class AppreciationService {
   createApplication(params: AppreciationCreateParams): Observable<AppreciationApplication> {
     return this.http
       .post<AppreciationApiResponse<AppreciationApplication>>(this.BASE, params.formData)
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   updateApplication(params: AppreciationUpdateParams): Observable<AppreciationApplication> {
@@ -46,7 +47,7 @@ export class AppreciationService {
         `${this.BASE}/${params.id}`,
         params.formData,
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   deleteApplication(id: string): Observable<SimpleResponse> {
@@ -60,13 +61,13 @@ export class AppreciationService {
   getApplication(id: string): Observable<AppreciationApplication> {
     return this.http
       .get<AppreciationApiResponse<AppreciationApplication>>(`${this.BASE}/${id}`)
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   getAllApplications(): Observable<AppreciationApplication[]> {
     return this.http
       .get<AppreciationApiResponse<AppreciationApplication[]>>(`${this.BASE}/all`)
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   getApplicationsByUserId(userId: string): Observable<AppreciationApplication[]> {
@@ -74,7 +75,7 @@ export class AppreciationService {
       .get<AppreciationApiResponse<AppreciationApplication[]>>(
         `${this.BASE}/user/${userId}`,
       )
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   getApplicationsByJudge(): Observable<AppreciationApplication[]> {
@@ -82,7 +83,7 @@ export class AppreciationService {
       .get<AppreciationApiResponse<AppreciationApplication[]>>(
         `${this.BASE}/judge`,
       )
-      .pipe(map((res) => res.data || []));
+      .pipe(map((res) => unwrapList(res, 'قائمة الطلبات')));
   }
 
   /* ============================================================
@@ -97,7 +98,7 @@ export class AppreciationService {
         `${this.BASE}/${params.applicationId}/status`,
         { status: params.status, reason: params.reason },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   assignJudgers(
@@ -110,7 +111,7 @@ export class AppreciationService {
           judgeIds: params.judgeIds,
         },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /* ============================================================
@@ -127,7 +128,7 @@ export class AppreciationService {
       .pipe(
         map(
           (res) =>
-            res.data || { evaluations: [], summary: {} as AppreciationEvaluationSummary },
+            unwrap(res, 'بيانات التقييمات'),
         ),
       );
   }
@@ -139,7 +140,7 @@ export class AppreciationService {
       .get<AppreciationApiResponse<AppreciationEvaluationSummary>>(
         `${this.BASE}/${applicationId}/evaluations/summary`,
       )
-      .pipe(map((res) => res.data as AppreciationEvaluationSummary));
+      .pipe(map((res) => unwrap(res, 'بيانات التقييم') as AppreciationEvaluationSummary));
   }
 
   updateEvaluationStatus(
@@ -152,7 +153,7 @@ export class AppreciationService {
         `${this.BASE}/${applicationId}/evaluations/${evaluationId}/status`,
         { statusOfJudgment },
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   deleteEvaluation(
@@ -175,7 +176,7 @@ export class AppreciationService {
         `${this.BASE}/${applicationId}/judges/me/start`,
         {},
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /** إنهاء التحكيم (PATCH /:id/judges/me/finish) */
@@ -185,7 +186,7 @@ export class AppreciationService {
         `${this.BASE}/${applicationId}/judges/me/finish`,
         {},
       )
-      .pipe(map((res) => res.data));
+      .pipe(map((res) => unwrap(res, 'بيانات الطلب')));
   }
 
   /* ============================================================
@@ -220,7 +221,7 @@ export class AppreciationService {
         { headers: { 'X-Silent-Error': '1' } },
       )
       .pipe(
-        map((res) => res.data as AppreciationMyEvaluation),
+        map((res) => unwrap(res, 'بيانات التقييم') as AppreciationMyEvaluation),
         catchError((err: unknown) => {
           if (this.isNotFound(err)) {
             return of({ evaluation: null } as AppreciationMyEvaluation);
@@ -247,7 +248,7 @@ export class AppreciationService {
         { evaluation },
         { headers: { 'X-Silent-Error': '1' } },
       )
-      .pipe(map((res) => res.data?.evaluation as AppreciationEvaluation));
+      .pipe(map((res) => unwrapProp(res, 'evaluation', 'بيانات التقييم') as AppreciationEvaluation));
   }
 
   updateMyEvaluation(
@@ -261,6 +262,6 @@ export class AppreciationService {
         { evaluation },
         { headers: { 'X-Silent-Error': '1' } },
       )
-      .pipe(map((res) => res.data?.evaluation as AppreciationEvaluation));
+      .pipe(map((res) => unwrapProp(res, 'evaluation', 'بيانات التقييم') as AppreciationEvaluation));
   }
 }

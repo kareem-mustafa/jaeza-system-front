@@ -1,15 +1,17 @@
 <div class="notifications-wrapper">
   <button
-    class="btn btn--view bell-btn"
+    class="bell-btn"
     type="button"
-    title="الإشعارات"
-    aria-label="الإشعارات"
-    aria-haspopup="true"
+    [title]="bellAriaLabel()"
+    [attr.aria-label]="bellAriaLabel()"
+    aria-haspopup="dialog"
+    aria-controls="notificationsDropdown"
     [attr.aria-expanded]="isOpen"
     [class.active]="isOpen"
+    [class.has-unread]="unreadCount > 0"
     (click)="toggle()"
   >
-    <i class="fa-solid fa-bell" aria-hidden="true"></i>
+    <i class="fa-solid fa-bell bell-icon" aria-hidden="true"></i>
 
     <span
       class="bell-badge"
@@ -19,14 +21,11 @@
     >
       {{ unreadCount > 99 ? '99+' : unreadCount }}
     </span>
-
-    <span class="sr-only" *ngIf="unreadCount > 0">
-      {{ unreadCount }} إشعار غير مقروء
-    </span>
   </button>
 
   <div
     class="notification-dropdown"
+    id="notificationsDropdown"
     *ngIf="isOpen"
     role="dialog"
     aria-modal="false"
@@ -35,28 +34,41 @@
     (click)="$event.stopPropagation()"
   >
     <div class="dropdown-header">
-      <h3 id="notificationsDropdownTitle">
-        الإشعارات
-        <span class="unread-pill" *ngIf="unreadCount > 0" aria-hidden="true">
-          {{ unreadCount > 99 ? '99+' : unreadCount }}
+      <div class="dropdown-title">
+        <span class="dropdown-title-icon" aria-hidden="true">
+          <i class="fa-solid fa-bell"></i>
         </span>
-      </h3>
+        <div class="dropdown-title-text">
+          <h3 id="notificationsDropdownTitle">
+            الإشعارات
+            <span class="unread-pill" *ngIf="unreadCount > 0" aria-hidden="true">
+              {{ unreadCount > 99 ? '99+' : unreadCount }} غير مقروء
+            </span>
+          </h3>
+          <p class="dropdown-subtitle" *ngIf="unreadCount > 0">
+            لديك {{ unreadCount }} إشعار بانتظار القراءة
+          </p>
+          <p class="dropdown-subtitle" *ngIf="unreadCount === 0 && notifications.length > 0">
+            كل الإشعارات الحديثة مقروءة
+          </p>
+        </div>
+      </div>
 
       <div class="header-actions">
         <button
           type="button"
-          class="btn btn--view mark-all-btn"
+          class="mark-all-btn"
           *ngIf="unreadCount > 0"
           (click)="markAllAsSeen($event)"
           aria-label="تحديد الكل كمقروء"
         >
           <i class="fa-solid fa-check-double" aria-hidden="true"></i>
-          <span>تحديد الكل</span>
+          <span>تحديد الكل كمقروء</span>
         </button>
 
         <button
           type="button"
-          class="btn btn--view dropdown-close-btn"
+          class="dropdown-close-btn"
           (click)="close()"
           aria-label="إغلاق الإشعارات"
           title="إغلاق"
@@ -66,34 +78,62 @@
       </div>
     </div>
 
-    <div class="dropdown-loading" *ngIf="loading && notifications.length === 0">
-      <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-      <span>جارٍ التحميل...</span>
+    <div class="dropdown-skeleton" *ngIf="loading && notifications.length === 0" aria-hidden="true">
+      <div class="skeleton-row" *ngFor="let i of [1, 2, 3]">
+        <span class="skeleton-icon"></span>
+        <span class="skeleton-body">
+          <span class="skeleton-line skeleton-line-title"></span>
+          <span class="skeleton-line skeleton-line-text"></span>
+          <span class="skeleton-line skeleton-line-time"></span>
+        </span>
+      </div>
+      <span class="sr-only">جارٍ تحميل الإشعارات...</span>
     </div>
 
     <div class="dropdown-empty" *ngIf="!loading && notifications.length === 0">
-      <i class="fa-regular fa-bell-slash" aria-hidden="true"></i>
+      <span class="empty-icon" aria-hidden="true">
+        <i class="fa-regular fa-bell-slash"></i>
+      </span>
       <p>لا توجد إشعارات</p>
-      <span>هتلاقي هنا كل التنبيهات الجديدة</span>
+      <span>هتلاقي هنا كل التنبيهات الجديدة أول ما توصلك</span>
     </div>
 
     <div class="dropdown-list" *ngIf="notifications.length > 0">
       <button
         type="button"
-        class="btn btn--view notification-item"
+        class="notification-item"
         *ngFor="let n of notifications; trackBy: trackById"
         [class.unread]="isUnread(n)"
         [attr.aria-label]="n.title + (n.message ? ' - ' + n.message : '')"
         (click)="onNotificationClick(n)"
       >
-        <span class="read-dot" [class.read-dot-on]="isUnread(n)" aria-hidden="true"></span>
+        <span
+          class="item-icon"
+          [style.background]="meta(n).bg"
+          [style.color]="meta(n).color"
+          aria-hidden="true"
+        >
+          <i [ngClass]="meta(n).icon"></i>
+        </span>
 
         <span class="item-body">
-          <span class="item-title">{{ n.title || 'إشعار' }}</span>
+          <span class="item-title-row">
+            <span class="item-title">{{ n.title || 'إشعار' }}</span>
+            <span class="unread-dot" *ngIf="isUnread(n)" aria-hidden="true"></span>
+          </span>
           <span class="item-message" *ngIf="n.message">{{ n.message }}</span>
-          <span class="item-time">
-            <i class="fa-regular fa-clock" aria-hidden="true"></i>
-            {{ timeAgo(n.createdAt) }}
+          <span class="item-meta">
+            <span class="item-time" [title]="fullDate(n.createdAt)">
+              <i class="fa-regular fa-clock" aria-hidden="true"></i>
+              {{ timeAgo(n.createdAt) }}
+            </span>
+            <span
+              class="item-type"
+              [style.background]="meta(n).bg"
+              [style.color]="meta(n).color"
+            >
+              {{ meta(n).label }}
+            </span>
           </span>
         </span>
 
@@ -107,11 +147,11 @@
 
     <button
       type="button"
-      class="btn btn--view dropdown-footer"
+      class="dropdown-footer"
       *ngIf="notifications.length > 0"
       (click)="goToAll()"
     >
-      عرض كل الإشعارات
+      <span>عرض كل الإشعارات</span>
       <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
     </button>
   </div>

@@ -643,53 +643,85 @@ app-modal.judge-modal .modal-body {
   z-index: 1200;
 }
 
+/* هيدر الهيرو الموحّد — نفس توكينز .hero */
 .admin-apps .modal-header {
   position: relative;
-  padding: 24px 22px 8px;
+  padding: 22px 22px 18px;
   text-align: center;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
+}
+
+.admin-apps .modal-header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1.5px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+  mask-image: linear-gradient(to left, transparent 25%, #000 100%);
+}
+
+.admin-apps .modal-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  block-size: 2px;
+  background: linear-gradient(90deg, rgba(227, 180, 75, 0), rgba(227, 180, 75, 0.75), rgba(227, 180, 75, 0));
 }
 
 .admin-apps .modal-icon {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
   margin: 0 auto 12px;
-  font-size: 1.4rem;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border-radius: 50%;
+  font-size: 1.35rem;
+  color: #3b2a05;
+  background: linear-gradient(145deg, #e3b44b, #f2d27e);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px rgba(227, 180, 75, 0.55),
+    0 0 0 7px rgba(227, 180, 75, 0.1),
+    0 10px 24px rgba(0, 0, 0, 0.28);
 }
 
 .admin-apps .modal-header h3 {
+  position: relative;
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 800;
-  color: var(--gray-900);
+  color: #fff;
 }
 
 .admin-apps .icon-btn {
   position: absolute;
-  top: 16px;
-  inset-inline-start: 16px;
+  top: 14px;
+  inset-inline-start: 14px;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   font-size: 0.9rem;
-  color: var(--gray-500);
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
   cursor: pointer;
-  transition: background var(--ease), color var(--ease);
+  transition: background var(--ease), color var(--ease), transform 0.2s;
 }
 
 .admin-apps .icon-btn:hover {
-  background: var(--gray-100);
-  color: var(--accent);
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  transform: rotate(90deg);
 }
 
 .admin-apps .modal-body {
@@ -863,6 +895,12 @@ app-modal.judge-modal .modal-body {
 
 .admin-apps .judge-dropdown.open .trigger-arrow {
   transform: rotate(180deg);
+}
+
+/* بعد النقل لـ <body> (DropdownPortal): الموضع تحت الزر مباشرة والطبقة
+   فوق المودال والفوتر من الـportal، فلا تُقصّ ولا تُدفن تحت أي عنصر ظاهر */
+.admin-apps .judge-dropdown-menu.dropdown-portal-menu {
+  margin: 0;
 }
 
 .admin-apps .judge-dropdown-menu {
@@ -1344,9 +1382,289 @@ app-modal.judge-modal .modal-body {
 .admin-apps .stat-body strong { font-size: 28px; }
 .admin-apps .stat-body span { font-size: 12px; }
 .admin-apps .sup-card { border-radius: 20px; border-top: 4px solid var(--tm-gold, #e3b44b); box-shadow: var(--tm-card-shadow, 0 1px 2px rgba(15, 23, 42, .06), 0 8px 24px rgba(15, 23, 42, .06)); }
-.admin-apps .btn-primary { background: var(--tm-navy, #0f1e3d); border: 1.5px solid var(--tm-gold, #e3b44b); color: #fff; }
-.admin-apps .btn-primary:hover:not(:disabled) { background: var(--tm-navy-2, #1b2f5c); border-color: var(--tm-gold, #e3b44b); }
+.admin-apps .btn-primary { background: linear-gradient(145deg, #f0d27a, var(--tm-gold, #e3b44b) 55%, #c99a2e); border: 1.5px solid #b98d20; color: #0f1e3d; }
+.admin-apps .btn-primary:hover:not(:disabled) { background: linear-gradient(145deg, #f6dd96, #eec95f 55%, #d4a437); border-color: #b98d20; }
 .admin-apps .btn-primary:disabled { background: var(--gray-100); border-color: var(--gray-200); color: var(--gray-500); }
-.admin-apps .sup-btn--primary { background: var(--tm-navy, #0f1e3d); border: 1.5px solid var(--tm-gold, #e3b44b); color: #fff; }
-.admin-apps .sup-btn--primary:hover:not(:disabled) { background: var(--tm-navy-2, #1b2f5c); border-color: var(--tm-gold, #e3b44b); }
+.admin-apps .sup-btn--primary { background: linear-gradient(145deg, #f0d27a, var(--tm-gold, #e3b44b) 55%, #c99a2e); border: 1.5px solid #b98d20; color: #0f1e3d; }
+.admin-apps .sup-btn--primary:hover:not(:disabled) { background: linear-gradient(145deg, #f6dd96, #eec95f 55%, #d4a437); border-color: #b98d20; }
 .admin-apps .sup-btn--primary:disabled { background: var(--gray-100); border-color: var(--gray-200); color: var(--gray-500); }
+
+/* ملاحظة الكارت + آخر تحديث — بنفس شكل صفحات السوبر فايزور لبقية الجوائز */
+.admin-apps .sup-meta__end { margin-inline-start: auto; }
+
+.admin-apps .sup-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 11px;
+  background: #fffbeb;
+  border: 1px solid #f2e6c8;
+  border-radius: 10px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: #5a6779;
+}
+.admin-apps .sup-note i { flex: 0 0 auto; margin-block-start: 3px; color: #b98a1e; font-size: 11px; }
+.admin-apps .sup-note strong { flex: 0 0 auto; color: #8a6212; font-weight: 800; }
+.admin-apps .sup-note span {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.admin-apps .sup-card-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 13px;
+  background: #fff;
+  border: 1px solid #cfdcf5;
+  border-inline-start: 4px solid #2a4a7d;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+.admin-apps .sup-card-note__icon {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  background: #e3ecfa;
+  color: #2a4a7d;
+  font-size: 12.5px;
+}
+.admin-apps .sup-card-note__body { flex: 1 1 auto; min-inline-size: 0; display: block; }
+.admin-apps .sup-card-note__label { display: block; margin-block-end: 3px; }
+.admin-apps .sup-card-note__label { font-size: 11px; font-weight: 800; line-height: 1.5; letter-spacing: 0.2px; color: #2a4a7d; }
+.admin-apps .sup-card-note__date { color: #8a97ac; font-size: 10.5px; font-weight: 600; }
+.admin-apps .sup-card-note__text {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.85;
+  color: #1f2e4a;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+/* ---------- §6 كروت الرولز — نفس هيكل ملف التصميم (دمج كروت الإحصائيات) ----------
+   الإدارة = #3e5a7e، المحكّم = #0f766e (لون الشريط العلوي حسب الدور) */
+.admin-apps .sup-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  align-items: start;
+}
+
+@container (max-width: 999px) {
+  .admin-apps .sup-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-apps .sup-role-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-apps .sup-role-label {
+  font-size: 16px;
+  font-weight: 800;
+  color: #0f1d3d;
+}
+
+.admin-apps .sup-card.sup-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid #e3e8f2;
+  border-top: 5px solid var(--role-color, #3e5a7e);
+  border-radius: 20px;
+  box-shadow: none;
+  transition: box-shadow 0.2s ease;
+}
+
+.admin-apps .sup-card.role--admin { --role-color: #3e5a7e; }
+.admin-apps .sup-card.role--judge { --role-color: #0f766e; }
+
+.admin-apps .sup-card.sup-card:hover {
+  border-color: #e3e8f2;
+  box-shadow: 0 16px 32px rgba(15, 29, 61, 0.14);
+}
+
+/* الصف العلوي: الحالة + زر الملاحظة (يمين) | اسم المتقدم وبريده (يسار) */
+.admin-apps .sup-top {
+  align-items: center;
+}
+
+.admin-apps .sup-top__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* زرار «يرجى فتح الملاحظة» — كحلي بأيقونة صفراء زي التصميم */
+.admin-apps .sup-note-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: #13234a;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: filter 0.18s ease;
+}
+
+.admin-apps .sup-note-toggle:hover { filter: brightness(1.12); }
+.admin-apps .sup-note-toggle i { color: #f0c45a; font-size: 15px; }
+
+.admin-apps .sup-owner-info {
+  text-align: end;
+}
+
+.admin-apps .sup-owner-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f1d3d;
+}
+
+.admin-apps .sup-owner-email {
+  font-size: 12px;
+  color: #55607a;
+  text-align: end;
+}
+
+/* بوب-أب الملاحظة — يفتح من زرار «يرجى فتح الملاحظة» زي التصميم */
+.admin-apps .sup-note-pop {
+  position: absolute;
+  top: 70px;
+  inset-inline-start: 18px;
+  z-index: 3;
+  width: min(340px, calc(100% - 36px));
+  box-sizing: border-box;
+  padding: 14px 18px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #47536b;
+  background: #fefbea;
+  border: 1px solid #ecd58a;
+  border-radius: 14px;
+  box-shadow: 0 14px 30px rgba(15, 29, 61, 0.18);
+}
+
+.admin-apps .sup-note-pop__title { color: #7a5300; }
+.admin-apps .sup-note-pop__meta { font-size: 12px; color: #8a97ac; }
+.admin-apps .sup-note-pop__text { margin: 4px 0 0; overflow-wrap: anywhere; }
+
+/* شريط الجائزة */
+.admin-apps .sup-award {
+  align-items: center;
+  padding: 12px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f1d3d;
+  background: #f8f9fc;
+  border: 1px solid #e9edf5;
+  border-radius: 14px;
+}
+
+.admin-apps .sup-award i { margin-top: 0; color: #b98a1e; }
+
+/* شرايح البيانات */
+.admin-apps .sup-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 6px;
+  min-height: 58px;
+}
+
+.admin-apps .sup-ref,
+.admin-apps .sup-chip {
+  height: auto;
+  min-height: 24px;
+  padding: 2px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #47536b;
+  background: #f3f5fa;
+  border: 0;
+  border-radius: 8px;
+}
+
+.admin-apps .sup-ref { font-family: inherit; font-weight: 600; color: #47536b; }
+.admin-apps .sup-ref strong { font-family: ui-monospace, 'Courier New', monospace; }
+.admin-apps .sup-chip i { display: none; }
+.admin-apps .sup-chip strong { color: #0f1d3d; }
+
+.admin-apps .sup-chip--warn {
+  color: #7a5300;
+  background: #fdf3da;
+}
+.admin-apps .sup-chip--warn strong { color: #7a5300; }
+
+/* فوتر الإجراءات: زر أساسي كحلي عريض + زر ثانوي شفاف */
+.admin-apps .sup-actions {
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #edf0f7;
+}
+
+.admin-apps .sup-actions .btn--primary {
+  flex: 1 1 0;
+  height: 48px;
+  min-height: 48px;
+  font-size: 15px;
+  color: #fff;
+  background: #0f1d3d;
+  border: 1px solid #0f1d3d;
+  border-radius: 14px;
+}
+
+.admin-apps .sup-actions .btn--primary:hover:not(:disabled) {
+  background: #1a2c54;
+  border-color: #1a2c54;
+}
+
+.admin-apps .sup-actions .btn--view {
+  height: 48px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #47536b;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 14px;
+}
+
+.admin-apps .sup-actions .btn--view:hover:not(:disabled) {
+  color: #0f1d3d;
+  background: #f3f5fa;
+}
+
+@media (max-width: 600px) {
+  .admin-apps .sup-owner-info { text-align: start; }
+}

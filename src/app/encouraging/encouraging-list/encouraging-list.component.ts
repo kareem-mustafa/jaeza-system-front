@@ -9,9 +9,12 @@ import {
 import { Router, ActivatedRoute } from '@angular/router';
 import { FormControl } from '@angular/forms';
 import { Subject, takeUntil, finalize, of, forkJoin } from 'rxjs';
+import { loadAllUsers } from '../../core/utils/load-all-users';
 import { catchError } from 'rxjs/operators';
 
 import { AuthService } from '../../core/services/auth.service';
+import { ExceptionsService } from '../../core/services/exceptions.service';
+import { ApplicationNoteItem } from '../../core/models/exceptions';
 import { EncouragingService } from '../services/encouraging.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
@@ -59,6 +62,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly formRules = inject(FormRulesService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly exceptionsService = inject(ExceptionsService);
   private readonly destroy$ = new Subject<void>();
 
   readonly roleArea: 'admin' | 'supervisor' = this.resolveRoleArea();
@@ -100,7 +104,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
   ];
 
   currentPage = 1;
-  readonly pageSize = 4;
+  readonly pageSize = 10;
   totalPages = 0;
 
   deletingId: string | null = null;
@@ -413,6 +417,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
 
     this.cdr.markForCheck();
     this.loadNotesForVisible();
+    this.loadCardNotesForVisible();
   }
 
   /* -------- ملاحظة المحكّم على الكارت (آخر ملاحظة من تقييم الطلب) -------- */
@@ -449,7 +454,154 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
       });
   }
 
-  /** آخر نص ملاحظة غير فارغ من evaluations الطلب (ملاحظات المحكّم لكل بند). */
+  /* -------- ملاحظة الكارت — تظهر فقط لجمهورها المقصود -------- */
+
+  private cardNoteByApp = new Map<string, ApplicationNoteItem>();
+  private cardNotesLoadedFor = new Set<string>();
+  private cardNotesLoadingFor = new Set<string>();
+
+  getCardNote(app: EncouragingApplication): ApplicationNoteItem | null {
+    return (app._id ? this.cardNoteByApp.get(app._id) : undefined) || null;
+  }
+
+  /* -------- كارت الدور: ملاحظة بوب-أب + بيانات موسومة -------- */
+
+  /** الطلب المفتوحة ملاحظته حاليًا — ملاحظة واحدة في كل مرة. */
+  openNoteId: string | null = null;
+
+  hasCardNote(app: any): boolean {
+    return !!(this.getCardNote(app)?.body || this.getLatestNote(app));
+  }
+
+  isNoteOpen(app: any): boolean {
+    return !!app?._id && this.openNoteId === app._id;
+  }
+
+  toggleNote(app: any, event?: Event): void {
+    event?.stopPropagation();
+    this.openNoteId = this.isNoteOpen(app) ? null : app._id || null;
+  }
+
+  /** اسم كاتب ملاحظة الإدارة إن وُجد. */
+  getCardNoteAuthor(app: any): string {
+    return this.getCardNote(app)?.createdBy?.fullName || '';
+  }
+
+  /** تقدّم تعيين المحكّمين بصيغة «المُعيَّن من المطلوب» — مثل «0 من 3». */
+  getJudgesProgress(app: any): string {
+    const required = this.judgeRules.max + ((app as any)?.fourthJudgeEligible ? 1 : 0);
+    return `${this.getJudgesCount(app)} من ${required}`;
+  }
+
+  /**
+   * أهلية التقديم من بيانات الطلب إن أرسلها الباك
+   * (`eligibility` / `eligibilityStatus` / `isEligible`) — وإلا '' فلا تظهر الشريحة.
+   */
+  getEligibilityLabel(app: any): string {
+    const raw: any = app as any;
+    const value = raw.eligibilityStatus ?? raw.eligibility ?? raw.isEligible;
+    if (value === true || value === 'eligible' || value === 'مؤهل' || value === 'active') return 'مؤهل';
+    if (value === false || value === 'ineligible' || value === 'ممنوع' || value === 'inactive' || value === 'expired') return 'ممنوع';
+    return '';
+  }
+
+  /** كلية ودرجة المتقدم من ملفه إن كان مضمّنًا في بيانات الطلب. */
+  getApplicantAffiliation(app: any): string {
+    const applicant: any = (app as any)?.applicantId || (app as any)?.applicant;
+    if (!applicant || typeof applicant === 'string') return '';
+    const fmt = (v: any): string =>
+      !v ? '' : typeof v === 'string' ? v : v.title || v.name || '';
+    return [fmt(applicant.college), fmt(applicant.scientificDegree) || fmt(applicant.department)]
+      .filter(Boolean)
+      .join(' — ');
+  }
+
+  /** الخطوة الجاية للطلب حسب حالته — تُعرض كبيان على الكارت. */
+  getNextStep(app: any): string {
+    switch (app?.status) {
+      case 'draft':
+        return 'استكمال الطلب وتقديمه';
+      case 'pending':
+        return this.getJudgesCount(app) === 0 ? 'انتظار تعيين المحكّمين' : 'في انتظار بدء التحكيم';
+      case 'under_review':
+        return 'قيد التحكيم';
+      case 'evaluated':
+        return 'بانتظار اعتماد النتيجة';
+      case 'grievance':
+      case 'grievance_editing':
+        return 'قيد نظر التظلم';
+      case 'finished':
+        return 'اكتمل الطلب';
+      default:
+        return this.getStatusLabel(app?.status);
+    }
+  }
+
+  /** عدد الأبحاث في الطلب من حقل الأبحاث كما أرسله الباك. */
+  getResearchCount(app: any): number {
+    const a: any = app as any;
+    const list = a.internationalResearchEvaluation ?? a.internationalPublishing ?? a.researches;
+    return Array.isArray(list) ? list.length : 0;
+  }
+
+
+  /** جمهور الملاحظة حسب دور الداخل: المتقدم يرى ملاحظات صاحب الطلب، المحكّم ملاحظات المحكّم، والإدارة ملاحظاتها وملاحظات الطلبات. */
+  private get noteAudience(): string[] {
+    switch (this.currentUserRole) {
+      case 'applicant':
+        return ['applicant', 'applicant_and_admin'];
+      case 'judge':
+        return ['judge'];
+      default:
+        return ['applicant', 'applicant_and_admin', 'internal', 'admin_only'];
+    }
+  }
+
+  private isNoteForMe(note: ApplicationNoteItem): boolean {
+    const visibility =
+      note.visibility || (note.visibleToApplicant ? 'applicant' : 'internal');
+    return this.noteAudience.includes(visibility);
+  }
+
+  private loadCardNotesForVisible(): void {
+    const missing = this.paginatedApplications.filter(
+      (app) =>
+        !!app._id &&
+        !this.cardNotesLoadedFor.has(app._id) &&
+        !this.cardNotesLoadingFor.has(app._id),
+    );
+    if (!missing.length) return;
+    missing.forEach((app) => this.cardNotesLoadingFor.add(app._id));
+    forkJoin(
+      missing.map((app) =>
+        this.exceptionsService
+          .getNotes({ application: app._id, limit: 20 })
+          .pipe(catchError(() => of(null))),
+      ),
+    )
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((results) => {
+        missing.forEach((app, index) => {
+          this.cardNotesLoadingFor.delete(app._id);
+          this.cardNotesLoadedFor.add(app._id);
+          const res: any = results[index];
+          const notes: ApplicationNoteItem[] = (res?.data || [])
+            .filter(
+              (n: ApplicationNoteItem) =>
+                n && n.status !== 'archived' && (n.body || '').trim() && this.isNoteForMe(n),
+            )
+            .sort(
+              (a: ApplicationNoteItem, b: ApplicationNoteItem) =>
+                new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime(),
+            );
+          if (notes.length) {
+            this.cardNoteByApp.set(app._id, notes[0]);
+          }
+        });
+        this.cdr.markForCheck();
+      });
+  }
+
   private extractNoteFromEvaluations(evaluations: any): string {
     if (!Array.isArray(evaluations) || !evaluations.length) return '';
     const sorted = [...evaluations].sort(
@@ -526,6 +678,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
   onPageChange(page: number): void {
     this.currentPage = page;
     this.loadNotesForVisible();
+    this.loadCardNotesForVisible();
   }
 
   clearFilters(): void {
@@ -684,8 +837,7 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
     this.judgesLoading = true;
     this.judgesError = null;
 
-    this.authService
-      .getAllUsers(1, 100, 'judge' as UserRole)
+    loadAllUsers(this.authService, 'judge')
       .pipe(
         takeUntil(this.destroy$),
         catchError((err) => {
@@ -693,15 +845,14 @@ export class EncouragingListComponent implements OnInit, OnDestroy {
             err,
             'فشل تحميل قائمة المحكمين',
           );
-          return of({ users: [] });
+          return of([] as any[]);
         }),
         finalize(() => {
           this.judgesLoading = false;
           this.cdr.markForCheck();
         }),
       )
-      .subscribe((res: any) => {
-        const users: any[] = res?.users || [];
+      .subscribe((users: any[]) => {
         this.judgeOptions = users
           .map((u): EncouragingJudgeOption | null => {
             const id = u?.id || u?._id;

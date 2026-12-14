@@ -10,9 +10,11 @@
       role="combobox"
       aria-haspopup="listbox"
       [attr.aria-expanded]="open"
+      [attr.aria-controls]="menuId"
       aria-autocomplete="list"
       autocomplete="off"
       [placeholder]="allLabel"
+      [attr.title]="displayText || allLabel"
       [value]="inputValue"
       [disabled]="disabled"
       [attr.aria-label]="label"
@@ -20,13 +22,23 @@
       (input)="onInput($event)"
       (keydown)="onKeydown($event)"
     />
-    <span class="ss-chevron" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
-    </span>
+    <button
+      type="button"
+      class="ss-chevron"
+      [class.ss-chevron-open]="open"
+      tabindex="-1"
+      [disabled]="disabled"
+      [attr.aria-label]="open ? 'إغلاق القائمة' : 'فتح القائمة'"
+      (mousedown)="$event.preventDefault()"
+      (click)="onChevronClick($event)"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
   </div>
 
   <div
     *ngIf="open || closing"
+    [id]="menuId"
     class="ss-menu"
     [class.ss-menu-closing]="closing"
     role="listbox"
@@ -36,30 +48,31 @@
   >
     <div
       class="ss-option"
+      [class.ss-option-selected]="selectedValues.length === 0"
       role="option"
       [attr.aria-selected]="selectedValues.length === 0"
+      [attr.title]="allLabel"
       (click)="clearSelection($event)"
     >
-      <input type="checkbox" tabindex="-1" [checked]="selectedValues.length === 0" (click)="clearSelection($event)" />
-      <span>{{ allLabel }}</span>
+      <span class="ss-dot" style="background:#1b2f5c" aria-hidden="true"></span>
+      <span class="ss-option-label">{{ allLabel }}</span>
+      <span class="ss-tick" *ngIf="selectedValues.length === 0" aria-hidden="true">✓</span>
     </div>
 
     <div
       *ngFor="let option of filteredOptions; let i = index; trackBy: trackByValue"
       class="ss-option"
       [class.ss-option-active]="i === activeIndex"
+      [class.ss-option-selected]="isSelected(option.value)"
       role="option"
       [attr.aria-selected]="isSelected(option.value)"
+      [attr.title]="option.label"
       (click)="toggleOption(option, $event)"
       (mouseenter)="onOptionMouseEnter(i)"
     >
-      <input
-        type="checkbox"
-        tabindex="-1"
-        [checked]="isSelected(option.value)"
-        (click)="toggleOption(option, $event)"
-      />
-      <span>{{ option.label }}</span>
+      <span class="ss-dot" [style.background]="optionDotColor(option)" aria-hidden="true"></span>
+      <span class="ss-option-label">{{ option.label }}</span>
+      <span class="ss-tick" *ngIf="isSelected(option.value)" aria-hidden="true">✓</span>
     </div>
 
     <p class="ss-empty" *ngIf="filteredOptions.length === 0">لا توجد خيارات مطابقة</p>

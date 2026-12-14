@@ -215,7 +215,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       icon: 'fa-solid fa-gavel',
       items: [
         {
-          label: 'الطلبات المسندة إليّ',
+          label: 'الطلبات المسندة إليّ في النشر العلمي',
           icon: 'fa-solid fa-list-check',
           route: '/judge/scientific-judge-applications',
           roles: ['judge'],
@@ -262,7 +262,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       icon: 'fa-solid fa-folder-open',
       items: [
         {
-          label: 'إنشاء طلب جديد',
+          label: 'طلب جديد',
           icon: 'fa-solid fa-file-circle-plus',
           roles: ['judge'],
           action: () => this.goToSelectAwardForJudge(),
@@ -319,7 +319,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       icon: '',
       items: [
         {
-          label: 'إنشاء طلب جديد',
+          label: 'طلب جديد',
           icon: 'fa-solid fa-file-circle-plus',
           roles: ['applicant'],
           action: () => this.goToSelectAward(),

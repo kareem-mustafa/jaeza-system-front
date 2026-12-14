@@ -1,17 +1,15 @@
 <!-- Overlay (للموبايل فقط) -->
-<div class="sidebar-overlay" *ngIf="isMobile && isSidebarOpen" (click)="closeSidebarOnMobile()" aria-hidden="true"></div>
+<div class="sidebar-overlay" *ngIf="isMobile && isSidebarOpen" (click)="closeSidebarOnMobile()"></div>
 
 <!-- Floating menu button (للموبايل فقط) -->
-<button class="btn btn--view mobile-menu-btn" *ngIf="isMobile && !isSidebarOpen" (click)="toggleSidebar()" aria-label="فتح القائمة">
+<button class="mobile-menu-btn" *ngIf="isMobile && !isSidebarOpen" (click)="toggleSidebar()" aria-label="فتح القائمة">
   <i class="fa-solid fa-bars"></i>
 </button>
 
-<aside class="sidebar" [class.open]="isSidebarOpen" [class.collapsed]="isCollapsed && !isMobile" dir="rtl"
-  [attr.role]="isMobile && isSidebarOpen ? 'dialog' : null"
-  [attr.aria-modal]="isMobile && isSidebarOpen ? 'true' : null">
+<aside class="sidebar" [class.open]="isSidebarOpen" [class.collapsed]="isCollapsed && !isMobile" dir="rtl">
 
   <!-- Toggle button (ديسكتوب) -->
-  <button class="btn btn--view toggle-btn" *ngIf="!isMobile" (click)="toggleSidebar()"
+  <button class="toggle-btn" *ngIf="!isMobile" (click)="toggleSidebar()"
     [attr.aria-label]="isCollapsed ? 'توسيع القائمة' : 'تصغير القائمة'" [attr.title]="isCollapsed ? 'توسيع' : 'تصغير'">
     <span class="toggle-btn-line"></span>
     <span class="toggle-btn-inner">
@@ -21,7 +19,7 @@
   </button>
 
   <!-- Close button (موبايل) -->
-  <button class="btn btn--view close-btn" *ngIf="isMobile" (click)="closeSidebarOnMobile()" aria-label="إغلاق">
+  <button class="close-btn" *ngIf="isMobile" (click)="closeSidebarOnMobile()" aria-label="إغلاق">
     <i class="fa-solid fa-xmark"></i>
   </button>
 
@@ -43,7 +41,7 @@
       <span>نظام الجائزة الحالية</span>
     </div>
     <div class="prize-name">{{ selectedPrize.title }}</div>
-    <button class="btn btn--view change-prize-btn" (click)="changePrize()">
+    <button class="change-prize-btn" (click)="changePrize()">
       <i class="fa-solid fa-rotate"></i>
       <span>تغيير نظام الجائزة</span>
     </button>
@@ -82,11 +80,11 @@
 
       <!-- =========================================================
            SECTION 2: نظام الجائزة المختارة (تحت الخط)
-            إدارة الجوائز الفرعية ← إدارة الطلبات ← التقارير ← التظلمات
+            إدارة الجوائز ← إدارة الطلبات ← التقارير ← التظلمات
       ========================================================= -->
      <li class="nav-section-label prize-section-label"
     *ngIf="!isCollapsed || isMobile">
-  <i class="fa-solid fa-award"></i>
+  <i class="fa-solid fa-medal"></i>
 
   <div class="prize-label-content">
     <!-- السطر الأول: عنوان الجائزة -->
@@ -102,7 +100,7 @@
   </div>
 </li>
 
-      <!-- 1) إدارة الجوائز الفرعية (admin/supervisor) -->
+      <!-- 1) إدارة الجوائز (admin/supervisor) -->
       <li *ngFor="let item of visibleAwardsItems; trackBy: trackByRoute">
         <a class="nav-link" [routerLink]="item.route" routerLinkActive="active"
           [title]="item.label" (click)="closeSidebarOnMobile()">
@@ -136,7 +134,7 @@
             </a>
 
             <!-- عنصر له action -->
-            <button *ngIf="isActionItem(item)" type="button" class="btn btn--view nav-link nav-action-btn" [title]="item.label"
+            <button *ngIf="isActionItem(item)" type="button" class="nav-link nav-action-btn" [title]="item.label"
               (click)="item.action && item.action()">
               <span class="nav-icon">
                 <i [ngClass]="item.icon"></i>
@@ -164,7 +162,7 @@
 
   <!-- Logout at bottom -->
   <div class="sidebar-footer">
-    <button class="btn btn--logout logout-btn" (click)="openLogoutConfirm()" title="تسجيل الخروج">
+    <button class="logout-btn" (click)="openLogoutConfirm()" title="تسجيل الخروج">
       <span class="nav-icon">
         <i class="fa-solid fa-right-from-bracket"></i>
       </span>
@@ -187,8 +185,8 @@
     <p class="modal-text">هل أنت متأكد أنك تريد تسجيل الخروج من الحساب؟</p>
 
     <div class="modal-actions">
-      <button class="btn btn--cancel btn-cancel" (click)="cancelLogout()">إلغاء</button>
-      <button class="btn btn--logout btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
+      <button class="btn-cancel" (click)="cancelLogout()">إلغاء</button>
+      <button class="btn-confirm" (click)="confirmLogout()">تسجيل الخروج</button>
     </div>
 
   </div>

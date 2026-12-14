@@ -4,12 +4,13 @@
   OnDestroy,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
+  ElementRef,
   HostListener,
   inject,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject, takeUntil, finalize, combineLatest, forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, distinctUntilChanged } from 'rxjs/operators';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ReportsService } from '../../core/services/reports.service';
@@ -27,6 +28,7 @@ import { User } from '../../core/models/auth';
 import { getComponentErrorMessage } from '../../core/utils/error-presentation';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../core/services/confirmation.service';
+import { DropdownPortal } from '../../core/utils/dropdown-portal';
 
 type ReportDateFilter = 'all' | 'today' | 'week' | 'month' | 'year' | 'custom';
 
@@ -135,7 +137,8 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     private router: Router,
     private cdr: ChangeDetectorRef,
     private previewService: AttachmentPreviewService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private hostEl: ElementRef<HTMLElement>
   ) {}
 
   ngOnInit(): void {
@@ -143,7 +146,14 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
       this.authService.currentUser$,
       this.selectedPrizeService.selectedPrize$,
     ])
-      .pipe(takeUntil(this.destroy$))
+      .pipe(
+        distinctUntilChanged(
+          ([prevUser, prevPrize], [user, prize]) =>
+            String(prevUser?.id ?? '') === String(user?.id ?? '') &&
+            String(prevPrize?._id ?? '') === String(prize?._id ?? ''),
+        ),
+        takeUntil(this.destroy$),
+      )
       .subscribe(([user, prize]) => {
         this.currentUser = user;
         this.selectedPrize = prize;
@@ -158,6 +168,7 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this._awardMenuPortal?.destroy();
     if (this.searchDebounceTimer !== null) {
       window.clearTimeout(this.searchDebounceTimer);
     }
@@ -407,10 +418,37 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     return this.awardOptions.filter((a) => a.label.toLowerCase().includes(term));
   }
 
-  onAwardSelect(awardId: string): void {
-    this.selectedAwardId = awardId;
+  /* القائمة المنسدلة تُنقل لـ <body> (portal) تحت الزر مباشرة وفوق كل العناصر */
+  private _awardMenuPortal: DropdownPortal | null = null;
+
+  private get awardMenuPortal(): DropdownPortal {
+    return (this._awardMenuPortal ??= new DropdownPortal(
+      this.hostEl.nativeElement,
+      '.combo-panel',
+      { ancestorClass: 'admin-reports', minWidth: 240, maxWidth: 420, maxHeight: 300 },
+    ));
+  }
+
+  toggleAwardDropdown(): void {
+    if (this.awardDropdownOpen) {
+      this.closeAwardDropdown();
+      return;
+    }
+    this.awardDropdownOpen = true;
+    this.cdr.markForCheck();
+    this.awardMenuPortal.schedule();
+  }
+
+  closeAwardDropdown(): void {
+    this.awardMenuPortal.detach();
     this.awardDropdownOpen = false;
     this.awardSearchTerm = '';
+    this.cdr.markForCheck();
+  }
+
+  onAwardSelect(awardId: string): void {
+    this.selectedAwardId = awardId;
+    this.closeAwardDropdown();
     this.onAwardChange();
   }
 
@@ -418,7 +456,14 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
   onDocumentClick(event: Event): void {
     if (!this.awardDropdownOpen) return;
     const target = event.target as HTMLElement | null;
-    if (!target?.closest('.award-combo')) this.awardDropdownOpen = false;
+    if (target?.closest('.combo-panel')) return;
+    if (this.awardMenuPortal.containsTarget(target)) return;
+    if (!target?.closest('.award-combo')) this.closeAwardDropdown();
+  }
+
+  @HostListener('document:keydown.escape')
+  onAwardDropdownEscape(): void {
+    if (this.awardDropdownOpen) this.closeAwardDropdown();
   }
 
   private matchesDateFilter(report: Report): boolean {
@@ -546,8 +591,7 @@ export class JudgeReportsComponent implements OnInit, OnDestroy {
     this.toDate = '';
     this.selectedAwardId = '';
     this.selectedCategoryId = '';
-    this.awardSearchTerm = '';
-    this.awardDropdownOpen = false;
+    this.closeAwardDropdown();
 
     if (this.searchDebounceTimer !== null) {
       window.clearTimeout(this.searchDebounceTimer);
