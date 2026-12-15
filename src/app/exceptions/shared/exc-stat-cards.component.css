@@ -2,119 +2,102 @@
   display: block;
 }
 
+/* صف واحد دايمًا مهما كان عدد الكروت — عرض متساوٍ لكل كارت */
 .exc-stat-cards {
   display: grid;
   grid-template-columns: repeat(var(--exc-stat-count, 4), minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
   inline-size: 100%;
 }
 
 .exc-stat-card {
-  min-block-size: 126px;
+  --stat-accent: #3b82f6;
+  --stat-dark: #1e40af;
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid #e6ecf4;
-  border-radius: 16px;
-  background: #fff;
+  gap: 8px;
   box-sizing: border-box;
+  padding: 14px;
+  color: #0f1d3d;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--stat-accent) 13%, transparent) 0 46px, transparent 47px),
+    #ffffff;
+  border: 1px solid #e3e8f2;
+  border-top: 5px solid var(--stat-accent);
+  border-radius: 18px;
+  box-shadow: 0 6px 16px rgba(15, 29, 61, 0.07);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* كارت الإجمالي: كحلي متدرج وشريطه الذهبي داخل الكارت */
+.exc-stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 26px rgba(15, 29, 61, 0.13);
+}
+
+/* كارت الإجمالي: كحلي متدرج وذهبي */
 .exc-stat-card--total {
-  position: relative;
-  border-color: #16294d;
-  background: linear-gradient(155deg, #0f1e3d 0%, #16294d 52%, #1b2f5c 100%);
-  color: #fff;
-}
-
-.exc-stat-card--total::before {
-  content: '';
-  position: absolute;
-  inset-inline: 14px;
-  top: 0;
-  height: 3px;
-  border-radius: 0 0 4px 4px;
-  background: linear-gradient(90deg, #e3b44b, #f2d27e);
-}
-
-.exc-stat-body {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 18px 14px;
-  min-block-size: 0;
-}
-
-.exc-stat-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  block-size: 34px;
-  flex: 0 0 34px;
-}
-
-.exc-stat-label {
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1.4;
-  color: #46536b;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.exc-stat-card--total .exc-stat-label {
-  color: rgba(255, 255, 255, 0.85);
+  border-color: #13234a;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(240, 196, 90, 0.16) 0 46px, transparent 47px),
+    linear-gradient(160deg, #1b2f5f, #101d3f);
+  color: #ffffff;
 }
 
 .exc-stat-icon {
-  flex: 0 0 34px;
-  inline-size: 34px;
-  block-size: 34px;
+  inline-size: 44px;
+  block-size: 44px;
+  flex: 0 0 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 11px;
-  background: #eef3fb;
-  color: #1b2f5c;
-  font-size: 14px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--stat-accent), var(--stat-dark));
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--stat-accent) 45%, transparent);
+  color: #ffffff;
+  font-size: 19px;
 }
 
-.exc-stat-card--total .exc-stat-icon {
-  background: linear-gradient(145deg, #e3b44b, #f2d27e);
-  color: #0f1e3d;
+/* العنوان يلفّ لسطرين (وبزيادة عند الحاجة) من غير ما يتقص */
+.exc-stat-label {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  min-block-size: 34px;
+  color: #0f1d3d;
+  overflow-wrap: anywhere;
+}
+
+.exc-stat-card--total .exc-stat-label {
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .exc-stat-numrow {
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin-block-start: auto;
   min-inline-size: 0;
+  margin-block-start: auto;
 }
 
 .exc-stat-num {
-  font-size: 30px;
+  font-size: clamp(20px, 2.4vw, 34px);
   font-weight: 800;
   font-style: normal;
-  line-height: 1.15;
-  color: #0f1e3d;
+  line-height: 1;
+  color: var(--stat-dark);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .exc-stat-card--total .exc-stat-num {
-  color: #fff;
+  color: #f0c45a;
 }
 
 .exc-stat-unit {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1;
   color: #8a97ac;
   white-space: nowrap;
 }
@@ -123,59 +106,106 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
-/* فوتر بلا خلفية ولا حد علوي: نص + شريط تقدّم ذهبي 5px */
+/* فوتر: شريط التقدّم فوق ونص النسبة تحته */
 .exc-stat-foot {
-  flex: 0 0 auto;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 18px 14px;
-  box-sizing: border-box;
-}
-
-.exc-stat-foot-text {
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.4;
-  color: #8a9ab4;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.exc-stat-card--total .exc-stat-foot-text {
-  color: rgba(255, 255, 255, 0.75);
+  flex-direction: column;
+  gap: 4px;
 }
 
 .exc-stat-bar {
-  flex: 1 1 auto;
   display: block;
-  block-size: 5px;
-  border-radius: 99px;
-  background: #edf1f8;
+  block-size: 6px;
+  border-radius: 6px;
+  background: #e9edf5;
   overflow: hidden;
 }
 
 .exc-stat-card--total .exc-stat-bar {
-  background: rgba(255, 255, 255, 0.18);
+  background: #2b3b63;
 }
 
 .exc-stat-bar-fill {
   display: block;
   block-size: 100%;
-  border-radius: 99px;
-  background: linear-gradient(90deg, #e3b44b, #f2d27e);
+  border-radius: 6px;
+  background: var(--stat-accent);
   transition: inline-size 0.25s ease;
 }
 
+.exc-stat-foot-text {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #0f1d3d;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+}
+
+.exc-stat-card--total .exc-stat-foot-text {
+  color: #ffffff;
+}
+
+/* شاشات صغيرة: نفس السطر الواحد، وتصغير تدريجي للخطوط والأيقونة */
 @media (max-width: 900px) {
-  .exc-stat-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .exc-stat-card {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .exc-stat-icon {
+    inline-size: 36px;
+    block-size: 36px;
+    flex-basis: 36px;
+    font-size: 16px;
+    border-radius: 11px;
+  }
+
+  .exc-stat-label {
+    font-size: 11.5px;
+    min-block-size: 30px;
+  }
+
+  .exc-stat-num {
+    font-size: clamp(16px, 4.5vw, 26px);
+  }
+
+  .exc-stat-foot-text {
+    font-size: 10.5px;
   }
 }
 
 @media (max-width: 560px) {
   .exc-stat-cards {
-    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .exc-stat-card {
+    padding: 8px;
+  }
+
+  .exc-stat-icon {
+    inline-size: 30px;
+    block-size: 30px;
+    flex-basis: 30px;
+    font-size: 13px;
+    border-radius: 9px;
+  }
+
+  .exc-stat-label {
+    font-size: 10.5px;
+    min-block-size: 27px;
+  }
+
+  .exc-stat-num {
+    font-size: clamp(15px, 5vw, 20px);
+  }
+
+  .exc-stat-unit {
+    font-size: 9.5px;
+  }
+
+  .exc-stat-foot-text {
+    font-size: 9.5px;
   }
 }

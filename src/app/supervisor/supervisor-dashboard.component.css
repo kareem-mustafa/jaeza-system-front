@@ -1391,3 +1391,114 @@ table tbody td {
   :host .card--stat .card-value { font-size: 23px; }
   :host .card--stat .card-title { font-size: 11.5px; }
 }
+
+/* ── كروت الإحصائيات: تصميم موحّد (سطر واحد متساوٍ، إجمالي غامق أولًا) ── */
+:host .cards-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+  overflow: visible;
+  padding: 0;
+}
+:host .cards-grid > .card--stat { flex: 1 1 0; min-width: 0; }
+:host .card--stat {
+  --stat-accent: #3b82f6;
+  --stat-dark: #1e40af;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 0;
+  padding: 14px;
+  text-align: start;
+  border-radius: 18px;
+  border: 1px solid #e3e8f2;
+  border-top: 5px solid var(--stat-accent);
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--stat-accent) 13%, transparent) 0 46px, transparent 47px),
+    #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 29, 61, 0.07);
+}
+:host .card--stat::before,
+:host .card--stat::after { display: none; }
+:host .card--stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 26px rgba(15, 29, 61, 0.13);
+}
+:host .card--stat .card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--stat-accent), var(--stat-dark));
+  color: #ffffff;
+  font-size: 19px;
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--stat-accent) 45%, transparent);
+}
+:host .card--stat .stat-body { display: contents; }
+:host .card--stat .card-title {
+  order: 1;
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #0f1d3d;
+  min-height: 34px;
+  overflow: visible;
+}
+:host .card--stat .card-value {
+  order: 2;
+  font-size: clamp(18px, 2.4vw, 34px);
+  line-height: 1;
+  font-weight: 800;
+  color: var(--stat-dark);
+}
+:host .card--stat .card-subtitle {
+  order: 3;
+  color: var(--stat-dark);
+  opacity: 0.8;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+:host .card--stat .card-arrow { display: none; }
+:host .card--stat.card-blue { --stat-accent: #3b82f6; --stat-dark: #1e40af; }
+:host .card--stat.card-green { --stat-accent: #10b981; --stat-dark: #047857; }
+:host .card--stat.card-orange { --stat-accent: #f97316; --stat-dark: #c2410c; }
+:host .card--stat.card-purple { --stat-accent: #8b5cf6; --stat-dark: #5b21b6; }
+:host .card--stat.card-cyan { --stat-accent: #06b6d4; --stat-dark: #0e7490; }
+:host .card--stat.card-yellow { --stat-accent: #eab308; --stat-dark: #a16207; }
+:host .card--stat.card-pink { --stat-accent: #ec4899; --stat-dark: #be185d; }
+:host .card--stat.card-teal { --stat-accent: #14b8a6; --stat-dark: #0f766e; }
+:host .card--stat.card-indigo { --stat-accent: #6366f1; --stat-dark: #4338ca; }
+:host .card--stat.card-gray { --stat-accent: #94a3b8; --stat-dark: #475569; }
+:host .card--stat.card-gold { --stat-accent: #f0c45a; --stat-dark: #b7791f; }
+/* أول كارت (الإجمالي) غامق كحلي/ذهبي */
+:host .cards-grid > .card--stat:first-child {
+  --stat-accent: #f0c45a;
+  --stat-dark: #b7791f;
+  border-color: #13234a;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(240, 196, 90, 0.16) 0 46px, transparent 47px),
+    linear-gradient(160deg, #1b2f5f, #101d3f);
+  color: #ffffff;
+}
+:host .cards-grid > .card--stat:first-child .card-title { color: #ffffff; }
+:host .cards-grid > .card--stat:first-child .card-value { color: #f0c45a; }
+:host .cards-grid > .card--stat:first-child .card-subtitle { color: rgba(255, 255, 255, 0.75); }
+@media (max-width: 768px) {
+  :host .cards-grid { gap: 8px; }
+  :host .cards-grid > .card--stat { flex: 1 1 0; min-width: 0; min-height: 0; }
+  :host .card--stat { padding: 10px; gap: 6px; }
+  :host .card--stat .card-icon { width: 36px; height: 36px; font-size: 16px; border-radius: 11px; }
+  :host .card--stat .card-title { font-size: 11.5px; min-height: 30px; }
+  :host .card--stat .card-value { font-size: clamp(16px, 4.5vw, 26px); }
+  :host .card--stat .card-subtitle { font-size: 9.5px; }
+}
+@media (max-width: 480px) {
+  :host .cards-grid { gap: 6px; }
+  :host .cards-grid > .card--stat { flex: 1 1 0; min-width: 0; min-height: 0; padding: 8px; }
+  :host .card--stat .card-icon { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; }
+  :host .card--stat .card-title { font-size: 10.5px; min-height: 27px; }
+  :host .card--stat .card-value { font-size: clamp(15px, 5vw, 20px); }
+}

@@ -3194,3 +3194,93 @@
   .app-details .btn-icon-action:active:not(:disabled) { transform: none; }
 }
 
+
+/* ── كروت الإحصائيات: تصميم موحّد (سطر واحد متساوٍ، إجمالي غامق أولًا) ── */
+/* نفس ستايل الكارت: أبيض بلون الأيقونة، والقيم النصية الطويلة بخط أصغر */
+.app-details .quick-stats {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.app-details .quick-stats .quick-stat {
+  --qs-accent: #3b82f6;
+  --qs-dark: #1e40af;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #e3e8f2;
+  border-top: 5px solid var(--qs-accent);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--qs-accent) 13%, transparent) 0 46px, transparent 47px),
+    #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 29, 61, 0.07);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.app-details .quick-stats .quick-stat::before { display: none; }
+.app-details .quick-stats .quick-stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 26px rgba(15, 29, 61, 0.13);
+}
+.app-details .quick-stats .quick-stat:has(.qs-icon-blue) { --qs-accent: #3b82f6; --qs-dark: #1e40af; }
+.app-details .quick-stats .quick-stat:has(.qs-icon-purple) { --qs-accent: #8b5cf6; --qs-dark: #5b21b6; }
+.app-details .quick-stats .quick-stat:has(.qs-icon-green) { --qs-accent: #22a06b; --qs-dark: #166534; }
+.app-details .quick-stats .quick-stat:has(.qs-icon-yellow) { --qs-accent: #eab308; --qs-dark: #a16207; }
+.app-details .quick-stats .qs-icon {
+  order: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--qs-accent), var(--qs-dark));
+  color: #ffffff;
+  font-size: 19px;
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--qs-accent) 45%, transparent);
+}
+.app-details .quick-stats .qs-body { display: contents; }
+.app-details .quick-stats .qs-body span {
+  order: 1;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #0f1d3d;
+  min-height: 34px;
+  overflow-wrap: anywhere;
+}
+.app-details .quick-stats .qs-body strong {
+  order: 2;
+  font-size: clamp(18px, 2.2vw, 34px);
+  line-height: 1;
+  font-weight: 800;
+  color: var(--qs-dark);
+  overflow-wrap: anywhere;
+}
+.app-details .quick-stats .qs-body strong.qs-small {
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: #0f1d3d;
+}
+@media (max-width: 768px) {
+  .app-details .quick-stats { gap: 8px; }
+  .app-details .quick-stats .quick-stat { flex: 1 1 0; min-width: 0; padding: 10px; gap: 6px; }
+  .app-details .quick-stats .qs-icon { width: 36px; height: 36px; font-size: 16px; border-radius: 11px; }
+  .app-details .quick-stats .qs-body span { font-size: 11.5px; min-height: 30px; }
+  .app-details .quick-stats .qs-body strong { font-size: clamp(16px, 4.5vw, 26px); }
+  .app-details .quick-stats .qs-body strong.qs-small { font-size: 12px; }
+}
+@media (max-width: 480px) {
+  .app-details .quick-stats { gap: 6px; }
+  .app-details .quick-stats .quick-stat { padding: 8px; }
+  .app-details .quick-stats .qs-icon { width: 30px; height: 30px; font-size: 13px; border-radius: 9px; }
+  .app-details .quick-stats .qs-body span { font-size: 10.5px; min-height: 27px; }
+  .app-details .quick-stats .qs-body strong { font-size: clamp(15px, 5vw, 20px); }
+  .app-details .quick-stats .qs-body strong.qs-small { font-size: 11px; }
+}
